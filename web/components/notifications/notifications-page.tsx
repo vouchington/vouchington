@@ -2,6 +2,7 @@
 
 import { useEffect, useEffectEvent, useState } from 'react'
 import * as Sentry from '@sentry/nextjs'
+import { useLoadingIds } from '@/hooks/use-loading-ids'
 import { usePaginatedList } from '@/hooks/use-paginated-list'
 import type {
   NotificationsResponseBody,
@@ -53,6 +54,7 @@ export function NotificationsPage({
   const t = useTranslations()
   const pushActions = useNotificationPushActions(initialSubscriptions)
   const handleLoadMorePushSubscriptions = pushActions.pagination.loadMore
+  const { loadingIds, runWithLoadingId } = useLoadingIds()
   const [deletedIds, setDeletedIds] = useState<Set<string>>(new Set())
   const [readAtById, setReadAtById] = useState<Record<string, string>>({})
   const { readAllPending, refreshingReadState, refreshReadState, setReadAllPending } =
@@ -134,7 +136,8 @@ export function NotificationsPage({
     <div className='space-y-4'>
       <NotificationsHeader
         canMarkAllRead={!notifications.results.every(result => result.read_at)}
-        onMarkAllRead={handleMarkAllRead}
+        markingRead={loadingIds.has('read-all') || refreshingReadState}
+        onMarkAllRead={() => runWithLoadingId('read-all', handleMarkAllRead)}
       />
       {readAllPending && (
         <div className='flex items-center justify-between gap-3 text-sm text-muted-foreground'>
@@ -179,7 +182,8 @@ export function NotificationsPage({
         clearError={clearError}
         resetKey={resetKey}
         loadMore={loadMore}
-        onDelete={handleDelete}
+        deletingIds={loadingIds}
+        onDelete={id => runWithLoadingId(id, () => handleDelete(id))}
         onOpen={handleMarkRead}
       />
     </div>

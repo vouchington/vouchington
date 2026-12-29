@@ -5,6 +5,7 @@ import type { ManageSourceRssFeed } from './manage-source-model'
 import { useTranslations } from '@/lib/i18n/use-translations'
 
 export function FeedActionsSection({
+  busy,
   confirmDelete,
   deleting,
   onConfirmDeleteChange,
@@ -17,6 +18,7 @@ export function FeedActionsSection({
   toggling,
   togglingDiscoverability,
 }: {
+  busy: boolean
   confirmDelete: boolean
   deleting: boolean
   onConfirmDeleteChange: (confirmDelete: boolean) => void
@@ -41,7 +43,8 @@ export function FeedActionsSection({
             type='button'
             variant='secondary'
             onClick={onToggle}
-            disabled={toggling}
+            loading={toggling}
+            disabled={busy}
             data-pw='feed-disable'
           >
             {t('extracted.manageSource.feedActionsSection.disable_b7e3e4aa')}
@@ -51,7 +54,8 @@ export function FeedActionsSection({
             type='button'
             variant='secondary'
             onClick={onToggle}
-            disabled={toggling}
+            loading={toggling}
+            disabled={busy}
             data-pw='feed-enable'
           >
             {t('extracted.manageSource.feedActionsSection.enable_5342e09f')}
@@ -62,7 +66,8 @@ export function FeedActionsSection({
             type='button'
             variant='secondary'
             onClick={onToggleDiscoverability}
-            disabled={togglingDiscoverability}
+            loading={togglingDiscoverability}
+            disabled={busy}
             title={t(
               'extracted.manageSource.feedActionsSection.whenHiddenFromDiscoveryItemsFrom_77cd310f',
             )}
@@ -75,7 +80,8 @@ export function FeedActionsSection({
             type='button'
             variant='destructive'
             onClick={onToggleDiscoverability}
-            disabled={togglingDiscoverability}
+            loading={togglingDiscoverability}
+            disabled={busy}
             title={t(
               'extracted.manageSource.feedActionsSection.whenHiddenFromDiscoveryItemsFrom_77cd310f',
             )}
@@ -90,13 +96,14 @@ export function FeedActionsSection({
           variant='secondary'
           onClick={onRefresh}
           loading={refreshing}
-          disabled={refreshing}
+          disabled={busy}
         >
           {refreshing
             ? t('extracted.manageSource.feedActionsSection.crawling_6fdd1cf2')
             : t('extracted.manageSource.feedActionsSection.triggerCrawl_cc44cd52')}
         </Button>
         <DeleteControls
+          busy={busy}
           confirmDelete={confirmDelete}
           deleting={deleting}
           onConfirmDeleteChange={onConfirmDeleteChange}
@@ -108,11 +115,13 @@ export function FeedActionsSection({
 }
 
 function DeleteControls({
+  busy,
   confirmDelete,
   deleting,
   onConfirmDeleteChange,
   onDelete,
 }: {
+  busy: boolean
   confirmDelete: boolean
   deleting: boolean
   onConfirmDeleteChange: (confirmDelete: boolean) => void
@@ -125,6 +134,7 @@ function DeleteControls({
         type='button'
         variant='destructive'
         data-pw='feed-delete'
+        disabled={busy}
         onClick={() => onConfirmDeleteChange(true)}
       >
         {t('extracted.manageSource.feedActionsSection.delete_e2d0a549')}
@@ -145,7 +155,7 @@ function DeleteControls({
         data-pw='feed-delete-confirm'
         onClick={onDelete}
         loading={deleting}
-        disabled={deleting}
+        disabled={busy}
       >
         {deleting
           ? t('extracted.manageSource.feedActionsSection.deleting_685ecb98')
@@ -153,6 +163,7 @@ function DeleteControls({
       </Button>
       <Button
         data-pw='feed-actions-section-cancel'
+        disabled={busy}
         type='button'
         variant='secondary'
         onClick={() => onConfirmDeleteChange(false)}

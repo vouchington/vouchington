@@ -98,6 +98,8 @@ export function usePostFormProtectedSubmit({
   subjectIndividualId?: string
   profileBlocksSubmit: boolean
 }) {
+  // A server refresh may replace props while the mounted editor keeps its draft.
+  const initialContent = useRef({ title: post?.title ?? '', markdown: post?.markdown ?? '' })
   const t = useTranslations()
   const turnstile = useTurnstileToken(
     effectiveCommunitySlug ? 'communities.create-post' : 'posts.create',
@@ -131,13 +133,13 @@ export function usePostFormProtectedSubmit({
       discussionCategoriesChanged: discussions.discussionCategoriesChanged,
       hpPhone: hpPhoneRef.current?.value ?? '',
       hpWebsite: hpWebsiteRef.current?.value ?? '',
-      images: imageState.images,
+      ...imageState.getSubmissionImages(),
       initialRelatedUrls,
       isAnonymous,
       isEdit,
       language,
       markdown,
-      post,
+      post: post && { ...post, ...initialContent.current },
       postType,
       privacy,
       reviewTopics: reviews.reviewTopics,

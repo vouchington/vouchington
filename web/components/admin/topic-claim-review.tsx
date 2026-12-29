@@ -1,5 +1,6 @@
 'use client'
 
+import { ApiError } from '@vouchington/api-client'
 import { codeLabel } from '@/lib/i18n/code-label'
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
@@ -32,6 +33,20 @@ export function TopicClaimReview({ claim, onDecision }: TopicClaimReviewProps) {
   const [loading, setLoading] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const state = getTopicClaimState(claim)
+  const [unavailable, setUnavailable] = useState(false)
+  const busy = loading !== null || isPending || unavailable
+
+  function handleFailure(err: unknown, fallback: string) {
+    if (err instanceof ApiError && err.status === 404) {
+      // The row can disappear on refresh, so keep the explanation outside it.
+      onError(err, { fallback })
+      setUnavailable(true)
+      onDecision?.(claim.id)
+      startTransition(() => router.refresh())
+      return
+    }
+    setError(onError(err, { display: 'inline', fallback }))
+  }
 
   async function handleVerify() {
     setLoading('verify')
@@ -41,12 +56,7 @@ export function TopicClaimReview({ claim, onDecision }: TopicClaimReviewProps) {
       onDecision?.(claim.id)
       startTransition(() => router.refresh())
     } catch (err) {
-      setError(
-        onError(err, {
-          display: 'inline',
-          fallback: t('extracted.admin.topicClaimReview.failedToVerifyClaim_97a65960'),
-        }),
-      )
+      handleFailure(err, t('extracted.admin.topicClaimReview.failedToVerifyClaim_97a65960'))
     } finally {
       setLoading(null)
     }
@@ -61,12 +71,7 @@ export function TopicClaimReview({ claim, onDecision }: TopicClaimReviewProps) {
       onDecision?.(claim.id)
       startTransition(() => router.refresh())
     } catch (err) {
-      setError(
-        onError(err, {
-          display: 'inline',
-          fallback: t('extracted.admin.topicClaimReview.failedToRejectClaim_93d4aec4'),
-        }),
-      )
+      handleFailure(err, t('extracted.admin.topicClaimReview.failedToRejectClaim_93d4aec4'))
     } finally {
       setLoading(null)
     }
@@ -81,12 +86,7 @@ export function TopicClaimReview({ claim, onDecision }: TopicClaimReviewProps) {
       onDecision?.(claim.id)
       startTransition(() => router.refresh())
     } catch (err) {
-      setError(
-        onError(err, {
-          display: 'inline',
-          fallback: t('extracted.admin.topicClaimReview.failedToRevokeClaim_776b0940'),
-        }),
-      )
+      handleFailure(err, t('extracted.admin.topicClaimReview.failedToRevokeClaim_776b0940'))
     } finally {
       setLoading(null)
     }
@@ -143,7 +143,7 @@ export function TopicClaimReview({ claim, onDecision }: TopicClaimReviewProps) {
               size='sm'
               onClick={handleVerify}
               loading={loading === 'verify'}
-              disabled={loading !== null || isPending}
+              disabled={busy}
               data-pw='claim-approve'
             >
               {loading === 'verify'
@@ -153,6 +153,7 @@ export function TopicClaimReview({ claim, onDecision }: TopicClaimReviewProps) {
           </div>
           <div className='flex gap-2'>
             <Input
+              disabled={busy}
               value={rejectionReason}
               onChange={e => setRejectionReason(e.target.value)}
               placeholder={t('extracted.admin.topicClaimReview.rejectionReasonRequired_7891700f')}
@@ -161,7 +162,8 @@ export function TopicClaimReview({ claim, onDecision }: TopicClaimReviewProps) {
               size='sm'
               variant='outline'
               onClick={handleReject}
-              disabled={loading !== null || isPending || !rejectionReason.trim()}
+              loading={loading === 'reject'}
+              disabled={busy || !rejectionReason.trim()}
               data-pw='claim-reject'
             >
               {t('extracted.admin.topicClaimReview.reject_ab604a36')}
@@ -171,6 +173,7 @@ export function TopicClaimReview({ claim, onDecision }: TopicClaimReviewProps) {
       ) : state === 'verified' ? (
         <div className='flex gap-2'>
           <Input
+            disabled={busy}
             value={revocationReason}
             onChange={e => setRevocationReason(e.target.value)}
             placeholder={t('extracted.admin.topicClaimReview.revocationReasonRequired_c8ffed1e')}
@@ -179,7 +182,8 @@ export function TopicClaimReview({ claim, onDecision }: TopicClaimReviewProps) {
             size='sm'
             variant='destructive'
             onClick={handleRevoke}
-            disabled={loading !== null || isPending || !revocationReason.trim()}
+            loading={loading === 'revoke'}
+            disabled={busy || !revocationReason.trim()}
             data-pw='claim-revoke'
           >
             {t('extracted.admin.topicClaimReview.revoke_87e6d00b')}

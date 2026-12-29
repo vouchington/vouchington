@@ -1,6 +1,26 @@
 import type { NativeConsumerManifestEntry } from './types.mts'
 
 export const COMMUNITY_ACTIONS_CLAIMS = [
+  {
+    key: 'extracted.communities.applicationForm.recipientChanged',
+    consumers: ['dotnet', 'swift'],
+    pending: true,
+  },
+  {
+    key: 'extracted.communities.communityFilters.discovery',
+    consumers: ['dotnet', 'swift'],
+    pending: true,
+  },
+  {
+    key: 'extracted.communities.communityFilters.mostMembers_e7693c16',
+    consumers: ['dotnet', 'swift'],
+    pending: true,
+  },
+  {
+    key: 'extracted.communities.communityFilters.nameAZ_cc664106',
+    consumers: ['dotnet', 'swift'],
+    pending: true,
+  },
   { key: 'native.dotnet.community.communityNameLength', consumers: ['dotnet'] },
   { key: 'native.dotnet.community.communityNameWords', consumers: ['dotnet'] },
   { key: 'native.dotnet.community.communitySlugInvalid', consumers: ['dotnet'] },
@@ -82,4 +102,5 @@ export const COMMUNITY_ACTIONS_CLAIMS = [
   { key: 'native.swift.communityStatus.updatedMember', consumers: ['swift'] },
   { key: 'native.swift.communityStatus.updatedPinnedPosts', consumers: ['swift'] },
   { key: 'native.swift.communityStatus.updatedVacation', consumers: ['swift'] },
+  { key: 'shared.membership.joinApprovedOnly', consumers: ['dotnet', 'swift'], pending: true },
 ] as const satisfies readonly NativeConsumerManifestEntry[]

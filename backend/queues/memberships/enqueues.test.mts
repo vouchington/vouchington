@@ -1,3 +1,4 @@
+import { readAllQueueJobs } from '@voucha/test-helpers/queue-jobs'
 import { randomUUID } from 'node:crypto'
 import { describe, expect, it, vi } from 'vitest'
 import {
@@ -18,13 +19,11 @@ import {
 } from './config.mts'
 import { memberships } from './queues.mts'
 
-const QUEUE_STATES = ['waiting', 'active', 'completed', 'failed', 'delayed'] as const
-
 describe('membership enqueues', () => {
   it('uses the durable verification id as the job identity', async () => {
     const verificationId = randomUUID()
     await enqueueProcessMembershipVerification({ verificationId })
-    const jobs = (await Promise.all(QUEUE_STATES.map(state => memberships.getJobs(state)))).flat()
+    const jobs = await readAllQueueJobs(memberships)
     expect(jobs.find(job => job.id === verificationId)).toMatchObject({
       data: { verificationId },
       opts: {
@@ -56,7 +55,7 @@ describe('membership enqueues', () => {
     const dateNow = vi.spyOn(Date, 'now').mockReturnValue(timeBucket * 300_000 + 123)
     try {
       await enqueueRecoverMembershipVerifications()
-      const jobs = (await Promise.all(QUEUE_STATES.map(state => memberships.getJobs(state)))).flat()
+      const jobs = await readAllQueueJobs(memberships)
       expect(
         jobs.find(job => job.id === `membership-verification-recovery__${timeBucket}`),
       ).toMatchObject({
@@ -86,9 +85,7 @@ describe('membership enqueues', () => {
       stripeSubscriptionId,
       isLiveMode: true,
     })
-    const jobs = (
-      await Promise.all(QUEUE_STATES.map(state => memberships.getJobs(state, 0, -1)))
-    ).flat()
+    const jobs = await readAllQueueJobs(memberships)
     expect(jobs.find(job => job.id === jobId)).toMatchObject({
       id: jobId,
       data: { stripeEventRecordId, leaseToken, stripeSubscriptionId, isLiveMode: true },
@@ -109,9 +106,7 @@ describe('membership enqueues', () => {
       stripeSubscriptionId: null,
       isLiveMode: false,
     })
-    const jobs = (
-      await Promise.all(QUEUE_STATES.map(state => memberships.getJobs(state, 0, -1)))
-    ).flat()
+    const jobs = await readAllQueueJobs(memberships)
     expect(jobs.find(job => job.id === jobId)).toMatchObject({
       data: {
         stripeEventRecordId,
@@ -153,7 +148,7 @@ describe('membership enqueues', () => {
       generation: '1',
     }
     await enqueueBulkSendRenewalPriceIncreaseEmail([data])
-    const jobs = (await Promise.all(QUEUE_STATES.map(state => memberships.getJobs(state)))).flat()
+    const jobs = await readAllQueueJobs(memberships)
     const job = jobs.find(
       candidate => (candidate.data as { membershipId?: string }).membershipId === data.membershipId,
     )
@@ -176,7 +171,7 @@ describe('membership enqueues', () => {
       .mockReturnValue(timeBucket * MEMBERSHIP_ENTITLEMENT_EFFECTS_INTERVAL_MS + 123)
     try {
       await enqueueDeliverMembershipEntitlementEffects()
-      const jobs = (await Promise.all(QUEUE_STATES.map(state => memberships.getJobs(state)))).flat()
+      const jobs = await readAllQueueJobs(memberships)
       const jobId = `membership-entitlement-effects__${timeBucket}`
       const job = jobs.find(candidate => candidate.id === jobId)
 
@@ -205,9 +200,7 @@ describe('membership enqueues', () => {
       .mockReturnValue(timeBucket * MEMBERSHIP_GRANT_EXPIRY_INTERVAL_MS + 123)
     try {
       await enqueueExpireElapsedMemberships()
-      const jobs = (
-        await Promise.all(QUEUE_STATES.map(state => memberships.getJobs(state, 0, -1)))
-      ).flat()
+      const jobs = await readAllQueueJobs(memberships)
       const jobId = `membership-grant-expiry__${timeBucket}`
       expect(jobs.find(job => job.id === jobId)).toMatchObject({
         id: jobId,
@@ -235,7 +228,7 @@ describe('membership enqueues', () => {
     try {
       await enqueueReconcileStripeMembershipCatalog()
       await enqueueReconcileStripeMembershipCatalog()
-      const jobs = (await Promise.all(QUEUE_STATES.map(state => memberships.getJobs(state)))).flat()
+      const jobs = await readAllQueueJobs(memberships)
       expect(jobs.filter(job => job.id === `stripe-catalog__${timeBucket}`)).toHaveLength(1)
       expect(jobs.find(job => job.id === `stripe-catalog__${timeBucket}`)).toMatchObject({
         data: {},

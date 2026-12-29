@@ -47,7 +47,12 @@ test.beforeAll(async () => {
 })
 
 test.describe('Community Mod Notes — Community Owner', () => {
-  test('owner can add a community-scoped mod note on the members page', async ({ page }) => {
+  test.use({ locale: 'es' })
+
+  test('owner can add a note and reconcile a competing deletion without losing a draft', async ({
+    page,
+    withMonitoredPage,
+  }) => {
     await loginAsUser(page, ownerUserId)
     await navigateTo(page, `/communities/${communitySlug}/members`)
 
@@ -64,7 +69,25 @@ test.describe('Community Mod Notes — Community Owner', () => {
     await page.getByTestId('mod-note-body').pressSequentially(noteBody)
     await page.getByTestId('mod-note-submit').click()
 
-    await expect(page.getByTestId('mod-note-item').filter({ hasText: noteBody })).toBeVisible()
+    const note = page.getByTestId('mod-note-item').filter({ hasText: noteBody })
+    await expect(note).toBeVisible()
+    const draft = page.getByTestId('mod-note-body')
+    await draft.fill('Follow up tomorrow')
+    await withMonitoredPage(async other => {
+      await loginAsUser(other, moderatorUserId)
+      await navigateTo(other, `/communities/${communitySlug}/members`)
+      await other
+        .locator(`[data-community-member-id="${memberUserId}"]`)
+        .getByTestId('user-mod-notes-trigger')
+        .click()
+      const otherNote = other.getByTestId('mod-note-item').filter({ hasText: noteBody })
+      await otherNote.getByTestId('mod-note-delete').click()
+      await expect(otherNote).not.toBeAttached()
+    })
+    await note.getByTestId('mod-note-delete').click()
+    await expect(page.getByText('Esta nota ya se eliminó.')).toBeVisible()
+    await expect(note).not.toBeAttached()
+    await expect(draft).toHaveValue('Follow up tomorrow')
   })
 })
 

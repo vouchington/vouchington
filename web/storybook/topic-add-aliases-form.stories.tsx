@@ -14,7 +14,7 @@ function AddAliasesFormStory({ adding = false }: { adding?: boolean }) {
     <AddAliasesForm
       onSubmit={e => e.preventDefault()}
       adding={adding}
-      mounted
+      canSubmit={!adding}
     />
   )
 }

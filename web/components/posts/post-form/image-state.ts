@@ -1,9 +1,14 @@
-import { useState } from 'react'
+import { hasErrorCode } from '@vouchington/api-client'
+import { toast } from 'sonner'
+import { getPostImageUpdateFailureMessage } from '@/lib/api/image-placement-limit'
+import type { Translator } from '@ts-shared/ui-messages'
+import { useRef, useState } from 'react'
 import { setPostImages } from '@/lib/api/client/post-mutations'
 import type { Post } from '@/types/posts'
 import type { ImageEntry } from '../post-form-images-fieldset'
 
 export function usePostImageState(post?: Post) {
+  const originalImages = useRef(post?.images ?? [])
   const [images, setImages] = useState<ImageEntry[]>(
     () => post?.images?.map(img => ({ ...img, key: crypto.randomUUID() })) ?? [],
   )
@@ -50,6 +55,7 @@ export function usePostImageState(post?: Post) {
   }
 
   return {
+    getSubmissionImages: () => ({ images, originalImages: originalImages.current }),
     handleImageUploaded,
     images,
     isUploading,
@@ -62,10 +68,10 @@ export function usePostImageState(post?: Post) {
 
 export async function syncImages(
   saved: Post,
-  post: Post,
+  originalImages: NonNullable<Post['images']>,
   uploadedImages: Parameters<typeof setPostImages>[1],
+  t: Translator,
 ): Promise<void> {
-  const originalImages = post.images ?? []
   const originalById = new Map(originalImages.map(img => [img.image_id, img]))
   const imagesChanged =
     uploadedImages.length !== originalImages.length ||
@@ -73,5 +79,19 @@ export async function syncImages(
       const orig = originalById.get(img.image_id)
       return !orig || img.order_index !== orig.order_index || img.caption !== orig.caption
     })
-  if (imagesChanged) await setPostImages(saved.id, uploadedImages)
+  if (!imagesChanged) return
+  try {
+    await setPostImages(
+      saved.id,
+      uploadedImages,
+      originalImages.map(({ image_id, order_index, caption }) => ({
+        image_id,
+        order_index,
+        caption: caption ?? '',
+      })),
+    )
+  } catch (err) {
+    if (hasErrorCode(err, 'POST_IMAGES_CHANGED')) throw err
+    toast.error(getPostImageUpdateFailureMessage(err, t, t('shared.postImageUpdateLimit')))
+  }
 }

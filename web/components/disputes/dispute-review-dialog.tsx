@@ -1,7 +1,7 @@
 'use client'
 
 import { useGuardedDismissal } from '@/hooks/use-guarded-dismissal'
-import { useEffect, useReducer } from 'react'
+import { useEffect, useEffectEvent, useReducer } from 'react'
 import {
   Dialog,
   DialogContent,
@@ -78,8 +78,10 @@ export function DisputeReviewDialog({
   })
   const turnstile = useTurnstileToken('disputes.create')
 
+  // Only closing starts a reset. Settling while hidden must preserve the result for reopening.
+  const isSending = useEffectEvent(() => state.loading)
   useEffect(() => {
-    if (open) return undefined
+    if (open || isSending()) return undefined
 
     const resetTimeout = setTimeout(() => dispatch({ type: 'reset' }), 300)
     return () => clearTimeout(resetTimeout)
@@ -87,7 +89,7 @@ export function DisputeReviewDialog({
 
   async function handleSubmit(e: { preventDefault: () => void }) {
     e.preventDefault()
-    if (!state.reason || !state.claimText.trim()) return
+    if (state.loading || !state.reason || !state.claimText.trim()) return
     dispatch({ type: 'set_loading', value: true })
     dispatch({ type: 'set_error', value: null })
     try {

@@ -1,6 +1,7 @@
 'use client'
 
 import { Button } from '@/components/ui/button'
+import { useRemovalFocus } from '@vouchington/react-focus'
 import type { TopicAdditionalHostname } from '@/lib/api/client/topic-additional-hostnames'
 import { InfiniteScroll } from '@/components/shared/infinite-scroll'
 import { HostnameInput } from './hostname-input'
@@ -32,6 +33,7 @@ export function AdditionalDomains({
   clearError: () => void
 }) {
   const t = useTranslations()
+  const listFocus = useRemovalFocus(removingHostnameId)
   const list = (
     <AdditionalDomainList
       additionalHostnames={additionalHostnames}
@@ -40,9 +42,11 @@ export function AdditionalDomains({
     />
   )
   return (
-    <div>
+    <div ref={listFocus}>
       <h3
         data-pw='additional-domains-heading'
+        data-focus-fallback
+        tabIndex={-1}
         className='mb-2 text-sm font-medium text-foreground'
       >
         {t('extracted.manageSource.additionalDomainsSection.additionalDomains_db7fab2c')}
@@ -118,6 +122,9 @@ function AdditionalDomainList({
       {additionalHostnames.map(h => (
         <li
           key={h.hostname_id}
+          data-focus-row={h.hostname_id}
+          data-focus-return
+          tabIndex={-1}
           // oxlint-disable-next-line no-mistakes/playwright-literals -- dynamic identifier from row data
           data-pw={`additional-domain-row-${h.hostname}`}
           className='flex items-center justify-between rounded-md border border-border px-3 py-2 text-sm'
@@ -131,7 +138,7 @@ function AdditionalDomainList({
             data-pw={`additional-domain-remove-${h.hostname}`}
             onClick={() => onRemoveHostname(h.hostname_id, h.hostname)}
             loading={removingHostnameId === h.hostname_id}
-            disabled={removingHostnameId === h.hostname_id}
+            disabled={removingHostnameId !== null}
           >
             {removingHostnameId === h.hostname_id
               ? t('extracted.manageSource.additionalDomainsSection.removing_60d18e42')

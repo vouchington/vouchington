@@ -25,6 +25,7 @@ function Actions({ confirmDelete }: { confirmDelete: boolean }) {
   return (
     <StoryFrame>
       <FeedActionsSection
+        busy={false}
         confirmDelete={confirmDelete}
         deleting={false}
         onConfirmDeleteChange={() => undefined}

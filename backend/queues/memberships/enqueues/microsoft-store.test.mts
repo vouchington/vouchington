@@ -1,12 +1,9 @@
+import { readAllQueueJobs } from '@voucha/test-helpers/queue-jobs'
 import { randomUUID } from 'node:crypto'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { MICROSOFT_STORE_SOURCE_RECOVERY_INTERVAL_MS } from '../config.mts'
 import { memberships } from '../queues.mts'
 import { enqueueBulkReconcileMicrosoftStoreSources } from './microsoft-store.mts'
-
-const queueStates = ['waiting', 'active', 'completed', 'failed', 'delayed'] as const
-const queuedJobs = async () =>
-  (await Promise.all(queueStates.map(state => memberships.getJobs(state)))).flat()
 
 describe('Microsoft Store membership enqueues', () => {
   afterEach(() => memberships.obliterate({ force: true }))
@@ -23,7 +20,7 @@ describe('Microsoft Store membership enqueues', () => {
     } finally {
       dateNow.mockRestore()
     }
-    const jobs = await queuedJobs()
+    const jobs = await readAllQueueJobs(memberships)
 
     for (const sourceId of sourceIds) {
       const jobId = `microsoft-store-source__${sourceId}__${bucket}`

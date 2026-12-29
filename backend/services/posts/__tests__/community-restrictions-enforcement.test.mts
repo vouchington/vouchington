@@ -120,11 +120,10 @@ describe('community restriction enforcement', () => {
       expiresAt: futureDate(),
     })
 
-    await expect(
-      setPostImages(member!, post, [
-        { image_id: imageId, order_index: 0, caption: 'see www.example.com' },
-      ]),
-    ).rejects.toMatchObject({ status: 403 })
+    const linkedImage = { image_id: imageId, order_index: 0, caption: 'see www.example.com' }
+    await expect(setPostImages(member!, post, [linkedImage], [])).rejects.toMatchObject({
+      status: 403,
+    })
   })
 
   it('blocks related URL attachments while no_links is active', async () => {

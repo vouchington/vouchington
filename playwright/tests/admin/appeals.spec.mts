@@ -51,6 +51,7 @@ test.describe('Appeals — staff view', () => {
   // Separate appeal seeded for the lifecycle test so it isn't mutated by the visibility test
   // (fullyParallel: true means both tests can run concurrently)
   let lifecycleAppealId = ''
+  let lifecycleAppellantId = ''
 
   test.beforeAll(async () => {
     protectPlaywrightHookTimeouts(test.info())
@@ -78,6 +79,7 @@ test.describe('Appeals — staff view', () => {
       publicResponse: `Lifecycle public response ${suffix}`,
     })
     lifecycleAppealId = appeal.id
+    lifecycleAppellantId = lifecycleAppellant.id
   })
 
   test('staff sees appeals heading, list, appeal rows, and action buttons', async ({ page }) => {
@@ -114,7 +116,10 @@ test.describe('Appeals — staff view', () => {
     await expect(opener).toBeFocused()
   })
 
-  test('staff can run the full approve→send→accept lifecycle', async ({ page }) => {
+  test('staff can run the full approve→send→accept lifecycle', async ({
+    page,
+    withMonitoredPage,
+  }) => {
     await page.setViewportSize(DESKTOP_VIEWPORT)
     await navigateTo(page, '/appeals')
 
@@ -125,7 +130,9 @@ test.describe('Appeals — staff view', () => {
     await appealRow.getByTestId('appeal-open').click()
     const dialog = page.getByTestId('appeal-detail-dialog')
 
-    // Step 1: Approve (enabled because publicResponse is set)
+    const response = dialog.getByTestId('appeal-public-response')
+    const correction = 'We reviewed your warning and removed it.'
+    await response.fill(correction)
     const approveBtn = dialog.getByTestId('appeal-approve')
     await expect(approveBtn).toBeEnabled()
     await approveBtn.click()
@@ -133,12 +140,19 @@ test.describe('Appeals — staff view', () => {
     // After approve, the Send button becomes enabled (approved_at is set)
     const sendBtn = dialog.getByTestId('appeal-send')
     await expect(sendBtn).toBeEnabled()
+    await expect(response).toBeDisabled()
+    await expect(response).toHaveValue(correction)
 
     // Step 2: Send
     await sendBtn.click()
 
-    // After send, the public response textarea is disabled (sent_at is set)
-    await expect(dialog.getByTestId('appeal-public-response')).toBeDisabled()
+    await expect(dialog.getByTestId('appeal-accept')).toBeEnabled()
+    await expect(response).toHaveValue(correction)
+    await withMonitoredPage(async member => {
+      await loginAsUser(member, lifecycleAppellantId)
+      await navigateTo(member, '/my/appeals')
+      await expect(member.getByTestId('member-appeal-row')).toContainText(correction)
+    })
 
     // Step 3: Resolve (accept)
     const acceptBtn = dialog.getByTestId('appeal-accept')

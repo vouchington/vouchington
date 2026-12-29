@@ -234,14 +234,22 @@ describe('findStaleSampleBaseline', () => {
   it('accepts an overflow seen in either capture', () => {
     const observed = {
       ...capturedPlan('example', {}),
-      sample_overflow_rows: { copyright_notices: 42_000 },
+      sample_overflow_rows: {
+        copyright_notices: 42_000,
+        post_topic_alias_sources: 62_561,
+        rss_feed_item_categories: 57_450,
+      },
     }
     expect(findStaleSampleBaseline([observed], [], ['copyright-recovery'])).toEqual([])
     expect(findStaleSampleBaseline([], [observed], ['copyright-recovery'])).toEqual([])
   })
 
   it('checks only tables with every contributor completed', () => {
-    expect(findStaleSampleBaseline([], [], ['copyright-recovery'])).toEqual(['copyright_notices'])
+    expect(findStaleSampleBaseline([], [], ['copyright-recovery'])).toEqual([
+      'copyright_notices',
+      'post_topic_alias_sources',
+      'rss_feed_item_categories',
+    ])
     expect(findStaleSampleBaseline([], [], ['copyright-recovery', 'posts-moderation'])).toContain(
       'agent_moderations',
     )

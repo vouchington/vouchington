@@ -1,5 +1,6 @@
 import type { TransactionQuery } from '@data-stores/psql/types'
-import { runSequentially } from '@modules/utils/run-sequentially'
+import { readExpectedPostImages } from './saved-post-images.mts'
+import type { PostImageInput } from './images-types.mts'
 import { getLockedPostImagePublicationState } from './image-publication-state.mts'
 import { imageDeliveryAuthorityStartedSql } from '@services/media-delivery-safety'
 import assert from 'http-assert'
@@ -26,13 +27,9 @@ export async function lockPostImageAdmission(
 export async function prepareLockedPostImageUpdate(
   query: TransactionQuery,
   postId: string,
-): Promise<Awaited<ReturnType<typeof getLockedPostImagePublicationState>>> {
-  let postState: Awaited<ReturnType<typeof getLockedPostImagePublicationState>> | null = null
-  await runSequentially([
-    async () => {
-      postState = await getLockedPostImagePublicationState(query, postId)
-    },
-  ])
-  if (!postState) throw new Error(`Post ${postId} was not locked for its image update`)
-  return postState
+  expectedImages: PostImageInput[],
+) {
+  const postState = await getLockedPostImagePublicationState(query, postId)
+  const previousImages = await readExpectedPostImages(query, postId, expectedImages)
+  return { postState, previousImages }
 }

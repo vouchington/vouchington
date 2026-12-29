@@ -82,7 +82,7 @@ describe('community post contributions', () => {
           }),
         edit: () => updatePost(staff, post, { title: 'Changed title' }),
         hashtag: () => addPostHashtag(staff, post.id, 'travel', authority),
-        images: () => setPostImages(staff, post, []),
+        images: () => setPostImages(staff, post, [], []),
         add: () => addPostRating(staff, post, rating),
         replace: () => replacePostRatings(staff, post, [rating], []),
         editRating: () => updatePostRating(staff, post, rating.topic_id, { rating: 2 }),

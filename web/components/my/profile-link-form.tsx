@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import onError from '@/lib/on-error'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -18,24 +18,30 @@ export interface ProfileLinkFormData {
   name: string | null
 }
 
+interface ProfileLinkDraft {
+  url: string
+  handle: string
+  name: string
+}
+
+interface Edit {
+  draft: ProfileLinkDraft
+  setDraft: (draft: ProfileLinkDraft) => void
+}
+
 interface Props {
+  edit?: Edit
   link?: ProfileLink
   onSubmit: (data: ProfileLinkFormData) => Promise<void>
   onCancel: () => void
   loading: boolean
 }
 
-interface UIProps {
+interface UIProps extends Edit {
   link?: ProfileLink
   linkType: ProfileLinkType
-  url: string
-  handle: string
-  name: string
   loading: boolean
   setLinkType: (type: ProfileLinkType) => void
-  setUrl: (url: string) => void
-  setHandle: (handle: string) => void
-  setName: (name: string) => void
   handleSubmit: (e: React.SubmitEvent<HTMLFormElement>) => Promise<void>
   onCancel: () => void
 }
@@ -43,20 +49,18 @@ interface UIProps {
 function ProfileLinkFormUI({
   link,
   linkType,
-  url,
-  handle,
-  name,
+  draft,
   loading,
   setLinkType,
-  setUrl,
-  setHandle,
-  setName,
+  setDraft,
   handleSubmit,
   onCancel,
 }: UIProps) {
   const t = useTranslations()
+  const id = useId()
   return (
     <form
+      data-pw='profile-link-form'
       onSubmit={handleSubmit}
       className='space-y-3 rounded-md border p-4'
     >
@@ -73,14 +77,14 @@ function ProfileLinkFormUI({
         )}
         {linkType === 'url' ? (
           <div className='space-y-1'>
-            <Label htmlFor='link-url'>{t('extracted.my.profileLinkForm.url_e7a241de')}</Label>
+            <Label htmlFor={`${id}-url`}>{t('extracted.my.profileLinkForm.url_e7a241de')}</Label>
             <Input
-              id='link-url'
+              id={`${id}-url`}
               name='url'
               type='url'
               required
-              value={url}
-              onChange={e => setUrl(e.target.value)}
+              value={draft.url}
+              onChange={e => setDraft({ ...draft, url: e.target.value })}
               placeholder={t('extracted.my.profileLinkForm.httpsExampleCom_100680ad')}
               autoComplete='url'
               inputMode='url'
@@ -89,16 +93,16 @@ function ProfileLinkFormUI({
           </div>
         ) : (
           <div className='space-y-1'>
-            <Label htmlFor='link-handle'>
+            <Label htmlFor={`${id}-handle`}>
               {t('extracted.my.profileLinkForm.handleUsername_e2502184')}
             </Label>
             <Input
-              id='link-handle'
+              id={`${id}-handle`}
               name='handle'
               required
               maxLength={PROFILE_LINK_TEXT_MAX_LENGTH}
-              value={handle}
-              onChange={e => setHandle(e.target.value)}
+              value={draft.handle}
+              onChange={e => setDraft({ ...draft, handle: e.target.value })}
               placeholder={t('extracted.my.profileLinkForm.yourusername_deeb7b6f')}
               autoComplete='off'
               spellCheck={false}
@@ -107,15 +111,15 @@ function ProfileLinkFormUI({
           </div>
         )}
         <div className='space-y-1'>
-          <Label htmlFor='link-name'>
+          <Label htmlFor={`${id}-name`}>
             {t('extracted.my.profileLinkForm.labelOptional_7df60caf')}
           </Label>
           <Input
-            id='link-name'
+            id={`${id}-name`}
             name='name'
             maxLength={PROFILE_LINK_TEXT_MAX_LENGTH}
-            value={name}
-            onChange={e => setName(e.target.value)}
+            value={draft.name}
+            onChange={e => setDraft({ ...draft, name: e.target.value })}
             placeholder={t('extracted.my.profileLinkForm.myWebsite_ef977d09')}
             autoComplete='off'
           />
@@ -149,12 +153,17 @@ function ProfileLinkFormUI({
   )
 }
 
-export function ProfileLinkForm({ link, onSubmit, onCancel, loading }: Props) {
+export function ProfileLinkForm({ edit, link, onSubmit, onCancel, loading }: Props) {
   const t = useTranslations()
   const [linkType, setLinkType] = useState<ProfileLinkType>(link?.link_type ?? 'url')
-  const [url, setUrl] = useState(link?.url ?? '')
-  const [handle, setHandle] = useState(link?.handle ?? '')
-  const [name, setName] = useState(link?.name ?? '')
+  const [localDraft, setLocalDraft] = useState({
+    url: link?.url ?? '',
+    handle: link?.handle ?? '',
+    name: link?.name ?? '',
+  })
+  const draft = edit?.draft ?? localDraft
+  const setDraft = edit?.setDraft ?? setLocalDraft
+  const { url, handle, name } = draft
 
   async function handleSubmit(e: React.SubmitEvent<HTMLFormElement>) {
     e.preventDefault()
@@ -176,14 +185,10 @@ export function ProfileLinkForm({ link, onSubmit, onCancel, loading }: Props) {
     <ProfileLinkFormUI
       link={link}
       linkType={linkType}
-      url={url}
-      handle={handle}
-      name={name}
+      draft={draft}
       loading={loading}
       setLinkType={setLinkType}
-      setUrl={setUrl}
-      setHandle={setHandle}
-      setName={setName}
+      setDraft={setDraft}
       handleSubmit={handleSubmit}
       onCancel={onCancel}
     />

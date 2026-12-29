@@ -8,7 +8,10 @@ import { describe, expect, it } from 'vitest'
 import { formatFileProgress } from '@vouchington/vitest/diagnostics'
 
 const workflow = load(readFileSync('.github/workflows/tests-backend-unit.yml', 'utf8')) as {
-  jobs?: Record<string, { steps?: Array<{ name?: string; run?: string }> }>
+  jobs?: Record<
+    string,
+    { steps?: Array<{ name?: string; run?: string; with?: { path?: string } }> }
+  >
 }
 
 describe('backend-unit sampler opt-in', () => {

@@ -134,6 +134,29 @@ test.describe('Plans Page', () => {
     expect(purchaseIntentRequested).toBe(false)
   })
 
+  test('keeps the selected interval and plan locked until checkout redirects', async ({ page }) => {
+    await withCleanUser(page)
+    const url = 'https://checkout.stripe.test/c/pay/cs_pw_pending'
+    await stubStripePurchaseIntent(page, url)
+    const release = Promise.withResolvers<void>()
+    await page.route('**/api/v1/membership-purchase-intents', route =>
+      release.promise.then(() => route.fallback()),
+    )
+    await navigateTo(page, '/plans')
+    const plus = page.getByTestId('subscribe-to-plus-button')
+    try {
+      await plus.click()
+      await expect(plus).toHaveAttribute('aria-busy', 'true')
+      await expect(plus).toBeDisabled()
+      await expect(page.getByTestId('plan-billing-yearly-button')).toBeDisabled()
+      await expect(page.getByTestId('plan-billing-monthly-button')).toBeDisabled()
+      await expect(page.getByTestId('subscribe-to-pro-button')).toBeDisabled()
+    } finally {
+      release.resolve()
+    }
+    await expect(page).toHaveURL(url)
+  })
+
   test('starts yearly Plus checkout and shows the active plan on return', async ({ page }) => {
     const user = await withCleanUser(page)
     const plusYearlyProductId = await getCatalogProductId(page, 'plus', 'yearly')

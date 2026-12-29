@@ -26,3 +26,12 @@ export const makeNote = (overrides: Partial<UserModNote> = {}): UserModNote => (
   deleted_at: null,
   ...overrides,
 })
+
+export const notesResponse = (
+  notes: UserModNote[] = [],
+  contextOverrides: Partial<UserModerationContext> = {},
+) => ({
+  context: makeContext(contextOverrides),
+  notes,
+  page_info: { has_next_page: false },
+})

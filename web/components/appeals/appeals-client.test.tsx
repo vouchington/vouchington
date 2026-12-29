@@ -39,16 +39,13 @@ describe('AppealsClient — rendering and staff actions', () => {
 
   it('calls approveAppeal when Approve is clicked', async () => {
     h.mockApproveAppeal.mockResolvedValueOnce({ appeal: makeAppeal({ approved_at: 'x' }) })
-    h.mockUpdateAppealDraft.mockResolvedValueOnce({ appeal: makeAppeal() })
     await openStaffClient()
     await clickApprove()
     expect(h.mockApproveAppeal).toHaveBeenCalledWith('appeal-1')
   })
 
   it('calls onError when approveAppeal fails', async () => {
-    const err = new Error('Network error')
-    h.mockApproveAppeal.mockRejectedValueOnce(err)
-    h.mockUpdateAppealDraft.mockResolvedValueOnce({ appeal: makeAppeal() })
+    h.mockApproveAppeal.mockRejectedValueOnce(new Error('Network error'))
     await openStaffClient()
     await clickApprove()
     expect(h.mockOnError).toHaveBeenCalled()
@@ -104,6 +101,27 @@ describe('AppealsClient — rendering and staff actions', () => {
     expect(h.mockApproveAppeal).toHaveBeenCalledWith('appeal-1')
   })
 
+  it('locks the editor while saving and shows the recorded reply after approval', async () => {
+    const save = Promise.withResolvers<{ appeal: ReturnType<typeof makeAppeal> }>()
+    h.mockUpdateAppealDraft.mockReturnValueOnce(save.promise)
+    h.mockApproveAppeal.mockResolvedValueOnce({
+      appeal: makeAppeal({ approved_at: 'x', public_response: 'Recorded draft' }),
+    })
+    await openStaffClient()
+    const textarea = screen.getByPlaceholderText('Edit the public response...')
+    const draft = { public_response: 'New draft' }
+    fireEvent.change(textarea, { target: { value: draft.public_response } })
+    await clickApprove()
+    expect(textarea).toHaveValue(draft.public_response)
+    expect(h.mockUpdateAppealDraft).toHaveBeenCalledWith('appeal-1', draft)
+    expect(textarea).toBeDisabled()
+    expect(h.mockApproveAppeal).not.toHaveBeenCalled()
+    await act(async () => save.resolve({ appeal: makeAppeal(draft) }))
+    expect(h.mockApproveAppeal).toHaveBeenCalledWith('appeal-1')
+    expect(textarea).toHaveValue('Recorded draft')
+    expect(textarea).toBeDisabled()
+  })
+
   it('calls onError when updateAppealDraft fails and skips approve', async () => {
     h.mockUpdateAppealDraft.mockRejectedValueOnce(new Error('save failed'))
     await openStaffClient()
@@ -111,6 +129,8 @@ describe('AppealsClient — rendering and staff actions', () => {
     fireEvent.change(textarea, { target: { value: 'New draft' } })
     await clickApprove()
     expect(h.mockOnError).toHaveBeenCalled()
+    expect(textarea).toBeEnabled()
+    expect(textarea).toHaveValue('New draft')
     expect(h.mockApproveAppeal).not.toHaveBeenCalled()
   })
 })

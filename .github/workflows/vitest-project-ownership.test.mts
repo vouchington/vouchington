@@ -32,8 +32,17 @@ function workflowRunScripts(name: string): string[] {
 // Match whole Bun commands against registered projects. Unknown commands must fail even when
 // every expected project also runs, so an extra invocation cannot slip through unnoticed.
 const bunRunner = 'test-helpers/bun-test/run.mts'
+const budgetRunner = 'test-helpers/bun-test/platform-stats.mts'
+const budgetProject = 'backend-platform-stats-cache'
 const bunCommands = new Map<string, string>()
 for (const project of Object.keys(projectToJob())) {
+  if (project === budgetProject) {
+    bunCommands.set(
+      `node ${budgetRunner} --batch "coverage-bun/$project" --workers 1 "\${coverage_args[@]}" || status=$?`,
+      project,
+    )
+    continue
+  }
   const command = `bun --no-env-file ${bunRunner} ${project}`
   if (projectToJob()[project] === 'test-backend-unit') {
     bunCommands.set(`run_backend_bun ${command} || exit $?`, project)
@@ -71,7 +80,8 @@ function literalProjectsInvokedBy(workflowFileName: string): Set<string> {
   const projects = new Set<string>()
   for (const script of workflowRunScripts(workflowFileName)) {
     for (const line of shellLogicalLines(script)) {
-      if (line.includes(bunRunner)) {
+      if (line.trim() === `files=$(node ${budgetRunner} --list) || exit 1`) continue
+      if (line.includes(bunRunner) || line.includes(budgetRunner)) {
         const project = bunCommands.get(line.trim())
         if (!project) throw new Error(`${workflowFileName}: unexpected Bun command: ${line}`)
         projects.add(project)
@@ -129,10 +139,12 @@ describe('Vitest project ownership <-> workflow --project commands', () => {
       'test-helpers/bun-test/preload.mts',
       'test-helpers/bun-test/suites.mts',
     ]) {
-      const trigger = config.vitest.fullSuiteTriggers.triggers.find(({ paths }) =>
-        paths.includes(file),
+      const selectedProjects = config.vitest.fullSuiteTriggers.triggers.flatMap(
+        ({ paths, targets }) => (paths.includes(file) ? (targets ?? []) : []),
       )
-      expect(trigger?.targets?.toSorted()).toEqual([...planned].toSorted())
+      const expected = [...planned]
+      if (file === 'test-helpers/bun-test/preload.mts') expected.push(budgetProject)
+      expect(selectedProjects.toSorted()).toEqual(expected.toSorted())
     }
   })
 

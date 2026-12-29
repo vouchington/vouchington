@@ -4,7 +4,7 @@ import { clientApi } from './instance'
 import { admissionIdempotency } from './admission-idempotency'
 import { assertPathIdentifier } from '@vouchington/api-client'
 import type { DeletePostResponseBody, PostMutationResponseBody } from '@/types/api-responses'
-import type { PostBroadcast, PostPrivacy, PostType } from '@/types/posts'
+import type { Post, PostBroadcast, PostPrivacy, PostType } from '@/types/posts'
 
 interface CreatePostOptions {
   post_type: PostType
@@ -129,16 +129,12 @@ export async function deletePostRating(postId: string, topicId: string): Promise
 export async function setPostImages(
   postId: string,
   images: Array<{ image_id: string; order_index: number; caption?: string }>,
-): Promise<{
-  images: Array<{
-    image_id: string
-    placement_id: string
-    placement_revision: number
-    order_index: number
-    caption: string
-  }>
-}> {
-  return clientApi.put(`/api/v1/posts/${postId}/images`, { images })
+  expectedImages: Array<{ image_id: string; order_index: number; caption: string }>,
+): Promise<{ images: NonNullable<Post['images']> }> {
+  return clientApi.put(`/api/v1/posts/${postId}/images`, {
+    images,
+    expected_images: expectedImages,
+  })
 }
 
 /**

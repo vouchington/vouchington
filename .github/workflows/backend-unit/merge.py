@@ -11,10 +11,30 @@ from xml.etree import ElementTree
 mixed = sys.argv[1] == "1"
 project = sys.argv[2]
 report = Path(os.environ["VITEST_JUNIT_OUTPUT_FILE"])
-native_report = Path(project.replace("/", "-") + ".junit.xml")
-if not native_report.is_file():
-    raise SystemExit(f"Missing {project} Bun JUnit report")
-native = ElementTree.parse(native_report).getroot()
+budget = project == "backend-platform-stats-cache"
+directory = Path("coverage-bun") / project
+if budget:
+    folders = [directory / Path(file).name for file in sys.argv[3:]]
+    reports = [folder / "report.junit.xml" for folder in folders]
+else:
+    folders = [directory]
+    reports = [Path(project.replace("/", "-") + ".junit.xml")]
+
+native = ElementTree.Element("testsuites")
+incomplete = []
+for path in reports:
+    if not budget and not path.is_file():
+        raise SystemExit(f"Missing {project} Bun JUnit report")
+    try:
+        suites = ElementTree.parse(path).getroot()
+    except (FileNotFoundError, ElementTree.ParseError) as error:
+        if not budget:
+            raise
+        # A stopped batch can leave the last file absent or truncated. Publish
+        # completed suites before failing the shard, even outside manual trials.
+        incomplete.append(f"{path}: {error}")
+        continue
+    native.extend(suites)
 merged = ElementTree.parse(report).getroot() if mixed else ElementTree.Element("testsuites")
 merged.extend(native)
 for key in ("tests", "failures", "errors", "skipped"):
@@ -23,6 +43,8 @@ merged.set("time", str(sum(float(suite.get("time", "0")) for suite in merged)))
 ElementTree.ElementTree(merged).write(report, encoding="utf-8", xml_declaration=True)
 
 # Failed runs still publish JUnit but have no coverage or timing upload.
+if incomplete:
+    raise SystemExit("Incomplete budget JUnit reports: " + ", ".join(incomplete))
 if int(merged.get("failures")) or int(merged.get("errors")):
     sys.exit(1)
 
@@ -30,6 +52,10 @@ if int(merged.get("failures")) or int(merged.get("errors")):
 # multiplicity so a repeated file cannot hide a missing one.
 expected = Counter(Path(file).resolve() for file in sys.argv[3:])
 reported = Counter(Path(suite.attrib["file"]).resolve() for suite in native)
+if budget and any(
+    int(suite.get("tests", "0")) <= 0 or suite.get("skipped") != "0" for suite in native
+):
+    raise SystemExit("Expected nonempty budget suites without skipped tests")
 if not expected or reported != expected:
     missing = sorted(map(str, (expected - reported).elements()))
     extra = sorted(map(str, (reported - expected).elements()))
@@ -46,18 +72,20 @@ for suite in native:
 timings.write_text(json.dumps(data) + "\n")
 
 if os.environ["VITEST_COVERAGE_ENABLED"] == "true":
-    source = Path("coverage-bun") / project / "lcov.info"
+    sources = [folder / "lcov.info" for folder in folders]
     coverage = Path("coverage/lcov.info")
-    if not source.stat().st_size or (mixed and not coverage.stat().st_size):
+    if not all(source.stat().st_size for source in sources) or (mixed and not coverage.stat().st_size):
         raise SystemExit("Missing backend shard coverage")
     coverage.parent.mkdir(exist_ok=True)
     # Append each project once. Earlier reports can be much larger than this one.
-    with source.open("rb") as incoming, coverage.open("r+b" if mixed else "wb") as output:
+    with coverage.open("r+b" if mixed else "wb") as output:
         if mixed:
             output.seek(-1, os.SEEK_END)
             if output.read(1) != b"\n":
                 output.write(b"\n")
-        shutil.copyfileobj(incoming, output)
-        incoming.seek(-1, os.SEEK_END)
-        if incoming.read(1) != b"\n":
-            output.write(b"\n")
+        for source in sources:
+            with source.open("rb") as incoming:
+                shutil.copyfileobj(incoming, output)
+                incoming.seek(-1, os.SEEK_END)
+                if incoming.read(1) != b"\n":
+                    output.write(b"\n")

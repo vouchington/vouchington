@@ -1,3 +1,4 @@
+import { ApiError } from '@vouchington/api-client'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 
@@ -95,6 +96,43 @@ describe('ProfileLinks error handling', () => {
     })
   })
 
+  it.each([false, true])(
+    'preserves a draft across edits of another row (save rejected: %s)',
+    async rejected => {
+      const links = [makeLink('l1', 'https://a.com', 0), makeLink('l2', 'https://b.com', 1)]
+      render(<ProfileLinks initialLinks={links} />)
+      fireEvent.click(screen.getAllByRole('button', { name: /Edit/ })[0]!)
+      fireEvent.change(screen.getByLabelText('Label (optional)'), { target: { value: 'Keep me' } })
+      if (rejected) {
+        mockUpdate.mockRejectedValueOnce(new ApiError('Conflict', 409))
+        fireEvent.click(screen.getByRole('button', { name: 'Update' }))
+      }
+      await waitFor(() => expect(toastMock.error).toHaveBeenCalledTimes(rejected ? 1 : 0))
+      fireEvent.click(screen.getByRole('button', { name: /Edit/ }))
+      expect(screen.getByLabelText('URL')).toHaveValue('https://b.com')
+      fireEvent.click(screen.getByRole('button', { name: /Edit/ }))
+      expect(screen.getByLabelText('Label (optional)')).toHaveValue('Keep me')
+      fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+      fireEvent.click(screen.getAllByRole('button', { name: /Edit/ })[0]!)
+      expect(screen.getByLabelText('Label (optional)')).toHaveValue('')
+    },
+  )
+
+  it('removes a confirmed missing link and keeps an unrelated draft', async () => {
+    mockDelete.mockRejectedValueOnce(new ApiError('Profile link not found', 404))
+    render(
+      <ProfileLinks
+        initialLinks={[makeLink('l1', 'https://a.com', 0), makeLink('l2', 'https://b.com', 1)]}
+      />,
+    )
+    fireEvent.click(screen.getAllByRole('button', { name: /Edit/ })[0]!)
+    fireEvent.change(screen.getByLabelText('Label (optional)'), { target: { value: 'Draft' } })
+    fireEvent.click(screen.getByRole('button', { name: /Delete/ }))
+    await waitFor(() => expect(screen.queryByText('https://b.com')).not.toBeInTheDocument())
+    expect(screen.getByLabelText('Label (optional)')).toHaveValue('Draft')
+    expect(toastMock.success).toHaveBeenCalledWith('Profile link removed')
+  })
+
   it('reports delete failures via onError fallback', async () => {
     mockDelete.mockRejectedValueOnce(new Error('Delete failed'))
 
@@ -103,6 +141,7 @@ describe('ProfileLinks error handling', () => {
 
     await waitFor(() => {
       expect(toastMock.error).toHaveBeenCalledWith('Failed to remove link')
+      expect(screen.getByRole('button', { name: /Delete/ })).toBeEnabled()
     })
   })
 

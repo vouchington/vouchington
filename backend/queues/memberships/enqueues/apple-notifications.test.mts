@@ -1,3 +1,4 @@
+import { readAllQueueJobs } from '@voucha/test-helpers/queue-jobs'
 import { randomUUID } from 'node:crypto'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
@@ -6,8 +7,6 @@ import {
   enqueueRecoverAppleNotifications,
 } from './apple-notifications.mts'
 import { memberships } from '../queues.mts'
-
-const QUEUE_STATES = ['waiting', 'active', 'completed', 'failed', 'delayed'] as const
 
 describe('enqueueProcessAppleNotification', () => {
   afterEach(() => memberships.obliterate({ force: true }))
@@ -19,7 +18,7 @@ describe('enqueueProcessAppleNotification', () => {
       environment: 'test' as const,
     }
     await enqueueProcessAppleNotification(data)
-    const jobs = (await Promise.all(QUEUE_STATES.map(state => memberships.getJobs(state)))).flat()
+    const jobs = await readAllQueueJobs(memberships)
     const jobId = `apple-notification__${data.evidenceId}`
 
     expect(jobs.find(job => job.id === jobId)).toMatchObject({
@@ -56,7 +55,7 @@ describe('enqueueProcessAppleNotification', () => {
     const dateNow = vi.spyOn(Date, 'now').mockReturnValue(timeBucket * 300_000 + 123)
     try {
       await enqueueRecoverAppleNotifications()
-      const jobs = (await Promise.all(QUEUE_STATES.map(state => memberships.getJobs(state)))).flat()
+      const jobs = await readAllQueueJobs(memberships)
       expect(
         jobs.find(job => job.id === `apple-notification-recovery__${timeBucket}`),
       ).toMatchObject({

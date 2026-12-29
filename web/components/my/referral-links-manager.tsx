@@ -15,6 +15,7 @@ import {
 } from '@/lib/api/client/referral-links'
 import onError, { onSuccess } from '@/lib/on-error'
 import { useRowFocus } from '@vouchington/react-focus'
+import { reportMissingEntry } from './report-missing-entry'
 import { useRowDrafts } from '@/hooks/use-row-drafts'
 import { useLoadingIds } from '@/hooks/use-loading-ids'
 import type { UserReferralLinkWithDetails, PageInfo } from '@/types/api-responses'
@@ -65,16 +66,24 @@ export function ReferralLinksManager({ initialLinks, initialPageInfo, hasPlusTie
 
   const groups = groupByProgram(listedLinks(pages, linkOverrides, deletedIds))
 
+  function applyChanges(
+    link: UserReferralLinkWithDetails,
+    changes: Partial<UserReferralLinkWithDetails>,
+  ) {
+    setLinkOverrides(prev => ({ ...prev, [link.id]: { ...(prev[link.id] ?? link), ...changes } }))
+  }
+
   async function handleSaveLabel(link: UserReferralLinkWithDetails) {
     const newLabel = edits.draft.label.trim() || null
     try {
       await runWithLoadingId(`edit-${link.id}`, async () => {
         await updateReferralLink(link.id, { label: newLabel })
-        setLinkOverrides(prev => ({ ...prev, [link.id]: { ...link, label: newLabel } }))
+        applyChanges(link, { label: newLabel })
         edits.discard(link.id)
         toast.success(t('extracted.my.referralLinksManager.labelUpdated_1e4f4b5d'))
       })
     } catch (err) {
+      if (reportMissingEntry(err, t)) return
       onError(err, {
         fallback: t('extracted.my.referralLinksManager.failedToUpdateLabel_cee33cf4'),
       })
@@ -88,14 +97,10 @@ export function ReferralLinksManager({ initialLinks, initialPageInfo, hasPlusTie
         const res = wasActive
           ? await deactivateReferralLink(link.id)
           : await activateReferralLink(link.id)
-        setLinkOverrides(prev => ({
-          ...prev,
-          [link.id]: {
-            ...link,
-            activated_at: res.referral_link.activated_at,
-            deactivated_at: res.referral_link.deactivated_at,
-          },
-        }))
+        applyChanges(link, {
+          activated_at: res.referral_link.activated_at,
+          deactivated_at: res.referral_link.deactivated_at,
+        })
         toast.success(
           wasActive
             ? t('extracted.my.referralLinksManager.linkDeactivated_e2a08224')
@@ -113,16 +118,12 @@ export function ReferralLinksManager({ initialLinks, initialPageInfo, hasPlusTie
     try {
       await runWithLoadingId(`unfurl-${link.id}`, async () => {
         const res = await unfurlReferralLink(link.id)
-        setLinkOverrides(prev => ({
-          ...prev,
-          [link.id]: {
-            ...(prev[link.id] ?? link),
-            unfurl_requested_at: res.referral_link.unfurl_requested_at,
-            unfurl_completed_at: res.referral_link.unfurl_completed_at,
-            unfurl_failed_at: res.referral_link.unfurl_failed_at,
-            unfurl_last_error: res.referral_link.unfurl_last_error,
-          },
-        }))
+        applyChanges(link, {
+          unfurl_requested_at: res.referral_link.unfurl_requested_at,
+          unfurl_completed_at: res.referral_link.unfurl_completed_at,
+          unfurl_failed_at: res.referral_link.unfurl_failed_at,
+          unfurl_last_error: res.referral_link.unfurl_last_error,
+        })
         onSuccess(t('extracted.my.referralLinksManager.unfurlRequestedPerCardLinksWill_f4bc1558'))
       })
     } catch (err) {

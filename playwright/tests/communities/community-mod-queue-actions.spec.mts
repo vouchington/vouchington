@@ -125,7 +125,23 @@ test.describe('Community mod queue — CM action paths', () => {
 
     const confirmButton = postCard.getByTestId('mod-queue-reject-confirm')
     await expect(confirmButton).toBeVisible()
-    await confirmButton.click()
+    const release = Promise.withResolvers<void>()
+    const started = Promise.withResolvers<void>()
+    await page.route(`**/communities/${communitySlug}/posts/*`, async route => {
+      if (route.request().method() === 'PATCH') {
+        started.resolve()
+        await release.promise
+      }
+      await route.continue()
+    })
+    try {
+      await confirmButton.click()
+      await started.promise
+      await expect(reasonTextarea).not.toBeEditable()
+      await expect(confirmButton).toBeDisabled()
+    } finally {
+      release.resolve()
+    }
 
     await expect(titleLocator).not.toBeAttached()
 

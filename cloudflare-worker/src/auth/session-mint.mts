@@ -13,6 +13,7 @@ import type { Env } from '../types.mts'
 export type EnsuredSession =
   | { kind: 'authenticated'; uid: string }
   | { kind: 'anon-passthrough' }
+  | { kind: 'anon-origin-only'; dt: string; st: string }
   | {
       kind: 'anon-minted'
       dt: string
@@ -58,10 +59,11 @@ function isLocalOrigin(origin: string | undefined): boolean {
 // `sessionPayload === null` here means "st absent or unusable," not "st irrelevant to
 // this call." The backend's own refreshSessionState() already re-mints st from a valid
 // dt in that case while preserving dc (see jwt-session/flows.mts), so the edge must not
-// race ahead and replace the dt with a fresh, unattested one first. A *present but
-// did-mismatched* st (sessionPayload !== null but does not pair with dt) still falls
-// through to the edge-anon mint path below, since that combination indicates a
-// confused/tampered cookie jar rather than an st that simply hasn't been (re)issued yet.
+// race ahead and replace the dt with a fresh, unattested one first.
+// A verified pair with different device IDs still needs anonymous credentials at
+// the origin so refresh cannot select the wrong account. During sign-in the browser
+// may already have stored the correct pair by the time this response arrives, so
+// keep the replacement local to the request if either verified half is signed in.
 //
 // When `sessionToken` is present, `devicePayload`/`sessionPayload` are already-verified — see
 // jwt.mts's verifyBackendSessionTokens, which runs the crypto once per request for both this
@@ -159,6 +161,19 @@ export async function ensureSession(
 
   if (!result.mintedDt && !result.mintedSt) {
     return { kind: 'anon-passthrough' }
+  }
+
+  // Reusing dt means the anonymous minter verified it under the edge issuer.
+  // Invalid or expired devices instead get a fresh pair in the browser too.
+  const mixedBackendPair =
+    devicePayload &&
+    sessionPayload &&
+    devicePayload.did !== sessionPayload.did &&
+    (sessionPayload.uid ||
+      (devicePayload.client === 'web' && devicePayload.refresh_uid && devicePayload.refresh_sid))
+  const edgeDeviceWithSignedInSession = !result.mintedDt && sessionPayload?.uid
+  if (mixedBackendPair || edgeDeviceWithSignedInSession) {
+    return { kind: 'anon-origin-only', dt: result.dt, st: result.st }
   }
 
   return {
