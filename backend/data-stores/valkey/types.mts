@@ -1,1 +1,1 @@
-export type { DynamicConfigFieldType, ValkeyCacheOptions } from 'valkyries'
+export type { DynamicConfigFieldType } from 'valkyries'
