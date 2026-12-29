@@ -147,7 +147,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: ${{ fromJSON(github.event_name == 'workflow_dispatch' && !inputs.bun_budget_trial && '[5,10]' || needs.prep.outputs.shard-matrix) }}
+        shard: ${{ fromJSON(github.event_name == 'workflow_dispatch' && !inputs.bun_budget_trial && '[10]' || needs.prep.outputs.shard-matrix) }}
         measurement: ${{ fromJSON(github.event_name == 'workflow_dispatch' && !inputs.bun_budget_trial && '["shared","vitest"]' || '["normal"]') }}
 
     services:
