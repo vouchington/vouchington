@@ -26,6 +26,13 @@ const story = {
 
 function peerItem(id: string) {
   const { lingua_rs_detected_language: _language, ...baseItem } = rssFeedItem
+  const {
+    aliases: _aliases,
+    created_by: _creator,
+    updated_by: _editor,
+    hostname: _hostname,
+    ...embeddedTopic
+  } = swiftRssFeedSource.topic
   return {
     ...baseItem,
     id,
@@ -45,7 +52,16 @@ function peerItem(id: string) {
       pathname: `/story/${id}`,
       hostname: nativeHostname,
     },
-    rss_feed: swiftRssFeedSource,
+    rss_feed: {
+      ...swiftRssFeedSource,
+      categories: [],
+      topic: {
+        ...embeddedTopic,
+        hero_image_placement: null,
+        logo_image_placement: null,
+        experience_template_key: null,
+      },
+    },
   }
 }
 

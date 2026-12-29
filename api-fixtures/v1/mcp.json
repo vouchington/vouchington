@@ -17939,7 +17939,7 @@
                       "type": "array"
                     },
                     "users": {
-                      "$ref": "#/$defs/S1"
+                      "$ref": "#/$defs/S12"
                     }
                   },
                   "required": ["results", "page_info", "community_application_summaries", "users"],
@@ -18037,13 +18037,13 @@
                             ]
                           },
                           "categories": {
-                            "$ref": "#/$defs/S13"
+                            "$ref": "#/$defs/S14"
                           },
                           "community_id": {
                             "type": "string"
                           },
                           "confidence_score": {
-                            "$ref": "#/$defs/S11"
+                            "$ref": "#/$defs/S9"
                           },
                           "created_at": {
                             "type": "string"
@@ -18260,7 +18260,7 @@
                       }
                     },
                     "users": {
-                      "$ref": "#/$defs/S1"
+                      "$ref": "#/$defs/S12"
                     }
                   },
                   "required": ["results", "page_info", "community_bans", "users"],
@@ -18418,7 +18418,7 @@
                           "type": "number"
                         },
                         "success_rate": {
-                          "$ref": "#/$defs/S11"
+                          "$ref": "#/$defs/S9"
                         },
                         "total_closed": {
                           "type": "number"
@@ -18456,7 +18456,7 @@
                           "type": "number"
                         },
                         "false_positive_rate": {
-                          "$ref": "#/$defs/S11"
+                          "$ref": "#/$defs/S9"
                         },
                         "reviewed_count": {
                           "type": "number"
@@ -18541,7 +18541,7 @@
                           "type": "number"
                         },
                         "rejection_rate": {
-                          "$ref": "#/$defs/S11"
+                          "$ref": "#/$defs/S9"
                         }
                       },
                       "required": ["first_posts", "rejected_first_posts", "rejection_rate"],
@@ -18878,7 +18878,7 @@
                       }
                     },
                     "users": {
-                      "$ref": "#/$defs/S1"
+                      "$ref": "#/$defs/S12"
                     },
                     "page_info": {
                       "$ref": "#/$defs/S5"
@@ -19082,7 +19082,7 @@
                       }
                     },
                     "users": {
-                      "$ref": "#/$defs/S1"
+                      "$ref": "#/$defs/S12"
                     },
                     "posts": {
                       "type": "object",
@@ -19176,12 +19176,11 @@
                   "additionalProperties": false
                 },
                 {
-                  "type": "object",
+                  "additionalProperties": false,
                   "properties": {
                     "results": {
-                      "type": "array",
                       "items": {
-                        "type": "object",
+                        "additionalProperties": false,
                         "properties": {
                           "__entity_type": {
                             "const": "post"
@@ -19191,14 +19190,14 @@
                           }
                         },
                         "required": ["__entity_type", "id"],
-                        "additionalProperties": false
-                      }
+                        "type": "object"
+                      },
+                      "type": "array"
                     },
                     "page_info": {
                       "$ref": "#/$defs/S5"
                     },
                     "posts": {
-                      "type": "object",
                       "additionalProperties": {
                         "additionalProperties": false,
                         "properties": {
@@ -19241,7 +19240,14 @@
                             "type": "string"
                           },
                           "created_by": {
-                            "$ref": "#/$defs/S4"
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/S1"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
                           },
                           "created_by_id": {
                             "$ref": "#/$defs/S2"
@@ -19405,26 +19411,7 @@
                           },
                           "post_related_topics": {
                             "items": {
-                              "additionalProperties": false,
-                              "properties": {
-                                "__entity_type": {
-                                  "const": "topic"
-                                },
-                                "id": {
-                                  "type": "string"
-                                },
-                                "name": {
-                                  "$ref": "#/$defs/S3"
-                                },
-                                "slug": {
-                                  "$ref": "#/$defs/S3"
-                                },
-                                "topic_type": {
-                                  "type": "string"
-                                }
-                              },
-                              "required": ["__entity_type", "id", "name", "slug", "topic_type"],
-                              "type": "object"
+                              "$ref": "#/$defs/S4"
                             },
                             "type": "array"
                           },
@@ -19525,40 +19512,7 @@
                                       "type": "number"
                                     },
                                     "topic": {
-                                      "additionalProperties": false,
-                                      "properties": {
-                                        "__entity_type": {
-                                          "const": "topic"
-                                        },
-                                        "created_at": {
-                                          "type": "string"
-                                        },
-                                        "id": {
-                                          "type": "string"
-                                        },
-                                        "markdown": {
-                                          "$ref": "#/$defs/S3"
-                                        },
-                                        "name": {
-                                          "$ref": "#/$defs/S3"
-                                        },
-                                        "slug": {
-                                          "$ref": "#/$defs/S3"
-                                        },
-                                        "topic_type": {
-                                          "type": "string"
-                                        }
-                                      },
-                                      "required": [
-                                        "__entity_type",
-                                        "created_at",
-                                        "id",
-                                        "markdown",
-                                        "name",
-                                        "slug",
-                                        "topic_type"
-                                      ],
-                                      "type": "object"
+                                      "$ref": "#/$defs/S4"
                                     },
                                     "topic_id": {
                                       "type": "string"
@@ -19567,7 +19521,14 @@
                                       "type": "string"
                                     }
                                   },
-                                  "required": ["order_index", "rating", "topic_id", "updated_at"],
+                                  "required": [
+                                    "order_index",
+                                    "rating",
+                                    "topic_id",
+                                    "updated_at",
+                                    "topic",
+                                    "category_slug"
+                                  ],
                                   "type": "object"
                                 },
                                 "type": "array"
@@ -19635,7 +19596,7 @@
                                 "additionalProperties": false,
                                 "properties": {
                                   "aliases": {
-                                    "$ref": "#/$defs/S13"
+                                    "$ref": "#/$defs/S14"
                                   },
                                   "approval_error_message": {
                                     "$ref": "#/$defs/S2"
@@ -19652,7 +19613,7 @@
                                   "hostname": {
                                     "anyOf": [
                                       {
-                                        "$ref": "#/$defs/S10"
+                                        "$ref": "#/$defs/S11"
                                       },
                                       {
                                         "type": "null"
@@ -19664,12 +19625,12 @@
                                   },
                                   "hostnames": {
                                     "items": {
-                                      "$ref": "#/$defs/S10"
+                                      "$ref": "#/$defs/S11"
                                     },
                                     "type": "array"
                                   },
                                   "landing_page_urls": {
-                                    "$ref": "#/$defs/S13"
+                                    "$ref": "#/$defs/S14"
                                   },
                                   "post_id": {
                                     "type": "string"
@@ -19731,7 +19692,14 @@
                             "type": "string"
                           },
                           "updated_by": {
-                            "$ref": "#/$defs/S4"
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/S1"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
                           },
                           "updated_by_id": {
                             "$ref": "#/$defs/S2"
@@ -19751,7 +19719,7 @@
                           "automod_hold": {
                             "anyOf": [
                               {
-                                "type": "object",
+                                "additionalProperties": false,
                                 "properties": {
                                   "rule_id": {
                                     "$ref": "#/$defs/S3"
@@ -19761,7 +19729,7 @@
                                   }
                                 },
                                 "required": ["rule_id", "rule_text"],
-                                "additionalProperties": false
+                                "type": "object"
                               },
                               {
                                 "type": "null"
@@ -19819,10 +19787,10 @@
                           "updated_by"
                         ],
                         "type": "object"
-                      }
+                      },
+                      "type": "object"
                     },
                     "posts_metrics": {
-                      "type": "object",
                       "additionalProperties": {
                         "additionalProperties": false,
                         "properties": {
@@ -19864,62 +19832,105 @@
                         },
                         "required": ["__entity_type", "bookmarks", "count", "id", "updated_at"],
                         "type": "object"
-                      }
+                      },
+                      "properties": {},
+                      "type": "object"
                     },
                     "post_link_embeds": {
-                      "type": "object",
                       "additionalProperties": {
                         "additionalProperties": false,
                         "properties": {
-                          "author": {
-                            "anyOf": [
-                              {
-                                "additionalProperties": false,
-                                "properties": {
-                                  "name": {
-                                    "$ref": "#/$defs/S3"
-                                  },
-                                  "url": {
-                                    "$ref": "#/$defs/S2"
-                                  }
-                                },
-                                "required": ["name", "url"],
-                                "type": "object"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          },
                           "description": {
                             "$ref": "#/$defs/S3"
                           },
-                          "kind": {
-                            "enum": ["article", "player"],
-                            "type": "string"
-                          },
-                          "player": {
+                          "duration_seconds": {
                             "$ref": "#/$defs/S9"
                           },
-                          "provider": {
+                          "embed_metadata": {
                             "anyOf": [
                               {
                                 "additionalProperties": false,
                                 "properties": {
-                                  "key": {
-                                    "$ref": "#/$defs/S2"
+                                  "author": {
+                                    "anyOf": [
+                                      {
+                                        "additionalProperties": false,
+                                        "properties": {
+                                          "name": {
+                                            "$ref": "#/$defs/S3"
+                                          },
+                                          "url": {
+                                            "$ref": "#/$defs/S2"
+                                          }
+                                        },
+                                        "required": ["name", "url"],
+                                        "type": "object"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
                                   },
-                                  "name": {
+                                  "description": {
                                     "$ref": "#/$defs/S3"
                                   },
-                                  "resourceId": {
-                                    "$ref": "#/$defs/S2"
+                                  "kind": {
+                                    "enum": ["article", "player"],
+                                    "type": "string"
                                   },
-                                  "url": {
-                                    "$ref": "#/$defs/S2"
+                                  "player": {
+                                    "$ref": "#/$defs/S10"
+                                  },
+                                  "provider": {
+                                    "anyOf": [
+                                      {
+                                        "additionalProperties": false,
+                                        "properties": {
+                                          "key": {
+                                            "$ref": "#/$defs/S2"
+                                          },
+                                          "name": {
+                                            "$ref": "#/$defs/S3"
+                                          },
+                                          "resourceId": {
+                                            "$ref": "#/$defs/S2"
+                                          },
+                                          "url": {
+                                            "$ref": "#/$defs/S2"
+                                          }
+                                        },
+                                        "required": ["key", "name", "resourceId", "url"],
+                                        "type": "object"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "requestedUrl": {
+                                    "type": "string"
+                                  },
+                                  "resolvedUrl": {
+                                    "type": "string"
+                                  },
+                                  "thumbnail": {
+                                    "$ref": "#/$defs/S10"
+                                  },
+                                  "title": {
+                                    "$ref": "#/$defs/S3"
                                   }
                                 },
-                                "required": ["key", "name", "resourceId", "url"],
+                                "required": [
+                                  "author",
+                                  "description",
+                                  "kind",
+                                  "player",
+                                  "provider",
+                                  "requestedUrl",
+                                  "resolvedUrl",
+                                  "thumbnail",
+                                  "title"
+                                ],
                                 "type": "object"
                               },
                               {
@@ -19927,32 +19938,144 @@
                               }
                             ]
                           },
-                          "requestedUrl": {
+                          "embed_oembed_resolved_at": {
+                            "$ref": "#/$defs/S2"
+                          },
+                          "embed_oembed_url": {
+                            "$ref": "#/$defs/S2"
+                          },
+                          "enclosure_type": {
+                            "$ref": "#/$defs/S2"
+                          },
+                          "enclosure_url": {
+                            "$ref": "#/$defs/S2"
+                          },
+                          "markdown": {
+                            "$ref": "#/$defs/S3"
+                          },
+                          "media_type": {
+                            "enum": ["article", "audio", "video"],
                             "type": "string"
                           },
-                          "resolvedUrl": {
+                          "meta_tags": {
+                            "anyOf": [
+                              {
+                                "additionalProperties": {
+                                  "anyOf": [
+                                    {
+                                      "additionalProperties": {
+                                        "$ref": "#/$defs/Option11_CrawlerHtmlStructuredValue"
+                                      },
+                                      "properties": {},
+                                      "type": "object"
+                                    },
+                                    {
+                                      "items": {
+                                        "$ref": "#/$defs/Option11_CrawlerHtmlStructuredValue"
+                                      },
+                                      "type": "array"
+                                    },
+                                    {
+                                      "const": false
+                                    },
+                                    {
+                                      "const": true
+                                    },
+                                    {
+                                      "type": "null"
+                                    },
+                                    {
+                                      "type": "number"
+                                    },
+                                    {
+                                      "type": "string"
+                                    }
+                                  ]
+                                },
+                                "properties": {},
+                                "type": "object"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "mp4_url": {
                             "type": "string"
                           },
-                          "thumbnail": {
+                          "player_height": {
                             "$ref": "#/$defs/S9"
+                          },
+                          "player_url": {
+                            "$ref": "#/$defs/S2"
+                          },
+                          "player_width": {
+                            "$ref": "#/$defs/S9"
+                          },
+                          "provider_name": {
+                            "$ref": "#/$defs/S2"
+                          },
+                          "rss_feed_item_id": {
+                            "$ref": "#/$defs/S2"
+                          },
+                          "show_id": {
+                            "$ref": "#/$defs/S2"
+                          },
+                          "show_title": {
+                            "$ref": "#/$defs/S2"
+                          },
+                          "show_topic_slug": {
+                            "$ref": "#/$defs/S2"
+                          },
+                          "show_topic_type": {
+                            "$ref": "#/$defs/S2"
+                          },
+                          "source_url": {
+                            "$ref": "#/$defs/S2"
+                          },
+                          "thumbnail_url": {
+                            "$ref": "#/$defs/S2"
                           },
                           "title": {
                             "$ref": "#/$defs/S3"
+                          },
+                          "video_id": {
+                            "$ref": "#/$defs/S2"
+                          },
+                          "video_platform": {
+                            "$ref": "#/$defs/S2"
                           }
                         },
                         "required": [
-                          "author",
                           "description",
-                          "kind",
-                          "player",
-                          "provider",
-                          "requestedUrl",
-                          "resolvedUrl",
-                          "thumbnail",
-                          "title"
+                          "duration_seconds",
+                          "embed_metadata",
+                          "embed_oembed_resolved_at",
+                          "embed_oembed_url",
+                          "enclosure_type",
+                          "enclosure_url",
+                          "markdown",
+                          "media_type",
+                          "meta_tags",
+                          "player_height",
+                          "player_url",
+                          "player_width",
+                          "provider_name",
+                          "rss_feed_item_id",
+                          "show_id",
+                          "show_title",
+                          "show_topic_slug",
+                          "show_topic_type",
+                          "source_url",
+                          "thumbnail_url",
+                          "title",
+                          "video_id",
+                          "video_platform"
                         ],
                         "type": "object"
-                      }
+                      },
+                      "properties": {},
+                      "type": "object"
                     }
                   },
                   "required": [
@@ -19962,7 +20085,7 @@
                     "posts_metrics",
                     "post_link_embeds"
                   ],
-                  "additionalProperties": false
+                  "type": "object"
                 },
                 {
                   "type": "object",
@@ -19999,7 +20122,7 @@
                                     "$ref": "#/$defs/S2"
                                   },
                                   "source_is_deleted": {
-                                    "$ref": "#/$defs/S12"
+                                    "$ref": "#/$defs/S13"
                                   },
                                   "source_user_id": {
                                     "type": "string"
@@ -20072,7 +20195,7 @@
                                     "type": "boolean"
                                   },
                                   "judged_report_count": {
-                                    "$ref": "#/$defs/S11"
+                                    "$ref": "#/$defs/S9"
                                   },
                                   "judged_report_count_capped": {
                                     "type": "boolean"
@@ -20116,7 +20239,7 @@
                             "$ref": "#/$defs/S2"
                           },
                           "reporter_is_deleted": {
-                            "$ref": "#/$defs/S12"
+                            "$ref": "#/$defs/S13"
                           },
                           "reporter_user_id": {
                             "type": "string"
@@ -20131,7 +20254,7 @@
                             "$ref": "#/$defs/S2"
                           },
                           "resolver_is_deleted": {
-                            "$ref": "#/$defs/S12"
+                            "$ref": "#/$defs/S13"
                           },
                           "resolver_username": {
                             "$ref": "#/$defs/S2"
@@ -20443,228 +20566,256 @@
                 }
               ],
               "$defs": {
+                "Option11_CrawlerHtmlStructuredValue": {
+                  "anyOf": [
+                    {
+                      "additionalProperties": {
+                        "$ref": "#/$defs/Option11_CrawlerHtmlStructuredValue"
+                      },
+                      "properties": {},
+                      "type": "object"
+                    },
+                    {
+                      "items": {
+                        "$ref": "#/$defs/Option11_CrawlerHtmlStructuredValue"
+                      },
+                      "type": "array"
+                    },
+                    {
+                      "const": false
+                    },
+                    {
+                      "const": true
+                    },
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
+                },
                 "S1": {
-                  "additionalProperties": {
-                    "additionalProperties": false,
-                    "properties": {
-                      "__entity_type": {
-                        "const": "user"
-                      },
-                      "account_type": {
-                        "anyOf": [
-                          {
-                            "const": "ai_agent"
+                  "additionalProperties": false,
+                  "properties": {
+                    "__entity_type": {
+                      "const": "user"
+                    },
+                    "account_type": {
+                      "anyOf": [
+                        {
+                          "const": "ai_agent"
+                        },
+                        {
+                          "const": "official"
+                        },
+                        {
+                          "const": "system"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "display_account": {
+                      "anyOf": [
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "name": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
                           },
-                          {
-                            "const": "official"
-                          },
-                          {
-                            "const": "system"
-                          },
-                          {
-                            "type": "null"
-                          }
-                        ]
-                      },
-                      "display_account": {
-                        "anyOf": [
-                          {
-                            "additionalProperties": false,
-                            "properties": {
-                              "name": {
-                                "anyOf": [
-                                  {
-                                    "type": "string"
-                                  },
-                                  {
-                                    "type": "null"
-                                  }
-                                ]
-                              }
-                            },
-                            "required": ["name"],
-                            "type": "object"
-                          },
-                          {
-                            "type": "null"
-                          }
-                        ]
-                      },
-                      "id": {
-                        "type": "string"
-                      },
-                      "is_verified_badge_visible": {
-                        "anyOf": [
-                          {
-                            "const": false
-                          },
-                          {
-                            "const": true
-                          },
-                          {
-                            "type": "null"
-                          }
-                        ]
-                      },
-                      "lingua_rs_detected_language": {
-                        "anyOf": [
-                          {
-                            "type": "null"
-                          },
-                          {
-                            "type": "string"
-                          }
-                        ]
-                      },
-                      "markdown": {
-                        "anyOf": [
-                          {
-                            "type": "string"
-                          },
-                          {
-                            "type": "null"
-                          }
-                        ]
-                      },
-                      "profile_image_id": {
-                        "anyOf": [
-                          {
-                            "type": "null"
-                          },
-                          {
-                            "type": "string"
-                          }
-                        ]
-                      },
-                      "profile_image_placement": {
-                        "anyOf": [
-                          {
-                            "additionalProperties": false,
-                            "properties": {
-                              "image_id": {
-                                "type": "string"
-                              },
-                              "placement_id": {
-                                "type": "string"
-                              },
-                              "placement_revision": {
-                                "type": "number"
-                              }
-                            },
-                            "required": ["image_id", "placement_id", "placement_revision"],
-                            "type": "object"
-                          },
-                          {
-                            "type": "null"
-                          }
-                        ]
-                      },
-                      "public_verified_name_display": {
-                        "anyOf": [
-                          {
-                            "const": "first_name_last_initial"
-                          },
-                          {
-                            "const": "first_name"
-                          },
-                          {
-                            "const": "full_name"
-                          },
-                          {
-                            "const": "hidden"
-                          },
-                          {
-                            "type": "null"
-                          }
-                        ]
-                      },
-                      "roles": {
-                        "items": {
+                          "required": ["name"],
+                          "type": "object"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "id": {
+                      "type": "string"
+                    },
+                    "is_verified_badge_visible": {
+                      "anyOf": [
+                        {
+                          "const": false
+                        },
+                        {
+                          "const": true
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "lingua_rs_detected_language": {
+                      "anyOf": [
+                        {
+                          "type": "null"
+                        },
+                        {
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "markdown": {
+                      "anyOf": [
+                        {
                           "type": "string"
                         },
-                        "type": "array"
-                      },
-                      "use_display_name_from": {
-                        "anyOf": [
-                          {
-                            "const": "apple"
-                          },
-                          {
-                            "const": "facebook"
-                          },
-                          {
-                            "const": "github"
-                          },
-                          {
-                            "const": "google"
-                          },
-                          {
-                            "const": "linkedin"
-                          },
-                          {
-                            "const": "microsoft"
-                          },
-                          {
-                            "const": "username"
-                          },
-                          {
-                            "const": "x"
-                          },
-                          {
-                            "type": "null"
-                          }
-                        ]
-                      },
-                      "username": {
-                        "anyOf": [
-                          {
-                            "type": "string"
-                          },
-                          {
-                            "type": "null"
-                          }
-                        ]
-                      },
-                      "verification_status": {
-                        "anyOf": [
-                          {
-                            "const": "duplicate_id"
-                          },
-                          {
-                            "const": "failed"
-                          },
-                          {
-                            "const": "identity_pending"
-                          },
-                          {
-                            "const": "payment_pending"
-                          },
-                          {
-                            "const": "unverified"
-                          },
-                          {
-                            "const": "verified"
-                          },
-                          {
-                            "type": "null"
-                          }
-                        ]
-                      },
-                      "verified_display_name": {
-                        "anyOf": [
-                          {
-                            "type": "string"
-                          },
-                          {
-                            "type": "null"
-                          }
-                        ]
-                      }
+                        {
+                          "type": "null"
+                        }
+                      ]
                     },
-                    "required": ["__entity_type", "account_type", "id", "roles"],
-                    "type": "object"
+                    "profile_image_id": {
+                      "anyOf": [
+                        {
+                          "type": "null"
+                        },
+                        {
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "profile_image_placement": {
+                      "anyOf": [
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "image_id": {
+                              "type": "string"
+                            },
+                            "placement_id": {
+                              "type": "string"
+                            },
+                            "placement_revision": {
+                              "type": "number"
+                            }
+                          },
+                          "required": ["image_id", "placement_id", "placement_revision"],
+                          "type": "object"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "public_verified_name_display": {
+                      "anyOf": [
+                        {
+                          "const": "first_name_last_initial"
+                        },
+                        {
+                          "const": "first_name"
+                        },
+                        {
+                          "const": "full_name"
+                        },
+                        {
+                          "const": "hidden"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "roles": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "use_display_name_from": {
+                      "anyOf": [
+                        {
+                          "const": "apple"
+                        },
+                        {
+                          "const": "facebook"
+                        },
+                        {
+                          "const": "github"
+                        },
+                        {
+                          "const": "google"
+                        },
+                        {
+                          "const": "linkedin"
+                        },
+                        {
+                          "const": "microsoft"
+                        },
+                        {
+                          "const": "username"
+                        },
+                        {
+                          "const": "x"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "username": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "verification_status": {
+                      "anyOf": [
+                        {
+                          "const": "duplicate_id"
+                        },
+                        {
+                          "const": "failed"
+                        },
+                        {
+                          "const": "identity_pending"
+                        },
+                        {
+                          "const": "payment_pending"
+                        },
+                        {
+                          "const": "unverified"
+                        },
+                        {
+                          "const": "verified"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "verified_display_name": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
                   },
-                  "properties": {},
+                  "required": ["__entity_type", "account_type", "id", "roles"],
                   "type": "object"
                 },
                 "S2": {
@@ -20688,170 +20839,142 @@
                   ]
                 },
                 "S4": {
-                  "anyOf": [
-                    {
-                      "additionalProperties": false,
-                      "properties": {
-                        "__entity_type": {
-                          "const": "user"
-                        },
-                        "account_type": {
-                          "anyOf": [
-                            {
-                              "const": "ai_agent"
-                            },
-                            {
-                              "const": "official"
-                            },
-                            {
-                              "const": "system"
-                            },
-                            {
-                              "type": "null"
-                            }
-                          ]
-                        },
-                        "id": {
-                          "type": "string"
-                        },
-                        "individual_id": {
-                          "$ref": "#/$defs/S2"
-                        },
-                        "is_verified_badge_visible": {
-                          "anyOf": [
-                            {
-                              "const": false
-                            },
-                            {
-                              "const": true
-                            },
-                            {
-                              "type": "null"
-                            }
-                          ]
-                        },
-                        "markdown": {
-                          "$ref": "#/$defs/S3"
-                        },
-                        "profile_image_id": {
-                          "$ref": "#/$defs/S2"
-                        },
-                        "profile_image_placement": {
-                          "anyOf": [
-                            {
-                              "additionalProperties": false,
-                              "properties": {
-                                "image_id": {
-                                  "type": "string"
-                                },
-                                "placement_id": {
-                                  "type": "string"
-                                },
-                                "placement_revision": {
-                                  "type": "number"
-                                }
-                              },
-                              "required": ["image_id", "placement_id", "placement_revision"],
-                              "type": "object"
-                            },
-                            {
-                              "type": "null"
-                            }
-                          ]
-                        },
-                        "roles": {
-                          "items": {
-                            "type": "string"
-                          },
-                          "type": "array"
-                        },
-                        "use_display_name_from": {
-                          "anyOf": [
-                            {
-                              "const": "apple"
-                            },
-                            {
-                              "const": "facebook"
-                            },
-                            {
-                              "const": "github"
-                            },
-                            {
-                              "const": "google"
-                            },
-                            {
-                              "const": "linkedin"
-                            },
-                            {
-                              "const": "microsoft"
-                            },
-                            {
-                              "const": "username"
-                            },
-                            {
-                              "const": "x"
-                            },
-                            {
-                              "type": "null"
-                            }
-                          ]
-                        },
-                        "username": {
-                          "$ref": "#/$defs/S3"
-                        },
-                        "verification_status": {
-                          "anyOf": [
-                            {
-                              "const": "duplicate_id"
-                            },
-                            {
-                              "const": "failed"
-                            },
-                            {
-                              "const": "identity_pending"
-                            },
-                            {
-                              "const": "payment_pending"
-                            },
-                            {
-                              "const": "unverified"
-                            },
-                            {
-                              "const": "verified"
-                            },
-                            {
-                              "type": "null"
-                            }
-                          ]
-                        },
-                        "verified_display_name": {
-                          "$ref": "#/$defs/S3"
-                        },
-                        "display_account": {
-                          "anyOf": [
-                            {
-                              "additionalProperties": false,
-                              "properties": {
-                                "name": {
-                                  "$ref": "#/$defs/S3"
-                                }
-                              },
-                              "required": ["name"],
-                              "type": "object"
-                            },
-                            {
-                              "type": "null"
-                            }
-                          ]
-                        }
-                      },
-                      "required": ["__entity_type", "account_type", "id", "roles"],
-                      "type": "object"
+                  "additionalProperties": false,
+                  "properties": {
+                    "__entity_type": {
+                      "const": "topic"
                     },
-                    {
-                      "type": "null"
+                    "created_at": {
+                      "type": "string"
+                    },
+                    "hero_image_id": {
+                      "$ref": "#/$defs/S2"
+                    },
+                    "hero_image_placement": {
+                      "anyOf": [
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "image_id": {
+                              "type": "string"
+                            },
+                            "placement_id": {
+                              "type": "string"
+                            },
+                            "placement_revision": {
+                              "type": "number"
+                            }
+                          },
+                          "required": ["image_id", "placement_id", "placement_revision"],
+                          "type": "object"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "homepage_url_id": {
+                      "$ref": "#/$defs/S2"
+                    },
+                    "hostname_id": {
+                      "$ref": "#/$defs/S2"
+                    },
+                    "id": {
+                      "type": "string"
+                    },
+                    "is_noindexed": {
+                      "type": "boolean"
+                    },
+                    "lingua_rs_detected_language": {
+                      "$ref": "#/$defs/S2"
+                    },
+                    "logo_image_id": {
+                      "$ref": "#/$defs/S2"
+                    },
+                    "logo_image_placement": {
+                      "anyOf": [
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "image_id": {
+                              "type": "string"
+                            },
+                            "placement_id": {
+                              "type": "string"
+                            },
+                            "placement_revision": {
+                              "type": "number"
+                            }
+                          },
+                          "required": ["image_id", "placement_id", "placement_revision"],
+                          "type": "object"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "markdown": {
+                      "$ref": "#/$defs/S3"
+                    },
+                    "name": {
+                      "$ref": "#/$defs/S3"
+                    },
+                    "referral_program_id": {
+                      "$ref": "#/$defs/S2"
+                    },
+                    "referral_program_slug": {
+                      "$ref": "#/$defs/S2"
+                    },
+                    "rewards_program_id": {
+                      "$ref": "#/$defs/S2"
+                    },
+                    "should_allow_reviews": {
+                      "type": "boolean"
+                    },
+                    "slug": {
+                      "$ref": "#/$defs/S3"
+                    },
+                    "topic_type": {
+                      "enum": [
+                        "bank_account",
+                        "card",
+                        "fediverse_instance",
+                        "referral_program",
+                        "rewards_program_status",
+                        "rewards_program",
+                        "rss_feed",
+                        "topic"
+                      ],
+                      "type": "string"
+                    },
+                    "experience_template_key": {
+                      "$ref": "#/$defs/S3"
                     }
-                  ]
+                  },
+                  "required": [
+                    "__entity_type",
+                    "created_at",
+                    "hero_image_id",
+                    "hero_image_placement",
+                    "homepage_url_id",
+                    "hostname_id",
+                    "id",
+                    "is_noindexed",
+                    "lingua_rs_detected_language",
+                    "logo_image_id",
+                    "logo_image_placement",
+                    "markdown",
+                    "name",
+                    "referral_program_id",
+                    "referral_program_slug",
+                    "rewards_program_id",
+                    "should_allow_reviews",
+                    "slug",
+                    "topic_type",
+                    "experience_template_key"
+                  ],
+                  "type": "object"
                 },
                 "S5": {
                   "additionalProperties": false,
@@ -20967,30 +21090,26 @@
                 "S9": {
                   "anyOf": [
                     {
+                      "type": "null"
+                    },
+                    {
+                      "type": "number"
+                    }
+                  ]
+                },
+                "S10": {
+                  "anyOf": [
+                    {
                       "additionalProperties": false,
                       "properties": {
                         "height": {
-                          "anyOf": [
-                            {
-                              "type": "null"
-                            },
-                            {
-                              "type": "number"
-                            }
-                          ]
+                          "$ref": "#/$defs/S9"
                         },
                         "url": {
                           "type": "string"
                         },
                         "width": {
-                          "anyOf": [
-                            {
-                              "type": "null"
-                            },
-                            {
-                              "type": "number"
-                            }
-                          ]
+                          "$ref": "#/$defs/S9"
                         }
                       },
                       "required": ["height", "url", "width"],
@@ -21001,7 +21120,7 @@
                     }
                   ]
                 },
-                "S10": {
+                "S11": {
                   "additionalProperties": false,
                   "properties": {
                     "__entity_type": {
@@ -21017,17 +21136,14 @@
                   "required": ["__entity_type", "hostname", "id"],
                   "type": "object"
                 },
-                "S11": {
-                  "anyOf": [
-                    {
-                      "type": "null"
-                    },
-                    {
-                      "type": "number"
-                    }
-                  ]
-                },
                 "S12": {
+                  "additionalProperties": {
+                    "$ref": "#/$defs/S1"
+                  },
+                  "properties": {},
+                  "type": "object"
+                },
+                "S13": {
                   "anyOf": [
                     {
                       "type": "null"
@@ -21037,7 +21153,7 @@
                     }
                   ]
                 },
-                "S13": {
+                "S14": {
                   "items": {
                     "type": "string"
                   },

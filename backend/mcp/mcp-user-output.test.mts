@@ -22,9 +22,11 @@ const propertiesOf = (schema: JsonSchema) => schema['properties'] as Record<stri
 // The public user contract is a map value in the generated runtime contract bundle.
 function documentedUser(field: string): unknown {
   const entry = contracts.components['Record_string_PublicUser']?.['additionalProperties']
-  const documented = propertiesOf(entry as JsonSchema)[field]
+  const documented = propertiesOf(
+    inlineSchemaReferences(entry as JsonSchema, contracts.components),
+  )[field]
   if (!documented) throw new Error(`PublicUser.${field} is not in the runtime contract bundle`)
-  return inlineSchemaReferences(documented, contracts.components)
+  return documented
 }
 
 function branches(tool: { meta?: Tool['meta'] }): JsonSchema[] {

@@ -128,3 +128,45 @@ describe('named fields on open objects', () => {
     ])
   })
 })
+
+describe('overlapping response contracts', () => {
+  const unknown = { type: 'unknown' }
+  const open = { ...object({}), additionalProperties: unknown }
+  const loose = {
+    ...manifest,
+    schema: object({
+      owner: { ...open, properties: { label: property(text) } },
+      sidecar: open,
+      results: { type: 'array', items: unknown },
+      subject: { type: 'union', variants: [unknown, object({ user: text })] },
+    }),
+  }
+
+  it.each([
+    [{ owner: { label: 'a', name: 'b', extra: 1 } }, '.owner.extra'],
+    [{ sidecar: { key: { id: 'a', extra: 1 } } }, '.sidecar{*}.extra'],
+    [{ results: [{ name: 'a', extra: 1 }] }, '.results[].extra'],
+    [{ subject: { user: 'a', topic: 'b', extra: 1 } }, '.subject.extra'],
+  ] as const)('checks %j against both sets of named fields', (value, path) => {
+    expect(findUndeclaredFields([loose, jsonSchema], value)).toEqual([path])
+  })
+
+  it('keeps manifest-only and jointly open fields open', () => {
+    const json = {
+      ...jsonSchema,
+      schema: closed({ owner: { type: 'object', additionalProperties: true } }),
+    }
+    const value = { owner: { extra: 1 }, sidecar: { key: { extra: 1 } } }
+    expect(findUndeclaredFields([loose], value)).toEqual([])
+    expect(findUndeclaredFields([json, loose], value)).toEqual([])
+  })
+
+  it('keeps typed variants of a manifest record alongside the JSON record', () => {
+    const entry = { type: 'union', variants: [unknown, object({ label: text })] }
+    const schema = object({ sidecar: { ...open, additionalProperties: entry } })
+    const value = { sidecar: { key: { id: 'a', label: 'b', extra: 1 } } }
+    expect(findUndeclaredFields([jsonSchema, { ...manifest, schema }], value)).toEqual([
+      '.sidecar{*}.extra',
+    ])
+  })
+})

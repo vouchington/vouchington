@@ -49,7 +49,7 @@ export const webCommunityFeedApiFixtureCases: ApiFixtureCase[] = [
     },
     auth: 'fixture-user',
     status: 200,
-    body: communityPostsBody,
+    body: { ...communityPostsBody, post_hacker_news_references: {} },
     consumers: ['web', 'swift-core', 'swift-ui', 'dotnet-core'],
     migratedFrom: ['backend/api/v1/communities/posts.mts'],
   },

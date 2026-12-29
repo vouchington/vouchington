@@ -31,7 +31,7 @@ function walk(
   paths: Set<string>,
 ): void {
   if (value === null || typeof value !== 'object') return
-  const shapes = nodes.flatMap(node => shapesOf(node, new Set()))
+  const shapes = replyShapes(nodes)
   if (shapes.includes(ANY)) return
   if (Array.isArray(value)) {
     const items = shapes.flatMap(shape => (shape.kind === 'array' ? shape.items : []))
@@ -51,8 +51,31 @@ function walk(
   }
 }
 
+// A manifest placeholder carries no field information. Keep its named siblings
+// and typed records, but let the executable schema decide whether extra keys fit.
+function replyShapes(nodes: readonly ContractNode[]): Shape[] {
+  const json: Shape[] = []
+  const manifest: Shape[] = []
+  for (const node of nodes) {
+    const target = node.format === 'manifest' ? manifest : json
+    target.push(...shapesOf(node, new Set()))
+  }
+  if (!json.length) return manifest
+  // For two records, compare their value schemas on the next step. A manifest
+  // union there may supply named fields as well as an unknown variant.
+  const jsonRecord = json.some(shape => shape.kind === 'object' && shape.extra.length)
+  for (const shape of manifest) {
+    if (shape.kind === 'any') continue
+    if (shape.kind === 'object' && !jsonRecord) {
+      shape.extra = shape.extra.filter(child => !shapesOf(child, new Set()).includes(ANY))
+    }
+    json.push(shape)
+  }
+  return json
+}
+
 // `seen` stops a definition that only refers back to itself through unions.
-function shapesOf(node: ContractNode, seen: Set<unknown>): Shape[] {
+export function shapesOf(node: ContractNode, seen: Set<unknown>): Shape[] {
   if (seen.has(node.schema)) return []
   seen.add(node.schema)
   return node.format === 'manifest' ? manifestShapes(node, seen) : jsonSchemaShapes(node, seen)

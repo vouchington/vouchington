@@ -16,6 +16,7 @@ Production validates every contracted request through `validateRequestContract` 
 
 - A route with no success contract is not checked. Missing fields and value types are not checked.
 - A field is declared when any variant of the route declares it, so this does not prove that one audience receives only its own fields. Assert restricted fields per audience in the route's own tests.
+- Where the manifest accepts arbitrary fields and the executable JSON contract describes the object, the JSON contract controls extra fields. Named fields from both contracts still count.
 - Named fields use their declared schemas even on open objects. Only keys that no variant names use `additionalProperties`.
 - A path such as `.rss_feed_items{*}.name` names a record whose keys are data.
 - `response-contract-exemptions.mts`, beside it, lists the few fields that are sent but not yet declared, each with its reason.
@@ -26,8 +27,7 @@ These `GET` routes have a contract that accepts any top-level field, so the chec
 their replies hold. Each stays open until its reply shape is written down; assert exact keys in the
 route's tests meanwhile. All paths are under `/api/v1/`.
 
-- `communities`, and under `communities/:id/`: `applications`, `applications/:id`, `invites`,
-  `list-items/{domains,posts,rss-feeds,topics,urls}`, `members`, `news`, `posts`, `posts/pending`
+- `communities/:id/news`
 - `entity-relations/:/:/:/:`, `feeds/posts/:`, `feeds/rss_feed_items/:`, `localization`
 - `posts/:id/ancestors`, `posts/:id/descendants`
 - `recommended-topics`, `rss-feed-items`, `rss-feed-items/:id`, `rss-feeds/recommended`
