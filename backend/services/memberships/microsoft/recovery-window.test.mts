@@ -1,3 +1,5 @@
+import { beginTransaction } from '@data-stores/psql'
+import { uuidAfter, uuidBefore } from '@voucha/test-helpers/uuid-before'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { memberships } from '@queues/memberships/queues'
 import { membershipWorkConfig, getMicrosoftStoreRecoveryDays } from '../work-limits.mts'
@@ -5,11 +7,17 @@ import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic
 import { softDeleteTestUserAndWaitBeforeCommit } from '@voucha/test-helpers/entities/users-lifecycle'
 import { createActiveMicrosoftStoreFixture } from '@voucha/test-helpers/microsoft-store-source-fixture'
 import {
+  addMicrosoftPurchases,
+  setTestMicrosoftStoreRecoveryCursor,
   getTestPendingMicrosoftStoreVerification,
   setMicrosoftSourcePaidThrough,
 } from '@voucha/test-helpers/microsoft-store-memberships'
 import * as httpDispatchers from '../../../modules/utils/http.mts'
-import { renewAndReconcileMicrosoftStoreSource } from './source-recovery.mts'
+import {
+  advanceMicrosoftStoreSourceRecoveryCursor,
+  findRecoverableMicrosoftStoreSourceJobs,
+  renewAndReconcileMicrosoftStoreSource,
+} from './source-recovery.mts'
 
 const DAY = 86_400_000
 
@@ -29,6 +37,36 @@ describe('Microsoft Store recovery window', () => {
     })
     try {
       expect(getMicrosoftStoreRecoveryDays()).toBe(expected)
+    } finally {
+      restore()
+    }
+  })
+
+  it('advances through empty pages to the next eligible purchase', async () => {
+    const { sourceId } = await createActiveMicrosoftStoreFixture()
+    const ids = [sourceId]
+    for (let i = 0; i < 6; i++) ids.push(uuidAfter(ids[i]!))
+    await addMicrosoftPurchases(sourceId, ids.slice(1))
+    const aged = new Date(Date.now() - 91 * DAY)
+    await Promise.all(ids.slice(0, 6).map(id => setMicrosoftSourcePaidThrough(id, aged)))
+    await using query = await beginTransaction()
+    const restore = overrideDynamicConfigFieldsForTest(membershipWorkConfig, {
+      source_recovery_batch_size: 2,
+    })
+    try {
+      await setTestMicrosoftStoreRecoveryCursor(
+        { cursor: uuidBefore(sourceId), upperBound: ids[6]! },
+        query,
+      )
+      for (const nextCursor of [ids[1], ids[3], ids[5]]) {
+        const batch = await findRecoverableMicrosoftStoreSourceJobs(query)
+        expect(batch).toMatchObject({ sourceIds: [], nextCursor, completesSweep: false })
+        expect(await advanceMicrosoftStoreSourceRecoveryCursor(batch, query)).toBe(true)
+      }
+      await expect(findRecoverableMicrosoftStoreSourceJobs(query)).resolves.toMatchObject({
+        sourceIds: [ids[6]],
+        completesSweep: true,
+      })
     } finally {
       restore()
     }

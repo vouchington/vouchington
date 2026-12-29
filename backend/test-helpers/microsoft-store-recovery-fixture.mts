@@ -1,3 +1,10 @@
+import {
+  createMembershipVerification,
+  getMembershipByUserId,
+  getMembershipSourceIdByMembershipId,
+} from '../services/memberships/index.mts'
+import { MicrosoftStoreResponseError } from '../services/memberships/microsoft/response-error.mts'
+import { processWithMicrosoftStore } from './microsoft-store-provider-stub.mts'
 import { randomUUID } from 'node:crypto'
 import { vi } from 'vitest'
 import type { MicrosoftStoreClient } from '../services/memberships/microsoft/types.mts'
@@ -91,5 +98,32 @@ export function activeClient(options: {
         autoRenew: true,
       },
     ],
+  }
+}
+
+export async function projectSource(fixture: Awaited<ReturnType<typeof createFixture>>) {
+  const initial = await createMembershipVerification({
+    userId: fixture.user.id,
+    provider: 'microsoft_store',
+    purchaseIntentId: null,
+    idempotencyKey: randomUUID(),
+    trustedProviderContext: { environment: 'test', applicationId: fixture.applicationId },
+    evidence: fixture.evidence,
+  })
+  await processWithMicrosoftStore(initial.id, fixture.activeClient)
+  const membership = await getMembershipByUserId(fixture.user.id)
+  const sourceId = membership && (await getMembershipSourceIdByMembershipId(membership.id))
+  if (!sourceId) throw new Error('Microsoft Store source was not projected')
+  return sourceId
+}
+
+export function unavailableClient(): MicrosoftStoreClient {
+  return {
+    queryCollections: vi
+      .fn<MicrosoftStoreClient['queryCollections']>()
+      .mockRejectedValue(new MicrosoftStoreResponseError(503, false)),
+    queryRecurrences: vi
+      .fn<MicrosoftStoreClient['queryRecurrences']>()
+      .mockRejectedValue(new MicrosoftStoreResponseError(503, false)),
   }
 }

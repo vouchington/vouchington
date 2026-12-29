@@ -1,3 +1,6 @@
+import { membershipWorkConfig } from '@services/memberships/work-limits'
+import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
+import { setTestMicrosoftStoreRecoveryCursor } from '@voucha/test-helpers/microsoft-store-memberships'
 import { write } from '@data-stores/psql'
 import {
   seedActiveProviderSourceRows,
@@ -78,13 +81,6 @@ export async function runMembershipProviderRecoveryScenarios(): Promise<void> {
   const productId = products[0]?.id
   if (!productId) throw new Error('Provider recovery EXPLAIN needs a seeded membership product')
   await seedActiveProviderSourceRows(googleId, productId, 'b2', 'b4', 12_000)
-  const { rows: microsoftContexts } = await write<{ id: string }>(
-    `/* seedExplainProviderRecovery:microsoftContext */ SELECT
-       fn_upsert_membership_provider_context_id('microsoft_store', 'production',
-         'explain-microsoft-recovery') AS id`,
-  )
-  const microsoftId = microsoftContexts[0]!.id
-  await seedActiveProviderSourceRows(microsoftId, productId, 'b3', 'b5', 13_000)
   await write(
     `/* seedExplainProviderRecovery:googleTokens */
      INSERT INTO membership_google_play_purchase_tokens
@@ -98,16 +94,12 @@ export async function runMembershipProviderRecoveryScenarios(): Promise<void> {
      FROM generate_series(0, 99) AS n ON CONFLICT DO NOTHING`,
     [googleId],
   )
-  await seedMicrosoftRecoveryCredentials(microsoftId)
   await write(`/* seedExplainProviderRecovery:sourceStats */ ANALYZE membership_sources`)
   await write(`/* seedExplainProviderRecovery:contextStats */
     ANALYZE membership_provider_contexts, membership_provider_lineages`)
   await write(`/* seedExplainProviderRecovery:stateStats */ ANALYZE membership_source_states`)
   await write(
     `/* seedExplainProviderRecovery:tokenStats */ ANALYZE membership_google_play_purchase_tokens`,
-  )
-  await write(
-    `/* seedExplainProviderRecovery:credentialStats */ ANALYZE membership_microsoft_store_credentials`,
   )
   await seedGoogleAcknowledgmentRecovery(googleId)
   registerScenarioContract('membership-google-active-source-recovery', {
@@ -132,28 +124,11 @@ export async function runMembershipProviderRecoveryScenarios(): Promise<void> {
       'findGooglePlayActiveSourceRecoveryBatch.sources',
     ],
   )
-  registerScenarioContract('membership-microsoft-source-recovery', {
-    expectations: [
-      { kind: 'usesIndexes', indexes: ['idx_membership_sources__user_id'] },
-      { kind: 'maxProcessedRows', relation: 'membership_sources', max: 125 },
-    ],
-    seededRows: {
-      membership_sources: 3_500,
-      membership_source_states: 3_500,
-      membership_provider_lineages: 3_500,
-      membership_provider_contexts: 1_000,
-      membership_microsoft_store_credentials: 100,
-    },
-  })
-  await runAndCapture(
-    'membership-microsoft-source-recovery',
-    findRecoverableMicrosoftStoreSourceJobs,
-    undefined,
-    [
-      'findMicrosoftStoreSourceRecoverySweepUpperBound',
-      'findRecoverableMicrosoftStoreSourceJobs.sources',
-    ],
+  await seedMicrosoftRecoveryCredentials(productId)
+  await write(
+    `/* seedExplainProviderRecovery:credentialStats */ ANALYZE membership_microsoft_store_credentials, membership_sources, membership_source_states, membership_provider_lineages`,
   )
+  await captureMicrosoftRecovery()
   registerScenarioContract('membership-google-acknowledgement-recovery', {
     expectations: [
       {
@@ -170,4 +145,54 @@ export async function runMembershipProviderRecoveryScenarios(): Promise<void> {
     undefined,
     ['findGooglePlayAcknowledgementSweepUpperBound', 'findDueGooglePlayAcknowledgementIds'],
   )
+}
+
+async function captureMicrosoftRecovery() {
+  const restore = overrideDynamicConfigFieldsForTest(membershipWorkConfig, {
+    source_recovery_batch_size: 10,
+  })
+  const reset = { cursor: null, upperBound: null }
+  try {
+    for (const later of [false, true]) {
+      const label = later
+        ? 'membership-microsoft-source-recovery-later'
+        : 'membership-microsoft-source-recovery'
+      await setTestMicrosoftStoreRecoveryCursor(
+        later
+          ? {
+              cursor: '019e0000-b500-7000-8000-000000004069',
+              upperBound: '019e0000-b500-7000-8000-000000004999',
+            }
+          : reset,
+      )
+      registerScenarioContract(label, {
+        expectations: [
+          { kind: 'usesIndexes', indexes: ['idx_membership_sources__microsoft_recovery'] },
+          { kind: 'maxProcessedRows', relation: 'membership_sources', max: 10 },
+          {
+            kind: 'maxProcessedRows',
+            relation: 'membership_sources',
+            max: later ? 10 : 1,
+            captureIndex: 0,
+          },
+          // EXPLAIN rounds each loop's filtered rows before multiplying by the loop count.
+          { kind: 'maxProcessedRows', relation: 'membership_microsoft_store_credentials', max: 20 },
+        ],
+        seededRows: {
+          membership_sources: 8_500,
+          membership_source_states: 8_500,
+          membership_provider_lineages: 8_500,
+          membership_provider_contexts: 1_000,
+          membership_microsoft_store_credentials: 5_000,
+        },
+      })
+      await runAndCapture(label, findRecoverableMicrosoftStoreSourceJobs, undefined, [
+        ...(later ? [] : ['findMicrosoftStoreSourceRecoverySweepUpperBound']),
+        'findRecoverableMicrosoftStoreSourceJobs.sources',
+      ])
+    }
+  } finally {
+    restore()
+    await setTestMicrosoftStoreRecoveryCursor(reset)
+  }
 }

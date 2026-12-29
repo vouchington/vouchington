@@ -159,12 +159,15 @@ describe('Microsoft Store source recovery with real GlideMQ', () => {
       })
     })
 
-    it('skips an aged-out source without using up the recovery page', async () => {
+    it('continues after an entirely aged-out page', async () => {
       await withRecoveryPage(async ({ first, second, jobs }) => {
         await setMicrosoftSourcePaidThrough(first, new Date(Date.now() - 91 * 86_400_000))
         await setTestMicrosoftStoreRecoveryCursor({ cursor: uuidBefore(first), upperBound: second })
         await recoverMicrosoftStoreSources()
         await expect(jobs.reconcileJob(first)).resolves.toBeNull()
+        expect(await jobs.continuationCount()).toBe(1)
+        await expect(jobs.reconcileJob(second)).resolves.toBeNull()
+        await recoverMicrosoftStoreSources()
         await expect(jobs.reconcileJob(second)).resolves.toMatchObject({
           data: { sourceId: second },
         })
