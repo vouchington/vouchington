@@ -49,70 +49,76 @@ test.beforeEach(async () => {
   }
 })
 
-test('owner invites an existing user and revokes the pending invitation', async ({
-  withMonitoredPage,
-  page,
-}) => {
-  const { ownerId, ownerUsername, inviteeId, inviteeUsername, householdId, relationship } = fixture
-  await loginAsUser(page, ownerId)
-  await navigateTo(page, '/my/household')
-  await expect(page.getByTestId('household-manager')).toBeVisible()
+test.describe('French household owner', () => {
+  test.use({ locale: 'fr' })
 
-  const sent = page
-    .getByTestId('household-invitations')
-    .filter({ has: page.getByTestId('household-invitation-form') })
-  const form = sent.getByTestId('household-invitation-form')
-  await expect(form).toBeVisible()
-  await expect(form.getByTestId('household-invitations-view-send-invitation')).toBeVisible()
-  const username = form.getByTestId('household-invitation-user')
-  await expect(username).toBeEnabled()
-  await expect(username).toHaveValue('')
-  await username.pressSequentially(inviteeUsername)
-  await page.getByRole('listbox').getByRole('option').filter({ hasText: inviteeUsername }).click()
-  await form.getByTestId('household-invitation-relationship').fill(relationship)
-  await expect(form.getByTestId('household-invitation-relationship')).toHaveValue(relationship)
+  test('owner invites a nonmember and revokes the pending invitation', async ({
+    withMonitoredPage,
+    page,
+  }) => {
+    const { ownerId, ownerUsername, inviteeId, inviteeUsername, householdId, relationship } =
+      fixture
+    await loginAsUser(page, ownerId)
+    await navigateTo(page, '/my/household')
+    await expect(page.getByTestId('household-manager')).toBeVisible()
 
-  const createResponse = page.waitForResponse(
-    response =>
-      new URL(response.url()).pathname === `/api/v1/households/${householdId}/invitations` &&
-      response.request().method() === 'POST',
-  )
-  await form.getByRole('button').click()
-  expect((await createResponse).status()).toBe(201)
-  const row = sent.getByTestId('household-invitation-row')
-  await expect(row).toHaveCount(1)
-  await expect(row).toContainText(`@${inviteeUsername}`)
-  await expect(row.getByTestId('household-invitation-message-user-link')).toBeVisible()
-  await expect(row.getByTestId('household-invitations-view-revoke-invitation')).toBeVisible()
-  await expect(row).toContainText(relationship)
-  await expect(page.locator('body')).not.toContainText(/[0-9a-f]{8}-[0-9a-f]{4}-/)
-
-  await withMonitoredPage(async inviteePage => {
-    await loginAsUser(inviteePage, inviteeId)
-    await navigateTo(inviteePage, '/my/household')
-    const received = inviteePage
+    const sent = page
       .getByTestId('household-invitations')
-      .filter({ hasNot: inviteePage.getByTestId('household-invitation-form') })
-    await expect(received.getByTestId('household-invitation-row')).toContainText(
-      `Invited by @${ownerUsername}`,
+      .filter({ has: page.getByTestId('household-invitation-form') })
+    const form = sent.getByTestId('household-invitation-form')
+    await expect(form).toBeVisible()
+    await expect(form.getByTestId('household-invitations-view-send-invitation')).toBeVisible()
+    const username = form.getByTestId('household-invitation-user')
+    await expect(username).toBeEnabled()
+    await expect(username).toHaveValue('')
+    await username.pressSequentially(inviteeUsername)
+    await page.getByRole('listbox').getByRole('option').filter({ hasText: inviteeUsername }).click()
+    await form.getByTestId('household-invitation-relationship').fill(relationship)
+    await expect(form.getByTestId('household-invitation-relationship')).toHaveValue(relationship)
+
+    const createResponse = page.waitForResponse(
+      response =>
+        new URL(response.url()).pathname === `/api/v1/households/${householdId}/invitations` &&
+        response.request().method() === 'POST',
     )
-    await expect(received.getByTestId('household-invitations-view-accept')).toBeVisible()
-    await expect(received.getByTestId('household-invitations-view-decline')).toBeVisible()
-    await expect(inviteePage.locator('body')).not.toContainText(/[0-9a-f]{8}-[0-9a-f]{4}-/)
+    await form.getByRole('button').click()
+    expect((await createResponse).status()).toBe(201)
+    await expect(page.getByText('Invitation envoyée.', { exact: true })).toBeVisible()
+    const row = sent.getByTestId('household-invitation-row')
+    await expect(row).toHaveCount(1)
+    await expect(row).toContainText(`Invitation pour @${inviteeUsername}`)
+    await expect(row.getByTestId('household-invitation-message-user-link')).toBeVisible()
+    await expect(row.getByTestId('household-invitations-view-revoke-invitation')).toBeVisible()
+    await expect(row).toContainText(relationship)
+    await expect(page.locator('body')).not.toContainText(/[0-9a-f]{8}-[0-9a-f]{4}-/)
+
+    await withMonitoredPage(async inviteePage => {
+      await loginAsUser(inviteePage, inviteeId)
+      await navigateTo(inviteePage, '/my/household')
+      const received = inviteePage
+        .getByTestId('household-invitations')
+        .filter({ hasNot: inviteePage.getByTestId('household-invitation-form') })
+      await expect(received.getByTestId('household-invitation-row')).toContainText(
+        `Invitation de @${ownerUsername}`,
+      )
+      await expect(received.getByTestId('household-invitations-view-accept')).toBeVisible()
+      await expect(received.getByTestId('household-invitations-view-decline')).toBeVisible()
+      await expect(inviteePage.locator('body')).not.toContainText(/[0-9a-f]{8}-[0-9a-f]{4}-/)
+    })
+
+    await expect(row).toHaveCount(1)
+
+    const revokeResponse = page.waitForResponse(
+      response =>
+        new URL(response.url()).pathname.startsWith(
+          `/api/v1/households/${householdId}/invitations/`,
+        ) && response.request().method() === 'DELETE',
+    )
+    await row.getByRole('button').click()
+    expect((await revokeResponse).status()).toBe(204)
+    await expect(row).toHaveCount(0)
+    await expect(sent).toContainText('Aucune invitation en attente.')
   })
-
-  await expect(row).toHaveCount(1)
-
-  const revokeResponse = page.waitForResponse(
-    response =>
-      new URL(response.url()).pathname.startsWith(
-        `/api/v1/households/${householdId}/invitations/`,
-      ) && response.request().method() === 'DELETE',
-  )
-  await row.getByRole('button').click()
-  expect((await revokeResponse).status()).toBe(204)
-  await expect(row).toHaveCount(0)
-  await expect(sent).toContainText('No pending invitations.')
 })
 
 test.describe('the household changes while an invitation is drafted', () => {
