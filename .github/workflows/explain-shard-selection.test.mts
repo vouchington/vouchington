@@ -42,9 +42,9 @@ describe('selectShards', () => {
   })
 
   it.each([
-    ['publication-scope-pages', 'run-ordered-scenarios-publication-topics', 'topics-retention'],
-    ['notification-visibility', 'run-ordered-scenarios-publication-topics', 'topics-retention'],
-    ['ai-usage-retention-capacity', 'run-ordered-scenarios-after-retention', 'copyright-recovery'],
+    ['publication-scope-pages', 'run-ordered-scenarios-publication-topics', 'copyright-recovery'],
+    ['notification-visibility', 'run-ordered-scenarios-publication-topics', 'copyright-recovery'],
+    ['ai-usage-retention-capacity', 'run-ordered-scenarios-after-retention', 'topics-retention'],
     ['crawler-refresh-tier-filtered', 'run-ordered-scenarios-search-entities', 'feeds-search'],
     ['removal-eligible-pages', 'run-ordered-scenarios-search-entities', 'feeds-search'],
     ['topic-merge-parent-capacity', 'run-capacity-audit-scenarios', 'embeddings-capacity'],
