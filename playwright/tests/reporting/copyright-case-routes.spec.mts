@@ -44,6 +44,7 @@ test('accepted case links retain poster scope in appeal and statutory counter-no
   await expect(target).toBeChecked()
 
   await page.goBack()
+  await page.getByRole('button', { name: 'Leave', exact: true }).click()
   await expect(page).toHaveURL(`/copyright/notices/${noticeId}`)
   const counterNoticeLink = page.getByRole('link', { name: 'Counter-notice', exact: true })
   await expect(counterNoticeLink).toBeVisible()

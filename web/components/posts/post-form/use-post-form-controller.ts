@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { discardChangesAndGoBack } from '@/hooks/guard-history'
 import type { ExperienceFieldErrors } from '../experience-validation'
 import type { ReviewLinkedExperience } from '@voucha/types/entities/experience'
 import { useDiscussionCategoryState } from './discussion-category-state'
@@ -34,12 +35,6 @@ export function usePostFormController(props: PostFormProps) {
     initialReviewExperiences,
     experienceFollowUp,
     initialDiscussionCategories,
-    communityId,
-    communitySlug,
-    communityVisibility,
-    communityPendingRedirectPath,
-    initialCommunitySlug,
-    communityOptions,
     onSubmitted,
   } = props
   const { back, push } = useRouter()
@@ -48,15 +43,7 @@ export function usePostFormController(props: PostFormProps) {
   const canSaveExperienceProfile =
     canManageProfile && (!isEdit || Boolean(experienceProfileSubject))
   const contentLocked = isEdit && post.can_edit_content === false
-  const community = usePostFormCommunity({
-    post,
-    communityId,
-    communitySlug,
-    communityVisibility,
-    communityPendingRedirectPath,
-    initialCommunitySlug,
-    communityOptions,
-  })
+  const community = usePostFormCommunity(props)
   const [title, setTitle] = useState(post?.title ?? '')
   const [markdown, setMarkdown] = useState(post?.markdown ?? '')
   const [experienceTemplateKey, setExperienceTemplateKey] = useState(() =>
@@ -152,7 +139,7 @@ export function usePostFormController(props: PostFormProps) {
     experienceFieldErrors,
     experienceTemplateKey,
     discussions,
-    handleBack: back,
+    handleBack: () => discardChangesAndGoBack(back),
     handleSlugChange,
     hpPhoneRef,
     hpWebsiteRef,
