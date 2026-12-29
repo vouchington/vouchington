@@ -1,7 +1,8 @@
-import { Agent, fetch as undiciFetch } from 'undici'
-import { inject, onTestFinished, vi } from 'vitest'
+import { Agent, fetch as undiciFetch } from 'undici/index.js'
+import { onTestFinished, vi } from 'vitest'
 import { createVertexHttpFixture, type VertexHttpFixture } from './vertex-http.mts'
 import { createGcsTestBucket } from './gcs-emulator.mts'
+import { getGcsEmulatorEndpoint } from './gcs-emulator-endpoint.mts'
 import { mintUuidv7 } from '@modules/utils/ids'
 import { makeRandomEmbedding } from './index.mts'
 import {
@@ -84,7 +85,7 @@ async function prepareWorkerResultGcs(options: {
   output: string
 }) {
   const { fixture, bucket, batchId, manifest, output } = options
-  const { endpoint } = inject('gcsEmulator')
+  const endpoint = getGcsEmulatorEndpoint()
   const dispatcher = new Agent()
   onTestFinished(() => dispatcher.close())
   await createGcsTestBucket(endpoint, bucket)
