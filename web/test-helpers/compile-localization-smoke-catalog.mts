@@ -9,7 +9,7 @@ if (!output) throw new TypeError('Missing smoke catalog output path')
 const { chromeSelector, routes } = readRouteSelectors()
 const selectorIds = [chromeSelector]
 const selectorsByPath = new Map(routes.map(route => [route.pattern, route.selectorId]))
-for (const pattern of ['/', '/explore', '/plans']) {
+for (const pattern of ['/', '/posts', '/explore', '/plans', '/email/unsubscribe']) {
   const selector = selectorsByPath.get(pattern)
   if (!selector) throw new TypeError(`Missing smoke route selector for ${pattern}`)
   selectorIds.push(selector)

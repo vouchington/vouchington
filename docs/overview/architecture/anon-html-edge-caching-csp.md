@@ -52,40 +52,30 @@ a deploy-overlap safety net, because the Worker and web deploy independently.
 
 ## Admission of dynamic documents
 
-The production standalone build returned `private, no-cache, no-store, max-age=0, must-revalidate`
-for a signed-out homepage fill. Workers Cache rejected it even though the gateway reported
-`DISPATCHED`. The [web smoke test](../../../cloudflare-worker/scripts/check-html-cache-fill.mts)
-now checks the actual origin response through the Worker finalizer, including the nonce and tags.
-Only a deployed repeat request can prove a platform hit. Local Wrangler calls the named entrypoint
-on every dispatch.
+The gateway strips client request-kind headers and supplies `cache-fill` on the shared path.
+The [web proxy](../../../web/proxy.ts) sets `Cache-Control: public` for credential-free page GETs
+on that path. Requests with a token query parameter keep Next.js's private default because
+the email unsubscribe form can include the token. RSC requests bypass shared storage.
 
-The gateway strips client request-kind headers and supplies `cache-fill` only on the shared path.
-The [web proxy](../../../web/proxy.ts) sets `x-voucha-public-document: 1` on credential-free
-GET fills of [two routes](../../../web/lib/api/server/public-document.ts). The Explore index
-uses only the root layout's data. Plans also reads the membership catalog. React's request
-cache shares that exact read and its failure with the page.
+The Worker accepts public 200 HTML with a configured placeholder, supported Vary dimensions
+and no Set-Cookie. Signed-out visitors and crawlers each get 30 seconds of freshness with
+no stale serving. Browser HTML remains no-store. The server resolves signed-out sections
+before sending the page. If an optional read fails, the page can omit that section and
+still be cached. The Worker makes its decision from headers and status alone.
 
-The [root layout](../../../web/app/root-layout-data.ts) marks the opening HTML tag only
-after config, translations and page data load without a fallback. The Worker checks the exact
-opening bytes and consumes the header before storage. Later markup cannot opt in a page.
-A missing or changed prefix leaves the response private. Only a 200 HTML response with a
-configured placeholder and the exact Next.js policy above can shed that policy. A different
-directive, new cookie or unsupported Vary still prevents storage. Browser HTML remains no-store.
-
-Home, post lists, detail pages, topic tabs, search and landing pages can have independently
-streamed reads. A failure can still produce a 200 page with empty sections. Keep those routes
-private for both people and bots until [the renderer can confirm completion](https://github.com/vouchington/vouchington/issues/10825).
+The [standalone smoke test](../../../cloudflare-worker/scripts/check-html-cache-fill.mts)
+checks origin headers, Worker policy, tags and nonce on real pages, including Plans with
+its catalog unavailable. Local Wrangler calls the entrypoint on every dispatch. A repeat
+request on staging is still needed to prove a platform hit.
 
 ## Exclusions
 
-| Request                                                                     | Reason to keep it out of the shared response                                                                                                                                                                                 |
-| --------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Login, renewal, callback and consent                                        | Authentication state or fresh challenges are specific to a request.                                                                                                                                                          |
-| Referral attribution or feature flag override                               | A hit skips the attribution action or loses the visitor's override.                                                                                                                                                          |
-| Review and experience details                                               | Links and series neighbors can change visibility independently. Recheck these fields live before displaying them if the rest of the page becomes shared.                                                                     |
-| Mixed post lists, community feeds and topic posts or experiences            | The API checks for series previews before granting public eligibility. The web proxy runs before rendering and cannot see that choice. Keep the HTML private until the renderer can carry that decision through.             |
-| Native REST requests                                                        | The [client marker](../../../cloudflare-worker/src/client-info.mts) selects a wire contract. The shared request reconstructs web identity. Require demonstrated representation parity or a separate client key before reuse. |
-| Unlisted pages, including private collections, staff tools and action forms | No affirmative public document contract. Topic roots redirect to a tab, so measure the final tab.                                                                                                                            |
+| Request                                       | Reason to keep it out of the shared response                                                                                                                                                                                 |
+| --------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Login, renewal, callback and consent          | Authentication state or fresh challenges are specific to a request.                                                                                                                                                          |
+| Referral attribution or feature flag override | A hit skips the attribution action or loses the visitor's override.                                                                                                                                                          |
+| Review details                                | Linked experiences can change visibility independently.                                                                                                                                                                      |
+| Native REST requests                          | The [client marker](../../../cloudflare-worker/src/client-info.mts) selects a wire contract. The shared request reconstructs web identity. Require demonstrated representation parity or a separate client key before reuse. |
 
 ### RSC navigation
 

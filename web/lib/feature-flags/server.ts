@@ -46,7 +46,7 @@ const readGlobalFeatureFlags = createSharedRead(async (): Promise<FeatureFlags> 
   return response.flags
 })
 
-export async function getGlobalServerFeatureFlags(onFailure?: () => void): Promise<FeatureFlags> {
+export async function getGlobalServerFeatureFlags(): Promise<FeatureFlags> {
   try {
     // A copy, so a caller that edits its flags cannot change what later renders get.
     return { ...(await readGlobalFeatureFlags()) }
@@ -56,7 +56,6 @@ export async function getGlobalServerFeatureFlags(onFailure?: () => void): Promi
     // logged once, here, at the only place the distinction between "unreadable" and "off" is
     // discarded. A rejected read is not cached, so the next render reads again.
     console.error('getGlobalServerFeatureFlags: failed to read global feature flags', err)
-    onFailure?.()
     return {}
   }
 }

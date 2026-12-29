@@ -23,35 +23,16 @@ describe('post detail HTML cache dependencies', () => {
       headers: { 'x-voucha-request-kind': 'cache-fill', 'cf-connecting-ip': '192.0.2.10' },
     }) as any
 
-  it.each(['/explore', '/plans'])('acknowledges an anonymous document fill for %s', async path => {
+  it.each(['/', '/posts'])('labels a signed-out fill for %s public', async path => {
     const response = await proxy(cacheFill(path))
-    expect(response.headers.get('x-voucha-public-document')).toBe('1')
-  })
-
-  it.each([
-    '/',
-    '/articles',
-    '/web-search',
-    '/topic/travel/news',
-    '/source/news/latest',
-    '/explore/ai',
-    '/login',
-    '/my/profile',
-    '/admin',
-    '/unknown-page',
-    '/topic/travel/posts',
-    '/experiences',
-    '/communities/travel',
-  ])('does not acknowledge a fill for %s', async path => {
-    const response = await proxy(cacheFill(path))
-    expect(response.headers.has('x-voucha-public-document')).toBe(false)
+    expect(response.headers.get('cache-control')).toBe('public')
   })
 
   it.each(['cookie', 'authorization', 'rsc'])('rejects fills carrying %s', async name => {
     const request = cacheFill('/explore')
     request.headers.set(name, '1')
     const response = await proxy(request)
-    expect(response.headers.has('x-voucha-public-document')).toBe(false)
+    expect(response.headers.has('cache-control')).toBe(false)
   })
 
   it('forwards the visible author tag from the backend detail response', async () => {
@@ -70,7 +51,6 @@ describe('post detail HTML cache dependencies', () => {
       }),
     )
     expect(response.headers.get('Cache-Tag')).toBe('user:author-id')
-    expect(response.headers.has('x-voucha-public-document')).toBe(false)
   })
 
   it('leaves anonymous posts untagged when the backend has no visible author', async () => {
@@ -80,7 +60,6 @@ describe('post detail HTML cache dependencies', () => {
 
     expect(response.headers.get('Cache-Tag')).toBeNull()
     expect(response.headers.get('Vary')).toBeNull()
-    expect(response.headers.has('x-voucha-public-document')).toBe(false)
   })
 
   it('decodes encoded route segments before identifying the post and re-encodes the ID', async () => {
@@ -103,7 +82,7 @@ describe('post detail HTML cache dependencies', () => {
     const response = await proxy(cacheFill('/discussion/post-id'))
 
     expect(response.headers.get('Vary')).toBe('*')
-    expect(response.headers.has('x-voucha-public-document')).toBe(false)
+    expect(response.headers.has('cache-control')).toBe(false)
   })
 
   it('does not cache an HTML page after a non-OK backend detail lookup', async () => {
@@ -112,6 +91,7 @@ describe('post detail HTML cache dependencies', () => {
     const response = await proxy(cacheFill('/discussion/post-id'))
 
     expect(response.headers.get('Vary')).toBe('*')
+    expect(response.headers.has('cache-control')).toBe(false)
   })
 
   it('rejects malformed or non-author origin cache tags', async () => {
@@ -123,6 +103,7 @@ describe('post detail HTML cache dependencies', () => {
 
     expect(response.headers.get('Cache-Tag')).toBeNull()
     expect(response.headers.get('Vary')).toBe('*')
+    expect(response.headers.has('cache-control')).toBe(false)
   })
 
   it('does not request a dependency outside a post detail cache fill', async () => {
