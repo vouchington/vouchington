@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation'
 import { useLayoutEffect, useState } from 'react'
+import { guardHistory, leaveForEntry } from './guard-history'
 
 // Keyboard shortcuts and command selections can navigate without clicking a link.
 const navigation = new EventTarget()
@@ -13,7 +14,7 @@ export function requestNavigation(href: string, push: (href: string) => void) {
 
 export function useUnsavedChanges(dirty: boolean) {
   const router = useRouter()
-  const [destination, setDestination] = useState<string | null>(null)
+  const [destination, setDestination] = useState<string | { key: string } | null>(null)
 
   // A failed send can restore a draft before passive effects run. Guard it before paint.
   useLayoutEffect(() => {
@@ -62,10 +63,12 @@ export function useUnsavedChanges(dirty: boolean) {
       setDestination(event.detail)
     }
 
+    const unguard = guardHistory(setDestination)
     navigation.addEventListener('navigate', interceptNavigation)
     window.addEventListener('beforeunload', warn)
     document.addEventListener('click', intercept, true)
     return () => {
+      unguard?.()
       navigation.removeEventListener('navigate', interceptNavigation)
       window.removeEventListener('beforeunload', warn)
       document.removeEventListener('click', intercept, true)
@@ -78,7 +81,8 @@ export function useUnsavedChanges(dirty: boolean) {
     open: dirty && destination !== null,
     cancel: () => setDestination(null),
     handleLeave() {
-      if (destination) router.push(destination)
+      if (typeof destination === 'string') router.push(destination)
+      else if (destination) leaveForEntry(destination.key)
       setDestination(null)
     },
   }
