@@ -1,6 +1,12 @@
 import type { NativeConsumerManifestEntry } from './types.mts'
 
 export const COMMUNITY_ACTIONS_CLAIMS = [
+  {
+    key: 'extracted.communities.applicationForm.recipientChanged',
+    consumers: ['dotnet', 'swift'],
+    pending: true,
+  },
+  { key: 'shared.membership.joinApprovedOnly', consumers: ['dotnet', 'swift'], pending: true },
   { key: 'native.dotnet.community.communityNameLength', consumers: ['dotnet'] },
   { key: 'native.dotnet.community.communityNameWords', consumers: ['dotnet'] },
   { key: 'native.dotnet.community.communitySlugInvalid', consumers: ['dotnet'] },
