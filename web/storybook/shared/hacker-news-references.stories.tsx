@@ -55,6 +55,7 @@ export const DetailAside: Story = {
   render: () => (
     <StoryFrame>
       <HackerNewsReferencesAside
+        postId='post'
         references={{
           story_count: 1,
           comment_count: 1,
@@ -83,6 +84,7 @@ export const ItemMenu: Story = {
   render: () => (
     <StoryFrame>
       <HackerNewsReferencesMenu
+        itemId='rss'
         references={{
           story_count: 1,
           comment_count: 1,

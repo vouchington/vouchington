@@ -1,5 +1,6 @@
 'use client'
 
+import { articleLink, type ArticleSource } from '@/lib/api/client/reader-click'
 import Link from 'next/link'
 import { Card } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -12,6 +13,7 @@ type SimilarityPanelLabel =
   | { kind: 'post-content'; content: PostContentTextValue | null; fallback: string }
   | {
       kind: 'rss-item-title'
+      source?: ArticleSource
       title: string | null
       detectedLanguage: string | null
       fallback: string
@@ -78,6 +80,7 @@ export function SimilarityPanel({ title, isLoading, items, emptyHint }: Similari
                   <Link
                     prefetch={false}
                     href={item.href}
+                    {...articleLink(item.label.source)}
                     target='_blank'
                     rel='noopener noreferrer'
                     className='block text-sm text-foreground hover:underline'

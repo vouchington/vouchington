@@ -1,6 +1,7 @@
 /* eslint-disable react-doctor/prefer-use-effect-event */
 'use client'
 
+import type { ArticleSource } from '@/lib/api/client/reader-click'
 import { type ReactNode, useCallback, useEffect, useRef } from 'react'
 import { useRssItemFocus } from './use-rss-item-focus'
 import { useRssItemNavigation } from './rss-item-navigation-context'
@@ -31,6 +32,7 @@ interface RssFeedItemModalShellProps {
   title: string | null
   titleFallback?: ReactNode
   titleUrl?: string
+  source?: ArticleSource
 }
 
 export function RssFeedItemModalShell({
@@ -45,6 +47,7 @@ export function RssFeedItemModalShell({
   title,
   titleFallback,
   titleUrl,
+  source,
 }: RssFeedItemModalShellProps) {
   const t = useTranslations()
   const { push, error } = useRssItemNavigation()
@@ -160,6 +163,7 @@ export function RssFeedItemModalShell({
           title={title}
           titleFallback={titleFallback}
           titleUrl={titleUrl}
+          source={source}
         />
         <ScrollArea
           className='min-h-0 min-w-0'

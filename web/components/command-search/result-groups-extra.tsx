@@ -1,5 +1,6 @@
 'use client'
 
+import { articleSource } from '@/lib/api/client/reader-click'
 import { CommandGroup, CommandItem } from '@/components/ui/command'
 import { decodeHtmlEntities } from '@ts-shared/utils/html'
 import { appendUtm, isExternalHref, isHttpHref, OUTBOUND_UTM } from '@/lib/url/utm'
@@ -30,6 +31,7 @@ export function NewsResults({ activeTab, onOpenChange, results }: CommonProps) {
           external
           label={{
             kind: 'rss-item-title',
+            source: articleSource(item),
             title: item.data.title ? decodeHtmlEntities(item.data.title) : null,
             detectedLanguage: item.lingua_rs_detected_language ?? null,
             fallback: t('extracted.commandSearch.resultGroupsExtra.untitled_f59ab8d1'),

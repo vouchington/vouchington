@@ -8,6 +8,12 @@ Global Privacy Control disables first-party analytics events and their recently 
 updates. These events otherwise run independently of cookie consent. Google Tag Manager
 waits for cookie consent.
 
+When you follow an RSS article’s source link or a Hacker News story or comment, we record
+the article or post ID, the kind and ID of the destination, your session ID and, when
+signed in, your user ID. These clicks contain no raw destination URL. The retention
+policy covers 30 days for these clicks and 365 days for landing-page item clicks.
+Production expiry requires Athena cleanup to be enabled.
+
 Only the originating signed-out session can read its [recently viewed lists](../../overview/architecture/reference-tier-3-backend-valkey-cache.md#recently-viewed).
 At sign-in, that history moves to the account. Global Privacy Control also prevents
 collection reads and the sign-in transfer. Shared HTML never includes a session’s lists.

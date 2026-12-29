@@ -1,5 +1,6 @@
 'use client'
 
+import { articleLink, articleSource } from '@/lib/api/client/reader-click'
 import type { ReactNode } from 'react'
 import Link from 'next/link'
 import dynamic from 'next/dynamic'
@@ -36,7 +37,13 @@ export function NewsItemCardHeader({
 }: {
   item: Pick<
     RssFeedItem,
-    'id' | 'published_at' | 'rss_feed' | 'categories' | 'lingua_rs_detected_language'
+    | 'id'
+    | 'url'
+    | 'media_type'
+    | 'published_at'
+    | 'rss_feed'
+    | 'categories'
+    | 'lingua_rs_detected_language'
   >
   badge?: ReactNode
   sharedByUser?: Pick<PublicUser, 'id' | 'username' | 'account_type'>
@@ -56,6 +63,7 @@ export function NewsItemCardHeader({
         {badge}
         <Link
           href={outboundUrl}
+          {...articleLink(articleSource(item))}
           target='_blank'
           rel='nofollow noopener noreferrer'
           prefetch={false}

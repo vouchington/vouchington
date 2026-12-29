@@ -1,6 +1,6 @@
 import { emit, type WebClickRecord } from '@data-stores/analytics'
 
-interface LandingPageItemClickOptions {
+interface WebClickOptions {
   pageKind: WebClickRecord['page_kind']
   pageId: string
   targetKind: WebClickRecord['target_kind']
@@ -10,7 +10,7 @@ interface LandingPageItemClickOptions {
   userId?: string
 }
 
-export function recordLandingPageItemClick({
+export function recordWebClick({
   pageKind,
   pageId,
   targetKind,
@@ -18,7 +18,7 @@ export function recordLandingPageItemClick({
   groupMemberId,
   sessionId,
   userId,
-}: LandingPageItemClickOptions): void {
+}: WebClickOptions): void {
   const now = new Date()
   emit('web_click', {
     event_id: crypto.randomUUID(),

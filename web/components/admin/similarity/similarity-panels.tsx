@@ -1,5 +1,6 @@
 'use client'
 
+import { articleSource } from '@/lib/api/client/reader-click'
 import { useSimilarEntities } from '@/hooks/use-similar-entities'
 import { fetchTopics } from '@/lib/api/client/topics'
 import { fetchPosts } from '@/lib/api/client/posts'
@@ -97,6 +98,7 @@ function toNewsItems(
         href: item.url.url,
         label: {
           kind: 'rss-item-title',
+          source: articleSource(item),
           title: item.data.title?.trim() ? item.data.title : null,
           detectedLanguage: item.lingua_rs_detected_language ?? null,
           fallback:

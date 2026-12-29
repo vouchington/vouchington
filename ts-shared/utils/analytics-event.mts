@@ -24,3 +24,24 @@ export type AnalyticsEvent =
       target_id: string
       group_member_id?: string
     }
+  | {
+      type: 'click'
+      page_kind: 'rss_feed_item'
+      page_id: string
+      target_kind: 'article_url'
+      target_id: string
+    }
+  | {
+      type: 'click'
+      page_kind: 'post'
+      page_id: string
+      target_kind: 'rss_feed_item'
+      target_id: string
+    }
+  | {
+      type: 'click'
+      page_kind: 'rss_feed_item' | 'post'
+      page_id: string
+      target_kind: 'hacker_news'
+      target_id: string
+    }

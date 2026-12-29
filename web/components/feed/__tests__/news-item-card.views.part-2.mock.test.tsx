@@ -2,7 +2,8 @@ import '@/test-helpers/components/news/news-item-card.mock-support'
 
 import { describe, it, expect, vi } from 'vitest'
 import { makeRssFeedItem, makeRssFeedItemTopic } from '@/test-helpers/api-responses'
-import { render, screen } from '@testing-library/react'
+import * as events from '@/lib/api/client/events'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { NewsItemCard } from '../news-item-card'
 import type { RssFeedItem } from '@/types/rss-feed-items'
 import type { UrlEmbed } from '@/types/api-responses'
@@ -72,6 +73,31 @@ const videoEmbed: UrlEmbed = {
 }
 
 describe('NewsItemCard content language', () => {
+  it('observes modified and middle title clicks without cancelling navigation', () => {
+    using queue = vi.spyOn(events, 'queueEvent').mockImplementation(() => {})
+    render(
+      <NewsItemCard
+        item={{ ...mockItem, media_type: 'article' }}
+        view='compact'
+      />,
+    )
+    const link = screen.getByRole('link', { name: /Test Article Title/ })
+    expect(fireEvent.click(link, { metaKey: true })).toBe(true)
+    const auxClick = (button: number) =>
+      fireEvent(link, new MouseEvent('auxclick', { bubbles: true, cancelable: true, button }))
+    expect(auxClick(1)).toBe(true)
+    const click = {
+      type: 'click',
+      page_kind: 'rss_feed_item',
+      page_id: 'item-1',
+      target_kind: 'article_url',
+      target_id: 'url-1',
+    }
+    expect(queue.mock.calls).toEqual([[click], [click]])
+    expect(auxClick(2)).toBe(true)
+    expect(queue).toHaveBeenCalledTimes(2)
+  })
+
   it('marks the original excerpt with the detected language', () => {
     const item: RssFeedItem = {
       ...mockItem,

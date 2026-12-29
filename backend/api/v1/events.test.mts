@@ -49,7 +49,34 @@ describe('POST /api/v1/events', () => {
     }))
     const landing = { type: 'page_view', page_kind: 'landing_page', page_id: v7() }
     const click = { ...landing, type: 'click', target_kind: 'item', target_id: v7() }
+    const article = {
+      type: 'click',
+      page_kind: 'rss_feed_item',
+      page_id: v7(),
+      target_kind: 'article_url',
+      target_id: v7(),
+    }
+    const hn = {
+      ...article,
+      page_kind: 'post',
+      target_kind: 'hacker_news',
+      page_id: v7(),
+      target_id: '12345',
+    }
+    const source = {
+      ...article,
+      page_kind: 'post',
+      page_id: hn.page_id,
+      target_kind: 'rss_feed_item',
+      target_id: article.page_id,
+    }
     const events = [
+      source,
+      article,
+      { ...article, group_member_id: v7() },
+      { ...article, page_kind: 'post' },
+      { ...hn, target_id: 'invalid' },
+      hn,
       null,
       ...views,
       { ...landing, page_id: 'invalid' },
@@ -59,12 +86,17 @@ describe('POST /api/v1/events', () => {
       landing,
       click,
     ]
-    await request.post('/api/v1/events').send({ events }).expect(200, { accepted: 9, rejected: 5 })
+    await request.post('/api/v1/events').send({ events }).expect(200, { accepted: 12, rejected: 8 })
     await flushTestAnalytics()
     const identity = { session_id: sid, user_id: user!.id }
     expect(
       await queryTestAnalyticsWebPageViewsByKindAndPage('landing_page', landing.page_id),
     ).toMatchObject([identity])
+    for (const { type: _type, ...fields } of [article, hn, source]) {
+      expect(await queryTestAnalyticsWebClicks(fields.page_kind, fields.target_id)).toMatchObject([
+        { ...identity, ...fields },
+      ])
+    }
     expect(await queryTestAnalyticsWebClicks('landing_page', click.target_id)).toMatchObject([
       { ...identity, page_id: landing.page_id, target_kind: 'item' },
     ])

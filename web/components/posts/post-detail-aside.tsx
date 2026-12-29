@@ -68,7 +68,10 @@ export function PostDetailAside({
           />
         )}
         <ContributeCtaAside />
-        <HackerNewsReferencesAside references={hackerNewsReferences} />
+        <HackerNewsReferencesAside
+          postId={post.id}
+          references={hackerNewsReferences}
+        />
       </SequentialSuspense>
     </>
   )

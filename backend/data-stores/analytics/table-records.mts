@@ -1,3 +1,5 @@
+import type { AnalyticsEvent } from '@ts-shared/utils/analytics-event'
+
 /** Shared fields present in every analytics record. */
 export interface AnalyticsBaseRecord {
   event_time: Date
@@ -119,13 +121,14 @@ export interface WebPageViewRecord extends AnalyticsBaseRecord {
 // web_click
 // ---------------------------------------------------------------------------
 
+type Click = Extract<AnalyticsEvent, { type: 'click' }>
 export interface WebClickRecord extends AnalyticsBaseRecord {
-  page_kind: 'landing_page'
+  page_kind: Click['page_kind']
   page_id: string
-  target_kind: 'item'
+  target_kind: Click['target_kind']
   target_id: string
   group_member_id?: string
-  session_id?: string
+  session_id: string
   user_id?: string
 }
 

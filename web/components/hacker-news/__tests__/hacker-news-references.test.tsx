@@ -1,6 +1,7 @@
 import '@/test-helpers/i18n/mock-json-messages'
 import { fireEvent, render, screen } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import * as events from '@/lib/api/client/events'
+import { describe, expect, it, vi } from 'vitest'
 import { HackerNewsReferenceLabel } from '../hacker-news-reference-label'
 import { HackerNewsReferencesAside } from '../hacker-news-references-aside'
 import { HackerNewsReferencesMenu } from '../hacker-news-references-menu'
@@ -42,6 +43,7 @@ describe('HackerNewsReferencesAside', () => {
   it('links every reference to Hacker News with nofollow', () => {
     render(
       <HackerNewsReferencesAside
+        postId='post'
         references={{
           story_count: 1,
           comment_count: 1,
@@ -68,13 +70,27 @@ describe('HackerNewsReferencesAside', () => {
       'https://news.ycombinator.com/item?id=11',
       'https://news.ycombinator.com/item?id=22',
     ])
+    using queue = vi.spyOn(events, 'queueEvent').mockImplementation(() => {})
+    fireEvent.click(links[1]!)
+    expect(queue).toHaveBeenCalledExactlyOnceWith({
+      type: 'click',
+      page_kind: 'post',
+      page_id: 'post',
+      target_kind: 'hacker_news',
+      target_id: '22',
+    })
     for (const link of links) {
       expect(link).toHaveAttribute('rel', 'nofollow noopener noreferrer')
     }
   })
 
   it('renders nothing when there are no references', () => {
-    const { container } = render(<HackerNewsReferencesAside references={undefined} />)
+    const { container } = render(
+      <HackerNewsReferencesAside
+        postId='post'
+        references={undefined}
+      />,
+    )
     expect(container).toBeEmptyDOMElement()
   })
 })
@@ -97,11 +113,25 @@ describe('HackerNewsReferencesMenu', () => {
   }
 
   it('opens a menu linking every reference to Hacker News', async () => {
-    render(<HackerNewsReferencesMenu references={references} />)
+    render(
+      <HackerNewsReferencesMenu
+        itemId='rss'
+        references={references}
+      />,
+    )
     fireEvent.keyDown(screen.getByRole('button', { name: /Seen on Hacker News · 1/ }), {
       key: 'Enter',
     })
     const links = await screen.findAllByRole('menuitem')
+    using queue = vi.spyOn(events, 'queueEvent').mockImplementation(() => {})
+    fireEvent.click(links[0]!)
+    expect(queue).toHaveBeenCalledExactlyOnceWith({
+      type: 'click',
+      page_kind: 'rss_feed_item',
+      page_id: 'rss',
+      target_kind: 'hacker_news',
+      target_id: '11',
+    })
     expect(links.map(link => link.getAttribute('href'))).toEqual([
       'https://news.ycombinator.com/item?id=11',
       'https://news.ycombinator.com/item?id=22',
@@ -109,17 +139,32 @@ describe('HackerNewsReferencesMenu', () => {
   })
 
   it('labels the trigger by comment count when there are no stories', () => {
-    render(<HackerNewsReferencesMenu references={{ ...references, story_count: 0, stories: [] }} />)
+    render(
+      <HackerNewsReferencesMenu
+        itemId='rss'
+        references={{ ...references, story_count: 0, stories: [] }}
+      />,
+    )
     expect(screen.getByRole('button', { name: /Mentioned on Hacker News · 1/ })).toBeInTheDocument()
   })
 
   it('labels the trigger with the full count when the listed references are capped', () => {
-    render(<HackerNewsReferencesMenu references={{ ...references, story_count: 1234 }} />)
+    render(
+      <HackerNewsReferencesMenu
+        itemId='rss'
+        references={{ ...references, story_count: 1234 }}
+      />,
+    )
     expect(screen.getByRole('button', { name: /Seen on Hacker News · 1,234/ })).toBeInTheDocument()
   })
 
   it('renders nothing when there are no references', () => {
-    const { container } = render(<HackerNewsReferencesMenu references={undefined} />)
+    const { container } = render(
+      <HackerNewsReferencesMenu
+        itemId='rss'
+        references={undefined}
+      />,
+    )
     expect(container).toBeEmptyDOMElement()
   })
 })
