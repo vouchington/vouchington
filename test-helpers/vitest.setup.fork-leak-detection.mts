@@ -151,7 +151,6 @@ afterEach(async ({ task }) => {
 // come due during a later file in this fork. Drop what this file left parked, settle any active
 // processor, and drop any follow-up it enqueued before the next file starts.
 export async function drainFileQueues() {
-  if (detectionDisabled) return
   const { getOrCreateQueue: getCurrentQueue } = await import('@vouchington/worker-runtime/testing')
   await Promise.all(
     SHARED_SETUP_QUEUES.map(async queueName => {
@@ -163,4 +162,5 @@ export async function drainFileQueues() {
   )
 }
 
-afterAll(drainFileQueues)
+// The shared guard always drains between files, even with the leak heuristic off.
+if (!detectionDisabled) afterAll(drainFileQueues)
