@@ -3020,6 +3020,11 @@
         kind: yaml-string-selector
         key: 'backendResponseContracts.["GET:/api/v1/auth/passkeys"].schema.root.properties.results.schema.items.properties.device_type.schema.variants.[].value'
         minSize: 2
+      - name: 'POST:/api/v1/auth/passkeys/registration/verify passkey.device_type'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["POST:/api/v1/auth/passkeys/registration/verify"].schema.root.properties.passkey.schema.properties.device_type.schema.variants.[].value'
+        minSize: 2
       - name: 'RecentAutomodAction.current_state'
         file: 'backend/services/moderation-training/types.mts'
         kind: ts-literal-union
@@ -4284,6 +4289,8 @@
         right: 'POST:/api/v1/copyright-notices/:id/guest-filings copyright_submission.kind'
       - left: 'PublicPasskey.device_type'
         right: 'GET:/api/v1/auth/passkeys results.[].device_type'
+      - left: 'PublicPasskey.device_type'
+        right: 'POST:/api/v1/auth/passkeys/registration/verify passkey.device_type'
       - left: 'RecentAutomodAction.current_state'
         right: 'GET:/api/v1/communities/:communitySlug/automod/recent-actions RecentAutomodAction.current_state'
       - left: 'ModerationReportTargetContent.kind'
