@@ -1,7 +1,4 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { headers } from 'next/headers'
-import { getPlans } from '@/lib/api/server/memberships'
-import { getGlobalServerFeatureFlags } from '@/lib/feature-flags/server'
 import { loadRootLayoutData } from './root-layout-data'
 
 const { getCaptchaConfigMock, getContentLimitsMock, captureExceptionMock } = vi.hoisted(() => ({
@@ -10,7 +7,6 @@ const { getCaptchaConfigMock, getContentLimitsMock, captureExceptionMock } = vi.
   captureExceptionMock: vi.fn<VitestLooseMock>(),
 }))
 
-vi.mock(import('@/lib/api/server/memberships'), () => ({ getPlans: vi.fn<VitestLooseMock>() }))
 vi.mock(import('@/lib/api/server/captcha-config'), () => ({
   getCaptchaConfig: getCaptchaConfigMock,
 }))
@@ -35,9 +31,6 @@ vi.mock(import('@/lib/i18n/get-translations'), () => ({
 
 describe('loadRootLayoutData', () => {
   beforeEach(() => {
-    vi.mocked(headers).mockResolvedValue(
-      new Headers({ 'x-voucha-request-kind': 'cache-fill', 'x-pathname': '/explore' }),
-    )
     getContentLimitsMock.mockReset().mockResolvedValue({})
     getCaptchaConfigMock.mockReset().mockResolvedValue({ always_approve: true })
     captureExceptionMock.mockReset()
@@ -56,25 +49,8 @@ describe('loadRootLayoutData', () => {
     await expect(loadRootLayoutData()).resolves.toMatchObject({
       contentLimits: limits,
       alwaysApprove: true,
-      publicDocumentReady: true,
     })
     expect(captureExceptionMock).not.toHaveBeenCalled()
-  })
-
-  it('rejects fallback flags even though an empty set of flags can be healthy', async () => {
-    vi.mocked(getGlobalServerFeatureFlags).mockImplementationOnce(async onFailure => {
-      onFailure?.()
-      return {}
-    })
-    await expect(loadRootLayoutData()).resolves.toMatchObject({ publicDocumentReady: false })
-  })
-
-  it('keeps a failed plans catalog out of shared storage', async () => {
-    vi.mocked(headers).mockResolvedValue(
-      new Headers({ 'x-voucha-request-kind': 'cache-fill', 'x-pathname': '/plans' }),
-    )
-    vi.mocked(getPlans).mockRejectedValueOnce(new Error('catalog unavailable'))
-    await expect(loadRootLayoutData()).resolves.toMatchObject({ publicDocumentReady: false })
   })
 
   it('keeps real verification enabled and reports a failed captcha read', async () => {
@@ -82,7 +58,6 @@ describe('loadRootLayoutData', () => {
     getCaptchaConfigMock.mockRejectedValue(failure)
     await expect(loadRootLayoutData()).resolves.toMatchObject({
       alwaysApprove: false,
-      publicDocumentReady: false,
     })
     expect(captureExceptionMock).toHaveBeenCalledWith(failure)
   })
@@ -93,7 +68,6 @@ describe('loadRootLayoutData', () => {
 
     await expect(loadRootLayoutData()).resolves.toMatchObject({
       contentLimits: null,
-      publicDocumentReady: false,
     })
     expect(captureExceptionMock).toHaveBeenCalledWith(failure)
   })

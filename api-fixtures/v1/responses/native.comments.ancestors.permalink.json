@@ -7,6 +7,7 @@
       "save": true
     }
   },
+  "communities": {},
   "election_votes": {
     "70000000-0000-7000-8000-000000005402": {
       "__entity_type": "election_vote",
@@ -25,29 +26,6 @@
     "end_cursor": null,
     "has_next_page": false,
     "start_cursor": null
-  },
-  "post_elections": {
-    "70000000-0000-7000-8000-000000005400": {
-      "__entity_type": "post_election",
-      "id": "70000000-0000-7000-8000-000000005400",
-      "votes_count_down": 1,
-      "votes_count_up": 4,
-      "votes_score_net": 3
-    },
-    "70000000-0000-7000-8000-000000005401": {
-      "__entity_type": "post_election",
-      "id": "70000000-0000-7000-8000-000000005401",
-      "votes_count_down": 0,
-      "votes_count_up": 8,
-      "votes_score_net": 8
-    },
-    "70000000-0000-7000-8000-000000005402": {
-      "__entity_type": "post_election",
-      "id": "70000000-0000-7000-8000-000000005402",
-      "votes_count_down": 2,
-      "votes_count_up": 3,
-      "votes_score_net": 1
-    }
   },
   "posts": {
     "70000000-0000-7000-8000-000000005400": {

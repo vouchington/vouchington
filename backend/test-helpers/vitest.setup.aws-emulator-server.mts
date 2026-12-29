@@ -6,7 +6,11 @@ import {
 } from '@vouchington/aws/testing'
 import { startVouchaAwsEmulator } from './aws-emulator.mts'
 import { provisionAnalyticsFirehose } from './aws-emulator-firehose.mts'
-import { provisionMediaDeliveryEdge } from './aws-emulator-media-delivery.mts'
+import {
+  MEDIA_DELIVERY_DISTRIBUTION_COMMENT,
+  MEDIA_DELIVERY_REGISTRY_TEST_TABLE,
+  provisionMediaDeliveryEdge,
+} from './aws-emulator-media-delivery.mts'
 import { testS3BucketNames } from './s3-test-environment.mts'
 
 declare module 'vitest' {
@@ -77,7 +81,10 @@ async function startAndProvision(cancel: AbortSignal): Promise<RunningAwsEmulato
       client.destroy()
     }
     await provisionAnalyticsFirehose(emulator)
-    await provisionMediaDeliveryEdge(emulator)
+    await provisionMediaDeliveryEdge(emulator, {
+      tableName: MEDIA_DELIVERY_REGISTRY_TEST_TABLE,
+      distributionComment: MEDIA_DELIVERY_DISTRIBUTION_COMMENT,
+    })
     return emulator
   } catch (err) {
     await emulator.stop()

@@ -1,4 +1,5 @@
 {
+  "communities": {},
   "markdown_to_html": {
     "bounded-ancestor-comment-0": "<p>Bounded ancestor comment 0</p>",
     "bounded-ancestor-comment-1": "<p>Bounded ancestor comment 1</p>",

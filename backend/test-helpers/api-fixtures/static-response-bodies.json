@@ -194,7 +194,9 @@
         "votes_count_down": 1,
         "votes_count_up": 4,
         "votes_score_net": 3,
-        "votes_score_sort": 3
+        "votes_score_sort": 3,
+        "deleted_at": null,
+        "deleted_by_id": null
       }
     },
     "page_info": {
@@ -245,7 +247,9 @@
         "votes_count_down": 2,
         "votes_count_up": 7,
         "votes_score_net": 5,
-        "votes_score_sort": 5
+        "votes_score_sort": 5,
+        "deleted_at": null,
+        "deleted_by_id": null
       }
     },
     "page_info": {
@@ -298,7 +302,9 @@
         "votes_count_down": 1,
         "votes_count_up": 5,
         "votes_score_net": 4,
-        "votes_score_sort": 4
+        "votes_score_sort": 4,
+        "deleted_at": null,
+        "deleted_by_id": null
       }
     },
     "page_info": {
@@ -348,7 +354,9 @@
         "votes_count_down": 1,
         "votes_count_up": 6,
         "votes_score_net": 5,
-        "votes_score_sort": 5
+        "votes_score_sort": 5,
+        "deleted_at": null,
+        "deleted_by_id": null
       }
     },
     "page_info": {
@@ -398,7 +406,9 @@
         "votes_count_down": 0,
         "votes_count_up": 3,
         "votes_score_net": 3,
-        "votes_score_sort": 3
+        "votes_score_sort": 3,
+        "deleted_at": null,
+        "deleted_by_id": null
       }
     },
     "page_info": {
@@ -467,7 +477,9 @@
         "votes_count_down": 1,
         "votes_count_up": 4,
         "votes_score_net": 3,
-        "votes_score_sort": 3
+        "votes_score_sort": 3,
+        "deleted_at": null,
+        "deleted_by_id": null
       }
     },
     "page_info": {

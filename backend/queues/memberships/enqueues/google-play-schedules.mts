@@ -1,5 +1,6 @@
 import type { JobOptions } from 'glide-mq'
 import {
+  googlePlaySourceRecoveryOrdering,
   GOOGLE_PLAY_ACTIVE_SOURCE_RECOVERY_INTERVAL_MS,
   GOOGLE_PLAY_OIDC_REFRESH_INTERVAL_MS,
   GOOGLE_PLAY_RECOVERY_INTERVAL_MS,
@@ -68,6 +69,7 @@ export const googlePlaySchedules = [
       name: 'recoverGooglePlayActiveSources',
       data: {},
       opts: {
+        ordering: googlePlaySourceRecoveryOrdering,
         attempts: 3,
         backoff: { type: 'exponential', delay: 5000, jitter: 0.5 },
         removeOnComplete: 100,

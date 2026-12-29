@@ -1,0 +1,114 @@
+{
+  "category": {
+    "entity_relation_elections": {
+      "70000000-0000-7000-8000-000000005651": {
+        "__entity_type": "entity_relation_election",
+        "id": "70000000-0000-7000-8000-000000005651",
+        "votes_count_down": 1,
+        "votes_count_up": 4,
+        "votes_score_net": 3
+      }
+    },
+    "entity_relations": {
+      "70000000-0000-7000-8000-000000005651": {
+        "created_at": "2026-06-01T12:00:00Z",
+        "created_by_id": "fixture-user",
+        "id": "70000000-0000-7000-8000-000000005651",
+        "object_data": {
+          "id": "topic-1",
+          "name": "Finance",
+          "slug": "finance",
+          "topic_type": "topic"
+        },
+        "object_id": "topic-1",
+        "subject_id": "topic-3",
+        "votes_count_down": 1,
+        "votes_count_up": 4,
+        "votes_score_net": 3,
+        "votes_score_sort": 3
+      }
+    },
+    "page_info": {
+      "end_cursor": null,
+      "has_next_page": false,
+      "start_cursor": "fixture-finance"
+    },
+    "results": [
+      {
+        "__entity_type": "entity_relation",
+        "id": "70000000-0000-7000-8000-000000005651"
+      }
+    ]
+  },
+  "faq": {
+    "entity_relation_elections": {},
+    "entity_relations": {},
+    "page_info": {
+      "end_cursor": null,
+      "has_next_page": false,
+      "start_cursor": null
+    },
+    "results": []
+  },
+  "landing_page": {
+    "entity_relation_elections": {},
+    "entity_relations": {},
+    "page_info": {
+      "end_cursor": null,
+      "has_next_page": false,
+      "start_cursor": null
+    },
+    "results": []
+  },
+  "related": {
+    "entity_relation_elections": {
+      "70000000-0000-7000-8000-000000005651": {
+        "__entity_type": "entity_relation_election",
+        "id": "70000000-0000-7000-8000-000000005651",
+        "votes_count_down": 1,
+        "votes_count_up": 4,
+        "votes_score_net": 3
+      }
+    },
+    "entity_relations": {
+      "70000000-0000-7000-8000-000000005651": {
+        "created_at": "2026-06-01T12:00:00Z",
+        "created_by_id": "fixture-user",
+        "id": "70000000-0000-7000-8000-000000005651",
+        "object_data": {
+          "id": "topic-2",
+          "name": "Budgeting",
+          "slug": "budgeting",
+          "topic_type": "topic"
+        },
+        "object_id": "topic-2",
+        "subject_id": "topic-3",
+        "votes_count_down": 1,
+        "votes_count_up": 4,
+        "votes_score_net": 3,
+        "votes_score_sort": 3
+      }
+    },
+    "page_info": {
+      "end_cursor": null,
+      "has_next_page": false,
+      "start_cursor": "fixture-budgeting"
+    },
+    "results": [
+      {
+        "__entity_type": "entity_relation",
+        "id": "70000000-0000-7000-8000-000000005651"
+      }
+    ]
+  },
+  "terms_of_service": {
+    "entity_relation_elections": {},
+    "entity_relations": {},
+    "page_info": {
+      "end_cursor": null,
+      "has_next_page": false,
+      "start_cursor": null
+    },
+    "results": []
+  }
+}

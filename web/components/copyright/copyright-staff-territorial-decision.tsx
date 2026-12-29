@@ -83,89 +83,94 @@ export function CopyrightStaffTerritorialDecision({
           The complaint was upheld. Record a new Restrict decision for this notice.
         </p>
       )}
-      <fieldset className='space-y-2'>
-        <legend
-          className='text-sm font-medium'
-          id={`territorial-outcome-label-${item.id}`}
-        >
-          Decision
-        </legend>
-        <RadioGroup
-          aria-labelledby={`territorial-outcome-label-${item.id}`}
-          name={`territorial-outcome-${item.id}`}
-          onValueChange={value => {
-            if (value === 'restrict' || (!reopened && value === 'no_action')) {
-              setOutcome(value)
-              if (value === 'no_action') {
-                setUrlDirty(false)
-                setTargets([])
+      <fieldset
+        disabled={pending}
+        className='min-w-0 space-y-4'
+      >
+        <fieldset className='space-y-2'>
+          <legend
+            className='text-sm font-medium'
+            id={`territorial-outcome-label-${item.id}`}
+          >
+            Decision
+          </legend>
+          <RadioGroup
+            aria-labelledby={`territorial-outcome-label-${item.id}`}
+            name={`territorial-outcome-${item.id}`}
+            onValueChange={value => {
+              if (value === 'restrict' || (!reopened && value === 'no_action')) {
+                setOutcome(value)
+                if (value === 'no_action') {
+                  setUrlDirty(false)
+                  setTargets([])
+                }
               }
-            }
-          }}
-          value={outcome}
-        >
-          <div className='flex items-center gap-2'>
-            <RadioGroupItem
-              id={`territorial-restrict-${item.id}`}
-              value='restrict'
-            />
-            <Label htmlFor={`territorial-restrict-${item.id}`}>Restrict</Label>
-          </div>
-          {!reopened && (
+            }}
+            value={outcome}
+          >
             <div className='flex items-center gap-2'>
               <RadioGroupItem
-                id={`territorial-no-action-${item.id}`}
-                value='no_action'
+                id={`territorial-restrict-${item.id}`}
+                value='restrict'
               />
-              <Label htmlFor={`territorial-no-action-${item.id}`}>No action</Label>
+              <Label htmlFor={`territorial-restrict-${item.id}`}>Restrict</Label>
             </div>
-          )}
-        </RadioGroup>
-      </fieldset>
-      <div className='space-y-1'>
-        <Label htmlFor={`territorial-rationale-${item.id}`}>Internal rationale</Label>
-        <p className='text-sm text-muted-foreground'>
-          This record is for staff. It is not sent to either party.
-        </p>
-        <Textarea
-          id={`territorial-rationale-${item.id}`}
-          maxLength={50_000}
-          onChange={event => setRationale(event.target.value)}
-          required
-          value={rationale}
-        />
-      </div>
-      <div className='space-y-1'>
-        <Label htmlFor={`territorial-explanation-${item.id}`}>
-          Why we decided this (sent to the poster and the notifier)
-        </Label>
-        <p className='text-sm text-muted-foreground'>
-          Name the work, the right infringed, and why the image infringes it. Keep personal data
-          out. Up to 2,000 characters.
-        </p>
-        <Textarea
-          id={`territorial-explanation-${item.id}`}
-          maxLength={2_000}
-          onChange={event => setPublicExplanation(event.target.value)}
-          required
-          value={publicExplanation}
-        />
-      </div>
-      {outcome === 'restrict' && (
-        <div className='space-y-2'>
-          <p className='text-sm'>Restrict withholds each selected image for every viewer.</p>
-          <CopyrightNoticeTargetPicker
-            hint={null}
-            initialUrl={territorial.hosted_use_url}
-            legend='Post images named in the notice'
-            maxTargets={TERRITORIAL_DECISION_TARGETS_MAX}
-            onChange={setTargets}
-            onUrlDirtyChange={setUrlDirty}
-            postImagesOnly
-            targets={targets}
+            {!reopened && (
+              <div className='flex items-center gap-2'>
+                <RadioGroupItem
+                  id={`territorial-no-action-${item.id}`}
+                  value='no_action'
+                />
+                <Label htmlFor={`territorial-no-action-${item.id}`}>No action</Label>
+              </div>
+            )}
+          </RadioGroup>
+        </fieldset>
+        <div className='space-y-1'>
+          <Label htmlFor={`territorial-rationale-${item.id}`}>Internal rationale</Label>
+          <p className='text-sm text-muted-foreground'>
+            This record is for staff. It is not sent to either party.
+          </p>
+          <Textarea
+            id={`territorial-rationale-${item.id}`}
+            maxLength={50_000}
+            onChange={event => setRationale(event.target.value)}
+            required
+            value={rationale}
           />
         </div>
-      )}
+        <div className='space-y-1'>
+          <Label htmlFor={`territorial-explanation-${item.id}`}>
+            Why we decided this (sent to the poster and the notifier)
+          </Label>
+          <p className='text-sm text-muted-foreground'>
+            Name the work, the right infringed, and why the image infringes it. Keep personal data
+            out. Up to 2,000 characters.
+          </p>
+          <Textarea
+            id={`territorial-explanation-${item.id}`}
+            maxLength={2_000}
+            onChange={event => setPublicExplanation(event.target.value)}
+            required
+            value={publicExplanation}
+          />
+        </div>
+        {outcome === 'restrict' && (
+          <div className='space-y-2'>
+            <p className='text-sm'>Restrict withholds each selected image for every viewer.</p>
+            <CopyrightNoticeTargetPicker
+              hint={null}
+              initialUrl={territorial.hosted_use_url}
+              legend='Post images named in the notice'
+              maxTargets={TERRITORIAL_DECISION_TARGETS_MAX}
+              onChange={setTargets}
+              onUrlDirtyChange={setUrlDirty}
+              postImagesOnly
+              targets={targets}
+            />
+          </div>
+        )}
+      </fieldset>
       <UnsavedChangesGuard
         dirty={urlDirty || hasSelectedImages || rationale !== '' || publicExplanation !== ''}
       />

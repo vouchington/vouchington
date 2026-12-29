@@ -1,6 +1,6 @@
 import { encodeCursor } from '@modules/pagination'
 import { pageInfo, topic } from './data.mts'
-import { topicMetricsFor } from './topic-metrics-data.mts'
+import { listTopic, topicMetricsFor } from './topic-metrics-data.mts'
 import type { ApiFixtureCase } from './types.mts'
 
 const consumers = ['web', 'swift-core', 'swift-ui', 'dotnet-core'] as const
@@ -67,7 +67,7 @@ export const nativeSpendingCategoryApiFixtureCases: ApiFixtureCase[] = [
         },
       ],
       page_info: pageInfo,
-      topics: { [categoryId]: spendingCategory },
+      topics: { [categoryId]: listTopic(spendingCategory) },
       topic_elections: {},
       election_votes: {},
       counts_are_minimum: true,

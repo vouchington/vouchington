@@ -1049,7 +1049,6 @@
         "target_ids"
       ]
     ],
-    "I048": [["action", "body_text", "id"]],
     "I049": [["csv"]],
     "I051": [["id", "private_note", "reason_code", "report_id", "status"]],
     "I052": [["category_text", "topic_id"]],
@@ -2577,7 +2576,7 @@
       {
         "audience": "admin",
         "facts": "F24",
-        "inputFields": "I048",
+        "inputFields": "I033",
         "requestBodyFields": null,
         "operation": {
           "tool": "resolve_review_case",

@@ -1,6 +1,21 @@
 import type { NativeConsumerManifestEntry } from './types.mts'
 
 export const MEMBERSHIP_CLAIMS = [
+  {
+    key: 'extracted.admin.membershipRefundPanel.chargesUnavailable',
+    consumers: ['dotnet', 'swift'],
+    pending: true,
+  },
+  {
+    key: 'extracted.admin.membershipRefundPanel.membershipRefunds_9b8009ac',
+    consumers: ['dotnet', 'swift'],
+    pending: true,
+  },
+  {
+    key: 'extracted.admin.membershipRefundPanel.retry',
+    consumers: ['dotnet', 'swift'],
+    pending: true,
+  },
   { key: 'extracted.memberships.benefitCatalog.access_0c11c1a5', consumers: ['dotnet', 'swift'] },
   {
     key: 'extracted.memberships.benefitCatalog.afterWait_0c11c1b9',
@@ -97,4 +112,17 @@ export const MEMBERSHIP_CLAIMS = [
   { key: 'shared.membershipGrantConflict', consumers: ['dotnet', 'swift'] },
   { key: 'shared.membershipGrantPaidConflict', consumers: ['dotnet', 'swift'] },
   { key: 'shared.membershipGrantStaffConflict', consumers: ['dotnet', 'swift'] },
+  { key: 'shared.membershipRefundBusy', consumers: ['dotnet', 'swift'], pending: true },
+  { key: 'shared.membershipRefundChoose', consumers: ['dotnet', 'swift'], pending: true },
+  { key: 'shared.membershipRefundClose', consumers: ['dotnet', 'swift'], pending: true },
+  { key: 'shared.membershipRefundCloseFailed', consumers: ['dotnet', 'swift'], pending: true },
+  { key: 'shared.membershipRefundClosed', consumers: ['dotnet', 'swift'], pending: true },
+  { key: 'shared.membershipRefundDispute', consumers: ['dotnet', 'swift'], pending: true },
+  { key: 'shared.membershipRefundDrop', consumers: ['dotnet', 'swift'], pending: true },
+  { key: 'shared.membershipRefundGone', consumers: ['dotnet', 'swift'], pending: true },
+  { key: 'shared.membershipRefundOpen', consumers: ['dotnet', 'swift'], pending: true },
+  { key: 'shared.membershipRefundOther', consumers: ['dotnet', 'swift'], pending: true },
+  { key: 'shared.membershipRefundOutside', consumers: ['dotnet', 'swift'], pending: true },
+  { key: 'shared.membershipRefundResolution', consumers: ['dotnet', 'swift'], pending: true },
+  { key: 'shared.membershipRefundStopped', consumers: ['dotnet', 'swift'], pending: true },
 ] as const satisfies readonly NativeConsumerManifestEntry[]

@@ -61,13 +61,9 @@ export function resolveDisputeRemove(
   return clientApi.post(`/api/v1/disputes/${disputeId}/resolution`, { action: mode })
 }
 
-export function resolveDisputeAnnotate(
-  disputeId: string,
-  bodyText: string,
-): Promise<{ dispute: ReviewDispute }> {
+export function resolveDisputeAnnotate(disputeId: string): Promise<{ dispute: ReviewDispute }> {
   return clientApi.post(`/api/v1/disputes/${disputeId}/resolution`, {
     action: 'annotate',
-    body_text: bodyText,
   })
 }
 

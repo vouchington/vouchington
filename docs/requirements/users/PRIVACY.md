@@ -23,6 +23,13 @@ can contain personal details. We do not record text as you type. The same IDs an
 30-day policy apply to article modal opens and closes and media playback starts.
 Production expiry requires Athena cleanup to be enabled.
 
+When an article, post, topic, source or community first appears in your viewport
+in a public reading list, we record the list kind and its ID when available, the item
+kind and ID, and its zero-based position across loaded pages. Each impression includes
+your session ID and, when signed in, your user ID. The retention policy is 30 days.
+Analytics expiry ([#1952](https://github.com/vouchington/vouchington/issues/1952))
+is off. No analytics rows are deleted until it is enabled.
+
 Only the originating signed-out session can read its [recently viewed lists](../../overview/architecture/reference-tier-3-backend-valkey-cache.md#recently-viewed).
 At sign-in, that history moves to the account. Global Privacy Control also prevents
 collection reads and the sign-in transfer. Shared HTML never includes a session’s lists.

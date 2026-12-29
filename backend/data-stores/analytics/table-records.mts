@@ -1,4 +1,8 @@
-import type { ClickFields, InteractionEvent } from '@ts-shared/utils/analytics-event'
+import type {
+  ClickFields,
+  ImpressionFields,
+  InteractionEvent,
+} from '@ts-shared/utils/analytics-event'
 
 /** Shared fields present in every analytics record. */
 export interface AnalyticsBaseRecord {
@@ -118,23 +122,18 @@ export interface WebPageViewRecord extends AnalyticsBaseRecord {
 }
 
 // ---------------------------------------------------------------------------
-// web_click
-// ---------------------------------------------------------------------------
+// Reader events
 
-export type WebClickRecord = AnalyticsBaseRecord &
-  ClickFields & {
-    session_id: string
-    user_id?: string
-  }
-
-// ---------------------------------------------------------------------------
-// web_interaction
-// ---------------------------------------------------------------------------
-
-export type WebInteractionRecord = AnalyticsBaseRecord & {
-  interaction: InteractionEvent['type']
+interface ReaderRecord extends AnalyticsBaseRecord {
   session_id: string
   user_id?: string
+}
+
+export type WebClickRecord = ReaderRecord & ClickFields
+export type WebImpressionRecord = ReaderRecord & ImpressionFields
+
+export type WebInteractionRecord = ReaderRecord & {
+  interaction: InteractionEvent['type']
   method?: 'click' | 'button' | 'key'
   target_kind?: 'rss_feed_item' | 'post'
   target_id?: string

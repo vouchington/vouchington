@@ -3,7 +3,8 @@
 - Load skills: `voucha-brand`, `react-app-structure`, `react-rules`, `http-api-design`.
 - Product contracts: [requirements index](../docs/requirements/README.md). Never commit screenshots.
 - Browser config uses the runtime public bootstrap (`IMAGE_ORIGIN` pattern).
-- The Cloudflare Worker alone owns HTTP caching; Next.js never emits `Cache-Control`.
+- The Cloudflare Worker owns cache lifetimes. On eligible signed-out cache fills, the web proxy
+  sends only `Cache-Control: public` with no lifetime.
 - Telemetry observes the UI as it is. It never adds an API request, database query, or UI state of its own.
 - Push custom analytics events only after the shared cookie-consent gate passes; `pushEvent` does
   not check consent.

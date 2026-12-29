@@ -41,10 +41,7 @@ function itemName(feed: ViewRssFeed, itemTitle: BrowseFeedPageConfig['itemTitle'
   return feed.title ?? feed.topic?.name ?? 'Unknown'
 }
 
-export async function BrowseFeedPage({
-  listTestId = 'channels-list',
-  ...config
-}: BrowseFeedPageConfig) {
+export async function BrowseFeedPage({ listTestId, ...config }: BrowseFeedPageConfig) {
   const params = await config.searchParams
   const q = typeof params.q === 'string' ? params.q : undefined
 

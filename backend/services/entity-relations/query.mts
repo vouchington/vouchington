@@ -33,8 +33,8 @@ export type EntityRelationResult = {
   created_at: Date
   cursor_created_at: string
   created_by_id: string | null
-  deleted_at?: Date
-  deleted_by_id?: string
+  deleted_at?: Date | null
+  deleted_by_id?: string | null
   votes_count_up?: number
   votes_count_down?: number
   votes_score_net?: number

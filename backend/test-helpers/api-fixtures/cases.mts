@@ -1,3 +1,4 @@
+import { postLimitCases } from './native-post-limit-cases.mts'
 import { householdExperienceCases } from './native-household-experience-cases.mts'
 import { nativeOmnisearchCases } from './native-omnisearch-cases.mts'
 import { nativeTopicRecommendationCreateApiFixtureCases as createCases } from './native-topic-recommendation-create-cases.mts'
@@ -19,15 +20,9 @@ import { webCopyrightEuApiFixtureCases } from './web-copyright-eu-cases.mts'
 import { copyrightDsaApiFixtureCases } from './copyright-dsa-cases.mts'
 import { copyrightTrustedFlaggerApiFixtureCases } from './copyright-trusted-flagger-cases.mts'
 import { webCopyrightEmailIntakeApiFixtureCases } from './web-copyright-email-intake-cases.mts'
-import { nativeHouseholdApiFixtureCases } from './native-household-cases.mts'
-import { householdInvitationApiFixtureCases } from './household-invitation-cases.mts'
-import { nativeCardApiFixtureCases } from './native-card-cases.mts'
-import { nativePointValuationApiFixtureCases } from './native-point-valuation-cases.mts'
-import { nativeSpendingCategoryApiFixtureCases } from './native-spending-category-cases.mts'
-import { nativeRewardsStatusApiFixtureCases } from './native-rewards-status-cases.mts'
-import { nativeHouseholdPaginationApiFixtureCases } from './native-household-pagination-cases.mts'
+import { authOAuthApiFixtureCases } from './auth-oauth-cases.mts'
+import { rewardsHouseholdApiFixtureCases } from './rewards-household-cases.mts'
 import { topicClaimPaginationApiFixtureCases as topicClaimCases } from './topic-claim-pagination-cases.mts'
-import { nativeAccountPaginationApiFixtureCases } from './native-account-pagination-cases.mts'
 import { nativeExperienceReferralApiFixtureCases } from './native-experience-referral-cases.mts'
 import { nativeReviewLinkedExperiencesApiFixtureCases } from './native-review-linked-experiences-cases.mts'
 import { nativeAuthorCommunityReviewApiFixtureCases } from './native-author-community-review-cases.mts'
@@ -49,14 +44,6 @@ import { nativeTopicFollowContextApiFixtureCases } from './native-topic-follow-c
 import { nativeTagsBookmarksApiFixtureCases } from './native-tags-bookmarks-cases.mts'
 import { nativeUserAccountDataApiFixtureCases } from './native-user-account-data-cases.mts'
 import { nativeUserProfileApiFixtureCases } from './native-user-profile-cases.mts'
-import { nativeOAuthBrokerApiFixtureCases } from './native-oauth-broker-cases.mts'
-import { nativeSessionMcpApiFixtureCases } from './native-session-mcp-cases.mts'
-import { nativeMfaPasskeyCases } from './native-mfa-passkey-cases.mts'
-import { nativeSignInMethodCases } from './native-sign-in-method-cases.mts'
-import { nativeReAuthApiFixtureCases } from './native-reauth-cases.mts'
-import { oauthAppApiFixtureCases } from './oauth-app-cases.mts'
-import { oauthClientVerificationApiFixtureCases as oauthVerificationCases } from './oauth-client-verification-cases.mts'
-import { oauthManagementApiFixtureCases } from './oauth-management-cases.mts'
 import { referralApiFixtureCases } from './referral-cases.mts'
 import { fromCaseFile } from './resolve-case-file.mts'
 import { swiftApiFixtureCases } from './swift-cases.mts'
@@ -65,6 +52,7 @@ import { webApiFixtureCases } from './web-cases.mts'
 import { webHostnameBlockingApiFixtureCases } from './web-hostname-blocking-cases.mts'
 const caseRoot = 'backend/test-helpers/api-fixtures/'
 export const apiFixtureCases: ResolvedApiFixtureCase[] = [
+  ...fromCaseFile(`${caseRoot}native-post-limit-cases.mts`, postLimitCases),
   ...fromCaseFile(`${caseRoot}native-household-experience-cases.mts`, householdExperienceCases),
   ...fromCaseFile(`${caseRoot}native-omnisearch-cases.mts`, nativeOmnisearchCases),
   ...fromCaseFile(`${caseRoot}native-topic-recommendation-create-cases.mts`, createCases),
@@ -89,34 +77,8 @@ export const apiFixtureCases: ResolvedApiFixtureCase[] = [
   ...fromCaseFile(`${caseRoot}native-ai-cost-cases.mts`, nativeAiCostApiFixtureCases),
   ...fromCaseFile(`${caseRoot}native-calibration-cases.mts`, calibrationCases),
   ...fromCaseFile(`${caseRoot}classifier-threshold-cases.mts`, classifierCases),
-  ...fromCaseFile(`${caseRoot}native-oauth-broker-cases.mts`, nativeOAuthBrokerApiFixtureCases),
-  ...fromCaseFile(`${caseRoot}native-session-mcp-cases.mts`, nativeSessionMcpApiFixtureCases),
-  ...fromCaseFile(`${caseRoot}native-mfa-passkey-cases.mts`, nativeMfaPasskeyCases),
-  ...fromCaseFile(`${caseRoot}native-sign-in-method-cases.mts`, nativeSignInMethodCases),
-  ...fromCaseFile(`${caseRoot}native-reauth-cases.mts`, nativeReAuthApiFixtureCases),
-  ...fromCaseFile(`${caseRoot}oauth-management-cases.mts`, oauthManagementApiFixtureCases),
-  ...fromCaseFile('backend/test-helpers/api-fixtures/oauth-app-cases.mts', oauthAppApiFixtureCases),
-  ...fromCaseFile(`${caseRoot}oauth-client-verification-cases.mts`, oauthVerificationCases),
-  ...fromCaseFile(
-    'backend/test-helpers/api-fixtures/native-spending-category-cases.mts',
-    nativeSpendingCategoryApiFixtureCases,
-  ),
-  ...fromCaseFile(`${caseRoot}native-rewards-status-cases.mts`, nativeRewardsStatusApiFixtureCases),
-  ...fromCaseFile(
-    'backend/test-helpers/api-fixtures/native-point-valuation-cases.mts',
-    nativePointValuationApiFixtureCases,
-  ),
-  ...fromCaseFile(`${caseRoot}native-card-cases.mts`, nativeCardApiFixtureCases),
-  ...fromCaseFile(
-    'backend/test-helpers/api-fixtures/native-account-pagination-cases.mts',
-    nativeAccountPaginationApiFixtureCases,
-  ),
-  ...fromCaseFile(`${caseRoot}native-household-cases.mts`, nativeHouseholdApiFixtureCases),
-  ...fromCaseFile(`${caseRoot}household-invitation-cases.mts`, householdInvitationApiFixtureCases),
-  ...fromCaseFile(
-    'backend/test-helpers/api-fixtures/native-household-pagination-cases.mts',
-    nativeHouseholdPaginationApiFixtureCases,
-  ),
+  ...authOAuthApiFixtureCases,
+  ...rewardsHouseholdApiFixtureCases,
   ...fromCaseFile(`${caseRoot}dynamic-config-cases.mts`, dynamicConfigApiFixtureCases),
   ...fromCaseFile('backend/test-helpers/api-fixtures/web-cases.mts', webApiFixtureCases),
   ...fromCaseFile(`${caseRoot}web-hostname-blocking-cases.mts`, webHostnameBlockingApiFixtureCases),

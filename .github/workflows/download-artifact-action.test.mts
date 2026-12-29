@@ -38,16 +38,16 @@ describe('download-artifact composite action', () => {
     )
   })
 
-  it('rejects a speed floor that would disable stall detection', () => {
-    const { root, bin } = setup([{ id: 11, name: 'db', content: 'dump' }])
-    const result = run(root, bin, {
-      ARTIFACT_NAME: 'db',
-      ARTIFACT_MINIMUM_SPEED_BYTES_PER_SECOND: '0',
-    })
+  it.each(['ARTIFACT_MINIMUM_SPEED_BYTES_PER_SECOND', 'ARTIFACT_STALL_SECONDS'])(
+    'rejects a zero %s, which would disable stall detection',
+    variable => {
+      const { root, bin } = setup([{ id: 11, name: 'db', content: 'dump' }])
+      const result = run(root, bin, { ARTIFACT_NAME: 'db', [variable]: '0' })
 
-    expect(result.status).toBe(1)
-    expect(existsSync(join(root, 'curl.log'))).toBe(false)
-  })
+      expect(result.status).toBe(1)
+      expect(existsSync(join(root, 'curl.log'))).toBe(false)
+    },
+  )
 
   it.each([
     ['resumes a partial archive', 'stall\n206', 2, 0, undefined],
@@ -179,22 +179,22 @@ describe('download-artifact composite action', () => {
     expect(both.status).toBe(1)
   })
 
-  it('waits for the web runtime, then resumes a stalled download within five attempts', () => {
+  it('waits for the web runtime, then survives four stalls within the step limit', () => {
     const action = parse(readFileSync('.github/actions/build-web-targets/action.yml', 'utf8')) as {
-      runs: { steps: Array<{ name: string; env?: Record<string, string> }> }
+      runs: { steps: Array<{ name: string; run?: string; env?: Record<string, string> }> }
     }
-    const env = action.runs.steps.find(
-      step => step.name === 'Restore shared web build runtime paths',
-    )?.env
+    const step = action.runs.steps.find(
+      candidate => candidate.name === 'Restore shared web build runtime paths',
+    )
+    // Drop the GitHub expressions; `run` supplies those values.
+    const { ARTIFACT_PATH, ARTIFACT_REPOSITORY, ARTIFACT_RUN_ID, GH_TOKEN, ...settings } =
+      step?.env ?? {}
     const { root, bin } = setup([{ id: 60, name: 'web-runtime-static-web', content: 'runtime' }], 1)
-    writeFileSync(join(root, 'zip.statuses'), '503\n503\n503\nstall\n206\n')
+    writeFileSync(join(root, 'zip.statuses'), 'stall\nstall\nstall\nstall\n206\n')
     const result = run(root, bin, {
-      ARTIFACT_NAME: env?.ARTIFACT_NAME ?? '',
-      ARTIFACT_EXPECTED_NAMES: env?.ARTIFACT_EXPECTED_NAMES ?? '',
-      ARTIFACT_LIST_TIMEOUT_SECONDS: env?.ARTIFACT_LIST_TIMEOUT_SECONDS ?? '',
-      ARTIFACT_MINIMUM_SPEED_BYTES_PER_SECOND: env?.ARTIFACT_MINIMUM_SPEED_BYTES_PER_SECOND ?? '',
-      ARTIFACT_RESUME: env?.ARTIFACT_RESUME ?? '',
-      CI_DOWNLOAD_ATTEMPTS: env?.CI_DOWNLOAD_ATTEMPTS ?? '',
+      ...settings,
+      // No real waits here; the arithmetic below checks the configured ones.
+      CI_DOWNLOAD_BACKOFF_SECONDS: '0',
       ARTIFACT_POLL_INTERVAL_SECONDS: '0',
       ARTIFACT_WAIT_TIMEOUT_SECONDS: '2',
     })
@@ -202,9 +202,22 @@ describe('download-artifact composite action', () => {
     expect(readFileSync(join(root, 'out/file.txt'), 'utf8')).toBe('runtime')
     expect(readFileSync(join(root, 'list.count'), 'utf8').trim()).toBe('2')
     expect(readFileSync(join(root, 'zip.count'), 'utf8').trim()).toBe('5')
+
+    // The defaults are those of the script and ci/curl-to.sh.
+    const stall = Number(settings.ARTIFACT_STALL_SECONDS ?? 20)
+    const backoff = Number(settings.CI_DOWNLOAD_BACKOFF_SECONDS ?? 5)
+    const stalls = Number(settings.CI_DOWNLOAD_ATTEMPTS) - 1
+    const lostSeconds = stalls * stall + (backoff * stalls * (stalls + 1)) / 2
+    const limit = 55
+    expect(step?.run).toContain(
+      `timeout -k 5s ${limit}s bash .github/actions/download-artifact/download-artifact.sh`,
+    )
+    // At least one more stall window must remain for the last attempt.
+    expect(lostSeconds + stall).toBeLessThanOrEqual(limit)
+
     const requests = readFileSync(join(root, 'curl.log'), 'utf8')
     expect(requests).toContain('--continue-at -')
-    expect(requests).toContain('--speed-limit 524288 --speed-time 20')
+    expect(requests).toContain(`--speed-limit 524288 --speed-time ${stall}`)
     expect(requests).toMatch(/--max-time 5 .*\/artifacts\?/)
   })
 

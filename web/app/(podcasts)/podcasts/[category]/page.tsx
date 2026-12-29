@@ -5,6 +5,7 @@ import { cache } from 'react'
 import { Breadcrumbs } from '@/components/ui/breadcrumb'
 import { EmptyState } from '@/components/shared/empty-state'
 import { ListSearchError } from '@/components/shared/list-search-error'
+import { SourceReadingList } from '@/components/sources/source-reading-list'
 import { RssFeedListItem } from '@/components/sources/rss-feed-list-item'
 import { getRssFeeds } from '@/lib/api/server/rss-feeds'
 import { getCurrentUser } from '@/lib/auth/get-current-user'
@@ -113,9 +114,10 @@ export default async function PodcastCategoryPage({ params, searchParams }: Page
           })}
         />
 
-        <div
-          className='space-y-4'
-          data-pw='podcasts-category-list'
+        <SourceReadingList
+          ids={feeds?.results.map(feed => feed.id) ?? []}
+          queryKey={JSON.stringify([category, q])}
+          dataPw='podcasts-category-list'
         >
           {searchError && (
             <ListSearchError
@@ -149,7 +151,7 @@ export default async function PodcastCategoryPage({ params, searchParams }: Page
                 }
               />
             ))}
-        </div>
+        </SourceReadingList>
       </div>
     </PageWithAside>
   )

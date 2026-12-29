@@ -30,6 +30,8 @@
         "roles": [],
         "username": "testuser"
       },
+      "default_subpage": "posts",
+      "experience_template_key": null,
       "hero_image_id": null,
       "hero_image_placement": null,
       "homepage_url_id": null,
@@ -43,7 +45,6 @@
       "markdown": "",
       "name": "Gold",
       "referral_program_id": null,
-      "referral_program_slug": null,
       "rewards_program_id": null,
       "should_allow_reviews": true,
       "slug": "gold",
@@ -70,6 +71,13 @@
         "latest": 1,
         "news": 0,
         "reviews": 0
+      },
+      "count_capped": {
+        "discussions": false,
+        "experiences": false,
+        "latest": false,
+        "news": false,
+        "reviews": false
       },
       "id": "00000000-0000-7000-8000-000000000751",
       "ratings": {

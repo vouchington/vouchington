@@ -39,6 +39,7 @@ function boundedAncestorBody(
   return {
     results: posts.map(post => ({ __entity_type: 'post' as const, id: post.id })),
     page_info,
+    communities: {},
     posts: Object.fromEntries(posts.map(post => [post.id, post])),
     posts_metrics: Object.fromEntries(
       posts.map((post, index) => [post.id, completePostMetrics(post.id, index)]),

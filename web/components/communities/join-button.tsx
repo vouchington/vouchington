@@ -19,7 +19,7 @@ interface JoinButtonProps {
   joinFocus?: ReturnType<typeof useRejectedJoinFocus>
   communitySlug: string
   visibility: CommunityVisibility
-  membership?: CommunityMember | null
+  membership?: Pick<CommunityMember, 'role' | 'removed_at'> | null
   hasPendingApplication?: boolean
   hasActiveBan?: boolean
 }
@@ -47,7 +47,6 @@ export default function JoinButton({
     setSeenMembershipKey(membershipKey)
     setMemberOverride(null)
   }
-
   if (!currentUser) {
     if (hasActiveBan) return null
     const loginHref = `/login?next=${encodeURIComponent(pathname)}`

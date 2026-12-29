@@ -5,7 +5,7 @@ import {
   type TransactionQuery,
 } from '@data-stores/psql'
 import sql from 'sql-template-strings'
-import assert from 'http-assert'
+import { assertPublishableResponse } from './response.mts'
 import onError from '@modules/on-error'
 import { setPostClearanceStatus } from '@services/post-clearance'
 import {
@@ -82,13 +82,9 @@ export async function resolveReviewDisputeRemove(
 export async function resolveReviewDisputeAnnotate(
   staffUserId: string,
   disputeId: string,
-  bodyText: string,
   trainingEvidence: ModerationTrainingEvidence,
   viewer?: PrivateUser | null,
 ): Promise<ReviewDisputeResponse> {
-  assert(bodyText.trim().length > 0, 422, 'body_text is required for annotation')
-  assert(bodyText.length <= 2000, 422, 'body_text too long')
-  const trimmedBody = bodyText.trim()
   const now = new Date()
 
   return runWithTransaction(undefined, async (query: TransactionQuery) => {
@@ -104,11 +100,12 @@ export async function resolveReviewDisputeAnnotate(
     const row = disputeRows[0]
     if (!row) return rejectUnresolvableDispute(disputeId, { query })
 
+    assertPublishableResponse(row.public_response)
     // ast-grep-ignore: no-three-sequential-awaits -- audit, annotation and training feedback share this transaction.
     await appendLifecycleChange(disputeId, 'resolve_annotate', staffUserId, {}, { query })
     await query(sql`/* resolveReviewDisputeAnnotate:annotation */
       INSERT INTO post_dispute_annotations (post_id, review_dispute_id, body_text, created_by_id)
-      VALUES (${row.post_id}, ${disputeId}, ${trimmedBody}, ${staffUserId})
+      VALUES (${row.post_id}, ${disputeId}, ${row.public_response}, ${staffUserId})
       ON CONFLICT DO NOTHING
     `)
     await recordModerationTrainingFeedback(
@@ -122,7 +119,7 @@ export async function resolveReviewDisputeAnnotate(
         communityId: row.community_id,
         postId: row.post_id,
         reviewDisputeId: disputeId,
-        note: trimmedBody,
+        note: row.public_response,
         metadata: { reason: row.reason, recommended_action: row.recommended_action },
       },
       { query },

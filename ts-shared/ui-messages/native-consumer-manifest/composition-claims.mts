@@ -56,6 +56,9 @@ export const COMPOSITION_CLAIMS = [
   { key: 'native.swift.postTypeSpecificFields.topicId', consumers: ['swift'] },
   { key: 'shared.characterLimit', consumers: ['dotnet', 'swift'], pending: true },
   // Both apps map POST_CATEGORY_LIMIT_REACHED to this message.
+  { key: 'shared.contributionLimitPost', consumers: ['dotnet', 'swift'], pending: true },
+  { key: 'shared.contributionRetryAfter', consumers: ['dotnet', 'swift'], pending: true },
+  { key: 'shared.contributionRetryLater', consumers: ['dotnet', 'swift'], pending: true },
   { key: 'shared.postCategoryLimit', consumers: ['dotnet', 'swift'] },
   { key: 'shared.postImageConflict', consumers: ['dotnet', 'swift'], pending: true },
   { key: 'shared.postImageLimit', consumers: ['dotnet', 'swift'] },

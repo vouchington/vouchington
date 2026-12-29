@@ -16,8 +16,7 @@ describe('review-disputes staff history', () => {
     { name: 'remove', run: resolveReviewDisputeRemove, action: 'resolve_report' },
     {
       name: 'annotate',
-      run: (actor: string, id: string) =>
-        resolveReviewDisputeAnnotate(actor, id, 'Staff annotation', 'staff_or_user'),
+      run: resolveReviewDisputeAnnotate,
       action: 'resolve_report',
     },
     { name: 'dismiss', run: dismissReviewDispute, action: 'dismiss_report' },

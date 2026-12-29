@@ -22,6 +22,7 @@ const rssFeedItemDetail = {
 
 export const rssFeedItemDetailBody = {
   rss_feed_item: rssFeedItemDetail,
+  rss_feed_item_hacker_news_references: {},
   rss_feed_item_election: {
     ...rssFeedItemElection,
     id: rssFeedItemDetailId,
@@ -42,12 +43,26 @@ export const rssFeedItemDetailBody = {
   },
 }
 
+export const emptyFeedSidecars = {
+  stories: {},
+  story_expansions: {},
+  users: {},
+  related_posts_by_url_id: {},
+  posts: {},
+  posts_metrics: {},
+  rss_feed_bookmarks: {},
+  rss_feed_item_hacker_news_references: {},
+}
+
 export const rssFeedItemsFeedBody = {
+  ...emptyFeedSidecars,
+  rss_feed_item_thumbnail_url: {},
   results: [
     {
       __entity_type: 'rss_feed_item',
       id: rssFeedItem.id,
       entity_id: rssFeedItem.id,
+      delivery_type: 'direct',
       published_at: rssFeedItem.published_at,
       story_id: storyId,
     },
