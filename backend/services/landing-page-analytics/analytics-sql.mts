@@ -15,6 +15,9 @@ export type LandingPageAnalyticsRow = {
   unique_visitors: number
 }
 
+/** Most per-item click rows one result carries; a page holds far fewer items. */
+export const LANDING_PAGE_ANALYTICS_ITEM_CLICKS_LIMIT = 1000
+
 /**
  * Athena engine v3 (Trino) SQL, one query for every section so a page costs one query round trip.
  * Every table read filters on the `event_date` partition column. Parameters are positional `?`:
@@ -24,9 +27,6 @@ export type LandingPageAnalyticsRow = {
  * unique visitors, the daily series and the UTM breakdown cover the last
  * LANDING_PAGE_ANALYTICS_RECENT_WINDOW_DAYS days.
  */
-/** Most per-item click rows one result carries; a page holds far fewer items. */
-export const LANDING_PAGE_ANALYTICS_ITEM_CLICKS_LIMIT = 1000
-
 export function buildLandingPageAnalyticsSql(utmSourcesLimit: number): string {
   assert(
     Number.isInteger(utmSourcesLimit) && utmSourcesLimit > 0,
@@ -35,71 +35,58 @@ export function buildLandingPageAnalyticsSql(utmSourcesLimit: number): string {
   )
   const totalsWindow = `INTERVAL '${LANDING_PAGE_ANALYTICS_TOTALS_WINDOW_DAYS}' DAY`
   const recentWindow = `INTERVAL '${LANDING_PAGE_ANALYTICS_RECENT_WINDOW_DAYS}' DAY`
+  // Trino inlines CTEs, so consume each once. Null keys exclude events from a breakdown.
+  // Only the grand total has all three grouping bits set (7), even on empty input.
   return `
-WITH views AS (
-  SELECT event_date, session_id, utm_source
+WITH events AS (
+  SELECT
+    true AS is_view,
+    IF(event_date >= current_date - ${recentWindow}, event_date) AS day,
+    IF(event_date >= current_date - ${recentWindow}, session_id) AS recent_session,
+    IF(event_date >= current_date - ${recentWindow}, COALESCE(NULLIF(utm_source, ''), 'direct')) AS source,
+    NULL AS item_id
   FROM web_page_view
   WHERE page_kind = 'landing_page'
     AND page_id = ?
     AND event_date >= current_date - ${totalsWindow}
-),
-page_clicks AS (
-  SELECT event_date, target_kind, target_id
+  UNION ALL
+  SELECT
+    false,
+    IF(event_date >= current_date - ${recentWindow}, event_date),
+    NULL,
+    NULL,
+    IF(target_kind = 'item', target_id)
   FROM web_click
   WHERE page_kind = 'landing_page'
     AND page_id = ?
     AND event_date >= current_date - ${totalsWindow}
 ),
-daily_views AS (
-  SELECT event_date, COUNT(*) AS visits, COUNT(DISTINCT session_id) AS unique_visitors
-  FROM views
-  WHERE event_date >= current_date - ${recentWindow}
-  GROUP BY event_date
+sections AS (
+  SELECT
+    CASE
+      WHEN day IS NOT NULL THEN 'daily'
+      WHEN source IS NOT NULL THEN 'utm'
+      WHEN item_id IS NOT NULL THEN 'item'
+      WHEN GROUPING(day, source, item_id) = 7 THEN 'totals'
+    END AS kind,
+    COALESCE(source, item_id) AS label,
+    day,
+    COUNT_IF(is_view) AS visits,
+    COUNT_IF(NOT is_view) AS clicks,
+    IF(source IS NULL, COUNT(DISTINCT recent_session), 0) AS unique_visitors
+  FROM events
+  GROUP BY GROUPING SETS ((), (day), (source), (item_id))
 ),
-daily_clicks AS (
-  SELECT event_date, COUNT(*) AS clicks
-  FROM page_clicks
-  WHERE event_date >= current_date - ${recentWindow}
-  GROUP BY event_date
-),
-utm AS (
-  SELECT COALESCE(NULLIF(utm_source, ''), 'direct') AS label, COUNT(*) AS visits
-  FROM views
-  WHERE event_date >= current_date - ${recentWindow}
-  GROUP BY 1
-  ORDER BY 2 DESC
-  LIMIT ${utmSourcesLimit}
-),
-item_clicks AS (
-  SELECT target_id AS label, COUNT(*) AS clicks
-  FROM page_clicks
-  WHERE target_kind = 'item' AND target_id IS NOT NULL
-  GROUP BY target_id
-  ORDER BY 2 DESC
-  LIMIT ${LANDING_PAGE_ANALYTICS_ITEM_CLICKS_LIMIT}
+ranked AS (
+  SELECT *, ROW_NUMBER() OVER (PARTITION BY kind ORDER BY visits + clicks DESC) AS position_in_kind
+  FROM sections
+  WHERE kind IS NOT NULL
 )
-SELECT
-  'totals' AS kind,
-  CAST(NULL AS varchar) AS label,
-  CAST(NULL AS date) AS day,
-  (SELECT COUNT(*) FROM views) AS visits,
-  (SELECT COUNT(*) FROM page_clicks) AS clicks,
-  (SELECT COUNT(DISTINCT session_id) FROM views
-    WHERE event_date >= current_date - ${recentWindow}) AS unique_visitors
-UNION ALL
-SELECT
-  'daily',
-  CAST(NULL AS varchar),
-  COALESCE(v.event_date, c.event_date),
-  COALESCE(v.visits, 0),
-  COALESCE(c.clicks, 0),
-  COALESCE(v.unique_visitors, 0)
-FROM daily_views v
-FULL OUTER JOIN daily_clicks c ON v.event_date = c.event_date
-UNION ALL
-SELECT 'utm', label, CAST(NULL AS date), visits, 0, 0 FROM utm
-UNION ALL
-SELECT 'item', label, CAST(NULL AS date), 0, clicks, 0 FROM item_clicks
+SELECT kind, label, day, visits, clicks, unique_visitors
+FROM ranked
+WHERE kind IN ('totals', 'daily')
+   OR (kind = 'utm' AND position_in_kind <= ${utmSourcesLimit})
+   OR (kind = 'item' AND position_in_kind <= ${LANDING_PAGE_ANALYTICS_ITEM_CLICKS_LIMIT})
 `
 }
 
