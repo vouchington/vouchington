@@ -18,6 +18,27 @@ describe('SpendingCategoriesManager Integration Flow', () => {
     resetSpendingCategoryApiMocks()
   })
 
+  it('keeps edits available to copy when the category was deleted', async () => {
+    const error = new ApiError('Row not found', 404)
+    mockUpdate.mockRejectedValueOnce(error)
+    render(<SpendingCategoriesManager initialData={makeInitialData()} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Edit' }))
+    fireEvent.change(screen.getAllByLabelText('Amount')[0]!, { target: { value: '180' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    await waitFor(() => {
+      expect(mockOnError).toHaveBeenCalledWith(
+        error,
+        expect.objectContaining({
+          fallback: 'This entry is no longer available. Copy your changes before reloading.',
+          useServerMessage: false,
+        }),
+      )
+    })
+    expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled()
+    expect(screen.getAllByLabelText('Amount')[0]!).toHaveValue('180')
+  })
+
   it('closes edit mode without calling update API if no fields are changed', async () => {
     render(<SpendingCategoriesManager initialData={makeInitialData()} />)
 
