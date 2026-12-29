@@ -174,10 +174,32 @@ describe('PostForm submission', () => {
     fireEvent.click(screen.getByText('Save Changes'))
     await waitFor(() => {
       expect(mockUpdatePost).toHaveBeenCalledWith('post-1', {
-        title: 'Existing Title',
         markdown: 'Updated content',
       })
     })
+  })
+
+  it('sends both fields when both were edited', async () => {
+    mockUpdatePost.mockResolvedValue({ post: { ...mockDiscussion } })
+    render(
+      <PostForm
+        postType='discussion'
+        post={mockDiscussion}
+      />,
+    )
+    fireEvent.change(screen.getByPlaceholderText('Give your post a title...'), {
+      target: { value: 'New title' },
+    })
+    fireEvent.change(screen.getByPlaceholderText('Write your post...'), {
+      target: { value: 'New body' },
+    })
+    fireEvent.click(screen.getByText('Save Changes'))
+    await waitFor(() =>
+      expect(mockUpdatePost).toHaveBeenCalledWith(
+        'post-1',
+        expect.objectContaining({ title: 'New title', markdown: 'New body' }),
+      ),
+    )
   })
 
   it('calls router.back() on cancel', () => {
