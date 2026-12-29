@@ -40,4 +40,5 @@ export const DIRECT_MESSAGE_CLAIMS = [
   { key: 'shared.requestError.participantLimit', consumers: ['dotnet', 'swift'], pending: true },
   { key: 'shared.requestError.participantRefresh', consumers: ['dotnet', 'swift'], pending: true },
   { key: 'shared.requestError.participantRefused', consumers: ['dotnet', 'swift'], pending: true },
+  { key: 'shared.requestError.threadRefresh', consumers: ['dotnet', 'swift'], pending: true },
 ] as const satisfies readonly NativeConsumerManifestEntry[]
