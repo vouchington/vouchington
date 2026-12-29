@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { fn } from 'storybook/test'
+import { ModQueueEmpty } from '@/components/communities/mod-queue-empty'
 import { ModQueueEscalatedPanel } from '@/components/communities/mod-queue-escalated-panel'
 import { ModQueuePostsPanel } from '@/components/communities/mod-queue-posts-panel'
 import { ModQueueReportsPanel } from '@/components/communities/mod-queue-reports-panel'
@@ -90,6 +91,14 @@ export const Empty: Story = {
           shortcutsOpen={false}
         />
       </div>
+    </StoryFrame>
+  ),
+}
+
+export const QueueEmpty: Story = {
+  render: () => (
+    <StoryFrame>
+      <ModQueueEmpty />
     </StoryFrame>
   ),
 }
