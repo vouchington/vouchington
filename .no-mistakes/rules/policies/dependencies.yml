@@ -385,3 +385,43 @@
     - '**/__tests__/**'
     - '**/test-helpers/**'
     - 'web/storybook/**'
+
+# One anchor per action/workflow family. github-actions-consistent-action-pins
+# covers all other occurrences of each family.
+- name: Lint Links checks out the same tooling commit as CI
+  rule: version-pin-consistency
+  scope: repository
+  options:
+    sourceFile: .github/tooling.yml
+    sourceKey: vouchington-tooling.commit
+    anchors:
+      - file: .github/workflows/lint-links.yml
+        pattern: 'ref:\s*(\S+)'
+        label: tooling checkout
+      - file: .github/workflows/backend-web.yml
+        pattern: 'uses:\s*vouchington/vouchington-tooling/[^@\s]+@(\S+)'
+        label: backend-web tooling
+      - file: .github/workflows/ci-detect-changes.yml
+        pattern: 'uses:\s*vouchington/vouchington-tooling/[^@\s]+@(\S+)'
+        label: ci-detect-changes tooling
+      - file: .github/workflows/tests-web-integration.yml
+        pattern: 'uses:\s*vouchington/vouchington-tooling/[^@\s]+@(\S+)'
+        label: tests-web-integration tooling
+      - file: .github/workflows/publish-web-images.yml
+        pattern: 'uses:\s*vouchington/vouchington-tooling/[^@\s]+@(\S+)'
+        label: publish-web-images tooling
+      - file: .github/workflows/gitleaks.yml
+        pattern: 'uses:\s*vouchington/vouchington-tooling/[^@\s]+@(\S+)'
+        label: gitleaks tooling
+      - file: .github/workflows/pnpm-dedupe.yml
+        pattern: 'uses:\s*vouchington/vouchington-tooling/[^@\s]+@(\S+)'
+        label: pnpm-dedupe tooling
+      - file: .github/workflows/label-pr.yml
+        pattern: 'uses:\s*vouchington/vouchington-tooling/[^@\s]+@(\S+)'
+        label: label-pr tooling
+      - file: .github/workflows/cancel-dequeued-merge-group-runs.yml
+        pattern: 'uses:\s*vouchington/vouchington-tooling/[^@\s]+@(\S+)'
+        label: cancel-dequeued-merge-group-runs tooling
+      - file: .github/workflows/cancel-replaced-merge-group-runs.yml
+        pattern: 'uses:\s*vouchington/vouchington-tooling/[^@\s]+@(\S+)'
+        label: cancel-replaced-merge-group-runs tooling

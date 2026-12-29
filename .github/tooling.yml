@@ -1,0 +1,3 @@
+# Shared by the action and reusable workflow pins and both Lint Links checkouts.
+vouchington-tooling:
+  commit: 276ad68092f6b8794fc5f65c72ad55d7abb8af9e
