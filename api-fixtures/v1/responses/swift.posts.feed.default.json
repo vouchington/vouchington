@@ -51,6 +51,7 @@
       "votes_score_net": 3
     }
   },
+  "post_hacker_news_references": {},
   "posts": {
     "p1": {
       "archived_at": null,
@@ -82,7 +83,11 @@
   "posts_metrics": {},
   "results": [
     {
-      "entity_id": "p1"
+      "__entity_type": "post",
+      "delivery_type": "direct",
+      "entity_id": "p1",
+      "id": "p1",
+      "post_type": "discussion"
     }
   ],
   "users": {

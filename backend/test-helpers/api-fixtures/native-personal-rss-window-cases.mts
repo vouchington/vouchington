@@ -71,6 +71,7 @@ function body(selectedIds: string[], time_range: '1d' | '1m' | '1y' | 'all', has
     rss_feed_item_hacker_news_references: {},
     rss_feed_item_elections: {},
     stories: {},
+    story_expansions: {},
     story_member_pages: {},
     story_post_ids: {},
     users: {},

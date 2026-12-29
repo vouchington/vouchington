@@ -13,15 +13,20 @@
     "has_next_page": false,
     "start_cursor": null
   },
+  "posts": {},
+  "posts_metrics": {},
+  "related_posts_by_url_id": {},
   "results": [
     {
       "__entity_type": "rss_feed_item",
+      "delivery_type": "direct",
       "entity_id": "episode-1",
       "id": "episode-1",
       "published_at": "2026-01-01T00:00:00Z",
       "story_id": null
     }
   ],
+  "rss_feed_bookmarks": {},
   "rss_feed_item_elections": {
     "episode-1": {
       "__entity_type": "rss_feed_item_election",
@@ -59,6 +64,7 @@
       "video_platform": null
     }
   },
+  "rss_feed_item_hacker_news_references": {},
   "rss_feed_item_thumbnail_url": {
     "episode-1": "https://images.example.com/sideload/episode-1-thumbnail.jpg?w=400"
   },
@@ -167,5 +173,10 @@
         "url": "https://example.com/podcast-ep-1"
       }
     }
-  }
+  },
+  "stories": {},
+  "story_expansions": {},
+  "story_member_pages": {},
+  "story_post_ids": {},
+  "users": {}
 }

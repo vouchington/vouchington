@@ -103,7 +103,6 @@ export const nativeContentContractApiFixtureCases: ApiFixtureCase[] = [
         {
           __entity_type: 'rss_feed_item',
           id: rssFeedItem.id,
-          entity_id: rssFeedItem.id,
           published_at: rssFeedItem.published_at,
           story_id: null,
         },
@@ -118,6 +117,7 @@ export const nativeContentContractApiFixtureCases: ApiFixtureCase[] = [
         [rssFeedItem.id]: { story_count: 1, comment_count: 2 },
       },
       bookmarks: {},
+      election_votes: {},
       rss_feed_bookmarks: {},
       related_posts_by_url_id: {},
       posts: {},
@@ -141,14 +141,6 @@ export const nativeContentContractApiFixtureCases: ApiFixtureCase[] = [
     status: 200,
     body: {
       ...swiftPodcastEpisodeBody,
-      stories: {},
-      story_member_pages: {},
-      story_post_ids: {},
-      users: {},
-      related_posts_by_url_id: {},
-      posts: {},
-      posts_metrics: {},
-      rss_feed_bookmarks: {},
       rss_feed_item_hacker_news_references: {
         'episode-1': { story_count: 1, comment_count: 2 },
       },

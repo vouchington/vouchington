@@ -1,5 +1,6 @@
 {
   "bookmarks": {},
+  "election_votes": {},
   "page_info": {
     "end_cursor": null,
     "has_next_page": false,
@@ -11,7 +12,6 @@
   "results": [
     {
       "__entity_type": "rss_feed_item",
-      "entity_id": "item-1",
       "id": "item-1",
       "published_at": "2026-01-01T00:00:00Z",
       "story_id": null

@@ -27,8 +27,5 @@ These `GET` routes have a contract that accepts any top-level field, so the chec
 their replies hold. Each stays open until its reply shape is written down; assert exact keys in the
 route's tests meanwhile. All paths are under `/api/v1/`.
 
-- `communities/:id/news`
-- `entity-relations/:/:/:/:`, `feeds/posts/:`, `feeds/rss_feed_items/:`, `localization`
-- `posts/:id/ancestors`, `posts/:id/descendants`
-- `recommended-topics`, `rss-feed-items`, `rss-feed-items/:id`, `rss-feeds/recommended`
-- `topics`, `topics/:id`, `topics/compare`, `trending-topics`
+- `entity-relations/:/:/:/:`, `localization`
+- `recommended-topics`, `trending-topics`, `topics`, `topics/:id`, `topics/compare`

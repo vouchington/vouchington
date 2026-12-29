@@ -34,7 +34,16 @@ export const swiftFeedNotificationApiFixtureCases: ApiFixtureCase[] = [
     auth: 'fixture-user',
     status: 200,
     body: {
-      results: [{ entity_id: post.id }],
+      results: [
+        {
+          __entity_type: 'post',
+          id: post.id,
+          entity_id: post.id,
+          post_type: swiftPost.post_type,
+          delivery_type: 'direct',
+        },
+      ],
+      post_hacker_news_references: {},
       page_info: pageInfo,
       posts: { [post.id]: swiftPost },
       users: { [user.id]: user },

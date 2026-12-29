@@ -1,3 +1,4 @@
+import { emptyFeedSidecars } from './rss-feed-items-data.mts'
 import { pageInfo, timestamp, topic, user } from './data.mts'
 import { publicNativeUrlEmbed } from './native-domain-url-data.mts'
 
@@ -26,11 +27,15 @@ export const swiftPodcastEpisodeChaptersBody = {
 }
 
 export const swiftPodcastEpisodeBody = {
+  ...emptyFeedSidecars,
+  story_member_pages: {},
+  story_post_ids: {},
   results: [
     {
       __entity_type: 'rss_feed_item',
       id: swiftPodcastEpisodeId,
       entity_id: swiftPodcastEpisodeId,
+      delivery_type: 'direct',
       published_at: timestamp,
       story_id: null,
     },
