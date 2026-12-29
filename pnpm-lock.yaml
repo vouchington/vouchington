@@ -6853,6 +6853,9 @@ importers:
       '@services/bloom-filter-config':
         specifier: workspace:^
         version: link:../bloom-filter-config
+      '@voucha/types':
+        specifier: workspace:^
+        version: link:../../types
       '@vouchington/postgres':
         specifier: ^0.13.0
         version: 0.13.0
@@ -6862,6 +6865,9 @@ importers:
       pg-copy-streams:
         specifier: ^7.0.0
         version: 7.0.0
+      pgvector:
+        specifier: ^0.3.0
+        version: 0.3.1
       valkyries:
         specifier: ^1.0.1
         version: 1.0.1
