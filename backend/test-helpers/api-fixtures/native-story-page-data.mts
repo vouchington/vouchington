@@ -25,7 +25,6 @@ const story = {
 }
 
 function peerItem(id: string) {
-  const { lingua_rs_detected_language: _language, ...baseItem } = rssFeedItem
   const {
     aliases: _aliases,
     created_by: _creator,
@@ -34,7 +33,7 @@ function peerItem(id: string) {
     ...embeddedTopic
   } = swiftRssFeedSource.topic
   return {
-    ...baseItem,
+    ...rssFeedItem,
     id,
     guid: id,
     categories: rssFeedItem.categories.map(category => ({ ...category, topic: null })),

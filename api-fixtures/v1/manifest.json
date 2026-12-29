@@ -64227,7 +64227,7 @@
     },
     "GET:/api/v1/stories/:id": {
       "bodyKind": "content",
-      "hash": "bcd0dc603211af2ebe8ba62d57c792e22014befd6fbf41ceadde1f66fbe68169",
+      "hash": "5a6546331127548fcb73a2d8b27e38799e50b7dc619aec073147438ef7bddfb5",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "GET",
@@ -68584,7 +68584,7 @@
                 }
               },
               "lingua_rs_detected_language": {
-                "required": false,
+                "required": true,
                 "schema": {
                   "type": "union",
                   "variants": [
@@ -123416,7 +123416,7 @@
         "limit": "1"
       },
       "responseSchema": {
-        "hash": "e5869b0b6847a9f749677ab7226b46f7b97fcc90df4c5ce4a85bb4db26e687d1",
+        "hash": "fdbd8d87757b7520c6b5055ec3627ba42a6698a8df0b9a1d9f1b83421c4adbdb",
         "key": "native.stories.get.default"
       },
       "route": {
@@ -123445,7 +123445,7 @@
         "limit": "25"
       },
       "responseSchema": {
-        "hash": "f1ab81789c28b191a44053b67f1eb04328c972ac9861d7cdfa06d44f01b4bbdd",
+        "hash": "1c5dd4c8cf9184efc4db6e9a6947a0ad678ba22f8fb4f9488c600a54d6c2fa26",
         "key": "native.stories.get.after"
       },
       "route": {
