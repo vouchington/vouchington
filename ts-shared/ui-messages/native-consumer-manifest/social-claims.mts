@@ -1,6 +1,39 @@
 import type { NativeConsumerManifestEntry } from './types.mts'
 
 export const SOCIAL_CLAIMS = [
+  { key: 'extracted.my.fediverseFollowing.address', consumers: ['dotnet', 'swift'], pending: true },
+  {
+    key: 'extracted.my.fediverseFollowing.description',
+    consumers: ['dotnet', 'swift'],
+    pending: true,
+  },
+  { key: 'extracted.my.fediverseFollowing.label', consumers: ['dotnet', 'swift'], pending: true },
+  {
+    key: 'extracted.my.fediverseFollowing.saveFailed',
+    consumers: ['dotnet', 'swift'],
+    pending: true,
+  },
+  { key: 'extracted.my.fediverseFollowing.title', consumers: ['dotnet', 'swift'], pending: true },
+  {
+    key: 'extracted.my.fediverseFollowing.turnedOff',
+    consumers: ['dotnet', 'swift'],
+    pending: true,
+  },
+  {
+    key: 'extracted.my.fediverseFollowing.turnedOn',
+    consumers: ['dotnet', 'swift'],
+    pending: true,
+  },
+  {
+    key: 'extracted.my.fediverseFollowing.usernameRequired',
+    consumers: ['dotnet', 'swift'],
+    pending: true,
+  },
+  {
+    key: 'extracted.posts.shareOnBlueskyMenuItem.shareOnBluesky',
+    consumers: ['dotnet', 'swift'],
+    pending: true,
+  },
   {
     key: 'extracted.social.followContextCard.andOverflowMore_221c6bd9',
     consumers: ['dotnet', 'swift'],
