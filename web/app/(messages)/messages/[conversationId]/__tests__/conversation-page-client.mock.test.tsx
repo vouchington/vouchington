@@ -128,7 +128,13 @@ describe('DirectMessagePageClient', () => {
     )
   })
 
-  it('sends a message on form submit', async () => {
+  it('retries a failed refresh without repeating the confirmed send', async () => {
+    mockOnError.mockReturnValueOnce('Could not load the latest messages.')
+    mockGetDirectMessageThreadClient.mockRejectedValueOnce(new Error('Offline'))
+    mockGetDirectMessageThreadClient.mockResolvedValueOnce({
+      results: [makeMessage('incoming', 'Answer'), makeMessage('new-msg', 'Reply')],
+      page_info: { has_next_page: false, end_cursor: null },
+    })
     mockSendDirectMessage.mockResolvedValueOnce({
       message: {
         id: 'new-msg',
@@ -163,6 +169,15 @@ describe('DirectMessagePageClient', () => {
     expect(textarea).toHaveFocus()
     await waitFor(() => expect(textarea).not.toHaveAttribute('readonly'))
     expect(textarea).toHaveValue('')
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Could not load the latest messages.',
+    )
+    expect(screen.getByText('Reply')).toBeVisible()
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
+    expect(await screen.findByText('Answer')).toBeVisible()
+    expect(mockSendDirectMessage).toHaveBeenCalledTimes(1)
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(screen.getAllByText('Reply')).toHaveLength(1)
   })
 
   it('shows load more button when initialHasMore is true', () => {

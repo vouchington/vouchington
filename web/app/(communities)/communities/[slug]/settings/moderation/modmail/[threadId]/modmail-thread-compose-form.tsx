@@ -24,8 +24,8 @@ export function ModmailThreadComposeForm({
   communitySlug: string
   threadId: string
   resolved: boolean
-  onResolved: (thread: ModmailThread) => void
-  onSent: (message: ModmailMessage) => void
+  onResolved: (thread: ModmailThread) => Promise<void>
+  onSent: (message: ModmailMessage) => Promise<void>
 }) {
   const t = useTranslations()
   const [text, setText] = useState('')
@@ -45,7 +45,7 @@ export function ModmailThreadComposeForm({
         const { thread } = await getModmailThreadClient(communitySlug, threadId)
         if (thread.resolved_at) {
           setRejectedAfterResolution(true)
-          onResolved(thread)
+          await onResolved(thread)
           return
         }
       } catch (err) {
@@ -66,7 +66,7 @@ export function ModmailThreadComposeForm({
     inputRef.current?.focus()
     try {
       const result = await sendMessageOnce(trimmed)
-      onSent(result.message)
+      await onSent(result.message)
     } catch (err) {
       setText(text)
       await handleSendError(err)

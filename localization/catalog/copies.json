@@ -7918,6 +7918,7 @@
 {"descriptor":null,"id":"copy.shared.requestError.rssSync"},
 {"descriptor":null,"id":"copy.shared.requestError.sourceLoad"},
 {"descriptor":null,"id":"copy.shared.requestError.startVerification"},
+{"descriptor":null,"id":"copy.shared.requestError.threadRefresh"},
 {"descriptor":null,"id":"copy.shared.requestError.topicLoad"},
 {"descriptor":null,"id":"copy.shared.retrying"},
 {"descriptor":null,"id":"copy.shared.rssFeedDeletion.accepted"},

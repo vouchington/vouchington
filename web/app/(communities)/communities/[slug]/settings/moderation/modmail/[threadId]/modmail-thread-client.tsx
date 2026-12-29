@@ -1,13 +1,14 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import { PaginatedListFooter } from '@/components/shared/paginated-list-footer'
 import {
   getModmailMessagesClient,
   type ModmailThread,
   type ModmailMessage,
 } from '@/lib/api/client/modmail'
-import onError from '@/lib/on-error'
+import { ThreadRefreshError } from '@/components/messages/thread-refresh-error'
+import { useThreadMessages } from '@/components/messages/use-thread-messages'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { ModmailMessageList } from './modmail-message-list'
 import { ModmailThreadComposeForm } from './modmail-thread-compose-form'
@@ -31,52 +32,26 @@ export function ModmailThreadClient({
   isMod,
 }: Props) {
   const t = useTranslations()
-  const [messages, setMessages] = useState<ModmailMessage[]>(initialMessages)
   const [thread, setThread] = useState<ModmailThread>(initialThread)
-  const [hasMore, setHasMore] = useState(initialHasMore)
-  const [loadingMore, setLoadingMore] = useState(false)
-  const [loadMoreError, setLoadMoreError] = useState<Error | null>(null)
-  const endCursorRef = useRef<string | null>(initialEndCursor)
-  const generationRef = useRef(0)
-  const loadingMoreRef = useRef(false)
-
-  useEffect(() => {
-    generationRef.current += 1
-    return () => {
-      generationRef.current += 1
-    }
-  }, [communitySlug, initialThread.id])
-
-  async function handleLoadMore() {
-    const cursor = endCursorRef.current
-    if (!cursor || loadingMoreRef.current) return
-    const generation = generationRef.current
-    const contextThreadId = thread.id
-    loadingMoreRef.current = true
-    setLoadingMore(true)
-    setLoadMoreError(null)
-    try {
-      const res = await getModmailMessagesClient(communitySlug, contextThreadId, {
-        after: cursor,
-      })
-      if (generation !== generationRef.current || contextThreadId !== thread.id) return
-      setMessages(prev => prependUniqueMessages(prev, res.results))
-      setHasMore(res.page_info.has_next_page)
-      endCursorRef.current = res.page_info.end_cursor
-    } catch (err) {
-      if (generation === generationRef.current && contextThreadId === thread.id) {
-        setLoadMoreError(err instanceof Error ? err : new Error(String(err)))
-        onError(err, {
-          fallback: t('extracted.threadid.modmailThreadClient.failedToLoadMoreMessages_d37c5429'),
-        })
-      }
-    } finally {
-      if (generation === generationRef.current && contextThreadId === thread.id) {
-        loadingMoreRef.current = false
-        setLoadingMore(false)
-      }
-    }
-  }
+  const {
+    messages,
+    setMessages,
+    hasMore,
+    loadingMore,
+    loadMoreError,
+    setLoadMoreError,
+    handleLoadMore,
+    refreshLatest,
+    refreshError,
+    refreshing,
+  } = useThreadMessages({
+    initialMessages,
+    initialHasMore,
+    initialEndCursor,
+    scope: `${communitySlug}/${thread.id}`,
+    fetchPage: after => getModmailMessagesClient(communitySlug, thread.id, { after }),
+    loadError: t('extracted.threadid.modmailThreadClient.failedToLoadMoreMessages_d37c5429'),
+  })
 
   return (
     <div
@@ -104,28 +79,24 @@ export function ModmailThreadClient({
 
       <ModmailMessageList messages={messages} />
 
+      <ThreadRefreshError
+        message={refreshError}
+        refreshing={refreshing}
+        retry={refreshLatest}
+      />
       <ModmailThreadComposeForm
         communitySlug={communitySlug}
         threadId={thread.id}
         resolved={Boolean(thread.resolved_at)}
-        onResolved={setThread}
+        onResolved={resolved => {
+          setThread(resolved)
+          return refreshLatest()
+        }}
         onSent={message => {
           setMessages(prev => [...prev, message])
+          return refreshLatest()
         }}
       />
     </div>
   )
-}
-
-function prependUniqueMessages(
-  existing: ModmailMessage[],
-  incoming: ModmailMessage[],
-): ModmailMessage[] {
-  const seen = new Set(existing.map(message => message.id))
-  const uniqueIncoming = incoming.filter(message => {
-    if (seen.has(message.id)) return false
-    seen.add(message.id)
-    return true
-  })
-  return [...uniqueIncoming, ...existing]
 }

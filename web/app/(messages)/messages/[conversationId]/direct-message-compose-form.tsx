@@ -12,12 +12,14 @@ import type { DirectMessage, DirectMessageParticipant } from '@/types/messages'
 import { useTranslations } from '@/lib/i18n/use-translations'
 
 export function DirectMessageComposeForm({
+  onSent,
   conversationId,
   currentUserId,
   setMessages,
   recipientIds,
   onParticipantsChange,
 }: {
+  onSent: () => Promise<void>
   conversationId: string
   currentUserId: string
   recipientIds: string[]
@@ -79,6 +81,7 @@ export function DirectMessageComposeForm({
             : message,
         ),
       )
+      await onSent()
     } catch (err) {
       setMessages(prev => prev.filter(message => message.id !== optimistic.id))
       setText(text)

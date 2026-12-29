@@ -16,6 +16,10 @@ import { ModmailThreadClient } from '../modmail-thread-client'
 describe('ModmailThreadClient', () => {
   beforeEach(() => {
     vi.resetAllMocks()
+    mockGetModmailMessagesClient.mockResolvedValue({
+      results: [makeMessage('incoming')],
+      page_info: { has_next_page: false, end_cursor: null },
+    })
   })
 
   it('renders thread view with no messages', () => {
@@ -159,7 +163,9 @@ describe('ModmailThreadClient', () => {
     expect(mockSendModmailMessage).not.toHaveBeenCalled()
   })
 
-  it('keeps the rejected draft read-only after confirming resolution', async () => {
+  it('retries the closing answer read while keeping the rejected draft read-only', async () => {
+    mockOnError.mockReturnValueOnce('Could not load the latest messages.')
+    mockGetModmailMessagesClient.mockRejectedValueOnce(new Error('Offline'))
     mockSendModmailMessage.mockRejectedValueOnce(new ApiError('Conflict', 409))
     mockGetModmailThreadClient.mockResolvedValueOnce({
       thread: makeThread({ resolved_at: '2026-02-02T00:00:00Z' }),
@@ -177,14 +183,16 @@ describe('ModmailThreadClient', () => {
     const input = screen.getByRole('textbox')
     fireEvent.change(input, { target: { value: ' Draft to keep ' } })
     fireEvent.click(screen.getByRole('button', { name: 'Send' }))
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'This thread was resolved. Your reply was not sent.',
-    )
+    expect(
+      await screen.findByText('This thread was resolved. Your reply was not sent.'),
+    ).toBeVisible()
+    fireEvent.click(await screen.findByRole('button', { name: 'Retry' }))
     expect(input).toHaveValue(' Draft to keep ')
+    expect(await screen.findByText('Message incoming')).toBeVisible()
     expect(input).toHaveAttribute('readonly')
     expect(screen.queryByRole('button', { name: 'Send' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Resolve' })).toBeNull()
-    expect(mockOnError).not.toHaveBeenCalled()
+    expect(mockSendModmailMessage).toHaveBeenCalledTimes(1)
   })
 
   it.each([409, 503])('keeps a failed send retryable on an open thread (%i)', async status => {
