@@ -11,7 +11,7 @@ import {
   sendToPresignedS3Url as sendToPresigned,
   uniqueS3Prefix,
 } from '@vouchington/aws/testing'
-import undici from 'undici'
+import undici from 'undici/index.js'
 
 export { uniqueS3Prefix }
 
