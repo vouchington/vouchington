@@ -78,7 +78,8 @@ export function ModQueueView({
     })
 
   // A bulk action can empty the queue. The toolbar stays then, to announce the result.
-  if (isEmpty && !bulkMessage && !selection.bulkLoading) return <ModQueueEmpty />
+  if (isEmpty && !queue.state.error && !bulkMessage && !selection.bulkLoading)
+    return <ModQueueEmpty />
 
   const reportsTab = activeTab === 'reports'
   const reportItemCount = reportsTab

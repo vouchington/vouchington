@@ -55,6 +55,7 @@ export function ModQueueRejectForm({
         data-pw='mod-queue-rejection-reason'
         data-focus-confirm
         value={reason}
+        readOnly={loading}
         onChange={event => onReasonChange(event.target.value)}
         maxLength={maxLength}
         aria-describedby={describedBy}

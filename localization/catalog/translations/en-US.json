@@ -4587,6 +4587,7 @@
 {"id":"copy.moderation.reinstate.openQueue","value":"Open queue"},
 {"id":"copy.moderation.rejectPost.authorSeesReason","value":"The author will see this reason on the rejected post."},
 {"id":"copy.moderation.rejectPost.changedNotRejected","value":"This post changed after you loaded it, so it was not rejected. Review the new version, then decide again."},
+{"id":"copy.moderation.rejectPost.reviewConflict","value":"The review status changed. Your rejection was not applied."},
 {"id":"copy.moderation.restrictions.active","value":"Active"},
 {"id":"copy.moderation.restrictions.loadMore","value":"Load more"},
 {"id":"copy.moderation.restrictions.noPast","value":"No past restrictions."},

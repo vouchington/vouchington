@@ -4581,6 +4581,7 @@
 {"id":"copy.moderation.reinstate.openQueue","value":"Abrir fila"},
 {"id":"copy.moderation.rejectPost.authorSeesReason","value":"O autor verá este motivo na publicação rejeitada."},
 {"id":"copy.moderation.rejectPost.changedNotRejected","value":"Esta postagem mudou depois que você a carregou, por isso não foi rejeitada. Revise a nova versão e decida novamente."},
+{"id":"copy.moderation.rejectPost.reviewConflict","value":"O status da análise mudou. Sua rejeição não foi aplicada."},
 {"id":"copy.moderation.restrictions.active","value":"Ativas"},
 {"id":"copy.moderation.restrictions.loadMore","value":"Carregar mais"},
 {"id":"copy.moderation.restrictions.noPast","value":"Nenhuma restrição anterior."},

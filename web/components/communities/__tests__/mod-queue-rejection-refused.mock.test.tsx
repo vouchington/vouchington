@@ -84,6 +84,44 @@ describe('ModQueue refused rejections', () => {
     ])
   })
 
+  it('unlocks the reason with the draft intact on a failed rejection', async () => {
+    renderQueue('posts', [makePost('changed-1', 'Shown text', SHOWN)])
+    fireEvent.click(screen.getByRole('button', { name: 'Reject' }))
+    const reason = screen.getByRole('textbox', { name: 'Rejection reason' })
+    fireEvent.change(reason, { target: { value: 'Please credit the photographer' } })
+    mockFetch.mockResolvedValueOnce(Response.json({ message: 'Unavailable' }, { status: 500 }))
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm Reject' }))
+    expect(await screen.findByRole('alert')).toBeVisible()
+    expect(reason).toHaveValue('Please credit the photographer')
+    expect(reason).not.toHaveAttribute('readonly')
+    expect(screen.getByRole('button', { name: 'Confirm Reject' })).toBeEnabled()
+  })
+
+  it('keeps the conflict visible when another decision empties the queue', async () => {
+    mockFetch.mockImplementation((url, init) => {
+      if (init?.method === 'PATCH')
+        return Promise.resolve(
+          Response.json(
+            { message: 'Community post review has already been reviewed' },
+            { status: 409 },
+          ),
+        )
+      if (
+        sentPatches().length &&
+        new URL(url as string, window.location.origin).pathname === `${POSTS_PATH}/pending`
+      )
+        return Promise.resolve(Response.json(postsPage([])))
+      return new Promise<Response>(() => {})
+    })
+    renderQueue('posts', [makePost('changed-1', 'Shown text', SHOWN)])
+    fireEvent.click(screen.getByRole('button', { name: 'Reject' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm Reject' }))
+    await waitFor(() => expect(screen.queryByText('Shown text')).not.toBeInTheDocument())
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'The review status changed. Your rejection was not applied.',
+    )
+  })
+
   it('keeps the refused post selected when a bulk removal rejects the others', async () => {
     await refuseInBulk()
 

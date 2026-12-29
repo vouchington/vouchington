@@ -4581,6 +4581,7 @@
 {"id":"copy.moderation.reinstate.openQueue","value":"Ouvrir la file"},
 {"id":"copy.moderation.rejectPost.authorSeesReason","value":"L'auteur verra ce motif sur la publication refusée."},
 {"id":"copy.moderation.rejectPost.changedNotRejected","value":"Cette publication a changé depuis son chargement, elle n’a donc pas été refusée. Vérifiez la nouvelle version, puis décidez à nouveau."},
+{"id":"copy.moderation.rejectPost.reviewConflict","value":"Le statut de la vérification a changé. Votre refus n’a pas été appliqué."},
 {"id":"copy.moderation.restrictions.active","value":"Actives"},
 {"id":"copy.moderation.restrictions.loadMore","value":"Charger plus"},
 {"id":"copy.moderation.restrictions.noPast","value":"Aucune restriction passée."},
