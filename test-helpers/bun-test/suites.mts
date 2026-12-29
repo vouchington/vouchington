@@ -10,6 +10,8 @@ type Suite = {
 }
 
 export const suites: Record<string, Suite> = {
+  // A shared Bun preload only drains shared queues on worker exit. Isolate to drain after each file.
+  'backend-aws': { isolate: true, timeoutMs: 5_000, bail: 3 },
   'backend-no-data-mocks': { isolate: true, timeoutMs: 5_000, bail: 3, emulators: 'aws-gcs' },
   'backend-real-glide-mq': { isolate: true, timeoutMs: 5_000, bail: 3, emulators: 'aws' },
   'backend/analytics-integration': {
@@ -76,6 +78,18 @@ export function nodeSetup(project: string, suite: Suite): NodeSetup | undefined 
       command: ['integration-tests/web/helpers/run-bun.mts'],
       globalSetup: './integration-tests/web/helpers/global-setup.mts',
       requiredPreloads: [],
+    }
+  }
+  if (project === 'backend-aws') {
+    return {
+      command: ['test-helpers/bun-test/run-with-stores.mts'],
+      globalSetup: './test-helpers/vitest.setup.data-stores.mts',
+      runner: './test-helpers/vitest.runner.shared-db-scope-guard.mts',
+      requiredPreloads: [
+        './test-helpers/vitest.setup.shared-db-scope-guard.mts',
+        './test-helpers/vitest.setup.glide-mq-workers.mts',
+        './test-helpers/vitest.setup.fork-leak-detection.mts',
+      ],
     }
   }
   if (suite.emulators === 'stores-aws') {
