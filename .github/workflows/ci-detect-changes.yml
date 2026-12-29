@@ -146,7 +146,7 @@ jobs:
           REPORT_URL: ${{ github.api_url }}/repos/${{ github.repository }}/contents/ci/checkout-phases.awk?ref=${{ github.sha }}
         run: |
           script=ci/checkout-phases.awk
-          [[ -f "$script" ]] || curl -fs --max-time 10 --create-dirs -H "Authorization: Bearer $GH_TOKEN" -H 'Accept: application/vnd.github.raw+json' "$REPORT_URL" -o "$script" || exit 0
+          [[ -f "$script" ]] || curl -fsS --max-time 10 --create-dirs -H "Authorization: Bearer $GH_TOKEN" -H 'Accept: application/vnd.github.raw+json' "$REPORT_URL" -o "$script" || exit 0
           env -u GH_TOKEN awk -v prefix="$RUNNER_TEMP/checkout-" -f "$script"
       - uses: vouchington/vouchington-tooling/.github/actions/fetch-base-ref@276ad68092f6b8794fc5f65c72ad55d7abb8af9e # v10.0.0
         timeout-minutes: 2
