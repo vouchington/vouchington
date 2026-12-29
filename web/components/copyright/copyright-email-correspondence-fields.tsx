@@ -19,10 +19,12 @@ import type { CopyrightEmailCorrespondenceDraft } from './copyright-email-corres
 
 export function CopyrightEmailCorrespondenceFields({
   detail,
+  disabled,
   draft,
   onChange,
 }: {
   detail: CopyrightEmailIntake
+  disabled?: boolean
   draft: CopyrightEmailCorrespondenceDraft
   onChange: (draft: CopyrightEmailCorrespondenceDraft) => void
 }) {
@@ -33,11 +35,15 @@ export function CopyrightEmailCorrespondenceFields({
   ) => onChange({ ...draft, [key]: value })
   const needsTargets = draft.kind === 'appeal' || draft.kind === 'counter_notice'
   return (
-    <fieldset className='space-y-3 rounded border p-3'>
+    <fieldset
+      className='min-w-0 space-y-3 rounded border p-3'
+      disabled={disabled}
+    >
       <legend className='px-1 font-medium'>Matched-email classification</legend>
       <div className='space-y-1'>
         <Label htmlFor='copyright-email-correspondence-classification'>Classification</Label>
         <Select
+          disabled={disabled}
           value={draft.kind}
           onValueChange={value => set('kind', value as CopyrightEmailCorrespondenceKind)}
         >
@@ -89,18 +95,21 @@ export function CopyrightEmailCorrespondenceFields({
           />
           <Declaration
             checked={draft.consent_to_federal_jurisdiction}
+            disabled={disabled}
             id='email-correspondence-jurisdiction'
             label='Consent to federal jurisdiction'
             onChange={value => set('consent_to_federal_jurisdiction', value)}
           />
           <Declaration
             checked={draft.consent_to_service_of_process}
+            disabled={disabled}
             id='email-correspondence-service'
             label='Consent to service of process'
             onChange={value => set('consent_to_service_of_process', value)}
           />
           <Declaration
             checked={draft.good_faith_misidentification_under_penalty_of_perjury}
+            disabled={disabled}
             id='email-correspondence-perjury'
             label='Good-faith misidentification statement under penalty of perjury'
             onChange={value => set('good_faith_misidentification_under_penalty_of_perjury', value)}
@@ -124,6 +133,7 @@ export function CopyrightEmailCorrespondenceFields({
             >
               <Checkbox
                 checked={draft.target_ids.includes(target.id)}
+                disabled={disabled}
                 onCheckedChange={checked =>
                   set(
                     'target_ids',
@@ -150,11 +160,13 @@ export function CopyrightEmailCorrespondenceFields({
 
 function Declaration({
   checked,
+  disabled,
   id,
   label,
   onChange,
 }: {
   checked: boolean
+  disabled?: boolean
   id: string
   label: string
   onChange: (value: boolean) => void
@@ -166,6 +178,7 @@ function Declaration({
     >
       <Checkbox
         checked={checked}
+        disabled={disabled}
         id={id}
         onCheckedChange={value => onChange(value === true)}
       />

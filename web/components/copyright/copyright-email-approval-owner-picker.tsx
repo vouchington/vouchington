@@ -15,12 +15,14 @@ import type { Post } from '@/types/posts'
 import type { CopyrightEmailApprovalTarget } from './copyright-email-approval-model'
 
 export function CopyrightEmailApprovalOwnerPicker({
+  disabled,
   target,
   onPost,
   onTopic,
   onUser,
   onOwner,
 }: {
+  disabled?: boolean
   target: CopyrightEmailApprovalTarget
   onPost: (id: string, title: string) => void
   onTopic: (id: string, name: string) => void
@@ -33,6 +35,7 @@ export function CopyrightEmailApprovalOwnerPicker({
       <EntityAutocomplete<Post>
         key={`${target.id}:${target.surface}`}
         ariaLabel={t('extracted.posts.postAutocomplete.searchPosts_2f810cde')}
+        disabled={disabled}
         emptyText={t('extracted.posts.postAutocomplete.noPostsFound_0232d174')}
         getKey={post => post.id}
         onSelect={(post, { setQuery }) => {
@@ -66,6 +69,7 @@ export function CopyrightEmailApprovalOwnerPicker({
     return (
       <UserAutocomplete
         key={`${target.id}:${target.surface}`}
+        disabled={disabled}
         label=''
         value={target.user_id || null}
         onChange={onUser}
@@ -75,6 +79,7 @@ export function CopyrightEmailApprovalOwnerPicker({
     return (
       <TopicAutocomplete
         key={`${target.id}:${target.surface}`}
+        disabled={disabled}
         label=''
         value={target.topic_id || null}
         onChange={onTopic}
@@ -85,6 +90,7 @@ export function CopyrightEmailApprovalOwnerPicker({
       <EntityAutocomplete<CommunityRelationItem>
         key={`${target.id}:${target.surface}`}
         ariaLabel='Search communities'
+        disabled={disabled}
         emptyText='No communities found'
         getKey={community => community.id}
         onSelect={(community, { setQuery }) => {

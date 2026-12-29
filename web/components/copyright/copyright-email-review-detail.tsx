@@ -10,16 +10,12 @@ import {
 } from './copyright-email-approval-model'
 import type { CopyrightEmailIntake } from '@/lib/api/client/copyright-email-intakes'
 import { CopyrightEmailInformationRequestField } from './copyright-email-information-request-field'
-import { CopyrightEmailOriginalDownload } from './copyright-email-original-download'
-import { CopyrightEmailParsedEmail } from './copyright-email-parsed-email'
-import { CopyrightEmailRecommendation } from './copyright-email-recommendation'
-import { CopyrightEmailSesVerdicts } from './copyright-email-ses-verdicts'
-import { availableOriginalUrl } from './copyright-email-ses-verdicts-model'
 import { isValidCopyrightEmailInformationMessage } from './copyright-email-information-request-model'
 import { CopyrightEmailReplyAddressField } from './copyright-email-reply-address-field'
 import { CopyrightEmailNoticeAssociation } from './copyright-email-notice-association'
 import { CopyrightEmailCorrespondenceActions } from './copyright-email-correspondence-actions'
 import type { CopyrightEmailCorrespondenceDraft } from './copyright-email-correspondence-model'
+import { CopyrightEmailReviewEvidence } from './copyright-email-review-evidence'
 import { isSeparateCopyrightEmailCase } from './copyright-email-review-path'
 
 export function CopyrightEmailReviewDetail({
@@ -69,60 +65,45 @@ export function CopyrightEmailReviewDetail({
   return (
     <section className='space-y-3'>
       <h2 className='text-xl font-semibold'>Staff-private evidence</h2>
-      <h3 className='font-medium'>Raw email metadata</h3>
-      <dl className='rounded border p-3 text-sm'>
-        <dt>MIME type</dt>
-        <dd>{detail.raw_email.mime_type}</dd>
-        <dt>Size in bytes</dt>
-        <dd>{detail.raw_email.byte_size}</dd>
-        <dt>SHA-256</dt>
-        <dd className='break-all font-mono text-xs'>{detail.raw_email.sha256}</dd>
-      </dl>
-      <CopyrightEmailSesVerdicts verdicts={detail.ses_verdicts} />
-      <CopyrightEmailOriginalDownload
-        downloadUrl={detail.raw_email.download_url}
-        virus={detail.ses_verdicts.virus}
-      />
-      <CopyrightEmailParsedEmail
-        parsedEmail={detail.parsed_email}
-        parserError={detail.parser_error}
-        originalAvailable={
-          availableOriginalUrl(detail.raw_email.download_url, detail.ses_verdicts.virus) !== null
-        }
-      />
-      <CopyrightEmailRecommendation recommendation={detail.recommendation} />
-      {separateCase && draft && (
-        <CopyrightEmailApprovalFields
-          draft={draft}
-          onChange={onChangeDraft}
-        />
-      )}
-      <Textarea
-        aria-label='Review rationale'
-        onChange={event => onChangeRationale(event.target.value)}
-        placeholder='Review rationale'
-        value={rationale}
-      />
-      {!detail.recommendation && (
+      <CopyrightEmailReviewEvidence detail={detail} />
+      <fieldset
+        className='min-w-0 space-y-3'
+        disabled={loading}
+      >
+        {separateCase && draft && (
+          <CopyrightEmailApprovalFields
+            disabled={loading}
+            draft={draft}
+            onChange={onChangeDraft}
+          />
+        )}
         <Textarea
-          aria-label='Manual fallback reason'
-          onChange={event => onChangeManualFallbackReason(event.target.value)}
-          placeholder='Why staff is proceeding without an agent recommendation'
-          value={manualFallbackReason}
+          aria-label='Review rationale'
+          onChange={event => onChangeRationale(event.target.value)}
+          placeholder='Review rationale'
+          value={rationale}
         />
-      )}
-      {separateCase && (
-        <CopyrightEmailInformationRequestField
-          onChange={setInformationMessage}
-          value={informationMessage}
-        />
-      )}
-      {separateCase && !detail.parsed_email && (
-        <CopyrightEmailReplyAddressField
-          onChange={onChangeReplyEmail}
-          value={replyEmail}
-        />
-      )}
+        {!detail.recommendation && (
+          <Textarea
+            aria-label='Manual fallback reason'
+            onChange={event => onChangeManualFallbackReason(event.target.value)}
+            placeholder='Why staff is proceeding without an agent recommendation'
+            value={manualFallbackReason}
+          />
+        )}
+        {separateCase && (
+          <CopyrightEmailInformationRequestField
+            onChange={setInformationMessage}
+            value={informationMessage}
+          />
+        )}
+        {separateCase && !detail.parsed_email && (
+          <CopyrightEmailReplyAddressField
+            onChange={onChangeReplyEmail}
+            value={replyEmail}
+          />
+        )}
+      </fieldset>
       <UnsavedChangesGuard
         dirty={hasUnsavedEmailReview(detail, draft, correspondenceDraft, [
           rationale,

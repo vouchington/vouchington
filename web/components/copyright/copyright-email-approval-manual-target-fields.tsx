@@ -31,6 +31,7 @@ const SURFACE_LABELS: Record<CopyrightNoticeTargetInput['surface'], string> = {
 }
 
 type Props = {
+  disabled?: boolean
   target: CopyrightEmailApprovalTarget
   index: number
   draft: CopyrightEmailApprovalDraft
@@ -39,6 +40,7 @@ type Props = {
 }
 
 export function CopyrightEmailApprovalManualTargetFields({
+  disabled,
   target,
   index,
   onChange,
@@ -69,6 +71,7 @@ export function CopyrightEmailApprovalManualTargetFields({
       <div className='space-y-1'>
         <Label htmlFor={`copyright-email-surface-${index}`}>Image surface</Label>
         <Select
+          disabled={disabled}
           value={target.surface}
           onValueChange={value => resetSurface(value as CopyrightNoticeTargetInput['surface'])}
         >
@@ -103,6 +106,7 @@ export function CopyrightEmailApprovalManualTargetFields({
         </div>
       ) : (
         <CopyrightEmailApprovalOwnerPicker
+          disabled={disabled}
           target={target}
           onPost={selectPost}
           onTopic={selectTopic}
@@ -113,6 +117,7 @@ export function CopyrightEmailApprovalManualTargetFields({
       {ownerUrl && (
         <CopyrightNoticeTargetPicker
           key={`${target.id}:${target.surface}:${ownerUrl}`}
+          disabled={disabled}
           legend='Select the hosted image'
           initialUrl={ownerUrl}
           lockUrl

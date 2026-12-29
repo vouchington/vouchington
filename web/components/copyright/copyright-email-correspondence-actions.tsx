@@ -29,6 +29,7 @@ export function CopyrightEmailCorrespondenceActions({
     <>
       <CopyrightEmailCorrespondenceFields
         detail={detail}
+        disabled={loading}
         draft={draft}
         onChange={onChange}
       />

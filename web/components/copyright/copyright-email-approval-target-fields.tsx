@@ -20,9 +20,11 @@ import { useCopyrightEmailApprovalTargetResolution } from './copyright-email-app
 import { CopyrightEmailApprovalTargetChoice } from './copyright-email-approval-target-choice'
 
 export function CopyrightEmailApprovalTargetFields({
+  disabled,
   draft,
   onChange,
 }: {
+  disabled?: boolean
   draft: CopyrightEmailApprovalDraft
   onChange: Dispatch<SetStateAction<CopyrightEmailApprovalDraft>>
 }) {
@@ -143,13 +145,14 @@ export function CopyrightEmailApprovalTargetFields({
             index={imageIndex}
             key={copyrightNoticeTargetKey(choice)}
             disabled={
-              !draft.targets.some(
+              Boolean(disabled) ||
+              (!draft.targets.some(
                 item =>
                   item.group_id === target.group_id &&
                   copyrightEmailApprovalTargetKey(item) === copyrightNoticeTargetKey(choice),
               ) &&
-              !draft.targets.some(item => item.group_id === target.group_id && !item.image_id) &&
-              draft.targets.length >= MAX_EMAIL_APPROVAL_TARGETS
+                !draft.targets.some(item => item.group_id === target.group_id && !item.image_id) &&
+                draft.targets.length >= MAX_EMAIL_APPROVAL_TARGETS)
             }
             onCheckedChange={checked => toggle(target, choice, checked)}
             targetId={target.id}
@@ -157,6 +160,7 @@ export function CopyrightEmailApprovalTargetFields({
         ))}
       {target.resolution_status === 'failed' && (
         <CopyrightEmailApprovalManualTargetFields
+          disabled={disabled}
           target={target}
           index={index}
           draft={draft}

@@ -88,20 +88,25 @@ export function CopyrightEmailLegalProcessAction({
           className='space-y-2'
           data-focus-row={detail.id}
         >
-          <Textarea
-            aria-describedby={countId}
-            aria-invalid={tooLong}
-            aria-label='Legal process reason'
-            onChange={event => setReason(event.target.value)}
-            placeholder='Short reason, for example the kind of legal process and who handles it'
-            value={reason}
-          />
-          <p
-            className={tooLong ? 'text-xs text-destructive' : 'text-xs text-muted-foreground'}
-            id={countId}
+          <fieldset
+            className='min-w-0 space-y-2'
+            disabled={disabled || pending}
           >
-            {`${length.toLocaleString('en-US')} / ${maxLength.toLocaleString('en-US')}`}
-          </p>
+            <Textarea
+              aria-describedby={countId}
+              aria-invalid={tooLong}
+              aria-label='Legal process reason'
+              onChange={event => setReason(event.target.value)}
+              placeholder='Short reason, for example the kind of legal process and who handles it'
+              value={reason}
+            />
+            <p
+              className={tooLong ? 'text-xs text-destructive' : 'text-xs text-muted-foreground'}
+              id={countId}
+            >
+              {`${length.toLocaleString('en-US')} / ${maxLength.toLocaleString('en-US')}`}
+            </p>
+          </fieldset>
           <UnsavedChangesGuard dirty={reason !== ''} />
           <div className='flex flex-wrap gap-2'>
             <Button
