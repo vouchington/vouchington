@@ -6,6 +6,12 @@ import { promisify } from 'node:util'
 
 import { parse as parseJsonc } from 'jsonc-parser'
 import { describe, expect, it } from 'vitest'
+import {
+  continuationSource,
+  paginationSource,
+  pagination,
+  paginationProbes,
+} from './oxlint-pagination-fixtures.mts'
 import { keyboardProbes, metaChord } from './oxlint-keyboard-fixtures.mts'
 
 const execFile = promisify(execFileCallback)
@@ -81,19 +87,6 @@ const enqueueFakeSource = `import { vi } from 'vitest'
 export const fakes = [vi.fn<Deps['enqueueNext']>(), vi.fn<typeof queues.enqueueEmail>()]
 export const allowed = [vi.fn(), vi.fn<Deps['sendEmail']>()]
 `
-const paginationSource = `export function response(rows, limit, options) {
-  const hasNextPage = rows.length === limit
-  const hasNext = options.pageSize <= rows.length
-  const page = { has_next_page: rows.length === 100 }
-  const helper = { hasNextPage: getEffectiveLimit(options) === rows.length }
-  return { hasNextPage, hasNext, page, helper }
-}
-`
-const continuationSource = `export function batch(rows, limit) {
-  const hasMore = rows.length === limit
-  return { hasMore, hasNextPage: rows.length > limit, hasNext: rows.length === limit + 1 }
-}
-`
 const voidedLocatorSource = `import { test } from '../helpers/test.mts'
 
 test('opens', async ({ page }) => {
@@ -106,7 +99,6 @@ const exit = 'forbidden-member-chains: process.exit'
 const read = 'restricted-member-reads'
 const fanout = 'no-eager-promise-fanout'
 const enqueueFake = 'test-no-typed-enqueue-fake'
-const pagination = 'pagination-no-exact-limit-has-next'
 const voidedLocator = 'playwright-no-voided-locator'
 const slowRegexes = ['no-super-linear-backtracking', 'no-super-linear-move']
 const held = 'postgres-no-external-call-while-holding-client'
@@ -145,7 +137,11 @@ const backendProbes = [
   [`${dir}/held-client.mts`, heldSource, [held, held, held]],
   [`${dir}/committed-client.mts`, committedSource, []],
   [`${dir}/page.mts`, paginationSource, Array<string>(4).fill(pagination)],
-  [`${dir}/continuation.mts`, continuationSource, []],
+  [
+    `${dir}/continuation.mts`,
+    continuationSource,
+    dir.startsWith('backend/services/') ? [pagination] : [],
+  ],
 ])
 
 const unsafeEnum = 'no-unsafe-enum-assignment'
@@ -159,6 +155,7 @@ export function asStatus(value: number): Status {
 const probes: Array<[path: string, source: string, expected: string[]]> = [
   ...backendProbes,
   ...keyboardProbes,
+  ...paginationProbes,
   ['backend/services/probe/status.mts', enumSource, [unsafeEnum]],
   ['web/lib/status.ts', enumSource, [unsafeEnum]],
   ['backend/services/probe/sdk.mts', sdkSource, [sdk, sdk]],

@@ -40,19 +40,18 @@
     ],
     "no-mistakes/no-top-level-await": "error",
     "no-mistakes/no-object-mutation": "error",
-    // Repeats the root backend pagination override (nested configs lose it).
+    // Repeats the root service pagination override (nested configs lose it).
     "no-mistakes/pagination-no-exact-limit-has-next": [
       "error",
       {
         "names": ["hasMore", "hasNextPage", "has_next_page", "hasNext"],
-        // Batch jobs can confirm a full page with an empty read. Keep hasMore
-        // on verified fetches and retain the tooling check for local hasMore bindings.
-        "checkUnverifiedLengths": ["hasNextPage", "has_next_page", "hasNext"],
+        "checkUnverifiedLengths": true,
         "literalFetchSizes": true,
         "bounds": [
           "limit",
           "effectiveLimit",
           "pageLimit",
+          "pageSize",
           "options.limit",
           "options.pageSize",
           "options.pagination.limit",
