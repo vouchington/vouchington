@@ -18,7 +18,8 @@ export const buckets = {
 
 export function isOwnerCommand(executable: string, command: string, owner: string) {
   const name = basename(executable)
-  return (name === 'node' || name === 'nodejs') && command.endsWith(` ${owner}`)
+  if (name !== 'node' && name !== 'nodejs') return false
+  return command.endsWith('\0') ? command.endsWith(`\0${owner}\0`) : command.endsWith(` ${owner}`)
 }
 
 export function assertLocal(env: NodeJS.ProcessEnv) {

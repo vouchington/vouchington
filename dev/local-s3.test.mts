@@ -19,6 +19,12 @@ describe('local S3', () => {
     const owner = '/other checkout/dev/local-s3-owner.mts'
     const node = '/opt/another node/bin/node'
     expect(isOwnerCommand(node, `${node} --no-warnings ${owner}`, owner)).toBe(true)
+    expect(isOwnerCommand(node, `${node}\0${owner}\0`, owner)).toBe(true)
+    expect(isOwnerCommand(node, `${node}\0prefix ${owner}\0`, owner)).toBe(false)
+    expect(isOwnerCommand('/usr/bin/tail', `tail\0-f\0${owner}\0`, owner)).toBe(false)
+    expect(isOwnerCommand('/usr/bin/vim', `vim\0${owner}\0`, owner)).toBe(false)
+    expect(isOwnerCommand(node, `${node}\0/elsewhere${owner}\0`, owner)).toBe(false)
+    expect(isOwnerCommand(node, `${node}\0${owner}\0extra\0`, owner)).toBe(false)
     expect(isOwnerCommand('tail', `tail -f ${owner}`, owner)).toBe(false)
     expect(isOwnerCommand('/usr/bin/vim', `vim ${owner}`, owner)).toBe(false)
     expect(isOwnerCommand(node, `${node} ${owner} extra`, owner)).toBe(false)

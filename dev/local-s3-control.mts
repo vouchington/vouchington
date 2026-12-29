@@ -1,6 +1,6 @@
 import { fork, execFileSync } from 'node:child_process'
 import { once } from 'node:events'
-import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, readlinkSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 import {
@@ -19,6 +19,12 @@ function running() {
   const pid = Number(readFileSync(pidFile, 'utf8'))
   try {
     if (!Number.isSafeInteger(pid) || pid <= 0) return false
+    // Linux comm is the main thread's name (node-MainThread), not the executable.
+    if (process.platform === 'linux') {
+      const executable = readlinkSync(`/proc/${pid}/exe`)
+      const argv = readFileSync(`/proc/${pid}/cmdline`, 'utf8')
+      return isOwnerCommand(executable, argv, owner)
+    }
     const field = (name: string) =>
       execFileSync('ps', ['-ww', '-p', String(pid), '-o', name], {
         encoding: 'utf8',
