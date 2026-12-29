@@ -91,15 +91,20 @@ function PrimaryDomainForm({
         onSubmit={onPrimaryHostnameSubmit}
         className='flex items-end gap-2'
       >
-        <HostnameInput
-          dataPw='primary-domain-input'
-          id='primary_hostname'
-          keyValue={primaryHostname?.id ?? 'none'}
-          label={t('extracted.manageSource.domainsSection.primaryDomain_b5872326')}
-          name='primary_hostname'
-          placeholder={t('extracted.manageSource.domainsSection.eGThepointsguyCom_26337ab3')}
-          value={primaryHostname?.hostname ?? ''}
-        />
+        <fieldset
+          disabled={primaryHostnameSaving}
+          className='min-w-0 flex-1'
+        >
+          <HostnameInput
+            dataPw='primary-domain-input'
+            id='primary_hostname'
+            keyValue={primaryHostname?.id ?? 'none'}
+            label={t('extracted.manageSource.domainsSection.primaryDomain_b5872326')}
+            name='primary_hostname'
+            placeholder={t('extracted.manageSource.domainsSection.eGThepointsguyCom_26337ab3')}
+            value={primaryHostname?.hostname ?? ''}
+          />
+        </fieldset>
         <Button
           type='submit'
           data-pw='primary-domain-save'

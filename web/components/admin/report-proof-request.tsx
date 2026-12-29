@@ -103,20 +103,25 @@ export function ReportProofRequest({
       onSubmit={submit}
       className='space-y-2'
     >
-      <Label htmlFor={`proof-deadline-${reportId}`}>{t('shared.proof.deadline')}</Label>
-      <Input
-        id={`proof-deadline-${reportId}`}
-        type='datetime-local'
-        required
-        value={deadline}
-        onChange={event => {
-          editedDeadline.current = true
-          setDeadline(event.target.value)
-        }}
-      />
-      {invalidDeadline && (
-        <p role='alert'>{t('shared.proof.minimumDeadline', { hours: minimumHours })}</p>
-      )}
+      <fieldset
+        disabled={busy}
+        className='min-w-0 space-y-2'
+      >
+        <Label htmlFor={`proof-deadline-${reportId}`}>{t('shared.proof.deadline')}</Label>
+        <Input
+          id={`proof-deadline-${reportId}`}
+          type='datetime-local'
+          required
+          value={deadline}
+          onChange={event => {
+            editedDeadline.current = true
+            setDeadline(event.target.value)
+          }}
+        />
+        {invalidDeadline && (
+          <p role='alert'>{t('shared.proof.minimumDeadline', { hours: minimumHours })}</p>
+        )}
+      </fieldset>
       <Button
         type='submit'
         disabled={disabled || busy || !deadline || minimumHours === null}

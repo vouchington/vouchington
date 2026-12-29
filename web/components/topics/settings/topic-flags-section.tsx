@@ -42,30 +42,35 @@ export function TopicFlagsSection({
         onSubmit={onFlagsSubmit}
         className='space-y-4'
       >
-        <div className='flex items-center gap-2'>
-          <Checkbox
-            id='topic_noindex'
-            data-pw='topic-noindex'
-            checked={is_noindexed}
-            onCheckedChange={(checked: boolean | 'indeterminate') => setNoindex(checked === true)}
-          />
-          <Label htmlFor='topic_noindex'>
-            {t('extracted.settings.topicFlagsSection.excludeFromSearchEnginesNoindex_5dbd3c4b')}
-          </Label>
-        </div>
-        <div className='flex items-center gap-2'>
-          <Checkbox
-            id='topic_allow_reviews'
-            data-pw='topic-allow-reviews'
-            checked={allowReviews}
-            onCheckedChange={(checked: boolean | 'indeterminate') =>
-              setAllowReviews(checked === true)
-            }
-          />
-          <Label htmlFor='topic_allow_reviews'>
-            {t('extracted.settings.topicFlagsSection.allowReviews_7743b469')}
-          </Label>
-        </div>
+        <fieldset
+          disabled={flagsSaving}
+          className='min-w-0 space-y-4'
+        >
+          <div className='flex items-center gap-2'>
+            <Checkbox
+              id='topic_noindex'
+              data-pw='topic-noindex'
+              checked={is_noindexed}
+              onCheckedChange={(checked: boolean | 'indeterminate') => setNoindex(checked === true)}
+            />
+            <Label htmlFor='topic_noindex'>
+              {t('extracted.settings.topicFlagsSection.excludeFromSearchEnginesNoindex_5dbd3c4b')}
+            </Label>
+          </div>
+          <div className='flex items-center gap-2'>
+            <Checkbox
+              id='topic_allow_reviews'
+              data-pw='topic-allow-reviews'
+              checked={allowReviews}
+              onCheckedChange={(checked: boolean | 'indeterminate') =>
+                setAllowReviews(checked === true)
+              }
+            />
+            <Label htmlFor='topic_allow_reviews'>
+              {t('extracted.settings.topicFlagsSection.allowReviews_7743b469')}
+            </Label>
+          </div>
+        </fieldset>
         <Button
           type='submit'
           data-pw='save-topic-flags'

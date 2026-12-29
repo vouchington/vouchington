@@ -1,0 +1,147 @@
+id: web-form-locks-fields-while-saving
+language: Tsx
+severity: error
+message: >-
+  This form locks its button while the save runs, but not this field. Text typed during the save is
+  lost or differs from what was saved. Wrap the fields in
+  `<fieldset disabled={isSaving} className='min-w-0'>`, keeping their spacing classes. Ignore only
+  a form that has no request, or that keeps what is typed during it, and say which.
+files:
+  - 'web/**/*.tsx'
+ignores:
+  # Stories and tests render forms that send no request.
+  - 'web/storybook/**'
+  - 'web/**/*.stories.tsx'
+  - 'web/**/*.test.tsx'
+rule:
+  kind: jsx_element
+  all:
+    - has:
+        kind: jsx_opening_element
+        all:
+          - has: { field: name, regex: '^form$' }
+          - has:
+              kind: jsx_attribute
+              has: { kind: property_identifier, regex: '^onSubmit$' }
+    - has:
+        stopBy: end
+        matches: unlocked-field
+    - has:
+        stopBy: end
+        matches: busy-button
+utils:
+  unlocked-field:
+    any:
+      - kind: jsx_self_closing_element
+      - kind: jsx_opening_element
+    has:
+      field: name
+      regex: '^(input|textarea|select|MarkdownEditor|InputOTP|([A-Z][A-Za-z]*)?(Input|Textarea|Select|Checkbox|Switch|RadioGroup|Autocomplete))$'
+    all:
+      - not:
+          has:
+            kind: jsx_attribute
+            has: { kind: property_identifier, regex: '^(disabled|readOnly)$' }
+      - not:
+          has:
+            kind: jsx_attribute
+            all:
+              - has: { kind: property_identifier, regex: '^type$' }
+              - has: { kind: string, regex: '^.hidden.$' }
+      - not:
+          inside:
+            stopBy: end
+            kind: jsx_element
+            has:
+              kind: jsx_opening_element
+              all:
+                - has: { field: name, regex: '^fieldset$' }
+                - has:
+                    kind: jsx_attribute
+                    has: { kind: property_identifier, regex: '^disabled$' }
+  busy-button:
+    any:
+      - kind: jsx_self_closing_element
+      - kind: jsx_opening_element
+    all:
+      - has: { field: name, regex: '^(button|([A-Z][A-Za-z]*)?Button)$' }
+      - has:
+          kind: jsx_attribute
+          has: { kind: property_identifier, regex: '^(loading|disabled)$' }
+examples:
+  - code: |
+      const a = <form onSubmit={save}><Input value={v} /><Button loading={busy}>Save</Button></form>
+    isValid: false
+    file: 'web/components/a.tsx'
+  - code: |
+      const a = <form onSubmit={save}><Textarea value={v}></Textarea><Button disabled={busy}>Save</Button></form>
+    isValid: false
+    file: 'web/components/a.tsx'
+  - code: |
+      const a = <form onSubmit={save}><div><MarkdownEditor value={v} /></div><SubmitButton loading={busy} /></form>
+    isValid: false
+    file: 'web/components/a.tsx'
+  - code: |
+      const a = <form onSubmit={save}><Select value={v}><SelectTrigger /></Select><button disabled={busy}>Save</button></form>
+    isValid: false
+    file: 'web/components/a.tsx'
+  - code: |
+      const a = <form onSubmit={save}><select value={v}></select><input type='checkbox' /><Button loading={busy}>Save</Button></form>
+    isValid: false
+    file: 'web/components/a.tsx'
+  - code: |
+      const a = <form onSubmit={save}><fieldset><Input /></fieldset><Button loading={busy}>Save</Button></form>
+    isValid: false
+    file: 'web/components/a.tsx'
+  - code: |
+      const a = <form onSubmit={save}><fieldset disabled={busy}><Input /></fieldset><Switch checked={on} /><Button loading={busy}>Save</Button></form>
+    isValid: false
+    file: 'web/components/a.tsx'
+  - code: |
+      const a = <form onSubmit={save}><fieldset disabled={busy}><div><Input /><Checkbox /></div></fieldset><Button loading={busy}>Save</Button></form>
+    isValid: true
+    file: 'web/components/a.tsx'
+  - code: |
+      const a = <form onSubmit={save}><fieldset disabled><Input /></fieldset><Button loading={busy}>Save</Button></form>
+    isValid: true
+    file: 'web/components/a.tsx'
+  - code: |
+      const a = <fieldset disabled={busy}><form onSubmit={save}><Input /><Button loading={busy}>Save</Button></form></fieldset>
+    isValid: true
+    file: 'web/components/a.tsx'
+  - code: |
+      const a = <form onSubmit={save}><Input disabled={busy} /><Textarea readOnly={busy} /><Button loading={busy}>Save</Button></form>
+    isValid: true
+    file: 'web/components/a.tsx'
+  - code: |
+      const a = <form onSubmit={save}><input type='hidden' name='id' /><Button loading={busy}>Save</Button></form>
+    isValid: true
+    file: 'web/components/a.tsx'
+  - code: |
+      const a = <form onSubmit={search}><Input value={q} /><Button type='submit'>Search</Button></form>
+    isValid: true
+    file: 'web/components/a.tsx'
+  - code: |
+      const a = <form><Input value={q} /><Button loading={busy}>Save</Button></form>
+    isValid: true
+    file: 'web/components/a.tsx'
+  - code: |
+      const a = <form onSubmit={save}><ProfileFields values={v} /><Button loading={busy}>Save</Button></form>
+    isValid: true
+    file: 'web/components/a.tsx'
+  - code: |
+      const a = <form onSubmit={save}><LabeledInput value={v} /><SubmitActionButton loading={busy} /></form>
+    isValid: false
+    file: 'web/components/a.tsx'
+  - code: |
+      const a = <form onSubmit={save}><InputOTP value={v}><InputOTPSlot index={0} /></InputOTP><Button loading={busy}>Save</Button></form>
+    isValid: false
+    file: 'web/components/a.tsx'
+  - code: |
+      const a = <form onSubmit={save}><TopicAutocomplete onSelect={pick} /><Button disabled={busy}>Save</Button></form>
+    isValid: false
+    file: 'web/components/a.tsx'
+  - code: |
+      const a = <form onSubmit={save}><fieldset disabled={busy}><LabeledInput value={v} /></fieldset><Button loading={busy}>Save</Button></form>
+    isValid: true
+    file: 'web/components/a.tsx'

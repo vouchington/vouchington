@@ -10,6 +10,7 @@ import { isOAuthBrokerProvider } from '@/lib/auth/oauth-broker-provider'
 import type { OAuthProvider } from '@/types/user'
 import { OAuthLoginButton } from './oauth-login-button'
 import { LoginTurnstileSlot } from './login-turnstile-slot'
+import { LoginHoneypotFields } from './login-honeypot-fields'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import type { OAuthProvidersResponse } from '@/lib/api/client'
 
@@ -94,54 +95,37 @@ export function LoginEmailStep({
         onSubmit={onSubmit}
         className='space-y-4'
       >
-        <div
-          aria-hidden='true'
-          style={{
-            position: 'absolute',
-            left: '-9999px',
-            opacity: 0,
-            visibility: 'hidden',
-          }}
+        <fieldset
+          disabled={loading}
+          className='min-w-0 space-y-4'
         >
-          <Input
-            ref={hpWebsiteRef}
-            name='hp_website'
-            type='text'
-            tabIndex={-1}
-            autoComplete='off'
-            defaultValue=''
+          <LoginHoneypotFields
+            hpWebsiteRef={hpWebsiteRef}
+            hpPhoneRef={hpPhoneRef}
           />
-          <Input
-            ref={hpPhoneRef}
-            name='hp_phone'
-            type='text'
-            tabIndex={-1}
-            autoComplete='off'
-            defaultValue=''
-          />
-        </div>
-        <div className='space-y-1'>
-          <Label htmlFor='email'>{t('extracted.auth.loginEmailStep.email_969ccbd3')}</Label>
-          <Input
-            ref={emailInputRef}
-            id='email'
-            name='email'
-            type='email'
-            placeholder={t('extracted.auth.loginEmailStep.youExampleCom_53e6cdc3')}
-            value={email}
-            onChange={e => onEmailChange(e.target.value)}
-            autoComplete='email'
-            inputMode='email'
-            spellCheck={false}
-            autoCapitalize='none'
-            required
-            data-pw='login-email-input'
-          />
-        </div>
-        {turnstileAlwaysApprove ? null : <LoginTurnstileSlot turnstileRef={turnstileRef} />}
-        <p className='text-xs text-muted-foreground'>
-          {t('extracted.auth.loginEmailStep.newHereEnterYourEmailAnd_bd8a88bd')}
-        </p>
+          <div className='space-y-1'>
+            <Label htmlFor='email'>{t('extracted.auth.loginEmailStep.email_969ccbd3')}</Label>
+            <Input
+              ref={emailInputRef}
+              id='email'
+              name='email'
+              type='email'
+              placeholder={t('extracted.auth.loginEmailStep.youExampleCom_53e6cdc3')}
+              value={email}
+              onChange={e => onEmailChange(e.target.value)}
+              autoComplete='email'
+              inputMode='email'
+              spellCheck={false}
+              autoCapitalize='none'
+              required
+              data-pw='login-email-input'
+            />
+          </div>
+          {turnstileAlwaysApprove ? null : <LoginTurnstileSlot turnstileRef={turnstileRef} />}
+          <p className='text-xs text-muted-foreground'>
+            {t('extracted.auth.loginEmailStep.newHereEnterYourEmailAnd_bd8a88bd')}
+          </p>
+        </fieldset>
         <Button
           type='submit'
           className='h-11 w-full'

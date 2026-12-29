@@ -78,6 +78,7 @@ function SourceForm({
     url.dropSubmitted()
   }
   return (
+    // ast-grep-ignore: web-form-locks-fields-while-saving -- useServerDraft keeps what is typed while the save runs
     <form
       onSubmit={handleSubmit}
       className='space-y-4'

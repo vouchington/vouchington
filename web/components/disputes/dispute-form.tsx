@@ -75,52 +75,61 @@ export function DisputeForm({
       className='space-y-4'
       data-pw='dispute-form'
     >
-      <div className='space-y-1'>
-        <Label htmlFor='dispute-reason'>
-          {t('extracted.disputes.disputeForm.reason_f81ab834')}
-        </Label>
-        <Select
-          value={reason}
-          onValueChange={onReasonChange}
-          required
-        >
-          <SelectTrigger
-            id='dispute-reason'
-            data-pw='dispute-reason-select'
+      <fieldset
+        disabled={loading}
+        className='min-w-0 space-y-4'
+      >
+        <div className='space-y-1'>
+          <Label htmlFor='dispute-reason'>
+            {t('extracted.disputes.disputeForm.reason_f81ab834')}
+          </Label>
+          <Select
+            value={reason}
+            onValueChange={onReasonChange}
+            required
           >
-            <SelectValue placeholder={t('extracted.disputes.disputeForm.selectAReason_8f60b865')} />
-          </SelectTrigger>
-          <SelectContent>
-            {REVIEW_DISPUTE_REASONS.map(value => (
-              <SelectItem
-                key={value}
-                value={value}
-              >
-                {t(DISPUTE_REASON_LABEL_KEYS[value])}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
-      <div className='space-y-1'>
-        <Label htmlFor='claim-text'>{t('extracted.disputes.disputeForm.yourClaim_d9122523')}</Label>
-        <Textarea
-          id='claim-text'
-          value={claimText}
-          onChange={e => onClaimTextChange(e.target.value)}
-          placeholder={t('extracted.disputes.disputeForm.explainWhyThisReviewShouldBe_880580dc')}
-          rows={4}
-          maxLength={4000}
-          required
-          data-pw='claim-text'
-        />
-        <p className='text-xs text-muted-foreground'>
-          {t('extracted.disputes.disputeForm.countMax_8596086d', {
-            count: claimText.length,
-            max: 4000,
-          })}
-        </p>
-      </div>
+            <SelectTrigger
+              id='dispute-reason'
+              data-pw='dispute-reason-select'
+            >
+              <SelectValue
+                placeholder={t('extracted.disputes.disputeForm.selectAReason_8f60b865')}
+              />
+            </SelectTrigger>
+            <SelectContent>
+              {REVIEW_DISPUTE_REASONS.map(value => (
+                <SelectItem
+                  key={value}
+                  value={value}
+                >
+                  {t(DISPUTE_REASON_LABEL_KEYS[value])}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+        <div className='space-y-1'>
+          <Label htmlFor='claim-text'>
+            {t('extracted.disputes.disputeForm.yourClaim_d9122523')}
+          </Label>
+          <Textarea
+            id='claim-text'
+            value={claimText}
+            onChange={e => onClaimTextChange(e.target.value)}
+            placeholder={t('extracted.disputes.disputeForm.explainWhyThisReviewShouldBe_880580dc')}
+            rows={4}
+            maxLength={4000}
+            required
+            data-pw='claim-text'
+          />
+          <p className='text-xs text-muted-foreground'>
+            {t('extracted.disputes.disputeForm.countMax_8596086d', {
+              count: claimText.length,
+              max: 4000,
+            })}
+          </p>
+        </div>
+      </fieldset>
       <TurnstileField turnstile={turnstile} />
       {error ? (
         <p

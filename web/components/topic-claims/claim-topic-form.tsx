@@ -45,24 +45,29 @@ export function ClaimTopicForm({ topicIdOrSlug, onSuccess }: ClaimTopicFormProps
       className='space-y-4'
       data-pw='claim-topic-form'
     >
-      <div className='space-y-1'>
-        <Label htmlFor='claimed-role'>
-          {t('extracted.topicClaims.claimTopicForm.yourRole_09bdccc5')}
-        </Label>
-        <Input
-          id='claimed-role'
-          value={claimedRole}
-          onChange={e => setClaimedRole(e.target.value)}
-          placeholder={t(
-            'extracted.topicClaims.claimTopicForm.eGCardIssuerProgramOperator_9b84a6cf',
-          )}
-          maxLength={255}
-          required
-        />
-        <p className='text-xs text-muted-foreground'>
-          {t('extracted.topicClaims.claimTopicForm.describeYourRelationshipToThisTopic_db0d1312')}
-        </p>
-      </div>
+      <fieldset
+        disabled={loading}
+        className='min-w-0'
+      >
+        <div className='space-y-1'>
+          <Label htmlFor='claimed-role'>
+            {t('extracted.topicClaims.claimTopicForm.yourRole_09bdccc5')}
+          </Label>
+          <Input
+            id='claimed-role'
+            value={claimedRole}
+            onChange={e => setClaimedRole(e.target.value)}
+            placeholder={t(
+              'extracted.topicClaims.claimTopicForm.eGCardIssuerProgramOperator_9b84a6cf',
+            )}
+            maxLength={255}
+            required
+          />
+          <p className='text-xs text-muted-foreground'>
+            {t('extracted.topicClaims.claimTopicForm.describeYourRelationshipToThisTopic_db0d1312')}
+          </p>
+        </div>
+      </fieldset>
       {error ? (
         <p
           role='alert'

@@ -28,20 +28,27 @@ export function AddAliasesForm({
         onSubmit={onSubmit}
         className='space-y-4'
       >
-        <div>
-          <Label htmlFor='aliases'>
-            {t('extracted.aliases.aliasesClient.aliasesCommaSemicolonOrNewlineSeparated_4e4a4669')}
-          </Label>
-          <Textarea
-            id='aliases'
-            name='aliases'
-            data-pw='aliases-input'
-            rows={4}
-            required
-            placeholder={t('extracted.aliases.aliasesClient.alias1Alias2Alias3_30258055')}
-            className='mt-1'
-          />
-        </div>
+        <fieldset
+          disabled={adding}
+          className='min-w-0'
+        >
+          <div>
+            <Label htmlFor='aliases'>
+              {t(
+                'extracted.aliases.aliasesClient.aliasesCommaSemicolonOrNewlineSeparated_4e4a4669',
+              )}
+            </Label>
+            <Textarea
+              id='aliases'
+              name='aliases'
+              data-pw='aliases-input'
+              rows={4}
+              required
+              placeholder={t('extracted.aliases.aliasesClient.alias1Alias2Alias3_30258055')}
+              className='mt-1'
+            />
+          </div>
+        </fieldset>
         <Button
           type='submit'
           data-pw='add-aliases-submit'

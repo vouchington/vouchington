@@ -160,21 +160,26 @@ function BlueskyConnectionContent({ initialAccount }: Props) {
           onSubmit={handleLink}
           className='space-y-3'
         >
-          <div className='space-y-1'>
-            <Label htmlFor='bluesky-handle'>{t('settings.connections.blueskyHandle')}</Label>
-            <Input
-              id='bluesky-handle'
-              name='bluesky-handle'
-              value={handle}
-              onChange={e => setHandle(e.target.value)}
-              placeholder='you.bsky.social'
-              autoComplete='off'
-              spellCheck={false}
-              autoCapitalize='none'
-              required
-              data-pw='bluesky-connection-handle-input'
-            />
-          </div>
+          <fieldset
+            disabled={linking}
+            className='min-w-0'
+          >
+            <div className='space-y-1'>
+              <Label htmlFor='bluesky-handle'>{t('settings.connections.blueskyHandle')}</Label>
+              <Input
+                id='bluesky-handle'
+                name='bluesky-handle'
+                value={handle}
+                onChange={e => setHandle(e.target.value)}
+                placeholder='you.bsky.social'
+                autoComplete='off'
+                spellCheck={false}
+                autoCapitalize='none'
+                required
+                data-pw='bluesky-connection-handle-input'
+              />
+            </div>
+          </fieldset>
           <Button
             type='submit'
             loading={linking}

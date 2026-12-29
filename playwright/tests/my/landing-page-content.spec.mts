@@ -45,6 +45,36 @@ test.describe('Landing page content editing', () => {
     await expect(page.getByText('Unsaved changes')).toBeVisible()
   })
 
+  test('page details lock while they save and keep what was typed', async ({ page }) => {
+    const { slug, landingPageId } = await createTestLandingPage(TEST_USER_ID, 'Locked details')
+    await navigateTo(page, `/my/landing-page/${slug}`)
+    const title = page.getByLabel('Title', { exact: true })
+    const subtitle = page.getByLabel('Subtitle', { exact: true })
+    await subtitle.fill('Typed before saving')
+
+    const endpoint = `**/api/v1/my/landing-pages/${landingPageId}`
+    const release = Promise.withResolvers<void>()
+    await page.route(
+      endpoint,
+      async route => {
+        await release.promise
+        await route.continue()
+      },
+      { times: 1 },
+    )
+    const saving = page.waitForRequest(endpoint)
+    try {
+      await page.getByTestId('page-forms-save-page-details').click()
+      await saving
+      await expect(title).toBeDisabled()
+      await expect(subtitle).toBeDisabled()
+    } finally {
+      release.resolve()
+    }
+    await expect(subtitle).toBeEnabled()
+    await expect(subtitle).toHaveValue('Typed before saving')
+  })
+
   test('warns before leaving unsaved items after a slug change', async ({ page }) => {
     const { slug } = await createTestLandingPage(TEST_USER_ID, 'Unsaved links')
     await navigateTo(page, `/my/landing-page/${slug}`)

@@ -71,19 +71,24 @@ export function ApplicationForm({ communityId, communitySlug, questions }: Appli
         className='space-y-4'
       >
         {guard}
-        <div className='space-y-2'>
-          <Label htmlFor='application-message'>
-            {t('extracted.communities.applicationForm.messageOptional_0a411b50')}
-          </Label>
-          <Textarea
-            id='application-message'
-            value={message}
-            onChange={e => setMessage(e.target.value)}
-            rows={4}
-            maxLength={5000}
-            placeholder={t('extracted.communities.applicationForm.tellUsWhyYouWantTo_85c411ba')}
-          />
-        </div>
+        <fieldset
+          disabled={loading}
+          className='min-w-0'
+        >
+          <div className='space-y-2'>
+            <Label htmlFor='application-message'>
+              {t('extracted.communities.applicationForm.messageOptional_0a411b50')}
+            </Label>
+            <Textarea
+              id='application-message'
+              value={message}
+              onChange={e => setMessage(e.target.value)}
+              rows={4}
+              maxLength={5000}
+              placeholder={t('extracted.communities.applicationForm.tellUsWhyYouWantTo_85c411ba')}
+            />
+          </div>
+        </fieldset>
         {error && (
           <div
             role='alert'
@@ -121,28 +126,32 @@ export function ApplicationForm({ communityId, communitySlug, questions }: Appli
         </div>
       )}
 
-      <ApplicationQuestionFields
-        answers={answers}
-        questions={questions}
-        setAnswer={setAnswer}
-      />
-
-      <div className='space-y-2'>
-        <Label htmlFor='application-message'>
-          {t('extracted.communities.applicationForm.messageOptional_0a411b50')}
-        </Label>
-        <Textarea
-          id='application-message'
-          value={message}
-          onChange={e => setMessage(e.target.value)}
-          rows={4}
-          maxLength={5000}
-          placeholder={t(
-            'extracted.communities.applicationForm.anythingElseYouWouldLikeTo_b7565a0d',
-          )}
+      <fieldset
+        disabled={loading}
+        className='min-w-0 space-y-6'
+      >
+        <ApplicationQuestionFields
+          answers={answers}
+          questions={questions}
+          setAnswer={setAnswer}
         />
-      </div>
 
+        <div className='space-y-2'>
+          <Label htmlFor='application-message'>
+            {t('extracted.communities.applicationForm.messageOptional_0a411b50')}
+          </Label>
+          <Textarea
+            id='application-message'
+            value={message}
+            onChange={e => setMessage(e.target.value)}
+            rows={4}
+            maxLength={5000}
+            placeholder={t(
+              'extracted.communities.applicationForm.anythingElseYouWouldLikeTo_b7565a0d',
+            )}
+          />
+        </div>
+      </fieldset>
       <Button
         data-pw='application-form-submit-application'
         type='submit'

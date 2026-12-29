@@ -40,17 +40,22 @@ export function ProfileForm({ initialMarkdown }: Props) {
         onSubmit={handleSubmit}
         className='space-y-3'
       >
-        <div className='space-y-1'>
-          <Label htmlFor='markdown'>{t('extracted.my.profileForm.aboutMarkdown_ecf3894f')}</Label>
-          <Textarea
-            id='markdown'
-            value={markdown}
-            onChange={e => setMarkdown(e.target.value)}
-            placeholder={t('extracted.my.profileForm.writeSomethingAboutYourself_497d2f3d')}
-            className='min-h-32'
-            dir='auto'
-          />
-        </div>
+        <fieldset
+          disabled={loading}
+          className='min-w-0'
+        >
+          <div className='space-y-1'>
+            <Label htmlFor='markdown'>{t('extracted.my.profileForm.aboutMarkdown_ecf3894f')}</Label>
+            <Textarea
+              id='markdown'
+              value={markdown}
+              onChange={e => setMarkdown(e.target.value)}
+              placeholder={t('extracted.my.profileForm.writeSomethingAboutYourself_497d2f3d')}
+              className='min-h-32'
+              dir='auto'
+            />
+          </div>
+        </fieldset>
         <Button
           type='submit'
           loading={loading}

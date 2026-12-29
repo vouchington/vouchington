@@ -61,7 +61,10 @@ export function CommunityPostTypeSettingsForm({ community }: CommunityPostTypeSe
       <h3 className='text-lg font-semibold'>
         {t('extracted.communities.communityPostTypeSettingsForm.allowedPostTypes_05bea93e')}
       </h3>
-      <div className='space-y-3'>
+      <fieldset
+        disabled={isBusy}
+        className='min-w-0 space-y-3'
+      >
         <div className='flex items-center gap-2'>
           <Checkbox
             id='allow-review-posts'
@@ -92,7 +95,7 @@ export function CommunityPostTypeSettingsForm({ community }: CommunityPostTypeSe
             {t('extracted.communities.communityPostTypeSettingsForm.allowExperiences_0dde7ed3')}
           </Label>
         </div>
-      </div>
+      </fieldset>
       <Button
         data-pw='community-post-type-settings-form-save-post-types'
         type='submit'

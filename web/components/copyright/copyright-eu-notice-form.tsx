@@ -92,62 +92,67 @@ export function CopyrightEuNoticeForm() {
       <p className='text-sm text-muted-foreground'>
         {t('extracted.actions.aModeratorReviewsEachNoticeWe_ec826e7c')}
       </p>
-      <LabeledInput
-        id='eu-notifier-name'
-        label={t('extracted.actions.yourName_2c6b2e25')}
-        value={values.name}
-        onChange={set('name')}
-        maxLength={200}
-        required
-      />
-      <LabeledInput
-        id='eu-notifier-email'
-        label={t('extracted.communities.inviteManager.emailAddress_f2488fd4')}
-        type='email'
-        value={values.email}
-        onChange={set('email')}
-        maxLength={254}
-        required
-      />
-      <LabeledTextarea
-        id='eu-contact'
-        label={t('extracted.actions.contactDetails_9681395d')}
-        value={values.contact}
-        onChange={set('contact')}
-        required
-      />
-      <LabeledTextarea
-        id='eu-work'
-        label={t('extracted.actions.copyrightedWork_b7b0361f')}
-        value={values.work}
-        onChange={set('work')}
-        required
-      />
-      <LabeledTextarea
-        id='eu-grounds'
-        label={t('extracted.actions.whyThisUseInfringesYourRights_54de8dff')}
-        value={values.grounds}
-        onChange={set('grounds')}
-        required
-      />
-      <LabeledInput
-        id='eu-hosted-use-url'
-        label={t('extracted.actions.exactUrlOfTheMaterialOn_a82073d0')}
-        type='url'
-        value={values.hostedUseUrl}
-        onChange={set('hostedUseUrl')}
-        required
-      />
-      <DeclarationCheckbox
-        id='eu-good-faith-statement'
-        checked={values.goodFaith}
-        onCheckedChange={checked =>
-          setValues(current => ({ ...current, goodFaith: checked === true }))
-        }
+      <fieldset
+        disabled={pending}
+        className='min-w-0 space-y-4'
       >
-        I believe in good faith that the information and allegations in this notice are accurate and
-        complete.
-      </DeclarationCheckbox>
+        <LabeledInput
+          id='eu-notifier-name'
+          label={t('extracted.actions.yourName_2c6b2e25')}
+          value={values.name}
+          onChange={set('name')}
+          maxLength={200}
+          required
+        />
+        <LabeledInput
+          id='eu-notifier-email'
+          label={t('extracted.communities.inviteManager.emailAddress_f2488fd4')}
+          type='email'
+          value={values.email}
+          onChange={set('email')}
+          maxLength={254}
+          required
+        />
+        <LabeledTextarea
+          id='eu-contact'
+          label={t('extracted.actions.contactDetails_9681395d')}
+          value={values.contact}
+          onChange={set('contact')}
+          required
+        />
+        <LabeledTextarea
+          id='eu-work'
+          label={t('extracted.actions.copyrightedWork_b7b0361f')}
+          value={values.work}
+          onChange={set('work')}
+          required
+        />
+        <LabeledTextarea
+          id='eu-grounds'
+          label={t('extracted.actions.whyThisUseInfringesYourRights_54de8dff')}
+          value={values.grounds}
+          onChange={set('grounds')}
+          required
+        />
+        <LabeledInput
+          id='eu-hosted-use-url'
+          label={t('extracted.actions.exactUrlOfTheMaterialOn_a82073d0')}
+          type='url'
+          value={values.hostedUseUrl}
+          onChange={set('hostedUseUrl')}
+          required
+        />
+        <DeclarationCheckbox
+          id='eu-good-faith-statement'
+          checked={values.goodFaith}
+          onCheckedChange={checked =>
+            setValues(current => ({ ...current, goodFaith: checked === true }))
+          }
+        >
+          I believe in good faith that the information and allegations in this notice are accurate
+          and complete.
+        </DeclarationCheckbox>
+      </fieldset>
       <TurnstileField turnstile={turnstile} />
       <Button
         data-pw='copyright-eu-notice-form-submit'

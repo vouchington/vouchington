@@ -51,4 +51,19 @@ describe('ProfileForm error handling', () => {
       expect(toastMock.error).toHaveBeenCalledWith('Failed to update profile')
     })
   })
+
+  it('locks the text while it saves and keeps it after a failure', async () => {
+    const save = Promise.withResolvers<never>()
+    mockUpdateMyProfile.mockReturnValueOnce(save.promise)
+    render(<ProfileForm initialMarkdown='hello' />)
+    const about = screen.getByRole('textbox')
+    fireEvent.change(about, { target: { value: 'Typed before saving' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save profile' }))
+
+    expect(about).toBeDisabled()
+
+    save.reject(new Error('Update failed'))
+    await waitFor(() => expect(about).toBeEnabled())
+    expect(about).toHaveValue('Typed before saving')
+  })
 })

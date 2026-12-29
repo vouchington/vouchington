@@ -43,7 +43,10 @@ export function CreatePageForm({
       <h2 className='text-lg font-semibold'>
         {t('extracted.landingPagesManager.pageForms.createNewPage_f2a50371')}
       </h2>
-      <div className='grid gap-3 md:grid-cols-3'>
+      <fieldset
+        disabled={loading}
+        className='grid min-w-0 gap-3 md:grid-cols-3'
+      >
         <TextInput
           id='new-landing-page-title'
           maxLength={LANDING_PAGE_TITLE_MAX_LENGTH}
@@ -66,7 +69,7 @@ export function CreatePageForm({
           onChange={setNewSubtitle}
           placeholder={t('extracted.landingPagesManager.pageForms.optionalSubtitle_544e248f')}
         />
-      </div>
+      </fieldset>
       <Button
         type='submit'
         loading={loading}
@@ -134,33 +137,38 @@ export function PageDetailsForm({
           />
         </div>
       </div>
-      <TextInput
-        id='landing-page-title'
-        maxLength={LANDING_PAGE_TITLE_MAX_LENGTH}
-        label={t('extracted.landingPagesManager.pageForms.title_7e8cd205')}
-        value={title}
-        onChange={setTitle}
-        placeholder={t('extracted.landingPagesManager.pageForms.pageTitle_02660ffe')}
-      />
-      <SlugInput
-        id='landing-page-slug'
-        value={slug}
-        onChange={setSlug}
-        placeholder={t('extracted.landingPagesManager.pageForms.pageSlug_5a1d7fb6')}
-      />
-      <div className='space-y-1'>
-        <Label htmlFor='landing-page-subtitle'>
-          {t('extracted.landingPagesManager.pageForms.subtitle_383cd6c0')}
-        </Label>
-        <Textarea
-          id='landing-page-subtitle'
-          maxLength={LANDING_PAGE_SUBTITLE_MAX_LENGTH}
-          value={subtitle}
-          onChange={event => setSubtitle(event.target.value)}
-          placeholder={t('extracted.landingPagesManager.pageForms.optionalSubtitle_544e248f')}
-          className='min-h-24'
+      <fieldset
+        disabled={loading}
+        className='min-w-0 space-y-3'
+      >
+        <TextInput
+          id='landing-page-title'
+          maxLength={LANDING_PAGE_TITLE_MAX_LENGTH}
+          label={t('extracted.landingPagesManager.pageForms.title_7e8cd205')}
+          value={title}
+          onChange={setTitle}
+          placeholder={t('extracted.landingPagesManager.pageForms.pageTitle_02660ffe')}
         />
-      </div>
+        <SlugInput
+          id='landing-page-slug'
+          value={slug}
+          onChange={setSlug}
+          placeholder={t('extracted.landingPagesManager.pageForms.pageSlug_5a1d7fb6')}
+        />
+        <div className='space-y-1'>
+          <Label htmlFor='landing-page-subtitle'>
+            {t('extracted.landingPagesManager.pageForms.subtitle_383cd6c0')}
+          </Label>
+          <Textarea
+            id='landing-page-subtitle'
+            maxLength={LANDING_PAGE_SUBTITLE_MAX_LENGTH}
+            value={subtitle}
+            onChange={event => setSubtitle(event.target.value)}
+            placeholder={t('extracted.landingPagesManager.pageForms.optionalSubtitle_544e248f')}
+            className='min-h-24'
+          />
+        </div>
+      </fieldset>
       <Button
         data-pw='page-forms-save-page-details'
         type='submit'

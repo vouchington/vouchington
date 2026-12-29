@@ -87,72 +87,81 @@ export function ValidationRuleForm({
       onSubmit={handleSubmit}
       className='space-y-4'
     >
-      <div className='grid grid-cols-1 gap-4 sm:grid-cols-2'>
+      <fieldset
+        disabled={saving}
+        className='min-w-0 space-y-4'
+      >
+        <div className='grid grid-cols-1 gap-4 sm:grid-cols-2'>
+          <div className='space-y-2'>
+            <Label htmlFor='rule-hostname'>
+              {t('extracted.referralLinkValidations.validationRuleForm.hostname_2db53355')}
+            </Label>
+            <Input
+              id='rule-hostname'
+              type='text'
+              placeholder={t(
+                'extracted.referralLinkValidations.validationRuleForm.eGReferChaseCom_355017cb',
+              )}
+              value={hostname}
+              onChange={e => setHostname(e.target.value)}
+              required
+              data-pw='rule-form-hostname'
+            />
+          </div>
+          <div className='space-y-2'>
+            <Label htmlFor='rule-pathname'>
+              {t('extracted.referralLinkValidations.validationRuleForm.pathnameSqlLike_a234b007')}
+            </Label>
+            <Input
+              id='rule-pathname'
+              type='text'
+              placeholder={t(
+                'extracted.referralLinkValidations.validationRuleForm.eGRefer_46e0030b',
+              )}
+              value={pathname}
+              onChange={e => setPathname(e.target.value)}
+              required
+              data-pw='rule-form-pathname'
+            />
+          </div>
+        </div>
+        <RuleTypeSelect
+          value={ruleType}
+          onValueChange={setRuleType}
+        />
         <div className='space-y-2'>
-          <Label htmlFor='rule-hostname'>
-            {t('extracted.referralLinkValidations.validationRuleForm.hostname_2db53355')}
+          <Label htmlFor='rule-user-error-text'>
+            {t('extracted.referralLinkValidations.validationRuleForm.userErrorText_08a2668f')}
           </Label>
           <Input
-            id='rule-hostname'
+            id='rule-user-error-text'
             type='text'
             placeholder={t(
-              'extracted.referralLinkValidations.validationRuleForm.eGReferChaseCom_355017cb',
+              'extracted.referralLinkValidations.validationRuleForm.shownWhenUrlFailsValidation_a110a593',
             )}
-            value={hostname}
-            onChange={e => setHostname(e.target.value)}
-            required
-            data-pw='rule-form-hostname'
+            value={userErrorText}
+            onChange={e => setUserErrorText(e.target.value)}
+            data-pw='rule-form-user-error-text'
           />
         </div>
         <div className='space-y-2'>
-          <Label htmlFor='rule-pathname'>
-            {t('extracted.referralLinkValidations.validationRuleForm.pathnameSqlLike_a234b007')}
+          <Label htmlFor='rule-example-urls'>
+            {t(
+              'extracted.referralLinkValidations.validationRuleForm.exampleUrlsOnePerLine_2541faba',
+            )}
           </Label>
-          <Input
-            id='rule-pathname'
-            type='text'
-            placeholder={t('extracted.referralLinkValidations.validationRuleForm.eGRefer_46e0030b')}
-            value={pathname}
-            onChange={e => setPathname(e.target.value)}
-            required
-            data-pw='rule-form-pathname'
+          <Textarea
+            id='rule-example-urls'
+            placeholder={t(
+              'extracted.referralLinkValidations.validationRuleForm.httpsReferChaseComReferRef_f00f3e03',
+            )}
+            value={exampleUrlsText}
+            onChange={e => setExampleUrlsText(e.target.value)}
+            rows={3}
+            data-pw='rule-form-example-urls'
           />
         </div>
-      </div>
-      <RuleTypeSelect
-        value={ruleType}
-        onValueChange={setRuleType}
-      />
-      <div className='space-y-2'>
-        <Label htmlFor='rule-user-error-text'>
-          {t('extracted.referralLinkValidations.validationRuleForm.userErrorText_08a2668f')}
-        </Label>
-        <Input
-          id='rule-user-error-text'
-          type='text'
-          placeholder={t(
-            'extracted.referralLinkValidations.validationRuleForm.shownWhenUrlFailsValidation_a110a593',
-          )}
-          value={userErrorText}
-          onChange={e => setUserErrorText(e.target.value)}
-          data-pw='rule-form-user-error-text'
-        />
-      </div>
-      <div className='space-y-2'>
-        <Label htmlFor='rule-example-urls'>
-          {t('extracted.referralLinkValidations.validationRuleForm.exampleUrlsOnePerLine_2541faba')}
-        </Label>
-        <Textarea
-          id='rule-example-urls'
-          placeholder={t(
-            'extracted.referralLinkValidations.validationRuleForm.httpsReferChaseComReferRef_f00f3e03',
-          )}
-          value={exampleUrlsText}
-          onChange={e => setExampleUrlsText(e.target.value)}
-          rows={3}
-          data-pw='rule-form-example-urls'
-        />
-      </div>
+      </fieldset>
       <div className='flex gap-2'>
         <Button
           type='submit'
