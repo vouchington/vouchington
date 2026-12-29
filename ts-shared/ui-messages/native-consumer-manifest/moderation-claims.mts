@@ -16,6 +16,7 @@ export const MODERATION_CLAIMS = [
   { key: 'moderation.communityBans.liftAllLimitUnknown', consumers: ['dotnet', 'swift'] },
   { key: 'moderation.communityBans.liftFailed', consumers: ['dotnet', 'swift'] },
   { key: 'moderation.communityBans.lifted', consumers: ['dotnet', 'swift'] },
+  { key: 'moderation.modNotes.alreadyDeleted', consumers: ['dotnet', 'swift'], pending: true },
   { key: 'moderation.modlog.comment', consumers: ['dotnet', 'swift'] },
   { key: 'moderation.modlog.commentDeleted', consumers: ['dotnet', 'swift'] },
   { key: 'moderation.modlog.commentUnavailable', consumers: ['dotnet', 'swift'] },

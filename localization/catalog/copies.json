@@ -4554,6 +4554,7 @@
 {"descriptor":null,"id":"copy.moderation.communityBans.lifting"},
 {"descriptor":null,"id":"copy.moderation.exposureCooldownModal.reviewedCount"},
 {"descriptor":null,"id":"copy.moderation.exposureCooldownModal.reviewedCountCapped"},
+{"descriptor":null,"id":"copy.moderation.modNotes.alreadyDeleted"},
 {"descriptor":null,"id":"copy.moderation.modlog.comment"},
 {"descriptor":null,"id":"copy.moderation.modlog.commentDeleted"},
 {"descriptor":null,"id":"copy.moderation.modlog.commentUnavailable"},

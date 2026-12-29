@@ -1,3 +1,4 @@
+import { ApiError } from '@vouchington/api-client'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -132,15 +133,34 @@ describe('UserModNotesPanel', () => {
     await waitFor(() => expect(mockDeleteUserModNote).toHaveBeenCalledWith('user-abc', 'note-del'))
   })
 
-  it('calls deleteUserModNote error path via onError', async () => {
+  it('reconciles an already removed note without losing a new draft', async () => {
+    mockGetUserModerationContext.mockResolvedValueOnce(
+      makeContextResponse([makeNote(), makeNote({ id: 'other', body: 'Keep this note' })]),
+    )
+    mockDeleteUserModNote.mockRejectedValueOnce(new ApiError('Note not found', 404))
+    render(<UserModNotesPanel targetUserId='user-abc' />)
+    const draft = await screen.findByRole('textbox')
+    fireEvent.change(draft, { target: { value: 'Follow up tomorrow' } })
+    fireEvent.click(screen.getAllByRole('button', { name: /delete note/i })[0]!)
+    await waitFor(() => expect(screen.queryByText('Test moderator note')).not.toBeInTheDocument())
+    expect(screen.getByText('Keep this note')).toBeVisible()
+    expect(screen.getAllByRole('button', { name: /delete note/i })).toHaveLength(1)
+    expect(draft).toHaveValue('Follow up tomorrow')
+    expect(mockOnSuccess).toHaveBeenCalledWith('This note was already deleted.')
+    expect(mockOnError).not.toHaveBeenCalled()
+  })
+
+  it('keeps the note available for retry when deletion fails', async () => {
     mockGetUserModerationContext.mockResolvedValueOnce(
       makeContextResponse([makeNote({ id: 'note-fail', body: 'Note fail' })]),
     )
-    mockDeleteUserModNote.mockRejectedValueOnce(new Error('Delete failed'))
+    mockDeleteUserModNote.mockRejectedValueOnce(new ApiError('Delete failed', 500))
     render(<UserModNotesPanel targetUserId='user-abc' />)
     const deleteBtn = await screen.findByRole('button', { name: /delete note/i })
     fireEvent.click(deleteBtn)
     await waitFor(() => expect(mockOnError).toHaveBeenCalled())
+    expect(screen.getByText('Note fail')).toBeVisible()
+    expect(deleteBtn).toBeEnabled()
   })
 
   it('calls createUserModNote when form is submitted with text', async () => {

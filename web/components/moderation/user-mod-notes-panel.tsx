@@ -1,6 +1,7 @@
 'use client'
 
 import { useReducer, useEffect, type SubmitEvent } from 'react'
+import { ApiError } from '@vouchington/api-client'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import { TimeAgo } from '@/components/shared/time-ago'
@@ -48,6 +49,11 @@ export function UserModNotesPanel({ targetUserId, communityId }: UserModNotesPan
       await deleteUserModNote(targetUserId, noteId)
       dispatch({ type: 'remove', noteId })
     } catch (err) {
+      if (err instanceof ApiError && err.status === 404) {
+        dispatch({ type: 'remove', noteId })
+        onSuccess(t('moderation.modNotes.alreadyDeleted'))
+        return
+      }
       onError(err, {
         fallback: t('extracted.moderation.userModNotesPanel.failedToDeleteNote_6dbf20cd'),
         tags: { form: 'mod-note-delete' },
@@ -141,6 +147,7 @@ export function UserModNotesPanel({ targetUserId, communityId }: UserModNotesPan
                         variant='ghost'
                         data-pw='mod-note-delete'
                         aria-label={t('extracted.moderation.userModNotesPanel.deleteNote_b80e4f44')}
+                        loading={deletingId === note.id}
                         disabled={deletingId !== null}
                         onClick={() => handleDelete(note.id)}
                       >
