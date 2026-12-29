@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react'
+import { fireEvent, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { navMockModule } from '@/test-helpers/next-navigation-mock'
 import { asksThenStays, renderWithSiteLink, typeInto } from '@/test-helpers/unsaved-changes'
@@ -43,6 +43,28 @@ const complaint = {
 }
 
 describe('copyright decision text', () => {
+  it('asks only while the prefilled hosted use URL is edited', () => {
+    renderWithSiteLink(
+      <CopyrightStaffTerritorialDecision
+        item={item}
+        pending={false}
+        onReview={() => undefined}
+      />,
+    )
+    fireEvent.click(screen.getByRole('radio', { name: 'Restrict' }))
+    expect(asksThenStays()).toBe(false)
+    typeInto('Hosted use URL', 'https://voucha.ai/discussion/post-2')
+    expect(asksThenStays()).toBe(true)
+    typeInto('Hosted use URL', item.territorial!.hosted_use_url)
+    expect(asksThenStays()).toBe(false)
+    typeInto('Hosted use URL', '')
+    expect(asksThenStays()).toBe(true)
+    fireEvent.click(screen.getByRole('radio', { name: 'No action' }))
+    expect(asksThenStays()).toBe(false)
+    fireEvent.click(screen.getByRole('radio', { name: 'Restrict' }))
+    expect(asksThenStays()).toBe(false)
+  })
+
   it('asks about a territorial decision until the case no longer needs one', () => {
     const view = renderWithSiteLink(
       <CopyrightStaffTerritorialDecision

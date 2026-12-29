@@ -37,10 +37,11 @@ export function CopyrightNoticeForm() {
     goodFaithBelief: false,
     authorityDeclaration: false,
   })
+  const [urlDirty, setUrlDirty] = useState(false)
   const [targets, setTargets] = useState<CopyrightNoticeResolvedTarget[]>([])
   const [guestReceipt, setGuestReceipt] = useState<{ id: string; duplicate: boolean } | null>(null)
   const [isSent, setIsSent] = useState(false)
-  const dirty = (Object.values(values).some(Boolean) || targets.length > 0) && !isSent
+  const dirty = urlDirty || targets.length > 0 || Object.values(values).some(Boolean)
   const set =
     (key: keyof typeof values) =>
     (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
@@ -64,7 +65,6 @@ export function CopyrightNoticeForm() {
           currentUser ? `user:${currentUser.id}` : 'guest',
         )
         if (!currentUser) {
-          // The case list requires sign-in, so a guest gets the receipt here instead.
           setGuestReceipt({ id: result.copyright_notice.id, duplicate: result.is_duplicate })
           return
         }
@@ -74,7 +74,7 @@ export function CopyrightNoticeForm() {
             ? t('extracted.actions.thisNoticeWasAlreadyReceived_eec69af2')
             : t('extracted.actions.noticeReceivedWeWillNotifyYou_6c7ff252'),
         )
-        router.push('/copyright/notices')
+        router.push('/copyright/notices') // The case list requires sign-in.
       } catch (err) {
         onError(err, {
           fallback: t('extracted.actions.weCouldNotSubmitThisNotice_a6f85140'),
@@ -101,7 +101,6 @@ export function CopyrightNoticeForm() {
         duplicate={guestReceipt.duplicate}
       />
     )
-
   return (
     <form
       data-pw='copyright-notice-form'
@@ -147,6 +146,7 @@ export function CopyrightNoticeForm() {
       <CopyrightNoticeTargetPicker
         targets={targets}
         onChange={setTargets}
+        onUrlDirtyChange={setUrlDirty}
         maxTargets={maxTargets}
       />
       <DeclarationCheckbox
@@ -178,7 +178,7 @@ export function CopyrightNoticeForm() {
         required
       />
       <CopyrightMisrepresentationWarning kind='notice' />
-      <UnsavedChangesGuard dirty={dirty} />
+      <UnsavedChangesGuard dirty={dirty && !isSent} />
       <TurnstileField turnstile={turnstile} />
       <Button
         data-pw='copyright-notice-form-submit'

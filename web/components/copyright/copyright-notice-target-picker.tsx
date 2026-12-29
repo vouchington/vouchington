@@ -23,6 +23,7 @@ import { copyrightStaffPostImageChoices } from './copyright-notice-target-picker
 export function CopyrightNoticeTargetPicker({
   targets,
   onChange,
+  onUrlDirtyChange,
   initialUrl = '',
   legend,
   hint,
@@ -33,6 +34,7 @@ export function CopyrightNoticeTargetPicker({
 }: {
   targets: CopyrightNoticeResolvedTarget[]
   onChange: (targets: CopyrightNoticeResolvedTarget[]) => void
+  onUrlDirtyChange?: (dirty: boolean) => void
   initialUrl?: string
   legend?: string
   hint?: ReactNode
@@ -54,17 +56,15 @@ export function CopyrightNoticeTargetPicker({
   async function resolve() {
     if (!targetUrl.trim() || resolving) return
     const request = ++resolutionRequest.current
-    const requestedUrl = targetUrl.trim()
     setResolving(true)
     setLookupFailure(null)
     try {
-      const resolved = await resolveCopyrightNoticeTargets(requestedUrl, t)
+      const resolved = await resolveCopyrightNoticeTargets(targetUrl.trim(), t)
       if (request !== resolutionRequest.current) return
       const postChoices = postImagesOnly ? copyrightStaffPostImageChoices(resolved) : resolved
       const choices = postChoices.filter(item => !surface || item.surface === surface)
       setResolvedTargets(choices)
-      // The reason names the filter that emptied the list, so each message gives an instruction
-      // that fits the picker: only the post-only picker can be told to paste a post link.
+      // Only the post-only picker can suggest pasting a post link.
       const emptyReason =
         resolved.length === 0
           ? 'no-images'
@@ -91,10 +91,10 @@ export function CopyrightNoticeTargetPicker({
       if (request === resolutionRequest.current) setResolving(false)
     }
   }
-
   function updateUrl(value: string) {
     resolutionRequest.current++
     setTargetUrl(value)
+    onUrlDirtyChange?.(value !== initialUrl)
     setResolvedTargets([])
     setLookupFailure(null)
     setResolving(false)
