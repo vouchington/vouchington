@@ -44,16 +44,20 @@ The December 2026 local profile for [#10675](https://github.com/vouchington/vouc
 
 If deployed miss volume warrants more work, measure story membership and shared RSS embeds first. Resolve current visibility before returning any retained IDs. Keep list access checks, owner privacy and payment decisions live. See [#8833](https://github.com/vouchington/vouchington/issues/8833) for the tradeoffs and [#9941](https://github.com/vouchington/vouchington/issues/9941) for the separate sidecar freshness decision.
 
-### Running one budget file
+### Running budget files locally
 
-For a local Bun diagnostic, initialize the backend worktree, load its test environment, and ensure Docker is available. From the repository root, select one exact budget file per invocation.
+For a local Bun diagnostic, initialize the backend worktree, load its test environment, and ensure Docker is available. From the repository root, list the budget files, run one file or run the entire project.
 
 ```sh
 source .env
+node test-helpers/bun-test/platform-stats.mts --list
 node test-helpers/bun-test/platform-stats.mts backend/api/v1/platform-stats/platform-stats.test.mts --junit platform-stats.junit.xml
+node test-helpers/bun-test/platform-stats.mts --batch /tmp/budget-reports --coverage
 ```
 
-The Node parent prepares data stores and a private Valkey, runs the AWS and GCS emulators and isolated Bun test, then removes the owned cache. Each invocation pays the full startup cost. Use `pnpm exec vitest run --project backend-platform-stats-cache` for the full suite. CI continues to use Vitest.
+Pass a new directory to `--batch`. Each file gets a subdirectory with JUnit XML and optional LCOV. The Node parent prepares the stores and AWS and GCS emulators once. Every file runs in its own Bun process with a fresh private Valkey container that the parent removes after the run. A batch runs one file at a time by default. Set `--workers 2` or `--workers 3` if the machine has room for multiple containers and processes.
+
+CI still uses Vitest for this project. Run `pnpm exec vitest run --project backend-platform-stats-cache` for comparison.
 
 ## Fixtures
 
