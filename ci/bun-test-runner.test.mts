@@ -9,7 +9,7 @@ function runProject(name: string, settings: object) {
   try {
     const dir = 'test-helpers/bun-test'
     mkdirSync(join(cwd, dir), { recursive: true })
-    for (const file of ['run.mts', 'suites.mts']) {
+    for (const file of ['run.mts', 'suites.mts', 'junit.mts']) {
       copyFileSync(join(dir, file), join(cwd, dir, file))
     }
     const test = { name, include: ['**/*.test.mts'], ...settings }
