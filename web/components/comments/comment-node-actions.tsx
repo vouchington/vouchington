@@ -38,7 +38,7 @@ export function CommentNodeActions({
   hideDownCount: boolean
   isAdmin: boolean
   node: CommentNodeData
-  onQuote: (comment: CommentNodeData['post']) => void
+  onQuote: ((comment: CommentNodeData['post']) => void) | null
   onToggleReply: (id: string | null) => void
   onStartEdit: () => void
   onDeleted: () => void
@@ -100,8 +100,9 @@ export function CommentNodeActions({
             data-pw='comment-node-actions-quote'
             type='button'
             variant='ghost'
-            onClick={() => onQuote(post)}
-            className='inline-flex min-h-6 min-w-6 items-center p-0 text-xs text-muted-foreground hover:text-foreground'
+            aria-disabled={!onQuote}
+            onClick={() => onQuote?.(post)}
+            className='inline-flex min-h-6 min-w-6 items-center p-0 text-xs text-muted-foreground hover:text-foreground aria-disabled:cursor-not-allowed aria-disabled:opacity-50'
           >
             <QuoteIcon
               data-icon='inline-start'
