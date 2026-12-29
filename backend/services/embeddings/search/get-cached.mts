@@ -4,7 +4,6 @@ import { createEmbeddingQueryHash } from '@voucha/types/embedding-content'
 import { ValkeyCache } from '@data-stores/valkey/cache'
 import { lookupExistingEmbeddings } from '../lookup.mts'
 import { insertCentralizedEmbedding } from '../insert-centralized-embedding.mts'
-import { EMBEDDINGS_TABLE } from '../config.mts'
 import { requireDenseEmbedding } from '../single/require-dense-embedding.mts'
 
 const ONE_DAY_SECONDS = 60 * 60 * 24
@@ -12,7 +11,6 @@ const SEARCH_EMBEDDING_TIMEOUT_MS = 6_000
 
 export const searchEmbeddingCache = new ValkeyCache({
   ...cacheDefinitions.search_embeddings,
-  prefix: `${EMBEDDINGS_TABLE}_search_embeddings`,
   ttlSeconds: ONE_DAY_SECONDS,
   mode: 'json',
   // Disable stale-while-revalidate: re-fetching has provider cost and the embedding

@@ -41,7 +41,7 @@ export const cacheDefinitions = {
   fediverse_search: { adminGroup: 'topics', prefix: 'fediverse-search' },
   search_embeddings: {
     adminClearExclusion:
-      'A normalized query has a stable vector for the table named in the prefix. Refilling costs money and gains no freshness.',
+      'Clearing stable query vectors adds PostgreSQL lookups and can trigger paid Vertex calls on misses without improving freshness.',
     prefix: 'gemini_embedding_2_embeddings_search_embeddings',
   },
   posts: { adminGroup: 'posts', prefix: 'posts', suffix: POST_SHAPE_CACHE_VERSION },

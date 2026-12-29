@@ -23,7 +23,8 @@ in `adminClearExclusion`. A general clear must leave worker-refreshed payment tr
 
 **User decision** — Exclude search embeddings from all admin clears and service flushes.
 The prefix identifies the embedding table, and the vector for a normalized query stays
-the same within that table. Recomputing it costs money without improving freshness.
+the same within that table. Clearing Valkey adds lookup work without improving freshness.
+PostgreSQL can refill Valkey, but a miss in both caches costs another Vertex call.
 
 ## Entity cache
 
