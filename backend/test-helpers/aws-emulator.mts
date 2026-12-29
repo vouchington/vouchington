@@ -1,3 +1,4 @@
+import { CreateBucketCommand, S3Client, type S3ClientConfig } from '@aws-sdk/client-s3'
 import { join, resolve } from 'node:path'
 import undici from 'undici'
 import {
@@ -67,7 +68,10 @@ export async function ensureVouchaAwsEmulatorBinary(): Promise<void> {
  * source before it is started: a cached mismatch is deleted and downloaded again, a fresh one
  * fails the start.
  */
-export async function startVouchaAwsEmulator(cancel?: AbortSignal): Promise<RunningAwsEmulator> {
+export async function startVouchaAwsEmulator(
+  cancel?: AbortSignal,
+  namePrefix = 'voucha-aws-emulator',
+): Promise<RunningAwsEmulator> {
   const binarySha256 = pinnedBinarySha256(AWS_EMULATOR_PACKAGE_PIN, debArch())
   await discardMismatchedBinary(packageDir, binarySha256)
   const dispatcher = new undici.EnvHttpProxyAgent()
@@ -87,10 +91,28 @@ export async function startVouchaAwsEmulator(cancel?: AbortSignal): Promise<Runn
     return await startAwsEmulator({
       package: packageOptions,
       dockerImage: LINUX_RUNTIME_IMAGE,
-      namePrefix: 'voucha-aws-emulator',
+      namePrefix,
     })
   } finally {
     // close() waits for a stalled request to finish; destroy() ends it now.
     await dispatcher.destroy()
+  }
+}
+
+/** Create buckets on a fresh, private emulator before exposing it to clients. */
+export async function provisionS3Buckets(
+  options: S3ClientConfig,
+  names: string[],
+  signal: AbortSignal,
+) {
+  const client = new S3Client(options)
+  try {
+    await Promise.all(
+      names.map(Bucket =>
+        client.send(new CreateBucketCommand({ Bucket }), { abortSignal: signal }),
+      ),
+    )
+  } finally {
+    client.destroy()
   }
 }

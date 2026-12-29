@@ -30,10 +30,6 @@ async function makeInitializeFixtureRepo() {
   await cp(initializePath, join(root, 'dev', 'initialize'))
   await writeFile(join(root, 'host-storage-stub.mjs'), '')
   await cp(join(devRoot, 'lib'), join(root, 'dev', 'lib'), { recursive: true })
-  await cp(
-    join(devRoot, '../.github/actions/build-backend-images/s3-test-buckets.env'),
-    join(root, 'voucha.env'),
-  )
   await execFileAsync('git', ['init'], { cwd: root })
 
   return root
@@ -150,7 +146,10 @@ describe('initialize main web cache cleanup ordering', () => {
   it('reports every missing bucket before installing dependencies or writing env files', async () => {
     const root = await makeInitializeFixtureRepo()
     const bin = await makePathBin(['awk', 'basename', 'df', 'dirname', 'git', 'node'])
-    await writeFile(join(root, 'voucha.env'), 'S3_BUCKET_IMAGES=images\nS3_BUCKET_IMAGE_UPLOADS=\n')
+    await writeFile(
+      join(root, 'voucha.env'),
+      'LOCAL_S3=real\nS3_BUCKET_IMAGES=images\nS3_BUCKET_IMAGE_UPLOADS=\n',
+    )
 
     const result = await runFixtureInitializeWeb({ path: bin, root })
 

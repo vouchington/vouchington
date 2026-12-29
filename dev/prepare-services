@@ -9,6 +9,13 @@ set -a
 # shellcheck source=/dev/null
 source "$REPO_ROOT/.env"
 set +a
+mkdir -p "$REPO_ROOT/.local/dev-servers"
+if [ "${LOCAL_S3:-emulator}" = real ]; then
+  rm -f "$REPO_ROOT/.local/dev-servers/use-emulator"
+else
+  touch "$REPO_ROOT/.local/dev-servers/use-emulator"
+fi
+echo "S3: ${LOCAL_S3:-emulator} (set LOCAL_S3=real or LOCAL_S3=emulator in ~/voucha.env, then reinitialize web)"
 if [ -n "${VALKEY_CONTAINER:-}" ]; then
   if ! docker ps --format '{{.Names}}' | grep -qx "$VALKEY_CONTAINER"; then
     docker start "$VALKEY_CONTAINER" >/dev/null

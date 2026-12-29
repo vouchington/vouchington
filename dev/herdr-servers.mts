@@ -1,5 +1,6 @@
+import { execFileSync } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
-import { mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { findIdleShellTab } from './herdr-spare-tab.mts'
 import { acquireLock } from './launch-lock.mts'
@@ -23,6 +24,7 @@ export type DevServersState = {
   /** New on every launch, so a deferred close can tell a relaunch from the state it scheduled. */
   launchId: string
   createdWorkspace: boolean
+  reconnectS3?: boolean
   tabs: Record<string, string>
   panes: Record<string, string>
 }
@@ -133,16 +135,22 @@ export function launchServers({ herdr, root, focus, verbose, log }: LaunchOption
       spare =
         workspace.spare ??
         (workspace.listed ? findIdleShellTab(herdr, workspace.id, root) : undefined)
-      log(
-        workspace.created
-          ? `Opened workspace ${workspace.id} for this worktree`
-          : `Using existing workspace ${workspace.id}`,
-      )
+      const action = workspace.created ? 'Opened' : 'Using existing'
+      log(`${action} workspace ${workspace.id} for this worktree`)
     }
     state.launchId = randomUUID()
     const tabIds: string[] = []
-    for (const name of servers) {
-      let tabId = state.tabs[name]
+    const emulate = existsSync(join(root, '.local/dev-servers/use-emulator'))
+    const control = join(root, 'dev/local-s3-control.mts')
+    const owner = 'aws-emulator'
+    if (!emulate && state.tabs[owner]) throw new Error('Stop services before switching S3 modes')
+    for (const name of emulate ? [owner, ...servers] : servers) {
+      let tabId: string | undefined = state.tabs[name]
+      const replace = state.reconnectS3 && name !== owner && name !== 'nextjs'
+      if (replace && tabId && tabLabel(herdr, tabId) === name) {
+        herdr(['tab', 'close', tabId])
+        tabId = undefined
+      }
       let paneId = state.panes[name]
       let start = false
       if (tabId === undefined || paneId === undefined || tabLabel(herdr, tabId) !== name) {
@@ -170,11 +178,18 @@ export function launchServers({ herdr, root, focus, verbose, log }: LaunchOption
         log(`Keeping running server ${name}`)
       }
       if (start) {
+        if (name === owner) {
+          state.reconnectS3 = true
+          writeState(root, state)
+          execFileSync(process.execPath, [control, 'stop'])
+        }
         const level = verbose ? 'DEV_SERVERS_LOG_LEVEL=info ' : ''
         herdr(['pane', 'run', paneId, `${level}./dev/service-window ${name}`])
       }
+      if (name === owner) execFileSync(process.execPath, [control, 'wait'])
       tabIds.push(tabId)
     }
+    state.reconnectS3 = false
     writeState(root, state)
     const first = tabIds[0]
     if (focus && first !== undefined) herdr(['tab', 'focus', first])

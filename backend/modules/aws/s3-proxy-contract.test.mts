@@ -1,8 +1,9 @@
 import { S3Client, paginateListObjectsV2 } from '@aws-sdk/client-s3'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { installS3TestCredentials } from '@voucha/test-helpers/s3-test-environment'
+import { AWS_DUALSTACK_CLIENT_CONFIG } from '@vouchington/aws/request-handler'
 import { AWS_REGION } from './config.mts'
-import { S3Buckets, S3ImagesClient } from './s3.mts'
+import { browserS3Url, S3Buckets, S3ImagesClient, S3ImageUploadsClient } from './s3.mts'
 
 describe('S3ImagesClient proxy contract', () => {
   let restoreCredentials: () => void
@@ -19,6 +20,19 @@ describe('S3ImagesClient proxy contract', () => {
 
   it('a real S3Client instance passes instanceof, proving the check above is meaningful', () => {
     expect(new S3Client({ region: AWS_REGION }) instanceof S3Client).toBe(true)
+  })
+
+  it('keeps SDK defaults and browser URLs without the dev preload', async () => {
+    for (const client of [S3ImagesClient, S3ImageUploadsClient]) {
+      expect(await client.config.region()).toBe(AWS_REGION)
+      expect(client.config.forcePathStyle).toBe(false)
+      expect(await client.config.useDualstackEndpoint()).toBe(
+        AWS_DUALSTACK_CLIENT_CONFIG.useDualstackEndpoint,
+      )
+    }
+    expect(await S3ImageUploadsClient.config.requestChecksumCalculation()).toBe('WHEN_REQUIRED')
+    const signed = 'https://uploads.example.invalid/file?part=a%2Fb'
+    expect(browserS3Url(signed)).toBe(signed)
   })
 
   it('still forwards member access through the get trap', () => {

@@ -97,6 +97,9 @@
     platformConsumedExports:
       - file: cloudflare-worker/src/index.mts
         exports: [CachedOrigin]
+      # dev/service-window passes this alternate entrypoint directly to Wrangler.
+      - file: cloudflare-worker/src/local-s3.mts
+        exports: [default]
     unanalyzable: advise
 
 # NODE_V8_COVERAGE launches these callables (#3593). The callback tables in the

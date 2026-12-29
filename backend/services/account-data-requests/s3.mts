@@ -7,7 +7,7 @@ import {
 } from '@aws-sdk/client-s3'
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner'
 import { getS3DeleteBatchSize } from '@modules/aws/s3-delete-work-limits'
-import { S3Buckets, S3ImagesClient } from '@modules/aws'
+import { browserS3Url, S3Buckets, S3ImagesClient } from '@modules/aws'
 
 const ONE_HOUR_SECONDS = 3600
 const SEVEN_DAYS_SECONDS = 604800
@@ -48,7 +48,7 @@ export function getExportDownloadUrl(
     Key: s3Key,
     ResponseContentDisposition: 'attachment; filename="export.zip"',
   })
-  return getSignedUrl(S3ImagesClient, command, { expiresIn: expiresInSeconds })
+  return getSignedUrl(S3ImagesClient, command, { expiresIn: expiresInSeconds }).then(browserS3Url)
 }
 
 /* no-mistakes: integration=aws */

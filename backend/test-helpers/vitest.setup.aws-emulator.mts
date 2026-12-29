@@ -15,6 +15,8 @@ if (!emulator) {
 
 trustAwsEmulatorCertificate(emulator.caPem)
 process.env.AWS_ENDPOINT_URL = emulator.endpoint
+// A sourced local web environment pins S3 separately, ahead of the global endpoint.
+if (process.env.LOCAL_S3 === 'emulator') process.env.AWS_ENDPOINT_URL_S3 = emulator.endpoint
 // The default credential chain would otherwise dial the EC2 metadata service.
 process.env.AWS_EC2_METADATA_DISABLED = 'true'
 // Profiles override environment credentials in the default chain; keep every client on emulator keys.

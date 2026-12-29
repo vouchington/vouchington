@@ -307,6 +307,9 @@ stop_port "workerd inspector" "${INSPECTOR_PORT:-}"
 stop_entrypoint "backend workers-io" "backend/entrypoints/worker-io/serve.mts"
 stop_entrypoint "backend worker-cpu" "backend/entrypoints/worker-cpu/serve.mts"
 
+if [ -f "$REPO_ROOT/.local/dev-servers/s3.pid" ] || [ -f "$REPO_ROOT/.local/dev-servers/s3.json" ]; then
+    node "$REPO_ROOT/dev/local-s3-control.mts" stop
+fi
 stop_valkey_container
 
 # The caller may run inside a recorded herdr tab or workspace. Closing it kills this

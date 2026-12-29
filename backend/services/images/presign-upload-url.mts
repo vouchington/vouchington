@@ -1,5 +1,5 @@
 import { createS3MediaUploadPresigner } from '@vouchington/media/s3-presign'
-import { S3Buckets, S3ImageUploadsClient } from '@modules/aws'
+import { browserS3Url, S3Buckets, S3ImageUploadsClient } from '@modules/aws'
 
 interface PresignImageUploadUrlOptions {
   s3Key: string
@@ -13,10 +13,12 @@ export function presignImageUploadUrl(options: PresignImageUploadUrlOptions): Pr
   return createS3MediaUploadPresigner({
     bucket: S3Buckets.imageUploads,
     client: S3ImageUploadsClient,
-  }).presignUpload({
-    key: options.s3Key,
-    contentType: options.contentType,
-    contentLength: options.contentLength,
-    expiresInSeconds: options.expiresInSeconds,
   })
+    .presignUpload({
+      key: options.s3Key,
+      contentType: options.contentType,
+      contentLength: options.contentLength,
+      expiresInSeconds: options.expiresInSeconds,
+    })
+    .then(browserS3Url)
 }
