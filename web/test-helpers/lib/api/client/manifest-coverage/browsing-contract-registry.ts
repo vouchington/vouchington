@@ -119,6 +119,10 @@ export const browsingContractEndpointRegistry = {
     method: 'GET',
     path: '/api/v1/posts/review-with-linked-experiences',
   },
+  'native.posts.author-review.ratings': {
+    method: 'GET',
+    path: '/api/v1/posts/two-topic-review',
+  },
   'native.posts.author-community-review.automod-held': {
     method: 'GET',
     path: '/api/v1/posts/waiting-community-post',
