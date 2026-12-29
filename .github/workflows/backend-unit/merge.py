@@ -3,6 +3,7 @@
 import json
 import os
 import sys
+from collections import Counter
 from pathlib import Path
 from xml.etree import ElementTree
 
@@ -22,7 +23,16 @@ ElementTree.ElementTree(merged).write(report, encoding="utf-8", xml_declaration=
 
 # Failed runs still publish JUnit but have no coverage or timing upload.
 if int(merged.get("failures")) or int(merged.get("errors")):
-    sys.exit(0)
+    sys.exit(1)
+
+# Bun completes files out of order. Match the outer suites only and retain
+# multiplicity so a repeated file cannot hide a missing one.
+expected = Counter(Path(file).resolve() for file in sys.argv[3:])
+reported = Counter(Path(suite.attrib["file"]).resolve() for suite in native)
+if not expected or reported != expected:
+    missing = sorted(map(str, (expected - reported).elements()))
+    extra = sorted(map(str, (reported - expected).elements()))
+    raise SystemExit(f"{project} Bun JUnit mismatch: missing {missing}, extra {extra}")
 
 # Bun's outer suite measures the file including setup. Nested describe blocks overlap.
 timings = Path(os.environ["VITEST_TIMINGS_REPORT_FILE"])
