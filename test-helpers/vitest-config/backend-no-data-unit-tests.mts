@@ -1,3 +1,13 @@
+// These service contracts need no stores, emulator or shared-worker setup.
+// Include them in backend-modules and exclude the same paths from backend-data-stores.
+export const backendModuleServiceTests = [
+  'backend/services/ap-inbox-activities/parse-activity.test.mts',
+  'backend/services/copyright-notices/submission-guidance-parsers.test.mts',
+  'backend/services/review-disputes/parse.test.mts',
+  'backend/services/topic-claims/parse.test.mts',
+  'backend/services/users/mail-links.test.mts',
+]
+
 // These script tests use local fixtures and need neither cloud emulator.
 export const backendScriptUnitTestFiles = [
   'backend/scripts/bun-compiler/compile-backend-binaries.test.mts',
