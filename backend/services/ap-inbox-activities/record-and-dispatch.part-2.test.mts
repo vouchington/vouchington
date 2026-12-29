@@ -62,7 +62,7 @@ describe('recordAndDispatchInboundActivity during ledger cleanup', () => {
         type: 'Announce',
         actor: actorUri,
         object: 'https://voucha.test/ap/posts/some-post',
-        signedAt: receivedAt,
+        signedAt: new Date(receivedAt.getTime() + 3_600_000),
       })
     }
 

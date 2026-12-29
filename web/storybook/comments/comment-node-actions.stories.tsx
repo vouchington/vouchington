@@ -19,7 +19,7 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-function ActionsPreview() {
+function ActionsPreview({ replyPosting = false }: { replyPosting?: boolean }) {
   const [replyToId, setReplyToId] = useState<string | null>(null)
   const [quotedTitle, setQuotedTitle] = useState<string | null>(null)
   const [editing, setEditing] = useState(false)
@@ -41,7 +41,7 @@ function ActionsPreview() {
         hideDownCount={false}
         isAdmin={false}
         node={{ ...commentNode, bookmarks: { save: isSaved } }}
-        onQuote={post => setQuotedTitle(post.title)}
+        onQuote={replyPosting ? null : post => setQuotedTitle(post.title)}
         onToggleReply={setReplyToId}
         onStartEdit={() => setEditing(true)}
         onDeleted={() => setDeleted(true)}
@@ -60,6 +60,11 @@ function ActionsPreview() {
 export const Author: Story = {
   parameters: { auth: { currentUser: commentAuthor } },
   render: () => <ActionsPreview />,
+}
+
+export const PostingReply: Story = {
+  parameters: { auth: { currentUser: commentAuthor } },
+  render: () => <ActionsPreview replyPosting />,
 }
 
 export const SignedOut: Story = {

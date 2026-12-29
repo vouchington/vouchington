@@ -18,6 +18,8 @@ export interface ReplyEditor {
 // Each tree has at most one nested editor. The root composer sits outside this provider.
 export const ActiveReplyEditor = createContext<RefObject<ReplyEditor | null> | null>(null)
 
+export const ReplyPostingChange = createContext<((posting: boolean) => void) | null>(null)
+
 export function useReplyQuote(
   parentId: string,
   isSubmitting: boolean,
@@ -25,6 +27,12 @@ export function useReplyQuote(
   setShowPreview: (show: boolean) => void,
 ) {
   const editor = use(ActiveReplyEditor)
+  const onPostingChange = use(ReplyPostingChange)
+  useLayoutEffect(() => {
+    if (!isSubmitting || !onPostingChange) return
+    onPostingChange(true)
+    return () => onPostingChange(false)
+  }, [isSubmitting, onPostingChange])
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const focusRequested = useRef(false)
   useImperativeHandle(
@@ -34,9 +42,11 @@ export function useReplyQuote(
       focus: () => textareaRef.current?.focus(),
       insertQuote(quote: string) {
         if (isSubmitting) return
-        focusRequested.current = true
+        // An unchanged draft won't trigger a layout effect. Preview remounts the textarea.
+        focusRequested.current = !textareaRef.current
+        textareaRef.current?.focus()
         setShowPreview(false)
-        setMarkdown(draft => quote + draft)
+        setMarkdown(draft => (draft.includes(quote) ? draft : quote + draft))
       },
     }),
     [parentId, isSubmitting, setShowPreview, setMarkdown],

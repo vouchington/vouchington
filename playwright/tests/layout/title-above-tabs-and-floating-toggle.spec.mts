@@ -5,10 +5,16 @@
  * - The aside toggle takes no layout height: the content column starts at the top of <main>.
  * - The aside toggle never covers the page title or the header action buttons.
  */
+import { createTestUser, insertTestCommunity } from '../../../backend/test-helpers/index.mts'
 import { AUTH_STATE } from '../../helpers/auth-state.mts'
 import { navigateTo } from '../../helpers/hydration.mts'
 import { expect, test, type Locator } from '../../helpers/test.mts'
-import { DESKTOP_VIEWPORT, MOBILE_VIEWPORTS, requireTestValue } from '@vouchington/playwright'
+import {
+  DESKTOP_VIEWPORT,
+  MOBILE_VIEWPORTS,
+  randomSuffix,
+  requireTestValue,
+} from '@vouchington/playwright'
 
 const MOBILE = MOBILE_VIEWPORTS['iphone-se']
 const VIEWPORTS = [
@@ -96,6 +102,29 @@ test.describe('Page title above tabs', () => {
 test.describe('Aside toggle floats without taking layout space', () => {
   for (const [name, viewport] of VIEWPORTS) {
     test.describe(name, () => {
+      test('toggle is clear of the last community breadcrumb', async ({ page }) => {
+        const suffix = randomSuffix()
+        const owner = requireTestValue(
+          await createTestUser({ username: `crumb-${suffix}` }),
+          'Failed to create community owner',
+        )
+        const slug = `pw-crumb-${suffix}`
+        const communityName = 'W'.repeat(80)
+        await insertTestCommunity({
+          createdById: owner.id,
+          name: communityName,
+          slug,
+          visibility: 'public',
+        })
+        await page.setViewportSize(viewport)
+        await navigateTo(page, `/communities/${slug}`)
+
+        const last = page.getByTestId('breadcrumb-nav').getByRole('listitem').last()
+        await expect(last).toHaveText(communityName)
+        const toggle = await boxOf(page.getByTestId('aside-toggle-button'))
+        expect(overlaps(toggle, await boxOf(last))).toBe(false)
+      })
+
       test('content column starts at the top of main', async ({ page }) => {
         await page.setViewportSize(viewport)
         await navigateTo(page, '/discussions')

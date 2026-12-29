@@ -1,17 +1,12 @@
-export type RouteSweepPersona =
-  | 'signed-out'
-  | 'member'
-  | 'plus'
-  | 'community-owner'
-  | 'site-moderator'
-
-export const ROUTE_SWEEP_PERSONAS: readonly RouteSweepPersona[] = [
+export const ROUTE_SWEEP_PERSONAS = [
   'signed-out',
   'member',
   'plus',
   'community-owner',
   'site-moderator',
-]
+] as const
+
+export type RouteSweepPersona = (typeof ROUTE_SWEEP_PERSONAS)[number]
 
 // 320px is a 1280px window at 400% zoom, the narrowest WCAG 1.4.10 asks a page to fit.
 export const ROUTE_SWEEP_MOBILE_VIEWPORT = { width: 320, height: 844 } as const

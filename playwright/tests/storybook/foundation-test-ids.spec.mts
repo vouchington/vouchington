@@ -117,13 +117,17 @@ test.describe('Storybook shared interactive test ids', () => {
     await expect(page.getByTestId('source-list-item-homepage').first()).toBeAttached()
   })
 
-  test('video, membership, and referral click stories expose outbound links', async ({ page }) => {
+  test('video embed exposes its external link', async ({ page }) => {
     await openStory(page, 'feed-video-embed--external-link')
     await expect(page.getByTestId('video-embed-watch-on-platform')).toBeAttached()
+  })
 
+  test('membership status exposes its billing link', async ({ page }) => {
     await openStory(page, 'memberships-membership-status--managed-by-app-store')
     await expect(page.getByTestId('membership-status-manage-billing')).toBeAttached()
+  })
 
+  test('referral clicks expose the landing URL', async ({ page }) => {
     await openStory(page, 'my-referral-clicks-page--with-clicks')
     await expect(page.getByTestId('referral-clicks-landing-url').first()).toBeAttached()
   })
@@ -133,29 +137,37 @@ test.describe('Storybook shared interactive test ids', () => {
     await expect(page.getByTestId('community-onboarding-checklist-go').first()).toBeAttached()
   })
 
-  test('copyright notice stories expose hosted material links', async ({ page }) => {
+  test('territorial notice exposes its hosted material link', async ({ page }) => {
     await openStory(page, 'copyright-staff-territorial-notice--undecided-notice')
     await expect(page.getByTestId('copyright-staff-territorial-hosted-use-url')).toBeAttached()
+  })
 
+  test('copyright email exposes the original download', async ({ page }) => {
     await openStory(page, 'copyright-email-original-download--available')
     await expect(page.getByTestId('copyright-email-original-download')).toHaveAttribute(
       'download',
       '',
     )
+  })
 
+  test('EU notice exposes its hosted material link', async ({ page }) => {
     await openStory(page, 'copyright-eu-notice-detail--with-hosted-material')
     await expect(page.getByTestId('copyright-eu-notice-hosted-use-url').first()).toBeAttached()
   })
 
-  test('new coverage stories render their controls', async ({ page }) => {
+  test('selected follower badges expose a remove button', async ({ page }) => {
     await openStory(page, 'shared-follower-send-selected-badges--two-selected')
     await expect(
       page.getByTestId('follower-send-selected-badges-remove-follower').first(),
     ).toBeAttached()
+  })
 
+  test('restricted notice exposes its hosted material link', async ({ page }) => {
     await openStory(page, 'copyright-notice-detail--restricted-material')
     await expect(page.getByTestId('copyright-notice-hosted-use-url')).toBeAttached()
+  })
 
+  test('repeat infringer account exposes its action button', async ({ page }) => {
     await openStory(page, 'copyright-repeat-infringer-account--operative-incident')
     await expect(page.getByTestId('button').first()).toBeAttached()
   })
