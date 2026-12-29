@@ -114692,6 +114692,7 @@
       "migratedFrom": ["backend/api/__tests__/error-handler.routes.test.mts"],
       "path": "/api/v1/posts",
       "requestBody": {
+        "is_anonymous": false,
         "markdown": "Where should we go?",
         "post_type": "discussion",
         "title": "Travel plans"
@@ -114721,6 +114722,7 @@
       "migratedFrom": ["backend/api/__tests__/error-handler.routes.test.mts"],
       "path": "/api/v1/posts",
       "requestBody": {
+        "is_anonymous": false,
         "markdown": "Where should we go?",
         "post_type": "discussion",
         "title": "Travel plans"

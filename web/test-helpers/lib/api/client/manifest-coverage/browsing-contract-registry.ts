@@ -4,7 +4,12 @@ const limitedPost = {
   method: 'POST',
   path: '/api/v1/posts',
   requestHeaders: { 'Idempotency-Key': '70000000-0000-7000-8000-000000005641' },
-  requestBody: { post_type: 'discussion', title: 'Travel plans', markdown: 'Where should we go?' },
+  requestBody: {
+    post_type: 'discussion',
+    title: 'Travel plans',
+    markdown: 'Where should we go?',
+    is_anonymous: false,
+  },
 } satisfies ManifestEndpoint
 
 export const browsingContractEndpointRegistry = {
