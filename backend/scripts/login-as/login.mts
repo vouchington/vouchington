@@ -29,7 +29,8 @@ import { upsertUser } from '@services/users/create'
 import { addUserRole } from '@services/users/roles-permissions'
 import { isMfaRequiredRole } from '@modules/utils/mfa-required-roles'
 import { createEmailAddressLoginToken } from '@services/users/authentication'
-import { currentCode, enrollStaff } from './staff.mts'
+import { enrollStaff } from '../seeds/login-as.mts'
+import { currentCode } from './staff.mts'
 
 const REPO_ROOT = resolve(import.meta.dirname, '..', '..', '..')
 const WEB_PROTOCOL =

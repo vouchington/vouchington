@@ -6,7 +6,8 @@ import { createTestUserDirect, insertTestPasskey } from '@voucha/test-helpers'
 import { verifyTotpCode } from '@services/totp'
 import { getUserMfaStatus } from '@services/mfa'
 import { runLocal } from './local.mts'
-import { enrollStaff, currentCode } from './staff.mts'
+import { enrollStaff } from '../seeds/login-as.mts'
+import { currentCode } from './staff.mts'
 
 describe('local login-as', () => {
   it.each([

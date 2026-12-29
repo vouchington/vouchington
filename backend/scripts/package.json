@@ -18,6 +18,7 @@
       "default": "./*.mts"
     },
     "./login-as/*": null,
+    "./seeds/login-as": null,
     "./*.test.mts": null,
     "./*/__tests__/*": null
   },

@@ -15,7 +15,18 @@ export async function runLocal(env: NodeJS.ProcessEnv, start: () => Promise<void
     }
   }
   if (!env.DATABASE_URL) throw new Error('DATABASE_URL is required. Run source .env.')
-  const targets = new Set([env.DATABASE_URL, resolveDatabaseConnectionString(env)])
+  const targets = new Set([
+    env.DATABASE_URL,
+    resolveDatabaseConnectionString({
+      DATABASE_URL: env.DATABASE_URL,
+      DATABASE_HOST: env.DATABASE_HOST,
+      DATABASE_NAME: env.DATABASE_NAME,
+      DATABASE_USER: env.DATABASE_USER,
+      DATABASE_PASSWORD: env.DATABASE_PASSWORD,
+      DATABASE_SSLMODE: env.DATABASE_SSLMODE,
+      DATABASE_PORT: env.DATABASE_PORT,
+    }),
+  ])
   if (env.READ_DATABASE_URL) targets.add(env.READ_DATABASE_URL)
   for (const target of targets) {
     const url = URL.parse(target)
