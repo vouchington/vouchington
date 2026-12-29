@@ -89,6 +89,47 @@ describe('CommandSearch', () => {
     expect(screen.getByRole('button', { name: 'Communities' })).toBeInTheDocument()
   })
 
+  it('records tab changes only when arrows cross a text boundary', async () => {
+    using queue = vi.spyOn(events, 'queueEvent').mockImplementation(() => {})
+    renderSearch()
+    const input = screen.getByRole<HTMLInputElement>('combobox')
+    const topics = screen.getByRole('button', { name: 'Topics' })
+    act(() => topics.focus())
+    fireEvent.keyDown(topics, { key: 'k', ctrlKey: true })
+    expect(input).toHaveFocus()
+    fireEvent.change(input, { target: { value: 'zxyq' } })
+    input.setSelectionRange(1, 2)
+    fireEvent.keyDown(input, { key: 'ArrowRight' })
+    input.setSelectionRange(1, 1)
+    fireEvent.keyDown(input, { key: 'ArrowLeft' })
+    fireEvent.keyDown(input, { key: 'ArrowRight' })
+    input.setSelectionRange(4, 4)
+    fireEvent.keyDown(input, { key: 'ArrowRight', isComposing: true })
+    fireEvent.keyDown(input, { key: 'ArrowRight', shiftKey: true })
+    expect(queue).not.toHaveBeenCalled()
+    await act(async () => {
+      fireEvent.keyDown(input, { key: 'ArrowRight' })
+    })
+    expect(queue).toHaveBeenCalledExactlyOnceWith({
+      type: 'filter',
+      search_kind: 'command',
+      filter_name: 'tab',
+      filter_value: 'topics',
+    })
+    expect(screen.getByRole('button', { name: 'Topics' })).toHaveAttribute('aria-pressed', 'true')
+    const current = screen.getByRole<HTMLInputElement>('combobox')
+    current.setSelectionRange(0, 0)
+    await act(async () => {
+      fireEvent.keyDown(current, { key: 'ArrowLeft' })
+    })
+    expect(screen.getByRole('button', { name: 'All' })).toHaveAttribute('aria-pressed', 'true')
+    expect(queue.mock.calls).toEqual(
+      ['topics', 'all'].map(filter_value => [
+        { type: 'filter', search_kind: 'command', filter_name: 'tab', filter_value },
+      ]),
+    )
+  })
+
   it('moves between the filters with the arrow keys and wraps around', () => {
     renderSearch()
     const filters = within(screen.getByRole('group', { name: 'Filter by type' })).getAllByRole(
