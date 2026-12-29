@@ -23,6 +23,13 @@ const selection = [
 ]
 
 describe('backend Bun shard files', () => {
+  it('rejects duplicate, unowned and reserved paths before launching either runner', () => {
+    expect(() => backendBunAssignments([worker, worker])).toThrow('Duplicate backend shard path')
+    expect(() => backendBunAssignments([worker, 'unowned.test.mts'])).toThrow('unowned.test.mts')
+    const reserved = 'backend/api/v1/platform-stats/platform-stats.test.mts'
+    expect(() => backendBunAssignments([reserved])).toThrow(reserved)
+  })
+
   it('keeps empty projects between populated ones without assigning store files', () => {
     expect(
       backendBunAssignments([mock, 'backend/queues/import.test.mts', worker, guarded]),
