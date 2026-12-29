@@ -13,10 +13,8 @@
  *   pnpm run login-as -- <email> [--role moderator]
  *   pnpm run login-as -- --all
  *
- * DNS note: brand-new emails (never logged in) trigger an MX lookup in
- * validateEmailAddress. Use a real-MX domain (e.g. @voucha.ai) and run with
- * network the first time. After the first successful login (consumed_at set)
- * the email is DNS-free on re-runs.
+ * DNS note: upsertUser stores the address before the login token is issued, so
+ * validateEmailAddress skips the MX lookup even for new addresses.
  *
  * Local development only — refused on staging/production.
  */

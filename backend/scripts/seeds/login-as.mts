@@ -10,8 +10,6 @@ import { directory, storeAuthenticator } from '../login-as/staff.mts'
 
 export async function enrollStaff(userId: string, dir = directory): Promise<string | undefined> {
   return runWithTransaction(undefined, async query => {
-    // lock-reason: prevents: duplicate enrollment by concurrent login-as commands; writer: login-as.
-    await query(sql`/* enrollStaff */ SELECT fn_lock_active_user_for_mutation(${userId})`)
     const status = await getUserMfaStatus(userId, { query })
     if (status.hasMfa) {
       const { rows } = await query<{ id: string }>(sql`/* enrollStaff */
