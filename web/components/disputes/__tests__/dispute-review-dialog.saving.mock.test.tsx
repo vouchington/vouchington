@@ -75,49 +75,52 @@ vi.mock(
 import { DisputeReviewDialog } from '../dispute-review-dialog'
 
 describe('DisputeReviewDialog while a dispute is sending', () => {
-  it.each(['success', 'failure'])(
-    'reopens the same pending submission through %s',
-    async outcome => {
-      const send = Promise.withResolvers<void>()
-      mockCreateReviewDispute.mockReturnValueOnce(send.promise)
-      const dialog = (open: boolean) => (
-        <DisputeReviewDialog
-          open={open}
-          onOpenChange={vi.fn<() => void>()}
-          postId='post-1'
-          topicId='topic-1'
-        />
-      )
-      const { rerender } = render(dialog(true))
-      fireEvent.change(screen.getByRole('combobox'), { target: { value: 'defamatory' } })
-      fireEvent.change(screen.getByLabelText(/your claim/i), {
-        target: { value: 'Incorrect dates' },
+  async function reopenPendingClaim() {
+    const send = Promise.withResolvers<void>()
+    mockCreateReviewDispute.mockReturnValueOnce(send.promise)
+    const dialog = (open: boolean) => (
+      <DisputeReviewDialog
+        open={open}
+        onOpenChange={vi.fn<() => void>()}
+        postId='post-1'
+        topicId='topic-1'
+      />
+    )
+    const { rerender } = render(dialog(true))
+    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'defamatory' } })
+    fireEvent.change(screen.getByLabelText(/your claim/i), {
+      target: { value: 'Incorrect dates' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: /submit dispute/i }))
+    await waitFor(() => expect(screen.getByLabelText(/your claim/i)).toBeDisabled())
+    vi.useFakeTimers()
+    try {
+      rerender(dialog(false))
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(500)
       })
-      fireEvent.click(screen.getByRole('button', { name: /submit dispute/i }))
-      await waitFor(() => expect(screen.getByLabelText(/your claim/i)).toBeDisabled())
-      vi.useFakeTimers()
-      try {
-        rerender(dialog(false))
-        await act(async () => {
-          await vi.advanceTimersByTimeAsync(500)
-        })
-        rerender(dialog(true))
-      } finally {
-        vi.useRealTimers()
-      }
-      const claim = screen.getByLabelText(/your claim/i)
-      expect(claim).toHaveValue('Incorrect dates')
-      expect(claim).toBeDisabled()
-      if (outcome === 'success') {
-        send.resolve()
-        expect(await screen.findByRole('link')).toHaveAttribute('href', '/my/disputes')
-      } else {
-        send.reject(new Error('Send failed'))
-        await waitFor(() => expect(screen.getByLabelText(/your claim/i)).toBeEnabled())
-        expect(claim).toHaveValue('Incorrect dates')
-      }
-    },
-  )
+      rerender(dialog(true))
+    } finally {
+      vi.useRealTimers()
+    }
+    const claim = screen.getByLabelText(/your claim/i)
+    expect(claim).toHaveValue('Incorrect dates')
+    expect(claim).toBeDisabled()
+    return send
+  }
+
+  it('shows confirmation for the original pending claim after reopening', async () => {
+    const send = await reopenPendingClaim()
+    send.resolve()
+    expect(await screen.findByRole('link')).toHaveAttribute('href', '/my/disputes')
+  })
+
+  it('restores editing after reopening when the claim fails', async () => {
+    const send = await reopenPendingClaim()
+    send.reject(new Error('Send failed'))
+    await waitFor(() => expect(screen.getByLabelText(/your claim/i)).toBeEnabled())
+    expect(screen.getByLabelText(/your claim/i)).toHaveValue('Incorrect dates')
+  })
 
   it('locks the fields and keeps the claim after a failure', async () => {
     const send = Promise.withResolvers<never>()
