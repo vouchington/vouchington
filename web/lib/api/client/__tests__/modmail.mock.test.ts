@@ -102,6 +102,7 @@ describe('modmail client api helpers', () => {
 
       expect(mockGet).toHaveBeenCalledWith(
         '/api/v1/communities/my-community/modmail/conv-1/messages',
+        { searchParams: undefined },
       )
       expect(result).toBe(response)
     })

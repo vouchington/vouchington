@@ -1,3 +1,4 @@
+import { messageConsistency } from '@services/messaging/message-page'
 import app from '../../app.mts'
 import type { Context } from '@jongleberry/api-server'
 import { parseJsonBody, requireAuth, validateRequestContract } from '../../response-helpers.mts'
@@ -13,7 +14,11 @@ import { simplePaginationParser } from '@modules/pagination'
 type SendMessageRequest = { text: string; expected_recipient_ids?: string[] }
 
 app.route('/api/v1/my/messages/:conversationId/messages').get(async (ctx: Context) => {
-  apiQuery('GET:/api/v1/my/messages/:conversationId/messages', simplePaginationParser)
+  apiQuery(
+    'GET:/api/v1/my/messages/:conversationId/messages',
+    simplePaginationParser,
+    messageConsistency,
+  )
   const currentUser = await requireAuth(ctx, 'GET:/api/v1/my/messages/:conversationId/messages')
   const result = await listMyConversationMessages(currentUser, ctx.params, ctx.query, input =>
     validateRequestContract(ctx, 'GET:/api/v1/my/messages/:conversationId/messages', input),

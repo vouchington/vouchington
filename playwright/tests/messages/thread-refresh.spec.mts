@@ -79,7 +79,11 @@ async function exchange(
       await expect(other.getByTestId('modmail-resolve-button')).toBeHidden()
     }
   })
+  const refresh = page.waitForRequest(
+    request => request.method() === 'GET' && new URL(request.url()).pathname.endsWith('/messages'),
+  )
   await page.getByTestId(sendId).click()
+  expect(new URL((await refresh).url()).searchParams.get('consistency')).toBe('primary')
   const timeline = page.getByTestId(timelineId)
   await expect(timeline.getByText(answer, { exact: true })).toHaveCount(1)
   return { input, timeline, draft }

@@ -1,10 +1,10 @@
+import { listConversationMessagePage } from './message-page.mts'
 import assert from 'http-assert'
 import type { PrivateUser } from '@services/users/types'
 import { isUUID } from '@modules/utils'
 import {
   buildPageInfo,
   decodeUuidCursor,
-  encodeCursor,
   isSimpleCursor,
   isPreciseTimestampCursor,
   simplePaginationParser,
@@ -13,7 +13,6 @@ import {
 import { prepareQueryForValidation } from '@modules/pagination/prepare-query'
 import { getPaginationLimitsForContract } from '@services/pagination'
 import {
-  getConversationMessages,
   getConversationParticipants,
   getMyDirectConversations,
   getConversationForThread,
@@ -67,34 +66,7 @@ export async function listMyConversationMessages(
   const canView = await currentUserCanViewConversation(currentUser.id, conversationId)
   assert(canView, 403, 'Access denied')
 
-  const { after: encodedAfter, limit } = simplePaginationParser.parse(
-    queryInput,
-    getPaginationLimitsForContract(simplePaginationParser.queryContract),
-  )
-  const query = prepareQueryForValidation(queryInput, simplePaginationParser.queryContract)
-  if (queryInput.limit !== undefined) query.limit = limit
-  validate({
-    path,
-    query,
-  })
-  const after = encodedAfter
-    ? decodeUuidCursor(encodedAfter, isSimpleCursor, 'Invalid message cursor')
-    : undefined
-
-  const messages = await getConversationMessages(conversationId, {
-    after,
-    limit,
-  })
-  const hasMore = messages.length > limit
-  const results = hasMore ? messages.slice(1) : messages
-  return {
-    results,
-    page_info: {
-      has_next_page: hasMore,
-      start_cursor: results.at(-1) ? encodeCursor({ id: results.at(-1)!.id }) : null,
-      end_cursor: hasMore && results[0] ? encodeCursor({ id: results[0].id }) : null,
-    },
-  }
+  return listConversationMessagePage(conversationId, path, queryInput, validate)
 }
 
 export async function listMyConversationParticipants(

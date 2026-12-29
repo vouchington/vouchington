@@ -85,8 +85,9 @@ the clients repository yet.
 - Send an `Idempotency-Key` with each direct message and modmail reply, and reuse it when the member
   sends the same text again after a failed send. Without it, a resend after a lost response posts twice.
 - After sending a direct message or modmail reply, or finding that a moderator resolved the thread,
-  reload the latest messages. On failure, show `shared.requestError.threadRefresh` and retry the
-  read without resending the message (#10785).
+  request the latest messages with `consistency=primary`. On failure, show
+  `shared.requestError.threadRefresh` and retry the same read without resending the message.
+  Omit consistency on page load and when loading older messages (#10785, #10837).
 - Handle `POST_WRITE_SERIALIZATION_CONFLICT` as a retryable write. Web has this gap too.
 - Show the retry time from `POSTING_COOLDOWN` and `CONTRIBUTION_QUOTA_EXCEEDED`, and the plans link
   when `can_upgrade` is true.

@@ -34,6 +34,7 @@
     "@services/user-product-limits": "workspace:^",
     "@services/users": "workspace:^",
     "@voucha/types": "workspace:^",
+    "@vouchington/pagination": "^0.0.5",
     "@vouchington/sentry": "^0.11.0",
     "http-assert": "^1.5.0",
     "http-errors": "^2.0.1",

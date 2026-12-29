@@ -64,7 +64,7 @@ export function DirectMessagePageClient({
     initialHasMore,
     initialEndCursor,
     scope: conversationId,
-    fetchPage: after => getDirectMessageThreadClient(conversationId, { after }),
+    fetchPage: options => getDirectMessageThreadClient(conversationId, options),
     loadError: t(
       'extracted.conversationid.conversationPageClient.failedToLoadOlderMessages_a326f2e3',
     ),

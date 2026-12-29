@@ -8755,6 +8755,9 @@ importers:
       '@voucha/types':
         specifier: workspace:^
         version: link:../../types
+      '@vouchington/pagination':
+        specifier: ^0.0.5
+        version: 0.0.5
       '@vouchington/sentry':
         specifier: ^0.11.0
         version: 0.11.0(@sentry/browser@11.29.0)(@sentry/core@11.29.0)(@sentry/node@11.29.0(rollup@4.63.4))

@@ -185,6 +185,7 @@ export async function measureRequest(
     return {
       ...observer.result,
       primary: routing?.primaryAcquisitions(),
+      replica: routing?.replicaAcquisitions(),
       authentication,
       // Every statement the request sent, authentication included. `statements` and `annotations`
       // count only those that completed before the response; this list also holds un-awaited ones.
