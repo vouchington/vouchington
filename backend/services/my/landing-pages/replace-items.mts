@@ -110,7 +110,7 @@ export async function replaceMyLandingPageItems(
       : snapshot.ids
   if (
     current.length !== expectedItemIds.length ||
-    current.some((id, i) => id !== expectedItemIds[i])
+    current.some((id, i) => id !== expectedItemIds[i]?.toLowerCase())
   )
     throw changedItemsError()
   // A cascade must report a stale list first. A missing group member or

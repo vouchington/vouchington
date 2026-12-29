@@ -113,7 +113,8 @@ describe('Landing pages API', () => {
       .put(`${path}/items`)
       .send({ expected_item_ids: [], items: [flight] })
       .expect(200)
-    const expected_item_ids = [saved.body.landing_page.items[0].id]
+    // UUID case does not change the list the owner saw.
+    const expected_item_ids = [saved.body.landing_page.items[0].id.toUpperCase()]
     await request.put(`${path}/items`).send({ expected_item_ids, items: [] }).expect(200)
     const stale = await request
       .put(`${path}/items`)
