@@ -23,7 +23,11 @@ export async function checkPublicCache(origin: URL, send: typeof fetch = fetch) 
           signal: AbortSignal.timeout(10000),
         })
         // Drain the stream so the platform can finish a cold fill before the second request.
-        if (response.body) await response.body.pipeTo(new WritableStream())
+        try {
+          if (response.body) await response.body.pipeTo(new WritableStream())
+        } catch {
+          return 'ERROR'
+        }
         if (
           response.status !== 200 ||
           !response.headers.get('content-type')?.startsWith(route.type)

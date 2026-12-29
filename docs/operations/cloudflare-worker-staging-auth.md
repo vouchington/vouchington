@@ -45,3 +45,37 @@ After an authorized staging change, observe all of the following without recordi
 
 Record authorization, scope, environment, validation result, and expiry in the private operator
 record. If any check fails, stop the rollout and use the private rollback procedure.
+
+## Public cache reuse
+
+The **Public cache reuse** schedule samples signed-out Explore HTML and countries JSON hourly
+in production. Staging is opt-in. Manual dispatch on main runs only the enabled staging job.
+
+1. Leave the repository variable `STAGING_CACHE_PROBE_ENABLED` unset during setup. The staging
+   job skips before its environment resolves. Production runs independently.
+2. Follow the private operator checklist to create the staging environment, restrict it to main
+   and configure the probe credential there. Update the inventory entry to `provisioned: true`
+   with `requiredEnvironment: 'staging'` and verify the secret scope and branch policy.
+3. Set `STAGING_CACHE_PROBE_ENABLED` to `1` and dispatch on main. Missing access now fails
+   the staging job before any request. Unset the variable before removing the environment.
+   Never supply application credentials, cookies, URL overrides or fault headers.
+
+Read the three pairs for each route in order. The job uses one runner per environment and
+reports only a region code and bounded outcomes. Three failed pairs on **one route** in one
+sample turn the job red and open or update one `testing` issue per environment. This gives a cold
+fill and an isolated eviction room to recover. A healthy final pair on both routes closes the
+issue. Otherwise a partial failure or mixed-region failure leaves the issue alone. Check Actions
+for setup failures and inconclusive samples. Without region information, treat repeated transport
+errors as availability failures and verify connectivity first.
+
+| Pair or outcome      | Diagnosis and action                                                                                                                                                                                                                       |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| MISS/HIT or HIT/HIT  | Normal cold fill or warm reuse. No action. A stale hit may refresh in the background.                                                                                                                                                      |
+| BYPASS or BOT        | The request took another path. Verify the anonymous audience, browser headers, locale and absence of session or native markers. Preserve intended privacy exclusions. Check Worker routing if a clean probe still bypasses.                |
+| REJECTED             | The entrypoint declined storage. Check origin status, public cache policy, HTML acknowledgement, Vary and the presence of Set-Cookie. Correct the origin contract only for genuinely shared bytes.                                         |
+| Repeated second MISS | Confirm one region, stable cache key, language, audience and release. Check expiry, eviction and fill completion. If unchanged, investigate Worker cache writes and compare the last healthy release. Escalate through the tracking issue. |
+| UNKNOWN or ERROR     | Verify both Worker versions and marker preservation. Check status, content type, staging gate, rate limits and transport before attributing a miss.                                                                                        |
+
+Use the [probe contract](../overview/infrastructure/cloudflare-worker/reference-caching.md#checking-real-cache-reuse)
+to interpret results. Dispatch alone proves no reuse. Keep request identifiers, URLs, response
+bodies, cookies and credentials out of reports. The synthetic canary exercises a separate path.

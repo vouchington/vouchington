@@ -4,7 +4,7 @@ import { checkPublicCache } from '../../scripts/sample-public-cache.mts'
 import { cacheResult } from '../cache-headers.mts'
 
 describe('deployed cache monitor', () => {
-  it.each(['HIT', 'MISS', 'REJECTED', 'BYPASS', 'UNKNOWN'])(
+  it.each(['HIT', 'MISS', 'REJECTED', 'BYPASS', 'UNKNOWN', 'ERROR'])(
     'only accepts proven reuse after a cold fill (%s)',
     async outcome => {
       const counts = new Map<string, number>()
@@ -12,11 +12,19 @@ describe('deployed cache monitor', () => {
         const path = new URL(input instanceof Request ? input.url : input).pathname
         const count = counts.get(path) ?? 0
         counts.set(path, count + 1)
-        return new Response('body', {
+        const dropped = count > 0 && outcome === 'ERROR'
+        const body = dropped
+          ? new ReadableStream({
+              pull(controller) {
+                controller.error(new DOMException('Body timed out', 'TimeoutError'))
+              },
+            })
+          : 'body'
+        return new Response(body, {
           headers: {
             'content-type': path === '/explore' ? 'text/html' : 'application/json',
             'x-voucha-cache': count && outcome === 'BYPASS' ? 'BYPASS' : 'DISPATCHED',
-            'x-voucha-cache-result': count ? outcome : 'MISS',
+            'x-voucha-cache-result': dropped ? 'HIT' : count ? outcome : 'MISS',
           },
         })
       })
