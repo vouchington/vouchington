@@ -3,28 +3,18 @@ import { electionVotes, topicElection } from './election-data.mts'
 import { entityProvenanceApiFixtureCases } from './entity-provenance-cases.mts'
 import { rssFeedItemsFeedBody } from './rss-feed-items-data.mts'
 import type { ApiFixtureCase } from './types.mts'
-import { detailTopic, listTopic, topicMetrics } from './topic-metrics-data.mts'
+import { listTopic, topicMetrics } from './topic-metrics-data.mts'
 import { webCommunityApiFixtureCases } from './web-community-cases.mts'
 import { webCommunityModerationApiFixtureCases } from './web-community-moderation-cases.mts'
 import { growthMetricsBody } from './web-growth-metrics-data.mts'
 import { webMembershipRefundApiFixtureCases } from './web-membership-refund-cases.mts'
 import { webRssFeedCategoryApiFixtureCases } from './web-rss-feed-category-cases.mts'
 
-const publicTopicWithLogoPlacement = {
-  ...topic,
-  logo_image_id: '00000000-0000-7000-8000-000000000205',
-  logo_image_placement: {
-    placement_id: '00000000-0000-7000-8000-000000000306',
-    placement_revision: 3,
-    image_id: '00000000-0000-7000-8000-000000000205',
-  },
-  hero_image_id: '00000000-0000-7000-8000-000000000206',
-  hero_image_placement: {
-    placement_id: '00000000-0000-7000-8000-000000000307',
-    placement_revision: 4,
-    image_id: '00000000-0000-7000-8000-000000000206',
-  },
-}
+import {
+  publicTopicWithLogoPlacement,
+  topicDetail,
+  topicHierarchyCases,
+} from './topic-hierarchy-cases.mts'
 
 export const webApiFixtureCases: ApiFixtureCase[] = [
   ...webMembershipRefundApiFixtureCases,
@@ -126,26 +116,11 @@ export const webApiFixtureCases: ApiFixtureCase[] = [
     },
     auth: 'fixture-user',
     status: 200,
-    body: {
-      topic: detailTopic(publicTopicWithLogoPlacement),
-      experiences_indexable: false,
-      html: '',
-      counts_are_minimum: true,
-      topic_metrics: topicMetrics,
-      topic_election: topicElection,
-      topic_categories: [],
-      topic_parents: [],
-      topic_children: [],
-      topic_parents_total_count: 0,
-      topic_children_total_count: 0,
-      topic_parents_page_info: { has_next_page: false, start_cursor: null, end_cursor: null },
-      topic_children_page_info: { has_next_page: false, start_cursor: null, end_cursor: null },
-      topic_content_update: null,
-      election_vote: null,
-    },
+    body: topicDetail,
     consumers: ['web', 'swift-core', 'swift-ui', 'dotnet-core'],
     migratedFrom: ['backend/api/v1/topics/topic-routes/topic-detail-route.mts'],
   },
+  ...topicHierarchyCases,
   {
     id: 'web.topics.mutation.default',
     method: 'POST',

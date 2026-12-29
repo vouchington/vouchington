@@ -8099,6 +8099,8 @@
 {"descriptor":null,"id":"copy.shared.topicExperiences.summary"},
 {"descriptor":null,"id":"copy.shared.topicExperiences.timeline"},
 {"descriptor":null,"id":"copy.shared.topicExperiences.untitled"},
+{"descriptor":null,"id":"copy.shared.topicHierarchy.children"},
+{"descriptor":null,"id":"copy.shared.topicHierarchy.parents"},
 {"descriptor":null,"id":"copy.shared.topicImage.heroRemoved"},
 {"descriptor":null,"id":"copy.shared.topicImage.heroUpdated"},
 {"descriptor":null,"id":"copy.shared.topicImage.logoRemoved"},

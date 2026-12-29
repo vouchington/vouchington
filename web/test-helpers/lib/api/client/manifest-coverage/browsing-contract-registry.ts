@@ -1,5 +1,7 @@
 import type { ManifestEndpoint } from './endpoint-registry'
 
+const topic = { method: 'GET', path: '/api/v1/topics/test-topic' } as const
+
 const limitedPost = {
   method: 'POST',
   path: '/api/v1/posts',
@@ -15,6 +17,9 @@ const limitedPost = {
 export const browsingContractEndpointRegistry = {
   'native.posts.create.cooldown': limitedPost,
   'native.posts.create.quota': limitedPost,
+  'native.topics.hierarchy': topic,
+  'native.topics.hierarchy.parents': { ...topic, query: { parents_after: 'parent+/=' } },
+  'native.topics.hierarchy.children': { ...topic, query: { children_after: 'child+/=' } },
   'native.my.experience-subjects': { method: 'GET', path: '/api/v1/my/experience-subjects' },
   'native.my.financial-profile.self': { method: 'GET', path: '/api/v1/my/financial-profile' },
   'native.my.financial-profile.member': {
