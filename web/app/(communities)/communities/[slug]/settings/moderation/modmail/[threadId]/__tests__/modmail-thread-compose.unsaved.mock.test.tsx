@@ -1,5 +1,5 @@
 import { navMockModule } from '@/test-helpers/next-navigation-mock'
-import { fireEvent, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { asksThenStays, renderWithSiteLink } from '@/test-helpers/unsaved-changes'
 import { ModmailThreadComposeForm } from '../modmail-thread-compose-form'
@@ -12,6 +12,7 @@ vi.mock(import('@/lib/api/client/modmail'), () => ({
 }))
 
 describe('ModmailThreadComposeForm with unsent text', () => {
+  const onSent = vi.fn<() => Promise<void>>()
   beforeEach(() => {
     vi.resetAllMocks()
     renderWithSiteLink(
@@ -20,7 +21,7 @@ describe('ModmailThreadComposeForm with unsent text', () => {
         threadId='thread'
         resolved={false}
         onResolved={vi.fn<() => Promise<void>>()}
-        onSent={vi.fn<() => Promise<void>>().mockResolvedValue(undefined)}
+        onSent={onSent}
       />,
     )
   })
@@ -28,7 +29,7 @@ describe('ModmailThreadComposeForm with unsent text', () => {
   const input = () => screen.getByRole('textbox')
   const type = (value: string) => fireEvent.change(input(), { target: { value } })
 
-  it('asks only while the box holds text', () => {
+  it('asks while the idle box holds text', () => {
     expect(asksThenStays()).toBe(false)
     type('A question')
     expect(asksThenStays()).toBe(true)
@@ -37,18 +38,33 @@ describe('ModmailThreadComposeForm with unsent text', () => {
   })
 
   it('stops asking once the reply is sent', async () => {
-    send.mockResolvedValue({ message: { id: 'sent' } })
+    const request = Promise.withResolvers<unknown>()
+    send.mockReturnValue(request.promise)
+    const refresh = Promise.withResolvers<void>()
+    onSent.mockReturnValue(refresh.promise)
     type('A question')
     fireEvent.click(screen.getByRole('button', { name: 'Send' }))
+    expect(input()).toHaveValue('')
+    expect(asksThenStays()).toBe(true)
+    await act(async () => {
+      request.resolve({ message: { id: 'sent', body_text: 'A question' } })
+    })
+    expect(onSent).toHaveBeenCalledOnce()
+    expect(asksThenStays()).toBe(false)
+    refresh.resolve()
     await waitFor(() => expect(input()).not.toHaveAttribute('readonly'))
     expect(input()).toHaveValue('')
     expect(asksThenStays()).toBe(false)
   })
 
   it('keeps asking when sending fails', async () => {
-    send.mockRejectedValue(new Error('offline'))
+    const request = Promise.withResolvers<unknown>()
+    send.mockReturnValue(request.promise)
     type('A question')
     fireEvent.click(screen.getByRole('button', { name: 'Send' }))
+    expect(input()).toHaveValue('')
+    expect(asksThenStays()).toBe(true)
+    request.reject(new Error('offline'))
     await waitFor(() => expect(input()).toHaveValue('A question'))
     expect(asksThenStays()).toBe(true)
   })

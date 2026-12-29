@@ -1,5 +1,5 @@
 import { navMockModule } from '@/test-helpers/next-navigation-mock'
-import { fireEvent, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { asksThenStays, renderWithSiteLink, typeInto } from '@/test-helpers/unsaved-changes'
 import { DirectMessageComposeForm } from '../direct-message-compose-form'
@@ -14,11 +14,12 @@ vi.mock(import('@/lib/api/client/messages'), () => ({
 const box = 'Direct message'
 
 describe('DirectMessageComposeForm with unsent text', () => {
+  const onSent = vi.fn<() => Promise<void>>()
   beforeEach(() => {
     vi.resetAllMocks()
     renderWithSiteLink(
       <DirectMessageComposeForm
-        onSent={vi.fn<() => Promise<void>>().mockResolvedValue(undefined)}
+        onSent={onSent}
         conversationId='group'
         currentUserId='sender'
         recipientIds={['recipient']}
@@ -28,7 +29,7 @@ describe('DirectMessageComposeForm with unsent text', () => {
     )
   })
 
-  it('asks only while the box holds text', () => {
+  it('asks while the idle box holds text', () => {
     expect(asksThenStays()).toBe(false)
     typeInto(box, 'See you')
     expect(asksThenStays()).toBe(true)
@@ -37,18 +38,33 @@ describe('DirectMessageComposeForm with unsent text', () => {
   })
 
   it('stops asking once the message is sent', async () => {
-    send.mockResolvedValue({ message: { id: 'sent', body_text: 'See you' } })
+    const request = Promise.withResolvers<unknown>()
+    send.mockReturnValue(request.promise)
+    const refresh = Promise.withResolvers<void>()
+    onSent.mockReturnValue(refresh.promise)
     typeInto(box, 'See you')
     fireEvent.click(screen.getByRole('button', { name: 'Send' }))
+    expect(screen.getByLabelText(box)).toHaveValue('')
+    expect(asksThenStays()).toBe(true)
+    await act(async () => {
+      request.resolve({ message: { id: 'sent', body_text: 'See you' } })
+    })
+    expect(onSent).toHaveBeenCalledOnce()
+    expect(asksThenStays()).toBe(false)
+    refresh.resolve()
     await waitFor(() => expect(screen.getByLabelText(box)).not.toHaveAttribute('readonly'))
     expect(screen.getByLabelText(box)).toHaveValue('')
     expect(asksThenStays()).toBe(false)
   })
 
   it('keeps asking when sending fails', async () => {
-    send.mockRejectedValue(new Error('offline'))
+    const request = Promise.withResolvers<unknown>()
+    send.mockReturnValue(request.promise)
     typeInto(box, 'See you')
     fireEvent.click(screen.getByRole('button', { name: 'Send' }))
+    expect(screen.getByLabelText(box)).toHaveValue('')
+    expect(asksThenStays()).toBe(true)
+    request.reject(new Error('offline'))
     await waitFor(() => expect(screen.getByLabelText(box)).toHaveValue('See you'))
     expect(asksThenStays()).toBe(true)
   })

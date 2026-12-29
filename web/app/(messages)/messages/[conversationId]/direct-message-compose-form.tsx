@@ -29,7 +29,8 @@ export function DirectMessageComposeForm({
 }) {
   const t = useTranslations()
   const [text, setText] = useState('')
-  const [sending, setSending] = useState(false)
+  const [phase, setPhase] = useState<'idle' | 'sending' | 'refreshing'>('idle')
+  const sending = phase !== 'idle'
   const sendMessageOnce = useAddOnce((body: string, key) =>
     sendDirectMessage(conversationId, body, key, recipientIds),
   )
@@ -64,11 +65,12 @@ export function DirectMessageComposeForm({
 
     setMessages(prev => [...prev, optimistic])
     setText('')
-    setSending(true)
+    setPhase('sending')
     // An empty form disables the Send button, which would drop the keyboard focus.
     inputRef.current?.focus()
     try {
       const result = await sendMessageOnce(trimmed)
+      setPhase('refreshing')
       setMessages(prev =>
         prev.map(message =>
           message.id === optimistic.id
@@ -94,7 +96,7 @@ export function DirectMessageComposeForm({
         fallback: t('extracted.conversationid.conversationPageClient.failedToSendMessage_66b8e077'),
       })
     } finally {
-      setSending(false)
+      setPhase('idle')
     }
   }
 
@@ -115,7 +117,7 @@ export function DirectMessageComposeForm({
         readOnly={sending}
         data-pw='dm-compose-input'
       />
-      <UnsavedChangesGuard dirty={text.trim() !== ''} />
+      <UnsavedChangesGuard dirty={phase === 'sending' || text.trim() !== ''} />
       <Button
         type='submit'
         disabled={sending || !text.trim()}
