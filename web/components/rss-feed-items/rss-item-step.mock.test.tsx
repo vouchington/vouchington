@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react'
+import { act, render, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { RSS_ITEM_HIDDEN_EVENT } from '@/lib/rss-item-modal'
 import { RssItemNavContext } from '@/lib/rss-item-nav-context'
@@ -63,15 +63,17 @@ describe('RSS dialog input at the URL change', () => {
   }
 
   it.each([
-    ['first', ['b', 'c']],
-    ['middle', ['a', 'b', 'c']],
+    ['first', ['b', 'c'], 'Next'],
+    ['middle', ['a', 'b', 'c'], 'Previous'],
   ] as const)(
     'returns to the %s article on ArrowLeft as soon as the address changes',
-    async (_, ids) => {
+    async (_, ids, focusedButton) => {
       await step([...ids], () => press('ArrowLeft'))
       expect(window.location.search).toBe('?rss_item=b')
       expect(screen.getByText('Article b')).toBeVisible()
-      expect(screen.getByRole('dialog')).toContainElement(document.activeElement)
+      expect(
+        within(screen.getByRole('dialog')).getByRole('button', { name: focusedButton }),
+      ).toHaveFocus()
     },
   )
 
