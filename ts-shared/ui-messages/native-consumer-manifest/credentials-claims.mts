@@ -62,4 +62,10 @@ export const CREDENTIALS_CLAIMS = [
   { key: 'native.swift.identityVerification.success', consumers: ['dotnet', 'swift'] },
   { key: 'native.swift.identityVerification.title', consumers: ['dotnet', 'swift'] },
   { key: 'native.swift.identityVerification.validation', consumers: ['dotnet', 'swift'] },
+  { key: 'settings.identityVerification.continue', consumers: ['dotnet', 'swift'], pending: true },
+  {
+    key: 'shared.requestError.retrieveVerification',
+    consumers: ['dotnet', 'swift'],
+    pending: true,
+  },
 ] as const satisfies readonly NativeConsumerManifestEntry[]

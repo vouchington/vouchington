@@ -108065,6 +108065,32 @@
       "statusCodes": [204],
       "statusKnowledge": "explicit"
     },
+    "POST:/api/v1/my/identity-verification/session-url": {
+      "bodyKind": "content",
+      "hash": "8ef3992be41342c730b95ec01904592f804780bb350c42c4b1fd7fcbf0a4f535",
+      "mediaType": "application/json",
+      "mediaTypeKnowledge": "known",
+      "method": "POST",
+      "routeTemplate": "/api/v1/my/identity-verification/session-url",
+      "schema": {
+        "definitions": {},
+        "root": {
+          "additionalProperties": false,
+          "properties": {
+            "url": {
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            }
+          },
+          "type": "object"
+        }
+      },
+      "source": "backend/api/v1/my/identity-verification.mts",
+      "statusCodes": [200],
+      "statusKnowledge": "default"
+    },
     "POST:/api/v1/my/import/rss-feeds": {
       "bodyKind": "content",
       "hash": "decb40d52aefa349a521cbb03f22fc8f438e20b6b3dc2770ad8b27fbc2690978",
@@ -125819,6 +125845,31 @@
       },
       "route": {
         "routeTemplate": "/api/v1/my/identity"
+      },
+      "source": {
+        "caseFile": "backend/test-helpers/api-fixtures/swift-cases.mts"
+      },
+      "status": 200
+    },
+    {
+      "auth": "fixture-user",
+      "backendResponseContractKey": "POST:/api/v1/my/identity-verification/session-url",
+      "bodyFile": "responses/native.my.identity-verification.session-url.json",
+      "consumers": ["swift-core", "swift-ui", "dotnet-core"],
+      "id": "native.my.identity-verification.session-url",
+      "method": "POST",
+      "migratedFrom": [
+        "backend/api/v1/my/identity-verification.mts",
+        "backend/api/v1/my/__tests__/identity-verification.test.mts"
+      ],
+      "path": "/api/v1/my/identity-verification/session-url",
+      "pending": true,
+      "responseSchema": {
+        "hash": "5f44f42320c186a3f119b6721851e057cccafda7306a3ad55cf568224642d61a",
+        "key": "native.my.identity-verification.session-url"
+      },
+      "route": {
+        "routeTemplate": "/api/v1/my/identity-verification/session-url"
       },
       "source": {
         "caseFile": "backend/test-helpers/api-fixtures/swift-cases.mts"
