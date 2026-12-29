@@ -82,7 +82,10 @@ export async function persistLandingPageItems({
     if (reportMissingEntry(err, t)) return
     onError(err, {
       fallback: t('extracted.actions.failedToSaveLandingPageContent_924131a2'),
-      displayMessageByCode: { LANDING_PAGE_ITEMS_CHANGED: t('settings.contentChanged') },
+      displayMessageByCode: {
+        LANDING_PAGE_ITEMS_CHANGED: t('settings.contentChanged'),
+        LANDING_PAGE_SELECTION_UNAVAILABLE: t('settings.entryUnavailable'),
+      },
     })
   }
 }

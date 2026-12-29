@@ -1,7 +1,10 @@
-import { beginTransaction } from '@data-stores/psql'
+import { beginTransaction, withPrimaryReads } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import { createCodedError } from '@vouchington/sentry'
-import { LANDING_PAGE_ITEMS_CHANGED } from '@modules/on-error/error-codes'
+import {
+  LANDING_PAGE_ITEMS_CHANGED,
+  LANDING_PAGE_SELECTION_UNAVAILABLE,
+} from '@modules/on-error/error-codes'
 import assert from 'http-assert'
 import { isHttpUrlWithoutFragment, validateUUID } from '@modules/utils'
 import { getSelectedLandingPageCandidates } from './selected-candidates.mts'
@@ -51,6 +54,15 @@ function changedItemsError() {
   return createCodedError(409, 'Landing page items changed', LANDING_PAGE_ITEMS_CHANGED)
 }
 
+function assertAvailable(selection: unknown): asserts selection {
+  if (!selection)
+    throw createCodedError(
+      400,
+      'A landing page selection is unavailable',
+      LANDING_PAGE_SELECTION_UNAVAILABLE,
+    )
+}
+
 export async function replaceMyLandingPageItems(
   userId: string,
   pageId: string,
@@ -58,69 +70,18 @@ export async function replaceMyLandingPageItems(
   items: LandingPageItemInput[],
   preloadedPage?: LandingPage,
 ): Promise<LandingPageWithItems> {
-  const ownerPage = preloadedPage ?? (await getLandingPageRowForUser(userId, pageId))
+  // Replica lag must not reject a new page or approve a selection removed elsewhere.
+  const ownerPage =
+    preloadedPage ?? (await withPrimaryReads(() => getLandingPageRowForUser(userId, pageId)))
   assert(ownerPage.id === pageId && ownerPage.user_id === userId, 404, 'Landing page not found')
   assertLandingPageItemLimit(items)
-  const { profileLinksById, reviewsById, referralLinksById, topicsById } =
-    await getSelectedLandingPageCandidates(userId, items)
-  const seenSelections = new Set<string>()
-
+  const { profileLinksById, reviewsById, referralLinksById, topicsById } = await withPrimaryReads(
+    () => getSelectedLandingPageCandidates(userId, items),
+  )
   for (const item of items) {
-    if (item.type === 'profile_link') {
-      validateUUID(item.profile_link_id)
-      assert(profileLinksById.has(item.profile_link_id), 400, 'Invalid profile_link_id')
-      assertNoDuplicateSelection('profile_link', item.profile_link_id, seenSelections)
-      continue
-    }
-    if (item.type === 'review') {
-      validateUUID(item.review_post_id)
-      assert(reviewsById.has(item.review_post_id), 400, 'Invalid review_post_id')
-      assertNoDuplicateSelection('review', item.review_post_id, seenSelections)
-      continue
-    }
-    if (item.type === 'referral_link') {
-      validateUUID(item.referral_link_id)
-      assert(referralLinksById.has(item.referral_link_id), 400, 'Invalid referral_link_id')
-      assertNoDuplicateSelection('referral_link', item.referral_link_id, seenSelections)
-      continue
-    }
-
-    if (item.type === 'link') {
-      validateLinkLabel(item.label)
-      validateLinkUrl(item.url)
-      continue
-    }
-
-    assert(item.type === 'topic_group', 400, `Invalid item type: ${item.type}`)
-    validateUUID(item.topic_id)
-    assert(topicsById.has(item.topic_id), 400, 'Invalid topic_id')
-    assertNoDuplicateSelection('topic_group', item.topic_id, seenSelections)
-    assert(item.entries.length > 0, 400, 'Topic groups must contain at least one entry')
-
-    for (const entry of item.entries) {
-      if (entry.type === 'review') {
-        validateUUID(entry.review_post_id)
-        const review = reviewsById.get(entry.review_post_id)
-        assert(review, 400, 'Invalid review_post_id')
-        assert(
-          review.review_topic_ratings.some(topic => topic.topic_id === item.topic_id),
-          400,
-          'Review does not match the selected topic',
-        )
-        assertNoDuplicateSelection('review', entry.review_post_id, seenSelections)
-        continue
-      }
-
-      validateUUID(entry.referral_link_id)
-      const referralLink = referralLinksById.get(entry.referral_link_id)
-      assert(referralLink, 400, 'Invalid referral_link_id')
-      assert(
-        referralLink.referral_program_id === item.topic_id,
-        400,
-        'Referral link does not match the selected topic',
-      )
-      assertNoDuplicateSelection('referral_link', entry.referral_link_id, seenSelections)
-    }
+    if (item.type !== 'link') continue
+    validateLinkLabel(item.label)
+    validateLinkUrl(item.url)
   }
   const links = await assessLandingPageLinks(items)
   await using query = await beginTransaction()
@@ -152,6 +113,63 @@ export async function replaceMyLandingPageItems(
     current.some((id, i) => id !== expectedItemIds[i])
   )
     throw changedItemsError()
+  // A cascade must report a stale list first. A missing group member or
+  // soft-deleted source can leave the list IDs intact, so report those separately.
+  const seenSelections = new Set<string>()
+
+  for (const item of items) {
+    if (item.type === 'profile_link') {
+      validateUUID(item.profile_link_id)
+      assertAvailable(profileLinksById.has(item.profile_link_id))
+      assertNoDuplicateSelection('profile_link', item.profile_link_id, seenSelections)
+      continue
+    }
+    if (item.type === 'review') {
+      validateUUID(item.review_post_id)
+      assertAvailable(reviewsById.has(item.review_post_id))
+      assertNoDuplicateSelection('review', item.review_post_id, seenSelections)
+      continue
+    }
+    if (item.type === 'referral_link') {
+      validateUUID(item.referral_link_id)
+      assertAvailable(referralLinksById.has(item.referral_link_id))
+      assertNoDuplicateSelection('referral_link', item.referral_link_id, seenSelections)
+      continue
+    }
+
+    if (item.type === 'link') continue
+
+    assert(item.type === 'topic_group', 400, `Invalid item type: ${item.type}`)
+    validateUUID(item.topic_id)
+    assertAvailable(topicsById.has(item.topic_id))
+    assertNoDuplicateSelection('topic_group', item.topic_id, seenSelections)
+    assert(item.entries.length > 0, 400, 'Topic groups must contain at least one entry')
+
+    for (const entry of item.entries) {
+      if (entry.type === 'review') {
+        validateUUID(entry.review_post_id)
+        const review = reviewsById.get(entry.review_post_id)
+        assertAvailable(review)
+        assert(
+          review.review_topic_ratings.some(topic => topic.topic_id === item.topic_id),
+          400,
+          'Review does not match the selected topic',
+        )
+        assertNoDuplicateSelection('review', entry.review_post_id, seenSelections)
+        continue
+      }
+
+      validateUUID(entry.referral_link_id)
+      const referralLink = referralLinksById.get(entry.referral_link_id)
+      assertAvailable(referralLink)
+      assert(
+        referralLink.referral_program_id === item.topic_id,
+        400,
+        'Referral link does not match the selected topic',
+      )
+      assertNoDuplicateSelection('referral_link', entry.referral_link_id, seenSelections)
+    }
+  }
   // A concurrent save can pass the same comparison, even with no items. Only
   // the first writer of this version can commit its replacement.
   const { rows } = await query<LandingPage>(sql`/* recordLandingPageContentEdit */

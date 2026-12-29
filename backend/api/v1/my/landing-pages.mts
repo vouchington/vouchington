@@ -1,3 +1,4 @@
+import { withPrimaryReads } from '@data-stores/psql'
 import { createPaginationParser } from '@modules/pagination'
 import { parseRuntimePagination } from '@voucha/api/runtime-pagination'
 import { prepareQueryForValidation } from '@modules/pagination/prepare-query'
@@ -86,8 +87,10 @@ async function handleCreateMyLandingPage(ctx: Context) {
 
 async function handleReplaceMyLandingPageItems(ctx: Context) {
   const currentUser = await requireAuth(ctx, 'PUT:/api/v1/my/landing-pages/:pageId/items')
-  // Check ownership before parsing the body, then pass the row down to avoid reading it again.
-  const page = await getLandingPageRowForUser(currentUser.id, ctx.params.pageId!)
+  // A replica may not have a newly created page yet. Check ownership before parsing the body.
+  const page = await withPrimaryReads(() =>
+    getLandingPageRowForUser(currentUser.id, ctx.params.pageId!),
+  )
 
   const body = (await parseJsonBody(ctx, '1mb')) as ReplaceLandingPageItemsRequest
   validateRequestContract(ctx, 'PUT:/api/v1/my/landing-pages/:pageId/items', {

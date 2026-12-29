@@ -1,3 +1,5 @@
+import { observePostgresReadRoutingForTest } from '@voucha/test-helpers/postgres-read-routing'
+import { deleteProfileLink } from '../profile-links.mts'
 import { describe, expect, it, onTestFinished } from 'vitest'
 import {
   createTestUser,
@@ -18,6 +20,39 @@ import { landingPageLimitsConfig } from './limits.mts'
 import { LANDING_PAGE_ITEM_LIMIT_REACHED } from '@modules/on-error/error-codes'
 
 describe('landing page submitted selections', () => {
+  it('checks newly added profile links on the primary when an empty editor saves', async () => {
+    const user = await createTestUser()
+    const page = await createMyLandingPage(user.id, { title: 'New', slug: 'new' })
+    const { landingPageItemId } = await createTestLandingPageProfileLinkItem(user.id, page.id)
+    const routing = await observePostgresReadRoutingForTest()
+    onTestFinished(() => routing.close())
+    await expect(
+      routing.run(() => replaceMyLandingPageItems(user.id, page.id, [], [], page)),
+    ).rejects.toMatchObject({ status: 409, code: 'LANDING_PAGE_ITEMS_CHANGED' })
+    expect(routing.replicaAcquisitions()).toBe(0)
+    expect((await getMyLandingPage(user.id, page.id)).items).toMatchObject([
+      { id: landingPageItemId },
+    ])
+  })
+
+  it('reports a conflict when the stale draft still names a cascaded profile link', async () => {
+    const user = await createTestUser()
+    const page = await createMyLandingPage(user.id, { title: 'Lost', slug: 'lost' })
+    const { profileLinkId, landingPageItemId } = await createTestLandingPageProfileLinkItem(
+      user.id,
+      page.id,
+    )
+    await deleteProfileLink(user.id, profileLinkId)
+    await expect(
+      replaceMyLandingPageItems(
+        user.id,
+        page.id,
+        [landingPageItemId],
+        [{ type: 'profile_link', profile_link_id: profileLinkId }],
+      ),
+    ).rejects.toMatchObject({ status: 409, code: 'LANDING_PAGE_ITEMS_CHANGED' })
+  })
+
   it('keeps equal IDs from different candidate types in their own arrays', async () => {
     const user = await createTestUser()
     const reviewId = await insertTestReview({ userId: user.id, topicRatings: [] })
@@ -174,5 +209,20 @@ describe('landing page submitted selections', () => {
         ],
       }),
     ])
+    await setTestPostClearanceStatus(review, 'pending', user.id)
+    await expect(
+      replaceMyLandingPageItems(
+        user.id,
+        page.id,
+        saved.items.map(item => item.id),
+        [
+          {
+            type: 'topic_group',
+            topic_id: topicId,
+            entries: [{ type: 'review', review_post_id: review }],
+          },
+        ],
+      ),
+    ).rejects.toMatchObject({ status: 400, code: 'LANDING_PAGE_SELECTION_UNAVAILABLE' })
   })
 })

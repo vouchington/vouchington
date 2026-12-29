@@ -5,6 +5,7 @@ import {
   createTestUser,
   insertTestUrlHostname,
 } from '@voucha/test-helpers'
+import { raceLandingPageReplacements } from '@voucha/test-helpers/entities/landing-pages'
 import { createMyLandingPage } from './create.mts'
 import { getMyLandingPage } from './get.mts'
 import { replaceMyLandingPageItems } from './replace-items.mts'
@@ -13,15 +14,18 @@ describe('landing page link safety', () => {
   it('allows only one concurrent save of an initially empty page', async () => {
     const user = await createTestUser()
     const page = await createMyLandingPage(user.id, { title: 'Trips', slug: 'trips' })
-    const changes = ['Flights', 'Hotels'].map(label =>
+    const save = (label: string) =>
       replaceMyLandingPageItems(
         user.id,
         page.id,
         [],
         [{ type: 'link', label, url: `https://example.com/${label}` }],
-      ),
+      )
+    const results = await raceLandingPageReplacements(
+      page.id,
+      () => save('Flights'),
+      () => save('Hotels'),
     )
-    const results = await Promise.allSettled(changes)
     const successes = results.filter(result => result.status === 'fulfilled')
     expect(successes).toHaveLength(1)
     expect(results.find(result => result.status === 'rejected')?.reason).toMatchObject({

@@ -4,7 +4,10 @@ import { loginAsUser, withCleanUser } from '../../helpers/auth.mts'
 import {
   createTestLandingPage,
   createTestLandingPageLinkItem,
+  createTestLandingPageReviewItem,
 } from '../../../backend/test-helpers/entities/landing-pages.mts'
+import { insertTestReview } from '../../../backend/test-helpers/entities/topics.mts'
+import { setTestPostClearanceStatus } from '../../../backend/test-helpers/entities/post-clearance.mts'
 import { randomSuffix } from '@vouchington/playwright'
 
 test.use({ allowErrorToasts: 'The stale editor reports a conflict or an entry removed elsewhere' })
@@ -52,6 +55,33 @@ test('an older editor keeps the new draft without republishing a removed link', 
     await navigateTo(visitor, `/@${user.username}/${slug}`)
     await expect(visitor.getByTestId('landing-page-link')).toHaveText(['Current flight'])
   })
+})
+
+test('keeps the draft with recovery guidance if a saved review becomes unavailable', async ({
+  page,
+}) => {
+  const user = await withCleanUser(page)
+  const { slug, landingPageId } = await createTestLandingPage(user.id, 'Notes')
+  const review = await insertTestReview({
+    userId: user.id,
+    title: 'Alpine notes',
+    topicRatings: [],
+  })
+  await createTestLandingPageReviewItem(landingPageId, review)
+  await navigateTo(page, `/my/landing-page/${slug}`)
+  await expect(page.getByText('Alpine notes', { exact: true })).toBeVisible()
+  await setTestPostClearanceStatus(review, 'pending', user.id)
+  await page.getByTestId('landing-page-add-link-label').fill('Cabin')
+  await page
+    .getByTestId('landing-page-add-link-url')
+    .fill(`https://example.com/cabin-${randomSuffix()}`)
+  await page.getByTestId('landing-page-add-item-button').click()
+  await page.getByTestId('landing-page-save-content').click()
+  await expect(
+    page.getByText('This entry is no longer available. Copy your changes before reloading.'),
+  ).toBeVisible()
+  await expect(page.getByText('Cabin', { exact: true })).toBeVisible()
+  await expect(page.getByText('Unsaved changes')).toBeVisible()
 })
 
 test.describe('removed landing page', () => {

@@ -45,11 +45,14 @@ export async function resolveLandingPageWithItems(
     item.referral_link_id ? [item.referral_link_id] : [],
   )
   const topicIds = itemRows.flatMap(item => (item.topic_id ? [item.topic_id] : []))
+  // During replacement all sources must use the same primary connection as the item rows.
+  // Replica lag could otherwise hide a new selection and admit a stale overwrite.
   const [profileLinks, reviews, referralLinks, topics] = await Promise.all([
     options?.selections?.profileLinksById ??
       getLandingPageProfileLinksByIds(
         page.user_id,
         itemRows.flatMap(item => (item.profile_link_id ? [item.profile_link_id] : [])),
+        options?.query,
       ),
     options?.selections?.reviewsById ??
       getLandingPageReviewsByIds(
@@ -63,6 +66,7 @@ export async function resolveLandingPageWithItems(
           ]),
         ],
         publicOnly,
+        options?.query,
       ),
     options?.selections?.referralLinksById ??
       getLandingPageReferralLinksByIds(
@@ -76,6 +80,7 @@ export async function resolveLandingPageWithItems(
           ]),
         ],
         publicOnly,
+        options?.query,
       ),
     getLandingPageTopicsByIds(topicIds, { query: options?.query }),
   ])
