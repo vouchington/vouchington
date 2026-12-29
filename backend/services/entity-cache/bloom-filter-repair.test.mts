@@ -19,7 +19,7 @@ describe('entity Bloom completeness', () => {
     const enqueueRebuild = vi.fn<() => Promise<void>>().mockResolvedValue()
     const cache = new EntityBloomCache(
       'users',
-      { prefix: name, ttlSeconds: 60 },
+      { adminClearExclusion: 'Test probe only', prefix: name, ttlSeconds: 60 },
       {
         enabled: () => true,
         target: { filter, readyKey, enqueueRebuild, enqueueCoveringRebuild: enqueueRebuild },
@@ -115,7 +115,7 @@ describe('entity Bloom completeness', () => {
       expect(enqueueRebuild).toHaveBeenCalledOnce()
       const cache = new EntityBloomCache(
         'users',
-        { prefix: name, ttlSeconds: 60 },
+        { adminClearExclusion: 'Test probe only', prefix: name, ttlSeconds: 60 },
         { enabled: () => true, target },
       )
       const fetch = vi

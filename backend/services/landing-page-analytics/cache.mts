@@ -1,3 +1,4 @@
+import { cacheDefinitions } from '@data-stores/valkey/cache-definitions'
 import { ValkeyCache } from '@data-stores/valkey/cache'
 import {
   getLandingPageAnalyticsCacheTtlSeconds,
@@ -6,7 +7,7 @@ import {
 import type { ComputedLandingPageAnalytics } from './types.mts'
 
 const cache = new ValkeyCache({
-  prefix: 'landing_page_analytics:v1',
+  ...cacheDefinitions.landing_page_analytics,
   ttlSeconds: LANDING_PAGE_ANALYTICS_DEFAULT_CACHE_TTL_SECONDS,
 })
 

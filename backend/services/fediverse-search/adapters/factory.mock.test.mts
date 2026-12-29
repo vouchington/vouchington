@@ -97,7 +97,11 @@ describe('createFediverseAdapters caching', () => {
 
     // Write malformed JSON directly at the physical key the adapter will read,
     // bypassing its serializer, to force a real decode failure.
-    const probe = new ValkeyCache({ prefix: 'fediverse-search:mastodon', ttlSeconds: 60 })
+    const probe = new ValkeyCache({
+      adminClearExclusion: 'Test probe only',
+      prefix: 'fediverse-search:mastodon',
+      ttlSeconds: 60,
+    })
     await cacheValkeyClient.set(probe.getKey(stableSerialize(options)), 'not-json{')
 
     const bucket = await mastodon.search(options)

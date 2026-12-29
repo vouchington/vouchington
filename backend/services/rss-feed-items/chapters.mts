@@ -1,3 +1,4 @@
+import { cacheDefinitions } from '@data-stores/valkey/cache-definitions'
 import onError from '@modules/on-error'
 import { HttpResponseSizeError, readResponseBodyAsBuffer } from '@modules/utils/http-body'
 import { isPublicHostname, normalizeUrlForUrlTable } from '@modules/utils/urls'
@@ -23,7 +24,7 @@ class ChapterDownloadFailed extends Error {}
 // The source URL is case-sensitive. The item is checked before every lookup and legal
 // removals retire in-flight fills along with the other public content caches.
 const chapterCache = new ValkeyCache<ChapterSource>({
-  prefix: 'podcast_chapters',
+  ...cacheDefinitions.podcast_chapters,
   ttlSeconds: SEARCH_CACHE_TTL_SECONDS,
   // A persistent failure suppresses downloads briefly. HTTP still gets private, no-store.
   nullTtlSeconds: 15,

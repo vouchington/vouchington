@@ -8,6 +8,7 @@ import { serializeSearchCacheKey } from '../services/entity-cache/search-cache.m
 export async function observePlatformStatsCache() {
   const input = { generation: await getAnonymousCacheGeneration(), options: {} }
   const cache = new ValkeyCache<typeof input>({
+    adminClearExclusion: 'Test probe only',
     prefix: 'platform_stats_anon',
     ttlSeconds: SEARCH_CACHE_TTL_SECONDS,
     keySerializer: serializeSearchCacheKey,

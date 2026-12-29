@@ -13,6 +13,7 @@ export async function clearTestRssSnapshotCacheKey(postIds: string[]): Promise<v
   ])
   const key = serializeSearchCacheKey({ generation, options: { postIds, legalGeneration } })
   const cache = new ValkeyCache<string>({
+    adminClearExclusion: 'Test probe only',
     prefix: 'rss_public_post_snapshots_anon:v2',
     ttlSeconds: SEARCH_CACHE_TTL_SECONDS,
     client: primaryCacheValkeyClient,

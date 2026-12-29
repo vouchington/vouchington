@@ -8,6 +8,7 @@ import sql from 'sql-template-strings'
 import { backgroundCpu } from '../../queues/background-cpu/queues.mts'
 
 const robotsTxtCache = new ValkeyCache({
+  adminClearExclusion: 'Test probe only',
   prefix: 'urls-domains-robots',
   ttlSeconds: 86_400,
 })

@@ -2,6 +2,7 @@ import { ValkeyCache } from '@data-stores/valkey/cache'
 import { getDomainBlacklistSourceTypeVersion } from '@voucha/types/entities/domain-blacklist-source'
 
 const cache = new ValkeyCache({
+  adminClearExclusion: 'Test probe only',
   prefix: `email-domain-validation:${getDomainBlacklistSourceTypeVersion()}`,
   ttlSeconds: 3_600,
 })

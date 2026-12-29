@@ -5,6 +5,7 @@ import type { TrustTierContext } from './types.mts'
 const FIVE_MINUTES_IN_SECONDS = 5 * 60
 
 const rateLimitContextCache = new ValkeyCache({
+  adminClearExclusion: 'Keep membership tier refresh on its rate-limit lifecycle.',
   prefix: 'user-rl-ctx',
   ttlSeconds: FIVE_MINUTES_IN_SECONDS,
   mode: 'text',

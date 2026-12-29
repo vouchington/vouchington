@@ -1,6 +1,7 @@
 import '@data-stores/valkey-core/app-integration'
 import { detachedBackgroundWork } from '@modules/utils/detached-background-work'
 import { ValkeyCache as BaseValkeyCache, multiCacheGetByAnyBatch } from 'valkyries/cache'
+import type { CachePolicy } from './cache-definitions.mts'
 import type { ValkeyCacheOptions } from 'valkyries'
 
 export type EntityCacheEntry = {
@@ -34,8 +35,12 @@ function miss() {
 export { multiCacheGetByAnyBatch }
 
 export class ValkeyCache<K = string> extends BaseValkeyCache<K> {
-  constructor(options: ValkeyCacheOptions<K>) {
-    super({ runBackgroundRefresh: detachedBackgroundWork.run, ...options })
+  constructor(options: ValkeyCacheOptions<K> & CachePolicy) {
+    const prefix =
+      'suffix' in options && options.suffix !== undefined
+        ? `${options.prefix}:${options.suffix}`
+        : options.prefix
+    super({ runBackgroundRefresh: detachedBackgroundWork.run, ...options, prefix })
   }
 
   protected override getValueWithTtl(key: string): Promise<EntitySingleCacheEntry> {

@@ -9,6 +9,7 @@ import { listUserMemberCommunities } from '../member-communities.mts'
 // Seed an owned cache key to make the invalidation assertion deterministic: read-through fills
 // are intentionally asynchronous and cannot be assumed to finish when the reader returns.
 const cache = new ValkeyCache({
+  adminClearExclusion: 'Test probe only',
   prefix: 'community-memberships-by-user',
   ttlSeconds: 60,
   client: primaryCacheValkeyClient,

@@ -1,3 +1,4 @@
+import { cacheDefinitions } from '@data-stores/valkey/cache-definitions'
 import onError from '@modules/on-error'
 import { createHash } from 'node:crypto'
 import { ValkeyCache } from '@data-stores/valkey/cache'
@@ -8,6 +9,7 @@ const ONE_DAY_SECONDS = 60 * 60 * 24
 const SEARCH_EMBEDDING_TIMEOUT_MS = 6_000
 
 const cache = new ValkeyCache({
+  ...cacheDefinitions.search_embeddings,
   prefix: `${EMBEDDINGS_TABLE}_search_embeddings`,
   ttlSeconds: ONE_DAY_SECONDS,
   mode: 'json',

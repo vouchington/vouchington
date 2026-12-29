@@ -1,3 +1,4 @@
+import { cacheDefinitions } from '@data-stores/valkey/cache-definitions'
 import { ValkeyCache } from '@data-stores/valkey/cache'
 import { CACHE_TTLS_SECONDS } from './config.mts'
 
@@ -6,13 +7,13 @@ export const detailReadCaches = {
   // A fediverse instance's public NodeInfo columns by topic id (see
   // @services/fediverse-instances/public-attributes).
   fediverse_instances: new ValkeyCache({
-    prefix: 'fediverse_instances',
+    ...cacheDefinitions.fediverse_instances,
     ttlSeconds: CACHE_TTLS_SECONDS.fediverse_instances,
     staleRefresh: false,
   }),
   // A list's creation channel and OAuth client id, which no statement updates.
   list_provenance: new ValkeyCache({
-    prefix: 'list_provenance',
+    ...cacheDefinitions.list_provenance,
     ttlSeconds: CACHE_TTLS_SECONDS.list_provenance,
     staleRefresh: false,
   }),

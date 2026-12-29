@@ -6,6 +6,25 @@ The entries, their TTLs and what evicts them are code: start at `CACHE_TTLS_SECO
 `backend/services/entity-cache/config.mts` and follow an entry's name. This page records the rules
 that decide what an entry may hold, where it fills from and which staleness is accepted.
 
+## Admin cache clearing
+
+Declare a clearable namespace in `backend/data-stores/valkey/cache-definitions.mts` with
+its admin group and base prefix. Spread that definition into the cache constructor.
+Use `suffix` for a version or provider so clearing the base removes all variants.
+Both admin clear and service flush derive their targets from these definitions, including
+services the process never loads. Keep the catalog free of service and client imports.
+
+The eight groups cover 56 base prefixes. The six additions are `community-memberships-by-user`,
+`community-moderators`, `podcast_chapters`, `prioritized_referral_links`, `landing_page_analytics`
+and `fediverse-search`.
+
+For a cache with its own invalidation lifecycle, pass a prefix and explain the exclusion
+in `adminClearExclusion`. A general clear must leave worker-refreshed payment trust intact.
+
+**User decision** — Exclude search embeddings from all admin clears and service flushes.
+The prefix identifies the embedding table, and the vector for a normalized query stays
+the same within that table. Recomputing it costs money without improving freshness.
+
 ## Entity cache
 
 ### Filling
