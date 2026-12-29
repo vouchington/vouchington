@@ -10,7 +10,7 @@ import {
   type LegalHoldProceedingKind,
 } from './copyright-staff-legal-hold-fields'
 
-export type LegalHoldAssessmentFieldsProps = {
+type LegalHoldAssessmentFieldsProps = {
   ccbClaimKind: 'claim' | 'counterclaim'
   commencedAt: string
   fromOriginalClaimant: boolean
