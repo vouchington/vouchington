@@ -4,15 +4,31 @@
 
 Use the `no-mistakes tests` planner (`plan vitest`, `why`, `targets`) before choosing tests by filename or directory. Batch all changed sources for the same framework across the whole repository in one `plan` call, save the JSON, and use `why` and `targets` for single-file diagnostics.
 
-The planner is a local diagnostic: CI never selects individual test files and runs the full suite of each touched area ([area test suites](ci.md#area-test-suites)).
+## Which tests run under Bun?
+
+[Pull requests and merge queues](ci.md#pull-request-and-merge-queue-test-selection) use the planner to select files within eligible suites. A `vitest` target identifies the project that owns a test. The workflow chooses the runner. For example, the web project runs with `bun test`, while the Storybook browser project uses Vitest.
+
+To check one source change from the repository root, inspect the plan and then run its paired test through the web project's launcher.
+
+```sh
+pnpm exec no-mistakes --timeout 300 tests plan vitest --environment pullRequest \
+  --changed-file web/.storybook/post-detail-aside-aliases.ts --format json |
+  jq '.selected_tests[] | select(.test_file == "web/.storybook/post-detail-aside-aliases.test.ts")'
+
+bun --no-env-file test-helpers/bun-test/run.mts web web/.storybook/post-detail-aside-aliases.test.ts
+```
+
+The paired file should have a `web` target and a `test` reason. The second command runs only that file. The plan can also select other dependents and a sample. The [launcher](../../test-helpers/bun-test/run.mts) reads the project's globs, aliases and setup files before invoking Bun. Calling `bun test` directly skips that setup.
+
+If a file appears in the plan but did not run, compare the `test-plan-report` artifact with the job's JUnit paths. The [selector](../../ci/test-plan/selection.mts) groups files by job, so the same list can reach several projects. Each launcher keeps only paths its project owns. For a sharded job, check the assigned file list or shard number. On a full [web run](../../.github/workflows/tests-web.yml), Node sizes the matrix and Bun uses `--shard` to divide the project files.
+
+## Reading a plan
 
 <a id="traceable-vitest-setup-files"></a>The planner traces Vitest `setupFiles` and `globalSetup` entries only when each entry is a plain literal relative path, or an identifier bound to one. A call expression such as `resolve(process.cwd(), ...)` sets `fallback_triggered` for every project sharing that config and lists all their tests under a `Vitest setup fallback` reason, which makes the plan useless for impact discovery. no-mistakes resolves a literal relative to the repository root while Vitest resolves it relative to the project's own `root:`; `web-storybook-browser` overrides `root: 'web'`, so the root config's fake-timer guard literal resolves there through a one-line redirect shim (`web/test-helpers/vitest.setup.fake-timer-guard.mts`).
 
 `web-storybook-browser` declares no `setupFiles` of its own. `@storybook/addon-vitest` registers its setup file, which applies `web/.storybook/preview.tsx` and the previews of the addons in `web/.storybook/main.ts`. Storybook 11 throws `SB_ADDON_VITEST_0002` if a Vitest setup file also calls `setProjectAnnotations`, so do not add one. Put custom annotations in `.storybook/preview`. The #10042 flake guards stay in the project config: shared module context (`isolate: false`) and the complete `optimizeDeps.include` list checked by `ci/check-storybook-browser-optimize-deps.mts`.
 
-Reading a plan:
-
-- `groups[].type: "direct"` holds test files that were themselves changed. A source-only plan does not include its colocated test; append directly modified tests.
+- The `direct` group holds tests that were themselves changed. Include edited tests alongside the source files in the planner input.
 - A two-node reason whose `via` is `["test"]` is the paired source-to-test relationship. Longer reasons with `dependency` steps are broader graph dependents; inspect them with `tests why` before treating a distant test as the source's primary contract.
 - "Same-package contract" is a Vouchington review heuristic, not a planner group: prefer returned tests under the changed source's nearest `package.json`, but keep cross-package results whose dependency path describes a real public contract.
 
