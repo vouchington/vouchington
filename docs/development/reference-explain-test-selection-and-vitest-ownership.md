@@ -20,7 +20,7 @@ bun --no-env-file test-helpers/bun-test/run.mts web web/.storybook/post-detail-a
 
 The paired file should have a `web` target and a `test` reason. The second command runs only that file. The plan can also select other dependents and a sample. The [launcher](../../test-helpers/bun-test/run.mts) reads the project's globs, aliases and setup files before invoking Bun. Calling `bun test` directly skips that setup.
 
-If a file appears in the plan but did not run, compare the `test-plan-report` artifact with the job's JUnit paths. The [selector](../../ci/test-plan/selection.mts) groups files by job, so the same list can reach several projects. Each launcher keeps only paths its project owns. For a sharded job, check the assigned file list or shard number. For full runs with explicit shard lists, [Node's inventory](../../ci/vitest/job-suite-count.mts) needs explicit patterns for hidden directories such as `web/.storybook`.
+If a file appears in the plan but did not run, compare the `test-plan-report` artifact with the job's JUnit paths. The [selector](../../ci/test-plan/selection.mts) groups files by job, so the same list can reach several projects. Each launcher keeps only paths its project owns. For a sharded job, check the assigned file list or shard number. On a full [web run](../../.github/workflows/tests-web.yml), Node sizes the matrix and Bun uses `--shard` to divide the project files.
 
 ## Reading a plan
 
