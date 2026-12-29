@@ -59,6 +59,21 @@ export const swiftIdentitySessionApiFixtureCases: ApiFixtureCase[] = [
     ],
   },
   {
+    id: 'native.my.identity-verification.session-url',
+    method: 'POST',
+    path: '/api/v1/my/identity-verification/session-url',
+    route: { routeTemplate: '/api/v1/my/identity-verification/session-url' },
+    auth: 'fixture-user',
+    status: 200,
+    body: { url: 'https://verify.stripe.com/vs_test' },
+    consumers: ['swift-core', 'swift-ui', 'dotnet-core'],
+    pending: true,
+    migratedFrom: [
+      'backend/api/v1/my/identity-verification.mts',
+      'backend/api/v1/my/__tests__/identity-verification.test.mts',
+    ],
+  },
+  {
     id: 'native.identity-verification-attempts.grant.default',
     method: 'POST',
     path: '/api/v1/admin/users/00000000-0000-7000-8000-000000000003/identity-verification-attempts',

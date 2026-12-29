@@ -36,6 +36,10 @@ export const accountAndFeedsEndpointRegistry = {
     path: '/api/v1/users/user-abc/users/followers',
     query: { limit: '100' },
   },
+  'native.my.identity-verification.session-url': {
+    method: 'POST',
+    path: '/api/v1/my/identity-verification/session-url',
+  },
   'swift.my.identity.default': { method: 'GET', path: '/api/v1/my/identity' },
   'native.my.email-preferences.default': {
     method: 'GET',
