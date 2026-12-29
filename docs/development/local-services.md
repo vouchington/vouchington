@@ -47,8 +47,8 @@ even if the report flags its environment pair.
 - **Bounce SQS** — `SES_BOUNCE_SQS_QUEUE_URL`. SQS console feedback queue. Bounce processing skips without it.
 - **Firehose** — `ANALYTICS_BACKEND`. Use `ANALYTICS_BACKEND=local` for files without AWS credentials or `ANALYTICS_BACKEND=firehose` for remote streams. Analytics defaults to disabled.
 - **Athena** — `ANALYTICS_ATHENA_WORKGROUP`, `ANALYTICS_ATHENA_CATALOG`. Athena console query resources. Local files do not power remote reports.
-- **DynamoDB media** — `MEDIA_DELIVERY_REGISTRY_PUBLICATION_ENABLED`, `MEDIA_DELIVERY_REGISTRY_TABLE`, `MEDIA_DELIVERY_REGISTRY_REGION`. DynamoDB registry publication is opt-in. Obtain table and region from dev infrastructure.
-- **CloudFront** — `MEDIA_DELIVERY_CLOUDFRONT_DISTRIBUTION_ID`. CloudFront console distribution for registry invalidations. Both media services need AWS SDK access.
+- **DynamoDB media** — `MEDIA_DELIVERY_REGISTRY_PUBLICATION_ENABLED`, `MEDIA_DELIVERY_REGISTRY_TABLE`, `MEDIA_DELIVERY_REGISTRY_REGION`. Web worktrees publish to a table in the S3 emulator, which posts need before they show images; edge enforcement stays off. In real mode, publication is opt-in: obtain table and region from dev infrastructure.
+- **CloudFront** — `MEDIA_DELIVERY_CLOUDFRONT_DISTRIBUTION_ID`. Web worktrees use an emulator distribution for registry invalidations. In real mode, use a CloudFront console distribution; both media services need AWS SDK access.
 
 ## Crawling and federation
 

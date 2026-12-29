@@ -8,12 +8,14 @@ import {
   startVouchaAwsEmulator,
   provisionS3Buckets,
 } from '../backend/test-helpers/aws-emulator.mts'
+import { provisionMediaDeliveryEdge } from '../backend/test-helpers/aws-emulator-media-delivery.mts'
 import {
   assertLocal,
   buckets,
   clientOptions,
   connectionFile,
   containerPrefix,
+  mediaDelivery,
   runtimeDir,
   relayPath,
 } from './local-s3.mts'
@@ -82,6 +84,13 @@ let heartbeat: NodeJS.Timeout | undefined
 try {
   process.send?.('provisioning S3 buckets')
   await provisionS3Buckets(options, Object.values(buckets), shutdown.signal)
+  process.send?.('provisioning the media delivery registry')
+  const mediaDistributionId = await provisionMediaDeliveryEdge(emulator, {
+    tableName: mediaDelivery.table,
+    distributionComment: mediaDelivery.distributionComment,
+    requestHandler: options.requestHandler,
+    abortSignal: shutdown.signal,
+  })
   process.send?.('opening the loopback relay')
   server.listen(0, '127.0.0.1')
   await once(server, 'listening')
@@ -90,7 +99,14 @@ try {
   shutdown.signal.throwIfAborted()
   writeFileSync(
     connectionFile,
-    JSON.stringify({ endpoint, caPem, accessKeyId, secretAccessKey, port: address.port }),
+    JSON.stringify({
+      endpoint,
+      caPem,
+      accessKeyId,
+      secretAccessKey,
+      mediaDistributionId,
+      port: address.port,
+    }),
     { mode: 0o600, flag: 'wx' },
   )
   process.send?.('serving local S3')

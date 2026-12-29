@@ -16,6 +16,13 @@ export const buckets = {
   QUARANTINE: 'local-quarantine',
 }
 
+/** DynamoDB and CloudFront stand-ins. Lambda@Edge reads the registry from us-east-1. */
+export const mediaDelivery = {
+  table: 'local-media-delivery-registry',
+  region: 'us-east-1',
+  distributionComment: 'voucha-local-media-delivery',
+}
+
 export function isOwnerCommand(executable: string, command: string, owner: string) {
   const name = basename(executable)
   if (name !== 'node' && name !== 'nodejs') return false
@@ -39,6 +46,8 @@ export type Connection = {
   accessKeyId: string
   secretAccessKey: string
 }
+
+export type MediaConnection = Connection & { mediaDistributionId: string }
 
 export function clientOptions(connection: Connection) {
   const { endpoint, caPem, accessKeyId, secretAccessKey } = connection
