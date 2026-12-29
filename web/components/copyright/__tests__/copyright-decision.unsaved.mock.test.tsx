@@ -1,5 +1,7 @@
 import { fireEvent, screen } from '@testing-library/react'
+import { useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
+import { resolveCopyrightNoticeTargets } from '@/lib/api/client/copyright-notice-targets'
 import { navMockModule } from '@/test-helpers/next-navigation-mock'
 import { asksThenStays, renderWithSiteLink, typeInto } from '@/test-helpers/unsaved-changes'
 import { makeCopyrightStaffQueueItem } from '@/test-helpers/api-responses/copyright'
@@ -11,6 +13,11 @@ import { CopyrightStaffTerritorialComplaintReview } from '../copyright-staff-ter
 import { CopyrightStaffTerritorialDecision } from '../copyright-staff-territorial-decision'
 
 vi.mock(import('next/navigation'), () => navMockModule)
+
+vi.mock(import('@/lib/api/client/copyright-notice-targets'), async importOriginal => ({
+  ...(await importOriginal()),
+  resolveCopyrightNoticeTargets: vi.fn<typeof resolveCopyrightNoticeTargets>(),
+}))
 
 const item = makeCopyrightStaffQueueItem({
   jurisdiction: 'eu_dsa',
@@ -42,16 +49,78 @@ const complaint = {
   decision: null,
 }
 
-describe('copyright decision text', () => {
-  it('asks only while the prefilled hosted use URL is edited', () => {
-    renderWithSiteLink(
-      <CopyrightStaffTerritorialDecision
-        item={item}
-        pending={false}
-        onReview={() => undefined}
-      />,
-    )
+function DecisionReview() {
+  const [submitted, setSubmitted] = useState(false)
+  const decision = submitted
+    ? {
+        id: 'decision-1',
+        outcome: 'no_action' as const,
+        decided_at: '2026-09-02T10:00:00Z',
+        rationale: 'Reviewed',
+        public_explanation: 'Permitted',
+      }
+    : null
+  return (
+    <CopyrightStaffTerritorialDecision
+      item={{ ...item, territorial: { ...item.territorial!, decision } }}
+      pending={false}
+      onReview={() => setSubmitted(true)}
+    />
+  )
+}
+
+function renderRestriction() {
+  renderWithSiteLink(<DecisionReview />)
+  fireEvent.click(screen.getByRole('radio', { name: 'Restrict' }))
+}
+
+async function selectImage() {
+  vi.mocked(resolveCopyrightNoticeTargets).mockResolvedValueOnce([
+    {
+      surface: 'post-image',
+      post_id: 'post-1',
+      image_id: 'image-1',
+      target_url: item.territorial!.hosted_use_url,
+      order_index: 0,
+      caption: 'Photograph',
+    },
+  ])
+  fireEvent.click(screen.getByRole('button', { name: 'Find hosted material' }))
+  const image = await screen.findByLabelText('Hosted image 1: Photograph')
+  fireEvent.click(image)
+  return image
+}
+
+describe('copyright decisions', () => {
+  it('asks about an image selected from the prefilled link until it is deselected', async () => {
+    renderRestriction()
+    const image = await selectImage()
+    expect(asksThenStays()).toBe(true)
+    fireEvent.click(image)
+    expect(asksThenStays()).toBe(false)
+  })
+
+  it('requires a fresh image selection after switching to No action and back', async () => {
+    renderRestriction()
+    await selectImage()
+    fireEvent.click(screen.getByRole('radio', { name: 'No action' }))
+    expect(asksThenStays()).toBe(false)
+    typeInto('Internal rationale', 'Reviewed')
+    expect(asksThenStays()).toBe(true)
+    typeInto('Internal rationale', '')
     fireEvent.click(screen.getByRole('radio', { name: 'Restrict' }))
+    expect(screen.queryByLabelText('Hosted image 1: Photograph')).not.toBeInTheDocument()
+    expect(asksThenStays()).toBe(false)
+    typeInto('Internal rationale', 'Reviewed')
+    typeInto(/Why we decided this/, 'Permitted')
+    const submit = screen.getByRole('button', { name: 'Record decision' })
+    expect(submit).toBeDisabled()
+    await selectImage()
+    expect(submit).toBeEnabled()
+  })
+
+  it('asks only while the prefilled hosted use URL is edited', () => {
+    renderRestriction()
     expect(asksThenStays()).toBe(false)
     typeInto('Hosted use URL', 'https://voucha.ai/discussion/post-2')
     expect(asksThenStays()).toBe(true)
@@ -66,18 +135,15 @@ describe('copyright decision text', () => {
   })
 
   it('asks about a territorial decision until the case no longer needs one', () => {
-    const view = renderWithSiteLink(
-      <CopyrightStaffTerritorialDecision
-        item={item}
-        pending={false}
-        onReview={() => undefined}
-      />,
-    )
+    renderWithSiteLink(<DecisionReview />)
     typeInto('Internal rationale', 'Reviewed')
     expect(asksThenStays()).toBe(true)
     typeInto('Internal rationale', '')
     expect(asksThenStays()).toBe(false)
-    view.unmount()
+    typeInto('Internal rationale', 'Reviewed')
+    typeInto(/Why we decided this/, 'Permitted')
+    fireEvent.click(screen.getByRole('button', { name: 'Record decision' }))
+    expect(asksThenStays()).toBe(false)
   })
 
   it('asks about a complaint rationale only while it is typed', () => {
