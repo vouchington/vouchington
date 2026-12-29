@@ -1,33 +1,32 @@
-import { exchangeHistoryJoin } from './authorization-exchange-projection.mts'
 /** Select a bounded page of terminal and retryable authorization candidates. */
 export const recoverableOAuthAuthorizationPageSql = `/* getRecoverableOAuthAuthorizationIds:page */
      WITH terminal_candidates AS (
        SELECT flow.id
        FROM oauth_authorizations flow
-       ${exchangeHistoryJoin}
+       JOIN view_oauth_authorization_current_records current_flow ON current_flow.id = flow.id
        WHERE flow.status IN ('callback_received', 'exchanging')
          AND flow.expires_at > CURRENT_TIMESTAMP
          AND ($5::uuid[] IS NULL OR flow.id = ANY($5::uuid[]))
          AND (
-           (exchange_history.status = 'exchanging'
-             AND exchange_history.exchange_started_at < clock_timestamp() - make_interval(secs => $2))
+           (current_flow.status = 'exchanging'
+             AND current_flow.exchange_started_at < clock_timestamp() - make_interval(secs => $2))
            OR (
-             exchange_history.exchange_attempts >= $3
+             current_flow.exchange_attempts >= $3
              AND (
-               exchange_history.status = 'callback_received'
+               current_flow.status = 'callback_received'
                OR (
-                 exchange_history.status = 'exchanging'
-                 AND exchange_history.exchange_started_at < clock_timestamp() - make_interval(secs => $2)
+                 current_flow.status = 'exchanging'
+                 AND current_flow.exchange_started_at < clock_timestamp() - make_interval(secs => $2)
                )
              )
            )
            OR (
              flow.provider = 'x'
              AND (
-               exchange_history.status = 'callback_received'
+               current_flow.status = 'callback_received'
                OR (
-                 exchange_history.status = 'exchanging'
-                 AND exchange_history.exchange_started_at < clock_timestamp() - make_interval(secs => $2)
+                 current_flow.status = 'exchanging'
+                 AND current_flow.exchange_started_at < clock_timestamp() - make_interval(secs => $2)
                )
              )
              AND flow.callback_received_at <=
@@ -39,17 +38,17 @@ export const recoverableOAuthAuthorizationPageSql = `/* getRecoverableOAuthAutho
      ), retry_candidates AS (
      SELECT flow.id
      FROM oauth_authorizations flow
-     ${exchangeHistoryJoin}
+     JOIN view_oauth_authorization_current_records current_flow ON current_flow.id = flow.id
      WHERE flow.status IN ('callback_received', 'exchanging')
        AND flow.expires_at > CURRENT_TIMESTAMP
        AND ($5::uuid[] IS NULL OR flow.id = ANY($5::uuid[]))
-       AND exchange_history.exchange_attempts < $3
+       AND current_flow.exchange_attempts < $3
        AND (
          flow.provider <> 'x'
          OR flow.callback_received_at >
            CURRENT_TIMESTAMP - make_interval(secs => $4)
        )
-       AND exchange_history.status = 'callback_received'
+       AND current_flow.status = 'callback_received'
      ORDER BY flow.id ASC
      LIMIT $1
      ), candidate_ids AS (

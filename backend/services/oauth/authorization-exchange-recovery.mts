@@ -1,4 +1,3 @@
-import { exchangeHistoryJoin } from './authorization-exchange-projection.mts'
 import {
   getRetainedUnarmedOAuthExchangeClaims,
   type RetainedOAuthExchangeClaim,
@@ -57,7 +56,7 @@ export async function getRecoverableOAuthAuthorizationIds(
      WITH terminal_candidates AS (
        SELECT
          flow.id,
-         exchange_history.status,
+         current_flow.status,
          flow.updated_at,
          flow.exchange_claim_id,
          CASE
@@ -65,12 +64,12 @@ export async function getRecoverableOAuthAuthorizationIds(
              AND flow.callback_received_at <=
                CURRENT_TIMESTAMP - make_interval(secs => $4)
              THEN 'provider_code_expired'
-           WHEN exchange_history.status = 'exchanging' THEN 'provider_exchange_outcome_unknown'
-           WHEN exchange_history.exchange_attempts >= $3 THEN 'provider_exchange_failed'
+           WHEN current_flow.status = 'exchanging' THEN 'provider_exchange_outcome_unknown'
+           WHEN current_flow.exchange_attempts >= $3 THEN 'provider_exchange_failed'
            ELSE 'provider_exchange_outcome_unknown'
          END AS callback_error
        FROM oauth_authorizations flow
-       ${exchangeHistoryJoin}
+       JOIN view_oauth_authorization_current_records current_flow ON current_flow.id = flow.id
        JOIN UNNEST($5::uuid[], $6::uuid[]) AS candidate(id, claim_id)
          ON candidate.id = flow.id AND candidate.claim_id IS NOT DISTINCT FROM flow.exchange_claim_id
        WHERE flow.status IN ('callback_received', 'exchanging')
@@ -80,25 +79,25 @@ export async function getRecoverableOAuthAuthorizationIds(
            WHERE retained.id = flow.id AND retained.claim_id = flow.exchange_claim_id
          )
          AND (
-           (exchange_history.status = 'exchanging'
-             AND exchange_history.exchange_started_at < clock_timestamp() - make_interval(secs => $2))
+           (current_flow.status = 'exchanging'
+             AND current_flow.exchange_started_at < clock_timestamp() - make_interval(secs => $2))
            OR (
-             exchange_history.exchange_attempts >= $3
+             current_flow.exchange_attempts >= $3
              AND (
-               exchange_history.status = 'callback_received'
+               current_flow.status = 'callback_received'
                OR (
-                 exchange_history.status = 'exchanging'
-                 AND exchange_history.exchange_started_at < clock_timestamp() - make_interval(secs => $2)
+                 current_flow.status = 'exchanging'
+                 AND current_flow.exchange_started_at < clock_timestamp() - make_interval(secs => $2)
                )
              )
            )
            OR (
              flow.provider = 'x'
              AND (
-               exchange_history.status = 'callback_received'
+               current_flow.status = 'callback_received'
                OR (
-                 exchange_history.status = 'exchanging'
-                 AND exchange_history.exchange_started_at < clock_timestamp() - make_interval(secs => $2)
+                 current_flow.status = 'exchanging'
+                 AND current_flow.exchange_started_at < clock_timestamp() - make_interval(secs => $2)
                )
              )
              AND flow.callback_received_at <=
@@ -124,7 +123,7 @@ export async function getRecoverableOAuthAuthorizationIds(
      )
      SELECT flow.id
      FROM oauth_authorizations flow
-     ${exchangeHistoryJoin}
+     JOIN view_oauth_authorization_current_records current_flow ON current_flow.id = flow.id
      JOIN UNNEST($5::uuid[], $6::uuid[]) AS candidate(id, claim_id)
        ON candidate.id = flow.id AND candidate.claim_id IS NOT DISTINCT FROM flow.exchange_claim_id
      WHERE flow.status IN ('callback_received', 'exchanging')
@@ -135,7 +134,7 @@ export async function getRecoverableOAuthAuthorizationIds(
            WHERE retained.id = flow.id AND retained.claim_id = flow.exchange_claim_id
          )
          OR (
-           exchange_history.status = 'callback_received' AND exchange_history.exchange_attempts < $3
+           current_flow.status = 'callback_received' AND current_flow.exchange_attempts < $3
            AND (flow.provider <> 'x' OR flow.callback_received_at > CURRENT_TIMESTAMP - make_interval(secs => $4))
          )
        )
