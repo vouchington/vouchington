@@ -1,3 +1,4 @@
+import { cacheDefinitions } from '@data-stores/valkey/cache-definitions'
 import type {
   FediverseProviderAdapter,
   FediverseSearchBucket,
@@ -29,7 +30,8 @@ export function createFediverseAdapters(): Record<
 // transient provider outage to every caller until the TTL expires.
 function cacheAdapter(adapter: FediverseProviderAdapter): FediverseProviderAdapter {
   const cache = new ValkeyCache({
-    prefix: `fediverse-search:${adapter.provider}`,
+    ...cacheDefinitions.fediverse_search,
+    suffix: adapter.provider,
     ttlSeconds: SEARCH_CACHE_TTL_SECONDS,
     mode: 'json',
   })

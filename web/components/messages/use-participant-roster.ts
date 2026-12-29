@@ -1,5 +1,6 @@
 'use client'
 
+import { toast } from 'sonner'
 import { useState } from 'react'
 import { ApiError } from '@vouchington/api-client'
 import { useRouter } from 'next/navigation'
@@ -51,6 +52,13 @@ export function useParticipantRoster({
     else setLocalParticipants(updated)
   }
 
+  function warnAboutStaleRoster(err: unknown) {
+    const warning = t('shared.requestError.participantRefresh')
+    const message = onError(err, { fallback: warning, useServerMessage: isSignedOutError(err) })
+    // A sign-in action or a rate limit can replace the fallback without refreshing this tab.
+    if (message !== warning) toast.error(warning)
+  }
+
   async function refreshRoster() {
     try {
       const [roster, currentPolicy] = await Promise.all([
@@ -61,10 +69,7 @@ export function useParticipantRoster({
       setPolicy(currentPolicy)
       return true
     } catch (err) {
-      onError(err, {
-        fallback: t('shared.requestError.participantRefresh'),
-        useServerMessage: isSignedOutError(err),
-      })
+      warnAboutStaleRoster(err)
       return false
     }
   }
@@ -116,10 +121,7 @@ export function useParticipantRoster({
         updateRoster(await getActiveParticipants(conversationId))
       } catch (err) {
         updateRoster(participants.filter(p => p.user_id !== userId))
-        onError(err, {
-          fallback: t('shared.requestError.participantRefresh'),
-          useServerMessage: isSignedOutError(err),
-        })
+        warnAboutStaleRoster(err)
       }
     } catch (err) {
       onError(err, {

@@ -26,6 +26,7 @@ type GoogleOidcCachedKeys = Awaited<ReturnType<typeof refreshConfiguredGoogleOid
 type GoogleOidcTrustStore = Parameters<typeof getCachedGoogleOidcTrustMaterial>[0]['store']
 
 const trustStoreCache = new ValkeyCache<{ key: string }>({
+  adminClearExclusion: 'Test probe only',
   prefix: 'memberships-google-oidc-trust',
   ttlSeconds: 6 * 60 * 60,
   keySerializer: value => value.key,

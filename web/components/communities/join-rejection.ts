@@ -7,7 +7,7 @@ import type { useTranslations } from '@/lib/i18n/use-translations'
 import onError from '@/lib/on-error'
 
 // The header or card survives when the refresh replaces Join with an archive notice.
-export function useRejectedJoinFocus() {
+export function useRejectedJoinFocus(refreshDirectory?: () => Promise<void>) {
   const [pending, startTransition] = useTransition()
   const rejected = useRef(false)
   // Clear the request after the refresh commits, even when Join stayed in place.
@@ -20,9 +20,15 @@ export function useRejectedJoinFocus() {
   }, [])
   function refresh(reload: () => void) {
     rejected.current = true
-    startTransition(reload)
+    if (refreshDirectory) {
+      // Disable pagination immediately. The transition only tracks the card's focus handoff.
+      const refreshing = refreshDirectory()
+      startTransition(() => refreshing)
+    } else {
+      startTransition(reload)
+    }
   }
-  return { replacement, refresh }
+  return { replacement, refresh, pending }
 }
 
 export function showMembershipRejection(

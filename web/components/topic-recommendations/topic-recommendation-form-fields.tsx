@@ -43,11 +43,9 @@ export function TopicRecommendationFormFields({
     onTitleSlugChange?.(topicTitle, slug)
   }
   return (
-    <fieldset
-      className='min-w-0 space-y-4'
-      disabled={disabled}
-    >
+    <div className='min-w-0 space-y-4'>
       <TopicTypeSelectField
+        disabled={disabled}
         value={topicType}
         onValueChange={value => startTransition(() => setTopicType(value))}
       />
@@ -59,6 +57,7 @@ export function TopicRecommendationFormFields({
           )}
         </Label>
         <Input
+          readOnly={disabled}
           id='topic_title'
           name='topic_title'
           required
@@ -78,6 +77,7 @@ export function TopicRecommendationFormFields({
           )}
         </Label>
         <Input
+          readOnly={disabled}
           id='topic_slug'
           name='topic_slug'
           required
@@ -97,6 +97,7 @@ export function TopicRecommendationFormFields({
           )}
         </Label>
         <Textarea // ast-grep-ignore: web-textarea-form-needs-unsaved-guard -- TopicRecommendationForm holds the guard
+          disabled={disabled}
           id='topic_markdown'
           name='topic_markdown'
           rows={6}
@@ -115,6 +116,7 @@ export function TopicRecommendationFormFields({
           )}
         </Label>
         <Input
+          readOnly={disabled}
           id='topic_hostname'
           name='topic_hostname'
           placeholder={t(
@@ -132,6 +134,7 @@ export function TopicRecommendationFormFields({
           )}
         </Label>
         <Input
+          readOnly={disabled}
           id='title'
           name='title'
           placeholder={t(
@@ -148,6 +151,7 @@ export function TopicRecommendationFormFields({
           )}
         </Label>
         <Textarea // ast-grep-ignore: web-textarea-form-needs-unsaved-guard -- TopicRecommendationForm holds the guard
+          disabled={disabled}
           id='topic_hostnames'
           name='topic_hostnames'
           rows={4}
@@ -160,6 +164,7 @@ export function TopicRecommendationFormFields({
       </div>
 
       <TopicRecommendationTypeSpecificFields
+        disabled={disabled}
         topicType={topicType}
         defaults={defaults}
       />
@@ -171,6 +176,7 @@ export function TopicRecommendationFormFields({
           )}
         </Label>
         <Textarea // ast-grep-ignore: web-textarea-form-needs-unsaved-guard -- TopicRecommendationForm holds the guard
+          disabled={disabled}
           id='markdown'
           name='markdown'
           rows={10}
@@ -182,6 +188,6 @@ export function TopicRecommendationFormFields({
           data-pw='topic-recommendation-form-markdown'
         />
       </div>
-    </fieldset>
+    </div>
   )
 }

@@ -5,7 +5,7 @@ import {
   getUrlHostnameByAnyCached,
   getHostnameElectionByIdCachedBatch,
 } from '@services/entity-fetch/get'
-import { getCrawlersForHostname } from '@services/crawlers'
+import { getCrawlersForHostnamePage } from '@services/crawlers'
 import { attachRssFeedProvenance, attachTopicProvenance } from '@services/content-provenance'
 import {
   currentUserCanFilterHostnameModeration,
@@ -102,7 +102,7 @@ app.route('/api/v1/hostnames/:id').get(async ctx => {
             )
           : [],
       ),
-      canSeeModeration ? getCrawlersForHostname(hostname.id) : Promise.resolve(null),
+      canSeeModeration ? getCrawlersForHostnamePage(hostname.id) : Promise.resolve(null),
     ])
 
   const detail = {

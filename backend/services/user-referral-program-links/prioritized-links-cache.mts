@@ -1,3 +1,4 @@
+import { cacheDefinitions } from '@data-stores/valkey/cache-definitions'
 import { ValkeyCache } from '@data-stores/valkey/cache'
 
 export const PRIORITIZED_LINKS_CACHE_TTL_SECONDS = 5 * 60
@@ -11,7 +12,7 @@ export const PRIORITIZED_LINKS_CACHE_TTL_SECONDS = 5 * 60
  * clear, concurrent reads in one process share one load.
  */
 export const prioritizedLinksCache = new ValkeyCache({
-  prefix: 'prioritized_referral_links',
+  ...cacheDefinitions.prioritized_referral_links,
   ttlSeconds: PRIORITIZED_LINKS_CACHE_TTL_SECONDS,
   mode: 'json',
 })

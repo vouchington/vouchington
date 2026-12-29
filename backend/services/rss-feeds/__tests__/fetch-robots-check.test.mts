@@ -14,6 +14,7 @@ describe('checkRssFeedCrawlable', () => {
   it('returns false when the robots parser cannot compare URL origins', async () => {
     const domain = `test-rss-robots-${Math.random().toString(36).slice(2)}.invalid`
     const cache = new ValkeyCache({
+      adminClearExclusion: 'Test probe only',
       prefix: 'urls-domains-robots',
       ttlSeconds: 60 * 60 * 24,
     })

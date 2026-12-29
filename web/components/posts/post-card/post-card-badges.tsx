@@ -85,7 +85,7 @@ export function PostCardBadges({
               key={rating.topic_id}
               topic={rating.topic}
               tab={topicTabForPostType(post.post_type)}
-              className='max-w-full text-xs wrap-anywhere'
+              className='text-xs'
               ariaLabel={t('extracted.postCard.postCardBadges.nameRatingOutOf5Stars_0af58dda', {
                 name: rating.topic.name,
                 rating: rating.rating,
@@ -104,7 +104,7 @@ export function PostCardBadges({
           topic={topic}
           tab={topicTabForPostType(post.post_type)}
           variant='outline'
-          className='max-w-full text-xs wrap-anywhere'
+          className='text-xs'
         />
       ))}
       {post.post_type === 'review' && hasReferralProgram ? (

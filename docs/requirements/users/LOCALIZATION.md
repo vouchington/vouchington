@@ -55,7 +55,7 @@ UI locale and must not change root `<html lang>` by itself.
 
 ## Related
 
-- [Client Parity Matrix](../CLIENT-PARITY-MATRIX.md)
+- [Native Client Strategy](../../overview/architecture/native-clients.md#client-parity-contract)
 - [User Preferences](./PREFERENCES.md)
 - [SEO](../seo/SEO.md)
 - [Content Rendering](../../overview/architecture/content-rendering.md)

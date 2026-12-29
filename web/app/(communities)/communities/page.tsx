@@ -170,11 +170,7 @@ export default async function CommunitiesPage({ searchParams }: PageProps) {
           <CommunityList
             data={data!}
             nextPageEndpoint='/api/v1/communities'
-            nextPageParams={{
-              sort,
-              ...(q ? { q } : {}),
-              ...(hasListItems ? { has_list_items: true } : {}),
-            }}
+            nextPageParams={queryParams}
           />
         )}
       </div>

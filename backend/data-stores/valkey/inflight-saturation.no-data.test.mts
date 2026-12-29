@@ -32,6 +32,7 @@ describe('ValkeyCache inflight-saturation handling', () => {
       return calls === 1 ? Promise.reject(saturationError()) : Promise.resolve(MISS_SCRIPT_RESULT)
     })
     const cache = new ValkeyCache({
+      adminClearExclusion: 'Test probe only',
       prefix: `inflight-saturation-read-${crypto.randomUUID()}`,
       ttlSeconds: 60,
       client: fakeClient(invokeScript),
@@ -46,6 +47,7 @@ describe('ValkeyCache inflight-saturation handling', () => {
   it('exhausts read retries and rejects rather than hanging past the last attempt', async () => {
     const invokeScript = vi.fn<InvokeScript>(() => Promise.reject(saturationError()))
     const cache = new ValkeyCache({
+      adminClearExclusion: 'Test probe only',
       prefix: `inflight-saturation-exhaust-${crypto.randomUUID()}`,
       ttlSeconds: 60,
       client: fakeClient(invokeScript),
@@ -65,6 +67,7 @@ describe('ValkeyCache inflight-saturation handling', () => {
       return calls === 1 ? Promise.resolve(MISS_SCRIPT_RESULT) : Promise.reject(saturationError())
     })
     const cache = new ValkeyCache({
+      adminClearExclusion: 'Test probe only',
       prefix: `inflight-saturation-write-${crypto.randomUUID()}`,
       ttlSeconds: 60,
       client: fakeClient(invokeScript),

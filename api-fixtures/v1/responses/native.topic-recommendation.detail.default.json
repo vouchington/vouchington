@@ -1,4 +1,10 @@
 {
+  "author_aside": {
+    "about_html": "",
+    "is_following": false,
+    "lingua_rs_detected_language": null,
+    "profile_links": []
+  },
   "bookmarks": {
     "recommendation-1": {
       "save": true
@@ -13,7 +19,9 @@
   },
   "html": "<p>Recommendation body</p>",
   "post": {
+    "__entity_type": "post",
     "ai_summary_markdown": "",
+    "approved_at": null,
     "archived_at": null,
     "archived_by_id": null,
     "broadcast": "everyone",
@@ -25,8 +33,9 @@
     "created_by_id": "user-abc",
     "deleted_at": null,
     "deleted_by_id": null,
-    "html": null,
+    "html": "",
     "id": "recommendation-1",
+    "in_review_at": null,
     "is_anonymous": false,
     "locked_at": null,
     "locked_by_id": null,
@@ -34,6 +43,7 @@
     "parent_post_id": null,
     "post_type": "topic_recommendation",
     "privacy": "public",
+    "rejected_at": null,
     "root_post_id": null,
     "slug": null,
     "title": "Native recommendation",

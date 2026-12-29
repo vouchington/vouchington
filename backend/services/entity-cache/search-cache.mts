@@ -1,6 +1,5 @@
 import { createHash } from 'node:crypto'
 import { ValkeyCache } from '@data-stores/valkey/cache'
-import type { ValkeyCacheOptions } from '@data-stores/valkey/types'
 import { SEARCH_CACHE_TTL_SECONDS } from './search-cache-ttl.mts'
 import { getAnonymousCacheGeneration } from './anonymous-cache-generation.mts'
 
@@ -15,9 +14,10 @@ export function createSearchCache<O extends object, R>(
 ): (options: O) => Promise<R> {
   const cache = new ValkeyCache<{ generation: string; options: O }>({
     prefix,
+    adminClearExclusion: 'Anonymous searches are retired together by advancing their generation.',
     ttlSeconds: SEARCH_CACHE_TTL_SECONDS,
     keySerializer: serializeSearchCacheKey,
-  } as unknown as ValkeyCacheOptions<{ generation: string; options: O }>)
+  })
 
   const cached = cache.cacheGetByAny(({ options }: { generation: string; options: O }) =>
     fn(options),

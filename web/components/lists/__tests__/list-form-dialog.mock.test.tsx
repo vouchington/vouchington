@@ -120,7 +120,7 @@ describe('ListFormDialog', () => {
 
     fireEvent.keyDown(nameField(), { key: 'Escape' })
     expect(onClose).not.toHaveBeenCalled()
-    expect(nameField()).toBeDisabled()
+    expect(nameField()).toHaveAttribute('readonly')
     expect(screen.getByRole('textbox', { name: 'Description (optional)' })).toBeDisabled()
     expect(screen.getByRole('radio', { name: 'Anyone with the link' })).toBeDisabled()
 

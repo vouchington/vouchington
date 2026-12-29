@@ -8,6 +8,7 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { useLayoutEffect, useRef } from 'react'
+import { CommentWrites, useCommentWrites } from './use-comment-write'
 import { ActiveReplyEditor, type ReplyEditor } from './use-reply-quote'
 import { CommentReveals } from './comment-fold'
 import { CommentNode } from './comment-node'
@@ -49,6 +50,7 @@ export function CommentTree({
   const isThreadLocked = rootLockedAt != null
   const hydrated = useDidHydrate()
 
+  const writes = useCommentWrites()
   const editor = useRef<ReplyEditor>(null)
   // Collapsing or locking a comment remounts the editor without a new Quote press.
   useLayoutEffect(() => {
@@ -119,37 +121,39 @@ export function CommentTree({
           />
         )}
 
-        <ActiveReplyEditor value={editor}>
-          <div className='space-y-1'>
-            {comments.commentNodes.map(node => (
-              <CommentNode
-                key={node.post.id}
-                node={node}
-                depth={0}
-                rootPostId={rootPostId}
-                rootPostSlug={rootPostSlug}
-                rootPostType={rootPostType}
-                collapsedIds={comments.collapsedIds}
-                replyToId={comments.reply?.id ?? null}
-                quoteMarkdown={comments.reply?.quoteMarkdown ?? ''}
-                onToggleCollapse={comments.handleToggleCollapse}
-                onToggleReply={id => {
-                  if (id !== null) comments.setReply({ id, quoteMarkdown: '' })
-                  // A reopened reply has a new identity, even on the same comment.
-                  else comments.setReply(current => (current === comments.reply ? null : current))
-                }}
-                onCommentAdded={comments.handleCommentAdded}
-                onCommentChanged={comments.handleCommentChanged}
-                onQuote={handleQuote}
-                isAdmin={isAdmin}
-                isThreadLocked={isThreadLocked}
-                hideDownCount={hideDownCount}
-                moreRepliesIds={comments.moreRepliesIds}
-                onLoadMoreReplies={comments.handleLoadMoreReplies}
-              />
-            ))}
-          </div>
-        </ActiveReplyEditor>
+        <CommentWrites value={writes}>
+          <ActiveReplyEditor value={editor}>
+            <div className='space-y-1'>
+              {comments.commentNodes.map(node => (
+                <CommentNode
+                  key={node.post.id}
+                  node={node}
+                  depth={0}
+                  rootPostId={rootPostId}
+                  rootPostSlug={rootPostSlug}
+                  rootPostType={rootPostType}
+                  collapsedIds={comments.collapsedIds}
+                  replyToId={comments.reply?.id ?? null}
+                  quoteMarkdown={comments.reply?.quoteMarkdown ?? ''}
+                  onToggleCollapse={comments.handleToggleCollapse}
+                  onToggleReply={id => {
+                    if (id !== null) comments.setReply({ id, quoteMarkdown: '' })
+                    // A reopened reply has a new identity, even on the same comment.
+                    else comments.setReply(current => (current === comments.reply ? null : current))
+                  }}
+                  onCommentAdded={comments.handleCommentAdded}
+                  onCommentChanged={comments.handleCommentChanged}
+                  onQuote={handleQuote}
+                  isAdmin={isAdmin}
+                  isThreadLocked={isThreadLocked}
+                  hideDownCount={hideDownCount}
+                  moreRepliesIds={comments.moreRepliesIds}
+                  onLoadMoreReplies={comments.handleLoadMoreReplies}
+                />
+              ))}
+            </div>
+          </ActiveReplyEditor>
+        </CommentWrites>
       </div>
     </CommentReveals>
   )

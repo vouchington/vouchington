@@ -5,7 +5,9 @@
  * Displays a grid of community cards, accumulating pages client-side
  */
 
+import { useRef, useState } from 'react'
 import { CommunityCard } from './community-card'
+import { getPaginatedPage } from '@/lib/api/client'
 import { InfiniteScroll } from '@/components/shared/infinite-scroll'
 import { EmptyState } from '@/components/shared/empty-state'
 import { usePaginatedList, type PaginatedListParams } from '@/hooks/use-paginated-list'
@@ -17,7 +19,7 @@ interface CommunityListProps {
   data: CommunitiesSearchResponseBody
   /** API endpoint for fetching subsequent pages, e.g. '/api/v1/communities' */
   nextPageEndpoint?: string
-  /** Query params shared across all pages (excluding the `after` cursor) */
+  /** Initial query, including any starting `after` cursor. Later pages override that cursor. */
   nextPageParams?: PaginatedListParams
 }
 const EMPTY_PAGE_PARAMS: PaginatedListParams = {}
@@ -28,8 +30,41 @@ export function CommunityList({
   nextPageParams = EMPTY_PAGE_PARAMS,
 }: CommunityListProps) {
   const t = useTranslations()
-  const { pages, hasNextPage, endCursor, loadMore, loadingMore, fetchError, clearError, resetKey } =
-    usePaginatedList(data, nextPageEndpoint, nextPageParams)
+  const {
+    pages,
+    hasNextPage,
+    endCursor,
+    loadMore,
+    loadingMore,
+    fetchError,
+    clearError,
+    resetKey,
+    refreshLoadedPages,
+  } = usePaginatedList(data, nextPageEndpoint, nextPageParams)
+
+  const [pendingRefresh, setPendingRefresh] = useState<{ key: symbol }>()
+  const retryRefreshKey = useRef<symbol | null>(null)
+  // A route refresh updates only the server page. Replay the cursor chain for later cards.
+  async function refreshDirectory() {
+    // Remember which query to replay if a later page fails.
+    retryRefreshKey.current = resetKey
+    const request = { key: resetKey }
+    setPendingRefresh(request)
+    await refreshLoadedPages(() =>
+      getPaginatedPage<CommunitiesSearchResponseBody>(nextPageEndpoint, nextPageParams),
+    )
+    setPendingRefresh(current => (current === request ? undefined : current))
+  }
+
+  async function continueDirectory() {
+    if (fetchError && retryRefreshKey.current === resetKey) {
+      await refreshDirectory()
+      // Retrying a failed refresh did not consume the next cursor.
+      return false
+    }
+    retryRefreshKey.current = null
+    return loadMore()
+  }
 
   const allResults = mergePageResultsById(pages)
   const allCommunities = mergeRecords(pages, page => page.communities)
@@ -48,11 +83,12 @@ export function CommunityList({
     <InfiniteScroll
       hasNextPage={canLoadMore}
       endCursor={endCursor}
-      onLoadMore={loadMore}
-      loadingMore={loadingMore}
+      onLoadMore={continueDirectory}
+      loadingMore={loadingMore || pendingRefresh?.key === resetKey}
       fetchError={fetchError}
       clearError={clearError}
-      resetKey={resetKey}
+      // A reload can discard an in-flight next page without changing its cursor.
+      resetKey={pages[0]}
       itemCount={visibleCommunities.length}
       emptyState={
         <EmptyState
@@ -68,6 +104,7 @@ export function CommunityList({
         {visibleCommunities.map(community => (
           <CommunityCard
             key={community.id}
+            refreshDirectory={pages[0]?.communities[community.id] ? undefined : refreshDirectory}
             community={community}
             metrics={allMetrics[community.id]}
             membership={allMemberships[community.id]}

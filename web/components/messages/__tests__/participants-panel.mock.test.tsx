@@ -105,6 +105,11 @@ function renderPanel(extra?: Partial<Parameters<typeof ParticipantsPanel>[0]>) {
   )
 }
 
+function confirmRemoval(container: HTMLElement) {
+  fireEvent.click(container.querySelector('[data-pw="remove-participant-button"]')!)
+  fireEvent.click(container.querySelector('[data-pw="confirm-remove-participant"]')!)
+}
+
 describe('ParticipantsPanel', () => {
   beforeEach(() => {
     vi.restoreAllMocks()
@@ -123,22 +128,11 @@ describe('ParticipantsPanel', () => {
     expect(container.querySelector('[data-pw="remove-participant-button"]')).not.toBeNull()
   })
 
-  it('remove button shows confirm step on click', () => {
-    const { container } = renderPanel()
-    const removeBtn = container.querySelector(
-      '[data-pw="remove-participant-button"]',
-    ) as HTMLButtonElement
-    fireEvent.click(removeBtn)
-    expect(container.querySelector('[data-pw="confirm-remove-participant"]')).not.toBeNull()
-  })
-
   it.each([true, false])('owner removes a participant (roster available: %s)', async available => {
     mockRemoveParticipant.mockResolvedValueOnce(undefined)
     if (available) mockGetActiveParticipants.mockResolvedValueOnce([OWNER])
     else mockGetActiveParticipants.mockRejectedValueOnce(new Error('Unavailable'))
-    const { container } = renderPanel()
-    fireEvent.click(container.querySelector('[data-pw="remove-participant-button"]')!)
-    fireEvent.click(container.querySelector('[data-pw="confirm-remove-participant"]')!)
+    confirmRemoval(renderPanel().container)
     await waitFor(() => {
       expect(mockRemoveParticipant).toHaveBeenCalledWith('conv-1', 'user-member')
       expect(screen.queryByText('@memberuser')).toBeNull()
@@ -254,11 +248,9 @@ describe('ParticipantsPanel', () => {
     })
   })
 
-  it('cancel confirm-remove hides the confirm buttons', () => {
+  it('removing a participant shows confirmation until cancelled', () => {
     const { container } = renderPanel()
-    fireEvent.click(
-      container.querySelector('[data-pw="remove-participant-button"]') as HTMLButtonElement,
-    )
+    fireEvent.click(container.querySelector('[data-pw="remove-participant-button"]')!)
     expect(container.querySelector('[data-pw="confirm-remove-participant"]')).not.toBeNull()
     const [cancelBtn] = screen.getAllByText('Cancel')
     fireEvent.click(cancelBtn!)
@@ -276,22 +268,26 @@ describe('ParticipantsPanel', () => {
     expect(container.querySelector('[data-pw="add-participant-button"]')).not.toBeNull()
   })
 
-  it.each(['remove', 'refresh'])('offers sign-in when the session ends during %s', async step => {
-    const error = new ApiError('Unauthorized', 401, { code: 'AUTH_REQUIRED' })
+  const signIn = [
+    'You are signed out. Sign in from another tab, then try again here.',
+    expect.objectContaining({ action: expect.anything() }),
+  ]
+  const reload = ['Could not refresh the participant list. Reload before sending a message.']
+  it.each([
+    ['remove', 401, [signIn]],
+    ['refresh', 401, [signIn, reload]],
+    ['refresh', 429, [['Too many requests. Please try again later.'], reload]],
+  ] as const)('shows recovery for %s returning %i', async (step, status, messages) => {
+    const code = status === 401 ? 'AUTH_REQUIRED' : 'RATE_LIMITED'
+    const error = new ApiError('Failed', status, { code })
     if (step === 'remove') mockRemoveParticipant.mockRejectedValueOnce(error)
     else {
       mockRemoveParticipant.mockResolvedValueOnce(undefined)
       mockGetActiveParticipants.mockRejectedValueOnce(error)
     }
     render(<ErrorMessages />)
-    const { container } = renderPanel()
-    fireEvent.click(container.querySelector('[data-pw="remove-participant-button"]')!)
-    fireEvent.click(container.querySelector('[data-pw="confirm-remove-participant"]')!)
-    await waitFor(() => {
-      expect(toast.error).toHaveBeenCalledExactlyOnceWith(
-        'You are signed out. Sign in from another tab, then try again here.',
-        expect.objectContaining({ action: expect.anything() }),
-      )
-    })
+    confirmRemoval(renderPanel().container)
+    await waitFor(() => expect(vi.mocked(toast.error).mock.calls).toEqual(messages))
+    expect(screen.queryByText('@memberuser') === null).toBe(step === 'refresh')
   })
 })

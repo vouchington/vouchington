@@ -6,4 +6,4 @@ Load `documentation` and follow [instruction placement](../../AGENTS.md). Focus:
 
 - One owner per fact and leaf inventory; link new pages from their domain README.
 - Verify commands and Mermaid nodes, edges, and directions against source; run `pnpm run lint:links` (link existence does not prove bidirectional coverage).
-- In [client parity](../../requirements/CLIENT-PARITY-MATRIX.md), delete a gap whose issue is closed only after checking that the clients source adopted it; the page holds open gaps and lasting client rules, not finished work.
+- Keep [native client guidance](../../overview/architecture/native-clients.md#client-parity-contract) current. Track open gaps in [client issues](https://github.com/vouchington/vouchington-clients/issues) and verify adoption in each affected client before treating a gap as resolved.

@@ -33,11 +33,13 @@ export default function JoinButton({
   hasActiveBan,
 }: JoinButtonProps) {
   const t = useTranslations()
+  const joinLabel = t('extracted.communities.joinButton.join_fd30fe68')
   const didHydrate = useDidHydrate()
   const { refresh } = useRouter()
   const pathname = usePathname()
   const { currentUser } = useAuth()
-  const [loading, setLoading] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const loading = saving || joinFocus?.pending === true
   const [memberOverride, setMemberOverride] = useState<boolean | null>(null)
   const membershipKey = `${communitySlug}:${membership == null}:${membership?.removed_at ?? ''}`
   const [seenMembershipKey, setSeenMembershipKey] = useState(membershipKey)
@@ -59,7 +61,7 @@ export default function JoinButton({
           href={loginHref}
           prefetch={false}
         >
-          {t('extracted.communities.joinButton.join_fd30fe68')}
+          {joinLabel}
         </Link>
       </Button>
     )
@@ -125,7 +127,7 @@ export default function JoinButton({
   }
 
   async function changeMembership(joining: boolean) {
-    setLoading(true)
+    setSaving(true)
     try {
       const mutate = joining ? joinCommunity : leaveCommunity
       await mutate(communitySlug)
@@ -147,7 +149,7 @@ export default function JoinButton({
           : t('extracted.actions.failedToLeaveCommunityPleaseTry_a4565db9'),
       })
     } finally {
-      setLoading(false)
+      setSaving(false)
     }
   }
 
@@ -192,9 +194,7 @@ export default function JoinButton({
       ref={joinFocus?.replacement}
       data-pw='community-join-button'
     >
-      {loading
-        ? t('shared.membership.joining')
-        : t('extracted.communities.joinButton.join_fd30fe68')}
+      {loading ? t('shared.membership.joining') : joinLabel}
     </Button>
   )
 }

@@ -1,6 +1,9 @@
 import { configure, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { CommunityMember } from '@/types/api-responses'
+import { loadJsonMessages } from '@/lib/i18n/load-json-messages'
+import { mergeMessages } from '@/lib/i18n/use-translations'
+import { LocaleProvider } from '@/lib/i18n/ui-locale-context'
 
 // Components use data-pw (not data-testid) per project conventions.
 configure({ testIdAttribute: 'data-pw' })
@@ -59,6 +62,26 @@ describe('BanDialog', () => {
 
     await waitFor(() =>
       expect(handleBan).toHaveBeenCalledWith('u-2', { reason: 'spamming', expiresAt: undefined }),
+    )
+  })
+
+  it('names the action and duration in Spanish', async () => {
+    mergeMessages('es', await loadJsonMessages('es'))
+    render(
+      <LocaleProvider locale='es'>
+        <BanDialog
+          banLoading={false}
+          community={makeCommunity()}
+          member={member}
+          state={makeState()}
+          username='spammer'
+        />
+      </LocaleProvider>,
+    )
+    expect(screen.getByTestId('community-ban-button')).toHaveTextContent('Banear')
+    expect(screen.getByRole('combobox', { name: 'Duración del baneo' })).toHaveAttribute(
+      'aria-label',
+      'Duración del baneo',
     )
   })
 

@@ -11263,6 +11263,37 @@
           },
           "required": ["valid", "validation"],
           "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "batch": {
+              "additionalProperties": false,
+              "properties": {
+                "created_at": {
+                  "type": "string"
+                },
+                "id": {
+                  "type": "string"
+                },
+                "import_type": {
+                  "const": "topic",
+                  "type": "string"
+                },
+                "total_rows": {
+                  "type": "number"
+                }
+              },
+              "required": ["created_at", "id", "import_type", "total_rows"],
+              "type": "object"
+            },
+            "valid": {
+              "const": true,
+              "type": "boolean"
+            }
+          },
+          "required": ["batch", "valid"],
+          "type": "object"
         }
       ]
     },
@@ -12097,6 +12128,749 @@
         }
       },
       "required": ["owner_user_id", "owner_username", "page_slug"],
+      "type": "object"
+    },
+    "POST:/api/v1/appeals": {
+      "additionalProperties": false,
+      "properties": {
+        "appeal": {
+          "additionalProperties": false,
+          "properties": {
+            "staff_context": {
+              "additionalProperties": false,
+              "properties": {
+                "appellant": {
+                  "anyOf": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "is_deleted": {
+                          "type": "boolean"
+                        },
+                        "profile_image_id": {
+                          "anyOf": [
+                            {
+                              "type": "null"
+                            },
+                            {
+                              "type": "string"
+                            }
+                          ]
+                        },
+                        "username": {
+                          "anyOf": [
+                            {
+                              "type": "null"
+                            },
+                            {
+                              "type": "string"
+                            }
+                          ]
+                        },
+                        "verified_display_name": {
+                          "anyOf": [
+                            {
+                              "type": "null"
+                            },
+                            {
+                              "type": "string"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "is_deleted",
+                        "profile_image_id",
+                        "username",
+                        "verified_display_name"
+                      ],
+                      "type": "object"
+                    }
+                  ]
+                },
+                "original_decision": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "actor": {
+                      "anyOf": [
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "id": {
+                              "type": "string"
+                            },
+                            "is_deleted": {
+                              "type": "boolean"
+                            },
+                            "profile_image_id": {
+                              "anyOf": [
+                                {
+                                  "type": "null"
+                                },
+                                {
+                                  "type": "string"
+                                }
+                              ]
+                            },
+                            "username": {
+                              "anyOf": [
+                                {
+                                  "type": "null"
+                                },
+                                {
+                                  "type": "string"
+                                }
+                              ]
+                            },
+                            "verified_display_name": {
+                              "anyOf": [
+                                {
+                                  "type": "null"
+                                },
+                                {
+                                  "type": "string"
+                                }
+                              ]
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "is_deleted",
+                            "profile_image_id",
+                            "username",
+                            "verified_display_name"
+                          ],
+                          "type": "object"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "internal_reason": {
+                      "anyOf": [
+                        {
+                          "type": "null"
+                        },
+                        {
+                          "type": "string"
+                        }
+                      ]
+                    }
+                  },
+                  "required": ["actor", "internal_reason"],
+                  "type": "object"
+                }
+              },
+              "required": ["appellant", "original_decision"],
+              "type": "object"
+            },
+            "target_context": {
+              "anyOf": [
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "community": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string"
+                        }
+                      },
+                      "required": ["id", "name"],
+                      "type": "object"
+                    },
+                    "created_at": {
+                      "type": "string"
+                    },
+                    "expires_at": {
+                      "anyOf": [
+                        {
+                          "type": "null"
+                        },
+                        {
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "id": {
+                      "type": "string"
+                    },
+                    "reason": {
+                      "anyOf": [
+                        {
+                          "type": "null"
+                        },
+                        {
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "type": {
+                      "const": "community_ban"
+                    }
+                  },
+                  "required": ["community", "created_at", "expires_at", "id", "reason", "type"],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "community": {
+                      "anyOf": [
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "id": {
+                              "type": "string"
+                            },
+                            "name": {
+                              "type": "string"
+                            }
+                          },
+                          "required": ["id", "name"],
+                          "type": "object"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "created_at": {
+                      "type": "string"
+                    },
+                    "id": {
+                      "type": "string"
+                    },
+                    "public_message": {
+                      "anyOf": [
+                        {
+                          "type": "null"
+                        },
+                        {
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "type": {
+                      "const": "warning"
+                    }
+                  },
+                  "required": ["community", "created_at", "id", "public_message", "type"],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "community": {
+                      "anyOf": [
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "id": {
+                              "type": "string"
+                            },
+                            "name": {
+                              "type": "string"
+                            }
+                          },
+                          "required": ["id", "name"],
+                          "type": "object"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "decided_at": {
+                      "anyOf": [
+                        {
+                          "type": "null"
+                        },
+                        {
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "declared_language": {
+                      "anyOf": [
+                        {
+                          "type": "null"
+                        },
+                        {
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "id": {
+                      "type": "string"
+                    },
+                    "kind": {
+                      "anyOf": [
+                        {
+                          "const": "community"
+                        },
+                        {
+                          "const": "platform"
+                        }
+                      ]
+                    },
+                    "lingua_rs_detected_language": {
+                      "anyOf": [
+                        {
+                          "type": "null"
+                        },
+                        {
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "public_reason": {
+                      "anyOf": [
+                        {
+                          "type": "null"
+                        },
+                        {
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "type": {
+                      "const": "post_removal"
+                    }
+                  },
+                  "required": [
+                    "community",
+                    "decided_at",
+                    "declared_language",
+                    "id",
+                    "kind",
+                    "lingua_rs_detected_language",
+                    "public_reason",
+                    "title",
+                    "type"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "created_at": {
+                      "type": "string"
+                    },
+                    "id": {
+                      "type": "string"
+                    },
+                    "reason": {
+                      "anyOf": [
+                        {
+                          "type": "null"
+                        },
+                        {
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "type": {
+                      "const": "suspension"
+                    }
+                  },
+                  "required": ["created_at", "id", "reason", "type"],
+                  "type": "object"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "ai_draft_requested_run_id": {
+              "anyOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            },
+            "ai_draft_requested_run_status": {
+              "anyOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "const": "active"
+                },
+                {
+                  "const": "succeeded"
+                },
+                {
+                  "const": "failed"
+                },
+                {
+                  "const": "expired"
+                }
+              ]
+            },
+            "ai_draft_run_id": {
+              "anyOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            },
+            "ai_drafted_at": {
+              "anyOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            },
+            "ai_internal_response": {
+              "anyOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            },
+            "ai_public_response": {
+              "anyOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            },
+            "appeal_reason": {
+              "type": "string"
+            },
+            "appellant_user_id": {
+              "anyOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            },
+            "approved_at": {
+              "anyOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            },
+            "approved_by_id": {
+              "anyOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            },
+            "case_id": {
+              "anyOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            },
+            "community_ban_id": {
+              "anyOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            },
+            "community_id": {
+              "anyOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            },
+            "created_at": {
+              "type": "string"
+            },
+            "drafted_at": {
+              "anyOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            },
+            "edited_at": {
+              "anyOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            },
+            "edited_by_id": {
+              "anyOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            },
+            "id": {
+              "type": "string"
+            },
+            "internal_notes": {
+              "anyOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            },
+            "is_overdue": {
+              "type": "boolean"
+            },
+            "latest_lifecycle_change_id": {
+              "anyOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            },
+            "model": {
+              "anyOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            },
+            "post_id": {
+              "anyOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            },
+            "post_removal_kind": {
+              "anyOf": [
+                {
+                  "const": "community"
+                },
+                {
+                  "const": "platform"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "public_response": {
+              "anyOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            },
+            "recommended_action": {
+              "anyOf": [
+                {
+                  "const": "accept"
+                },
+                {
+                  "const": "deny"
+                },
+                {
+                  "const": "reduce"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "resolution_action": {
+              "anyOf": [
+                {
+                  "const": "accept"
+                },
+                {
+                  "const": "deny"
+                },
+                {
+                  "const": "reduce"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "resolved_at": {
+              "anyOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            },
+            "resolved_by_id": {
+              "anyOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            },
+            "sent_at": {
+              "anyOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            },
+            "status": {
+              "anyOf": [
+                {
+                  "const": "dismissed"
+                },
+                {
+                  "const": "pending"
+                },
+                {
+                  "const": "resolved"
+                }
+              ]
+            },
+            "updated_at": {
+              "type": "string"
+            },
+            "user_suspension_id": {
+              "anyOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            },
+            "user_warning_id": {
+              "anyOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "required": [
+            "ai_draft_requested_run_id",
+            "ai_draft_requested_run_status",
+            "ai_draft_run_id",
+            "ai_drafted_at",
+            "ai_internal_response",
+            "ai_public_response",
+            "appeal_reason",
+            "appellant_user_id",
+            "approved_at",
+            "approved_by_id",
+            "case_id",
+            "community_ban_id",
+            "community_id",
+            "created_at",
+            "drafted_at",
+            "edited_at",
+            "edited_by_id",
+            "id",
+            "internal_notes",
+            "latest_lifecycle_change_id",
+            "model",
+            "post_id",
+            "post_removal_kind",
+            "public_response",
+            "recommended_action",
+            "resolution_action",
+            "resolved_at",
+            "resolved_by_id",
+            "sent_at",
+            "status",
+            "updated_at",
+            "user_suspension_id",
+            "user_warning_id"
+          ],
+          "type": "object"
+        },
+        "isDuplicate": {
+          "type": "boolean"
+        }
+      },
+      "required": ["appeal", "isDuplicate"],
       "type": "object"
     }
   },
@@ -20908,10 +21682,24 @@
           "type": "string"
         },
         "deleted_at": {
-          "type": "string"
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string"
+            }
+          ]
         },
         "deleted_by_id": {
-          "type": "string"
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string"
+            }
+          ]
         },
         "id": {
           "type": "string"
@@ -20957,7 +21745,15 @@
           "type": "string"
         }
       },
-      "required": ["created_at", "created_by_id", "object_id", "subject_id"],
+      "required": [
+        "created_at",
+        "created_by_id",
+        "deleted_at",
+        "deleted_by_id",
+        "newly_active",
+        "object_id",
+        "subject_id"
+      ],
       "type": "object"
     },
     "ErrorBody": {
@@ -24744,6 +25540,30 @@
                 },
                 "did": {
                   "type": "string"
+                },
+                "client": {
+                  "type": "string"
+                },
+                "mfa_at": {
+                  "type": "number"
+                },
+                "ua_hash": {
+                  "type": "string"
+                },
+                "jti": {
+                  "type": "string"
+                },
+                "refresh_uid": {
+                  "type": "string"
+                },
+                "refresh_sid": {
+                  "type": "string"
+                },
+                "iat": {
+                  "type": "number"
+                },
+                "exp": {
+                  "type": "number"
                 }
               },
               "required": ["did"],
@@ -24803,6 +25623,15 @@
             "mfa": {
               "const": true,
               "type": "boolean"
+            },
+            "client": {
+              "type": "string"
+            },
+            "mfa_at": {
+              "type": "number"
+            },
+            "ua_hash": {
+              "type": "string"
             }
           },
           "required": ["did", "sid", "uid"],
@@ -24858,6 +25687,15 @@
                 "mfa": {
                   "const": true,
                   "type": "boolean"
+                },
+                "client": {
+                  "type": "string"
+                },
+                "mfa_at": {
+                  "type": "number"
+                },
+                "ua_hash": {
+                  "type": "string"
                 }
               },
               "required": ["did", "sid", "uid"],
@@ -26765,6 +27603,9 @@
         },
         "public_texts": {
           "$ref": "#/components/schemas/Record_string_string"
+        },
+        "unread_count_observed_at_us": {
+          "type": "number"
         }
       },
       "required": [
@@ -29990,6 +30831,16 @@
             }
           ]
         },
+        "description": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string"
+            }
+          ]
+        },
         "is_explicit": {
           "type": "boolean"
         },
@@ -30029,6 +30880,7 @@
       },
       "required": [
         "cover_art_url",
+        "description",
         "is_explicit",
         "itunes_author",
         "itunes_owner_name",
@@ -55876,6 +56728,748 @@
     },
     "GET:/api/v1/search": {
       "$ref": "#/components/schemas/OmnisearchResult"
+    },
+    "PUT:/api/v1/posts/:idOrSlug/images": {
+      "additionalProperties": false,
+      "properties": {
+        "images": {
+          "items": {
+            "$ref": "#/components/schemas/PostImagePlacement"
+          },
+          "type": "array"
+        }
+      },
+      "required": ["images"],
+      "type": "object"
+    },
+    "PUT:/api/v1/bookmarks/:entityType/:entityId/:predicate": {
+      "additionalProperties": false,
+      "properties": {
+        "bookmark": {
+          "$ref": "#/components/schemas/EntityRelation"
+        }
+      },
+      "required": ["bookmark"],
+      "type": "object"
+    },
+    "GET:/api/v1/users": {
+      "additionalProperties": false,
+      "properties": {
+        "user": {
+          "anyOf": [
+            {
+              "additionalProperties": false,
+              "properties": {
+                "__entity_type": {
+                  "const": "user"
+                },
+                "account_type": {
+                  "$ref": "#/components/schemas/AccountType"
+                },
+                "display_account": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/PublicDisplayAccount"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "id": {
+                  "type": "string"
+                },
+                "is_verified_badge_visible": {
+                  "anyOf": [
+                    {
+                      "const": false
+                    },
+                    {
+                      "const": true
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "lingua_rs_detected_language": {
+                  "anyOf": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
+                },
+                "markdown": {
+                  "anyOf": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
+                },
+                "profile_image_id": {
+                  "anyOf": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
+                },
+                "profile_image_placement": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ImagePlacementTuple"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "public_verified_name_display": {
+                  "anyOf": [
+                    {
+                      "const": "first_name_last_initial"
+                    },
+                    {
+                      "const": "first_name"
+                    },
+                    {
+                      "const": "full_name"
+                    },
+                    {
+                      "const": "hidden"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "roles": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "use_display_name_from": {
+                  "anyOf": [
+                    {
+                      "const": "apple"
+                    },
+                    {
+                      "const": "facebook"
+                    },
+                    {
+                      "const": "github"
+                    },
+                    {
+                      "const": "google"
+                    },
+                    {
+                      "const": "linkedin"
+                    },
+                    {
+                      "const": "microsoft"
+                    },
+                    {
+                      "const": "username"
+                    },
+                    {
+                      "const": "x"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "username": {
+                  "anyOf": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
+                },
+                "verification_status": {
+                  "anyOf": [
+                    {
+                      "const": "duplicate_id"
+                    },
+                    {
+                      "const": "failed"
+                    },
+                    {
+                      "const": "identity_pending"
+                    },
+                    {
+                      "const": "payment_pending"
+                    },
+                    {
+                      "const": "unverified"
+                    },
+                    {
+                      "const": "verified"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "verified_display_name": {
+                  "anyOf": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "required": ["__entity_type", "account_type", "id", "roles"],
+              "type": "object"
+            },
+            {
+              "additionalProperties": false,
+              "properties": {
+                "__entity_type": {
+                  "const": "user"
+                },
+                "account_type": {
+                  "$ref": "#/components/schemas/AccountType"
+                },
+                "apple_account": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/OAuthAccountInfo"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "bad_faith_reporter_at": {
+                  "anyOf": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
+                },
+                "bluesky_account": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/BlueskyAccountInfo"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "cards_visibility": {
+                  "$ref": "#/components/schemas/UserPrivacyAudience"
+                },
+                "community_digest_frequency": {
+                  "enum": ["daily", "none", "weekly"],
+                  "type": "string"
+                },
+                "community_memberships_visibility": {
+                  "$ref": "#/components/schemas/UserPrivacyAudience"
+                },
+                "country": {
+                  "anyOf": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
+                },
+                "default_post_broadcast": {
+                  "enum": ["everyone", "followers", "mutual_followers", "users"],
+                  "type": "string"
+                },
+                "default_post_privacy": {
+                  "enum": ["private", "public"],
+                  "type": "string"
+                },
+                "direct_messages_audience": {
+                  "$ref": "#/components/schemas/UserPrivacyAudience"
+                },
+                "email_address": {
+                  "anyOf": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
+                },
+                "facebook_account": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/OAuthAccountInfo"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "followers_visibility": {
+                  "$ref": "#/components/schemas/UserPrivacyAudience"
+                },
+                "follows_visibility": {
+                  "$ref": "#/components/schemas/UserPrivacyAudience"
+                },
+                "github_account": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/OAuthAccountInfo"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "google_account": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/OAuthAccountInfo"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "id": {
+                  "type": "string"
+                },
+                "individual_id": {
+                  "anyOf": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
+                },
+                "is_engagement_emails_enabled": {
+                  "type": "boolean"
+                },
+                "is_fediverse_federation_enabled": {
+                  "type": "boolean"
+                },
+                "is_moderation_emails_enabled": {
+                  "type": "boolean"
+                },
+                "is_verified_badge_visible": {
+                  "anyOf": [
+                    {
+                      "const": false
+                    },
+                    {
+                      "const": true
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "likes_visibility": {
+                  "$ref": "#/components/schemas/UserPrivacyAudience"
+                },
+                "lingua_rs_detected_language": {
+                  "anyOf": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
+                },
+                "linkedin_account": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/OAuthAccountInfo"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "markdown": {
+                  "anyOf": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
+                },
+                "membership_plan": {
+                  "anyOf": [
+                    {
+                      "const": "plus"
+                    },
+                    {
+                      "const": "pro"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "microsoft_account": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/OAuthAccountInfo"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "moderation_email_cadence": {
+                  "enum": ["daily", "selected_days", "weekly"],
+                  "type": "string"
+                },
+                "moderation_email_days_of_week": {
+                  "items": {
+                    "type": "number"
+                  },
+                  "type": "array"
+                },
+                "moderation_email_time_of_day": {
+                  "type": "string"
+                },
+                "moderation_email_timezone": {
+                  "anyOf": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
+                },
+                "news_digest_frequency": {
+                  "enum": ["daily", "none", "weekly"],
+                  "type": "string"
+                },
+                "pending_verification_session_id": {
+                  "anyOf": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
+                },
+                "phone_number": {
+                  "anyOf": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
+                },
+                "processing_restricted_at": {
+                  "anyOf": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
+                },
+                "profile_image_id": {
+                  "anyOf": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
+                },
+                "profile_image_placement": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ImagePlacementTuple"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "public_verified_name_display": {
+                  "enum": ["first_name_last_initial", "first_name", "full_name", "hidden"],
+                  "type": "string"
+                },
+                "rewards_program_statuses_visibility": {
+                  "$ref": "#/components/schemas/UserPrivacyAudience"
+                },
+                "roles": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "rss_feed_follows_visibility": {
+                  "$ref": "#/components/schemas/UserPrivacyAudience"
+                },
+                "should_receive_third_party_marketing": {
+                  "anyOf": [
+                    {
+                      "const": false
+                    },
+                    {
+                      "const": true
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "spending_categories_visibility": {
+                  "$ref": "#/components/schemas/UserPrivacyAudience"
+                },
+                "staff_mfa_required": {
+                  "type": "boolean"
+                },
+                "suspended_at": {
+                  "anyOf": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
+                },
+                "suspended_by_id": {
+                  "anyOf": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
+                },
+                "suspended_reason": {
+                  "anyOf": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
+                },
+                "topic_follows_visibility": {
+                  "$ref": "#/components/schemas/UserPrivacyAudience"
+                },
+                "ui_locale": {
+                  "anyOf": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
+                },
+                "use_display_name_from": {
+                  "anyOf": [
+                    {
+                      "const": "apple"
+                    },
+                    {
+                      "const": "facebook"
+                    },
+                    {
+                      "const": "github"
+                    },
+                    {
+                      "const": "google"
+                    },
+                    {
+                      "const": "linkedin"
+                    },
+                    {
+                      "const": "microsoft"
+                    },
+                    {
+                      "const": "username"
+                    },
+                    {
+                      "const": "x"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "username": {
+                  "anyOf": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
+                },
+                "verification_completed_at": {
+                  "anyOf": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
+                },
+                "verification_provider": {
+                  "anyOf": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
+                },
+                "verification_status": {
+                  "anyOf": [
+                    {
+                      "const": "duplicate_id"
+                    },
+                    {
+                      "const": "failed"
+                    },
+                    {
+                      "const": "identity_pending"
+                    },
+                    {
+                      "const": "payment_pending"
+                    },
+                    {
+                      "const": "unverified"
+                    },
+                    {
+                      "const": "verified"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "verified_display_name": {
+                  "anyOf": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
+                },
+                "verified_first_name": {
+                  "anyOf": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
+                },
+                "verified_full_name": {
+                  "anyOf": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
+                },
+                "verified_last_name_initial": {
+                  "anyOf": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
+                },
+                "x_account": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/OAuthAccountInfo"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "__entity_type",
+                "account_type",
+                "cards_visibility",
+                "community_digest_frequency",
+                "community_memberships_visibility",
+                "default_post_broadcast",
+                "default_post_privacy",
+                "direct_messages_audience",
+                "followers_visibility",
+                "follows_visibility",
+                "id",
+                "is_engagement_emails_enabled",
+                "is_fediverse_federation_enabled",
+                "is_moderation_emails_enabled",
+                "likes_visibility",
+                "moderation_email_cadence",
+                "moderation_email_days_of_week",
+                "moderation_email_time_of_day",
+                "moderation_email_timezone",
+                "news_digest_frequency",
+                "rewards_program_statuses_visibility",
+                "roles",
+                "rss_feed_follows_visibility",
+                "spending_categories_visibility",
+                "topic_follows_visibility"
+              ],
+              "type": "object"
+            }
+          ]
+        }
+      },
+      "required": ["user"],
+      "type": "object"
     }
   },
   "source": "checked-in-request-contracts",

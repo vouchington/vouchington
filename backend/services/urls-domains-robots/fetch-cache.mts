@@ -13,11 +13,13 @@ const RULES_TTL_SECONDS = 60 * 60 * 24
 const UNREACHABLE_TTL_SECONDS = 15 * 60
 
 const rulesCache = new ValkeyCache({
+  adminClearExclusion: 'Preserve crawl rules and retry backoff until their own expiry.',
   prefix: ROBOTS_RULES_CACHE_PREFIX,
   ttlSeconds: RULES_TTL_SECONDS,
 })
 
 const unreachableCache = new ValkeyCache({
+  adminClearExclusion: 'Preserve crawl rules and retry backoff until their own expiry.',
   prefix: ROBOTS_UNREACHABLE_CACHE_PREFIX,
   ttlSeconds: UNREACHABLE_TTL_SECONDS,
 })
