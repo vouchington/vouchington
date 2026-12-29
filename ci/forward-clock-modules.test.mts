@@ -36,7 +36,7 @@ describe('forward-clock modules', () => {
     using root = mkdtempDisposableSync(join(tmpdir(), 'clock-'))
     const dir = 'test-helpers/bun-test'
     mkdirSync(join(root.path, dir), { recursive: true })
-    for (const file of ['run.mts', 'suites.mts']) {
+    for (const file of ['run.mts', 'suites.mts', 'junit.mts']) {
       copyFileSync(join(dir, file), join(root.path, dir, file))
     }
     writeFileSync(join(root.path, dir, 'preload.mts'), 'export {}')
