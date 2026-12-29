@@ -71,10 +71,18 @@ two one-second shutdown intervals and a one-second backoff.
 ## Diagnosing a stalled checkout
 
 Look at the last `git fetch` in the checkout log. If Git reports `Operation too slow`, the
-HTTP transfer fell below `GIT_HTTP_LOW_SPEED_LIMIT` (1 byte per second) for
+HTTP transfer fell below `GIT_HTTP_LOW_SPEED_LIMIT` (1000 bytes per second) for
 `GIT_HTTP_LOW_SPEED_TIME` (15 seconds). Git averages the speed, so a stall partway through
 a pack can take longer to detect. Checkout waits 10–20 seconds before retrying if the step
 still has time. Silence until the one-minute timeout does not identify a phase.
+
+A 5-byte keepalive about every 5 seconds averages about 1 byte per second, so the old
+limit of 1 byte per second could miss a stalled download. In a
+[local server test](https://github.com/vouchington/vouchington/issues/10873#issuecomment-8195102411),
+Git sometimes waited the full minute at that limit. At 1000 bytes per second it stopped
+after about 16 seconds. The CI traces omit response bodies, so we can only infer that
+keepalives caused the same delay in CI.
+
 In the first five readable stalls in [#10873](https://github.com/vouchington/vouchington/issues/10873),
 both attempts received response headers. The connection and TLS handshake had succeeded,
 but the headers alone cannot tell us whether the transfer finished.
