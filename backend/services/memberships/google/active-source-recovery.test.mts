@@ -1,3 +1,8 @@
+import { addRecoveryPurchases } from '@voucha/test-helpers/membership-recovery-purchases'
+import { membershipWorkConfig } from '../work-limits.mts'
+import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
+import { uuidBefore } from '@voucha/test-helpers/uuid-before'
+import { beginTransaction } from '@data-stores/psql'
 import { createHash, randomUUID } from 'node:crypto'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { memberships } from '@queues/memberships/queues'
@@ -13,7 +18,10 @@ import {
   getTestMembershipRaw,
   getTestMembershipSourceState,
 } from '@voucha/test-helpers'
-import { getTestPendingGooglePlayVerification } from '@voucha/test-helpers/google-play-recovery'
+import {
+  getTestPendingGooglePlayVerification,
+  setGoogleActiveSourceCursor,
+} from '@voucha/test-helpers/google-play-recovery'
 import { processWithGooglePlay } from '@voucha/test-helpers/google-play-provider-stub'
 import { GooglePlaySubscriptionLookupError } from './configured-client.mts'
 import {
@@ -47,6 +55,30 @@ describe('Google Play active-source recovery', () => {
     await expect(findRecoverableGooglePlayActiveSourceJobs()).resolves.toMatchObject({
       previousCursor: null,
     })
+  })
+
+  it('advances past a full page without tokens to the eligible purchase at the frozen end', async () => {
+    const { sourceId } = await createActiveGooglePlayFixture()
+    const skipped = uuidBefore(sourceId)
+    await using query = await beginTransaction()
+    await addRecoveryPurchases(sourceId, [skipped], query)
+    const restore = overrideDynamicConfigFieldsForTest(membershipWorkConfig, {
+      source_recovery_batch_size: 1,
+    })
+    try {
+      await setGoogleActiveSourceCursor(uuidBefore(skipped), sourceId, query)
+      const first = await findRecoverableGooglePlayActiveSourceJobs(query)
+      expect(first).toMatchObject({ sourceIds: [], nextCursor: skipped, completesSweep: false })
+      await advanceGooglePlayActiveSourceRecoveryCursor(first, query)
+      await expect(findRecoverableGooglePlayActiveSourceJobs(query)).resolves.toMatchObject({
+        previousCursor: skipped,
+        sweepUpperBound: sourceId,
+        sourceIds: [sourceId],
+        completesSweep: true,
+      })
+    } finally {
+      restore()
+    }
   })
 
   it('revalidates and decrypts the latest token before converging a missed expiry', async () => {

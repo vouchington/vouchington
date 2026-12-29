@@ -1,15 +1,12 @@
 import { getMembershipWorkLimit } from '@services/memberships/work-limits'
 import { createHash } from 'node:crypto'
-import { write } from '@data-stores/psql'
+import { write, type QueryExecutor } from '@data-stores/psql'
 import { decryptSecret } from '@modules/token-secrets'
 import { createMembershipVerification } from '../verifications.mts'
-import {
-  advanceGooglePlayRecoverySweep,
-  beginGooglePlayRecoverySweep,
-  pageGooglePlayRecoveryItems,
-} from './recovery-cursor.mts'
+import { advanceGooglePlayRecoverySweep, beginGooglePlayRecoverySweep } from './recovery-cursor.mts'
 import sql from 'sql-template-strings'
 
+const NIL_UUID = '00000000-0000-0000-0000-000000000000'
 const RECOVERY_CURSOR_ID = 'active_sources'
 const SWEEP_BUCKET_MS = 60 * 60 * 1000
 
@@ -23,29 +20,38 @@ export type GooglePlayActiveSourceRecoveryBatch = {
 }
 
 /** Finds bounded, currently active or recently stale direct Google sources. */
-export async function findRecoverableGooglePlayActiveSourceJobs(): Promise<GooglePlayActiveSourceRecoveryBatch> {
+export async function findRecoverableGooglePlayActiveSourceJobs(
+  query: QueryExecutor = write,
+): Promise<GooglePlayActiveSourceRecoveryBatch> {
   const RECOVERY_BATCH_SIZE = getMembershipWorkLimit('source_recovery_batch_size')
   const cursor = await beginGooglePlayRecoverySweep({
     cursorId: RECOVERY_CURSOR_ID,
-    findUpperBound: findActiveSourceSweepUpperBound,
+    query,
+    findUpperBound: () => findActiveSourceSweepUpperBound(query),
   })
-  const page = pageGooglePlayRecoveryItems(
-    cursor,
-    await findSourcesAfterCursor(
-      cursor.previousCursor,
-      cursor.sweepUpperBound,
-      RECOVERY_BATCH_SIZE,
-    ),
-    RECOVERY_BATCH_SIZE,
-  )
-  return { ...page, sourceIds: page.items.map(item => item.id) }
+  const page = cursor.sweepUpperBound
+    ? await findSourcesAfterCursor(
+        query,
+        cursor.previousCursor,
+        cursor.sweepUpperBound,
+        RECOVERY_BATCH_SIZE,
+      )
+    : []
+  const nextCursor = page.at(-1)?.id ?? null
+  return {
+    ...cursor,
+    sourceIds: page.flatMap(row => (row.eligible ? [row.id] : [])),
+    nextCursor,
+    completesSweep: page.length < RECOVERY_BATCH_SIZE || nextCursor === cursor.sweepUpperBound,
+  }
 }
 
 /** Advances only when the caller's fan-out still owns the cursor it scanned. */
 export async function advanceGooglePlayActiveSourceRecoveryCursor(
   batch: GooglePlayActiveSourceRecoveryBatch,
+  query: QueryExecutor = write,
 ): Promise<void> {
-  await advanceGooglePlayRecoverySweep({ cursorId: RECOVERY_CURSOR_ID, ...batch })
+  await advanceGooglePlayRecoverySweep({ cursorId: RECOVERY_CURSOR_ID, ...batch, query })
 }
 
 /** Admits one source observation to the canonical verification job without exposing its token. */
@@ -82,55 +88,44 @@ export async function reconcileGooglePlayActiveSource(options: {
 }
 
 async function findSourcesAfterCursor(
+  query: QueryExecutor,
   cursor: string | null,
-  upperBound: string | null,
-  RECOVERY_BATCH_SIZE: number,
+  upperBound: string,
+  limit: number,
 ) {
-  const { rows } = await write<{
-    sourceId: string
+  // Project eligibility so the last scanned purchase advances even an empty job page.
+  const { rows } = await query<{
+    id: string
+    eligible: boolean | null
   }>(sql`/* findGooglePlayActiveSourceRecoveryBatch.sources */
-    SELECT source.id AS "sourceId"
-    FROM membership_sources source
-    INNER JOIN membership_source_states state ON state.membership_source_id = source.id
-    INNER JOIN membership_provider_lineages lineage
-      ON lineage.id = source.membership_provider_lineage_id
-    INNER JOIN membership_provider_contexts context ON context.id = lineage.membership_provider_context_id
-    INNER JOIN LATERAL (
-      SELECT token.purchase_token_lookup_sha256
-      FROM membership_google_play_purchase_tokens token
-      WHERE token.membership_provider_lineage_id = lineage.id
+    SELECT source.id, (
+      SELECT TRUE
+      FROM membership_source_states state
+      JOIN membership_google_play_purchase_tokens token
+        ON token.membership_provider_lineage_id = source.membership_provider_lineage_id
+      WHERE state.membership_source_id = source.id
+        AND state.cancelled_at IS NULL
+        AND state.expired_at IS NULL
         AND token.fetched_at IS NOT NULL
         AND NOT EXISTS (
           SELECT 1 FROM membership_google_play_purchase_tokens successor
           WHERE successor.linked_purchase_token_id = token.id
             AND successor.fetched_at IS NOT NULL
         )
-      ORDER BY token.id DESC
       LIMIT 1
-    ) token ON true
-    WHERE source.source_kind = 'direct'
-      AND source.user_id IS NOT NULL
-      AND context.provider = 'google_play'
-      AND state.cancelled_at IS NULL
-      AND state.expired_at IS NULL
-      AND (${cursor}::UUID IS NULL OR source.id > ${cursor}::UUID)
-      AND (${upperBound}::UUID IS NULL OR source.id <= ${upperBound}::UUID)
-    ORDER BY source.id
-    LIMIT ${RECOVERY_BATCH_SIZE + 1}`)
-  return rows.map(row => ({ id: row.sourceId }))
+    ) AS eligible
+    FROM membership_sources source
+    WHERE source.provider = 'google_play' AND source.source_kind = 'direct' AND source.user_id IS NOT NULL
+      AND source.id > ${cursor ?? NIL_UUID}::UUID AND source.id <= ${upperBound}::UUID
+    ORDER BY source.id LIMIT ${limit}`)
+  return rows
 }
 
-async function findActiveSourceSweepUpperBound(): Promise<string | null> {
-  const { rows } = await write<{
-    id: string | null
-  }>(sql`/* findGooglePlayActiveSourceSweepUpperBound */
-    SELECT source.id FROM membership_sources source
-    INNER JOIN membership_source_states state ON state.membership_source_id = source.id
-    INNER JOIN membership_provider_lineages lineage ON lineage.id = source.membership_provider_lineage_id
-    INNER JOIN membership_provider_contexts context ON context.id = lineage.membership_provider_context_id
-    WHERE source.source_kind = 'direct' AND source.user_id IS NOT NULL
-      AND context.provider = 'google_play' AND state.cancelled_at IS NULL AND state.expired_at IS NULL
-    ORDER BY source.id DESC LIMIT 1`)
+async function findActiveSourceSweepUpperBound(query: QueryExecutor): Promise<string | null> {
+  const { rows } = await query<{ id: string }>(sql`/* findGooglePlayActiveSourceSweepUpperBound */
+    SELECT id FROM membership_sources
+    WHERE provider = 'google_play' AND source_kind = 'direct' AND user_id IS NOT NULL
+    ORDER BY id DESC LIMIT 1`)
   return rows[0]?.id ?? null
 }
 

@@ -1,4 +1,4 @@
-import { write } from '@data-stores/psql'
+import { write, type QueryExecutor } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 
 export type GooglePlayRecoveryCursor = {
@@ -14,13 +14,15 @@ export type GooglePlayRecoveryPage<T> = GooglePlayRecoveryCursor & {
 }
 
 export async function beginGooglePlayRecoverySweep(options: {
+  query?: QueryExecutor
   cursorId: 'active_sources' | 'notifications' | 'acknowledgements'
   findUpperBound: () => Promise<string | null>
 }): Promise<GooglePlayRecoveryCursor> {
-  await write(sql`/* ensureGooglePlayRecoveryCursor */
+  const query = options.query ?? write
+  await query(sql`/* ensureGooglePlayRecoveryCursor */
     INSERT INTO membership_google_play_recovery_cursors (recovery_sweep)
     VALUES (${options.cursorId}) ON CONFLICT DO NOTHING`)
-  const { rows } = await write<{
+  const { rows } = await query<{
     cursor_evidence_id: string | null
     sweep_upper_bound_evidence_id: string | null
   }>(sql`/* beginGooglePlayRecoverySweep */
@@ -50,6 +52,7 @@ export function pageGooglePlayRecoveryItems<T extends { id: string }>(
 }
 
 export async function advanceGooglePlayRecoverySweep(options: {
+  query?: QueryExecutor
   cursorId: 'active_sources' | 'notifications' | 'acknowledgements'
   previousCursor: string | null
   previousUpperBound: string | null
@@ -60,7 +63,8 @@ export async function advanceGooglePlayRecoverySweep(options: {
   if (!options.sweepUpperBound || (!options.nextCursor && !options.completesSweep)) return
   const lastEvidenceId = options.completesSweep ? null : options.nextCursor
   const sweepUpperBoundId = options.completesSweep ? null : options.sweepUpperBound
-  await write(sql`/* advanceGooglePlayRecoverySweep */
+  const query = options.query ?? write
+  await query(sql`/* advanceGooglePlayRecoverySweep */
     INSERT INTO membership_google_play_recovery_cursors (
       recovery_sweep, cursor_evidence_id, sweep_upper_bound_evidence_id
     ) VALUES (${options.cursorId}, ${lastEvidenceId}::UUID, ${sweepUpperBoundId}::UUID)
