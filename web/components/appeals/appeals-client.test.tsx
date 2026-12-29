@@ -111,6 +111,8 @@ describe('AppealsClient — rendering and staff actions', () => {
     const textarea = screen.getByPlaceholderText('Edit the public response...')
     const draft = { public_response: 'New draft' }
     fireEvent.change(textarea, { target: { value: draft.public_response } })
+    const canLeave = () => window.dispatchEvent(new Event('beforeunload', { cancelable: true }))
+    expect(canLeave()).toBe(false)
     await clickApprove()
     expect(textarea).toHaveValue(draft.public_response)
     expect(h.mockUpdateAppealDraft).toHaveBeenCalledWith('appeal-1', draft)
@@ -118,6 +120,7 @@ describe('AppealsClient — rendering and staff actions', () => {
     expect(h.mockApproveAppeal).not.toHaveBeenCalled()
     await act(async () => save.resolve({ appeal: makeAppeal(draft) }))
     expect(h.mockApproveAppeal).toHaveBeenCalledWith('appeal-1')
+    expect(canLeave()).toBe(true)
     expect(textarea).toHaveValue('Recorded draft')
     expect(textarea).toBeDisabled()
   })
