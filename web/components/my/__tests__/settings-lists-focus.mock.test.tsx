@@ -41,7 +41,9 @@ vi.mock(
 vi.mock(import('@/lib/on-error'), () => mfaReauthOnErrorModule())
 
 import { deleteMyProfileLink, reorderMyProfileLinks } from '@/lib/api/client'
-import { updateReferralLink } from '@/lib/api/client/referral-links'
+import { ApiError } from '@vouchington/api-client'
+import onError from '@/lib/on-error'
+import { updateReferralLink, deactivateReferralLink } from '@/lib/api/client/referral-links'
 import type { UserReferralLinkWithDetails } from '@/types/api-responses'
 import type { Passkey, ProfileLink, TotpAuthenticator } from '@/types/user'
 import { PasskeyManager } from '../passkey-manager'
@@ -204,6 +206,68 @@ describe('keyboard focus on referral links', () => {
       expect(screen.getByRole('textbox')).toHaveValue('Second draft')
     },
   )
+
+  it.each(['label', 'activation'])('keeps both edits when %s completes last', async last => {
+    const active = { ...link, activated_at: link.created_at }
+    const save = Promise.withResolvers<void>()
+    const deactivate = Promise.withResolvers<Awaited<ReturnType<typeof deactivateReferralLink>>>()
+    vi.mocked(updateReferralLink).mockReturnValueOnce(save.promise)
+    vi.mocked(deactivateReferralLink).mockReturnValueOnce(deactivate.promise)
+    render(
+      <ReferralLinksManager
+        initialLinks={[active]}
+        initialPageInfo={null}
+        hasPlusTier={false}
+      />,
+    )
+    press('Edit label')
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Revised' } })
+    press('Save')
+    press('Deactivate')
+    expect(updateReferralLink).toHaveBeenCalledWith(link.id, { label: 'Revised' })
+    expect(deactivateReferralLink).toHaveBeenCalledWith(link.id)
+    const finishToggle = () =>
+      deactivate.resolve({
+        referral_link: {
+          id: link.id,
+          activated_at: active.activated_at,
+          deactivated_at: '2025-01-01T00:00:00Z',
+        },
+      })
+    const finishSave = () => save.resolve()
+    await act(async () => {
+      ;(last === 'label' ? finishToggle : finishSave)()
+    })
+    await act(async () => {
+      ;(last === 'label' ? finishSave : finishToggle)()
+    })
+    expect(screen.getByText('Revised')).toBeVisible()
+    expect(screen.getByText('Inactive')).toBeVisible()
+    expect(screen.getByRole('button', { name: 'Activate' })).toBeEnabled()
+  })
+
+  it('keeps a missing referral label open with translated recovery advice', async () => {
+    const error = new ApiError('Referral link not found', 404)
+    vi.mocked(updateReferralLink).mockRejectedValueOnce(error)
+    render(
+      <ReferralLinksManager
+        initialLinks={[link]}
+        initialPageInfo={null}
+        hasPlusTier={false}
+      />,
+    )
+    press('Edit label')
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Revised' } })
+    press('Save')
+    await waitFor(() =>
+      expect(onError).toHaveBeenCalledWith(error, {
+        fallback: 'This entry is no longer available. Copy your changes before reloading.',
+        useServerMessage: false,
+      }),
+    )
+    expect(screen.getByRole('textbox')).toHaveValue('Revised')
+    expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled()
+  })
 
   it('moves to the label field and to the confirm button', () => {
     render(
