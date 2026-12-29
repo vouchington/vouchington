@@ -158,10 +158,14 @@ test.describe('Admin Manage Source', () => {
       page.locator('[data-sonner-toast]').filter({ hasText: 'Source disabled' }),
     ).toBeVisible()
 
+    await reloadPage(page)
+    await expect(page.getByTestId('feed-status')).toHaveText('Disabled')
     await clickAfterBelowFoldHydration(page, page.getByTestId('feed-enable'))
     await expect(
       page.locator('[data-sonner-toast]').filter({ hasText: 'Source enabled' }),
     ).toBeVisible()
+    await reloadPage(page)
+    await expect(page.getByTestId('feed-status')).toHaveText('Enabled')
   })
 
   test('should toggle discovery visibility on and off', async ({ page }) => {
