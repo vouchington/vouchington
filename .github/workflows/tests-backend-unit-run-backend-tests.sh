@@ -92,6 +92,14 @@ stop_samplers() {
 }
 trap stop_samplers EXIT
 start_deadline_dump
+if [[ ${MEASUREMENT:-normal} != normal ]]; then
+  [[ -n "$CI_SHARD_FILES" ]] || exit 1
+  echo "Measuring $MEASUREMENT $CI_SHARD"
+  echo "$CI_SHARD_FILES" | sha256sum
+  python3 ci/shard-sample.py "$$" &
+  measurement_pid=$!
+  trap 'touch .shard-ended; wait "$measurement_pid"; stop_samplers' EXIT
+fi
 if [ "$VITEST_DIAGNOSTICS" = 1 ]; then
   start_sampler sample_runner_resources 15
   start_sampler sample_postgres_waits 0.5
@@ -168,7 +176,24 @@ vitest_status=0
     done <<<"$native_plan"
     mixed=0
     if [ -z "${CI_SHARD_FILES:-}" ] || [ "${#shard_args[@]}" -gt "$native_count" ]; then
-      pnpm exec ./ci/with-node-test-options vitest run --bail=3 --project backend-data-stores "${shard_args[@]}" || exit $?
+      if [[ ${MEASUREMENT:-normal} == shared ]]; then
+        stores=$(node --input-type=module -e "import {backendBunFiles} from './ci/vitest/backend-bun.mts'; console.log(backendBunFiles('backend-data-stores',process.argv.slice(1)).join(' '))" "${shard_args[@]}") || exit 1
+        read -r -a store_files <<<"$stores"
+        echo "Measuring ${#store_files[@]} store files + $native_count native"
+        (( ${#store_files[@]} + native_count == ${#shard_args[@]} )) || exit 1
+        node test-helpers/bun-test/data-stores.mts --shared --workers 3 --reports store-results "${store_files[@]}" || exit $?
+        for ((offset=0;offset<${#store_files[@]};offset+=8)); do
+          directory="store-results/$((offset/8+1))"
+          project="batch-${directory##*/}"
+          mkdir -p "coverage-bun/$project"
+          cp "$directory/junit.xml" "$project.junit.xml"
+          cp "$directory/lcov.info" "coverage-bun/$project/"
+          python3 .github/workflows/backend-unit/merge.py "$mixed" "$project" "${store_files[@]:offset:8}" || exit 1
+          mixed=1
+        done
+      else
+        pnpm exec ./ci/with-node-test-options vitest run --bail=3 --project backend-data-stores "${shard_args[@]}" || exit $?
+      fi
       mixed=1
     fi
     export VITEST_MAX_WORKERS="$vitest_workers"

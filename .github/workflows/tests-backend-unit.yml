@@ -147,7 +147,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: ${{ fromJSON(needs.prep.outputs.shard-matrix) }}
+        shard: ${{ fromJSON(github.event_name == 'workflow_dispatch' && !inputs.bun_budget_trial && '[5,10]' || needs.prep.outputs.shard-matrix) }}
+        measurement: ${{ fromJSON(github.event_name == 'workflow_dispatch' && !inputs.bun_budget_trial && '["shared","vitest"]' || '["normal"]') }}
 
     services:
       valkey:
@@ -295,7 +296,8 @@ jobs:
           REQUEST_QUERY_PROFILE_DIAGNOSTICS: '1'
           BACKEND_LEAK_ATTRIBUTION: '1'
           REQUEST_QUERY_PROFILE_HITS_FILE: backend-query-profile-hits-shard-${{ matrix.shard }}.json
-          VITEST_COVERAGE_ENABLED: ${{ inputs.publish_coverage && 'true' || 'false' }}
+          MEASUREMENT: ${{ matrix.measurement }}
+          VITEST_COVERAGE_ENABLED: ${{ (inputs.publish_coverage || matrix.measurement != 'normal') && 'true' || 'false' }}
           VITEST_JUNIT_OUTPUT_FILE: test-report.junit.xml
           VITEST_FILE_PROGRESS_FILE: ${{ github.workspace }}/backend-unit-file-progress.log
           # The step timeout minus 60 seconds; the workflow test pins the relationship.
@@ -318,10 +320,19 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           overwrite: true
-          name: backend-junit-shard-${{ matrix.shard }}
+          name: backend-junit-shard-${{ matrix.shard }}${{ matrix.measurement != 'normal' && matrix.measurement || '' }}
           path: test-report.junit.xml
           retention-days: 7
           if-no-files-found: ignore
+      - name: Preserve measurement coverage
+        if: ${{ matrix.measurement != 'normal' && success() }}
+        timeout-minutes: 1
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: store-coverage-${{ matrix.shard }}-${{ matrix.measurement }}
+          path: coverage/lcov.info
+          retention-days: 3
+          if-no-files-found: error
       - name: Warn on tests and steps without timeout headroom
         if: ${{ !cancelled() }}
         timeout-minutes: 1
