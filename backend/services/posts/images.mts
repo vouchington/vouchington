@@ -18,11 +18,7 @@ import { repairFailedImageDeliveryMutation } from '@services/media-delivery-safe
 import onError from '@modules/on-error'
 import { assertPostImagesCanBeUpdated } from './images-update-authorization.mts'
 import { completePostImageUpdate } from './complete-post-image-update.mts'
-import {
-  readExpectedPostImages,
-  findResentPostImages,
-  readPlacedPostImages,
-} from './saved-post-images.mts'
+import { findResentPostImages, readPlacedPostImages } from './saved-post-images.mts'
 import { runSequentially } from '@modules/utils/run-sequentially'
 import {
   prepareLockedPostImageUpdate,
@@ -49,16 +45,22 @@ export async function setPostImages(
   async function savePostImagesInTransaction() {
     await using query = await beginTransaction()
     async function saveImageRows() {
-      const postState = await prepareLockedPostImageUpdate(query, post.id)
-      const previousImages = await readExpectedPostImages(query, post.id, expectedImages)
-      await validatePostImageInputs(
-        images,
-        currentUser.id,
-        currentUser.roles.includes('administrator'),
+      const { postState, previousImages } = await prepareLockedPostImageUpdate(
         query,
+        post.id,
+        expectedImages,
       )
-      await lockPostImageAdmission(query, imageIds)
-      await assertPostImagePlacementCapacity(post.id, imageIds, query)
+      await runSequentially([
+        () =>
+          validatePostImageInputs(
+            images,
+            currentUser.id,
+            currentUser.roles.includes('administrator'),
+            query,
+          ),
+        () => lockPostImageAdmission(query, imageIds),
+        () => assertPostImagePlacementCapacity(post.id, imageIds, query),
+      ])
       deliveryPrepared = true
       const {
         title,
