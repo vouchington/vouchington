@@ -19,6 +19,7 @@ import {
 } from '@services/communities'
 import { attachRssFeedProvenance } from '@services/content-provenance'
 import { getRssFeedByIdCachedBatch } from '@services/entity-fetch'
+import type { ViewRssFeed } from '@services/rss-feeds/types'
 import { proxyRssFeedCoverArt } from '@services/rss-feeds/proxy-cover-art'
 import { indexById } from '@modules/utils'
 
@@ -58,7 +59,16 @@ app
       rss_feeds: getRssFeedByIdCachedBatch(entityIds)
         .then(feeds =>
           attachRssFeedProvenance(
-            feeds.flatMap(feed => (feed ? [proxyRssFeedCoverArt(feed)] : [])),
+            feeds.flatMap(feed => {
+              if (!feed) return []
+              const {
+                canonical_rss_feed_id: _,
+                ...listed
+              }: ViewRssFeed & {
+                canonical_rss_feed_id?: string | null
+              } = feed
+              return [proxyRssFeedCoverArt(listed)]
+            }),
             currentUser,
           ),
         )
