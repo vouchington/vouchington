@@ -1,5 +1,6 @@
 'use client'
 
+import dynamic from 'next/dynamic'
 import { useSearchParams } from 'next/navigation'
 import { useMemo, type ReactNode, useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslations } from '@/lib/i18n/use-translations'
@@ -9,8 +10,12 @@ import { RSS_ITEM_PARAM } from '@/lib/rss-item-modal'
 import { fetchRssFeedItem } from '@/lib/api/client/rss-feed-items'
 import type { NewsCommunityDiscussionTarget } from '@/components/news/community-discussion-types'
 import type { RssFeedItemResponseBody } from '@/types/api-responses'
-import { RssArticle } from './stepped-rss-article'
 import { Navigation } from './rss-item-navigation-context'
+
+// Keep SSR enabled so an open dialog can preload the renderer with its first article.
+// ast-grep-ignore: no-dynamic-server-components -- stepped-rss-article declares use client
+const RssArticle = dynamic(() => import('./stepped-rss-article').then(module => module.RssArticle))
+
 // Removing rss_item must unmount the local navigation state, even when Next
 // reuses the cached route tree for a subsequent click on the same article.
 export function RssItemRoute({ children }: { children: ReactNode }) {

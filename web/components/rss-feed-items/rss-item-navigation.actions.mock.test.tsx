@@ -67,6 +67,7 @@ describe('RSS dialog input at the URL change', () => {
         </RssItemNavContext>,
       )
     })
+    await screen.findByText('Article b')
     const replace = vi.spyOn(window.history, 'replaceState').mockImplementationOnce((...args) => {
       replace.mockRestore()
       window.history.replaceState(...args)

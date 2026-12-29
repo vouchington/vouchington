@@ -70,6 +70,12 @@ vi.mock(import('@/components/feed/podcast-episode-player'), () => ({
   ),
 }))
 
+async function renderArticle(element: ReactNode) {
+  const result = render(element)
+  await screen.findByRole('heading')
+  return result
+}
+
 describe('RssFeedItemModal', () => {
   it.each(['article', 'audio', 'video'] as const)(
     'updates Recently viewed on open for articles only (%s)',
@@ -81,7 +87,7 @@ describe('RssFeedItemModal', () => {
         content_html: null,
         bookmarks: {},
       })
-      render(
+      await renderArticle(
         <NewsHistoryProvider>
           <PublishNewsHistory items={[]} />
           <NewsHistorySlot />
@@ -101,7 +107,7 @@ describe('RssFeedItemModal', () => {
       bookmarks: {},
     } satisfies RssFeedItemResponseBody)
 
-    render(
+    await renderArticle(
       await RssFeedItemModal({
         pathname: '/news',
         searchParams: { rss_item: ITEM_ID },
@@ -127,7 +133,7 @@ describe('RssFeedItemModal', () => {
       bookmarks: {},
     } satisfies RssFeedItemResponseBody)
 
-    render(
+    await renderArticle(
       await RssFeedItemModal({
         pathname: '/news',
         searchParams: { rss_item: ITEM_ID },
@@ -163,7 +169,7 @@ describe('RssFeedItemModal', () => {
       bookmarks: {},
     } satisfies RssFeedItemResponseBody)
 
-    render(
+    await renderArticle(
       await RssFeedItemModal({
         pathname: '/news',
         searchParams: { rss_item: ITEM_ID },
@@ -193,7 +199,7 @@ describe('RssFeedItemModal', () => {
       bookmarks: {},
     } satisfies RssFeedItemResponseBody)
 
-    const { container } = render(
+    const { container } = await renderArticle(
       await RssFeedItemModal({
         pathname: '/news',
         searchParams: { rss_item: ITEM_ID },
@@ -234,7 +240,7 @@ describe('RssFeedItemModal', () => {
       bookmarks: {},
     } satisfies RssFeedItemResponseBody)
 
-    const { container } = render(
+    const { container } = await renderArticle(
       await RssFeedItemModal({
         pathname: '/news',
         searchParams: { rss_item: ITEM_ID },
