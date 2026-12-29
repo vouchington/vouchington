@@ -52,6 +52,7 @@ export const MODERATION_CLAIMS = [
     consumers: ['dotnet', 'swift'],
     pending: true,
   },
+  { key: 'moderation.rejectPost.reviewConflict', consumers: ['dotnet', 'swift'], pending: true },
   { key: 'moderation.restrictions.active', consumers: ['dotnet', 'swift'] },
   { key: 'moderation.restrictions.noPast', consumers: ['dotnet', 'swift'] },
   { key: 'moderation.restrictions.past', consumers: ['dotnet', 'swift'] },
