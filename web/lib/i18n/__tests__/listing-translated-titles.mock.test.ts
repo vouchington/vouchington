@@ -27,6 +27,9 @@ vi.mock(import('@/components/communities/join-button'), () => ({
 vi.mock(import('@/components/shared/follow-button'), () => ({
   FollowButton: () => createElement('span'),
 }))
+vi.mock(import('@/components/rss-feed-items/rss-feed-item-modal'), () => ({
+  RssFeedItemModal: async () => null,
+}))
 vi.mock(import('@/components/shared/follower-share-actions'), () => ({
   FollowerShareActions: () => createElement('span'),
 }))

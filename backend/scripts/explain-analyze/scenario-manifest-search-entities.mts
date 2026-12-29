@@ -1,5 +1,6 @@
 import { RSS_SEARCH_SCENARIOS } from './rss-search-scenarios.mts'
 import { RELATION_SCENARIOS } from './relation-scenarios.mts'
+import { SIGNED_OUT_SEARCH_ENTITY_IDS } from './signed-out-search-scenario-ids.mts'
 
 export const SEARCH_ENTITIES_SCENARIO_IDS: readonly string[] = [
   'active-community-agent-prompts',
@@ -177,6 +178,7 @@ export const SEARCH_ENTITIES_SCENARIO_IDS: readonly string[] = [
   'search-rss-feeds-trending-by-type',
   'url-search',
   'url-search-hostname',
+  ...SIGNED_OUT_SEARCH_ENTITY_IDS,
   'url-search-text',
   'user-bookmark-counts',
   'user-by-username',

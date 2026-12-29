@@ -26,6 +26,10 @@ refreshed, since its webhook needs them. Microsoft Store source recovery and Goo
 active-source and acknowledgement recovery run too, in a deployment that holds that store's service
 credentials. Without them those sweeps do nothing.
 
+The hourly sweep scans up to 500 direct Microsoft purchases per job by default.
+Each page counts skipped purchases and queues an immediate continuation until it
+reaches the last purchase recorded at the start of the sweep.
+
 The hourly Microsoft sweep stops both key renewal and source verification as soon as
 an account is soft-deleted. For other accounts it follows each purchase through its
 paid-through date and for 90 days afterward. Operators can set

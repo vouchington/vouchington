@@ -92,7 +92,7 @@ describe('backend uncredentialed Docker test workflow', () => {
   })
 
   const queue = 'backend/worker.real-glide.mock.test.mts'
-  const ordinary = 'backend/service.test.mts'
+  const ordinary = 'backend/services/ordinary.test.mts'
   const analytics = 'backend/services/jwt-session/flows.test.mts'
   const initializer = 'backend/data-stores/psql/migrate.mock.test.mts'
   const mock = 'backend/queues/item.mock.test.mts'
@@ -226,9 +226,9 @@ describe('backend uncredentialed Docker test workflow', () => {
   it('runs only the assigned test files, without --shard, when the shard has a file list', () => {
     const args = vitestArgs({
       CI_SHARD: '2/9',
-      CI_SHARD_FILES: 'backend/a.test.mts backend/b/c.test.mts',
+      CI_SHARD_FILES: 'backend/api/a.test.mts backend/services/b/c.test.mts',
     })
-    expect(args.slice(-2)).toEqual(['backend/a.test.mts', 'backend/b/c.test.mts'])
+    expect(args.slice(-2)).toEqual(['backend/api/a.test.mts', 'backend/services/b/c.test.mts'])
     expect(args).not.toContain('--shard')
   })
 

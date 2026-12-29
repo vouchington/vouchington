@@ -111,6 +111,48 @@ describe('MembershipRefundPanel', () => {
     expect(screen.getByText('Membership Refunds')).toHaveFocus()
   })
 
+  it.each([true, false])(
+    'keeps the other stopped refund on reload failure (invoice failure %s)',
+    async invoiceFailure => {
+      const operation = {
+        amount: { amount: 1200, currency: 'usd' },
+        requested_at: '2026-07-01T12:00:00.000Z',
+        cancellation_pending: true,
+        stopped: true,
+      }
+      mockFetchRefundableCharges
+        .mockResolvedValueOnce({
+          charges: [],
+          charges_error_code: invoiceFailure ? 'REFUND_CHARGES_UNAVAILABLE' : undefined,
+          operations: [
+            { ...operation, id: 'first' },
+            { ...operation, id: 'second' },
+          ],
+        })
+        .mockRejectedValueOnce(new Error('Offline'))
+        .mockResolvedValueOnce({ charges: [], operations: [] })
+      mockClose.mockResolvedValueOnce(undefined)
+      render(
+        <MembershipRefundPanel
+          actorUserId='admin'
+          userId='member'
+        />,
+      )
+      const forms = await screen.findAllByRole('combobox')
+      expect(screen.queryByText('Could not load refundable charges.') !== null).toBe(invoiceFailure)
+      fireEvent.keyDown(forms[0]!, { key: 'ArrowDown' })
+      fireEvent.click(await screen.findByRole('option', { name: 'Lost dispute' }))
+      expect(screen.getAllByText(/may still be billed/)).toHaveLength(2)
+      fireEvent.click(screen.getAllByRole('button', { name: 'Close refund' })[0]!)
+      await waitFor(() => expect(screen.getAllByRole('combobox')).toHaveLength(1))
+      expect(screen.getByRole('button', { name: 'Retry' })).toBeVisible()
+      fireEvent.keyDown(screen.getByRole('combobox'), { key: 'ArrowDown' })
+      fireEvent.click(await screen.findByRole('option', { name: 'Lost dispute' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Close refund' }))
+      await waitFor(() => expect(mockClose).toHaveBeenLastCalledWith('second', 'lost_dispute'))
+    },
+  )
+
   it('shows loading state initially while fetching', () => {
     mockFetchRefundableCharges.mockReturnValue(new Promise(() => {}))
     render(

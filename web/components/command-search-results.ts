@@ -42,7 +42,11 @@ export type SearchResults = {
   /** The search itself failed, so an empty result does not mean that nothing matched. */
   failed?: boolean
   errorMessage?: string
-  news: RssFeedItem[]
+  news: (Pick<RssFeedItem, 'id' | 'lingua_rs_detected_language'> & {
+    url: Pick<RssFeedItem['url'], 'url'>
+    data: Pick<RssFeedItem['data'], 'title'>
+    rss_feed: Pick<RssFeedItem['rss_feed'], 'title'>
+  })[]
   domains: Hostname[]
   communities: Community[]
   people: CommandSearchPerson[]

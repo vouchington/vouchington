@@ -1,6 +1,7 @@
 import react from '@vitejs/plugin-react'
 import type { TestProjectConfiguration } from 'vitest/config'
 import {
+  backendModuleServiceTests,
   backendNoDataUnitTestFiles,
   backendScriptUnitTestFiles,
 } from './backend-no-data-unit-tests.mts'
@@ -31,7 +32,7 @@ export const backendCoreProjects: TestProjectConfiguration[] = [
       pool: 'forks',
       isolate: false,
       name: 'backend-modules',
-      include: ['backend/modules/**/*.test.mts', 'backend/services/users/mail-links.test.mts'],
+      include: ['backend/modules/**/*.test.mts', ...backendModuleServiceTests],
       exclude: [
         '**/node_modules/**',
         '**/.git/**',

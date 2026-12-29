@@ -1,28 +1,72 @@
+import { membershipWorkConfig } from '../work-limits.mts'
+import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
+import { uuidAfter, uuidBefore } from '@voucha/test-helpers/uuid-before'
 import * as httpDispatchers from '../../../modules/utils/http.mts'
-import { randomUUID } from 'node:crypto'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { memberships } from '@queues/memberships/queues'
-import { getMembershipByUserId, getMembershipSourceIdByMembershipId } from '@services/memberships'
-import { activeClient, createFixture } from '@voucha/test-helpers/microsoft-store-recovery-fixture'
+import { getMembershipByUserId } from '@services/memberships'
+import {
+  activeClient,
+  createFixture,
+  projectSource,
+  unavailableClient,
+} from '@voucha/test-helpers/microsoft-store-recovery-fixture'
 import { createTestMicrosoftStoreIdKey } from '@voucha/test-helpers/microsoft-store-id-key'
 import {
   countTestMicrosoftStoreVerifications,
   countTestPendingMicrosoftStoreVerifications,
+  addMicrosoftPurchases,
+  setMicrosoftSourcePaidThrough,
+  withMicrosoftRecoveryCursor,
   getTestPendingMicrosoftStoreVerification,
 } from '@voucha/test-helpers/microsoft-store-memberships'
-import { createMembershipVerification, getMembershipVerification } from '../verifications.mts'
+import { getMembershipVerification } from '../verifications.mts'
 import { processWithMicrosoftStore } from '@voucha/test-helpers/microsoft-store-provider-stub'
-import { MicrosoftStoreResponseError } from './response-error.mts'
 import {
+  advanceMicrosoftStoreSourceRecoveryCursor,
+  findRecoverableMicrosoftStoreSourceJobs,
   reconcileMicrosoftStoreSource,
   renewAndReconcileMicrosoftStoreSource,
 } from './source-recovery.mts'
-import type { MicrosoftStoreClient } from './types.mts'
 
 describe('Microsoft Store source recovery', () => {
   afterEach(() => {
     vi.restoreAllMocks()
     vi.unstubAllEnvs()
+  })
+
+  it('visits sibling purchases once, resets at the frozen end and starts a fresh sweep', async () => {
+    const first = await projectSource(await createFixture())
+    const second = uuidAfter(first)
+    const third = uuidAfter(second)
+    await addMicrosoftPurchases(first, [second, third])
+    await setMicrosoftSourcePaidThrough(second, new Date(Date.now() - 91 * 86_400_000))
+    const restore = overrideDynamicConfigFieldsForTest(membershipWorkConfig, {
+      source_recovery_batch_size: 2,
+    })
+    try {
+      await withMicrosoftRecoveryCursor(
+        { cursor: uuidBefore(first), upperBound: third },
+        async query => {
+          const page = await findRecoverableMicrosoftStoreSourceJobs(query)
+          expect(page.sourceIds).toEqual([first])
+          expect(page.nextCursor).toBe(second)
+          expect(await advanceMicrosoftStoreSourceRecoveryCursor(page, query)).toBe(true)
+          const fourth = uuidAfter(third)
+          await addMicrosoftPurchases(first, [fourth], query)
+          const end = await findRecoverableMicrosoftStoreSourceJobs(query)
+          expect(end.sourceIds).toEqual([third])
+          expect(end.completesSweep).toBe(true)
+          expect(await advanceMicrosoftStoreSourceRecoveryCursor(end, query)).toBe(true)
+          const restart = await findRecoverableMicrosoftStoreSourceJobs(query)
+          expect(restart.previousCursor).toBeNull()
+          expect(restart.previousUpperBound).toBeNull()
+          expect(restart.sweepUpperBound && restart.sweepUpperBound >= fourth).toBe(true)
+        },
+      )
+    } finally {
+      restore()
+    }
   })
 
   it('reuses pending work, skips a same-hour terminal replay, and admits a later observation', async () => {
@@ -237,22 +281,6 @@ describe('Microsoft Store source recovery', () => {
   })
 })
 
-async function projectSource(fixture: Awaited<ReturnType<typeof createFixture>>) {
-  const initial = await createMembershipVerification({
-    userId: fixture.user.id,
-    provider: 'microsoft_store',
-    purchaseIntentId: null,
-    idempotencyKey: randomUUID(),
-    trustedProviderContext: { environment: 'test', applicationId: fixture.applicationId },
-    evidence: fixture.evidence,
-  })
-  await processWithMicrosoftStore(initial.id, fixture.activeClient)
-  const membership = await getMembershipByUserId(fixture.user.id)
-  const sourceId = membership && (await getMembershipSourceIdByMembershipId(membership.id))
-  if (!sourceId) throw new Error('Microsoft Store source was not projected')
-  return sourceId
-}
-
 async function expectQueuedRecoveryVerification(context: {
   userId: string
   applicationId: string
@@ -265,15 +293,4 @@ async function expectQueuedRecoveryVerification(context: {
     data: { verificationId },
   })
   return verificationId
-}
-
-function unavailableClient(): MicrosoftStoreClient {
-  return {
-    queryCollections: vi
-      .fn<MicrosoftStoreClient['queryCollections']>()
-      .mockRejectedValue(new MicrosoftStoreResponseError(503, false)),
-    queryRecurrences: vi
-      .fn<MicrosoftStoreClient['queryRecurrences']>()
-      .mockRejectedValue(new MicrosoftStoreResponseError(503, false)),
-  }
 }

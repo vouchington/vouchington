@@ -7,10 +7,12 @@ const workflow = readFileSync('.github/workflows/tests-backend-credentialed.yml'
 
 describe('backend credentialed test workflow', () => {
   it('runs only projects registered as credentialed', () => {
-    const projectFlags = [...workflow.matchAll(/--project\s+(\S+)/g)].map(([, name]) => name)
-
-    expect(projectFlags.length).toBeGreaterThan(0)
-    for (const name of projectFlags) expect(backendCredentialedProjectNames).toContain(name)
+    const invoked = backendCredentialedProjectNames.filter(project =>
+      workflow.includes(
+        `run_vitest_with_selection bun --no-env-file test-helpers/bun-test/run.mts ${project}`,
+      ),
+    )
+    expect(invoked).toEqual(['backend-aws'])
     // Paid providers live in tests-backend-live-providers.yml.
     expect(workflow).not.toMatch(/OPENAI_API_KEY|LIGHTPANDA_TOKEN|ANTHROPIC/)
   })

@@ -8,13 +8,16 @@ import {
 } from '@voucha/test-helpers/operator-partition-creation-race'
 import {
   completePartitionRaceClassifierRun,
-  expectedClassifierDefaultStatements,
   createClassifierRangeRaceTables,
   editPartitionRaceTopic,
   invalidatePartitionRaceTopicReference,
   readPartitionRaceClassifierRange,
   seedSupersededPartitionRaceRun,
 } from '@voucha/test-helpers/operator-partition-creation-fixtures'
+import {
+  expectedClassifierDefaultStatements,
+  expectedClassifierSampleArms,
+} from '@voucha/test-helpers/operator-classifier-statements'
 import { CLASSIFIER_RESULT_TABLES } from './classifier-partition-catalog.mts'
 import { parseClassifierPartitionRange } from './classifier-partition-range.mts'
 import {
@@ -25,7 +28,7 @@ import {
 } from './operator-classifier-partitions.mts'
 
 const input = { fromDate: '2020-02-01', toDate: '2020-02-02' }
-const { fromId, nameSuffix } = parseClassifierPartitionRange(input)
+const { fromId, toId, nameSuffix } = parseClassifierPartitionRange(input)
 const referenceDate = new Date('2026-10-23T00:00:00.000Z')
 
 describe('partition creation with concurrent writes', () => {
@@ -40,15 +43,23 @@ describe('partition creation with concurrent writes', () => {
     await using producer = await begin()
     await editPartitionRaceTopic(producer, fromId)
     await using operator = await begin()
+    const maxDefaultRows = 17
     const statements = await captureScopedTestQueries(() =>
       guardAndCreateClassifierResultRange(
         beforePartitionStatement(operator, 'createClassifierResultRange:detach', () =>
           producer.commit(),
         ),
-        input,
+        { ...input, maxDefaultRows },
         referenceDate,
       ),
     )
+    // An empty DEFAULT contributes no rows, so check its sampling arm even in this sparse fixture.
+    const samples = statements.filter(statement =>
+      statement.text.includes('assertDefaultsFitRange'),
+    )
+    expect(samples).toHaveLength(1)
+    expect(samples[0]!.values).toEqual([maxDefaultRows + 1, fromId, toId])
+    expect(samples[0]!.text).toContain(expectedClassifierSampleArms(CLASSIFIER_RESULT_TABLES))
     expect(
       statements.filter(statement =>
         statement.text.includes('createClassifierResultRange:newDefault'),

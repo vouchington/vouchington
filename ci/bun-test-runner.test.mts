@@ -9,7 +9,7 @@ function runProject(name: string, settings: object) {
   try {
     const dir = 'test-helpers/bun-test'
     mkdirSync(join(cwd, dir), { recursive: true })
-    for (const file of ['run.mts', 'suites.mts']) {
+    for (const file of ['run.mts', 'suites.mts', 'junit.mts']) {
       copyFileSync(join(dir, file), join(cwd, dir, file))
     }
     const test = { name, include: ['**/*.test.mts'], ...settings }
@@ -59,6 +59,28 @@ describe('Bun project validation', () => {
     const result = runProject(project, { ...guarded, setupFiles })
     expect(result.status).toBe(0)
     expect(result.stdout).toContain(`No ${project} test files selected.`)
+  })
+
+  it('allows the credentialed presigner only with the store guards and no emulator', () => {
+    const workers = './test-helpers/vitest.setup.glide-mq-workers.mts'
+    const leak = './test-helpers/vitest.setup.fork-leak-detection.mts'
+    const scope = './test-helpers/vitest.setup.shared-db-scope-guard.mts'
+    const run = (setupFiles: string[]) =>
+      runProject('backend-aws', {
+        runner: guarded.runner,
+        globalSetup: guarded.globalSetup[0],
+        setupFiles,
+      })
+
+    const ok = run([scope, workers, leak])
+    expect(ok.status).toBe(0)
+    expect(ok.stdout).toContain('No backend-aws test files selected.')
+    expect(run([scope, workers]).stderr).toContain(`missing preload ${leak}`)
+    expect(run([workers, leak]).stderr).toContain(`missing preload ${scope}`)
+    expect(run([scope, leak, workers]).stderr).toContain('Expected isolated S3 presigning')
+    expect(run([scope, workers, awsPreload, leak]).stderr).toContain(
+      'Expected isolated S3 presigning',
+    )
   })
 
   it('rejects late migration mocks before selecting files', () => {

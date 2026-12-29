@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { readAllQueueJobs } from '@voucha/test-helpers/queue-jobs'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { encodeScopedPreciseTimestampCursor } from '@modules/pagination'
 import { apiKeyExpiryConfig } from '@services/api-keys/work-limits'
@@ -17,7 +18,6 @@ import {
 import { dispatchApiKeyExpiryReminders } from './api-key-expiry.mts'
 
 vi.mock<typeof import('glide-mq')>(import('glide-mq'), async importOriginal => importOriginal())
-const QUEUE_STATES = ['waiting', 'active', 'completed', 'failed', 'delayed'] as const
 
 describe('API-key reminder sweep with real PostgreSQL and GlideMQ', () => {
   afterAll(() => background.close())
@@ -30,9 +30,7 @@ describe('API-key reminder sweep with real PostgreSQL and GlideMQ', () => {
     })
     const ids = await insertTestApiKeysDueForReminder(owner.id, 3)
     await dispatchApiKeyExpiryReminders()
-    const jobs = (
-      await Promise.all(QUEUE_STATES.map(state => background.getJobs(state, 0, -1)))
-    ).flat()
+    const jobs = await readAllQueueJobs(background)
     const ownIds = new Set(ids)
     const queued = jobs.filter(job => ownIds.has((job.data as { apiKeyId: string }).apiKeyId))
     expect(queued).toHaveLength(ids.length)
@@ -67,9 +65,7 @@ describe('API-key reminder sweep with real PostgreSQL and GlideMQ', () => {
     await expect(
       dispatchApiKeyExpiryReminders({ afterId: cursorFor(firstExpiry, first) }),
     ).resolves.toEqual({ hasMore: true })
-    const jobs = (
-      await Promise.all(QUEUE_STATES.map(state => background.getJobs(state, 0, -1)))
-    ).flat()
+    const jobs = await readAllQueueJobs(background)
     expect(
       jobs.some(
         job =>
@@ -84,9 +80,7 @@ describe('API-key reminder sweep with real PostgreSQL and GlideMQ', () => {
     )
     expect(continuation).toBeDefined()
     await dispatchApiKeyExpiryReminders(continuation!.data as { afterId?: string })
-    const tailJobs = (
-      await Promise.all(QUEUE_STATES.map(state => background.getJobs(state, 0, -1)))
-    ).flat()
+    const tailJobs = await readAllQueueJobs(background)
     expect(
       tailJobs.some(
         job =>

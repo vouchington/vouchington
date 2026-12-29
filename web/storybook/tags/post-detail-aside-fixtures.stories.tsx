@@ -127,7 +127,10 @@ const hackerNewsReferences = {
 export const HackerNewsReferences: Story = {
   render: () => (
     <StoryFrame>
-      <HackerNewsReferencesAside references={hackerNewsReferences} />
+      <HackerNewsReferencesAside
+        postId='post'
+        references={hackerNewsReferences}
+      />
     </StoryFrame>
   ),
   play: async ({ canvasElement }) => {
@@ -141,7 +144,10 @@ export const HackerNewsReferences: Story = {
 export const HackerNewsWithoutReferences: Story = {
   render: () => (
     <StoryFrame>
-      <HackerNewsReferencesAside references={undefined} />
+      <HackerNewsReferencesAside
+        postId='post'
+        references={undefined}
+      />
     </StoryFrame>
   ),
   play: async ({ canvasElement }) => {

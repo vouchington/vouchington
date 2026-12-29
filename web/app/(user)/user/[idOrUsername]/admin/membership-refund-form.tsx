@@ -47,6 +47,7 @@ function MembershipRefundFormStateful({
   charges,
   onReload,
   closing = false,
+  chargesUnavailable,
   onDirtyChange,
   restored,
 }: MembershipRefundFormProps & {
@@ -90,6 +91,7 @@ function MembershipRefundFormStateful({
   })
   const savedPayment = pendingAttempt?.request
   if (!charges.length && !savedPayment) {
+    if (chargesUnavailable) return null
     return (
       <p
         data-pw='membership-refund-empty'

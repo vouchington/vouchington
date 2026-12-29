@@ -24,6 +24,7 @@ function HeaderStory({ titleUrl }: { titleUrl?: string }) {
       >
         <DialogContent>
           <RssFeedItemModalHeader
+            itemId={article.id}
             title={article.title}
             titleUrl={titleUrl}
             headerDetails={<p className='text-sm text-muted-foreground'>{feed.name}</p>}

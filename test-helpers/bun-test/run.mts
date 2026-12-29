@@ -5,6 +5,7 @@ import { spawnSync } from 'node:child_process'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { relative, resolve } from 'node:path'
 import { isDeepStrictEqual, parseArgs } from 'node:util'
+import { checkBunSkips } from './junit.mts'
 import { nodeSetup, suites } from './suites.mts'
 
 const root = resolve(import.meta.dirname, '../..')
@@ -86,6 +87,20 @@ if (
 for (const required of setup?.requiredPreloads ?? []) {
   if (!setupFiles.includes(required)) throw new Error(`${project}: missing preload ${required}`)
 }
+if (project === 'backend-aws') {
+  const workers = setupFiles.indexOf('./test-helpers/vitest.setup.glide-mq-workers.mts')
+  const drain = setupFiles.indexOf('./test-helpers/vitest.setup.fork-leak-detection.mts')
+  if (
+    !suite.isolate ||
+    drain <= workers ||
+    setupFiles.includes('./backend/test-helpers/vitest.setup.aws-emulator.mts')
+  )
+    throw new Error(
+      'Expected isolated S3 presigning with queue drain after worker setup and no AWS emulator',
+    )
+  // Bun calls preload afterAll hooks in reverse. Drain the queues before closing stores.
+  setupFiles.splice(workers, 0, './test-helpers/bun-test/store-cleanup.mts')
+}
 const environment = projectTest.environment ?? 'node'
 // Pass Vite prefixes and serialized regular expressions to the shared preload.
 const aliasConfig = projectEntry?.resolve?.alias ?? []
@@ -165,16 +180,5 @@ if (lcovFile && existsSync(lcovFile)) {
   const records = readFileSync(lcovFile, 'utf8').split(/(?<=^end_of_record\n)/m)
   writeFileSync(lcovFile, records.filter(record => !/^SF:(?:\.\.\/|\/)/m.test(record)).join(''))
 }
-// VitestNoSkipsReporter rejects a green CI run with skipped tests. Bun exits zero
-// in that case, so require the same result from its JUnit summary.
-if (run.status === 0 && junit && process.env.VITEST_CI_REPORTERS === 'run') {
-  const summary = readFileSync(resolve(root, junit), 'utf8')
-    .split('\n')
-    .find(line => line.startsWith('<testsuites '))
-  if (!summary?.includes(' skipped="0"')) {
-    throw new Error(
-      `Expected zero skipped tests in ${junit}. Received ${summary ?? 'no JUnit summary'}`,
-    )
-  }
-}
+if (run.status === 0 && junit) checkBunSkips(resolve(root, junit))
 process.exit(run.status ?? 1)

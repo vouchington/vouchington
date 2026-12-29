@@ -32,9 +32,7 @@ describe('POST /api/v1/memberships/refunds', () => {
 
   it('returns the completed union after persisting the durable refund receipt', async () => {
     const fixture = await seedRefundableMembership()
-    vi.spyOn(stripeInvoices, 'listStripeSubscriptionInvoices').mockResolvedValue(
-      fakeInvoiceList(fixture),
-    )
+    mockInvoiceList(fixture)
     vi.spyOn(stripeRefunds, 'createStripeRefund').mockResolvedValue(
       fakeStripeRefund(fixture, 'succeeded'),
     )
@@ -64,9 +62,7 @@ describe('POST /api/v1/memberships/refunds', () => {
 
   it('returns 202 with Retry-After and exact replays do not create another refund', async () => {
     const fixture = await seedRefundableMembership()
-    const listInvoices = vi
-      .spyOn(stripeInvoices, 'listStripeSubscriptionInvoices')
-      .mockResolvedValue(fakeInvoiceList(fixture))
+    const listInvoices = mockInvoiceList(fixture)
     const createRefund = vi
       .spyOn(stripeRefunds, 'createStripeRefund')
       .mockResolvedValue(fakeStripeRefund(fixture, 'pending'))
@@ -105,11 +101,9 @@ describe('POST /api/v1/memberships/refunds', () => {
     expect(await getTestMembershipRefunds(fixture.target.id)).toEqual([])
   })
 
-  it('excludes a rejected attempt from capacity', async () => {
+  it('keeps a stopped refund visible during invoice failure and releases rejected capacity', async () => {
     const fixture = await seedRefundableMembership()
-    vi.spyOn(stripeInvoices, 'listStripeSubscriptionInvoices').mockResolvedValue(
-      fakeInvoiceList(fixture),
-    )
+    const listInvoices = mockInvoiceList(fixture)
     const rejection = await createTestStripeRefundRejection({ code: 'amount_too_large' })
     const create = vi
       .spyOn(stripeRefunds, 'createStripeRefund')
@@ -129,9 +123,14 @@ describe('POST /api/v1/memberships/refunds', () => {
         expect(stopped.body.code).toBe('MEMBERSHIP_REFUND_STOPPED')
         expect(stopped.headers['retry-after']).toBeUndefined()
       }
+      listInvoices.mockRejectedValueOnce(new Error('Invoice lookup failed'))
       const panel = await request
         .get(`/api/v1/memberships/refundable-charges?user_id=${fixture.target.id}`)
         .expect(200)
+      expect(panel.body).toMatchObject({
+        charges: [],
+        charges_error_code: 'REFUND_CHARGES_UNAVAILABLE',
+      })
       expect(panel.body.operations).toEqual([
         expect.objectContaining({
           stopped: true,
@@ -154,9 +153,7 @@ describe('POST /api/v1/memberships/refunds', () => {
 
   it('distinguishes a lost last slot after commit on submission and replay from a rejected claim', async () => {
     const fixture = await seedRefundableMembership()
-    vi.spyOn(stripeInvoices, 'listStripeSubscriptionInvoices').mockResolvedValue(
-      fakeInvoiceList(fixture),
-    )
+    mockInvoiceList(fixture)
     const createRefund = vi
       .spyOn(stripeRefunds, 'createStripeRefund')
       .mockResolvedValue(fakeStripeRefund(fixture, 'succeeded'))
@@ -204,9 +201,7 @@ describe('POST /api/v1/memberships/refunds', () => {
 
   it('returns 409 when an idempotency key is replayed with a changed request', async () => {
     const fixture = await seedRefundableMembership()
-    vi.spyOn(stripeInvoices, 'listStripeSubscriptionInvoices').mockResolvedValue(
-      fakeInvoiceList(fixture),
-    )
+    mockInvoiceList(fixture)
     const createRefund = vi
       .spyOn(stripeRefunds, 'createStripeRefund')
       .mockResolvedValue(fakeStripeRefund(fixture, 'pending'))
@@ -230,9 +225,7 @@ describe('POST /api/v1/memberships/refunds', () => {
     'returns 400 for a blank invoice_id without calling Stripe or writing a refund',
     async invoiceId => {
       const fixture = await seedRefundableMembership()
-      const listInvoices = vi
-        .spyOn(stripeInvoices, 'listStripeSubscriptionInvoices')
-        .mockResolvedValue(fakeInvoiceList(fixture))
+      const listInvoices = mockInvoiceList(fixture)
       const createRefund = vi
         .spyOn(stripeRefunds, 'createStripeRefund')
         .mockResolvedValue(fakeStripeRefund(fixture, 'succeeded'))
@@ -264,8 +257,8 @@ function refundRequest(fixture: RefundFixture) {
   }
 }
 
-function fakeInvoiceList(fixture: RefundFixture) {
-  return {
+function mockInvoiceList(fixture: RefundFixture) {
+  return vi.spyOn(stripeInvoices, 'listStripeSubscriptionInvoices').mockResolvedValue({
     data: [
       {
         status: 'paid',
@@ -284,7 +277,7 @@ function fakeInvoiceList(fixture: RefundFixture) {
         },
       },
     ],
-  } as never
+  } as never)
 }
 
 function fakeStripeRefund(fixture: RefundFixture, status: 'pending' | 'succeeded') {

@@ -3,7 +3,7 @@ import { getBoundedPositiveIntegerField } from 'valkyries/dynamic-config'
 
 /**
  * Days of analytics the Athena queries scan. Totals and per-item clicks are bounded to this window
- * (web_click retention is 365 days) so no query reads an unbounded partition range.
+ * (landing-page click retention is 365 days) so no query reads an unbounded partition range.
  */
 export const LANDING_PAGE_ANALYTICS_TOTALS_WINDOW_DAYS = 365
 /** Days behind unique visitors, the daily series, and the UTM breakdown. */

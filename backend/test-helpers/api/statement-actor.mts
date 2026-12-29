@@ -1,3 +1,8 @@
+import { sessionValkeyClient } from '../../data-stores/valkey/clients.mts'
+import {
+  getValidSessionKey,
+  invalidateSessionValidity,
+} from '../../data-stores/valkey/session-validity.mts'
 import { topicCacheGroups } from '../../services/entity-cache/topic-feed-keys.mts'
 import { testCacheReads } from '../../data-stores/valkey/cache.mts'
 import { caches } from '../../services/entity-cache/caches.mts'
@@ -82,13 +87,26 @@ function assertStatementBudget(result: Awaited<ReturnType<typeof measureRequest>
 }
 
 export async function checkBudget(
-  actorId: string | undefined,
+  actor: { id: string; agent: ReturnType<typeof createRequest> } | undefined,
   route: string,
   budget: { cold: number; warm: number; coldPrimary?: number; warmPrimary?: number },
   send: (id: string) => Promise<unknown>,
 ) {
   await Promise.all([clearFixtureMarkers(), clearSharedEntryMarkers()])
   if (!testCacheReads) throw new Error('Test only')
+  const actorId = actor?.id
+  // A cached session keeps getPrivateUserByAny in the cold inventory. After 30s the
+  // profiler instead sees a leading isDurablyRevoked and charges both to authentication.
+  // Re-prime through the real endpoint before a session can expire mid-test (5s timeout).
+  if (actor) {
+    const { agent } = actor
+    const key = getValidSessionKey(agent.sid)
+    if ((await sessionValkeyClient.ttl(key)) <= 5) {
+      await invalidateSessionValidity([agent.sid])
+      await prepareStatementActor(agent)
+      expect(await sessionValkeyClient.ttl(key)).toBeGreaterThan(5)
+    }
+  }
   let cold
   testCacheReads.setBypass(true)
   try {

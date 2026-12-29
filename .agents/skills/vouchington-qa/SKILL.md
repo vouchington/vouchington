@@ -99,14 +99,9 @@ seeds locally; run it if they return 404. `GET /api/v1/my/user` does not exist
 (`404`); inspect `GET /api/v1/my/contribution-status` instead, and update profile fields via
 `PATCH /api/v1/users/:id`. Missing moderation provider keys can leave posts pending.
 
-Staff personas: `administrator` (not `admin`) reaches `/admin/*`, and `moderator` reaches the moderation
-tools, only after an authenticator is enrolled. Log in without the role, enroll at `/my/identity` (it asks for
-the "Confirm it's you" email code when setup starts via `data-pw="setup-flow-confirm-identity"` and again when
-it verifies), then rerun `login-as` with the role and enter the authenticator code. `InputOTP` renders an
-sr-only `<input>` (focus and type into it rather than waiting for `toBeVisible()`), and noisy backend pane
-logs can push `[local dev] email re_auth code:` out of `recent-unwrapped` scrollback. For disposable local
-QA, seeding a verified authenticator via `insertTestTotpAuthenticator` / `TEST_TOTP_SECRET` is deterministic.
-`developer` reaches only `/admin/dynamic-config`.
+Use `--role administrator` for `/admin` or `--role moderator` for `/reports`. Both work with `--all`.
+After **Log in**, run the printed `--code` command for a fresh six-digit code (changes every 30 seconds).
+Use your own authenticator or passkey if already enrolled. `developer` reaches only `/admin/dynamic-config`.
 
 Automated browsers: a `HeadlessChrome` user agent logs in with a 200 and then every request is anonymous. Open
 the browser context with a normal one. Do not set it through `setExtraHTTPHeaders`: some requests, such as

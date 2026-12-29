@@ -73,6 +73,7 @@ export const FEEDS_FOLLOWS_SCENARIO_IDS: readonly string[] = [
   'rss-feed-search-all-enable-states',
   'rss-feed-search-disabled',
   'rss-feed-text-search',
+  'signed-out-rss-text',
   'rss-feed-text-search-discoverable',
   'rss-feed-text-search-broad',
   'topic-metrics-batch',

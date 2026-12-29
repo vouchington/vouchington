@@ -91,6 +91,7 @@ vitest:
         paths:
           - test-helpers/bun-test/run.mts
           - test-helpers/bun-test/suites.mts
+          - test-helpers/bun-test/junit.mts
           - test-helpers/bun-test/preload.mts
         targets:
           - backend-no-data-mocks
@@ -110,6 +111,13 @@ vitest:
           - web
           - web-storybook
           - web-api
+          - backend-aws
+      - name: bun-presigner
+        paths:
+          - test-helpers/bun-test/run-with-stores.mts
+          - test-helpers/bun-test/store-cleanup.mts
+          - test-helpers/bun-test/web-child.mts
+        targets: [backend-aws]
       - name: bun-emulators
         paths:
           - test-helpers/bun-test/run-with-aws-emulator.mts
@@ -129,6 +137,7 @@ vitest:
           [
             web-api,
             web-integration,
+            backend-aws,
             backend/analytics-integration,
             backend-mocks,
             backend-migration-initializers,

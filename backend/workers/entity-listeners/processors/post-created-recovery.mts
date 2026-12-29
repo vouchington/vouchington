@@ -1,6 +1,6 @@
 import { enqueueBulkCrawlUrls } from '@queues/crawler/enqueues'
 import { recoverCommunityModerationRunForPost } from '@services/communities/publications/moderation-run-recovery'
-import { getOrCreateCrawlersForHostnames } from '@services/crawlers'
+import { getOrCreateCrawlersForHostnames } from '@services/crawlers/get-or-create'
 import { addEntityBloomKeys } from '@services/entity-cache/bloom-filter-repair'
 import { invalidate } from '@services/entity-cache/invalidate'
 import {

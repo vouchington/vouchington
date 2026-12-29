@@ -99,6 +99,7 @@ export function PostDetailBody({
       {/* Link post embed */}
       {post.post_type === 'link' && linkEmbed && (!isRejected || isStaffViewer) && (
         <LinkPostMedia
+          postId={post.id}
           embed={linkEmbed}
           view='detail'
         />

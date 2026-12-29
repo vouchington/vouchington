@@ -3,7 +3,7 @@ import { existsSync, mkdtempDisposableSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { runStoreBatches } from './bun-test/data-store-batches.mts'
 import { runDataStores } from './bun-test/data-stores.mts'
 import { backendDataStoreTestDefaults } from './vitest-config/backend-data-projects.mts'
@@ -12,6 +12,27 @@ const cleanup = fileURLToPath(import.meta.resolve('./bun-test/store-cleanup.mts'
 const selected = Array.from({ length: 33 }, (_, i) => `backend/service-${i}.test.mts`)
 
 describe('Bun data-store diagnostic', () => {
+  it('rejects a skipped CI case before starting another batch', async () => {
+    using root = mkdtempDisposableSync(join(tmpdir(), 'store-skips-'))
+    vi.stubEnv('VITEST_CI_REPORTERS', 'run')
+    try {
+      await expect(
+        runStoreBatches(root.path, selected, async () => {
+          const dir = join(root.path, '1')
+          writeFileSync(
+            join(dir, 'junit.xml'),
+            '<testsuites tests="2" skipped="1">\n  <testsuite skipped="0"/>\n</testsuites>',
+          )
+          writeFileSync(join(dir, 'lcov.info'), 'end_of_record')
+          return { status: 0 }
+        }),
+      ).rejects.toThrow('Expected zero skipped tests')
+      expect(existsSync(join(root.path, '2'))).toBe(false)
+    } finally {
+      vi.unstubAllEnvs()
+    }
+  })
+
   const owned = 'backend/data-stores/psql/cursors.test.mts'
   it.each([
     { flags: [], count: '2' },
@@ -104,7 +125,7 @@ describe('Bun data-store diagnostic', () => {
           const junit = join(dir, 'junit.xml')
           expect(args).toContain(`--reporter-outfile=${junit}`)
           expect(args).toContain(`--coverage-dir=${dir}`)
-          writeFileSync(junit, '<testsuites/>')
+          writeFileSync(junit, '<testsuites skipped="0"/>')
           writeFileSync(join(dir, 'lcov.info'), 'end_of_record')
           return { status: 0 }
         },

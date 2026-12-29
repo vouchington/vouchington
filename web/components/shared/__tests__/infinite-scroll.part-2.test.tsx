@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 
-import { act, render } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 
 import { InfiniteScroll } from '../infinite-scroll'
 
@@ -173,6 +173,58 @@ describe('InfiniteScroll', () => {
     expect(onLoadMore).toHaveBeenCalledTimes(2)
   })
 
+  it.each(['button', 'intersection'])(
+    'loads immediately by %s after a reset and ignores the old completion',
+    async trigger => {
+      const oldLoad = Promise.withResolvers<void>()
+      const newLoad = Promise.withResolvers<void>()
+      const onLoadMore = vi
+        .fn<() => Promise<void>>()
+        .mockResolvedValue(undefined)
+        .mockReturnValueOnce(oldLoad.promise)
+        .mockReturnValueOnce(newLoad.promise)
+      function list(resetKey: string, endCursor = 'cursor1') {
+        return (
+          <InfiniteScroll
+            itemCount={1}
+            hasNextPage
+            endCursor={endCursor}
+            loadingMore={false}
+            onLoadMore={onLoadMore}
+            resetKey={resetKey}
+          >
+            <div>content</div>
+          </InfiniteScroll>
+        )
+      }
+      function click() {
+        fireEvent.click(screen.getByRole('button', { name: 'Load more' }))
+      }
+      const { rerender } = render(list('old'))
+      flushRaf()
+      triggerScroll()
+      click()
+      expect(onLoadMore).toHaveBeenCalledOnce()
+
+      rerender(list('new'))
+      flushRaf()
+      if (trigger === 'button') click()
+      else act(() => triggerIntersection(true))
+      expect(onLoadMore).toHaveBeenCalledTimes(2)
+
+      await act(async () => oldLoad.resolve())
+      click()
+      act(() => triggerIntersection(true))
+      expect(onLoadMore).toHaveBeenCalledTimes(2)
+
+      await act(async () => newLoad.resolve())
+      rerender(list('new', 'cursor2'))
+      flushRaf()
+      await act(async () => triggerIntersection(true))
+      expect(onLoadMore).toHaveBeenCalledTimes(3)
+    },
+  )
+
   it('does not let a stale in-flight request re-stamp the guard after resetKey changes', async () => {
     let resolveFirstLoad!: (started: boolean) => void
     const onLoadMore = vi
@@ -220,8 +272,6 @@ describe('InfiniteScroll', () => {
     )
 
     flushRaf()
-    act(() => triggerIntersection(true))
-    expect(onLoadMore).toHaveBeenCalledOnce()
     mockObserve.mockClear()
 
     // The stale request now resolves, reporting that it did start a request.
@@ -230,7 +280,7 @@ describe('InfiniteScroll', () => {
     })
 
     flushRaf()
-    expect(mockObserve).toHaveBeenCalledOnce()
+    expect(mockObserve).not.toHaveBeenCalled()
 
     // The guard must not have been re-stamped by the stale completion: the new query's
     // cursor1 has never actually been requested, so intersection must trigger a real load.

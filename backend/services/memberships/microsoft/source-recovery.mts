@@ -1,3 +1,4 @@
+import { findSourcesAfterCursor, findSourceSweepUpperBound } from './source-recovery-page.mts'
 import { renewSourceKeys } from './renew-source-keys.mts'
 import { isMicrosoftStoreApiConfigured } from './configured-client.mts'
 import { getMembershipWorkLimit } from '@services/memberships/work-limits'
@@ -12,7 +13,6 @@ import {
 import {
   getSourceContext,
   recoveryEvidence,
-  recoveryWindow,
   type MicrosoftStoreSourceRecoveryContext,
 } from './source-recovery-context.mts'
 
@@ -26,31 +26,37 @@ type MicrosoftStoreSourceRecoveryBatch = {
   completesSweep: boolean
 }
 
-export async function findRecoverableMicrosoftStoreSourceJobs(): Promise<MicrosoftStoreSourceRecoveryBatch> {
+export async function findRecoverableMicrosoftStoreSourceJobs(
+  query: QueryExecutor = write,
+): Promise<MicrosoftStoreSourceRecoveryBatch> {
   const RECOVERY_BATCH_SIZE = getMembershipWorkLimit('source_recovery_batch_size')
-  const cursor = await findRecoveryCursor()
-  const sweepUpperBound = cursor.previousUpperBound ?? (await findSourceSweepUpperBound())
-  const sourceIds = await findSourcesAfterCursor(
-    cursor.previousCursor,
-    sweepUpperBound,
-    RECOVERY_BATCH_SIZE,
-  )
-  const page = sourceIds.slice(0, RECOVERY_BATCH_SIZE)
+  const cursor = await findRecoveryCursor(query)
+  const sweepUpperBound = cursor.previousUpperBound ?? (await findSourceSweepUpperBound(query))
+  const page = sweepUpperBound
+    ? await findSourcesAfterCursor(
+        query,
+        cursor.previousCursor,
+        sweepUpperBound,
+        RECOVERY_BATCH_SIZE,
+      )
+    : []
+  const nextCursor = page.at(-1)?.id ?? null
   return {
     ...cursor,
-    sourceIds: page,
+    sourceIds: page.flatMap(row => (row.eligible ? [row.id] : [])),
     sweepUpperBound,
-    nextCursor: page.at(-1) ?? null,
-    completesSweep: sourceIds.length <= RECOVERY_BATCH_SIZE,
+    nextCursor,
+    completesSweep: page.length < RECOVERY_BATCH_SIZE || nextCursor === sweepUpperBound,
   }
 }
 export async function advanceMicrosoftStoreSourceRecoveryCursor(
   batch: MicrosoftStoreSourceRecoveryBatch,
+  query: QueryExecutor = write,
 ): Promise<boolean> {
   if (!batch.sweepUpperBound) return false
   const lastSourceId = batch.completesSweep ? null : batch.nextCursor
   const upperBound = batch.completesSweep ? null : batch.sweepUpperBound
-  const { rowCount } = await write(
+  const { rowCount } = await query(
     sql`/* advanceMicrosoftStoreSourceRecoveryCursor */ INSERT INTO membership_microsoft_store_recovery_cursors (is_singleton, cursor_source_id, sweep_upper_bound_source_id) VALUES (TRUE, ${lastSourceId}::UUID, ${upperBound}::UUID) ON CONFLICT (is_singleton) DO UPDATE SET cursor_source_id = EXCLUDED.cursor_source_id, sweep_upper_bound_source_id = EXCLUDED.sweep_upper_bound_source_id WHERE membership_microsoft_store_recovery_cursors.cursor_source_id IS NOT DISTINCT FROM ${batch.previousCursor}::UUID AND membership_microsoft_store_recovery_cursors.sweep_upper_bound_source_id IS NOT DISTINCT FROM ${batch.previousUpperBound}::UUID`,
   )
   return rowCount === 1
@@ -122,14 +128,14 @@ async function findOrCreateRecoveryVerification(
   await query.commit()
   return { id: verification.id, status: verification.status }
 }
-async function findRecoveryCursor(): Promise<{
+async function findRecoveryCursor(query: QueryExecutor): Promise<{
   previousCursor: string | null
   previousUpperBound: string | null
 }> {
-  await write(sql`/* ensureMicrosoftStoreRecoveryCursor */
+  await query(sql`/* ensureMicrosoftStoreRecoveryCursor */
     INSERT INTO membership_microsoft_store_recovery_cursors (is_singleton)
     VALUES (TRUE) ON CONFLICT DO NOTHING`)
-  const { rows } = await write<{
+  const { rows } = await query<{
     cursor_source_id: string | null
     sweep_upper_bound_source_id: string | null
   }>(
@@ -139,29 +145,6 @@ async function findRecoveryCursor(): Promise<{
     previousCursor: rows[0]?.cursor_source_id ?? null,
     previousUpperBound: rows[0]?.sweep_upper_bound_source_id ?? null,
   }
-}
-async function findSourcesAfterCursor(
-  cursor: string | null,
-  upperBound: string | null,
-
-  RECOVERY_BATCH_SIZE: number,
-): Promise<string[]> {
-  const { rows } = await write<{ sourceId: string }>(
-    sql`/* findRecoverableMicrosoftStoreSourceJobs.sources */ SELECT source.id AS "sourceId" FROM membership_sources source INNER JOIN membership_source_states state ON state.membership_source_id = source.id INNER JOIN membership_provider_lineages lineage ON lineage.id = source.membership_provider_lineage_id INNER JOIN membership_provider_contexts context ON context.id = lineage.membership_provider_context_id INNER JOIN membership_microsoft_store_credentials credential ON credential.user_id = source.user_id AND credential.membership_provider_context_id = lineage.membership_provider_context_id WHERE source.source_kind = 'direct' AND source.user_id IS NOT NULL AND context.provider = 'microsoft_store' AND credential.rejected_key_lookup_sha256 IS DISTINCT FROM credential.collections_key_lookup_sha256 AND credential.rejected_key_lookup_sha256 IS DISTINCT FROM credential.purchase_key_lookup_sha256 AND credential.collections_expires_at > CURRENT_TIMESTAMP AND credential.purchase_expires_at > CURRENT_TIMESTAMP`
-      .append(recoveryWindow())
-      .append(
-        sql` AND (${cursor}::UUID IS NULL OR source.id > ${cursor}::UUID) AND (${upperBound}::UUID IS NULL OR source.id <= ${upperBound}::UUID) ORDER BY source.id LIMIT ${RECOVERY_BATCH_SIZE + 1}`,
-      ),
-  )
-  return rows.map(row => row.sourceId)
-}
-async function findSourceSweepUpperBound(): Promise<string | null> {
-  const { rows } = await write<{ sourceId: string }>(
-    sql`/* findMicrosoftStoreSourceRecoverySweepUpperBound */ SELECT source.id AS "sourceId" FROM membership_sources source INNER JOIN membership_source_states state ON state.membership_source_id = source.id INNER JOIN membership_provider_lineages lineage ON lineage.id = source.membership_provider_lineage_id INNER JOIN membership_provider_contexts context ON context.id = lineage.membership_provider_context_id INNER JOIN membership_microsoft_store_credentials credential ON credential.user_id = source.user_id AND credential.membership_provider_context_id = lineage.membership_provider_context_id WHERE source.source_kind = 'direct' AND source.user_id IS NOT NULL AND context.provider = 'microsoft_store' AND credential.rejected_key_lookup_sha256 IS DISTINCT FROM credential.collections_key_lookup_sha256 AND credential.rejected_key_lookup_sha256 IS DISTINCT FROM credential.purchase_key_lookup_sha256 AND credential.collections_expires_at > CURRENT_TIMESTAMP AND credential.purchase_expires_at > CURRENT_TIMESTAMP`
-      .append(recoveryWindow())
-      .append(sql` ORDER BY source.id DESC LIMIT 1`),
-  )
-  return rows[0]?.sourceId ?? null
 }
 async function findPendingRecoveryVerification(
   context: MicrosoftStoreSourceRecoveryContext,

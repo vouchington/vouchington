@@ -30,14 +30,15 @@ export function ModmailThreadComposeForm({
 }) {
   const t = useTranslations()
   const [text, setText] = useState('')
-  const [sending, setSending] = useState(false)
+  const [phase, setPhase] = useState<'idle' | 'sending' | 'refreshing'>('idle')
+  const sending = phase !== 'idle'
   const [rejectedAfterResolution, setRejectedAfterResolution] = useState(false)
   const sendMessageOnce = useAddOnce((body: string, key) =>
     sendModmailMessage(communitySlug, threadId, body, key),
   )
   const inputRef = useRef<HTMLTextAreaElement>(null)
 
-  if (resolved && !text) return null
+  if (resolved && !text && phase !== 'sending') return null
 
   async function handleSendError(sendError: unknown) {
     const fallback = t('extracted.threadid.modmailThreadClient.failedToSendMessage_66b8e077')
@@ -62,17 +63,18 @@ export function ModmailThreadComposeForm({
     if (!trimmed || sending || resolved) return
 
     setText('')
-    setSending(true)
+    setPhase('sending')
     // An empty form disables the Send button, which would drop the keyboard focus.
     inputRef.current?.focus()
     try {
       const result = await sendMessageOnce(trimmed)
+      setPhase('refreshing')
       await onSent(result.message)
     } catch (err) {
       setText(text)
       await handleSendError(err)
     } finally {
-      setSending(false)
+      setPhase('idle')
     }
   }
 
@@ -92,7 +94,7 @@ export function ModmailThreadComposeForm({
         readOnly={sending || resolved}
         data-pw='modmail-compose-input'
       />
-      <UnsavedChangesGuard dirty={text.trim() !== ''} />
+      <UnsavedChangesGuard dirty={phase === 'sending' || text.trim() !== ''} />
       {rejectedAfterResolution && <p role='alert'>{t('shared.modmail.replyRejected')}</p>}
       {!resolved && (
         <Button

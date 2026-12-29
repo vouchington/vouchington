@@ -1,14 +1,12 @@
 import { createRequire } from 'node:module'
-import { inject, vi } from 'vitest'
-import { trustAwsEmulatorCertificate, type AwsEmulatorConnection } from '@vouchington/aws/testing'
+import { vi } from 'vitest'
+import { trustAwsEmulatorCertificate } from '@vouchington/aws/testing'
+import { testAwsConnection } from './aws-emulator-connection.mts'
 
 // Every AWS SDK client in a test talks to the AWS Emulator started by
 // `vitest.setup.aws-emulator-server.mts`: requests, signatures, presigned URLs and stored state are
 // real. Credentialed projects that call real AWS do not load this file.
-// Bun has no provided context. Its parent passes the same connection to each test worker.
-const emulator = process.versions.bun
-  ? (JSON.parse(process.env.BUN_TEST_AWS_EMULATOR ?? 'null') as AwsEmulatorConnection | null)
-  : inject('awsEmulator')
+const emulator = testAwsConnection()
 if (!emulator) {
   throw new Error(
     'AWS Emulator connection missing: add ./backend/test-helpers/vitest.setup.aws-emulator-server.mts to this project globalSetup',

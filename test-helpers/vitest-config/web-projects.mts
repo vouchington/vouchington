@@ -75,7 +75,14 @@ export const webProjects: TestProjectConfiguration[] = [
       ...fiveSecondTestBudget,
       isolate: true,
       name: 'web',
-      include: ['web/**/*.test.ts', 'web/**/*.test.tsx'],
+      // Node's full-shard glob skips hidden directories. Bun and no-mistakes
+      // already include these config tests, and each runner deduplicates paths.
+      include: [
+        'web/**/*.test.ts',
+        'web/**/*.test.tsx',
+        'web/.storybook/**/*.test.ts',
+        'web/.storybook/**/*.test.tsx',
+      ],
       exclude: ['**/node_modules/**', '**/.git/**', 'web/.next/**', 'web/storybook/**'],
       environment: 'jsdom',
       setupFiles: ['./web/test-helpers/vitest.setup.web.mts'],

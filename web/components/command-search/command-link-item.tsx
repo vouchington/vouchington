@@ -1,6 +1,7 @@
 /* oxlint-disable no-mistakes/playwright-literals, no-mistakes/playwright-defaults -- dataPw is a static prop passed from callers with literal values; ast-grep bans dynamic data-pw but this is a safe prop passthrough. */
 'use client'
 
+import { articleLink } from '@/lib/api/client/reader-click'
 import { requestNavigation } from '@/hooks/use-unsaved-changes'
 import { useId, useRef } from 'react'
 import { CommandItem } from '@/components/ui/command'
@@ -18,6 +19,7 @@ type CommandItemLabel =
   | { kind: 'post-content'; content: PostContentTextValue; fallback: string }
   | {
       kind: 'rss-item-title'
+      itemId: string
       title: string | null
       detectedLanguage: string | null
       fallback: string
@@ -126,6 +128,7 @@ export function CommandLinkItem({
         <ExternalLink
           data-pw={dataPw}
           ref={externalAnchorRef}
+          {...(label.kind === 'rss-item-title' && articleLink(label.itemId))}
           href={href}
           rel='noopener noreferrer'
           onClick={captureClickModifier}

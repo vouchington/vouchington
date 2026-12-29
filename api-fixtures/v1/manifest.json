@@ -35641,7 +35641,7 @@
     },
     "GET:/api/v1/memberships/refundable-charges": {
       "bodyKind": "content",
-      "hash": "e5cf74e89c930a8ca45a9a1419f2179a64d33e3ed44cb3219405fd99d580f9d4",
+      "hash": "6b7164804d08b73950c7bbb80a42dc9b8f75ed8c790abbc7e7668bacb7cf3832",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "GET",
@@ -35778,6 +35778,13 @@
                   "type": "ref"
                 },
                 "type": "array"
+              }
+            },
+            "charges_error_code": {
+              "required": false,
+              "schema": {
+                "type": "literal",
+                "value": "REFUND_CHARGES_UNAVAILABLE"
               }
             },
             "operations": {
@@ -118555,6 +118562,34 @@
       "responseSchema": {
         "hash": "95cddff8be8ab6d362fecb6892d0b58755c78a2ea73647b52fe13113adfba651",
         "key": "web.memberships.refundable-charges.default"
+      },
+      "route": {
+        "routeTemplate": "/api/v1/memberships/refundable-charges"
+      },
+      "source": {
+        "caseFile": "backend/test-helpers/api-fixtures/web-cases.mts"
+      },
+      "status": 200
+    },
+    {
+      "auth": "fixture-admin",
+      "backendResponseContractKey": "GET:/api/v1/memberships/refundable-charges",
+      "bodyFile": "responses/web.memberships.refundable-charges.unavailable.json",
+      "consumers": ["web", "swift-core", "swift-ui", "dotnet-core"],
+      "id": "web.memberships.refundable-charges.unavailable",
+      "method": "GET",
+      "migratedFrom": [
+        "backend/api/v1/memberships/refundable-charges.mts",
+        "web/lib/api/client/memberships.ts"
+      ],
+      "path": "/api/v1/memberships/refundable-charges",
+      "pending": true,
+      "query": {
+        "user_id": "019fafb8-a44c-73e2-890a-497ff3dd27a6"
+      },
+      "responseSchema": {
+        "hash": "6fbad4d681a5232570332f0b40b84e2a7b6cb4d58b19c9adf77550cb254f06d2",
+        "key": "web.memberships.refundable-charges.unavailable"
       },
       "route": {
         "routeTemplate": "/api/v1/memberships/refundable-charges"

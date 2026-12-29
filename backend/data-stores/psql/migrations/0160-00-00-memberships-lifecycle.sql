@@ -293,6 +293,7 @@ CREATE INDEX IF NOT EXISTS idx_membership_verifications__pending ON membership_v
 WHERE verified_at IS NULL AND conflicted_at IS NULL AND rejected_at IS NULL;
 
 CREATE TABLE IF NOT EXISTS membership_sources (
+  is_microsoft_store BOOLEAN NOT NULL,
   id UUID PRIMARY KEY DEFAULT uuidv7(), user_id UUID REFERENCES retained_user_identities (id) ON DELETE RESTRICT,
   source_kind membership_source_kinds NOT NULL, membership_provider_lineage_id UUID REFERENCES membership_provider_lineages(id) ON DELETE RESTRICT,
   created_at TIMESTAMPTZ GENERATED ALWAYS AS (uuid_extract_timestamp(id)) VIRTUAL,
@@ -309,6 +310,23 @@ CREATE INDEX IF NOT EXISTS idx_membership_sources__lineage_id
 CREATE UNIQUE INDEX IF NOT EXISTS idx_membership_sources__id_source_kind ON membership_sources (id, source_kind);
 CREATE UNIQUE INDEX IF NOT EXISTS idx_membership_sources__id_lineage_id ON membership_sources (id, membership_provider_lineage_id);
 CREATE UNIQUE INDEX IF NOT EXISTS idx_membership_sources__id_user_id ON membership_sources (id, user_id);
+-- The provider lives two joins away. Both lineage and context are immutable, so
+-- classify the source once and keep the hourly scan off other providers' rows.
+CREATE FUNCTION fn_project_microsoft_store_source() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  NEW.is_microsoft_store := EXISTS (
+    SELECT 1 FROM membership_provider_lineages lineage
+    JOIN membership_provider_contexts context ON context.id = lineage.membership_provider_context_id
+    WHERE lineage.id = NEW.membership_provider_lineage_id AND context.provider = 'microsoft_store'
+  );
+  RETURN NEW;
+END $$;
+CREATE TRIGGER trigger_membership_sources_classify_microsoft
+BEFORE INSERT OR UPDATE OF membership_provider_lineage_id, is_microsoft_store ON membership_sources
+FOR EACH ROW EXECUTE FUNCTION fn_project_microsoft_store_source();
+CREATE INDEX IF NOT EXISTS idx_membership_sources__microsoft_recovery ON membership_sources (id)
+  WHERE is_microsoft_store AND source_kind = 'direct' AND user_id IS NOT NULL;
+COMMENT ON COLUMN membership_sources.is_microsoft_store IS 'Derived from the immutable lineage context to bound Microsoft recovery pages by purchase.';
 CREATE INDEX IF NOT EXISTS idx_membership_sources__user_id ON membership_sources (user_id, id DESC);
 
 CREATE TABLE IF NOT EXISTS membership_source_left_billing_subscriptions (

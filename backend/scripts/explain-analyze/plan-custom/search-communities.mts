@@ -25,6 +25,8 @@ import { stringFromUnknown } from '@ts-shared/utils/string-from-unknown'
 // Index Scan — which is a structural fact about the plan, not a number that decays as the seed
 // grows.
 const SEARCH_COMMUNITIES_SCENARIOS = new Set([
+  'signed-out-community-first',
+  'signed-out-community-after',
   'search-communities',
   'search-communities-discovery',
   'search-communities-discovery-after',
