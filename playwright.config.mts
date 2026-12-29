@@ -23,7 +23,7 @@ export default validatePlaywrightConfigTimeouts(
           name: 'chromium',
           testIgnore: [
             '**/my/reauth-dialog.spec.mts',
-            '**/routes/route-sweep.spec.mts',
+            '**/routes/route-sweep-*.spec.mts',
             '**/seo/route-a11y-*.spec.mts',
           ],
           use: CHROMIUM_USE,
@@ -37,7 +37,7 @@ export default validatePlaywrightConfigTimeouts(
         },
         {
           name: 'route-sweep',
-          testMatch: '**/routes/route-sweep.spec.mts',
+          testMatch: '**/routes/route-sweep-*.spec.mts',
           use: CHROMIUM_USE,
           dependencies: ['setup'],
         },

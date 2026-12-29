@@ -1,5 +1,5 @@
-import { test, protectPlaywrightHookTimeouts, type Page } from '../../helpers/test.mts'
-import { createSiteModeratorUser, loginAsUser } from '../../helpers/auth.mts'
+import { test, protectPlaywrightHookTimeouts, type Page } from '../test.mts'
+import { createSiteModeratorUser, loginAsUser } from '../auth.mts'
 import { randomSuffix, requireTestValue } from '@vouchington/playwright'
 import {
   assertRouteSweepBatch,
@@ -11,7 +11,7 @@ import {
   type RouteSweepFixtures,
   type RouteSweepPersona,
   type SweepRouteEntry,
-} from '../../helpers/route-sweep/index.mts'
+} from './index.mts'
 import {
   CONTRIBUTING_USER_AGE_MS,
   createTestMembership,
@@ -27,7 +27,7 @@ import {
   setTestItemStoryId,
 } from '../../../backend/test-helpers/entities/stories.mts'
 import { insertTestPostStory } from '../../../backend/test-helpers/entities/post-stories.mts'
-import { insertTestRssFeed } from '../../helpers/insert-test-rss-feed.mts'
+import { insertTestRssFeed } from '../insert-test-rss-feed.mts'
 
 // In CI, two sequential routes can spend 22s navigating, hydrating and checking both widths.
 const ROUTES_PER_TEST_BATCH = 2
@@ -57,7 +57,7 @@ async function authenticatePersona(page: Page, persona: RouteSweepPersona): Prom
   await loginAsUser(page, userIdByPersona[persona])
 }
 
-async function assertPersonaBatch(
+export async function assertPersonaBatch(
   page: Page,
   persona: RouteSweepPersona,
   batch: readonly SweepRouteEntry[],
@@ -71,7 +71,7 @@ async function assertPersonaBatch(
   await assertRouteSweepBatch(page, persona, routes)
 }
 
-test.beforeAll(async () => {
+export async function seedSweep(): Promise<void> {
   protectPlaywrightHookTimeouts(test.info())
   const suffix = randomSuffix()
 
@@ -162,20 +162,21 @@ test.beforeAll(async () => {
     memberUsername,
     storyId,
   }
-})
+}
 
-for (const persona of ROUTE_SWEEP_PERSONAS) {
-  const batches = chunkItems(sweepPlan[persona], ROUTES_PER_TEST_BATCH)
+const SWEEP_PARTS = [1, 2, 3, 4] as const
 
-  test.describe(persona, () => {
+// Register in the spec itself so Playwright attributes timing reports to the shardable file.
+export function* sweepBatches(part: (typeof SWEEP_PARTS)[number]) {
+  for (const persona of ROUTE_SWEEP_PERSONAS) {
+    const batches = chunkItems(sweepPlan[persona], ROUTES_PER_TEST_BATCH)
     for (const [batchIndex, batch] of batches.entries()) {
-      const batchName = `batch ${batchIndex + 1} of ${batches.length}`
-
-      test.describe(batchName, () => {
-        test('passes desktop and 320px route invariants', async ({ page }) => {
-          await assertPersonaBatch(page, persona, batch)
-        })
-      })
+      if (SWEEP_PARTS[batchIndex % SWEEP_PARTS.length] !== part) continue
+      yield {
+        title: `${persona} batch ${batchIndex + 1} of ${batches.length} passes desktop and 320px route invariants`,
+        persona,
+        batch,
+      }
     }
-  })
+  }
 }
