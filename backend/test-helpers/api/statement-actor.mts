@@ -1,3 +1,4 @@
+import { topicCacheGroups } from '../../services/entity-cache/topic-feed-keys.mts'
 import { testCacheReads } from '../../data-stores/valkey/cache.mts'
 import { caches } from '../../services/entity-cache/caches.mts'
 import { createTestUser as createUser } from '@voucha/test-helpers'
@@ -39,6 +40,17 @@ export async function clearEntryMarkers(cache: { prefix: string }, entryKeys: st
   const markers = entryKeys.map(key => `cache:${cache.prefix}:invalidation:{${key}}`)
   await caches.users_private.getClient().del(markers)
 }
+
+// Let the warm budget request refill entries evicted by the alias write or hostname link.
+export async function clearTopicMarkers(topicId: string) {
+  const groups = await topicCacheGroups([topicId])
+  await Promise.all([
+    ...groups.map(group => clearEntryMarkers(group.cache, group.keys)),
+    clearEntryMarkers(caches.topic_metrics, [topicId]),
+    clearEntryMarkers(caches.topic_elections, [topicId]),
+  ])
+}
+
 /**
  * A budget file's own fixtures write rows behind these entries (its cache is private to it), and each
  * eviction would otherwise refuse the measured refill.

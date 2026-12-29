@@ -1,6 +1,4 @@
-import { clearEntryMarkers, createTestUser } from './statement-actor.mts'
-import { caches } from '../../services/entity-cache/caches.mts'
-import { topicCacheGroups } from '../../services/entity-cache/topic-feed-keys.mts'
+import { clearTopicMarkers, createTestUser } from './statement-actor.mts'
 import { insertTopicRecommendationForRetention } from '../history-retention-seeds.mts'
 import { encodeCursor } from '@modules/pagination'
 import { topHashtagsCursorScope } from '../../services/topics/top-hashtags.mts'
@@ -14,12 +12,7 @@ import { refreshMaterializedViewForTest } from '../refresh-materialized-view-for
 async function topHashtagsPath(topicId: string) {
   const q = `tag${createRandomString(12)}`
   const topicAliasId = await createTopHashtagAliasForTest(topicId, q)
-  // Let the warm budget request refill entries evicted by the alias write.
-  const groups = await topicCacheGroups([topicId])
-  await Promise.all([
-    ...groups.map(({ cache, keys }) => clearEntryMarkers(cache, keys)),
-    clearEntryMarkers(caches.topic_metrics, [topicId]),
-  ])
+  await clearTopicMarkers(topicId)
   // The materialized view requires three distinct contributors.
   await Promise.all(
     Array.from({ length: 3 }, async () => {

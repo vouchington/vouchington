@@ -1,5 +1,5 @@
 import { caches } from '../../services/entity-cache/caches.mts'
-import { clearEntryMarkers, createTestUser } from './statement-actor.mts'
+import { clearTopicMarkers, clearEntryMarkers, createTestUser } from './statement-actor.mts'
 import { v7 } from 'uuid'
 import { addAdditionalHostname } from '../../services/topics/additional-hostnames.mts'
 import { insertTestTopicClaim } from '../entities/topic-claims.mts'
@@ -38,6 +38,7 @@ export async function topicPaths(userId?: string) {
     netVote: 1,
   })
   await refreshMaterializedViewForTest('mv_trending_topics')
+  await clearTopicMarkers(topicId)
   const after = encodeURIComponent(createTrendingTopicCursorBefore(topicId, 6))
   const admin = await createTestUser({ administrator: true })
   const createdById = admin.id

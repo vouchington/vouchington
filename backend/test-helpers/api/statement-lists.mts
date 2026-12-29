@@ -1,4 +1,4 @@
-import { createTestUser } from './statement-actor.mts'
+import { clearTopicMarkers, createTestUser } from './statement-actor.mts'
 import { setApplicationQuestions, setPinnedPosts } from '../../services/communities/index.mts'
 import type { PrivateUser } from '../../services/users/types.mts'
 import {
@@ -21,6 +21,7 @@ export async function seedLists(user: PrivateUser, communityId: string) {
   ])
   const topic = await createTestTopic({ user })
   const feedId = await insertTestRssFeed({ topicId: topic.id, title: 'Community news' })
+  await clearTopicMarkers(topic.id)
   await createTestRssFeedItemWithUrl(feedId)
   await followTopic(user, topic)
   await followRssFeed(user, feedId)
