@@ -150,7 +150,7 @@ afterEach(async ({ task }) => {
 // with real delays and the per-test settle skips delayed jobs, so a delayed job would otherwise
 // come due during a later file in this fork. Drop what this file left parked, settle any active
 // processor, and drop any follow-up it enqueued before the next file starts.
-afterAll(async () => {
+export async function drainFileQueues() {
   if (detectionDisabled) return
   const { getOrCreateQueue: getCurrentQueue } = await import('@vouchington/worker-runtime/testing')
   await Promise.all(
@@ -161,4 +161,6 @@ afterAll(async () => {
       if (currentQueue !== setupQueue) await drainAndSettleSetupQueue(currentQueue)
     }),
   )
-})
+}
+
+afterAll(drainFileQueues)

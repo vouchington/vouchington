@@ -85,7 +85,7 @@ When testing `vi.resetModules()` with the in-memory queue, add `--preload ./test
 
 Run the self-contained check with `bun --no-env-file test-helpers/bun-test/run.mts ci-tools test-helpers/bun-worker-attachment-guard.test.mts`. It uses the in-memory queue adapter. The full `backend-data-stores` project still needs its Vitest runner and services.
 
-### Measure isolated backend data-store tests
+### Measure backend data-store tests under Bun
 
 From an initialized backend worktree on Linux with its test database, Valkey and test environment ready, pass explicit paths from the backend-data-stores project and a new report directory.
 
@@ -94,6 +94,10 @@ node test-helpers/bun-test/data-stores.mts --reports /tmp/store-results backend/
 ```
 
 The diagnostic starts the data stores and AWS and GCS emulators once. It closes each file’s setup stores after the final queue drain. It runs up to 16 files at a time with two isolated Bun workers, then replaces the workers to limit memory growth. On a host with more memory, add `--workers 3` to run batches of 24 files. Both modes budget eight files per worker on average. Larger batches reduce process starts but retain more memory before each restart. Each numbered subdirectory contains its own JUnit and LCOV files. A failed batch stops the run. Use a fresh directory when repeating it.
+
+To measure setup reuse, add `--shared` and choose a new report directory. Each process runs up to eight files with `--parallel=1 --no-isolate`. The coordinator starts up to two such processes together, or three with `--workers 3`, and waits for all of them before starting more. Bun 1.5 runs preload teardown after each file with higher internal parallelism, which closes pools that later files still use.
+
+The shared diagnostic checks worker attachments, drains queues and restores dynamic config fields at file boundaries. Store shutdown runs once per process. Module state can survive across files. Compare case names, coverage and SQL checks against the isolated run and repeat in a different order before drawing conclusions.
 
 Each batch starts with fresh leak history. Use the normal Vitest job for CI, including its shard-wide SQL checks and coverage gates. The diagnostic does not publish CI artifacts.
 

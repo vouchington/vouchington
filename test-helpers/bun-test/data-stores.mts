@@ -11,7 +11,11 @@ export async function runDataStores(args: string[], run = runWebChild) {
   const { values, positionals } = parseArgs({
     args,
     allowPositionals: true,
-    options: { reports: { type: 'string' }, workers: { type: 'string', multiple: true } },
+    options: {
+      reports: { type: 'string' },
+      workers: { type: 'string', multiple: true },
+      shared: { type: 'boolean' },
+    },
   })
   const workers = storeWorkerCount(values.workers?.join(','))
   if (!values.reports || !positionals.length)
@@ -56,6 +60,10 @@ export async function runDataStores(args: string[], run = runWebChild) {
   const reports = resolve(values.reports)
   mkdirSync(reports)
   console.warn('Diagnostic only. Each batch starts new workers with fresh leak history.')
+  if (values.shared)
+    console.warn(
+      'Shared workers retain module state across files. Verify results against isolated runs.',
+    )
   const result = await run(
     process.execPath,
     [
@@ -65,6 +73,7 @@ export async function runDataStores(args: string[], run = runWebChild) {
       fileURLToPath(import.meta.resolve('./data-store-batches.mts')),
       reports,
       String(workers),
+      ...(values.shared ? ['--shared'] : []),
       ...files,
     ],
     {

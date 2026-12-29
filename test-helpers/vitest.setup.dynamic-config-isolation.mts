@@ -45,6 +45,11 @@ await Promise.all(
 
 let restoreTestSnapshot: (() => void) | undefined
 
+// Shared Bun workers also need to undo changes made during collection or file hooks.
+export function snapshotFileConfigs() {
+  return snapshotDynamicConfigFieldsForTest(isolatedConfigs)
+}
+
 beforeEach(() => {
   restoreTestSnapshot = snapshotDynamicConfigFieldsForTest(isolatedConfigs)
 })

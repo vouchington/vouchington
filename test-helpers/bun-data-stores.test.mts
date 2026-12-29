@@ -36,6 +36,7 @@ describe('Bun data-store diagnostic', () => {
   const owned = 'backend/data-stores/psql/cursors.test.mts'
   it.each([
     { flags: [], count: '2' },
+    { flags: ['--shared'], count: '2' },
     { flags: ['--workers', '3'], count: '3' },
   ])(
     'passes $count workers through the emulator to the batch process',
@@ -53,6 +54,7 @@ describe('Bun data-store diagnostic', () => {
             fileURLToPath(import.meta.resolve('./bun-test/data-store-batches.mts')),
             reports,
             count,
+            ...(flags.includes('--shared') ? ['--shared'] : []),
             owned,
           ])
           return { status: 7 }
@@ -138,6 +140,35 @@ describe('Bun data-store diagnostic', () => {
       for (const history of histories) expect(existsSync(history)).toBe(false)
     },
   )
+
+  it('waits for both shared processes on failure and stops before the next wave', async () => {
+    using root = mkdtempDisposableSync(join(tmpdir(), 'shared-stores-'))
+    const batches: string[][] = []
+    let finished = false
+    const result = await runStoreBatches(
+      root.path,
+      selected,
+      async (_, args, options) => {
+        expect(args).toContain('--no-isolate')
+        expect(args).toContain('--parallel=1')
+        expect(args).toContain('./test-helpers/bun-test/shared-store-guard.mts')
+        expect(options.env?.BUN_TEST_SHARED_STORES).toBe('1')
+        batches.push(args.filter(arg => arg.endsWith('.test.mts')))
+        if (batches.length === 1) return { status: 7 }
+        await new Promise<void>(resolve => {
+          setImmediate(resolve)
+        })
+        finished = true
+        return { status: 1 }
+      },
+      2,
+      true,
+    )
+    expect(result).toBe(7)
+    expect(finished).toBe(true)
+    expect(batches.map(batch => batch.length)).toEqual([8, 8])
+    expect(batches.flat()).toEqual(selected.slice(0, 16).map(file => `./${file}`))
+  })
 
   it('drains the worker queue before closing the original setup stores after a reset', () => {
     using root = mkdtempDisposableSync(join(tmpdir(), 'store-order-'))

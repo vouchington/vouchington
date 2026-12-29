@@ -29,7 +29,8 @@ function report(line: string): void {
   }
 }
 
-if (enabled) {
+export function startSharedLeakAttribution(file?: string) {
+  if (!enabled) return
   let before: Counts | undefined
 
   beforeAll(async () => {
@@ -52,10 +53,12 @@ if (enabled) {
       }
       if (grown.length > 0)
         report(
-          `[backend-leak-suspect] ${expect.getState().testPath ?? 'unknown file'} ${grown.join(' ')}`,
+          `[backend-leak-suspect] ${file ?? expect.getState().testPath ?? 'unknown file'} ${grown.join(' ')}`,
         )
     } catch (err) {
       report(`[backend-leak-suspect] snapshot failed: ${String(err)}`)
     }
   })
 }
+
+if (process.env.BUN_TEST_SHARED_STORES !== '1') startSharedLeakAttribution()
