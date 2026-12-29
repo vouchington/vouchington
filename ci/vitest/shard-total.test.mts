@@ -1,4 +1,7 @@
 import { execFileSync } from 'node:child_process'
+import { globSync, mkdtempDisposableSync, readFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { describe, expect, it } from 'vitest'
@@ -80,6 +83,25 @@ describe('shard-total CLI for a selection with budget and other files', () => {
     })
     return Number(/shard-total=(\d+)/.exec(stdout)?.[1])
   }
+
+  it('plans a manual budget trial as one reserved shard without full-suite evidence', () => {
+    using fixture = mkdtempDisposableSync(join(tmpdir(), 'voucha-budget-trial-'))
+    const output = join(fixture.path, 'output')
+    const env = { GITHUB_OUTPUT: output, GITHUB_EVENT_NAME: 'workflow_dispatch' }
+    execFileSync(process.execPath, ['ci/vitest/budget-shard.mts'], { env })
+    const files = [
+      ...globSync('backend/api/route-*-budget.test.mts'),
+      'backend/api/v1/platform-stats/platform-stats.test.mts',
+    ]
+    const selection = encodeSelection(files.toSorted())
+    expect(readFileSync(output, 'utf8')).toBe(`selection=${selection}\n`)
+    const options = { env: { ...env, CI_TEST_SELECTION: selection } }
+    execFileSync(process.execPath, [script, 'test-backend-unit'], options)
+    execFileSync(process.execPath, ['ci/vitest/shard-files.mts', 'test-backend-unit', '1'], options)
+    expect(readFileSync(output, 'utf8')).toContain(
+      'shard-total=1\nfull-suite=false\nbudget-shard=1\nshard-files={}\n',
+    )
+  })
 
   it.each([
     [1, '', 420],

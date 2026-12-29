@@ -27,6 +27,11 @@ on:
         default: false
   workflow_dispatch:
     inputs:
+      bun_budget_trial:
+        description: 'Run only the platform budget project with Bun and coverage'
+        required: false
+        type: boolean
+        default: false
       diagnostics:
         description: 'Stream Vitest file progress and backend resource samples'
         required: false
@@ -98,18 +103,23 @@ jobs:
           github-token: ${{ github.token }}
           repository: ${{ github.repository }}
           run-id: ${{ steps.timings-run.outputs.run-id }}
+      - name: Select the budget project for a manual Bun trial
+        id: trial
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.bun_budget_trial }}
+        timeout-minutes: 1
+        run: node ci/vitest/budget-shard.mts
       - name: Resolve backend-unit shard total
         timeout-minutes: 2
         id: shard-total
         env:
-          CI_TEST_SELECTION: ${{ inputs.test_selection }}
+          CI_TEST_SELECTION: ${{ steps.trial.outputs.selection || inputs.test_selection }}
         run: node ci/vitest/shard-total.mts test-backend-unit
       # Computed once so every shard runs the same plan even if newer timings land mid-run.
       - name: Assign backend-unit files to shards by recorded time
         timeout-minutes: 2
         id: shard-files
         env:
-          CI_TEST_SELECTION: ${{ inputs.test_selection }}
+          CI_TEST_SELECTION: ${{ steps.trial.outputs.selection || inputs.test_selection }}
           VITEST_TIMINGS_FILE: backend-unit-timings/timings.json
           SHARD_TOTAL: ${{ steps.shard-total.outputs.shard-total }}
         run: node ci/vitest/shard-files.mts test-backend-unit "$SHARD_TOTAL"
@@ -276,11 +286,12 @@ jobs:
           # other shards then use --shard, renumbered to skip a reserved budget shard).
           CI_SHARD_FILES: ${{ fromJSON(needs.prep.outputs.shard-files)[format('{0}', matrix.shard)] }}
           # The shard that runs only the statement budget project, or 0 when no budget file runs.
+          BUN_BUDGET_TRIAL: ${{ github.event_name == 'workflow_dispatch' && inputs.bun_budget_trial }}
           CI_BUDGET_SHARD: ${{ needs.prep.outputs.budget-shard }}
           VITEST_TIMINGS_REPORT_FILE: backend-unit-timings-report-${{ matrix.shard }}.json
           CI_PROJECT: backend-unit
           VITEST_CI_REPORTERS: run
-          VITEST_DIAGNOSTICS: ${{ (inputs.diagnostics || vars.VITEST_DIAGNOSTICS == '1') && '1' || '0' }}
+          VITEST_DIAGNOSTICS: ${{ (inputs.bun_budget_trial || inputs.diagnostics || vars.VITEST_DIAGNOSTICS == '1') && '1' || '0' }}
           REQUEST_QUERY_PROFILE_DIAGNOSTICS: '1'
           BACKEND_LEAK_ATTRIBUTION: '1'
           REQUEST_QUERY_PROFILE_HITS_FILE: backend-query-profile-hits-shard-${{ matrix.shard }}.json
@@ -323,9 +334,22 @@ jobs:
           workflow-file: .github/workflows/tests-backend-unit.yml
           job-id: backend-tests
           github-token: ${{ github.token }}
+      - name: Upload isolated Bun budget trial evidence
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.bun_budget_trial }}
+        timeout-minutes: 1
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          overwrite: true
+          name: bun-budget-trial
+          path: |
+            coverage/lcov.info
+            backend-unit-timings-report-1.json
+            test-report.junit.xml
+          retention-days: 7
+          if-no-files-found: error
       - name: Upload backend-shard-${{ matrix.shard }} timings report
         # Only a passing shard on main records timings, so a killed or failed shard never does.
-        if: ${{ github.ref == 'refs/heads/main' && steps.backend-tests.outcome == 'success' }}
+        if: ${{ github.ref == 'refs/heads/main' && !inputs.bun_budget_trial && steps.backend-tests.outcome == 'success' }}
         timeout-minutes: 1
         continue-on-error: true
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -457,7 +481,7 @@ jobs:
   # refreshes it.
   backend-unit-timings:
     needs: [prep, backend-tests]
-    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && needs.backend-tests.result == 'success' }}
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && !inputs.bun_budget_trial && needs.backend-tests.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
