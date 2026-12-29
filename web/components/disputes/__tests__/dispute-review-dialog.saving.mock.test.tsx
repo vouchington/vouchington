@@ -59,7 +59,7 @@ vi.mock(
     }) as unknown as typeof import('@/components/ui/select'),
 )
 
-import { DisputeReviewDialog } from './dispute-review-dialog'
+import { DisputeReviewDialog } from '../dispute-review-dialog'
 
 describe('DisputeReviewDialog while a dispute is sending', () => {
   it('locks the fields and keeps the claim after a failure', async () => {
