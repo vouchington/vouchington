@@ -1,3 +1,4 @@
+import { cacheDefinitions } from '@data-stores/valkey/cache-definitions'
 import { write, type QueryOptions } from '@data-stores/psql'
 import { ValkeyCache } from '@data-stores/valkey/cache'
 import { primaryCacheValkeyClient } from '@data-stores/valkey/clients'
@@ -7,13 +8,13 @@ import { COMMUNITY_MEMBER_COLUMNS } from './community-member-columns.mts'
 import { caches } from './caches.mts'
 
 const userCache = new ValkeyCache({
-  prefix: 'community-memberships-by-user',
+  ...cacheDefinitions.community_memberships_by_user,
   ttlSeconds: 60,
   staleRefresh: false,
   client: primaryCacheValkeyClient,
 })
 const moderatorCache = new ValkeyCache({
-  prefix: 'community-moderators',
+  ...cacheDefinitions.community_moderators,
   ttlSeconds: 60,
   staleRefresh: false,
   client: primaryCacheValkeyClient,

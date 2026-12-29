@@ -33,6 +33,8 @@ describe('getCacheGroups', () => {
       'markdown_admin',
       'profile_links',
       'public_bluesky_accounts',
+      'prioritized_referral_links',
+      'landing_page_analytics',
     ])
   })
 
@@ -52,9 +54,18 @@ describe('getCacheGroups', () => {
   it('covers every production entity cache exactly once', () => {
     expect(new Set(CACHE_FLUSH_PREFIXES).size).toBe(CACHE_FLUSH_PREFIXES.length)
     expect([...CACHE_FLUSH_PREFIXES].toSorted()).toEqual(
-      Object.keys(caches)
-        .map(key => (key === 'email_domain_validation' ? 'email-domain-validation' : key))
-        .toSorted(),
+      [
+        ...Object.keys(caches).map(key =>
+          key === 'email_domain_validation' ? 'email-domain-validation' : key,
+        ),
+        'community-memberships-by-user',
+        'community-moderators',
+        'podcast_chapters',
+        'prioritized_referral_links',
+        'landing_page_analytics',
+        'fediverse-search',
+        'gemini_embedding_2_embeddings_search_embeddings',
+      ].toSorted(),
     )
   })
 })
@@ -79,6 +90,8 @@ describe('cache clearing', () => {
         'markdown_admin',
         'profile_links',
         'public_bluesky_accounts',
+        'prioritized_referral_links',
+        'landing_page_analytics',
       ],
       cacheValkeyClient,
     )

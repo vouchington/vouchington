@@ -7,7 +7,11 @@ import { settleCacheFills } from './settle-cache-fills.mts'
 
 /** A cache whose write leaves only after the read that started it has returned. */
 function createLateFillCache(key: string) {
-  const options = { prefix: `settle-fills-${randomUUID()}`, ttlSeconds: 60 }
+  const options = {
+    adminClearExclusion: 'Test probe only',
+    prefix: `settle-fills-${randomUUID()}`,
+    ttlSeconds: 60,
+  }
   const physicalKey = new ValkeyCache(options).getKey(key)
   const client = Object.create(cacheValkeyClient, {
     invokeScript: {

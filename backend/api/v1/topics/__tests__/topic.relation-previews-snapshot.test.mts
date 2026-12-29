@@ -87,6 +87,7 @@ describe('anonymous topic relation preview snapshots', () => {
 
     // Expire only this topic's snapshot, without changing the shared legal generation.
     const cache = new ValkeyCache<string>({
+      adminClearExclusion: 'Test probe only',
       prefix: TOPIC_RELATION_PREVIEWS_ANON_CACHE,
       ttlSeconds: SEARCH_CACHE_TTL_SECONDS,
     })

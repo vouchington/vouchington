@@ -19,10 +19,12 @@ function randomDomain() {
 function robotsCachePair() {
   return {
     rules: new ValkeyCache({
+      adminClearExclusion: 'Test probe only',
       prefix: 'urls-domains-robots',
       ttlSeconds: 60 * 60 * 24,
     }),
     unreachable: new ValkeyCache({
+      adminClearExclusion: 'Test probe only',
       prefix: 'urls-domains-robots-unreachable',
       ttlSeconds: UNREACHABLE_TTL_SECONDS,
     }),
