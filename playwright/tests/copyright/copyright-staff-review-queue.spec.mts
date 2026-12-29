@@ -54,6 +54,31 @@ test.describe('Copyright staff review queue', () => {
     expect(remaining.cases).toHaveLength(0)
   })
 
+  test('recording a decision preserves the drafts on a different notice', async ({ page }) => {
+    await using cleanup = new AsyncDisposableStack()
+    const { claimant, staff } = await approveEuIntake(cleanup)
+    const firstId = await seedPendingTerritorialNotice('eu_dsa', claimant)
+    const secondId = await seedPendingTerritorialNotice('eu_dsa', claimant)
+    await loginAsMfaUser(page, staff.id)
+    await navigateTo(page, '/copyright/review-queue')
+    const first = page.locator(`[data-notice-id="${firstId}"]`)
+    const second = page.locator(`[data-notice-id="${secondId}"]`)
+    await revealOwnedQueueItem(page, first, QUEUE_ENDPOINT)
+    await revealOwnedQueueItem(page, second, QUEUE_ENDPOINT)
+    const rationale = second.getByLabel('Internal rationale')
+    const explanation = second.getByLabel('Why we decided this')
+    await rationale.fill('Check the second image credit')
+    await explanation.fill('The second photograph has a separate license.')
+    await first.getByLabel('Internal rationale').fill('Reviewed the original photograph')
+    await first.getByLabel('Why we decided this').fill('The original photograph is absent.')
+    const submit = first.getByTestId('copyright-staff-territorial-decision-submit')
+    await submit.click()
+    await expect(page.getByText('Territorial decision recorded.', { exact: true })).toBeVisible()
+    await expect(submit).not.toBeAttached()
+    await expect(rationale).toHaveValue('Check the second image credit')
+    await expect(explanation).toHaveValue('The second photograph has a separate license.')
+  })
+
   test('keeps landmarks unique and every scroll area reachable with several cases', async ({
     page,
   }) => {

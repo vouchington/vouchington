@@ -11,7 +11,6 @@ import { listCopyrightReviewQueue } from '@/lib/api/client/copyright-notices'
 import onError, { onSuccess } from '@/lib/on-error'
 import type { CopyrightStaffQueueItem, CopyrightStaffQueuePage } from '@/types/copyright-notices'
 import { CopyrightStaffCase } from './copyright-staff-case'
-import type { SubmitRecovery, SubmitReview } from './copyright-staff-review-buttons'
 
 export function CopyrightStaffQueue({
   data,
@@ -68,28 +67,23 @@ export function CopyrightStaffQueue({
     pendingSubmissionKeys.join('|'),
   )
   const [rationale, setRationale] = useState('')
-  const [caseRevision, setCaseRevision] = useState(0)
+  const [caseRevisions, setCaseRevisions] = useState<Record<string, number>>({})
   const [pending, startTransition] = useTransition()
   const trimmedRationale = rationale.trim()
-  const submit: SubmitReview = (action, success) => {
-    if (pending || !trimmedRationale) return
-    runAction(action, success, { clearRationale: true })
-  }
-  const submitRecovery: SubmitRecovery = (action, success) => {
-    if (pending) return
-    runAction(action, success)
-  }
   function runAction(
+    noticeId: string,
     action: () => Promise<unknown>,
     success: string,
     { clearRationale = false }: { clearRationale?: boolean } = {},
   ) {
+    if (pending || (clearRationale && !trimmedRationale)) return
     startTransition(async () => {
       try {
         await action()
         if (clearRationale) setRationale('')
         await refreshQueue()
-        setCaseRevision(current => current + 1)
+        // Reset only the acted-on case if it remains in the queue.
+        setCaseRevisions(current => ({ ...current, [noticeId]: (current[noticeId] ?? 0) + 1 }))
         onSuccess(success)
       } catch (err) {
         onError(err, {
@@ -123,6 +117,7 @@ export function CopyrightStaffQueue({
             aria-label='Review rationale'
             placeholder='State the basis for this decision.'
             value={rationale}
+            readOnly={pending}
             onChange={event => setRationale(event.target.value)}
           />
           <p className='text-sm text-muted-foreground'>
@@ -143,13 +138,15 @@ export function CopyrightStaffQueue({
       >
         {notices.map(notice => (
           <CopyrightStaffCase
-            key={`${notice.id}:${caseRevision}`}
+            key={`${notice.id}:${caseRevisions[notice.id] ?? 0}`}
             canAdminister={canAdminister}
             notice={notice}
             pending={pending}
             rationale={trimmedRationale}
-            submit={submit}
-            submitRecovery={submitRecovery}
+            submit={(action, success) =>
+              runAction(notice.id, action, success, { clearRationale: true })
+            }
+            submitRecovery={(action, success) => runAction(notice.id, action, success)}
           />
         ))}
       </InfiniteScroll>
