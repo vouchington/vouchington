@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto'
+import { readAllQueueJobs } from '@voucha/test-helpers/queue-jobs'
 import { afterAll, describe, expect, it, vi } from 'vitest'
 import {
   enqueueBulkSendApiKeyExpiryReminders,
@@ -11,8 +12,6 @@ import {
 } from '@queues/background/enqueues/email-digests-jobs'
 
 vi.mock<typeof import('glide-mq')>(import('glide-mq'), async importOriginal => importOriginal())
-
-const QUEUE_STATES = ['waiting', 'active', 'completed', 'failed', 'delayed'] as const
 
 describe('API-key reminder enqueues with real GlideMQ', () => {
   afterAll(() => emails.close())
@@ -34,7 +33,7 @@ describe('API-key reminder enqueues with real GlideMQ', () => {
       },
     })
     await enqueueBulkSendApiKeyExpiryReminders([apiKeyId])
-    const jobs = (await Promise.all(QUEUE_STATES.map(state => emails.getJobs(state, 0, -1)))).flat()
+    const jobs = await readAllQueueJobs(emails)
     expect(
       jobs.filter(item => (item.data as { apiKeyId?: string }).apiKeyId === apiKeyId),
     ).toHaveLength(1)
@@ -43,7 +42,7 @@ describe('API-key reminder enqueues with real GlideMQ', () => {
   it('deduplicates dispatcher jobs and persists no credential payload', async () => {
     const first = await enqueueDispatchApiKeyExpiryReminders()
     await expect(enqueueDispatchApiKeyExpiryReminders()).resolves.toBeNull()
-    const jobs = (await Promise.all(QUEUE_STATES.map(state => emails.getJobs(state, 0, -1)))).flat()
+    const jobs = await readAllQueueJobs(emails)
     const dispatcher =
       first ?? jobs.find(job => job.name === EMAIL_DIGESTS_DISPATCH_API_KEY_EXPIRY_JOB.name)
     expect(dispatcher).toMatchObject({
