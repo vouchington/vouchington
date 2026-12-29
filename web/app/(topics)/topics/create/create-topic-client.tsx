@@ -105,23 +105,28 @@ function CreateTopicPageContent() {
           onSubmit={handleSubmit}
           className='w-full max-w-2xl space-y-6'
         >
-          <CreateTopicIdentityFields
-            name={name}
-            slug={slug}
-            onNameChange={handleNameChange}
-            onSlugChange={handleSlugChange}
-            nameAvailability={nameAvailability}
-            slugAvailability={slugAvailability}
-          />
+          <fieldset
+            disabled={saving}
+            className='min-w-0 space-y-6'
+          >
+            <CreateTopicIdentityFields
+              name={name}
+              slug={slug}
+              onNameChange={handleNameChange}
+              onSlugChange={handleSlugChange}
+              nameAvailability={nameAvailability}
+              slugAvailability={slugAvailability}
+            />
 
-          <CreateTopicFormFields
-            topicType={topicType}
-            onTopicTypeChange={setTopicType}
-            markdown={markdown}
-            onMarkdownChange={setMarkdown}
-            hostname={hostname}
-            onHostnameChange={setHostname}
-          />
+            <CreateTopicFormFields
+              topicType={topicType}
+              onTopicTypeChange={setTopicType}
+              markdown={markdown}
+              onMarkdownChange={setMarkdown}
+              hostname={hostname}
+              onHostnameChange={setHostname}
+            />
+          </fieldset>
           <UnsavedChangesGuard dirty={(typed || topicType !== 'topic') && !isCreated} />
 
           <div>

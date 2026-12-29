@@ -7,7 +7,8 @@ import {
   expectTextareaCmdEnterSubmits,
 } from '@/test-helpers/form-keyboard'
 import { AboutClient } from '../about-client'
-import { updateTopic } from '@/lib/api/client/topics'
+import { BehaviorClient } from '../behavior-client'
+import { updateSpendingCategoryAttributes, updateTopic } from '@/lib/api/client/topics'
 import type { Topic } from '@/types/topics'
 
 vi.mock(
@@ -156,7 +157,7 @@ describe('AboutClient — keyboard submit', () => {
     expect(asksThenStays()).toBe(false)
   })
 
-  it('keeps text typed during a save and compares the next edit with the returned topic', async () => {
+  it('locks both fields during a save and compares the next edit with the returned topic', async () => {
     const pending = Promise.withResolvers<Awaited<ReturnType<typeof updateTopic>>>()
     mockUpdateTopic.mockReturnValueOnce(pending.promise)
     render(
@@ -171,12 +172,13 @@ describe('AboutClient — keyboard submit', () => {
     fireEvent.change(name, { target: { value: 'Renamed Topic' } })
     const save = screen.getByRole('button', { name: 'Save Basic Info' })
     fireEvent.click(save)
-    fireEvent.change(markdown, { target: { value: 'Newer draft' } })
+    expect(name).toBeDisabled()
+    expect(markdown).toBeDisabled()
     pending.resolve({
       topic: { ...baseTopic, name: 'Renamed Topic', markdown: 'Newer draft from another tab' },
     })
     await waitFor(() => expect(save).toBeEnabled())
-    expect(markdown).toHaveValue('Newer draft')
+    expect(markdown).toHaveValue('Newer draft from another tab')
     fireEvent.change(markdown, { target: { value: baseTopic.markdown } })
     fireEvent.click(save)
     await waitFor(() =>
@@ -204,5 +206,65 @@ describe('AboutClient — keyboard submit', () => {
     const onSubmit = vi.fn<VitestLooseMock>()
     textarea.form!.addEventListener('submit', onSubmit)
     expectTextareaCmdEnterSubmits({ textarea, onSubmit })
+  })
+})
+
+describe('BehaviorClient saves', () => {
+  it('locks the topic type while saving and keeps the selection after failure', async () => {
+    const pending = Promise.withResolvers<never>()
+    mockUpdateTopic.mockReturnValueOnce(pending.promise)
+    render(
+      <BehaviorClient
+        id='topic-123'
+        topicType='topic'
+        initialData={baseInitialData}
+      />,
+    )
+    const type = screen.getByDisplayValue('Topic')
+    fireEvent.change(type, { target: { value: 'bank_account' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save Topic Type' }))
+
+    expect(mockUpdateTopic).toHaveBeenCalledWith('topic-123', { topic_type: 'bank_account' })
+    expect(type).toBeDisabled()
+    pending.reject(new Error('Save failed'))
+    await waitFor(() => expect(type).toBeEnabled())
+    expect(type).toHaveValue('bank_account')
+  })
+
+  it('locks spending and visibility independently until each save returns', async () => {
+    const flags = Promise.withResolvers<Awaited<ReturnType<typeof updateTopic>>>()
+    const spending = Promise.withResolvers<Record<string, unknown>>()
+    mockUpdateTopic.mockReturnValueOnce(flags.promise)
+    vi.mocked(updateSpendingCategoryAttributes).mockReturnValueOnce(spending.promise)
+    render(
+      <BehaviorClient
+        id='topic-123'
+        topicType='topic'
+        initialData={{ ...baseInitialData, spendingFrequency: 'monthly' }}
+      />,
+    )
+    const noindex = screen.getByRole('checkbox', { name: /Exclude from search engines/ })
+    const reviews = screen.getByRole('checkbox', { name: /Allow Reviews/i })
+    const foreign = screen.getByRole('checkbox', { name: 'Is Foreign Transaction' })
+    const frequency = screen.getByDisplayValue('Monthly')
+    fireEvent.click(noindex)
+    fireEvent.click(screen.getByRole('button', { name: 'Save Visibility' }))
+    expect(noindex).toBeDisabled()
+    expect(reviews).toBeDisabled()
+    expect(foreign).toBeEnabled()
+
+    fireEvent.click(foreign)
+    fireEvent.click(screen.getByRole('button', { name: 'Save Spending Category' }))
+    expect(foreign).toBeDisabled()
+    expect(frequency).toBeDisabled()
+
+    flags.resolve({ topic: baseTopic })
+    await waitFor(() => expect(noindex).toBeEnabled())
+    expect(noindex).not.toBeChecked()
+    expect(frequency).toBeDisabled()
+    spending.resolve({ is_foreign_transaction: true, default_spending_frequency: 'weekly' })
+    await waitFor(() => expect(frequency).toBeEnabled())
+    expect(frequency).toHaveValue('weekly')
+    expect(foreign).toBeChecked()
   })
 })

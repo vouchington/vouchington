@@ -38,7 +38,10 @@ export function TopicTypeSection({
         onSubmit={onTypeSubmit}
         className='space-y-4'
       >
-        <div>
+        <fieldset
+          disabled={disabled || typeSaving}
+          className='min-w-0'
+        >
           <Label htmlFor='topic_type'>
             {t('extracted.settings.topicTypeSection.type_baaddf70')}
           </Label>
@@ -73,7 +76,7 @@ export function TopicTypeSection({
               ))}
             </SelectContent>
           </Select>
-        </div>
+        </fieldset>
         {disabled && (
           <p>{t('extracted.settings.topicTypeSection.sourceTopicsCannotChangeType_576b1ce8')}</p>
         )}
