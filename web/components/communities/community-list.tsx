@@ -19,7 +19,7 @@ interface CommunityListProps {
   data: CommunitiesSearchResponseBody
   /** API endpoint for fetching subsequent pages, e.g. '/api/v1/communities' */
   nextPageEndpoint?: string
-  /** Query params shared across all pages (excluding the `after` cursor) */
+  /** Initial query, including any starting `after` cursor. Later pages override that cursor. */
   nextPageParams?: PaginatedListParams
 }
 const EMPTY_PAGE_PARAMS: PaginatedListParams = {}
@@ -46,7 +46,7 @@ export function CommunityList({
   const retryRefreshKey = useRef<symbol | null>(null)
   // A route refresh updates only the server page. Replay the cursor chain for later cards.
   async function refreshDirectory() {
-    // The refresh starts in a transition. The error can render before that transition commits.
+    // Remember which query to replay if a later page fails.
     retryRefreshKey.current = resetKey
     const request = { key: resetKey }
     setPendingRefresh(request)
@@ -87,7 +87,8 @@ export function CommunityList({
       loadingMore={loadingMore || pendingRefresh?.key === resetKey}
       fetchError={fetchError}
       clearError={clearError}
-      resetKey={resetKey}
+      // A reload can discard an in-flight next page without changing its cursor.
+      resetKey={pages[0]}
       itemCount={visibleCommunities.length}
       emptyState={
         <EmptyState

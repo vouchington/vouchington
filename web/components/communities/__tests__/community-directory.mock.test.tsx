@@ -54,10 +54,11 @@ describe('Community directory membership refresh', () => {
         },
       })
       const membership = makeCommunityMember({ community_id: later.id })
+      const replay = Promise.withResolvers<never>()
       vi.mocked(getPaginatedPage)
         .mockResolvedValueOnce(second)
         .mockResolvedValueOnce(first)
-        .mockRejectedValueOnce(new TypeError('offline'))
+        .mockReturnValueOnce(replay.promise)
         .mockResolvedValueOnce(first)
         .mockResolvedValueOnce(
           makeCommunitiesSearchResponse({
@@ -79,6 +80,10 @@ describe('Community directory membership refresh', () => {
       )
       fireEvent.click(screen.getByRole('button', { name: /load more/i }))
       fireEvent.click(await screen.findByRole('button', { name: 'Join' }))
+      await waitFor(() => expect(getPaginatedPage).toHaveBeenCalledTimes(3))
+      const footer = screen.queryByRole('button', { name: /load more|loading/i })
+      expect(footer?.hasAttribute('disabled')).toBe(hasMore ? true : undefined)
+      replay.reject(new TypeError('offline'))
       await waitFor(() => expect(screen.getByRole('button', { name: 'Retry' })).toBeEnabled())
       expect(screen.getByRole('link', { name: 'Travel' })).toBeVisible()
       fireEvent.click(screen.getByRole('button', { name: 'Retry' }))

@@ -20,7 +20,13 @@ export function useRejectedJoinFocus(refreshDirectory?: () => Promise<void>) {
   }, [])
   function refresh(reload: () => void) {
     rejected.current = true
-    startTransition(refreshDirectory ?? reload)
+    if (refreshDirectory) {
+      // Disable pagination immediately. The transition only tracks the card's focus handoff.
+      const refreshing = refreshDirectory()
+      startTransition(() => refreshing)
+    } else {
+      startTransition(reload)
+    }
   }
   return { replacement, refresh, pending }
 }
