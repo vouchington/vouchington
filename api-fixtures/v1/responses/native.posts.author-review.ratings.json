@@ -1,0 +1,172 @@
+{
+  "author_aside": {
+    "about_html": "",
+    "is_following": false,
+    "lingua_rs_detected_language": null,
+    "profile_links": []
+  },
+  "communities": {
+    "70000000-0000-7000-8000-000000005501": {
+      "id": "70000000-0000-7000-8000-000000005501",
+      "name": "Fixture community",
+      "slug": "fixture-community"
+    }
+  },
+  "election_vote": null,
+  "html": "<p>Comparing two routes</p>",
+  "post": {
+    "__entity_type": "post",
+    "ai_summary_markdown": "",
+    "approved_at": "2026-01-01T00:00:00Z",
+    "archived_at": null,
+    "archived_by_id": null,
+    "broadcast": "everyone",
+    "can_delete": true,
+    "can_edit_content": true,
+    "clearance_reason": null,
+    "clearance_status": "approved",
+    "clearance_updated_at": "2026-01-01T00:00:00Z",
+    "community_id": "70000000-0000-7000-8000-000000005501",
+    "created_at": "2026-01-01T00:00:00Z",
+    "created_by": {
+      "__entity_type": "user",
+      "account_type": null,
+      "display_account": null,
+      "id": "user-1",
+      "profile_image_id": "00000000-0000-7000-8000-000000000201",
+      "profile_image_placement": {
+        "image_id": "00000000-0000-7000-8000-000000000201",
+        "placement_id": "00000000-0000-7000-8000-000000000301",
+        "placement_revision": 2
+      },
+      "roles": [],
+      "use_display_name_from": "username",
+      "username": "testuser"
+    },
+    "created_by_id": "user-1",
+    "declared_language": null,
+    "deleted_at": null,
+    "deleted_by_id": null,
+    "experience_template_key": null,
+    "id": "70000000-0000-7000-8000-000000005504",
+    "images": [],
+    "in_review_at": null,
+    "is_anonymous": false,
+    "lingua_rs_detected_language": null,
+    "locked_at": null,
+    "locked_by_id": null,
+    "markdown": "Comparing two routes",
+    "parent_post_id": null,
+    "post_explicit_categories": [],
+    "post_hashtags": [],
+    "post_related_topics": [],
+    "post_type": "review",
+    "privacy": "public",
+    "proof_verified": false,
+    "rejected_at": null,
+    "review_topic_ratings": [
+      {
+        "category_slug": null,
+        "order_index": 0,
+        "rating": 4,
+        "topic": {
+          "__entity_type": "topic",
+          "created_at": "2026-01-01T00:00:00Z",
+          "experience_template_key": null,
+          "hero_image_id": null,
+          "hero_image_placement": null,
+          "homepage_url_id": null,
+          "hostname_id": null,
+          "id": "70000000-0000-7000-8000-000000005510",
+          "is_noindexed": false,
+          "lingua_rs_detected_language": null,
+          "logo_image_id": null,
+          "logo_image_placement": null,
+          "markdown": "",
+          "name": "Rail",
+          "referral_program_id": null,
+          "referral_program_slug": null,
+          "rewards_program_id": null,
+          "should_allow_reviews": true,
+          "slug": "rail",
+          "topic_type": "topic"
+        },
+        "topic_id": "70000000-0000-7000-8000-000000005510",
+        "updated_at": "2026-01-01T00:00:00Z"
+      },
+      {
+        "category_slug": null,
+        "order_index": 2,
+        "rating": 2,
+        "topic": {
+          "__entity_type": "topic",
+          "created_at": "2026-01-01T00:00:00Z",
+          "experience_template_key": null,
+          "hero_image_id": null,
+          "hero_image_placement": null,
+          "homepage_url_id": null,
+          "hostname_id": null,
+          "id": "70000000-0000-7000-8000-000000005511",
+          "is_noindexed": false,
+          "lingua_rs_detected_language": null,
+          "logo_image_id": null,
+          "logo_image_placement": null,
+          "markdown": "",
+          "name": "Ferry",
+          "referral_program_id": null,
+          "referral_program_slug": null,
+          "rewards_program_id": null,
+          "should_allow_reviews": true,
+          "slug": "ferry",
+          "topic_type": "topic"
+        },
+        "topic_id": "70000000-0000-7000-8000-000000005511",
+        "updated_at": "2026-01-01T00:00:00Z"
+      }
+    ],
+    "root_post_id": null,
+    "slug": "two-topic-review",
+    "structured_data": null,
+    "title": "Rail and ferry",
+    "topic_recommendation": null,
+    "updated_at": "2026-01-01T00:00:00Z",
+    "updated_by": {
+      "__entity_type": "user",
+      "account_type": null,
+      "display_account": null,
+      "id": "user-1",
+      "profile_image_id": "00000000-0000-7000-8000-000000000201",
+      "profile_image_placement": {
+        "image_id": "00000000-0000-7000-8000-000000000201",
+        "placement_id": "00000000-0000-7000-8000-000000000301",
+        "placement_revision": 2
+      },
+      "roles": [],
+      "use_display_name_from": "username",
+      "username": "testuser"
+    },
+    "updated_by_id": "user-1",
+    "url_id": null
+  },
+  "post_election": {
+    "__entity_type": "post_election",
+    "id": "70000000-0000-7000-8000-000000005504",
+    "votes_count_down": 0,
+    "votes_count_up": 0,
+    "votes_score_net": 0
+  },
+  "post_hacker_news_references": {},
+  "post_metrics": {
+    "__entity_type": "post_metrics",
+    "bookmarks": {
+      "follow": 0,
+      "save": 0
+    },
+    "count": {
+      "children": 0,
+      "descendants": 0
+    },
+    "id": "70000000-0000-7000-8000-000000005504",
+    "updated_at": "2026-01-01T00:00:00Z"
+  }
+}

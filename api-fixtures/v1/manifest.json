@@ -124474,6 +124474,30 @@
     {
       "auth": "fixture-user",
       "backendResponseContractKey": "GET:/api/v1/posts/:postIdOrSlug",
+      "bodyFile": "responses/native.posts.author-review.ratings.json",
+      "consumers": ["swift-core", "swift-ui", "dotnet-core"],
+      "id": "native.posts.author-review.ratings",
+      "method": "GET",
+      "migratedFrom": ["backend/api/v1/posts/__tests__/post-ratings-replacement.test.mts"],
+      "path": "/api/v1/posts/two-topic-review",
+      "responseSchema": {
+        "hash": "ad479a350d0e09253a6c3ee163edde05eab1d2f4290e2e4f34feb88bf00b3bd9",
+        "key": "native.posts.author-review.ratings"
+      },
+      "route": {
+        "pathParams": {
+          "postIdOrSlug": "two-topic-review"
+        },
+        "routeTemplate": "/api/v1/posts/:postIdOrSlug"
+      },
+      "source": {
+        "caseFile": "backend/test-helpers/api-fixtures/native-author-community-review-cases.mts"
+      },
+      "status": 200
+    },
+    {
+      "auth": "fixture-user",
+      "backendResponseContractKey": "GET:/api/v1/posts/:postIdOrSlug",
       "bodyFile": "responses/native.posts.author-community-review.pending-approval.json",
       "consumers": ["swift-core", "swift-ui", "dotnet-core"],
       "id": "native.posts.author-community-review.pending-approval",
