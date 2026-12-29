@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useReducer } from 'react'
+import { useEffect, useEffectEvent, useReducer } from 'react'
 import {
   Dialog,
   DialogContent,
@@ -76,12 +76,14 @@ export function DisputeReviewDialog({
   })
   const turnstile = useTurnstileToken('disputes.create')
 
+  // Only closing starts a reset. Settling while hidden must preserve the result for reopening.
+  const isSending = useEffectEvent(() => state.loading)
   useEffect(() => {
-    if (open || state.loading) return undefined
+    if (open || isSending()) return undefined
 
     const resetTimeout = setTimeout(() => dispatch({ type: 'reset' }), 300)
     return () => clearTimeout(resetTimeout)
-  }, [open, state.loading])
+  }, [open])
 
   async function handleSubmit(e: { preventDefault: () => void }) {
     e.preventDefault()

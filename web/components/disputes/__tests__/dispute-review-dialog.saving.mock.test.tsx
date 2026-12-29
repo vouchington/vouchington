@@ -75,7 +75,7 @@ vi.mock(
 import { DisputeReviewDialog } from '../dispute-review-dialog'
 
 describe('DisputeReviewDialog while a dispute is sending', () => {
-  async function reopenPendingClaim() {
+  async function reopenClaim(settle?: (send: PromiseWithResolvers<void>) => void) {
     const send = Promise.withResolvers<void>()
     mockCreateReviewDispute.mockReturnValueOnce(send.promise)
     const dialog = (open: boolean) => (
@@ -97,12 +97,20 @@ describe('DisputeReviewDialog while a dispute is sending', () => {
     try {
       rerender(dialog(false))
       await act(async () => {
+        settle?.(send)
+      })
+      await act(async () => {
         await vi.advanceTimersByTimeAsync(500)
       })
       rerender(dialog(true))
     } finally {
       vi.useRealTimers()
     }
+    return send
+  }
+
+  async function reopenPendingClaim() {
+    const send = await reopenClaim()
     const claim = screen.getByLabelText(/your claim/i)
     expect(claim).toHaveValue('Incorrect dates')
     expect(claim).toBeDisabled()
@@ -119,6 +127,18 @@ describe('DisputeReviewDialog while a dispute is sending', () => {
     const send = await reopenPendingClaim()
     send.reject(new Error('Send failed'))
     await waitFor(() => expect(screen.getByLabelText(/your claim/i)).toBeEnabled())
+    expect(screen.getByLabelText(/your claim/i)).toHaveValue('Incorrect dates')
+  })
+
+  it('shows a successful filing that completed while closed', async () => {
+    await reopenClaim(send => send.resolve())
+    expect(screen.getByRole('link')).toHaveAttribute('href', '/my/disputes')
+  })
+
+  it('shows the failure and editable original claim when a hidden filing fails', async () => {
+    await reopenClaim(send => send.reject(new Error('Send failed')))
+    expect(screen.getByRole('alert')).toBeVisible()
+    expect(screen.getByLabelText(/your claim/i)).toBeEnabled()
     expect(screen.getByLabelText(/your claim/i)).toHaveValue('Incorrect dates')
   })
 
