@@ -53,6 +53,7 @@ export function CopyrightStaffTerritorialDecision({
           ]
         : [],
     )
+  const hasSelectedImages = outcome === 'restrict' && postTargets.length > 0
   const canSubmit =
     Boolean(rationale.trim() && publicExplanation.trim()) &&
     (outcome === 'no_action' || postTargets.length > 0)
@@ -162,7 +163,9 @@ export function CopyrightStaffTerritorialDecision({
           />
         </div>
       )}
-      <UnsavedChangesGuard dirty={urlDirty || rationale !== '' || publicExplanation !== ''} />
+      <UnsavedChangesGuard
+        dirty={urlDirty || hasSelectedImages || rationale !== '' || publicExplanation !== ''}
+      />
       <Button
         data-pw='copyright-staff-territorial-decision-submit'
         disabled={pending || !canSubmit}
