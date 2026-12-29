@@ -147,7 +147,9 @@ describe('shared image moderation', () => {
       results: [{ flagged: true, categories: {} }],
       flagged: true,
     })
-    const enqueueContinuation = vi.fn().mockResolvedValue(undefined)
+    const enqueueContinuation = vi
+      .fn<(data: { sha256Hex: string; afterId: string }) => Promise<unknown>>()
+      .mockResolvedValue(undefined)
     await deleteFlaggedImage(ids[0]!, { enqueueContinuation })
     expect(enqueueContinuation).toHaveBeenCalledOnce()
     expect(enqueueContinuation).toHaveBeenCalledWith(

@@ -37,7 +37,9 @@ export async function cleanupAbandonedUploads(
   }
   return {
     ...counts,
-    hasMore: UPLOAD_CLEANUP_PHASES.some(phase => state.windows[phase] && !state.windows[phase].done),
+    hasMore: UPLOAD_CLEANUP_PHASES.some(
+      phase => state.windows[phase] && !state.windows[phase].done,
+    ),
   }
 
   async function runPhase(phase: UploadCleanupPhase) {
@@ -140,7 +142,9 @@ async function deleteAbandonedStorage(image: AbandonedUpload): Promise<string | 
     tasks.push(retireAndDeleteSharedImageStorage(image.s3_key))
   }
   const results = await Promise.allSettled(tasks)
-  const failed = results.filter((result): result is PromiseRejectedResult => result.status === 'rejected')
+  const failed = results.filter(
+    (result): result is PromiseRejectedResult => result.status === 'rejected',
+  )
   for (const result of failed) onError(result.reason as Error)
   return failed.length === 0 ? image.id : undefined
 }

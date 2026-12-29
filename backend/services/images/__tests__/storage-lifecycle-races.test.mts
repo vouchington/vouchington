@@ -255,7 +255,6 @@ describe('lock-free image storage lifecycle races', () => {
       await expect(Promise.all(fixture.postIds.map(countPostImageRevisions))).resolves.toEqual([
         1, 1, 1,
       ])
-      const image = await getImageByIdFromPrimary(fixture.imageId, true)
       await expect(storage.deleted()).resolves.toContainEqual({
         Bucket: storage.buckets.images,
         Key: image!.s3_key,
