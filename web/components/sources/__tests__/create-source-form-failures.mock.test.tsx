@@ -1,4 +1,4 @@
-import { configure, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, configure, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { importRssFeeds, type ImportResult } from '@/lib/api/client/import-export'
 import { loadImportFailures } from '@/lib/api/client/import-failures'
@@ -46,6 +46,19 @@ describe('CreateSourceForm with addresses that fail', () => {
     vi.mocked(importRssFeeds).mockResolvedValue({
       import: { id: 'import-1', total_rows: 2 },
     } as Awaited<ReturnType<typeof importRssFeeds>>)
+  })
+
+  it('guards only the next addresses while an accepted batch imports', async () => {
+    const stream = Promise.withResolvers<void>()
+    vi.mocked(streamImportProgress).mockReturnValueOnce(stream.promise)
+    const textarea = submitBoth()
+    expect(textarea).toBeDisabled()
+    expect(fireEvent(window, new Event('beforeunload', { cancelable: true }))).toBe(true)
+    await waitFor(() => expect(textarea).toBeEnabled())
+    expect(textarea).toHaveValue('')
+    fireEvent.change(textarea, { target: { value: TYPED_SINCE } })
+    expect(fireEvent(window, new Event('beforeunload', { cancelable: true }))).toBe(false)
+    await act(async () => stream.resolve())
   })
 
   it('lists each failed address with its reason and puts it back below newer text', async () => {

@@ -41,6 +41,7 @@ function keepOpenForToasts(
   return event => {
     if (event.target instanceof Element && event.target.closest('[data-sonner-toaster]')) {
       event.preventDefault()
+      return
     }
     onInteractOutside?.(event)
   }

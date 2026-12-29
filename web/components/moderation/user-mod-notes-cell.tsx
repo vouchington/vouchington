@@ -1,5 +1,6 @@
 'use client'
 
+import { keepOpenForToasts } from '@/components/dialog-primitives'
 import { useGuardedDismissal } from '@/hooks/use-guarded-dismissal'
 import { useState } from 'react'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
@@ -31,7 +32,7 @@ export function UserModNotesControl({
         {t('extracted.moderation.userModNotesCell.notes_8a7525b1')}
       </PopoverTrigger>
       <PopoverContent
-        onInteractOutside={dismiss.handleInteractOutside}
+        onInteractOutside={keepOpenForToasts(dismiss.handleInteractOutside)}
         onFocusCapture={dismiss.handleFocusCapture}
         aria-label={t('extracted.moderation.userModNotesPanel.moderatorNotes_2a4b5ed6')}
         className='max-h-[min(80vh,32rem,var(--radix-popover-content-available-height))] w-96 overflow-y-auto'

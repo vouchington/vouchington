@@ -53,9 +53,11 @@ function Question({ dismissal }: { dismissal?: RefObject<Dismissal | null> }) {
           guard.cancel()
         }}
         onCloseAutoFocus={event => {
-          if (!restore.current?.isConnected) return
+          const field = restore.current
+          restore.current = null
+          if (!field?.isConnected) return
           event.preventDefault()
-          restore.current.focus()
+          field.focus()
         }}
       >
         <AlertDialogHeader>
