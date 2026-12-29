@@ -3232,6 +3232,157 @@
         kind: yaml-string-selector
         key: 'backendResponseContracts.["POST:/api/v1/my/import/topics"].schema.definitions.ImportTopicResult.properties.status.schema.variants.[].value'
         minSize: 2
+      - name: 'CrawlerType'
+        file: 'backend/services/crawlers/types.mts'
+        kind: ts-literal-union
+        target: 'CrawlerType'
+        minSize: 2
+      - name: 'UrlEmbed.media_type'
+        file: 'backend/services/rss-feed-items/url-embed-types.mts'
+        kind: ts-literal-union
+        target: 'UrlEmbed'
+        property: 'media_type'
+        minSize: 2
+      - name: 'GET:/api/v1/hostnames/:id#public CrawlerWithHostname.crawler_type'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/hostnames/:id#public"].schema.definitions.CrawlerWithHostname.properties.crawler_type.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/posts/:postIdOrSlug AccountType'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/posts/:postIdOrSlug"].schema.definitions.AccountType.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/posts/:postIdOrSlug BasicUser.use_display_name_from'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/posts/:postIdOrSlug"].schema.definitions.BasicUser.properties.use_display_name_from.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/posts/:postIdOrSlug BasicUser.verification_status'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/posts/:postIdOrSlug"].schema.definitions.BasicUser.properties.verification_status.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/posts/:postIdOrSlug ClearanceStatus'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/posts/:postIdOrSlug"].schema.definitions.ClearanceStatus.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/posts/:postIdOrSlug ElectionVoteChoiceForPolicy<ElectionVotePolicy>'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/posts/:postIdOrSlug"].schema.definitions.["ElectionVoteChoiceForPolicy<ElectionVotePolicy>"].variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/posts/:postIdOrSlug OAuthContentCreationChannel'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/posts/:postIdOrSlug"].schema.definitions.OAuthContentCreationChannel.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/posts/:postIdOrSlug Omit<BasicUser,individual_id>.use_display_name_from'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/posts/:postIdOrSlug"].schema.definitions.["Omit<BasicUser,individual_id>"].properties.use_display_name_from.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/posts/:postIdOrSlug Omit<BasicUser,individual_id>.verification_status'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/posts/:postIdOrSlug"].schema.definitions.["Omit<BasicUser,individual_id>"].properties.verification_status.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/posts/:postIdOrSlug PostBroadcast'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/posts/:postIdOrSlug"].schema.definitions.PostBroadcast.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/posts/:postIdOrSlug PostPrivacy'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/posts/:postIdOrSlug"].schema.definitions.PostPrivacy.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/posts/:postIdOrSlug PostType'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/posts/:postIdOrSlug"].schema.definitions.PostType.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/posts/:postIdOrSlug ProfileLinkType'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/posts/:postIdOrSlug"].schema.definitions.ProfileLinkType.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/posts/:postIdOrSlug RecommendationStatus'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/posts/:postIdOrSlug"].schema.definitions.RecommendationStatus.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/posts/:postIdOrSlug Record.additionalProperties.#0.public_verified_name_display'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/posts/:postIdOrSlug"].schema.definitions.["Record<string,PublicUser>"].additionalProperties.variants.0.properties.public_verified_name_display.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/posts/:postIdOrSlug StaffContentProvenance.created_via'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/posts/:postIdOrSlug"].schema.definitions.StaffContentProvenance.properties.created_via.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/posts/:postIdOrSlug UrlEmbed.media_type'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/posts/:postIdOrSlug"].schema.definitions.UrlEmbed.properties.media_type.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/urls/:id#privileged CrawlBasic.network_error'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/urls/:id#privileged"].schema.definitions.CrawlBasic.properties.network_error.schema.variants.[].value'
+        minSize: 2
+      - name: 'POST:/api/v1/posts#experience AccountType'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["POST:/api/v1/posts#experience"].schema.definitions.AccountType.variants.[].value'
+        minSize: 2
+      - name: 'POST:/api/v1/posts#experience BasicUser.use_display_name_from'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["POST:/api/v1/posts#experience"].schema.definitions.BasicUser.properties.use_display_name_from.schema.variants.[].value'
+        minSize: 2
+      - name: 'POST:/api/v1/posts#experience BasicUser.verification_status'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["POST:/api/v1/posts#experience"].schema.definitions.BasicUser.properties.verification_status.schema.variants.[].value'
+        minSize: 2
+      - name: 'POST:/api/v1/posts#experience ClearanceStatus'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["POST:/api/v1/posts#experience"].schema.definitions.ClearanceStatus.variants.[].value'
+        minSize: 2
+      - name: 'POST:/api/v1/posts#experience OAuthContentCreationChannel'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["POST:/api/v1/posts#experience"].schema.definitions.OAuthContentCreationChannel.variants.[].value'
+        minSize: 2
+      - name: 'POST:/api/v1/posts#experience PostBroadcast'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["POST:/api/v1/posts#experience"].schema.definitions.PostBroadcast.variants.[].value'
+        minSize: 2
+      - name: 'POST:/api/v1/posts#experience PostPrivacy'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["POST:/api/v1/posts#experience"].schema.definitions.PostPrivacy.variants.[].value'
+        minSize: 2
+      - name: 'POST:/api/v1/posts#experience PostType'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["POST:/api/v1/posts#experience"].schema.definitions.PostType.variants.[].value'
+        minSize: 2
+      - name: 'POST:/api/v1/posts#experience RecommendationStatus'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["POST:/api/v1/posts#experience"].schema.definitions.RecommendationStatus.variants.[].value'
+        minSize: 2
+      - name: 'POST:/api/v1/posts#experience StaffContentProvenance.created_via'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["POST:/api/v1/posts#experience"].schema.definitions.StaffContentProvenance.properties.created_via.schema.variants.[].value'
+        minSize: 2
     comparisons:
       - left: 'notification_entity_types'
         right: 'GET:/api/v1/my/notifications Notification.entity_type'
@@ -4269,3 +4420,59 @@
         right: 'GET:/api/v1/reports#clustered Omit<ModerationReportDuplicateCluster,clusters>.signal'
       - left: 'ImportTopicResult.status'
         right: 'POST:/api/v1/my/import/topics ImportTopicResult.status'
+      - left: 'CrawlerType'
+        right: 'GET:/api/v1/hostnames/:id#public CrawlerWithHostname.crawler_type'
+      - left: 'AccountType'
+        right: 'GET:/api/v1/posts/:postIdOrSlug AccountType'
+      - left: 'DisplayNameSource'
+        right: 'GET:/api/v1/posts/:postIdOrSlug BasicUser.use_display_name_from'
+      - left: 'IdentityVerificationStatus'
+        right: 'GET:/api/v1/posts/:postIdOrSlug BasicUser.verification_status'
+      - left: 'ClearanceStatus'
+        right: 'GET:/api/v1/posts/:postIdOrSlug ClearanceStatus'
+      - left: 'ElectionVoteChoice'
+        right: 'GET:/api/v1/posts/:postIdOrSlug ElectionVoteChoiceForPolicy<ElectionVotePolicy>'
+      - left: 'OAuthContentCreationChannel'
+        right: 'GET:/api/v1/posts/:postIdOrSlug OAuthContentCreationChannel'
+      - left: 'DisplayNameSource'
+        right: 'GET:/api/v1/posts/:postIdOrSlug Omit<BasicUser,individual_id>.use_display_name_from'
+      - left: 'IdentityVerificationStatus'
+        right: 'GET:/api/v1/posts/:postIdOrSlug Omit<BasicUser,individual_id>.verification_status'
+      - left: 'PostBroadcast'
+        right: 'GET:/api/v1/posts/:postIdOrSlug PostBroadcast'
+      - left: 'PostPrivacy'
+        right: 'GET:/api/v1/posts/:postIdOrSlug PostPrivacy'
+      - left: 'PostType'
+        right: 'GET:/api/v1/posts/:postIdOrSlug PostType'
+      - left: 'ProfileLinkType'
+        right: 'GET:/api/v1/posts/:postIdOrSlug ProfileLinkType'
+      - left: 'RecommendationStatus'
+        right: 'GET:/api/v1/posts/:postIdOrSlug RecommendationStatus'
+      - left: 'PublicVerifiedNameDisplay'
+        right: 'GET:/api/v1/posts/:postIdOrSlug Record.additionalProperties.#0.public_verified_name_display'
+      - left: 'contentCreationChannels'
+        right: 'GET:/api/v1/posts/:postIdOrSlug StaffContentProvenance.created_via'
+      - left: 'UrlEmbed.media_type'
+        right: 'GET:/api/v1/posts/:postIdOrSlug UrlEmbed.media_type'
+      - left: 'CrawlNetworkError'
+        right: 'GET:/api/v1/urls/:id#privileged CrawlBasic.network_error'
+      - left: 'AccountType'
+        right: 'POST:/api/v1/posts#experience AccountType'
+      - left: 'DisplayNameSource'
+        right: 'POST:/api/v1/posts#experience BasicUser.use_display_name_from'
+      - left: 'IdentityVerificationStatus'
+        right: 'POST:/api/v1/posts#experience BasicUser.verification_status'
+      - left: 'ClearanceStatus'
+        right: 'POST:/api/v1/posts#experience ClearanceStatus'
+      - left: 'OAuthContentCreationChannel'
+        right: 'POST:/api/v1/posts#experience OAuthContentCreationChannel'
+      - left: 'PostBroadcast'
+        right: 'POST:/api/v1/posts#experience PostBroadcast'
+      - left: 'PostPrivacy'
+        right: 'POST:/api/v1/posts#experience PostPrivacy'
+      - left: 'PostType'
+        right: 'POST:/api/v1/posts#experience PostType'
+      - left: 'RecommendationStatus'
+        right: 'POST:/api/v1/posts#experience RecommendationStatus'
+      - left: 'contentCreationChannels'
+        right: 'POST:/api/v1/posts#experience StaffContentProvenance.created_via'
