@@ -6,6 +6,21 @@ export const COMMUNITY_ACTIONS_CLAIMS = [
     consumers: ['dotnet', 'swift'],
     pending: true,
   },
+  {
+    key: 'extracted.communities.communityFilters.discovery',
+    consumers: ['dotnet', 'swift'],
+    pending: true,
+  },
+  {
+    key: 'extracted.communities.communityFilters.mostMembers_e7693c16',
+    consumers: ['dotnet', 'swift'],
+    pending: true,
+  },
+  {
+    key: 'extracted.communities.communityFilters.nameAZ_cc664106',
+    consumers: ['dotnet', 'swift'],
+    pending: true,
+  },
   { key: 'native.dotnet.community.communityNameLength', consumers: ['dotnet'] },
   { key: 'native.dotnet.community.communityNameWords', consumers: ['dotnet'] },
   { key: 'native.dotnet.community.communitySlugInvalid', consumers: ['dotnet'] },
