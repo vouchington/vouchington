@@ -1,5 +1,6 @@
 import { CRAWL_DISPATCH_SCENARIO_IDS } from './scenario-manifest-uploads-reports.mts'
 import { runUploadCleanupScenarios } from './run-scenarios/upload-cleanup.mts'
+import { runImageStorageSharingScenarios } from './run-scenarios/image-storage-sharing.mts'
 import { runRelationReadBatchScenarios } from './run-scenarios/relation-read-batches.mts'
 import { runDispatchWorkPlanScenarios } from './run-scenarios/dispatch-work-plans.mts'
 import { runReferralDispatchWorkPlanScenarios } from './run-scenarios/referral-dispatch-work-plans.mts'
@@ -11,6 +12,7 @@ import { runRssFeedStateChangeScenarios } from './run-scenarios/rss-feed-state-c
 
 export const UPLOADS_REPORTS_RUNNERS: readonly (() => Promise<unknown>)[] = [
   runUploadCleanupScenarios,
+  runImageStorageSharingScenarios,
   runRelationReadBatchScenarios,
   runReferralDispatchWorkPlanScenarios,
   runModerationReportContextScenarios,

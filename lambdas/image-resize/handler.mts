@@ -11,6 +11,7 @@ import {
   type SideloadConfig,
 } from './config.mts'
 import { LambdaError } from './errors.mts'
+import { resolvePlacementS3Key } from './delivery-registry.mts'
 import { normalizeS3Request, normalizeSideloadRequest } from './handler-normalize.mts'
 import { handleOgRequest } from './handler-og.mts'
 import { authorizeOgDependencies, type OgDependencyAuthorizationResult } from './og/authorize.mts'
@@ -24,6 +25,7 @@ const sideloadSigningKeysParameterEnv = 'VOUCHA_SIDELOAD_SIGNING_KEYS_PARAMETER'
 
 interface LambdaHandlerDependencies extends ImageRequestDependencies {
   fetchImageFromUrl: typeof defaultFetchImageFromUrl
+  resolveS3Key: (placement: PlacementSourcePolicy) => Promise<string>
   authorizeDependencies: (
     dependencies: readonly PlacementSourcePolicy[],
   ) => Promise<OgDependencyAuthorizationResult>
@@ -32,6 +34,7 @@ interface LambdaHandlerDependencies extends ImageRequestDependencies {
 const defaultLambdaHandlerDependencies: LambdaHandlerDependencies = {
   ...defaultImageRequestDependencies,
   fetchImageFromUrl: defaultFetchImageFromUrl,
+  resolveS3Key: resolvePlacementS3Key,
   authorizeDependencies: authorizeOgDependencies,
 }
 
@@ -80,12 +83,20 @@ export function createLambdaHandler(
   }
 }
 
-function handleS3Request(
+async function handleS3Request(
   request: Extract<ReturnType<typeof parseRouterRequest>, { type: 's3' }>,
   config: EnvironmentConfig,
   dependencies: LambdaHandlerDependencies,
 ): Promise<APIGatewayProxyResult> {
-  const { cacheKey, format, quality, width } = normalizeS3Request(request, config)
+  const originKey = await dependencies.resolveS3Key({
+    placementId: request.placementId,
+    revision: request.placementRevision,
+    imageId: request.key,
+  })
+  const { cacheKey, format, quality, width } = normalizeS3Request(
+    { ...request, key: originKey },
+    config,
+  )
   const originClient = dependencies.createS3Client(config.s3_bucket_origin)
 
   return processImageRequest(
@@ -94,7 +105,7 @@ function handleS3Request(
     width,
     quality,
     cacheKey,
-    () => dependencies.fetchImageFromS3(originClient, config.s3_bucket_origin.bucket, request.key),
+    () => dependencies.fetchImageFromS3(originClient, config.s3_bucket_origin.bucket, originKey),
     dependencies,
   )
 }

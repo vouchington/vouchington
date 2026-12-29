@@ -44,7 +44,12 @@ export async function makeOwnedUploadCleanupSweep(
   return {
     recoveryCutoff: timestamp(new Date(now.getTime() - 60 * 60 * 1000)),
     abandonmentCutoff: timestamp(new Date(now.getTime() - 24 * 60 * 60 * 1000)),
-    windows: { staged: { ...window }, recovery: { ...window }, abandonment: { ...window } },
+    windows: {
+      staged: { ...window },
+      recovery: { ...window },
+      abandonment: { ...window },
+      retiredStorage: { upper: null, done: true },
+    },
   }
 }
 

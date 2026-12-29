@@ -13,9 +13,8 @@ import {
   s3ObjectExists,
 } from '@voucha/test-helpers/aws-emulator-s3'
 import {
-  deleteImageFinalObjectFromS3,
+  deleteImageObjectFromS3,
   deleteImageUploadSourceFromS3,
-  deleteKnownImageStorageFromS3,
   getImageUploadSourceFromS3,
   promoteFrozenImageToS3,
 } from './s3-upload-lifecycle.mts'
@@ -58,27 +57,27 @@ describe('image upload S3 lifecycle', () => {
     await expect(source.Body?.transformToString()).resolves.toBe('staged')
   })
 
-  it('creates immutable per-image final objects conditionally from the frozen file', async () => {
-    const imageId = randomUUID()
+  it('creates immutable final objects conditionally from the frozen file', async () => {
     const { filename, bytes, sha256 } = await frozenFile('immutable image')
+    const s3Key = `${sha256.toString('hex')}-${randomUUID()}`
 
-    const result = await promoteFrozenImageToS3(imageId, {
+    const result = await promoteFrozenImageToS3(s3Key, {
       filename,
       sha256,
       contentType: 'image/png',
     })
 
-    expect(result).toEqual({ created: true, s3Key: imageId })
-    await expect(readS3ObjectBytes(S3Buckets.images, imageId)).resolves.toEqual(bytes)
+    expect(result).toEqual({ created: true, s3Key })
+    await expect(readS3ObjectBytes(S3Buckets.images, s3Key)).resolves.toEqual(bytes)
     await expect(
-      emulatorS3().send(new HeadObjectCommand({ Bucket: S3Buckets.images, Key: imageId })),
+      emulatorS3().send(new HeadObjectCommand({ Bucket: S3Buckets.images, Key: s3Key })),
     ).resolves.toMatchObject({ ContentType: 'image/png' })
     expect(await readFile(filename)).toEqual(bytes)
   })
 
   it('disposes the frozen file handle when S3 rejects the upload', async () => {
-    const imageId = randomUUID()
     const { filename, sha256 } = await frozenFile('immutable image')
+    const s3Key = `${sha256.toString('hex')}-${randomUUID()}`
     const probe = await open(filename, 'r')
     const fileHandlePrototype = Object.getPrototypeOf(probe) as {
       [Symbol.asyncDispose]: () => Promise<void>
@@ -88,104 +87,38 @@ describe('image upload S3 lifecycle', () => {
     onTestFinished(() => dispose.mockRestore())
     useMissingS3Bucket('images')
 
-    await expect(promoteFrozenImageToS3(imageId, { filename, sha256 })).rejects.toMatchObject({
+    await expect(promoteFrozenImageToS3(s3Key, { filename, sha256 })).rejects.toMatchObject({
       name: 'NoSuchBucket',
     })
     expect(dispose).toHaveBeenCalledOnce()
   })
 
-  it('accepts an existing per-image final object only when its bytes match', async () => {
-    const imageId = randomUUID()
+  it('accepts an existing final object only when its bytes match', async () => {
     const { filename, bytes, sha256 } = await frozenFile('same image')
-    await putS3Object({ Bucket: S3Buckets.images, Key: imageId, Body: bytes })
+    const s3Key = `${sha256.toString('hex')}-${randomUUID()}`
+    await putS3Object({ Bucket: S3Buckets.images, Key: s3Key, Body: bytes })
 
-    await expect(promoteFrozenImageToS3(imageId, { filename, sha256 })).resolves.toEqual({
+    await expect(promoteFrozenImageToS3(s3Key, { filename, sha256 })).resolves.toEqual({
       created: false,
-      s3Key: imageId,
+      s3Key,
     })
-    await expect(readS3ObjectBytes(S3Buckets.images, imageId)).resolves.toEqual(bytes)
+    await expect(readS3ObjectBytes(S3Buckets.images, s3Key)).resolves.toEqual(bytes)
   })
 
   it('rejects a mismatched existing final object without overwriting it', async () => {
-    const imageId = randomUUID()
     const { filename, sha256 } = await frozenFile('expected image')
-    await putS3Object({ Bucket: S3Buckets.images, Key: imageId, Body: 'different image' })
+    const s3Key = `${sha256.toString('hex')}-${randomUUID()}`
+    await putS3Object({ Bucket: S3Buckets.images, Key: s3Key, Body: 'different image' })
 
-    await expect(promoteFrozenImageToS3(imageId, { filename, sha256 })).rejects.toThrow(
-      `Final image integrity mismatch at key ${imageId}`,
+    await expect(promoteFrozenImageToS3(s3Key, { filename, sha256 })).rejects.toThrow(
+      `Final image integrity mismatch at key ${s3Key}`,
     )
-    await expect(readS3ObjectBytes(S3Buckets.images, imageId)).resolves.toEqual(
+    await expect(readS3ObjectBytes(S3Buckets.images, s3Key)).resolves.toEqual(
       Buffer.from('different image'),
     )
   })
 
-  it('deletes staging and per-image final objects without touching shared digest keys', async () => {
-    const id = randomUUID()
-    const sha256 = createHash('sha256').update(`deleted image ${id}`).digest()
-    const known = [
-      { Bucket: S3Buckets.imageUploads, Key: id },
-      { Bucket: S3Buckets.images, Key: id },
-    ]
-    const unrelated = [
-      { Bucket: S3Buckets.imageUploads, Key: sha256.toString('hex') },
-      { Bucket: S3Buckets.images, Key: sha256.toString('hex') },
-    ]
-    await seed([...known, ...unrelated])
-
-    await deleteKnownImageStorageFromS3({
-      id,
-      s3_key: id,
-      sha_256: sha256,
-      upload_staged_at: new Date(),
-      upload_promoted_at: new Date(),
-    })
-
-    await expect(storedObjects([...known, ...unrelated])).resolves.toEqual(unrelated)
-  })
-
-  it('deletes the configured key and image-ID object for an unstaged final image', async () => {
-    const id = randomUUID()
-    const customKey = `fixture/${id}`
-    const sha256 = createHash('sha256').update(`reconciled image ${id}`).digest()
-    const known = [
-      { Bucket: S3Buckets.images, Key: customKey },
-      { Bucket: S3Buckets.images, Key: id },
-    ]
-    // An unstaged final image never reads the staging bucket.
-    const staged = [{ Bucket: S3Buckets.imageUploads, Key: id }]
-    await seed([...known, ...staged])
-
-    await deleteKnownImageStorageFromS3({
-      id,
-      s3_key: customKey,
-      sha_256: sha256,
-      upload_staged_at: null,
-    })
-
-    await expect(storedObjects([...known, ...staged])).resolves.toEqual(staged)
-  })
-
-  it('deletes a promoted per-image object for a staged row whose promotion commit was interrupted', async () => {
-    const id = randomUUID()
-    const sha256 = createHash('sha256').update(`interrupted promotion ${id}`).digest()
-    const known = [
-      { Bucket: S3Buckets.imageUploads, Key: id },
-      { Bucket: S3Buckets.images, Key: id },
-    ]
-    await seed(known)
-
-    await deleteKnownImageStorageFromS3({
-      id,
-      s3_key: id,
-      sha_256: sha256,
-      upload_staged_at: new Date(),
-      upload_promoted_at: null,
-    })
-
-    await expect(storedObjects(known)).resolves.toEqual([])
-  })
-
-  it('deletes an upload source from staging', async () => {
+  it('deletes an upload source from staging without touching the final bucket', async () => {
     const stagedId = randomUUID()
     const staged = { Bucket: S3Buckets.imageUploads, Key: stagedId }
     const final = { Bucket: S3Buckets.images, Key: stagedId }
@@ -200,13 +133,13 @@ describe('image upload S3 lifecycle', () => {
     await expect(storedObjects([staged, final])).resolves.toEqual([final])
   })
 
-  it('deletes a per-image final object from the final bucket', async () => {
+  it('deletes a final object key from the images bucket without touching staging', async () => {
     const imageId = randomUUID()
     const staged = { Bucket: S3Buckets.imageUploads, Key: imageId }
     const finalObject = { Bucket: S3Buckets.images, Key: imageId }
     await seed([staged, finalObject])
 
-    await deleteImageFinalObjectFromS3(imageId)
+    await deleteImageObjectFromS3(imageId)
 
     await expect(storedObjects([staged, finalObject])).resolves.toEqual([staged])
   })

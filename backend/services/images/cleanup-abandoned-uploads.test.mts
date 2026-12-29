@@ -16,7 +16,7 @@ import {
 } from '@voucha/test-helpers/image-upload-cleanup-storage'
 import { cleanupAbandonedUploads } from './cleanup-abandoned-uploads.mts'
 import { cleanupStagedUploadSources } from './cleanup-staged-upload-source.mts'
-import { getImageByHash, getImageById } from './get.mts'
+import { getImageById, getImageByUploaderAndHash } from './get.mts'
 
 const HOUR = 60 * 60 * 1000
 const ROLLOVERS = [
@@ -119,7 +119,8 @@ describe('abandoned upload cleanup', () => {
 
   it('recovers a hashed processing upload without deleting its final media', async () => {
     const now = new Date()
-    const id = await createOwnedStagedImage(new Date(now.getTime() - 25 * HOUR), true)
+    const user = await createTestUser()
+    const id = await createOwnedStagedImage(new Date(now.getTime() - 25 * HOUR), true, user)
     const digest = randomBytes(32)
     await setImageHashAndProcessing(id, digest)
     const storage = await seedOwnedUploadCleanupStorage([id, digest.toString('hex')])
@@ -132,7 +133,8 @@ describe('abandoned upload cleanup', () => {
 
   it('retains an abandoned-image digest after failed storage deletion, then releases it', async () => {
     const now = new Date()
-    const id = await createOwnedStagedImage(new Date(now.getTime() - 25 * HOUR), true)
+    const user = await createTestUser()
+    const id = await createOwnedStagedImage(new Date(now.getTime() - 25 * HOUR), true, user)
     const digest = randomBytes(32)
     await setTestImageHashWhileProcessing(id, digest)
     const storage = await seedOwnedUploadCleanupStorage([id, digest.toString('hex')])
@@ -150,7 +152,7 @@ describe('abandoned upload cleanup', () => {
       { Bucket: S3Buckets.images, Key: id },
     ])
     expect((await getImageById(id, true))?.sha_256).toBeNull()
-    expect(await getImageByHash(digest, true)).toBeNull()
+    expect(await getImageByUploaderAndHash(user.id, digest, true)).toBeNull()
   })
 
   it('admits every recovered image of a page', async () => {

@@ -4,6 +4,7 @@ import createHttpError from 'http-errors'
 import { getImageByIdFromPrimary } from '@services/images/get'
 import { getImageFromS3 } from '@services/images/s3'
 import { SUPPORTED_IMAGE_FORMATS } from '@services/images/constants'
+import { isContentAddressedImageS3Key } from '@services/images/storage-objects'
 import { finalizeImageMetadata, markImageUploadFailed } from '@services/images/upload-state'
 import { deriveUploadStatus } from '@services/images/get-upload-state'
 import { enqueueOnImageCreated } from '@queues/entity-listeners/enqueues'
@@ -44,7 +45,11 @@ export async function processExtractImageMetadata(imageId: string): Promise<void
       new Error(`Cannot extract metadata for image ${imageId} in upload_status=${uploadStatus}`),
     )
   }
-  if (!image.sha_256 || !image.upload_promoted_at || image.s3_key !== image.id) {
+  if (
+    !image.sha_256 ||
+    !image.upload_promoted_at ||
+    !isContentAddressedImageS3Key(image.sha_256, image.s3_key)
+  ) {
     const error = new Error(`Image ${imageId} does not have an immutable final S3 key`)
     await failImageMetadata(imageId, error.message)
     unrecoverable(error)

@@ -42,7 +42,7 @@ describe('images', () => {
   beforeEach(() => {
     requestOpenAIModeration.mockReset()
     requestOpenAIModeration.mockRejectedValue(new Error('Unexpected OpenAI request'))
-    vi.spyOn(s3Lifecycle, 'deleteKnownImageStorageFromS3').mockResolvedValue()
+    vi.spyOn(s3Lifecycle, 'deleteImageObjectFromS3').mockResolvedValue()
   })
 
   afterEach(() => {

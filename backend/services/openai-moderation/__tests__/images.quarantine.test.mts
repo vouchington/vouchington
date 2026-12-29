@@ -149,8 +149,8 @@ describe('image quarantine', () => {
     expect(result.flagged).toBe(true)
     await expect(storage.quarantineCopy()).resolves.toBeUndefined()
     await expect(storage.storedOriginalKeys()).resolves.toEqual([])
-    // Render cleanup runs only for quarantined images.
-    await expect(storage.storedRenderKeys()).resolves.toEqual(storage.renderKeys)
+    // Retired storage objects always delete both the source object and its renders.
+    await expect(storage.storedRenderKeys()).resolves.toEqual([])
     await expect(getImageByAny(image.id)).resolves.toBeNull()
   })
 

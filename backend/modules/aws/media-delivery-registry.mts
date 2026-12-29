@@ -21,6 +21,7 @@ export type MediaDeliveryRegistryRecord = {
   deliveryKey: string
   state: MediaDeliveryRegistryState
   generation: string
+  s3Key?: string | null
 }
 
 // Only the local emulator preload sets this; deployed processes use the SDK default chain.
@@ -53,6 +54,7 @@ export async function putMediaDeliveryRegistryRecord(
         delivery_key: { S: record.deliveryKey },
         state: { S: record.state },
         generation: { N: record.generation },
+        ...(record.s3Key ? { s3_key: { S: record.s3Key } } : {}),
       },
       ConditionExpression:
         'attribute_not_exists(delivery_key) OR #generation < :generation OR (#generation = :generation AND #state = :state)',

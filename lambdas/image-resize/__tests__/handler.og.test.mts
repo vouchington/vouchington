@@ -55,6 +55,9 @@ describe('handler.og', () => {
       createS3Client: vi.fn<NonNullable<LambdaHandlerDependencies['createS3Client']>>(
         () => ({}) as S3Client,
       ),
+      resolveS3Key: vi.fn<NonNullable<LambdaHandlerDependencies['resolveS3Key']>>(
+        async placement => placement.imageId,
+      ),
       fetchImageFromS3: vi
         .fn<NonNullable<LambdaHandlerDependencies['fetchImageFromS3']>>()
         .mockResolvedValue({ buffer: TEST_AVATAR_PNG, etag: 'etag', contentType: 'image/png' }),

@@ -14,6 +14,7 @@ import * as digestModule from '../complete-upload-digest.mts'
 import { deleteImageById } from '../delete.mts'
 import { getImageById } from '../get.mts'
 import { deriveUploadStatus } from '../get-upload-state.mts'
+import { isContentAddressedImageS3Key } from '../storage-objects.mts'
 import { imageUploadsQueue } from '@queues/image-uploads/queues'
 import { createHash, randomBytes } from 'node:crypto'
 import type { PrivateUser } from '@voucha/types/entities/user'
@@ -55,7 +56,7 @@ describe('completeImageUpload - success path', () => {
   })
 
   it('keeps deletion evidence null when staging-source deletion fails after promotion', async () => {
-    const { imageId, bytes } = await stageUpload(user, 'source deletion retry')
+    const { imageId, bytes, digest } = await stageUpload(user, 'source deletion retry')
     // Promotion has finished when its key persists; the staging source delete then meets a
     // missing bucket.
     onTestFinished(
@@ -67,20 +68,20 @@ describe('completeImageUpload - success path', () => {
     await expect(completeImageUpload(user, imageId)).resolves.toMatchObject({ id: imageId })
 
     const image = await getImageById(imageId)
-    expect(image?.s3_key).toBe(imageId)
+    expect(image && isContentAddressedImageS3Key(digest, image.s3_key)).toBe(true)
     expect(image?.upload_promoted_at).toBeInstanceOf(Date)
     expect(image?.upload_source_deleted_at).toBeNull()
-    await expect(readS3ObjectBytes(S3Buckets.images, imageId)).resolves.toEqual(bytes)
+    await expect(readS3ObjectBytes(S3Buckets.images, image!.s3_key)).resolves.toEqual(bytes)
   })
 
   it('returns the promoted image when metadata enqueueing fails', async () => {
-    const { imageId } = await stageUpload(user, 'metadata enqueue')
+    const { imageId, digest } = await stageUpload(user, 'metadata enqueue')
     vi.spyOn(imageUploadsQueue, 'addBulk').mockRejectedValueOnce(new Error('queue unavailable'))
 
     const result = await completeImageUpload(user, imageId)
 
-    expect(result.s3_key).toBe(imageId)
-    expect((await getImageById(imageId))?.s3_key).toBe(imageId)
+    expect(isContentAddressedImageS3Key(digest, result.s3_key)).toBe(true)
+    expect((await getImageById(imageId))?.s3_key).toBe(result.s3_key)
   })
 
   it('promotes the frozen body rather than a later staging mutation', async () => {
@@ -89,9 +90,9 @@ describe('completeImageUpload - success path', () => {
       await putS3Object({ Bucket: S3Buckets.imageUploads, Key: imageId, Body: 'mutated staging' })
     })
 
-    await completeImageUpload(user, imageId)
+    const result = await completeImageUpload(user, imageId)
 
-    await expect(readS3ObjectBytes(S3Buckets.images, imageId)).resolves.toEqual(bytes)
+    await expect(readS3ObjectBytes(S3Buckets.images, result.s3_key)).resolves.toEqual(bytes)
   })
 
   it('does not resurrect an image deleted while immutable promotion is in flight', async () => {
@@ -115,10 +116,10 @@ describe('completeImageUpload - success path', () => {
     expect(result.id).toBe(imageId)
     expect(deriveUploadStatus(result)).toBe('processing')
     expect(result.sha_256).toEqual(digest)
-    expect(result.s3_key).toBe(imageId)
+    expect(isContentAddressedImageS3Key(digest, result.s3_key)).toBe(true)
 
-    // The staged bytes moved to the immutable per-image final object and never wrote a shared digest key.
-    await expect(readS3ObjectBytes(S3Buckets.images, imageId)).resolves.toEqual(bytes)
+    // The staged bytes moved to the immutable content-addressed storage object.
+    await expect(readS3ObjectBytes(S3Buckets.images, result.s3_key)).resolves.toEqual(bytes)
     await expect(s3ObjectExists(S3Buckets.images, digest.toString('hex'))).resolves.toBe(false)
     await expect(s3ObjectExists(S3Buckets.imageUploads, imageId)).resolves.toBe(false)
 

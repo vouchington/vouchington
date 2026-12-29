@@ -50,6 +50,9 @@ describe('media source policy before cache delivery', () => {
       createS3Client: vi.fn<NonNullable<LambdaHandlerDependencies['createS3Client']>>(
         () => ({}) as S3Client,
       ),
+      resolveS3Key: vi.fn<NonNullable<LambdaHandlerDependencies['resolveS3Key']>>(
+        async placement => placement.imageId,
+      ),
       fetchImageFromS3: vi
         .fn<NonNullable<LambdaHandlerDependencies['fetchImageFromS3']>>()
         .mockResolvedValue({ buffer: Buffer.from('cached'), etag: 'e', contentType: 'image/jpeg' }),

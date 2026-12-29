@@ -8,18 +8,12 @@ export async function deleteImageById(
   imageId: string | Buffer,
   options: ImageDeletionOptions & { includeQuarantinePending?: boolean } = {},
 ) {
-  const byId = typeof imageId === 'string' && isUUID(imageId)
-  const digest = Buffer.isBuffer(imageId)
-    ? imageId
-    : typeof imageId === 'string' && /^[0-9a-f]{64}$/.test(imageId)
-      ? Buffer.from(imageId, 'hex')
-      : null
-  if (!byId && !digest) return
+  if (typeof imageId !== 'string' || !isUUID(imageId)) return
   const { rows } = await write<{ id: string }>(
     `/* deleteImageById:resolve */
-    SELECT id FROM images WHERE ${byId ? 'id' : 'sha_256'} = $1
+    SELECT id FROM images WHERE id = $1
       AND ($2::boolean OR quarantine_pending_at IS NULL) LIMIT 1`,
-    [byId ? imageId : digest, options.includeQuarantinePending ?? false],
+    [imageId, options.includeQuarantinePending ?? false],
   )
   const image = rows[0]
   if (!image) return

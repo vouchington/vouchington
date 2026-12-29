@@ -7,6 +7,7 @@ export type ImageDeliveryRecord = {
   placement_id: string
   placement_revision: number
   image_id: string
+  s3_key?: string | null
   generation: string
 }
 

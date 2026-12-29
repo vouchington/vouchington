@@ -125,10 +125,10 @@ describe('upload cleanup effect checkpoints', () => {
     }
 
     // The read has no guaranteed order. Reopen the first actual deletion when the next chunk starts.
-    const deleteKnown = uploadStorage.deleteKnownImageStorageFromS3
+    const deleteSource = uploadStorage.deleteImageUploadSourceFromS3
     const started: string[] = []
     const deletion = vi
-      .spyOn(uploadStorage, 'deleteKnownImageStorageFromS3')
+      .spyOn(uploadStorage, 'deleteImageUploadSourceFromS3')
       .mockImplementation(async image => {
         started.push(image.id)
         if (started.length === 5) {
@@ -136,7 +136,7 @@ describe('upload cleanup effect checkpoints', () => {
           if (!first) throw new Error('Missing first deletion')
           await reopenTerminalStorageCleanup(first)
         }
-        return deleteKnown(image)
+        return deleteSource(image)
       })
     expect((await cleanupAbandonedUploads(sweep, async () => {})).stagedSourcesDeleted).toBe(4)
     deletion.mockRestore()

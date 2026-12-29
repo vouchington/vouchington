@@ -54,6 +54,9 @@ describe('handler.sideload', () => {
         createS3Client: vi.fn<NonNullable<LambdaHandlerDependencies['createS3Client']>>(
           () => ({}) as S3Client,
         ),
+        resolveS3Key: vi.fn<NonNullable<LambdaHandlerDependencies['resolveS3Key']>>(
+          async placement => placement.imageId,
+        ),
         fetchImageFromS3: vi
           .fn<NonNullable<LambdaHandlerDependencies['fetchImageFromS3']>>()
           .mockRejectedValue(new S3OperationError('not found', 404)),

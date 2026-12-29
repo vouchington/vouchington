@@ -1,9 +1,7 @@
 import { write } from '@data-stores/psql'
 import onError from '@modules/on-error'
-import {
-  deleteImageUploadSourceFromS3,
-  deleteKnownImageStorageFromS3,
-} from './s3-upload-lifecycle.mts'
+import { deleteImageUploadSourceFromS3 } from './s3-upload-lifecycle.mts'
+import { retireAndDeleteSharedImageStorage } from './storage-objects.mts'
 
 const STAGED_SOURCE_CLEANUP_CONCURRENCY = 4
 
@@ -20,10 +18,9 @@ interface RecoverableStagedSource {
 }
 
 /**
- * Remove staged (and for terminal rows, final) per-image S3 objects, then conditionally
- * acknowledge `upload_source_deleted_at`. Because every object key is immutable and never
- * reused across rows, overlapping cleanups or failed-upload replacements cannot touch another
- * image's S3 objects.
+ * Remove private per-image staged objects and, for terminal rows, retire and delete
+ * shared content-addressed storage objects only when no live, processing, or
+ * quarantine-pending image row still uses them.
  */
 export async function cleanupStagedUploadSources(imageIds: readonly string[]): Promise<number> {
   if (!imageIds.length) return 0
@@ -76,10 +73,12 @@ export async function cleanupStagedUploadSources(imageIds: readonly string[]): P
 async function deleteStagedSource(image: RecoverableStagedSource) {
   const terminal = image.deleted_at !== null || image.upload_failed_at !== null
   try {
-    if (terminal) {
-      await deleteKnownImageStorageFromS3(image)
-    } else {
-      await deleteImageUploadSourceFromS3(image)
+    await deleteImageUploadSourceFromS3(image)
+    if (
+      terminal &&
+      (image.s3_key !== image.id || image.sha_256 !== null || image.upload_promoted_at !== null)
+    ) {
+      await retireAndDeleteSharedImageStorage(image.s3_key)
     }
   } catch (err) {
     onError(err as Error)

@@ -108,7 +108,7 @@ describe('completeImageUpload utility failures', () => {
     await setImageHashAndProcessing(winnerId, hash)
     await stageSource(imageId, bytes)
     // The first digest lookup predates the winner's commit; persistence then hits the real unique index.
-    vi.spyOn(imageReads, 'getImageByHash').mockResolvedValueOnce(null)
+    vi.spyOn(imageReads, 'getImageByUploaderAndHash').mockResolvedValueOnce(null)
 
     await expect(completeImageUpload(user, imageId)).resolves.toMatchObject({
       id: winnerId,
@@ -118,7 +118,7 @@ describe('completeImageUpload utility failures', () => {
     expect(await getImageById(imageId)).toBeNull()
   })
 
-  it('preserves a unique violation when no committed winner can be loaded', async () => {
+  it('rejects a previously flagged or deleted image even if the initial lookup is stale', async () => {
     const bytes = Buffer.from(`unique violation ${randomBytes(16).toString('hex')}`)
     const hash = createHash('sha256').update(bytes).digest()
     const imageId = await insertPendingTestImage(user.id)
@@ -126,10 +126,13 @@ describe('completeImageUpload utility failures', () => {
     await setImageHashAndProcessing(deletedWinnerId, hash)
     await markImageDeleted(deletedWinnerId)
     await stageSource(imageId, bytes)
-    // The stale first lookup hides the deleted owner; the retained digest still violates the unique index.
-    vi.spyOn(imageReads, 'getImageByHash').mockResolvedValueOnce(null)
+    // The stale first lookup hides the deleted owner; the locked transaction check still refuses.
+    vi.spyOn(imageReads, 'hasFlaggedOrDeletedImageByHash').mockResolvedValueOnce(false)
 
-    await expect(completeImageUpload(user, imageId)).rejects.toMatchObject({ code: '23505' })
+    await expect(completeImageUpload(user, imageId)).rejects.toMatchObject({
+      status: 400,
+      message: 'Image was previously flagged and deleted',
+    })
     expect(await getImageById(imageId)).toBeNull()
     await expect(s3ObjectExists(S3Buckets.imageUploads, imageId)).resolves.toBe(false)
   })

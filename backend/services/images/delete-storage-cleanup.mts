@@ -1,7 +1,7 @@
 import onError from '@modules/on-error'
-import { deleteImageRenders } from './s3.mts'
 import { markImageUploadSourceDeleted } from './complete-upload-state.mts'
-import { deleteKnownImageStorageFromS3 } from './s3-upload-lifecycle.mts'
+import { deleteImageUploadSourceFromS3 } from './s3-upload-lifecycle.mts'
+import { retireAndDeleteSharedImageStorage } from './storage-objects.mts'
 
 type DeletedStorageImage = {
   id: string
@@ -14,23 +14,21 @@ type DeletedStorageImage = {
 
 export async function cleanupDeletedImageStorage(image: DeletedStorageImage): Promise<void> {
   try {
-    await deleteKnownImageStorageFromS3(image)
-    await markImageUploadSourceDeleted(image.id)
+    if (image.upload_staged_at !== null) {
+      await deleteImageUploadSourceFromS3(image)
+      await markImageUploadSourceDeleted(image.id)
+    }
   } catch (err) {
     onError(err as Error)
   }
-  if (!image.quarantined_at) return
+  const hasSharedObject =
+    image.s3_key !== image.id || image.sha_256 !== null || image.upload_staged_at === null
+  if (!hasSharedObject) return
   try {
-    const results = await Promise.allSettled(
-      [...new Set([image.s3_key, image.id])].map(key => deleteImageRenders(key)),
-    )
-    const errors = results.flatMap((result): unknown[] => {
-      if (result.status !== 'rejected') return []
-      const reason: unknown = result.reason
-      return [reason]
-    })
-    if (errors.length > 0)
-      throw new AggregateError(errors, `Failed to delete renders for image ${image.id}`)
+    await retireAndDeleteSharedImageStorage(image.s3_key)
+    if (image.upload_staged_at === null) {
+      await markImageUploadSourceDeleted(image.id)
+    }
   } catch (err) {
     onError(err as Error)
   }

@@ -63,6 +63,14 @@ export const OPENAI_MODERATION_RECONCILE_POST_MODERATION_JOB =
     attempts: 1,
   })
 
+export type DeleteFlaggedImageHashData = { sha256Hex: string; afterId?: string }
+export const OPENAI_MODERATION_DELETE_FLAGGED_HASH_JOB =
+  defineBackgroundJob<DeleteFlaggedImageHashData>(OPENAI_MODERATION_DOMAIN, {
+    name: 'delete_flagged_image_hash',
+    priority: PRIORITY_TASK,
+    attempts: 3,
+    backoff: { type: 'exponential', delay: 10_000, jitter: 0.2 },
+  })
 export const OPENAI_MODERATION_JOBS = [
   OPENAI_MODERATION_POST_JOB,
   OPENAI_MODERATION_IMAGE_JOB,
@@ -70,4 +78,5 @@ export const OPENAI_MODERATION_JOBS = [
   OPENAI_MODERATION_BACKFILL_IMAGES_JOB,
   OPENAI_MODERATION_RECONCILE_IMAGE_QUARANTINES_JOB,
   OPENAI_MODERATION_RECONCILE_POST_MODERATION_JOB,
+  OPENAI_MODERATION_DELETE_FLAGGED_HASH_JOB,
 ] as const

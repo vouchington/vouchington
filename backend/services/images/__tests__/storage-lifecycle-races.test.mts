@@ -72,36 +72,36 @@ describe('lock-free image storage lifecycle races', () => {
 
     const cleanupPaused = Promise.withResolvers<void>()
     const resumeCleanup = Promise.withResolvers<void>()
-    const deleteKnown = uploadStorage.deleteKnownImageStorageFromS3
-    vi.spyOn(uploadStorage, 'deleteKnownImageStorageFromS3').mockImplementation(async image => {
-      if (image.id === failedImageId) {
+    let pausedOnce = false
+    const deleteSource = uploadStorage.deleteImageUploadSourceFromS3
+    vi.spyOn(uploadStorage, 'deleteImageUploadSourceFromS3').mockImplementation(async image => {
+      if (image.id === failedImageId && !pausedOnce) {
+        pausedOnce = true
         cleanupPaused.resolve()
         await resumeCleanup.promise
       }
-      return deleteKnown(image)
+      return deleteSource(image)
     })
 
     // Interleaving 1: stale terminal cleanup reads the failed row and pauses before S3 delete.
     const staleCleanup = cleanupStagedUploadSources([failedImageId])
     void staleCleanup.catch(() => undefined)
+    let promotedKey = ''
     try {
       await waitForRealGlideEvent(cleanupPaused.promise, 'stale failed-image cleanup pause')
 
-      // Replacement deletes the failed row, claims sha_256, and promotes to its own immutable UUID key.
-      await expect(completeImageUpload(user, retryImageId)).resolves.toMatchObject({
-        id: retryImageId,
-        s3_key: retryImageId,
-      })
-      await expect(readS3ObjectBytes(S3Buckets.images, retryImageId)).resolves.toEqual(bytes)
+      const completed = await completeImageUpload(user, retryImageId)
+      expect(completed).toMatchObject({ id: retryImageId, sha_256: hash })
+      promotedKey = completed.s3_key
+      await expect(readS3ObjectBytes(S3Buckets.images, promotedKey)).resolves.toEqual(bytes)
     } finally {
       resumeCleanup.resolve()
     }
 
-    // Stale cleanup resumes after replacement finished: it removes only failedImageId's keys.
+    // Stale cleanup resumes after replacement finished: it removes only failedImageId's staging key.
     await expect(staleCleanup).resolves.toBe(0)
     await expect(s3ObjectExists(S3Buckets.imageUploads, failedImageId)).resolves.toBe(false)
-    await expect(s3ObjectExists(S3Buckets.images, failedImageId)).resolves.toBe(false)
-    await expect(readS3ObjectBytes(S3Buckets.images, retryImageId)).resolves.toEqual(bytes)
+    await expect(readS3ObjectBytes(S3Buckets.images, promotedKey)).resolves.toEqual(bytes)
     expect(await getImageById(retryImageId)).toMatchObject({ id: retryImageId, sha_256: hash })
   })
 
@@ -129,20 +129,21 @@ describe('lock-free image storage lifecycle races', () => {
     const stalePaused = Promise.withResolvers<void>()
     const resumeStale = Promise.withResolvers<void>()
     let pausedOnce = false
-    const deleteKnown = uploadStorage.deleteKnownImageStorageFromS3
-    vi.spyOn(uploadStorage, 'deleteKnownImageStorageFromS3').mockImplementation(async image => {
+    const deleteSource = uploadStorage.deleteImageUploadSourceFromS3
+    vi.spyOn(uploadStorage, 'deleteImageUploadSourceFromS3').mockImplementation(async image => {
       if (image.id === firstImageId && !pausedOnce) {
         pausedOnce = true
         stalePaused.resolve()
         await resumeStale.promise
       }
-      return deleteKnown(image)
+      return deleteSource(image)
     })
 
     // Interleaving 2: first terminal cleanup reads the deleted uncompleted row (sha_256 = hash) and pauses.
     const staleCleanup = cleanupStagedUploadSources([firstImageId])
     void staleCleanup.catch(() => undefined)
     let secondImageId!: string
+    let secondKey = ''
     try {
       await waitForRealGlideEvent(stalePaused.promise, 'stale pre-completion cleanup pause')
 
@@ -150,24 +151,22 @@ describe('lock-free image storage lifecycle races', () => {
       await expect(cleanupStagedUploadSources([firstImageId])).resolves.toBe(1)
       expect((await getImageById(firstImageId, true))?.sha_256).toBeNull()
 
-      // A new upload of the identical bytes claims sha_256 and promotes to its own immutable UUID key.
       const created = await createImageUploadUrl(user, {
         contentType: 'image/jpeg',
         contentLength: 1024,
       })
       secondImageId = created.image_id
       await stageSource(secondImageId, bytes)
-      await expect(completeImageUpload(user, secondImageId)).resolves.toMatchObject({
-        id: secondImageId,
-        s3_key: secondImageId,
-      })
+      const completed = await completeImageUpload(user, secondImageId)
+      expect(completed).toMatchObject({ id: secondImageId, sha_256: hash })
+      secondKey = completed.s3_key
     } finally {
       resumeStale.resolve()
     }
 
     // Stale cleanup resumes after the new upload promoted: it touches only firstImageId's keys.
     await expect(staleCleanup).resolves.toBe(0)
-    await expect(readS3ObjectBytes(S3Buckets.images, secondImageId)).resolves.toEqual(bytes)
+    await expect(readS3ObjectBytes(S3Buckets.images, secondKey)).resolves.toEqual(bytes)
     expect(await getImageById(secondImageId)).toMatchObject({ id: secondImageId, sha_256: hash })
   })
 
@@ -256,9 +255,10 @@ describe('lock-free image storage lifecycle races', () => {
       await expect(Promise.all(fixture.postIds.map(countPostImageRevisions))).resolves.toEqual([
         1, 1, 1,
       ])
+      const image = await getImageByIdFromPrimary(fixture.imageId, true)
       await expect(storage.deleted()).resolves.toContainEqual({
         Bucket: storage.buckets.images,
-        Key: fixture.imageId,
+        Key: image!.s3_key,
       })
     } finally {
       releaseAcknowledge.resolve()

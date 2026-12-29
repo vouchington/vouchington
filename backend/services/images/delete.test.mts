@@ -163,9 +163,10 @@ describe('paged image deletion', () => {
         await expect(Promise.all(fixture.postIds.map(countPostImageRevisions))).resolves.toEqual([
           1, 1, 1,
         ])
+        const image = await getImageByIdFromPrimary(fixture.imageId, true)
         await expect(storage.deleted()).resolves.toContainEqual({
           Bucket: storage.buckets.images,
-          Key: fixture.imageId,
+          Key: image!.s3_key,
         })
       } finally {
         restoreSmaller()
@@ -243,9 +244,10 @@ describe('paged image deletion', () => {
       await expect(Promise.all(paged.postIds.map(getPostModerationResetState))).resolves.toEqual(
         completed,
       )
+      const image = await getImageByIdFromPrimary(paged.imageId, true)
       await expect(storage.deleted()).resolves.toContainEqual({
         Bucket: storage.buckets.images,
-        Key: paged.imageId,
+        Key: image!.s3_key,
       })
 
       restore()

@@ -1,105 +1,191 @@
-import { getOpenaiModerationWorkLimit } from './work-limits.mts'
-import { getImageByAny } from '@services/images/get'
-import { deleteImageById } from '@services/images/delete'
-import * as imageS3 from '@services/images/s3'
-import { read, write, beginTransaction, type QueryExecutor } from '@data-stores/psql'
+import { write, type QueryExecutor } from '@data-stores/psql'
 import onError from '@modules/on-error'
+import { deleteImageById } from '@services/images/delete'
+import { getImageByIdFromPrimary } from '@services/images/get'
 import sql from 'sql-template-strings'
 import { recordImageAutoRemoval } from './image-auto-removal-audit.mts'
+import { listPendingImageQuarantinePage, quarantineFlaggedPage } from './quarantine-page.mts'
+import { publishTerminalImageState } from './terminal-image-state.mts'
+import { getOpenaiModerationWorkLimit } from './work-limits.mts'
 
-export async function deleteFlaggedImage(imageId: string): Promise<boolean> {
-  const image = await getImageByAny(imageId, { includeQuarantinePending: true })
+export { listPendingImageQuarantinePage }
+
+type ModerationResults = Array<{ categories?: Record<string, boolean> }> | null | undefined
+
+export type FlaggedImageHashRow = {
+  id: string
+  s3_key: string
+  quarantine_pending_at: Date | null
+  quarantined_at: Date | null
+  openai_omni_moderation_results: unknown
+  is_flagged_by_openai_omni_moderation: boolean | null
+}
+
+export async function listFlaggedImageHashPage({
+  sha256,
+  afterId,
+  limit = getOpenaiModerationWorkLimit('flagged_image_hash_batch_size'),
+  query = write,
+}: {
+  sha256: Buffer
+  afterId?: string
+  limit?: number
+  query?: QueryExecutor
+}): Promise<FlaggedImageHashRow[]> {
+  const statement = sql`/* listFlaggedImageHashPage */
+    SELECT id, s3_key, quarantine_pending_at, quarantined_at,
+      openai_omni_moderation_results, is_flagged_by_openai_omni_moderation
+    FROM images
+    WHERE sha_256 = ${sha256}
+      AND deleted_at IS NULL`
+  if (afterId) statement.append(sql` AND id > ${afterId}::uuid`)
+  statement.append(sql` ORDER BY id LIMIT ${limit + 1}`)
+  const { rows } = await query<FlaggedImageHashRow>(statement)
+  return rows
+}
+
+export async function deleteFlaggedImage(
+  imageId: string,
+  options?: {
+    enqueueContinuation?: (data: { sha256Hex: string; afterId: string }) => Promise<unknown>
+  },
+): Promise<boolean> {
+  const image = await getImageByIdFromPrimary(imageId, true, { includeQuarantinePending: true })
   if (!image) return false
-  const results = image.openai_omni_moderation_results as
-    | Array<{ categories?: Record<string, boolean> }>
-    | null
-    | undefined
-  const isSexualMinors = results?.some(r => r.categories?.['sexual/minors'] === true) ?? false
+  if (image.sha_256) {
+    return processFlaggedImageHashPage({
+      sha256Hex: image.sha_256.toString('hex'),
+      results: image.openai_omni_moderation_results,
+      ...(options?.enqueueContinuation ? { enqueueContinuation: options.enqueueContinuation } : {}),
+    })
+  }
+  return deleteSingleFlaggedImage(
+    image.id,
+    image.s3_key,
+    image.quarantined_at,
+    image.openai_omni_moderation_results as ModerationResults,
+  )
+}
+
+export async function processFlaggedImageHashPage(input: {
+  sha256Hex: string
+  afterId?: string
+  results?: unknown
+  enqueueContinuation?: (data: { sha256Hex: string; afterId: string }) => Promise<unknown>
+}): Promise<boolean> {
+  const sha256 = Buffer.from(input.sha256Hex, 'hex')
+  const limit = getOpenaiModerationWorkLimit('flagged_image_hash_batch_size')
+  const results = (input.results ?? (await loadFlaggedResultsForHash(sha256))) as ModerationResults
+  const isSexualMinors = hasSexualMinorsFlag(results)
+  const candidates = await listFlaggedImageHashPage({
+    sha256,
+    ...(input.afterId ? { afterId: input.afterId } : {}),
+    limit,
+  })
+  const page = candidates.slice(0, limit)
+  if (page.length === 0) return true
+
+  const hasMore = candidates.length > limit
+  const ids = page.map(row => row.id)
+  if (results) {
+    await write(sql`/* processFlaggedImageHashPage:propagate */
+      UPDATE images
+      SET openai_omni_moderation_results = ${JSON.stringify(results)}::jsonb,
+          is_flagged_by_openai_omni_moderation = TRUE,
+          openai_omni_moderation_created_at = COALESCE(openai_omni_moderation_created_at, NOW())
+      WHERE id = ANY(${ids}::uuid[])
+        AND deleted_at IS NULL
+        AND is_flagged_by_openai_omni_moderation IS DISTINCT FROM TRUE
+    `)
+  }
+  await Promise.all(ids.map(id => publishTerminalImageState(id, true)))
 
   if (isSexualMinors) {
-    const pending = await markImageQuarantinePending(image.id)
-    if (!pending) return false
-
-    if (!image.quarantined_at) {
-      try {
-        await imageS3.copyImageToQuarantine(image)
-      } catch (err) {
-        onError(err as Error)
-        return false
-      }
-
-      await write(sql`/* deleteFlaggedImage */
-        UPDATE images
-        SET quarantined_at = NOW(), quarantine_s3_key = ${image.s3_key}
-        WHERE id = ${image.id}
-          AND quarantine_pending_at IS NOT NULL
-      `)
+    const quarantined = await quarantineFlaggedPage(page)
+    if (!quarantined) return false
+    for (const row of page) {
+      // oxlint-disable-next-line no-await-in-loop -- bounded page; keep post-reset deletion ordered by id
+      await deleteImageById(row.id, { includeQuarantinePending: true, reportAdmissionFailure: true })
+      // oxlint-disable-next-line no-await-in-loop -- audit follows each completed deletion
+      await recordAutoRemovalSafely(row.id, 'openai_image_quarantine_csam')
     }
-
-    // The durable pending marker blocks all application reads before S3 is touched. Never remove
-    // source objects or metadata unless the permanent quarantine copy is confirmed above.
-    await deleteImageById(image.id, {
-      includeQuarantinePending: true,
-      reportAdmissionFailure: true,
-    })
-
-    try {
-      await recordImageAutoRemoval(imageId, { reason: 'openai_image_quarantine_csam' })
-    } catch (err) {
-      /* c8 ignore next -- defensive audit failure isolation after deletion */
-      onError(err as Error)
+  } else {
+    for (const row of page) {
+      // oxlint-disable-next-line no-await-in-loop -- bounded page; keep post-reset deletion ordered by id
+      await deleteImageById(row.id)
+      // oxlint-disable-next-line no-await-in-loop -- audit follows each completed deletion
+      await recordAutoRemovalSafely(row.id)
     }
-    return true
   }
 
-  await deleteImageById(imageId)
-  try {
-    await recordImageAutoRemoval(imageId)
-  } catch (err) {
-    /* c8 ignore next -- defensive audit failure isolation after deletion */
-    onError(err as Error)
+  if (hasMore && input.enqueueContinuation) {
+    await input.enqueueContinuation({
+      sha256Hex: input.sha256Hex,
+      afterId: page.at(-1)!.id,
+    })
   }
   return true
 }
 
-export async function listPendingImageQuarantinePage({
-  query = read,
-}: { query?: QueryExecutor } = {}): Promise<Array<{ id: string }>> {
-  const IMAGE_QUARANTINE_RECONCILIATION_BATCH_SIZE = getOpenaiModerationWorkLimit(
-    'image_quarantine_batch_size',
-  )
-  const { rows } = await query<{ id: string }>(sql`/* reconcilePendingImageQuarantines */
-    SELECT id
-    FROM images
-    WHERE quarantine_pending_at IS NOT NULL
-      AND deleted_at IS NULL
-    ORDER BY quarantine_pending_at, id
-    LIMIT ${IMAGE_QUARANTINE_RECONCILIATION_BATCH_SIZE}
-  `)
-
-  return rows
-}
-
 export async function processPendingImageQuarantinePage(
   rows: readonly { id: string }[],
+  options?: {
+    enqueueContinuation?: (data: { sha256Hex: string; afterId: string }) => Promise<unknown>
+  },
 ): Promise<{ reconciled: number }> {
   let reconciled = 0
   for (const { id } of rows) {
     // oxlint-disable-next-line no-await-in-loop -- bounded retries avoid concurrent duplicate quarantine transfers for the same source image
-    if (await deleteFlaggedImage(id)) reconciled++
+    if (await deleteFlaggedImage(id, options)) reconciled++
   }
   return { reconciled }
 }
 
-async function markImageQuarantinePending(imageId: string): Promise<boolean> {
-  await using transaction = await beginTransaction()
-  const { rows } = await transaction(sql`/* markImageQuarantinePending */
-    UPDATE images
-    SET quarantine_pending_at = COALESCE(quarantine_pending_at, NOW())
-    WHERE id = ${imageId}
-      AND deleted_at IS NULL
-    RETURNING id
+async function deleteSingleFlaggedImage(
+  imageId: string,
+  s3Key: string,
+  quarantinedAt: Date | null,
+  results: ModerationResults,
+): Promise<boolean> {
+  if (hasSexualMinorsFlag(results)) {
+    const quarantined = await quarantineFlaggedPage([
+      { id: imageId, s3_key: s3Key, quarantined_at: quarantinedAt },
+    ])
+    if (!quarantined) return false
+    await deleteImageById(imageId, { includeQuarantinePending: true, reportAdmissionFailure: true })
+    await recordAutoRemovalSafely(imageId, 'openai_image_quarantine_csam')
+    return true
+  }
+  await deleteImageById(imageId)
+  await recordAutoRemovalSafely(imageId)
+  return true
+}
+
+async function loadFlaggedResultsForHash(sha256: Buffer): Promise<unknown> {
+  const { rows } = await write<{ openai_omni_moderation_results: unknown }>(sql`
+    /* loadFlaggedResultsForHash */
+    SELECT openai_omni_moderation_results FROM images
+    WHERE sha_256 = ${sha256}
+      AND is_flagged_by_openai_omni_moderation IS TRUE
+      AND openai_omni_moderation_results IS NOT NULL
+    ORDER BY openai_omni_moderation_created_at DESC NULLS LAST
+    LIMIT 1
   `)
-  await transaction.commit()
-  return rows.length > 0
+  return rows[0]?.openai_omni_moderation_results ?? null
+}
+
+function hasSexualMinorsFlag(results: ModerationResults): boolean {
+  return results?.some(r => r.categories?.['sexual/minors'] === true) ?? false
+}
+
+async function recordAutoRemovalSafely(
+  imageId: string,
+  reason?: 'openai_image_quarantine_csam',
+): Promise<void> {
+  try {
+    await recordImageAutoRemoval(imageId, reason ? { reason } : undefined)
+  } catch (err) {
+    /* c8 ignore next -- defensive audit failure isolation after deletion */
+    onError(err as Error)
+  }
 }

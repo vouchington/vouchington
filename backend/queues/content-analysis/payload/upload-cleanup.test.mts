@@ -6,7 +6,12 @@ const empty = { upper: null, done: true }
 const snapshot = {
   recoveryCutoff: '2026-01-02T00:00:00.000000Z',
   abandonmentCutoff: '2026-01-01T01:00:00.000000Z',
-  windows: { staged: { upper: key, done: false }, recovery: empty, abandonment: empty },
+  windows: {
+    staged: { upper: key, done: false },
+    recovery: empty,
+    abandonment: empty,
+    retiredStorage: empty,
+  },
 }
 
 describe('upload cleanup retained payload', () => {

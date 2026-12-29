@@ -50,6 +50,7 @@ export async function publishPersistedDeliveryRecords(
         }),
         state: record.desired_state,
         generation: record.generation,
+        ...(record.s3_key ? { s3Key: record.s3_key } : {}),
       })
       await invalidateMediaDeliveryPath(getMediaDeliveryPath(record))
     }),

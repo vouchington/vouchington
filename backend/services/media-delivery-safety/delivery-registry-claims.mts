@@ -32,8 +32,10 @@ export async function claimMediaDeliveryProjections(
       INSERT INTO media_delivery_registry_changes(media_delivery_registry_record_id, generation, change_type, claimed_at, delivery_attempt_count)
       SELECT media_delivery_registry_record_id, generation, 'claimed', leased_at, attempt_count FROM claimed
     ) SELECT record.id AS media_delivery_registry_record_id, record.desired_state, record.placement_id,
-      record.placement_revision, record.image_id, record.generation, claimed.lease_token
-      FROM claimed JOIN media_delivery_registry_records record ON record.id = claimed.media_delivery_registry_record_id
+      record.placement_revision, record.image_id, image.s3_key, record.generation, claimed.lease_token
+      FROM claimed
+      JOIN media_delivery_registry_records record ON record.id = claimed.media_delivery_registry_record_id
+      LEFT JOIN images image ON image.id = record.image_id
   `)
   const { rows } = await query<MediaDeliveryClaim>(statement)
   return rows

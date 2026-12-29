@@ -13,7 +13,7 @@ export type LanguageDetectionBackfillCursor = { sweepStartedAt: string; afterId?
 
 /** A frozen maintenance interval, retained on the actual CPU queue job. */
 export type UploadCleanupKey = { stagedAt: string; id: string }
-export type UploadCleanupPhase = 'staged' | 'recovery' | 'abandonment'
+export type UploadCleanupPhase = 'staged' | 'recovery' | 'abandonment' | 'retiredStorage'
 export type UploadCleanupWindow = {
   upper: UploadCleanupKey | null
   after?: UploadCleanupKey

@@ -66,14 +66,13 @@ async function authorizedAvatarDataUri(
     return { cacheable: true }
   }
   try {
-    const { states, cacheable } = await dependencies.authorizeDependencies(params.dependencies)
+    const { states, s3Keys, cacheable } = await dependencies.authorizeDependencies(
+      params.dependencies,
+    )
     if (states.length !== params.dependencies.length) return { cacheable: false }
     if (!states.every(state => state === 'allow')) return { cacheable }
-    const avatarDataUri = await resolveAvatarDataUri(
-      params.dependencies[0]!.imageId,
-      config,
-      dependencies,
-    )
+    const avatarKey = s3Keys?.[0] ?? params.dependencies[0]!.imageId
+    const avatarDataUri = await resolveAvatarDataUri(avatarKey, config, dependencies)
     return { ...(avatarDataUri === undefined ? {} : { avatarDataUri }), cacheable }
   } catch {
     return { cacheable: false }
