@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { RSS_ITEM_HIDDEN_EVENT } from '@/lib/rss-item-modal'
 import { RssItemNavContext } from '@/lib/rss-item-nav-context'
 import { createNavMock, navMockModule } from '@/test-helpers/next-navigation-mock'
+import { rssFeedItem } from '@/test-helpers/rss-feed-item-modal'
 import { RssFeedItemModalShell } from './rss-feed-item-modal-shell'
 import { RssItemNavigation } from './rss-item-navigation'
 
@@ -10,6 +11,25 @@ vi.mock(
   import('next/navigation'),
   () => navMockModule as unknown as typeof import('next/navigation'),
 )
+
+const load = vi.hoisted(() =>
+  vi.fn<typeof import('@/lib/api/client/rss-feed-items').fetchRssFeedItem>(),
+)
+vi.mock(import('@/lib/api/client/rss-feed-items'), () => ({ fetchRssFeedItem: load }))
+vi.mock(import('./render-rss-article'), () => ({
+  renderRssArticle: ({ response, closeUrl }) => {
+    const { id } = response.rss_feed_item
+    return (
+      <RssFeedItemModalShell
+        closeUrl={closeUrl}
+        currentItemId={id}
+        title={id}
+      >
+        Article {id}
+      </RssFeedItemModalShell>
+    )
+  },
+}))
 
 const nav = createNavMock()
 describe('RSS dialog input at the URL change', () => {
@@ -20,15 +40,7 @@ describe('RSS dialog input at the URL change', () => {
   })
 
   function article(id: string) {
-    return (
-      <RssFeedItemModalShell
-        closeUrl='/news'
-        currentItemId={id}
-        title={id}
-      >
-        Article {id}
-      </RssFeedItemModalShell>
-    )
+    return { rss_feed_item: { ...rssFeedItem, id }, content_html: null }
   }
 
   function press(key: string) {
@@ -39,15 +51,18 @@ describe('RSS dialog input at the URL change', () => {
     nav.setPathname('/news')
     nav.setSearchParams('rss_item=b')
     const loadMore = vi.fn<() => void>()
-    const load = vi
-      .fn<(id: string) => Promise<ReturnType<typeof article>>>()
-      .mockImplementation(async id => article(id))
+    load.mockReset().mockImplementation(async id => article(id))
     await act(async () => {
       render(
         <RssItemNavContext
           value={{ orderedItemIds: ids, hasNextPage: true, loadingMore: false, loadMore }}
         >
-          <RssItemNavigation loadItemAction={load}>{article('b')}</RssItemNavigation>
+          <RssItemNavigation
+            closeUrl='/news'
+            initialResponse={article('b')}
+          >
+            {null}
+          </RssItemNavigation>
         </RssItemNavContext>,
       )
     })
@@ -59,7 +74,7 @@ describe('RSS dialog input at the URL change', () => {
     await act(async () => {
       press('ArrowRight')
     })
-    return { load, loadMore }
+    return loadMore
   }
 
   it.each([
@@ -81,8 +96,8 @@ describe('RSS dialog input at the URL change', () => {
     [/previous/i, 'b'],
     [/next/i, 'd'],
   ])('uses the new neighbour for %s', async (name, expected) => {
-    const { load } = await step(['b', 'c', 'd'], () => screen.getByRole('button', { name }).click())
-    expect(load).toHaveBeenNthCalledWith(2, expected)
+    await step(['b', 'c', 'd'], () => screen.getByRole('button', { name }).click())
+    expect(load).toHaveBeenNthCalledWith(2, expected, expect.any(AbortSignal))
     expect(screen.getByText(`Article ${expected}`)).toBeVisible()
   })
 
@@ -94,11 +109,11 @@ describe('RSS dialog input at the URL change', () => {
   })
 
   it('requests one more page on repeated ArrowRight at the new end', async () => {
-    const { load, loadMore } = await step(['b', 'c'], () => {
+    const loadMore = await step(['b', 'c'], () => {
       press('ArrowRight')
       press('ArrowRight')
     })
     expect(loadMore).toHaveBeenCalledTimes(1)
-    expect(load).toHaveBeenCalledExactlyOnceWith('c')
+    expect(load).toHaveBeenCalledExactlyOnceWith('c', expect.any(AbortSignal))
   })
 })
