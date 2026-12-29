@@ -18,3 +18,14 @@ export function splitBudgetFiles(job: string, files: readonly string[]) {
   }
   return { budget, ordinary }
 }
+
+// A manual comparison must use the ordinary selection path. That reserves shard
+// one and marks the run partial, excluding it from full-suite freshness checks.
+if (import.meta.main) {
+  const { appendFileSync, globSync } = await import('node:fs')
+  const { encodeSelection } = await import('../test-plan/selection.mts')
+  const output = process.env['GITHUB_OUTPUT']
+  const files = globSync(backendBudgetTestFiles).toSorted()
+  if (!output || !files.length) throw new Error('Expected budget files and GITHUB_OUTPUT')
+  appendFileSync(output, `selection=${encodeSelection(files)}\n`)
+}
