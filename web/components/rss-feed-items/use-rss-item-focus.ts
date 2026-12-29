@@ -7,10 +7,13 @@ export function useRssItemFocus(currentItemId: string) {
     const dir = pendingFocusDirectionRef.current
     if (!dir) return undefined
     pendingFocusDirectionRef.current = null
-    const id = requestAnimationFrame(() => {
-      if (dir === 'previous') previousButtonRef.current?.focus()
-      else nextButtonRef.current?.focus()
-    })
+    const [target, opposite] =
+      dir === 'previous' ? [previousButtonRef, nextButtonRef] : [nextButtonRef, previousButtonRef]
+    if (target.current?.disabled) {
+      opposite.current?.focus()
+      return undefined
+    }
+    const id = requestAnimationFrame(() => target.current?.focus())
     return () => cancelAnimationFrame(id)
   }, [currentItemId])
 
