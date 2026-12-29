@@ -62,6 +62,7 @@ test.describe('community raid mode', () => {
     )
     await page.getByTestId('community-raid-mode-lift').first().click()
     expect((await liftDone).status()).toBe(404)
+    await expect(page.getByText('This restriction was already lifted or expired.')).toBeVisible()
 
     await expect(page.getByTestId('community-raid-mode-active-row')).toHaveCount(1)
     await page.getByRole('tab', { name: 'Past', exact: true }).click()

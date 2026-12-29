@@ -195,8 +195,8 @@ describe('CommunityRaidModePanel', () => {
       fireEvent.click(await screen.findByRole('button', { name: 'Lift all' }))
       await waitFor(() => expect(mockRefresh).toHaveBeenCalled())
       expect(mockLift.mock.calls).toEqual([
-        ['test-community', 'new'],
-        ['test-community', 'another'],
+        [makeCommunity().id, 'new'],
+        [makeCommunity().id, 'another'],
       ])
     },
   )
@@ -215,10 +215,14 @@ describe('CommunityRaidModePanel', () => {
 
       fireEvent.click(screen.getByRole('button', { name: 'Lift' }))
 
-      await waitFor(() => expect(mockLift).toHaveBeenCalledWith('test-community', 'restriction-1'))
+      await waitFor(() =>
+        expect(mockLift).toHaveBeenCalledWith(makeCommunity().id, 'restriction-1'),
+      )
       await waitFor(() => expect(mockRefresh).toHaveBeenCalled())
       expect(mockOnError).not.toHaveBeenCalled()
-      expect(mockOnSuccess).toHaveBeenCalledWith('Restriction lifted')
+      expect(mockOnSuccess).toHaveBeenCalledWith(
+        error ? 'This restriction was already lifted or expired.' : 'Restriction lifted',
+      )
     },
   )
 

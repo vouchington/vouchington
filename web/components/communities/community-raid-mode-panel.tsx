@@ -30,7 +30,7 @@ import {
 import { useTranslations } from '@/lib/i18n/use-translations'
 
 interface Props {
-  community: Pick<Community, 'slug'>
+  community: Pick<Community, 'id' | 'slug'>
   initialData: CommunityRestrictionsResponseBody
 }
 
@@ -81,10 +81,12 @@ export function CommunityRaidModePanel({ community, initialData }: Props) {
 
   async function liftIfActive(restrictionId: string) {
     try {
-      await liftCommunityRestriction(community.slug, restrictionId)
+      await liftCommunityRestriction(community.id, restrictionId)
+      return true
     } catch (err) {
       // A restriction lifted elsewhere or already expired is no longer active.
       if (!(err instanceof ApiError && err.status === 404)) throw err
+      return false
     }
   }
 
@@ -92,8 +94,12 @@ export function CommunityRaidModePanel({ community, initialData }: Props) {
     if (isBusy || state.liftingId) return
     dispatch({ type: 'lifting', liftingId: restrictionId })
     try {
-      await liftIfActive(restrictionId)
-      onSuccess(t('extracted.communities.communityRaidModePanel.restrictionLifted_032247f0'))
+      const lifted = await liftIfActive(restrictionId)
+      onSuccess(
+        lifted
+          ? t('extracted.communities.communityRaidModePanel.restrictionLifted_032247f0')
+          : t('moderation.restrictions.alreadyInactive'),
+      )
       restrictionPages.resetRestrictions()
       startNavigation(() => router.refresh())
       dispatch({ type: 'resetBusy' })
