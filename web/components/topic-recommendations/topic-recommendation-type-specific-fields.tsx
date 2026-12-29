@@ -8,11 +8,13 @@ import type { getRecommendationFormDefaults } from './topic-recommendation-form-
 import type { TopicRecommendationTopicType } from './topic-recommendation-topic-type'
 
 interface TopicRecommendationTypeSpecificFieldsProps {
+  disabled?: boolean
   topicType: TopicRecommendationTopicType
   defaults: ReturnType<typeof getRecommendationFormDefaults>
 }
 
 export function TopicRecommendationTypeSpecificFields({
+  disabled,
   topicType,
   defaults,
 }: TopicRecommendationTypeSpecificFieldsProps) {
@@ -28,6 +30,7 @@ export function TopicRecommendationTypeSpecificFields({
             )}
           </Label>
           <Input
+            readOnly={disabled}
             id='example_referral_link'
             name='example_referral_link'
             type='url'
@@ -48,6 +51,7 @@ export function TopicRecommendationTypeSpecificFields({
             )}
           </Label>
           <Textarea // ast-grep-ignore: web-textarea-form-needs-unsaved-guard -- TopicRecommendationForm holds the guard
+            disabled={disabled}
             id='landing_page_urls'
             name='landing_page_urls'
             rows={4}
