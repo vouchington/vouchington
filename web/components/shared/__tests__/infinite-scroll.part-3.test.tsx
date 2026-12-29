@@ -152,6 +152,48 @@ describe('InfiniteScroll', () => {
     expect(onLoadMore).toHaveBeenCalledOnce()
   })
 
+  it('observes the next cursor again when its intersection was deferred during a load', async () => {
+    const first = Promise.withResolvers<void>()
+    const load = vi
+      .fn<(cursor: string) => Promise<void>>()
+      .mockReturnValueOnce(first.promise)
+      .mockResolvedValue(undefined)
+    function list(cursor: string) {
+      return (
+        <InfiniteScroll
+          itemCount={1}
+          hasNextPage
+          resetKey='query'
+          endCursor={cursor}
+          onLoadMore={() => load(cursor)}
+        >
+          content
+        </InfiniteScroll>
+      )
+    }
+
+    const { rerender } = render(list('first'))
+    flushRaf()
+    triggerScroll()
+    act(() => triggerIntersection(true))
+    expect(load.mock.calls).toEqual([['first']])
+
+    rerender(list('next'))
+    flushRaf()
+    mockObserve.mockClear()
+    act(() => triggerIntersection(true))
+    expect(load.mock.calls).toEqual([['first']])
+    expect(mockObserve).not.toHaveBeenCalled()
+
+    await act(async () => first.resolve())
+    expect(mockObserve).toHaveBeenCalledOnce()
+    expect(load.mock.calls).toEqual([['first']])
+    await act(async () => triggerIntersection(true))
+    expect(load.mock.calls).toEqual([['first'], ['next']])
+    await act(async () => triggerIntersection(true))
+    expect(load.mock.calls).toEqual([['first'], ['next']])
+  })
+
   it('re-observes the sentinel when resetKey changes even if hasNextPage, endCursor, and fetchError are unchanged', () => {
     const onLoadMore = vi.fn<VitestLooseMock>().mockResolvedValue(undefined)
     const { rerender } = render(
