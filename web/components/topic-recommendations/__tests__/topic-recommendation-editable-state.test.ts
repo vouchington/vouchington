@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   buildEditableState,
-  editableStateMatchesPost,
+  recommendationChanges,
   buildTopicRecommendationUpdatePayload,
   type EditableState,
   type TopicRecommendationEditablePost,
@@ -123,46 +123,46 @@ describe('buildEditableState', () => {
   })
 })
 
-describe('editableStateMatchesPost', () => {
-  it('returns true when editable state matches the post defaults', () => {
+describe('recommendationChanges', () => {
+  it('returns no changes when editable state matches the post defaults', () => {
     const post = makePost()
     const state = buildEditableState(post)
-    expect(editableStateMatchesPost(post, state)).toBe(true)
+    expect(recommendationChanges(state, state)).toEqual({})
   })
 
-  it('returns false when topic_title differs', () => {
+  it('includes changes when topic_title differs', () => {
     const post = makePost()
     const state = buildEditableState(post)
     const modified: EditableState = { ...state, topic_title: 'Different Title' }
-    expect(editableStateMatchesPost(post, modified)).toBe(false)
+    expect(recommendationChanges(state, modified)).not.toEqual({})
   })
 
-  it('returns false when topic_slug differs', () => {
+  it('includes changes when topic_slug differs', () => {
     const post = makePost()
     const state = buildEditableState(post)
     const modified: EditableState = { ...state, topic_slug: 'different-slug' }
-    expect(editableStateMatchesPost(post, modified)).toBe(false)
+    expect(recommendationChanges(state, modified)).not.toEqual({})
   })
 
-  it('returns false when topic_hostname differs', () => {
+  it('includes changes when topic_hostname differs', () => {
     const post = makePost()
     const state = buildEditableState(post)
     const modified: EditableState = { ...state, topic_hostname: 'different.com' }
-    expect(editableStateMatchesPost(post, modified)).toBe(false)
+    expect(recommendationChanges(state, modified)).not.toEqual({})
   })
 
-  it('returns false when topic_aliases differ', () => {
+  it('includes changes when topic_aliases differ', () => {
     const post = makePost()
     const state = buildEditableState(post)
     const modified: EditableState = { ...state, topic_aliases: 'alias-one' }
-    expect(editableStateMatchesPost(post, modified)).toBe(false)
+    expect(recommendationChanges(state, modified)).not.toEqual({})
   })
 
-  it('returns false when topic_type differs', () => {
+  it('includes changes when topic_type differs', () => {
     const post = makePost()
     const state = buildEditableState(post)
     const modified: EditableState = { ...state, topic_type: 'referral_program' }
-    expect(editableStateMatchesPost(post, modified)).toBe(false)
+    expect(recommendationChanges(state, modified)).not.toEqual({})
   })
 })
 
@@ -188,6 +188,16 @@ describe('buildTopicRecommendationUpdatePayload', () => {
     const payload = buildTopicRecommendationUpdatePayload(state)
     expect(payload.topic_hostname).toBe('example.com')
   })
+
+  it.each(['topic_markdown', 'topic_hostname', 'example_referral_link'] as const)(
+    'serializes a cleared %s in PATCH',
+    field => {
+      const saved = makeEditableState({ [field]: 'example.com' })
+      expect(
+        JSON.parse(JSON.stringify(recommendationChanges(saved, { ...saved, [field]: '' }))),
+      ).toEqual({ [field]: '' })
+    },
+  )
 
   it('converts empty topic_markdown to undefined', () => {
     const state = makeEditableState({ topic_markdown: '' })

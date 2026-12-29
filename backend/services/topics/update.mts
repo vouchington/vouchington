@@ -4,6 +4,7 @@ import type { CreateTopicUpdates, Topic } from './types.mts'
 import { beginTransaction, write, withTransactionOptions } from '@data-stores/psql'
 import type { QueryOptions, TransactionQuery } from '@data-stores/psql/types'
 import { getTopicByAny } from './get.mts'
+import { clearMismatchedLifetimeVersions } from './rewards-program-statuses.mts'
 import { ensureTopicTypeAttributes } from './ensure-type-attributes.mts'
 import assert from 'http-assert'
 import { currentUserCanUpdateTopic } from './authorization.mts'
@@ -97,8 +98,12 @@ export const updateTopic = async (
         await setTopicHostnameLink(topic.id, resolvedHostnameId ?? null, options)
       }
 
-      updateQuery.append(sql` WHERE id = ${topic.id}`)
-      await write(updateQuery, options)
+      updateQuery.append(sql` WHERE id = ${topic.id}
+        RETURNING NEW.topic_type = 'rewards_program_status'
+          AND OLD.rewards_program_topic_id IS DISTINCT FROM NEW.rewards_program_topic_id
+          AS status_program_changed`)
+      const { rows } = await write<{ status_program_changed: boolean }>(updateQuery, options)
+      if (rows[0]?.status_program_changed) await clearMismatchedLifetimeVersions(query, topic.id)
       if (changes.topic_type !== undefined)
         await ensureTopicTypeAttributes(topic.id, changes.topic_type, query)
 

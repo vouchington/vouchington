@@ -2,6 +2,7 @@ import {
   cloneRecommendationPost,
   makeRecommendationTableFixture,
   mockApprove,
+  mockReject,
   mockNav,
   mockOnError,
   mockUpdate,
@@ -41,6 +42,50 @@ describe('TopicRecommendationsTable — modal actions', () => {
     )
   }
 
+  it.each([
+    ['Save', mockUpdate],
+    ['Approve', mockApprove],
+    ['Reject', mockReject],
+  ] as const)('locks the dialog during %s', async (action, request) => {
+    const pending = Promise.withResolvers<never>()
+    request.mockReturnValueOnce(pending.promise)
+    renderTable({ isAdmin: true })
+    fireEvent.click(screen.getByRole('button', { name: 'Proposed Topic' }))
+    const dialog = within(screen.getByRole('dialog'))
+    const title = dialog.getByLabelText('Topic title')
+    fireEvent.click(dialog.getByRole('button', { name: new RegExp(action) }))
+    await waitFor(() => expect(request).toHaveBeenCalled())
+    expect(title).toBeDisabled()
+    pending.reject(new Error('Save failed'))
+    await waitFor(() => expect(title).toBeEnabled())
+  })
+
+  it('keeps the dialog open and explains why a required example cannot be cleared', async () => {
+    const post = {
+      ...basePost,
+      topic_recommendation: {
+        ...basePost.topic_recommendation!,
+        topic_type: 'referral_program' as const,
+        example_referral_link: 'https://example.org/ref',
+      },
+    }
+    renderTable({ isAdmin: true, tableData: { ...data, posts: { 'rec-1': post } } })
+    fireEvent.click(screen.getByRole('button', { name: 'Proposed Topic' }))
+    const dialog = within(screen.getByRole('dialog'))
+    fireEvent.change(dialog.getByLabelText('Example referral link'), { target: { value: '' } })
+    fireEvent.click(dialog.getByRole('button', { name: /Save/ }))
+    await waitFor(() =>
+      expect(mockOnError).toHaveBeenCalledWith(
+        expect.any(Error),
+        expect.objectContaining({
+          fallback: 'An example referral link is required for Referral Program recommendations',
+        }),
+      ),
+    )
+    expect(mockUpdate).not.toHaveBeenCalled()
+    expect(dialog.getByLabelText('Example referral link')).toHaveValue('')
+  })
+
   it('updates then approves from modal when editable state differs from post', async () => {
     mockUpdate.mockResolvedValue(makeTopicRecommendationMutationResponse())
     mockApprove.mockResolvedValue({
@@ -60,7 +105,7 @@ describe('TopicRecommendationsTable — modal actions', () => {
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: /Approve/ }))
 
     await waitFor(() => {
-      expect(mockUpdate).toHaveBeenCalledWith('rec-1', expect.anything())
+      expect(mockUpdate).toHaveBeenCalledWith('rec-1', { topic_title: 'Modified Topic Title' })
     })
     await waitFor(() => {
       expect(mockApprove).toHaveBeenCalledWith('rec-1')

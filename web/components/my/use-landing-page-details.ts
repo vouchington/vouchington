@@ -12,6 +12,11 @@ export function useLandingPageDetails(
   setLoading: (value: boolean) => void,
 ) {
   const t = useTranslations()
+  const [baseline, setBaseline] = useState(() => ({
+    title: page.title,
+    subtitle: page.subtitle,
+    slug: page.slug,
+  }))
   const [title, setTitle] = useState(page.title)
   const [subtitle, setSubtitle] = useState(page.subtitle ?? '')
   const [slug, setSlug] = useState(page.slug)
@@ -21,11 +26,12 @@ export function useLandingPageDetails(
     setLoading(true)
     await persistLandingPageDetails({
       t,
-      page,
+      page: { id: page.id, ...baseline },
       title,
       subtitle,
       slug,
       onSaved(saved) {
+        setBaseline({ title: saved.title, subtitle: saved.subtitle, slug: saved.slug })
         setPage({ ...page, ...saved })
         setTitle(current => (current === title ? saved.title : current))
         setSubtitle(current => (current === subtitle ? (saved.subtitle ?? '') : current))
@@ -43,6 +49,7 @@ export function useLandingPageDetails(
     setSubtitle,
     setSlug,
     handleSaveDetails,
-    changed: title !== page.title || subtitle !== (page.subtitle ?? '') || slug !== page.slug,
+    changed:
+      title !== baseline.title || subtitle !== (baseline.subtitle ?? '') || slug !== baseline.slug,
   }
 }

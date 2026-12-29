@@ -1,5 +1,6 @@
 'use client'
 
+import { reportMissingExample } from './topic-recommendation-form-checks'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
@@ -13,8 +14,7 @@ import { topicHref } from '@/lib/links/entity-href'
 import onError, { onSuccess } from '@/lib/on-error'
 import {
   buildEditableState,
-  buildTopicRecommendationUpdatePayload,
-  editableStateMatchesPost,
+  recommendationChanges,
   type EditableState,
   type TopicRecommendationEditablePostWithId,
 } from './topic-recommendation-editable-state'
@@ -24,6 +24,7 @@ export function useTopicRecommendationActions(orderedPostIds: string[]) {
   const t = useTranslations()
   const router = useRouter()
   const [selectedId, setSelectedId] = useState<string | null>(null)
+  const saved = useRef<EditableState | null>(null)
   const selectedIdRef = useRef<string | null>(null)
   // ast-grep-ignore: web-row-swap-needs-focus -- TopicRecommendationDialog shows this form in a dialog
   const [editableState, setEditableState] = useState<EditableState | null>(null)
@@ -33,16 +34,15 @@ export function useTopicRecommendationActions(orderedPostIds: string[]) {
 
   function navigateToId(posts: Record<string, TopicRecommendationTablePost>, id: string) {
     const post = posts[id]
-    if (!post) return
-    selectedIdRef.current = id
-    setSelectedId(id)
-    setEditableState(buildEditableState(post))
+    if (post) openDialog(post)
   }
 
   function openDialog(post: TopicRecommendationTablePost) {
     selectedIdRef.current = post.id
     setSelectedId(post.id)
-    setEditableState(buildEditableState(post))
+    const draft = buildEditableState(post)
+    saved.current = draft
+    setEditableState(draft)
   }
 
   function closeDialog() {
@@ -64,19 +64,29 @@ export function useTopicRecommendationActions(orderedPostIds: string[]) {
             .find(id => posts[id]?.topic_recommendation?.status === 'pending') ?? null)
         : null
     if (nextId) {
-      const nextPost = posts[nextId]
-      selectedIdRef.current = nextId
-      setSelectedId(nextId)
-      if (nextPost) setEditableState(buildEditableState(nextPost))
+      navigateToId(posts, nextId)
     } else {
       closeDialog()
     }
   }
 
+  async function saveChanges(id: string, state: EditableState, action: 'save' | 'approve') {
+    const original = saved.current
+    if (!original) return
+    const changes = recommendationChanges(original, state)
+    if (action === 'approve' && Object.keys(changes).length === 0) return
+    const { post } = await updateTopicRecommendation(id, changes)
+    if (saved.current !== original || selectedIdRef.current !== id) return
+    const updated = buildEditableState(post)
+    saved.current = updated
+    setEditableState({ ...updated, rejection_reason: state.rejection_reason })
+  }
+
   async function persistChanges(post: TopicRecommendationEditablePostWithId, state: EditableState) {
+    if (reportMissingExample(t, state)) return
     setIsSaving(true)
     try {
-      await updateTopicRecommendation(post.id, buildTopicRecommendationUpdatePayload(state))
+      await saveChanges(post.id, state, 'save')
       onSuccess('Recommendation updated')
       router.refresh()
     } catch (err) {
@@ -87,11 +97,10 @@ export function useTopicRecommendationActions(orderedPostIds: string[]) {
   }
 
   async function handleApprove(post: TopicRecommendationEditablePostWithId, state: EditableState) {
+    if (reportMissingExample(t, state)) return
     setIsSaving(true)
     try {
-      if (!editableStateMatchesPost(post, state)) {
-        await updateTopicRecommendation(post.id, buildTopicRecommendationUpdatePayload(state))
-      }
+      await saveChanges(post.id, state, 'approve')
       const result = await approveTopicRecommendation(post.id)
       onSuccess('Recommendation approved')
       closeDialog()

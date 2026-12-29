@@ -99,7 +99,7 @@ export function TopicRecommendationDialogFooter({
               )
             }
             clearVote={clearPostVote}
-            disabled={!isPending}
+            disabled={disabled}
             hideDownCount={hideDownCount}
             onError={err =>
               onError(err, {

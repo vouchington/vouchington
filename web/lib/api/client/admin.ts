@@ -1,5 +1,6 @@
 'use client'
 
+import type { CrawlerDetailResponseBody } from '@/types/api-responses'
 import { clientApi } from './instance'
 import type { AdminReviewQueueUpdateResponse } from '@/types/admin-review-queue'
 
@@ -81,6 +82,9 @@ export function markPostForReview(idOrSlug: string): Promise<{ clearance_status:
   })
 }
 
-export function updateCrawler(crawlerId: string, body: unknown): Promise<void> {
+export function updateCrawler(
+  crawlerId: string,
+  body: unknown,
+): Promise<CrawlerDetailResponseBody> {
   return clientApi.patch(`/api/v1/crawlers/${crawlerId}`, body)
 }

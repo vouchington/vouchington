@@ -1,4 +1,5 @@
-import { navigateTo, waitForBelowFoldHydration } from '../../helpers/hydration.mts'
+import { loginAsAdmin } from '../../helpers/auth.mts'
+import { navigateTo, reloadPage, waitForBelowFoldHydration } from '../../helpers/hydration.mts'
 import { test, expect, type Page } from '../../helpers/test.mts'
 import { AUTH_STATE } from '../../helpers/auth-state.mts'
 
@@ -47,6 +48,29 @@ async function assertOwnedAlias(page: Page, seeded: Seeded): Promise<void> {
 
 test.describe('Typed topic settings route families', () => {
   test.use({ storageState: AUTH_STATE })
+
+  test('changing reviews in an older tab keeps noindex enabled', async ({
+    page,
+    withMonitoredPage,
+  }) => {
+    const seeded = await seed(BANK_ACCOUNT, 'behavior')
+    const path = `/bank-account/${seeded.id}/settings/behavior`
+    await navigateTo(page, path)
+    await expect(page.getByTestId('topic-noindex')).toHaveAttribute('aria-checked', 'false')
+    await withMonitoredPage(async newer => {
+      await loginAsAdmin(newer)
+      await navigateTo(newer, path)
+      await newer.getByTestId('topic-noindex').click()
+      await newer.getByTestId('save-topic-flags').click()
+      await expect(newer.getByText('Visibility settings updated')).toBeVisible()
+    })
+    await page.getByTestId('topic-allow-reviews').click()
+    await page.getByTestId('save-topic-flags').click()
+    await expect(page.getByText('Visibility settings updated')).toBeVisible()
+    await reloadPage(page)
+    await expect(page.getByTestId('topic-allow-reviews')).toHaveAttribute('aria-checked', 'false')
+    await expect(page.getByTestId('topic-noindex')).toHaveAttribute('aria-checked', 'true')
+  })
 
   test('bank-account settings redirect keeps the owned topic ready', async ({ page }) => {
     const seeded = await seed(BANK_ACCOUNT, 'redirect')

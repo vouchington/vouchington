@@ -1,3 +1,4 @@
+import { changedFields } from '@/lib/changed-fields'
 import type { Translator } from '@ts-shared/ui-messages'
 import type { Dispatch, SetStateAction } from 'react'
 import {
@@ -21,18 +22,21 @@ export async function persistLandingPageDetails({
   onSaved,
 }: {
   t: Translator
-  page: LandingPageWithItems
+  page: Pick<LandingPageWithItems, 'id' | 'title' | 'subtitle' | 'slug'>
   title: string
   subtitle: string
   slug: string
   onSaved: (saved: Omit<LandingPageWithItems, 'items'>) => void
 }) {
   try {
-    const { landing_page } = await updateMyLandingPage(page.id, {
-      title,
-      subtitle: subtitle || null,
-      slug,
-    })
+    const { landing_page } = await updateMyLandingPage(
+      page.id,
+      changedFields(page, {
+        title,
+        subtitle: subtitle || null,
+        slug,
+      }),
+    )
     const previousSlug = page.slug
     onSaved(landing_page)
     onSuccess(t('extracted.actions.pageDetailsSaved_73756f3c'))

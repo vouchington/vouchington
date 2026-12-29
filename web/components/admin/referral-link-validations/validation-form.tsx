@@ -1,5 +1,6 @@
 'use client'
 
+import { changedFields } from '@/lib/changed-fields'
 import { UnsavedChangesGuard } from '@/components/shared/unsaved-changes-guard'
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
@@ -36,7 +37,7 @@ export function ValidationForm({
   const [slug, setSlug] = useState(existing?.slug ?? '')
   const [userHelpText, setUserHelpText] = useState(existing?.user_help_text ?? '')
   const [isPending, startTransition] = useTransition()
-  const [saved, setSaved] = useState({ slug, userHelpText })
+  const [saved, setSaved] = useState({ slug, user_help_text: userHelpText })
 
   function handleSubmit(e: { preventDefault(): void }) {
     e.preventDefault()
@@ -45,11 +46,20 @@ export function ValidationForm({
     startTransition(async () => {
       try {
         if (existing) {
-          const result = await updateReferralLinkValidation(existing.id, {
+          const draft = {
             slug: slug.trim(),
             user_help_text: userHelpText.trim(),
+          }
+          const result = await updateReferralLinkValidation(
+            existing.id,
+            changedFields(saved, draft),
+          )
+          setSaved({
+            slug: result.validation.slug,
+            user_help_text: result.validation.user_help_text,
           })
-          setSaved({ slug, userHelpText })
+          setSlug(result.validation.slug)
+          setUserHelpText(result.validation.user_help_text)
           onSuccess(
             t('extracted.referralLinkValidations.validationForm.validationUpdated_81a195cb'),
           )
@@ -70,7 +80,7 @@ export function ValidationForm({
             })
             validation = result.validation
           }
-          setSaved({ slug, userHelpText })
+          setSaved({ slug, user_help_text: userHelpText })
           onSuccess(
             t('extracted.referralLinkValidations.validationForm.validationCreated_30231380'),
           )
@@ -92,42 +102,47 @@ export function ValidationForm({
       onSubmit={handleSubmit}
       className='space-y-4'
     >
-      <div className='space-y-2'>
-        <Label htmlFor='validation-slug'>
-          {t('extracted.referralLinkValidations.validationForm.slug_d15387ec')}
-        </Label>
-        <Input
-          id='validation-slug'
-          type='text'
-          placeholder={t(
-            'extracted.referralLinkValidations.validationForm.eGChaseSapphire_1063fe9a',
-          )}
-          value={slug}
-          onChange={e => {
-            setSlug(e.target.value)
-          }}
-          required
-          data-pw='validation-form-slug'
-        />
-      </div>
-      <div className='space-y-2'>
-        <Label htmlFor='validation-user-help-text'>
-          {t('extracted.referralLinkValidations.validationForm.userHelpText_f4348908')}
-        </Label>
-        <Textarea
-          id='validation-user-help-text'
-          placeholder={t(
-            'extracted.referralLinkValidations.validationForm.describeWhereTheUserCanFind_b0d03585',
-          )}
-          value={userHelpText}
-          onChange={e => {
-            setUserHelpText(e.target.value)
-          }}
-          rows={3}
-          data-pw='validation-form-user-help-text'
-        />
-      </div>
-      <UnsavedChangesGuard dirty={slug !== saved.slug || userHelpText !== saved.userHelpText} />
+      <fieldset
+        disabled={isPending}
+        className='min-w-0 space-y-4'
+      >
+        <div className='space-y-2'>
+          <Label htmlFor='validation-slug'>
+            {t('extracted.referralLinkValidations.validationForm.slug_d15387ec')}
+          </Label>
+          <Input
+            id='validation-slug'
+            type='text'
+            placeholder={t(
+              'extracted.referralLinkValidations.validationForm.eGChaseSapphire_1063fe9a',
+            )}
+            value={slug}
+            onChange={e => {
+              setSlug(e.target.value)
+            }}
+            required
+            data-pw='validation-form-slug'
+          />
+        </div>
+        <div className='space-y-2'>
+          <Label htmlFor='validation-user-help-text'>
+            {t('extracted.referralLinkValidations.validationForm.userHelpText_f4348908')}
+          </Label>
+          <Textarea
+            id='validation-user-help-text'
+            placeholder={t(
+              'extracted.referralLinkValidations.validationForm.describeWhereTheUserCanFind_b0d03585',
+            )}
+            value={userHelpText}
+            onChange={e => {
+              setUserHelpText(e.target.value)
+            }}
+            rows={3}
+            data-pw='validation-form-user-help-text'
+          />
+        </div>
+      </fieldset>
+      <UnsavedChangesGuard dirty={slug !== saved.slug || userHelpText !== saved.user_help_text} />
       <Button
         type='submit'
         loading={isPending}

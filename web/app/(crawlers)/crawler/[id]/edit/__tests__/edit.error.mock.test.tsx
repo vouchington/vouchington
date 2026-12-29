@@ -68,7 +68,17 @@ describe('CrawlerEditForm error handling', () => {
   })
 
   it('emits onSuccess and navigates on a successful update', async () => {
-    mockUpdate.mockResolvedValueOnce({} as never)
+    mockUpdate.mockResolvedValueOnce({
+      crawler: {
+        id: 'crawler-1',
+        description: 'Latest description',
+        crawler_type: 'fetch',
+        priority: 0,
+        css_selectors_to_remove: [],
+        link_text_content_to_remove: [],
+        link_hrefs_to_remove: [],
+      },
+    })
 
     render(
       <CrawlerEditForm
@@ -89,6 +99,7 @@ describe('CrawlerEditForm error handling', () => {
     await waitFor(() => {
       expect(toastMock.success).toHaveBeenCalledWith('Crawler updated')
     })
+    expect(screen.getByLabelText('Description')).toHaveValue('Latest description')
     expect(crawlerEditNav.push).toHaveBeenCalledWith('/crawler/crawler-1')
   })
 })

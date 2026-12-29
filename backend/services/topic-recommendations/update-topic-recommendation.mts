@@ -33,7 +33,7 @@ export async function updateTopicRecommendation(
       422,
       'Recommendation is no longer editable',
     )
-    assertValidTopicRecommendationInput(changes)
+    assertValidTopicRecommendationInput(changes, 'patch')
 
     await using query = await beginTransaction()
     if (context.delegated) await assertDelegatedPostActorActive(currentUser.id, { query })

@@ -1,6 +1,7 @@
 'use client'
 
-import { useState, useTransition } from 'react'
+import { changedFields } from '@/lib/changed-fields'
+import { useRef, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -23,6 +24,10 @@ export function CommunityPostTypeSettingsForm({ community }: CommunityPostTypeSe
   const [allowExperiencePosts, setAllowExperiencePosts] = useState(
     community.should_allow_experience_posts,
   )
+  const saved = useRef({
+    should_allow_review_posts: allowReviewPosts,
+    should_allow_experience_posts: allowExperiencePosts,
+  })
   const [isSaving, setIsSaving] = useState(false)
   const [isNavigating, startNavigation] = useTransition()
   const isBusy = isSaving || isNavigating
@@ -33,10 +38,21 @@ export function CommunityPostTypeSettingsForm({ community }: CommunityPostTypeSe
 
     setIsSaving(true)
     try {
-      await updateCommunityPostTypeSettings(community.slug, {
+      const draft = {
         should_allow_review_posts: allowReviewPosts,
         should_allow_experience_posts: allowExperiencePosts,
-      })
+      }
+      const { community: updated } = await updateCommunityPostTypeSettings(
+        community.slug,
+        changedFields(saved.current, draft),
+      )
+      saved.current = updated
+      setAllowReviewPosts(current =>
+        current === allowReviewPosts ? updated.should_allow_review_posts : current,
+      )
+      setAllowExperiencePosts(current =>
+        current === allowExperiencePosts ? updated.should_allow_experience_posts : current,
+      )
       onSuccess(
         t('extracted.communities.communityPostTypeSettingsForm.postTypeSettingsSaved_56838c16'),
       )
