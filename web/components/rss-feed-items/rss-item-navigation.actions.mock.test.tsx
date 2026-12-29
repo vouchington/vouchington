@@ -35,6 +35,7 @@ const nav = createNavMock()
 describe('RSS dialog input at the URL change', () => {
   const originalUrl = window.location.href
   afterEach(() => {
+    vi.useRealTimers()
     vi.restoreAllMocks()
     window.history.replaceState(null, '', originalUrl)
   })
@@ -83,7 +84,14 @@ describe('RSS dialog input at the URL change', () => {
   ] as const)(
     'returns to the %s article on ArrowLeft as soon as the address changes',
     async (_, ids, focusedButton) => {
-      await step([...ids], () => press('ArrowLeft'))
+      vi.useFakeTimers({ toFake: ['requestAnimationFrame'] })
+      await step([...ids], () => {
+        press('ArrowLeft')
+        // The previous article’s frame can run while the return request is pending.
+        vi.runAllTimers()
+        expect(screen.getByRole('button', { name: 'Previous' })).toHaveFocus()
+      })
+      vi.runAllTimers()
       expect(window.location.search).toBe('?rss_item=b')
       expect(screen.getByText('Article b')).toBeVisible()
       expect(
