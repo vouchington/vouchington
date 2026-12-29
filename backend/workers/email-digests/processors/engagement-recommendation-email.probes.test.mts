@@ -54,34 +54,42 @@ describe('engagement email preference suppression', () => {
 
   afterEach(() => vi.unstubAllEnvs())
 
-  it.each(['suspended', 'deleted'] as const)(
-    'suppresses a queued recommendation when the recipient is %s',
-    async state => {
-      const { id } = await createTestUser()
-      await expect(isEngagementEmailsEnabled(id)).resolves.toBe(true)
-      await expect(claimEngagementEmailSend(id, 'follow_topics')).resolves.toBe(true)
-      if (state === 'deleted') await softDeleteUser(id)
-      else await suspendTestUser(id)
-
-      await expect(isEngagementEmailsEnabled(id)).resolves.toBe(false)
-      const result = await processSendFollowTopicsEmail(
+  async function queueRecommendation() {
+    const { id } = await createTestUser()
+    await expect(isEngagementEmailsEnabled(id)).resolves.toBe(true)
+    await expect(claimEngagementEmailSend(id, 'follow_topics')).resolves.toBe(true)
+    const send = () =>
+      processSendFollowTopicsEmail(
         { userId: id },
         {
           topics: [{ name: 'Travel', url: 'https://voucha.ai/topic/travel' }],
           ...createTestNotificationEmailFooter(),
         },
       )
-      // Deleted users lose their verified recipient before the preference check.
-      if (state === 'deleted')
-        expect(result).toEqual({ status: 'skipped', reason: 'no_verified_email', userId: id })
-      else {
-        expect(result).toBeNull()
-        await unsuspendTestUser(id)
-        await expect(isEngagementEmailsEnabled(id)).resolves.toBe(true)
-      }
-      expect(ses.sendEmail).not.toHaveBeenCalled()
-    },
-  )
+    return { id, send }
+  }
+
+  it('suppresses a queued recommendation during suspension and restores eligibility on lift', async () => {
+    const { id, send } = await queueRecommendation()
+    await suspendTestUser(id)
+    await expect(isEngagementEmailsEnabled(id)).resolves.toBe(false)
+    await expect(send()).resolves.toBeNull()
+    expect(ses.sendEmail).not.toHaveBeenCalled()
+    await unsuspendTestUser(id)
+    await expect(isEngagementEmailsEnabled(id)).resolves.toBe(true)
+  })
+
+  it('skips a queued recommendation after the recipient is deleted', async () => {
+    const { id, send } = await queueRecommendation()
+    await softDeleteUser(id)
+    await expect(isEngagementEmailsEnabled(id)).resolves.toBe(false)
+    await expect(send()).resolves.toEqual({
+      status: 'skipped',
+      reason: 'no_verified_email',
+      userId: id,
+    })
+    expect(ses.sendEmail).not.toHaveBeenCalled()
+  })
 
   it('skips queued sends after notification preferences are disabled', async () => {
     const user = await createTestUser()
