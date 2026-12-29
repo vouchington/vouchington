@@ -1,4 +1,4 @@
-import { createTestUser } from './statement-actor.mts'
+import { clearTopicMarkers, createTestUser } from './statement-actor.mts'
 import { createHash } from 'node:crypto'
 import { insertTestPostImage } from '@voucha/test-helpers/entities/images-post-placements'
 import {
@@ -48,6 +48,7 @@ export async function contentPaths(): Promise<Record<string, string>> {
     title: `Podcast ${author.id}`,
     feedType: 'podcast',
   })
+  await clearTopicMarkers(topic.id)
   const item = await createTestRssFeedItemWithUrl(feedId, { title: term })
   const story = await insertTestStory({ title: 'Episode coverage' })
   await setTestItemStoryId(item.id, story.id)

@@ -1,4 +1,4 @@
-import { createTestUser } from './statement-actor.mts'
+import { clearTopicMarkers, createTestUser } from './statement-actor.mts'
 import { insertTopicRecommendationForRetention } from '../history-retention-seeds.mts'
 import { encodeCursor } from '@modules/pagination'
 import { topHashtagsCursorScope } from '../../services/topics/top-hashtags.mts'
@@ -12,6 +12,7 @@ import { refreshMaterializedViewForTest } from '../refresh-materialized-view-for
 async function topHashtagsPath(topicId: string) {
   const q = `tag${createRandomString(12)}`
   const topicAliasId = await createTopHashtagAliasForTest(topicId, q)
+  await clearTopicMarkers(topicId)
   // The materialized view requires three distinct contributors.
   await Promise.all(
     Array.from({ length: 3 }, async () => {

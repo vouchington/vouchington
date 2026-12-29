@@ -1,3 +1,4 @@
+import { invalidateTestTopics } from './topics/invalidate.mts'
 import { read, write, type QueryOptions } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import { insertTestTopic } from './topics.mts'
@@ -177,6 +178,7 @@ export async function setTopicReferralProgramId(
     UPDATE topics SET referral_program_topic_id = ${referralProgramId} WHERE id = ${topicId}
   `,
   )
+  await invalidateTestTopics(topicId)
 }
 
 export async function hasReferralProgramValidationForTest(

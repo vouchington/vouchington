@@ -1,3 +1,6 @@
+import { invalidateTestTopics } from './invalidate.mts'
+import { getTopicCacheKeys } from '../../../services/entity-cache/keys.mts'
+import { invalidateResolvedTopicKeysStrict } from '../../../services/entity-cache/invalidate-strict.mts'
 import { randomBytes } from 'node:crypto'
 import { read, write, type QueryOptions } from '@data-stores/psql'
 import sql from 'sql-template-strings'
@@ -7,10 +10,13 @@ export async function updateTopicMarkdown(topicId: string, markdown: string): Pr
   await write(
     sql`/* updateTopicMarkdown */ UPDATE topics SET markdown = ${markdown} WHERE id = ${topicId}`,
   )
+  await invalidateTestTopics(topicId)
 }
 
 export async function updateTopicName(topicId: string, name: string): Promise<void> {
+  const previousKeys = await getTopicCacheKeys(topicId)
   await write(sql`/* updateTopicName */ UPDATE topics SET name = ${name} WHERE id = ${topicId}`)
+  await invalidateResolvedTopicKeysStrict([...previousKeys, ...(await getTopicCacheKeys(topicId))])
 }
 
 export async function insertTestTopic(
@@ -109,9 +115,11 @@ export async function insertTestTopicBatch(options: {
 
 export async function hardDeleteTestTopics(topicIds: readonly string[]): Promise<void> {
   if (topicIds.length === 0) return
+  const previousKeys = await getTopicCacheKeys(topicIds)
   await write(
     sql`/* hardDeleteTestTopics */ DELETE FROM topics WHERE id = ANY(${topicIds}::uuid[])`,
   )
+  await invalidateResolvedTopicKeysStrict(previousKeys)
 }
 
 export async function getTestTopicCreatedById(topicId: string): Promise<string | null> {

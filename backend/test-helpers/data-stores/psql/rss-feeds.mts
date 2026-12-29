@@ -1,3 +1,4 @@
+import { invalidateTestTopics } from '../../entities/topics/invalidate.mts'
 import { write } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 
@@ -77,13 +78,15 @@ export async function setLocalRssFeedOwningTopicVoteScore(
   scoreUp: number,
   scoreDown: number,
 ): Promise<void> {
-  await write(
+  const { rows } = await write<{ id: string }>(
     sql`/* setLocalRssFeedOwningTopicVoteScore */
     UPDATE topics
     SET votes_score_up = ${scoreUp}, votes_score_down = ${scoreDown}
     WHERE id = (SELECT topic_id FROM rss_feeds WHERE id = ${feedId})
+    RETURNING id
   `,
   )
+  for (const row of rows) await invalidateTestTopics(row.id)
 }
 
 export async function createLocalTestMembership(

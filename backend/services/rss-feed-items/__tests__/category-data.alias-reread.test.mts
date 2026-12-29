@@ -1,3 +1,4 @@
+import { invalidateTestTopics } from '@voucha/test-helpers/entities/topics/invalidate'
 import { randomUUID } from 'node:crypto'
 import {
   beginTransaction,
@@ -29,6 +30,7 @@ describe('readCategoryDataWithAliases', () => {
             { query: winner },
           )
           await winner.commit()
+          await invalidateTestTopics(topic.id, alias)
         },
       ),
     )

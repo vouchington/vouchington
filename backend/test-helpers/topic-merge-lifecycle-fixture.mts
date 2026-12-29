@@ -1,3 +1,4 @@
+import { invalidateTestTopics } from './entities/topics/invalidate.mts'
 import { beginTransaction, write } from '@data-stores/psql'
 
 /** One owned row for each non-reference live policy; the topic's hostname supplies references. */
@@ -26,6 +27,7 @@ export async function seedTopicMergeLifecycleGroups(input: {
     [input.sourceId, input.userId, input.alias],
   )
   await query.commit()
+  await invalidateTestTopics(input.sourceId, input.alias)
   return `merge-reference-lifecycle-${input.sourceId}`
 }
 

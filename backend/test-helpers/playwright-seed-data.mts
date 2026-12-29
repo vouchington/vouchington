@@ -1,3 +1,4 @@
+import { capturePlaywrightTopicKeys } from './playwright-seed-topic-cache.mts'
 import { read, beginTransaction, type TransactionQuery } from '@data-stores/psql'
 import type { QueryInput, QueryValues } from '@data-stores/psql/types'
 import { upsertRecentlyViewed } from '../services/recently-viewed/index.mts'
@@ -39,6 +40,7 @@ export async function seedPlaywrightTestData() {
       const query = transaction
       const seedQuery = createPlaywrightSeedQuery(query)
       await seedQuery(`SELECT pg_advisory_xact_lock(hashtext('voucha:playwright-test-data'))`)
+      const invalidateTopics = await capturePlaywrightTopicKeys(seedQuery)
       await seedPlaywrightCoreData(seedQuery, testUserEmail)
       /* v8 ignore next -- exercised by Playwright global setup, not Vitest coverage */
       await seedPlaywrightPublisherTypeTopics(seedQuery)
@@ -51,6 +53,7 @@ export async function seedPlaywrightTestData() {
       await seedPlaywrightRssFeedCategoryData(seedQuery)
 
       await transaction.commit()
+      await invalidateTopics()
     }
     // Seeded topic tags feed the trending-topics aside, which reads this view.
     await refreshMaterializedViewForTest('mv_trending_topics')

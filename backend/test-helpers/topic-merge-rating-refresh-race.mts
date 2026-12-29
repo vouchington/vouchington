@@ -1,3 +1,4 @@
+import { invalidateTestTopics } from './entities/topics/invalidate.mts'
 import { beginTransaction, write } from '@data-stores/psql'
 
 /** Commits the merge redirect and clears the source metric row the refresher must not recreate. */
@@ -19,6 +20,7 @@ export async function commitTopicMergeClearingRatingMetrics(
     [sourceId],
   )
   await merge.commit()
+  await invalidateTestTopics(sourceId, destinationId)
 }
 
 export async function hasTopicMergeRatingMetricRow(topicId: string): Promise<boolean> {

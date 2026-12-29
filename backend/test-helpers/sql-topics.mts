@@ -1,3 +1,6 @@
+import { invalidateTestTopics } from './entities/topics/invalidate.mts'
+import { getTopicCacheKeys } from '../services/entity-cache/keys.mts'
+import { invalidateResolvedTopicKeysStrict } from '../services/entity-cache/invalidate-strict.mts'
 import { read, write } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 
@@ -6,6 +9,7 @@ export async function insertTopicAliasForTest(topicId: string, alias: string): P
     INSERT INTO topic_aliases (topic_id, alias)
     VALUES (${topicId}, ${alias})
   `)
+  await invalidateTestTopics(topicId, alias)
 }
 
 export async function insertUnlinkedTopicAliasForTest(alias: string): Promise<void> {
@@ -22,11 +26,13 @@ export async function getTopicAliasIdForTest(alias: string): Promise<string | nu
 }
 
 export async function updateTopicSlugForTest(topicId: string, slug: string): Promise<void> {
+  const previousKeys = await getTopicCacheKeys(topicId)
   await write(sql`/* updateTopicSlugForTest */
     UPDATE topics
     SET slug = ${slug}
     WHERE id = ${topicId}
   `)
+  await invalidateResolvedTopicKeysStrict([...previousKeys, ...(await getTopicCacheKeys(topicId))])
 }
 
 export async function markTopicRecommendationReviewedForTest(params: {

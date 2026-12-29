@@ -1,3 +1,4 @@
+import { invalidateTestTopics } from './topics/invalidate.mts'
 import pgvector from 'pgvector/pg'
 import { read, write } from '@data-stores/psql'
 import { EMBEDDINGS_TABLE, embeddingBloomFilter } from './_gemini-embeddings-support.mts'
@@ -63,6 +64,7 @@ export async function setTopicEmbeddingContentSha256(
     `/* setTopicEmbeddingContentSha256 */ UPDATE topics SET gemini_embedding_2_content_sha256 = $1 WHERE id = $2`,
     [contentSha256, topicId],
   )
+  await invalidateTestTopics(topicId)
 }
 
 export async function setTopicEmbeddingContentAndInputSha256(
@@ -76,22 +78,7 @@ export async function setTopicEmbeddingContentAndInputSha256(
      WHERE id = $2`,
     [contentSha256, topicId],
   )
-}
-
-export async function setTopicNameAndEmbeddingContentSha256(
-  topicId: string,
-  name: string,
-  contentSha256: Buffer,
-): Promise<void> {
-  await write(
-    `/* setTopicNameAndEmbeddingContentSha256 */
-    UPDATE topics
-    SET name = $1,
-        gemini_embedding_2_content_sha256 = $2
-    WHERE id = $3
-  `,
-    [name, contentSha256, topicId],
-  )
+  await invalidateTestTopics(topicId)
 }
 
 export async function getTopicEmbeddingReference(topicId: string) {

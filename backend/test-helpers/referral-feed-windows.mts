@@ -1,3 +1,4 @@
+import { hardDeleteTestTopics } from './entities/topics/core.mts'
 import { randomInt } from 'node:crypto'
 import { onTestFinished } from 'vitest'
 import { v7 } from 'uuid'
@@ -59,11 +60,7 @@ export async function createReferralFeedWindowFixture(
       DELETE FROM user_referral_program_links WHERE id = ANY($1::uuid[])`,
       [ids],
     )
-    await write(
-      `/* cleanupReferralFeedWindowTopics */
-      DELETE FROM topics WHERE id = ANY($1::uuid[])`,
-      [topicIds],
-    )
+    await hardDeleteTestTopics(topicIds)
   })
   await using query = await beginTransaction()
   await query(

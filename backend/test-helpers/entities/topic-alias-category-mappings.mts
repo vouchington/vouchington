@@ -1,4 +1,4 @@
-import { beginTransaction, read, write, type QueryOptions } from '@data-stores/psql'
+import { beginTransaction, read, write } from '@data-stores/psql'
 import { processReconcileTopicAliasCategoryMappings } from '../../services/rss-feeds/reconcile-topic-alias-category-mappings.mts'
 import { backfillTopicTextItemPage } from '../../services/rss-feeds/topic-text-category-backfill.mts'
 import { readAliasCategoryRawPage } from '../../services/rss-feeds/topic-alias-category-raw-page.mts'
@@ -8,60 +8,7 @@ export type TopicAliasCategoryMappingDirtyRowForTest = {
   generation: string
   topic_alias_id: string
 }
-export async function createTestTopicAliasForCategoryMapping(
-  {
-    alias,
-    topicId = null,
-  }: {
-    alias: string
-    topicId?: string | null
-  },
-  options?: QueryOptions,
-): Promise<string> {
-  const { rows } = await write<{ id: string }>(
-    `/* createTestTopicAliasForCategoryMapping */
-      INSERT INTO topic_aliases (topic_id, alias)
-      VALUES ($1, $2)
-      RETURNING id`,
-    [topicId, alias],
-    options,
-  )
-  return rows[0]!.id
-}
-export async function updateTestTopicAliasCategoryMappingOwner(
-  topicAliasId: string,
-  topicId: string | null,
-): Promise<void> {
-  await write(
-    `/* updateTestTopicAliasCategoryMappingOwner */
-      UPDATE topic_aliases
-      SET topic_id = $1
-      WHERE id = $2`,
-    [topicId, topicAliasId],
-  )
-}
-export async function setTestTopicAliasUnlinkPending(
-  topicAliasId: string,
-  topicId: string,
-): Promise<void> {
-  await write(
-    `/* setTestTopicAliasUnlinkPending */
-      UPDATE topic_aliases
-      SET topic_id = NULL,
-          unlink_topic_id = $2,
-          unlink_requested_at = CURRENT_TIMESTAMP
-      WHERE id = $1`,
-    [topicAliasId, topicId],
-  )
-}
-export async function deleteTestTopicAliasForCategoryMapping(topicAliasId: string): Promise<void> {
-  await write(
-    `/* deleteTestTopicAliasForCategoryMapping */
-      DELETE FROM topic_aliases
-      WHERE id = $1`,
-    [topicAliasId],
-  )
-}
+export * from './topic-alias-writes.mts'
 export async function getTopicAliasCategoryMappingDirtyRowForTest(
   topicAliasId: string,
 ): Promise<TopicAliasCategoryMappingDirtyRowForTest | undefined> {

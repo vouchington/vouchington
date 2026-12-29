@@ -1,3 +1,4 @@
+import { invalidateTestTopics } from './topics/invalidate.mts'
 import { write } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 
@@ -9,4 +10,5 @@ export async function restoreTopic(topicId: string): Promise<void> {
     WHERE id = ${topicId}
   `,
   )
+  await invalidateTestTopics(topicId)
 }
