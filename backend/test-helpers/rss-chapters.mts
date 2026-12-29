@@ -7,18 +7,20 @@ export const CHAPTERS_URL = 'https://chapters.example.com/episode.json'
 export async function createChapterItemFactory() {
   const feedId = (await createTestRssFeed({})).id
   const urlId = await createTestUrlWithHostname()
-  return async function makeItem(itemOverrides: Record<string, unknown>): Promise<string> {
-    const random = randomUUID()
+  return async function makeItem(
+    itemOverrides: Record<string, unknown>,
+    guid = randomUUID(),
+  ): Promise<string> {
     const itemData = {
       link: 'https://example.com/episode',
-      guid: random,
+      guid,
       title: 'Episode',
       ...itemOverrides,
     }
     return insertTestRssFeedItem({
       rssFeedId: feedId,
       urlId,
-      guid: `chapters-fetch-${random}`,
+      guid: `chapters-fetch-${guid}`,
       itemData,
       contentSha256: createHash('sha256').update(JSON.stringify(itemData)).digest(),
     })
