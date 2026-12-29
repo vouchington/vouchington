@@ -84,7 +84,11 @@ export async function readExpectedPostImages(
   `)
   const baseline = expected
     .toSorted((a, b) => a.order_index - b.order_index)
-    .map(image => ({ ...image, caption: image.caption ?? '' }))
+    .map(image => ({
+      ...image,
+      image_id: image.image_id.toLowerCase(),
+      caption: image.caption ?? '',
+    }))
   if (
     !postImagesEqual(rows, baseline) &&
     !postImagesEqual(

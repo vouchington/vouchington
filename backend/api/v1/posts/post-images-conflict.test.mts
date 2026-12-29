@@ -1,4 +1,7 @@
-import { markImageModerationFlagged } from '../../../test-helpers/entities/images.mts'
+import {
+  markImageModerationFlagged,
+  markImageDeleted,
+} from '../../../test-helpers/entities/images.mts'
 import {
   allowTestPostImageDelivery,
   getTestPostImagePlacement,
@@ -8,6 +11,37 @@ import { createRequest } from '@voucha/test-helpers/api/server'
 import { insertTestPost, insertTestImage, createTestUser } from '@voucha/test-helpers'
 
 describe('conditional image replacement', () => {
+  it('reports stale captions before validating a removed and subsequently deleted photo', async () => {
+    const creator = await createTestUser()
+    const postId = await insertTestPost({
+      title: 'Archive',
+      slug: `archive-${creator.id}`,
+      createdById: creator.id,
+      markdown: 'Archive photos',
+    })
+    const url = `/api/v1/posts/${postId}/images`
+    const request = createRequest()
+    await request.authenticateAs(creator)
+    const photo = { image_id: await insertTestImage(creator.id), order_index: 0 }
+    await request
+      .put(url)
+      .send({ images: [{ ...photo, image_id: photo.image_id.toUpperCase() }], expected_images: [] })
+      .expect(200)
+    await request
+      .put(url)
+      .send({ images: [], expected_images: [photo] })
+      .expect(200)
+    await markImageDeleted(photo.image_id)
+    const conflict = await request
+      .put(url)
+      .send({
+        images: [{ ...photo, caption: 'Unsent caption' }],
+        expected_images: [photo],
+      })
+      .expect(409)
+    expect(conflict.body.code).toBe('POST_IMAGES_CHANGED')
+  })
+
   it('protects new placements even before delivery completes', async () => {
     const creator = await createTestUser()
     const postId = await insertTestPost({
@@ -60,7 +94,10 @@ describe('conditional image replacement', () => {
     await request.put(url).send({ images: original, expected_images: [] }).expect(200)
     await request
       .put(url)
-      .send({ images: remaining, expected_images: [second, first] })
+      .send({
+        images: remaining,
+        expected_images: [{ ...second, image_id: second.image_id.toUpperCase() }, first],
+      })
       .expect(200)
     const removed = await getTestPostImagePlacement(postId, first.image_id)
     expect(removed?.retirement_reason).toBe('owner_removed')
