@@ -57,6 +57,7 @@ export const IMPORTS_CLAIMS = [
   { key: 'shared.importResult.invalidUrl', consumers: ['dotnet', 'swift'], pending: true },
   { key: 'shared.importResult.newlyFollowed', consumers: ['dotnet', 'swift'], pending: true },
   { key: 'shared.importResult.noFeed', consumers: ['dotnet', 'swift'], pending: true },
+  { key: 'shared.importResult.noFeedsInFile', consumers: ['dotnet', 'swift'], pending: true },
   { key: 'shared.importResult.notImported', consumers: ['dotnet', 'swift'], pending: true },
   { key: 'shared.importResult.processing', consumers: ['dotnet', 'swift'], pending: true },
   { key: 'shared.importResult.putBack', consumers: ['dotnet', 'swift'], pending: true },
