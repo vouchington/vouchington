@@ -60,46 +60,52 @@ export function CopyrightStaffTerritorialComplaintReview({
         </div>
       ) : (
         <div className='space-y-3'>
-          <fieldset className='space-y-2'>
-            <legend className='text-sm font-medium'>Complaint decision</legend>
-            <RadioGroup
-              aria-label={`Decision for complaint received ${formatDate(complaint.received_at, uiLocale)}`}
-              onValueChange={value => setDisposition(value as 'maintain' | 'revoke')}
-              value={disposition}
-            >
-              <div className='flex items-center gap-2'>
-                <RadioGroupItem
-                  id={`maintain-${complaint.id}`}
-                  value='maintain'
-                />
-                <Label htmlFor={`maintain-${complaint.id}`}>Maintain</Label>
-              </div>
-              <div className='flex items-center gap-2'>
-                <RadioGroupItem
-                  id={`revoke-${complaint.id}`}
-                  value='revoke'
-                />
-                <Label htmlFor={`revoke-${complaint.id}`}>Revoke</Label>
-              </div>
-            </RadioGroup>
-          </fieldset>
-          <p className='text-sm text-muted-foreground'>
-            Revoke restores restricted material and voids its repeat-infringer incident. Revoke on a
-            no-action decision returns the notice to staff for a new decision.
-          </p>
-          <div className='space-y-2'>
-            <Label htmlFor={`complaint-rationale-${complaint.id}`}>
-              Rationale for the complainant
-            </Label>
+          <fieldset
+            disabled={pending}
+            className='min-w-0 space-y-3'
+          >
+            <fieldset className='space-y-2'>
+              <legend className='text-sm font-medium'>Complaint decision</legend>
+              <RadioGroup
+                aria-label={`Decision for complaint received ${formatDate(complaint.received_at, uiLocale)}`}
+                disabled={pending}
+                onValueChange={value => setDisposition(value as 'maintain' | 'revoke')}
+                value={disposition}
+              >
+                <div className='flex items-center gap-2'>
+                  <RadioGroupItem
+                    id={`maintain-${complaint.id}`}
+                    value='maintain'
+                  />
+                  <Label htmlFor={`maintain-${complaint.id}`}>Maintain</Label>
+                </div>
+                <div className='flex items-center gap-2'>
+                  <RadioGroupItem
+                    id={`revoke-${complaint.id}`}
+                    value='revoke'
+                  />
+                  <Label htmlFor={`revoke-${complaint.id}`}>Revoke</Label>
+                </div>
+              </RadioGroup>
+            </fieldset>
             <p className='text-sm text-muted-foreground'>
-              This rationale is written for the complainant.
+              Revoke restores restricted material and voids its repeat-infringer incident. Revoke on
+              a no-action decision returns the notice to staff for a new decision.
             </p>
-            <Textarea
-              id={`complaint-rationale-${complaint.id}`}
-              onChange={event => setRationale(event.target.value)}
-              value={rationale}
-            />
-          </div>
+            <div className='space-y-2'>
+              <Label htmlFor={`complaint-rationale-${complaint.id}`}>
+                Rationale for the complainant
+              </Label>
+              <p className='text-sm text-muted-foreground'>
+                This rationale is written for the complainant.
+              </p>
+              <Textarea
+                id={`complaint-rationale-${complaint.id}`}
+                onChange={event => setRationale(event.target.value)}
+                value={rationale}
+              />
+            </div>
+          </fieldset>
           <UnsavedChangesGuard dirty={rationale !== ''} />
           <ButtonGroup>
             <Button

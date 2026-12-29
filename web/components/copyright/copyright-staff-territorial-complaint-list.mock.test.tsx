@@ -1,5 +1,6 @@
 import '@/test-helpers/next-navigation.mock-support'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { useState } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { makeCopyrightStaffQueueItem } from '@/test-helpers/api-responses/copyright'
 import type { CopyrightStaffQueueItem } from '@/types/copyright-notices'
@@ -105,17 +106,45 @@ describe('CopyrightStaffTerritorialComplaintList', () => {
     },
   )
 
-  it('keeps the rationale in the form after a failed request', async () => {
-    mockDecide.mockRejectedValueOnce(new Error('Request failed'))
-    renderReview(action => {
-      void action().catch(() => undefined)
-    })
+  it('locks complaint fields while saving and keeps their values after a failed request', async () => {
+    const deferred = Promise.withResolvers<void>()
+    mockDecide.mockReturnValueOnce(deferred.promise)
+    function PendingComplaintList() {
+      const [pending, setPending] = useState(false)
+      return (
+        <CopyrightStaffTerritorialComplaintList
+          item={item}
+          initialPage={complaintPage}
+          pending={pending}
+          onReview={action => {
+            setPending(true)
+            void action()
+              .catch(() => undefined)
+              .finally(() => setPending(false))
+          }}
+        />
+      )
+    }
+    render(<PendingComplaintList />)
+    const maintain = screen.getByRole('radio', { name: 'Maintain' })
+    const revoke = screen.getByRole('radio', { name: 'Revoke' })
     const rationale = screen.getByLabelText('Rationale for the complainant')
+    fireEvent.click(revoke)
     fireEvent.change(rationale, {
       target: { value: 'Keep the restriction with this explanation.' },
     })
-    fireEvent.click(screen.getByRole('button', { name: 'Record Maintain decision' }))
-    await waitFor(() => expect(mockDecide).toHaveBeenCalledOnce())
+    const submit = screen.getByRole('button', { name: 'Record Revoke decision' })
+    fireEvent.click(submit)
+    await waitFor(() => expect(submit).toBeDisabled())
+    expect(maintain).toBeDisabled()
+    expect(revoke).toBeDisabled()
+    expect(rationale).toBeDisabled()
+    await act(async () => deferred.reject(new Error('Request failed')))
+    await waitFor(() => expect(submit).toBeEnabled())
+    expect(maintain).toBeEnabled()
+    expect(revoke).toBeEnabled()
+    expect(rationale).toBeEnabled()
+    expect(revoke).toBeChecked()
     expect(rationale).toHaveValue('Keep the restriction with this explanation.')
   })
 

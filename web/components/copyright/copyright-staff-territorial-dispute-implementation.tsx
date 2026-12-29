@@ -24,13 +24,18 @@ export function CopyrightStaffTerritorialImplementationFields({
 }) {
   return (
     <div className='space-y-2'>
-      <Label htmlFor={`dispute-implemented-at-${referralId}`}>Implementation date</Label>
-      <Input
-        id={`dispute-implemented-at-${referralId}`}
-        onChange={event => setImplementedAt(event.target.value)}
-        type='datetime-local'
-        value={implementedAt}
-      />
+      <fieldset
+        disabled={pending}
+        className='min-w-0 space-y-2'
+      >
+        <Label htmlFor={`dispute-implemented-at-${referralId}`}>Implementation date</Label>
+        <Input
+          id={`dispute-implemented-at-${referralId}`}
+          onChange={event => setImplementedAt(event.target.value)}
+          type='datetime-local'
+          value={implementedAt}
+        />
+      </fieldset>
       <ButtonGroup>
         <Button
           data-pw='copyright-staff-territorial-dispute-implementation-submit'
