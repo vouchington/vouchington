@@ -36,7 +36,7 @@ export function TopicLabel({
       data-pw='topic-label'
       variant={variant}
       asChild
-      className={cn('min-h-6', className)}
+      className={cn('min-h-6 max-w-full wrap-anywhere', className)}
       {...props}
     >
       <Link
