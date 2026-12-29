@@ -1,7 +1,7 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
-import { useEffect, useState } from 'react'
+import { useLayoutEffect, useState } from 'react'
 
 // Keyboard shortcuts and command selections can navigate without clicking a link.
 const navigation = new EventTarget()
@@ -15,7 +15,8 @@ export function useUnsavedChanges(dirty: boolean) {
   const router = useRouter()
   const [destination, setDestination] = useState<string | null>(null)
 
-  useEffect(() => {
+  // A failed send can restore a draft before passive effects run. Guard it before paint.
+  useLayoutEffect(() => {
     if (!dirty) return
 
     function warn(event: BeforeUnloadEvent) {
