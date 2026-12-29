@@ -3,7 +3,7 @@ import onError from '@modules/on-error'
 import { createEmbeddingQueryHash } from '@voucha/types/embedding-content'
 import { ValkeyCache } from '@data-stores/valkey/cache'
 import { lookupExistingEmbeddings } from '../lookup.mts'
-import { insertCentralizedEmbedding } from '../centralized-table.mts'
+import { insertCentralizedEmbedding } from '../insert-centralized-embedding.mts'
 import { EMBEDDINGS_TABLE } from '../config.mts'
 import { requireDenseEmbedding } from '../single/require-dense-embedding.mts'
 

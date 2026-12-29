@@ -1,7 +1,6 @@
 import { Readable } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
-import pgvector from 'pgvector/pg'
-import { beginTransaction, write } from '@data-stores/psql'
+import { beginTransaction } from '@data-stores/psql'
 import { from as copyFrom } from 'pg-copy-streams'
 import { addEmbeddingHashesToBloomFilter } from './bloom-filter/bloom-filter.mts'
 
@@ -60,19 +59,4 @@ async function* generateCsvRows(
     const tokenCount = emb.input_token_count ?? ''
     yield `\\x${emb.content_sha256.toString('hex')},"[${emb.embedding.join(',')}]",${tokenCount}\n`
   }
-}
-
-export async function insertCentralizedEmbedding(
-  hash: Buffer,
-  embedding: number[],
-  tokens: number | null,
-): Promise<void> {
-  await write(
-    `/* insertCentralizedEmbedding */
-    INSERT INTO gemini_embedding_2_embeddings (content_sha256, embedding, input_token_count)
-    VALUES ($1, $2, $3)
-    ON CONFLICT (content_sha256) DO NOTHING`,
-    [hash, pgvector.toSql(embedding), tokens],
-  )
-  await addEmbeddingHashesToBloomFilter([hash.toString('hex')])
 }
