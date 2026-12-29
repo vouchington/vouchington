@@ -128,7 +128,7 @@
     "@jongleberry/vurst-runtime": "^0.9.0",
     "@opentelemetry/api": "^1.10.0",
     "@playwright/test": "^1.66.1",
-    "@storybook/addon-vitest": "^11.0.7",
+    "@storybook/addon-vitest": "^11.0.8",
     "@ts-shared/utils": "workspace:^",
     "@types/jsdom": "^30.0.0",
     "@types/node": "^26.6.12",
