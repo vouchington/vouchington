@@ -279,8 +279,8 @@ file in the same shard cannot supply that list. Without a matching record, the g
 every Bun line, including misses. Dropping zero counts could hide untested returns.
 Keeping them can charge a type-only parameter change in an uncalled function (#10933).
 
-Keep the store suite on Vitest until these changes can be distinguished. Compare the
-same patch against fresh copies of the mixed and Bun-only reports with
+Keep the `backend-data-stores` project on Vitest until these changes can be distinguished.
+Compare the same patch against fresh copies of the mixed and Bun-only reports with
 `COVERAGE_AREA=backend COVERAGE_BASE=HEAD^ COVERAGE_HEAD=HEAD ./ci/coverage-artifacts.sh area-check`.
 The command rewrites reports under `coverage-artifacts/`. Check a covered line, an
 untested return and a type-only edit separately. Check the complexity result too.
