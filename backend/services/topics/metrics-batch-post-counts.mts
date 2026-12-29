@@ -1,9 +1,11 @@
 function eligibleExists(postIdSql: string, postType: string): string {
   return `EXISTS (
         SELECT 1
-        FROM view_public_post_eligibility eligibility
-        WHERE eligibility.post_id = ${postIdSql}
-          AND eligibility.post_type = '${postType}'
+        FROM posts candidate_post
+        JOIN view_public_post_eligibility eligibility ON eligibility.post_id = candidate_post.id
+        WHERE candidate_post.id = ${postIdSql}
+          AND candidate_post.deleted_at IS NULL
+          AND candidate_post.post_type = '${postType}'
       )`
 }
 

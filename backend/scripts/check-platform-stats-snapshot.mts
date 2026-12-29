@@ -28,9 +28,7 @@ async function readIndependentPlatformStats(): Promise<PlatformStats> {
       (SELECT COUNT(*)::INTEGER FROM topics
        WHERE deleted_at IS NULL AND merged_into_topic_id IS NULL) AS topic_count,
       (SELECT COUNT(*)::INTEGER FROM rss_feeds
-       JOIN view_rss_feed_current_states current_state
-         ON current_state.rss_feed_id = rss_feeds.id
-       WHERE deleted_at IS NULL AND current_state.is_enabled = TRUE) AS rss_feed_count,
+       WHERE deleted_at IS NULL AND rss_feeds.is_enabled = TRUE) AS rss_feed_count,
       post_counts.post_count, post_counts.review_count, post_counts.experience_count,
       (SELECT COUNT(*)::INTEGER FROM url_hostnames
        WHERE votes_count_up > 0 AND NOT is_blocked) AS hostname_count

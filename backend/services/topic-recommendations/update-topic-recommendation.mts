@@ -56,14 +56,14 @@ export async function updateTopicRecommendation(
           , COALESCE((
               SELECT ARRAY_AGG(vuh.hostname ORDER BY vuh.hostname)
               FROM post_topic_recommendation_hostnames ptrh
-              JOIN view_url_hostnames vuh ON vuh.id = ptrh.hostname_id
+              JOIN url_hostnames vuh ON vuh.id = ptrh.hostname_id
               WHERE ptrh.post_id = post_topic_recommendations.post_id
             ), '{}') AS hostnames
           , posts.title
           , posts.markdown
         FROM post_topic_recommendations
         JOIN posts ON posts.id = post_topic_recommendations.post_id
-        LEFT JOIN view_url_hostnames primary_hostname
+        LEFT JOIN url_hostnames primary_hostname
           ON primary_hostname.id = post_topic_recommendations.hostname_id
         WHERE post_topic_recommendations.post_id = ${recommendation.id}
       `)

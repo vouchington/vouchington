@@ -26,6 +26,7 @@ describe('community list item catalogs', () => {
         table: 'community_list_rss_feeds',
         entityTable: 'rss_feeds',
         entityColumn: 'rss_feed_id',
+        activeEntityFilter: 'AND deleted_at IS NULL AND is_enabled = TRUE',
       },
       post: {
         table: 'community_list_posts',
@@ -46,8 +47,5 @@ describe('community list item catalogs', () => {
         activeEntityFilter: '',
       },
     })
-    expect(communityListItemStorageCatalog.rss_feed.activeEntityFilter).toContain(
-      'view_rss_feed_current_states',
-    )
   })
 })

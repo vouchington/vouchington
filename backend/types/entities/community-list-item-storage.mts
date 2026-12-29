@@ -18,12 +18,7 @@ export const communityListItemStorageCatalog = {
     table: 'community_list_rss_feeds',
     entityTable: 'rss_feeds',
     entityColumn: 'rss_feed_id',
-    activeEntityFilter: `AND deleted_at IS NULL AND EXISTS (
-    SELECT 1
-    FROM view_rss_feed_current_states current_state
-    WHERE current_state.rss_feed_id = rss_feeds.id
-      AND current_state.is_enabled = TRUE
-  )`,
+    activeEntityFilter: 'AND deleted_at IS NULL AND is_enabled = TRUE',
   },
   post: {
     table: 'community_list_posts',

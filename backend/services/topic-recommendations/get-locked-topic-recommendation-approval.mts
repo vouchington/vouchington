@@ -41,7 +41,7 @@ export async function getLockedTopicRecommendationApproval(
           ORDER BY vuh.hostname
         )
         FROM post_topic_recommendation_hostnames ptrh
-        JOIN view_url_hostnames vuh ON vuh.id = ptrh.hostname_id
+        JOIN url_hostnames vuh ON vuh.id = ptrh.hostname_id
         WHERE ptrh.post_id = ptr.post_id
       ), '[]'::json) AS hostnames
     FROM post_topic_recommendations ptr
