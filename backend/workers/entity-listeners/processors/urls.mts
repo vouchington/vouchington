@@ -1,6 +1,6 @@
 import { enqueueMissingHackerNewsLookups } from '@services/urls/hacker-news-lookup-enqueue'
 import { getUrlById } from '@services/urls/get'
-import { getOrCreateCrawlerForHostname } from '@services/crawlers'
+import { getOrCreateCrawlerForHostname } from '@services/crawlers/get-or-create'
 import { ReplicaRowMissingError } from '@modules/queue-errors/replica-row-missing'
 import { getFirstPathSegment } from '@ts-shared/utils/urls'
 import { enqueueBulkBoilerplateRemoval } from '@queues/crawl-dispatch/enqueues/boilerplate'

@@ -1,7 +1,7 @@
 import { beginTransaction } from '@data-stores/psql'
 import type { TransactionQuery } from '@data-stores/psql/types'
 import { enqueueBulkClassifierRunDispatchers } from '@queues/ai-agents/enqueues/classifier-run'
-import { requestClassifierRuns } from '@services/classifier-runs'
+import { requestClassifierRuns } from '@services/classifier-runs/run-requests'
 import { invalidate } from '@services/entity-cache/invalidate'
 import { recordModeratorAction } from '@services/moderator-actions'
 import { recordPostClearancePublicationChange } from './publication-change.mts'

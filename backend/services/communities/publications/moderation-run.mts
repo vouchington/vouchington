@@ -4,7 +4,8 @@ import {
   type TransactionQuery,
 } from '@data-stores/psql'
 import { enqueueClassifierRunDispatcher } from '@queues/ai-agents/enqueues/classifier-run'
-import { requestClassifierRuns, type CurrentClassifierRunInput } from '@services/classifier-runs'
+import { requestClassifierRuns } from '@services/classifier-runs/run-requests'
+import type { CurrentClassifierRunInput } from '@services/classifier-runs/types'
 import { COMMUNITY_MODERATION_CLASSIFIER_SLUG } from '@voucha/types/entities/community-moderation-classifier'
 import sql, { type SQLStatement } from 'sql-template-strings'
 import { applyStoredCommunityVerdict } from './moderation-run-stored-verdict.mts'
