@@ -7,12 +7,17 @@ import { assertLocal, connectionFile, runtimeDir, containerPrefix } from './loca
 
 const failureFile = join(runtimeDir, 's3.failed')
 const pidFile = join(runtimeDir, 's3.pid')
+const owner = join(import.meta.dirname, 'local-s3-owner.mts')
 function running() {
   if (!existsSync(pidFile)) return false
   const pid = Number(readFileSync(pidFile, 'utf8'))
   try {
-    execFileSync('kill', ['-0', String(pid)], { stdio: 'ignore' })
-    return true
+    if (!Number.isSafeInteger(pid) || pid <= 0) return false
+    const command = execFileSync('ps', ['-ww', '-p', String(pid), '-o', 'command='], {
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+    })
+    return command.trim() === `${process.execPath} ${owner}`
   } catch {
     return false
   }
@@ -40,8 +45,10 @@ switch (process.argv[2]) {
       assertLocal(process.env)
       if (running()) throw new Error('Local S3 already running')
       rmSync(connectionFile, { force: true })
+      rmSync(join(runtimeDir, 's3.stop'), { force: true })
       // The child also cleans up on IPC disconnect if the terminal dies abruptly.
-      const child = fork(join(import.meta.dirname, 'local-s3-owner.mts'), [], {
+      const child = fork(owner, [], {
+        execArgv: [],
         detached: true,
         stdio: ['ignore', 'inherit', 'inherit', 'ipc'],
         env: {

@@ -25,6 +25,11 @@ usual localhost certificate. The emulator survives application reloads.
 and exports. Database records can outlive those files. Run `./dev/servers` to restore
 a crashed tab and reconnect the services.
 
+You can run `pnpm run db:seed` before launching servers. Initialization supplies
+the local bucket names and pins the SDK to a closed loopback endpoint. Commands
+without the service preload can import the storage modules but cannot use those
+names against AWS. Backend tests supply their own emulator endpoint.
+
 SES inbound and copyright evidence storage require `LOCAL_S3=real` and their own
 buckets. Export email links in emulator mode open only on the machine running the
 local Worker. If OpenAI moderation is configured, local images are sent to OpenAI

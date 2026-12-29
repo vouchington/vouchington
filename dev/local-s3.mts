@@ -84,3 +84,12 @@ export function relayPath(method: string | undefined, target: string, accessKeyI
     return false
   }
 }
+
+// Seed and maintenance commands import the bucket table without starting servers.
+// Pin S3 before emitting any names. Only the service preload supplies a live endpoint.
+if (import.meta.main) {
+  console.log('export AWS_IGNORE_CONFIGURED_ENDPOINT_URLS=false')
+  console.log('export AWS_ENDPOINT_URL_S3=https://127.0.0.1:1')
+  for (const [name, value] of Object.entries(buckets))
+    console.log(`export S3_BUCKET_${name}=${value}`)
+}

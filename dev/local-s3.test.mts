@@ -76,7 +76,7 @@ describe('local S3', () => {
       "process.send('starting AWS Emulator', () => process.exit(17))",
     )
     const run = (action: string) =>
-      promisify(execFile)(process.execPath, [join(dev, 'local-s3-control.mts'), action], {
+      promisify(execFile)('node', [join(dev, 'local-s3-control.mts'), action], {
         timeout: 4000,
         env: { PATH: process.env.PATH },
       })
@@ -86,10 +86,34 @@ describe('local S3', () => {
       expect(run('start')).rejects.toMatchObject(failed),
     ])
     await run('stop')
-    const retry = run('wait')
+    // A live but unrelated PID must neither count as ready nor block stop.
     await writeFile(join(runtime, 's3.pid'), String(process.pid))
     await writeFile(join(runtime, 's3.json'), '{}')
-    await expect(retry).resolves.toMatchObject({ stderr: '' })
+    await run('stop')
+    await writeFile(
+      join(dev, 'local-s3-owner.mts'),
+      `
+      import { existsSync, writeFileSync, rmSync } from 'node:fs'
+      import { connectionFile, runtimeDir } from './local-s3.mts'
+      writeFileSync(connectionFile, '{}')
+      process.send('serving local S3')
+      const timer = setInterval(() => {
+        if (existsSync(runtimeDir + '/s3.stop')) {
+          clearInterval(timer)
+          rmSync(connectionFile)
+          process.disconnect()
+        }
+      }, 25)
+      process.on('disconnect', () => process.exit(0))
+    `,
+    )
+    const start = run('start')
+    try {
+      await expect(run('wait')).resolves.toMatchObject({ stderr: '' })
+    } finally {
+      await run('stop')
+      await start
+    }
   })
 
   it('reuses a healthy emulator and reconnects dependents after its tab dies', async ({
@@ -104,8 +128,12 @@ describe('local S3', () => {
     await writeFile(join(root, 'dev/local-s3-control.mts'), '')
     const fake = createFakeHerdr({ root, openWorkspaceId: 'wMain' })
     const log = () => {}
-    const launch = () =>
-      launchServers({ herdr: fake.herdr, root, focus: false, verbose: false, log })
+    let interrupt = false
+    const herdr: typeof fake.herdr = args => {
+      if (interrupt && args.at(-1) === './dev/service-window worker') throw new Error('interrupted')
+      return fake.herdr(args)
+    }
+    const launch = () => launchServers({ herdr, root, focus: false, verbose: false, log })
     launch()
     expect(fake.runs[0]?.command).toBe('./dev/service-window aws-emulator')
     const initial = fake.runs.length
@@ -118,6 +146,18 @@ describe('local S3', () => {
         name => `./dev/service-window ${name}`,
       ),
     )
+    fake.killServer('aws-emulator')
+    interrupt = true
+    expect(launch).toThrow('interrupted')
+    interrupt = false
+    const interrupted = fake.runs.length
+    launch()
+    expect(fake.runs.slice(interrupted).map(run => run.command)).toEqual(
+      ['backend', 'worker', 'cloudflare', 'lambdas'].map(name => `./dev/service-window ${name}`),
+    )
+    const recovered = fake.runs.length
+    launch()
+    expect(fake.runs).toHaveLength(recovered)
     stopServers({ herdr: fake.herdr, root, caller: {}, log })
     expect(fake.tabLabels('wMain')).toEqual(['agent'])
   })
