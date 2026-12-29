@@ -60,6 +60,7 @@ backend:
   - 'backend/scripts/{generate-mcp-catalog,mcp-catalog-generation,mcp-result-fixtures}{,.test}.mts'
   - 'backend/scripts/bun-compiler/**'
   - 'backend/scripts/explain-analyze/**'
+  - 'backend/scripts/login-as/**'
   - 'backend/scripts/prepare-husky*.mts'
   - 'backend/scripts/package.json'
   - 'backend/scripts/seed/**'

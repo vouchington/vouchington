@@ -114,7 +114,7 @@
     "explain:analyze": "node backend/scripts/explain-analyze/analyze.mts",
     "explain:coverage": "node static-code-analysis/explain-coverage.mts",
     "explain:dump": "node backend/scripts/explain-analyze/dump.mts",
-    "login-as": "bash -c 'source .env && node backend/scripts/login-as/run.mts \"$@\"' --",
+    "login-as": "bash -c 'export LOGIN_AS_NODE_ENV=$NODE_ENV LOGIN_AS_ENVIRONMENT=$ENVIRONMENT; source .env && node backend/scripts/login-as/run.mts \"$@\"' --",
     "staging-admin-code": "node --env-file=\"$HOME/voucha.env\" backend/services/totp/staging-code.mts",
     "pr:attach-screenshots": "gh-pr-attach-screenshots",
     "seed-source": "bash -c 'source .env && node backend/scripts/seed-source/run.mts'",
