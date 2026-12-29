@@ -1,0 +1,137 @@
+{
+  "current": 0.1251,
+  "floor": 0.85,
+  "limit": null,
+  "points": [
+    {
+      "cleared": null,
+      "correct": 0,
+      "f1": 0,
+      "missedLimit": 0,
+      "missedThreshold": 1,
+      "precision": null,
+      "predicted": 0,
+      "recall": {
+        "confidence95": {
+          "high": 0.7934506856227626,
+          "low": 0
+        },
+        "rate": 0
+      },
+      "relevant": 1,
+      "threshold": 0
+    },
+    {
+      "cleared": null,
+      "correct": 1,
+      "f1": 1,
+      "missedLimit": 0,
+      "missedThreshold": 0,
+      "precision": {
+        "confidence95": {
+          "high": 1,
+          "low": 0.20654931437723745
+        },
+        "rate": 1
+      },
+      "predicted": 1,
+      "recall": {
+        "confidence95": {
+          "high": 1,
+          "low": 0.20654931437723745
+        },
+        "rate": 1
+      },
+      "relevant": 1,
+      "threshold": 0.1251
+    },
+    {
+      "cleared": null,
+      "correct": 1,
+      "f1": 1,
+      "missedLimit": 0,
+      "missedThreshold": 0,
+      "precision": {
+        "confidence95": {
+          "high": 1,
+          "low": 0.20654931437723745
+        },
+        "rate": 1
+      },
+      "predicted": 1,
+      "recall": {
+        "confidence95": {
+          "high": 1,
+          "low": 0.20654931437723745
+        },
+        "rate": 1
+      },
+      "relevant": 1,
+      "threshold": 0.75
+    },
+    {
+      "cleared": null,
+      "correct": 1,
+      "f1": 1,
+      "missedLimit": 0,
+      "missedThreshold": 0,
+      "precision": {
+        "confidence95": {
+          "high": 1,
+          "low": 0.20654931437723745
+        },
+        "rate": 1
+      },
+      "predicted": 1,
+      "recall": {
+        "confidence95": {
+          "high": 1,
+          "low": 0.20654931437723745
+        },
+        "rate": 1
+      },
+      "relevant": 1,
+      "threshold": 2
+    }
+  ],
+  "rateScope": "sample",
+  "rows": [
+    {
+      "distance": 0.125,
+      "hint": null,
+      "id": "00000000-0000-7000-8000-000000000941",
+      "label": "same",
+      "left_text": "Train travel",
+      "rank": 1,
+      "right_text": "Travel by train",
+      "stale": false
+    }
+  ],
+  "setId": "00000000-0000-7000-8000-000000000940",
+  "size": 1,
+  "suggestion": {
+    "cleared": null,
+    "correct": 1,
+    "f1": 1,
+    "missedLimit": 0,
+    "missedThreshold": 0,
+    "precision": {
+      "confidence95": {
+        "high": 1,
+        "low": 0.20654931437723745
+      },
+      "rate": 1
+    },
+    "predicted": 1,
+    "recall": {
+      "confidence95": {
+        "high": 1,
+        "low": 0.20654931437723745
+      },
+      "rate": 1
+    },
+    "relevant": 1,
+    "threshold": 0.1251
+  },
+  "topK": 1
+}

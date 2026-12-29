@@ -1,0 +1,60 @@
+{
+  "current": 0.75,
+  "floor": 0.85,
+  "limit": null,
+  "points": [
+    {
+      "cleared": null,
+      "correct": 0,
+      "f1": 0,
+      "missedLimit": 0,
+      "missedThreshold": 0,
+      "precision": null,
+      "predicted": 0,
+      "recall": null,
+      "relevant": 0,
+      "threshold": 0
+    },
+    {
+      "cleared": null,
+      "correct": 0,
+      "f1": 0,
+      "missedLimit": 0,
+      "missedThreshold": 0,
+      "precision": null,
+      "predicted": 0,
+      "recall": null,
+      "relevant": 0,
+      "threshold": 0.75
+    },
+    {
+      "cleared": null,
+      "correct": 0,
+      "f1": 0,
+      "missedLimit": 0,
+      "missedThreshold": 0,
+      "precision": null,
+      "predicted": 0,
+      "recall": null,
+      "relevant": 0,
+      "threshold": 2
+    }
+  ],
+  "rateScope": "sample",
+  "rows": [
+    {
+      "distance": 0.125,
+      "hint": null,
+      "id": "00000000-0000-7000-8000-000000000941",
+      "label": null,
+      "left_text": "Train travel",
+      "rank": 1,
+      "right_text": "Travel by train",
+      "stale": false
+    }
+  ],
+  "setId": "00000000-0000-7000-8000-000000000940",
+  "size": 0,
+  "suggestion": null,
+  "topK": null
+}

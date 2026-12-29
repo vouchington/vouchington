@@ -1,6 +1,7 @@
 import { accountAndFeedsEndpointRegistry } from './non-web-account-and-feeds-registry'
 import { authAndFediverseEndpointRegistry } from './non-web-auth-and-fediverse-registry'
 import { contentAndProfilesEndpointRegistry } from './non-web-content-and-profiles-registry'
+import { calibrationEndpoints } from './calibration-registry'
 import { classifierThresholdEndpointRegistry } from './classifier-threshold-registry'
 import { communityEndpointRegistry } from './community-registry'
 import { copyrightDsaEndpointRegistry } from './copyright-dsa-registry'
@@ -22,6 +23,7 @@ export const nonWebEndpointRegistry = mergeEndpointRegistries(
   accountAndFeedsEndpointRegistry,
   contentAndProfilesEndpointRegistry,
   nonWebClientEndpointRegistry,
+  calibrationEndpoints,
   classifierThresholdEndpointRegistry,
   communityEndpointRegistry,
   copyrightDsaEndpointRegistry,

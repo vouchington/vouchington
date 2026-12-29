@@ -36,6 +36,7 @@ import { nativeCommentThreadApiFixtureCases } from './native-comment-thread-case
 import { nativeCommentAncestorPaginationApiFixtureCases } from './native-comment-ancestor-pagination-cases.mts'
 import { nativeLandingPageApiFixtureCases } from './native-landing-page-cases.mts'
 import { nativeListApiFixtureCases } from './native-list-cases.mts'
+import { calibrationCases } from './native-calibration-cases.mts'
 import { classifierThresholdApiFixtureCases as classifierCases } from './classifier-threshold-cases.mts'
 import { nativeAiCostApiFixtureCases } from './native-ai-cost-cases.mts'
 import { nativeMessageApiFixtureCases } from './native-message-cases.mts'
@@ -86,6 +87,7 @@ export const apiFixtureCases: ResolvedApiFixtureCase[] = [
   ...fromCaseFile(`${caseRoot}web-copyright-eu-cases.mts`, webCopyrightEuApiFixtureCases),
   ...fromCaseFile(`${caseRoot}native-chat-cases.mts`, nativeChatApiFixtureCases),
   ...fromCaseFile(`${caseRoot}native-ai-cost-cases.mts`, nativeAiCostApiFixtureCases),
+  ...fromCaseFile(`${caseRoot}native-calibration-cases.mts`, calibrationCases),
   ...fromCaseFile(`${caseRoot}classifier-threshold-cases.mts`, classifierCases),
   ...fromCaseFile(`${caseRoot}native-oauth-broker-cases.mts`, nativeOAuthBrokerApiFixtureCases),
   ...fromCaseFile(`${caseRoot}native-session-mcp-cases.mts`, nativeSessionMcpApiFixtureCases),
