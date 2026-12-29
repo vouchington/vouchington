@@ -13,29 +13,19 @@ export const webStoryClusterRssFeedItems = {
   [storyPeerItemId]: {
     ...rssFeedItem,
     id: storyPeerItemId,
+    guid: storyPeerItemId,
     data: {
       ...rssFeedItem.data,
       guid: storyPeerItemId,
       title: 'Related cluster article',
+      link: 'https://example.com/related-cluster-article',
     },
     url: {
+      ...rssFeedItem.url,
+      pathname: '/related-cluster-article',
       id: 'url-peer-1',
       url: 'https://example.com/related-cluster-article',
       canonical_url_id: null,
     },
   },
 }
-
-export const swiftStoryClusterSidecars = <T extends { id: string }>(item: T) => ({
-  story_member_pages: storyMemberPages,
-  story_post_ids: storyPostIds,
-  rss_feed_items: {
-    [item.id]: item,
-    [storyPeerItemId]: {
-      ...item,
-      id: storyPeerItemId,
-      title: 'Related cluster article',
-      link: 'https://example.com/related-cluster-article',
-    },
-  },
-})

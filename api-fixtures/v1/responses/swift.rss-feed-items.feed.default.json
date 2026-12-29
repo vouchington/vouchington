@@ -41,6 +41,7 @@
   "rss_feed_item_thumbnail_url": {},
   "rss_feed_items": {
     "item-1": {
+      "__entity_type": "rss_feed_item",
       "categories": [
         {
           "category_text": "#Travel",
@@ -52,30 +53,115 @@
           },
           "id": "category-1",
           "topic": {
+            "__entity_type": "topic",
+            "created_at": "2026-01-01T00:00:00Z",
+            "experience_template_key": null,
+            "homepage_url_id": null,
+            "hostname_id": null,
             "id": "topic-1",
+            "is_noindexed": false,
+            "lingua_rs_detected_language": null,
+            "markdown": "",
             "name": "Tech",
+            "referral_program_id": null,
+            "referral_program_slug": null,
+            "rewards_program_id": null,
+            "should_allow_reviews": true,
             "slug": "tech",
             "topic_type": "topic"
           },
           "votes_score_net": 3
         }
       ],
-      "content": null,
-      "creator": null,
-      "description": "A short snippet",
-      "id": "item-1",
-      "link": "https://example.com/article",
-      "media_content": {
-        "duration": null,
-        "medium": "video",
-        "type": "video/mp4",
-        "url": "https://example.com/video.mp4"
+      "data": {
+        "description": "A short snippet",
+        "enclosure_type": "video/mp4",
+        "enclosure_url": "https://example.com/video.mp4",
+        "guid": "guid-1",
+        "link": "https://example.com/article",
+        "media_type": "video",
+        "title": "Test Article"
       },
+      "guid": "guid-1",
+      "id": "item-1",
+      "lingua_rs_detected_language": null,
+      "media_type": "video",
       "published_at": "2026-01-01T00:00:00Z",
-      "rss_feed_id": "feed-1",
-      "title": "Test Article"
+      "rss_feed": {
+        "__entity_type": "rss_feed",
+        "categories": [],
+        "etag": null,
+        "feed_type": "article",
+        "home_page_url": null,
+        "hostname": null,
+        "id": "feed-1",
+        "is_discoverable": true,
+        "is_enabled": true,
+        "last_fetched_at": "2026-01-01T00:00:00Z",
+        "last_modified_at": null,
+        "podcast_show": null,
+        "publisher_type": {
+          "id": "publisher-type-blog",
+          "name": "Blog",
+          "slug": "blog",
+          "topic_type": "publisher_type"
+        },
+        "rss_feed_url": {
+          "__entity_type": "url",
+          "canonical_url_id": null,
+          "hostname": {
+            "__entity_type": "hostname",
+            "hostname": "example.com",
+            "id": "feed-hostname-1",
+            "topic_id": null
+          },
+          "id": "feed-url-1",
+          "pathname": "/feed.xml",
+          "search_params": {},
+          "url": "https://example.com/feed.xml"
+        },
+        "title": "Example Feed",
+        "topic": {
+          "__entity_type": "topic",
+          "created_at": "2026-01-01T00:00:00Z",
+          "experience_template_key": null,
+          "hero_image_id": null,
+          "hero_image_placement": null,
+          "homepage_url_id": null,
+          "hostname_id": null,
+          "id": "topic-1",
+          "is_noindexed": false,
+          "lingua_rs_detected_language": null,
+          "logo_image_id": null,
+          "logo_image_placement": null,
+          "markdown": "",
+          "name": "Test Topic",
+          "referral_program_id": null,
+          "referral_program_slug": null,
+          "rewards_program_id": null,
+          "should_allow_reviews": true,
+          "slug": "test-topic",
+          "topic_type": "topic"
+        }
+      },
+      "rss_feed_sources": [],
+      "url": {
+        "__entity_type": "url",
+        "canonical_url_id": null,
+        "hostname": {
+          "__entity_type": "hostname",
+          "hostname": "example.com",
+          "id": "hostname-1",
+          "topic_id": "topic-1"
+        },
+        "id": "url-1",
+        "pathname": "/article",
+        "search_params": {},
+        "url": "https://example.com/article"
+      }
     },
     "item-peer": {
+      "__entity_type": "rss_feed_item",
       "categories": [
         {
           "category_text": "#Travel",
@@ -87,28 +173,109 @@
           },
           "id": "category-1",
           "topic": {
+            "__entity_type": "topic",
+            "created_at": "2026-01-01T00:00:00Z",
+            "experience_template_key": null,
+            "homepage_url_id": null,
+            "hostname_id": null,
             "id": "topic-1",
+            "is_noindexed": false,
+            "lingua_rs_detected_language": null,
+            "markdown": "",
             "name": "Tech",
+            "referral_program_id": null,
+            "referral_program_slug": null,
+            "rewards_program_id": null,
+            "should_allow_reviews": true,
             "slug": "tech",
             "topic_type": "topic"
           },
           "votes_score_net": 3
         }
       ],
-      "content": null,
-      "creator": null,
-      "description": "A short snippet",
-      "id": "item-peer",
-      "link": "https://example.com/related-cluster-article",
-      "media_content": {
-        "duration": null,
-        "medium": "video",
-        "type": "video/mp4",
-        "url": "https://example.com/video.mp4"
+      "data": {
+        "description": "A short snippet",
+        "guid": "item-peer",
+        "link": "https://example.com/related-cluster-article",
+        "title": "Related cluster article"
       },
+      "guid": "item-peer",
+      "id": "item-peer",
+      "lingua_rs_detected_language": null,
+      "media_type": "video",
       "published_at": "2026-01-01T00:00:00Z",
-      "rss_feed_id": "feed-1",
-      "title": "Related cluster article"
+      "rss_feed": {
+        "__entity_type": "rss_feed",
+        "categories": [],
+        "etag": null,
+        "feed_type": "article",
+        "home_page_url": null,
+        "hostname": null,
+        "id": "feed-1",
+        "is_discoverable": true,
+        "is_enabled": true,
+        "last_fetched_at": "2026-01-01T00:00:00Z",
+        "last_modified_at": null,
+        "podcast_show": null,
+        "publisher_type": {
+          "id": "publisher-type-blog",
+          "name": "Blog",
+          "slug": "blog",
+          "topic_type": "publisher_type"
+        },
+        "rss_feed_url": {
+          "__entity_type": "url",
+          "canonical_url_id": null,
+          "hostname": {
+            "__entity_type": "hostname",
+            "hostname": "example.com",
+            "id": "feed-hostname-1",
+            "topic_id": null
+          },
+          "id": "feed-url-1",
+          "pathname": "/feed.xml",
+          "search_params": {},
+          "url": "https://example.com/feed.xml"
+        },
+        "title": "Example Feed",
+        "topic": {
+          "__entity_type": "topic",
+          "created_at": "2026-01-01T00:00:00Z",
+          "experience_template_key": null,
+          "hero_image_id": null,
+          "hero_image_placement": null,
+          "homepage_url_id": null,
+          "hostname_id": null,
+          "id": "topic-1",
+          "is_noindexed": false,
+          "lingua_rs_detected_language": null,
+          "logo_image_id": null,
+          "logo_image_placement": null,
+          "markdown": "",
+          "name": "Test Topic",
+          "referral_program_id": null,
+          "referral_program_slug": null,
+          "rewards_program_id": null,
+          "should_allow_reviews": true,
+          "slug": "test-topic",
+          "topic_type": "topic"
+        }
+      },
+      "rss_feed_sources": [],
+      "url": {
+        "__entity_type": "url",
+        "canonical_url_id": null,
+        "hostname": {
+          "__entity_type": "hostname",
+          "hostname": "example.com",
+          "id": "hostname-1",
+          "topic_id": "topic-1"
+        },
+        "id": "url-peer-1",
+        "pathname": "/related-cluster-article",
+        "search_params": {},
+        "url": "https://example.com/related-cluster-article"
+      }
     }
   },
   "stories": {},

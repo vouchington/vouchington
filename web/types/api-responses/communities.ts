@@ -10,6 +10,7 @@ type Serialized<T> = Api.Serialized<T>
 export type CommunityRelationItem = Serialized<Api.BackendCommunity>
 type Community = CommunityRelationItem
 type CommunityMember = Serialized<Api.BackendCommunityMember>
+type CommunityMemberRow = Omit<CommunityMember, '__entity_type'>
 type CommunityMetrics = Serialized<Api.BackendCommunityMetrics>
 type PageInfo = Api.PageInfo
 
@@ -31,7 +32,7 @@ export interface CommunitiesSearchResponseBody {
   communities: Record<string, Community>
   users: Record<string, CommunityOwner>
   community_metrics: Record<string, CommunityMetrics>
-  community_memberships?: Record<string, CommunityMember>
+  community_memberships?: Record<string, CommunityMemberRow>
   pending_application_community_ids?: string[]
   active_ban_community_ids?: string[]
   bookmarks?: Record<string, Record<string, boolean>>
@@ -74,7 +75,7 @@ export interface CommunityClassifierSlotResponseBody {
 export interface CommunityMembersResponseBody {
   results: Array<{ __entity_type: 'community_member'; id: string }>
   page_info: PageInfo
-  community_members: Record<string, CommunityMember>
+  community_members: Record<string, CommunityMemberRow>
   users: Record<string, PublicUser>
 }
 

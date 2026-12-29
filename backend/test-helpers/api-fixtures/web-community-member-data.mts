@@ -6,8 +6,14 @@ export const communityOwner = {
   username: user.username,
 }
 
+export const communityPublicUser = {
+  ...communityOwner,
+  __entity_type: user.__entity_type,
+  roles: [],
+  profile_image_id: user.profile_image_id,
+}
+
 export const communityMember = {
-  __entity_type: 'community_member',
   id: 'community-member-1',
   community_id: community.id,
   user_id: user.id,
