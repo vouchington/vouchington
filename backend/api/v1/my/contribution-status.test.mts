@@ -18,14 +18,6 @@ import { createContributionPolicyActor } from '@services/contribution-gating/pol
 import { resolveContributionPolicy } from '@services/contribution-gating/policy'
 import type { PrivateUser } from '@services/users/types'
 
-const testContributionLimitFields = () =>
-  Object.fromEntries(
-    Object.keys(contributionLimitConfig.fieldTypes).map(name => [
-      name,
-      name.endsWith('_limit') ? 99_999 : contributionLimitConfig.defaultFields[name],
-    ]),
-  ) as Record<string, number>
-
 describe('GET /api/v1/my/contribution-status', () => {
   let user: PrivateUser
 
@@ -53,7 +45,7 @@ describe('GET /api/v1/my/contribution-status', () => {
     const request = createRequest()
     await request.authenticateAs(user)
 
-    overrideDynamicConfigFieldsForTest(
+    const restore = overrideDynamicConfigFieldsForTest(
       contributionLimitConfig,
       contributionLimitConfig.defaultFields as Record<string, number>,
     )
@@ -67,7 +59,7 @@ describe('GET /api/v1/my/contribution-status', () => {
       })
       expect(response.body.daily_quota.limit).toBe(0)
     } finally {
-      overrideDynamicConfigFieldsForTest(contributionLimitConfig, testContributionLimitFields())
+      restore()
     }
   })
 

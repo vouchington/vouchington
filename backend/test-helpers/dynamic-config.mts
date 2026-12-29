@@ -9,6 +9,7 @@ import { operationalTestOverrides } from './dynamic-config-operational-baseline.
 const TEST_DYNAMIC_CONFIG_PREFIX = 'dynamic-config:test-'
 const TEST_DYNAMIC_CONFIG_KEY_PREFIX = 'test-'
 const TEST_RATE_LIMIT_THRESHOLD = 99_999
+const CONTRIBUTION_LIMIT_KEY = 'dynamic-config:contribution-rate-limits'
 
 type DynamicConfigField = Parameters<RawDynamicConfig['setFields']>[0][string]
 
@@ -54,7 +55,7 @@ export function createDynamicConfigTestBaseline(
     return baseline
   }
 
-  if (config.key === 'dynamic-config:contribution-rate-limits') {
+  if (config.key === CONTRIBUTION_LIMIT_KEY) {
     for (const name of Object.keys(config.fieldTypes)) {
       if (name.endsWith('_limit')) baseline[name] = TEST_RATE_LIMIT_THRESHOLD
     }
@@ -67,11 +68,15 @@ export function createDynamicConfigTestBaseline(
 export async function persistDynamicConfigTestBaseline(
   config: PersistableTestDynamicConfig,
 ): Promise<void> {
+  // Workers install relaxed contribution limits locally. Playwright shares this Valkey.
+  if (config.key === CONTRIBUTION_LIMIT_KEY) return
   await config.setFields(createDynamicConfigTestBaseline(config))
 }
 
 export function resetDynamicConfigToTestBaseline(config: TestDynamicConfig): void {
-  replaceLocalFields(config, createDynamicConfigTestBaseline(config))
+  const baseline = createDynamicConfigTestBaseline(config)
+  config.fields.clear()
+  for (const [name, value] of Object.entries(baseline)) config.fields.set(name, value)
 }
 
 export function overrideDynamicConfigFieldsForTest(
@@ -188,12 +193,4 @@ function validateOverrides(
     validated.push([name, value])
   }
   return validated
-}
-
-function replaceLocalFields(
-  config: TestDynamicConfig,
-  fields: Record<string, DynamicConfigField>,
-): void {
-  config.fields.clear()
-  for (const [name, value] of Object.entries(fields)) config.fields.set(name, value)
 }
