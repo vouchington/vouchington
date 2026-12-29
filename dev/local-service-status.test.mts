@@ -51,7 +51,7 @@ describe('local service status', () => {
     const output = localServiceStatus({}, 'web')
     expect(output).toContain('Configured: none')
     expect(output).toContain(
-      'Stand-ins: Vertex AI and GCS, Turnstile, S3, Image Lambda AWS, Bluesky OAuth',
+      'Stand-ins: Vertex AI and GCS, Turnstile, S3, Image Lambda AWS, DynamoDB media, CloudFront, Bluesky OAuth',
     )
     expect(output).toContain('No key needed: API egress proxy (direct), HTTP and RSS')
     expect(output).toContain('OpenAI: not set up (optional) — OPENAI_API_KEY')
@@ -90,6 +90,20 @@ describe('local service status', () => {
     expect(output).not.toContain('FIREHOSE_AWS')
     expect(output).toContain('SES inbound: not set up (optional) — LOCAL_S3=real\n')
     expect(output).toContain('Copyright evidence: not set up (optional) — LOCAL_S3=real\n')
+  })
+
+  it.each([
+    ['web', 'real'],
+    ['backend', undefined],
+  ])('leaves the media services opt-in in %s mode with LOCAL_S3=%s', (mode, localS3) => {
+    const output = localServiceStatus({ LOCAL_S3: localS3 }, mode)
+    expect(output.split('\n')[2]).not.toMatch(/DynamoDB media|CloudFront/)
+    expect(output).toContain(
+      'DynamoDB media: not set up (optional) — MEDIA_DELIVERY_REGISTRY_PUBLICATION_ENABLED',
+    )
+    expect(output).toContain(
+      'CloudFront: not set up (optional) — MEDIA_DELIVERY_CLOUDFRONT_DISTRIBUTION_ID',
+    )
   })
 
   it('reports real bucket and credential gaps for both clients', () => {

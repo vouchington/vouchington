@@ -105,13 +105,14 @@ export const services: Service[] = [
   },
   {
     name: 'DynamoDB media',
+    storage: 'emulated',
     keys: [
       'MEDIA_DELIVERY_REGISTRY_PUBLICATION_ENABLED',
       'MEDIA_DELIVERY_REGISTRY_TABLE',
       'MEDIA_DELIVERY_REGISTRY_REGION',
     ],
   },
-  { name: 'CloudFront', keys: ['MEDIA_DELIVERY_CLOUDFRONT_DISTRIBUTION_ID'] },
+  { name: 'CloudFront', storage: 'emulated', keys: ['MEDIA_DELIVERY_CLOUDFRONT_DISTRIBUTION_ID'] },
   { name: 'Lightpanda', keys: ['LIGHTPANDA_TOKEN'] },
   { name: 'Mastodon', keys: ['FEDIVERSE_MASTODON_ACCESS_TOKEN'] },
   { name: 'Bluesky OAuth', keys: ['VOUCHA_BLUESKY_JWT_PRIVATE_KEYS_B64'], fallback: 'stand-in' },
