@@ -129,7 +129,22 @@ vitest_status=0
 (
   unset VITEST_MAX_WORKERS
   export VITEST_BACKEND_MAX_WORKERS="$vitest_workers"
-  if [ "${CI_BUDGET_SHARD:-0}" = "$shard_index" ]; then
+  if [ "${BUN_BUDGET_TRIAL:-false}" = true ]; then
+    if [ "${GITHUB_EVENT_NAME:-}" != workflow_dispatch ] || [ "$CI_SHARD" != 1/1 ] || [ "${CI_BUDGET_SHARD:-0}" != 1 ] || [ -n "${CI_SHARD_FILES:-}" ]; then
+      echo '::error::Expected only the manually dispatched budget shard'
+      exit 1
+    fi
+    project=backend-platform-stats-cache
+    files=$(node test-helpers/bun-test/platform-stats.mts --list) || exit 1
+    [ -n "$files" ] || exit 1
+    mapfile -t budget_files <<<"$files"
+    export VITEST_COVERAGE_ENABLED=true
+    mkdir -p coverage-bun
+    status=0
+    node test-helpers/bun-test/platform-stats.mts --batch "coverage-bun/$project" --workers 1 --coverage || status=$?
+    python3 "$GITHUB_WORKSPACE/.github/workflows/backend-unit/merge.py" 0 "$project" "${budget_files[@]}" || exit 1
+    exit "$status"
+  elif [ "${CI_BUDGET_SHARD:-0}" = "$shard_index" ]; then
     pnpm exec ./ci/with-node-test-options vitest run --bail=3 --project backend-platform-stats-cache
   else
     # Both runners consume the same assignment. Do not start Vitest for a Bun-only list,
