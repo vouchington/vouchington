@@ -14,6 +14,34 @@ const selected = Array.from({ length: 33 }, (_, i) => `backend/service-${i}.test
 describe('Bun data-store diagnostic', () => {
   const owned = 'backend/data-stores/psql/cursors.test.mts'
   it.each([
+    { flags: [], count: '2' },
+    { flags: ['--workers', '3'], count: '3' },
+  ])(
+    'passes $count workers through the emulator to the batch process',
+    async ({ flags, count }) => {
+      using root = mkdtempDisposableSync(join(tmpdir(), 'store-launch-'))
+      const reports = join(root.path, 'reports')
+      const status = await runDataStores(
+        [...flags, '--reports', reports, owned],
+        async (command, args) => {
+          expect(command).toBe(process.execPath)
+          expect(args).toEqual([
+            'test-helpers/bun-test/run-with-aws-emulator.mts',
+            'aws-gcs',
+            process.execPath,
+            fileURLToPath(import.meta.resolve('./bun-test/data-store-batches.mts')),
+            reports,
+            count,
+            owned,
+          ])
+          return { status: 7 }
+        },
+      )
+      expect(status).toBe(7)
+    },
+  )
+
+  it.each([
     { files: [] },
     { files: [owned, `./${owned}`] },
     { files: [owned, 'backend/api/v1/platform-stats/platform-stats.test.mts'] },
@@ -26,47 +54,69 @@ describe('Bun data-store diagnostic', () => {
     expect(existsSync(reports)).toBe(false)
   })
 
-  it('restarts workers with ordered guards, private histories and distinct reports', async () => {
-    using root = mkdtempDisposableSync(join(tmpdir(), 'store-batches-'))
-    const histories = new Set<string>()
-    const sizes: number[] = []
-    const assigned: string[] = []
-    const status = await runStoreBatches(root.path, selected, async (command, args, options) => {
-      expect(command).toBe('bun')
-      expect(args).toContain('--isolate')
-      expect(args).toContain('--parallel=2')
-      const preloads = args.flatMap((arg, i) => (arg === '--preload' ? [args[i + 1]] : []))
-      expect(preloads.indexOf(cleanup)).toBeGreaterThan(0)
-      expect(preloads[preloads.indexOf(cleanup) + 1]).toBe(
-        './test-helpers/vitest.setup.glide-mq-workers.mts',
+  it.each([['1'], ['4'], ['3', '2']])(
+    'rejects unsupported worker options %s',
+    async (...counts) => {
+      await expect(
+        runDataStores([
+          ...counts.flatMap(value => ['--workers', value]),
+          '--reports',
+          'unused',
+          owned,
+        ]),
+      ).rejects.toThrow('Expected --workers')
+    },
+  )
+
+  it.each([2, 3] as const)(
+    'restarts %i workers with ordered guards, private histories and distinct reports',
+    async count => {
+      using root = mkdtempDisposableSync(join(tmpdir(), 'store-batches-'))
+      const histories = new Set<string>()
+      const sizes: number[] = []
+      const assigned: string[] = []
+      const status = await runStoreBatches(
+        root.path,
+        selected,
+        async (command, args, options) => {
+          expect(command).toBe('bun')
+          expect(args).toContain('--isolate')
+          expect(args).toContain(`--parallel=${count}`)
+          const preloads = args.flatMap((arg, i) => (arg === '--preload' ? [args[i + 1]] : []))
+          expect(preloads.indexOf(cleanup)).toBeGreaterThan(0)
+          expect(preloads[preloads.indexOf(cleanup) + 1]).toBe(
+            './test-helpers/vitest.setup.glide-mq-workers.mts',
+          )
+          expect(preloads.filter(file => file !== cleanup)).toEqual([
+            './test-helpers/bun-test/resettable-workers.mts',
+            './test-helpers/bun-test/preload.mts',
+            ...backendDataStoreTestDefaults.setupFiles,
+            './test-helpers/bun-test/worker-attachment-guard.mts',
+          ])
+          const history = options.env?.BUN_TEST_FORK_LEAK_DIR
+          if (!history) throw new Error('Missing worker history')
+          expect(existsSync(history)).toBe(true)
+          histories.add(history)
+          const batch = args.filter(arg => arg.endsWith('.test.mts'))
+          sizes.push(batch.length)
+          assigned.push(...batch)
+          const dir = join(root.path, String(sizes.length))
+          const junit = join(dir, 'junit.xml')
+          expect(args).toContain(`--reporter-outfile=${junit}`)
+          expect(args).toContain(`--coverage-dir=${dir}`)
+          writeFileSync(junit, '<testsuites/>')
+          writeFileSync(join(dir, 'lcov.info'), 'end_of_record')
+          return { status: 0 }
+        },
+        count,
       )
-      expect(preloads.filter(file => file !== cleanup)).toEqual([
-        './test-helpers/bun-test/resettable-workers.mts',
-        './test-helpers/bun-test/preload.mts',
-        ...backendDataStoreTestDefaults.setupFiles,
-        './test-helpers/bun-test/worker-attachment-guard.mts',
-      ])
-      const history = options.env?.BUN_TEST_FORK_LEAK_DIR
-      if (!history) throw new Error('Missing worker history')
-      expect(existsSync(history)).toBe(true)
-      histories.add(history)
-      const batch = args.filter(arg => arg.endsWith('.test.mts'))
-      sizes.push(batch.length)
-      assigned.push(...batch)
-      const dir = join(root.path, String(sizes.length))
-      const junit = join(dir, 'junit.xml')
-      expect(args).toContain(`--reporter-outfile=${junit}`)
-      expect(args).toContain(`--coverage-dir=${dir}`)
-      writeFileSync(junit, '<testsuites/>')
-      writeFileSync(join(dir, 'lcov.info'), 'end_of_record')
-      return { status: 0 }
-    })
-    expect(status).toBe(0)
-    expect(sizes).toEqual([16, 16, 1])
-    expect(assigned).toEqual(selected.map(file => `./${file}`))
-    expect(histories.size).toBe(3)
-    for (const history of histories) expect(existsSync(history)).toBe(false)
-  })
+      expect(status).toBe(0)
+      expect(sizes).toEqual(count === 2 ? [16, 16, 1] : [24, 9])
+      expect(assigned).toEqual(selected.map(file => `./${file}`))
+      expect(histories.size).toBe(sizes.length)
+      for (const history of histories) expect(existsSync(history)).toBe(false)
+    },
+  )
 
   it('drains the worker queue before closing the original setup stores after a reset', () => {
     using root = mkdtempDisposableSync(join(tmpdir(), 'store-order-'))

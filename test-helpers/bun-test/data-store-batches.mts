@@ -5,10 +5,21 @@ import { fileURLToPath } from 'node:url'
 import { backendDataStoreTestDefaults } from '../vitest-config/backend-data-projects.mts'
 import { runWebChild } from './web-child.mts'
 
+export function storeWorkerCount(value = '2'): 2 | 3 {
+  if (value === '2') return 2
+  if (value === '3') return 3
+  throw new Error('Expected --workers 2 or 3 exactly once')
+}
+
 // Fresh worker processes bound accumulated memory. The parent retains the same
 // database and emulators across batches. Never give Bun an empty selection.
-export async function runStoreBatches(reports: string, files: string[], run = runWebChild) {
-  const size = 16
+export async function runStoreBatches(
+  reports: string,
+  files: string[],
+  run = runWebChild,
+  count: 2 | 3 = 2,
+) {
+  const size = count * 8
   // Bun executes preload afterAll hooks in reverse. Keep the setup graph alive
   // for the attachment check and the shared queues' final drain.
   const setup = [...backendDataStoreTestDefaults.setupFiles]
@@ -26,7 +37,7 @@ export async function runStoreBatches(reports: string, files: string[], run = ru
         '--no-env-file',
         'test',
         '--isolate',
-        '--parallel=2',
+        `--parallel=${count}`,
         '--timeout=5000',
         '--preload',
         './test-helpers/bun-test/resettable-workers.mts',
@@ -53,8 +64,8 @@ export async function runStoreBatches(reports: string, files: string[], run = ru
 }
 
 if (import.meta.main) {
-  const [reports, ...files] = process.argv.slice(2)
+  const [reports, count, ...files] = process.argv.slice(2)
   if (!process.env.BUN_TEST_AWS_EMULATOR || !process.env.BUN_TEST_GCS_ENDPOINT || !files.length)
     throw new Error('Use the data-stores diagnostic to prepare services and select files')
-  process.exitCode = await runStoreBatches(reports, files)
+  process.exitCode = await runStoreBatches(reports, files, runWebChild, storeWorkerCount(count))
 }
