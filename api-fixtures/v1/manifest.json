@@ -26994,6 +26994,344 @@
       "source": "backend/api/v1/dynamic-config/dynamic-config.mts",
       "statusKnowledge": "default"
     },
+    "GET:/api/v1/embedding-calibration": {
+      "bodyKind": "content",
+      "hash": "f5753d3bd50fbcc421591c85346e86b6254ea231d0995eccb85106545dde1f01",
+      "mediaType": "application/json",
+      "mediaTypeKnowledge": "known",
+      "method": "GET",
+      "routeTemplate": "/api/v1/embedding-calibration",
+      "schema": {
+        "definitions": {
+          "CalibrationPoint": {
+            "additionalProperties": false,
+            "properties": {
+              "cleared": {
+                "required": true,
+                "schema": {
+                  "type": "union",
+                  "variants": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "correct": {
+                "required": true,
+                "schema": {
+                  "type": "number"
+                }
+              },
+              "f1": {
+                "required": true,
+                "schema": {
+                  "type": "number"
+                }
+              },
+              "missedLimit": {
+                "required": true,
+                "schema": {
+                  "type": "number"
+                }
+              },
+              "missedThreshold": {
+                "required": true,
+                "schema": {
+                  "type": "number"
+                }
+              },
+              "precision": {
+                "required": true,
+                "schema": {
+                  "type": "union",
+                  "variants": [
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "confidence95": {
+                          "required": true,
+                          "schema": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "high": {
+                                "required": true,
+                                "schema": {
+                                  "type": "number"
+                                }
+                              },
+                              "low": {
+                                "required": true,
+                                "schema": {
+                                  "type": "number"
+                                }
+                              }
+                            },
+                            "type": "object"
+                          }
+                        },
+                        "rate": {
+                          "required": true,
+                          "schema": {
+                            "type": "number"
+                          }
+                        }
+                      },
+                      "type": "object"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "predicted": {
+                "required": true,
+                "schema": {
+                  "type": "number"
+                }
+              },
+              "recall": {
+                "required": true,
+                "schema": {
+                  "type": "union",
+                  "variants": [
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "confidence95": {
+                          "required": true,
+                          "schema": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "high": {
+                                "required": true,
+                                "schema": {
+                                  "type": "number"
+                                }
+                              },
+                              "low": {
+                                "required": true,
+                                "schema": {
+                                  "type": "number"
+                                }
+                              }
+                            },
+                            "type": "object"
+                          }
+                        },
+                        "rate": {
+                          "required": true,
+                          "schema": {
+                            "type": "number"
+                          }
+                        }
+                      },
+                      "type": "object"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "relevant": {
+                "required": true,
+                "schema": {
+                  "type": "number"
+                }
+              },
+              "threshold": {
+                "required": true,
+                "schema": {
+                  "type": "number"
+                }
+              }
+            },
+            "type": "object"
+          }
+        },
+        "root": {
+          "additionalProperties": false,
+          "properties": {
+            "current": {
+              "required": true,
+              "schema": {
+                "type": "number"
+              }
+            },
+            "floor": {
+              "required": true,
+              "schema": {
+                "type": "number"
+              }
+            },
+            "limit": {
+              "required": true,
+              "schema": {
+                "type": "union",
+                "variants": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "points": {
+              "required": true,
+              "schema": {
+                "items": {
+                  "name": "CalibrationPoint",
+                  "type": "ref"
+                },
+                "type": "array"
+              }
+            },
+            "rateScope": {
+              "required": true,
+              "schema": {
+                "type": "literal",
+                "value": "sample"
+              }
+            },
+            "rows": {
+              "required": true,
+              "schema": {
+                "items": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "distance": {
+                      "required": true,
+                      "schema": {
+                        "type": "number"
+                      }
+                    },
+                    "hint": {
+                      "required": true,
+                      "schema": {
+                        "type": "union",
+                        "variants": [
+                          {
+                            "type": "boolean"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "id": {
+                      "required": true,
+                      "schema": {
+                        "type": "string"
+                      }
+                    },
+                    "label": {
+                      "required": true,
+                      "schema": {
+                        "type": "union",
+                        "variants": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "left_text": {
+                      "required": true,
+                      "schema": {
+                        "type": "string"
+                      }
+                    },
+                    "rank": {
+                      "required": true,
+                      "schema": {
+                        "type": "number"
+                      }
+                    },
+                    "right_text": {
+                      "required": true,
+                      "schema": {
+                        "type": "string"
+                      }
+                    },
+                    "stale": {
+                      "required": true,
+                      "schema": {
+                        "type": "boolean"
+                      }
+                    }
+                  },
+                  "type": "object"
+                },
+                "type": "array"
+              }
+            },
+            "setId": {
+              "required": true,
+              "schema": {
+                "type": "union",
+                "variants": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "size": {
+              "required": true,
+              "schema": {
+                "type": "number"
+              }
+            },
+            "suggestion": {
+              "required": true,
+              "schema": {
+                "type": "union",
+                "variants": [
+                  {
+                    "name": "CalibrationPoint",
+                    "type": "ref"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "topK": {
+              "required": true,
+              "schema": {
+                "type": "union",
+                "variants": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            }
+          },
+          "type": "object"
+        }
+      },
+      "source": "backend/api/v1/embedding-calibration.mts",
+      "statusKnowledge": "default"
+    },
     "GET:/api/v1/entity-relations/:entityType/:entityId/:predicate/:objectType": {
       "bodyKind": "content",
       "hash": "ee6ab2d57a2e32964c095dbce9c77828fcbb1e5b232c0268f7b157e41b267b92",
@@ -105854,6 +106192,1020 @@
       "statusCodes": [202],
       "statusKnowledge": "explicit"
     },
+    "POST:/api/v1/embedding-calibration/applied-thresholds": {
+      "bodyKind": "content",
+      "hash": "f5753d3bd50fbcc421591c85346e86b6254ea231d0995eccb85106545dde1f01",
+      "mediaType": "application/json",
+      "mediaTypeKnowledge": "known",
+      "method": "POST",
+      "routeTemplate": "/api/v1/embedding-calibration/applied-thresholds",
+      "schema": {
+        "definitions": {
+          "CalibrationPoint": {
+            "additionalProperties": false,
+            "properties": {
+              "cleared": {
+                "required": true,
+                "schema": {
+                  "type": "union",
+                  "variants": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "correct": {
+                "required": true,
+                "schema": {
+                  "type": "number"
+                }
+              },
+              "f1": {
+                "required": true,
+                "schema": {
+                  "type": "number"
+                }
+              },
+              "missedLimit": {
+                "required": true,
+                "schema": {
+                  "type": "number"
+                }
+              },
+              "missedThreshold": {
+                "required": true,
+                "schema": {
+                  "type": "number"
+                }
+              },
+              "precision": {
+                "required": true,
+                "schema": {
+                  "type": "union",
+                  "variants": [
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "confidence95": {
+                          "required": true,
+                          "schema": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "high": {
+                                "required": true,
+                                "schema": {
+                                  "type": "number"
+                                }
+                              },
+                              "low": {
+                                "required": true,
+                                "schema": {
+                                  "type": "number"
+                                }
+                              }
+                            },
+                            "type": "object"
+                          }
+                        },
+                        "rate": {
+                          "required": true,
+                          "schema": {
+                            "type": "number"
+                          }
+                        }
+                      },
+                      "type": "object"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "predicted": {
+                "required": true,
+                "schema": {
+                  "type": "number"
+                }
+              },
+              "recall": {
+                "required": true,
+                "schema": {
+                  "type": "union",
+                  "variants": [
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "confidence95": {
+                          "required": true,
+                          "schema": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "high": {
+                                "required": true,
+                                "schema": {
+                                  "type": "number"
+                                }
+                              },
+                              "low": {
+                                "required": true,
+                                "schema": {
+                                  "type": "number"
+                                }
+                              }
+                            },
+                            "type": "object"
+                          }
+                        },
+                        "rate": {
+                          "required": true,
+                          "schema": {
+                            "type": "number"
+                          }
+                        }
+                      },
+                      "type": "object"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "relevant": {
+                "required": true,
+                "schema": {
+                  "type": "number"
+                }
+              },
+              "threshold": {
+                "required": true,
+                "schema": {
+                  "type": "number"
+                }
+              }
+            },
+            "type": "object"
+          }
+        },
+        "root": {
+          "additionalProperties": false,
+          "properties": {
+            "current": {
+              "required": true,
+              "schema": {
+                "type": "number"
+              }
+            },
+            "floor": {
+              "required": true,
+              "schema": {
+                "type": "number"
+              }
+            },
+            "limit": {
+              "required": true,
+              "schema": {
+                "type": "union",
+                "variants": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "points": {
+              "required": true,
+              "schema": {
+                "items": {
+                  "name": "CalibrationPoint",
+                  "type": "ref"
+                },
+                "type": "array"
+              }
+            },
+            "rateScope": {
+              "required": true,
+              "schema": {
+                "type": "literal",
+                "value": "sample"
+              }
+            },
+            "rows": {
+              "required": true,
+              "schema": {
+                "items": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "distance": {
+                      "required": true,
+                      "schema": {
+                        "type": "number"
+                      }
+                    },
+                    "hint": {
+                      "required": true,
+                      "schema": {
+                        "type": "union",
+                        "variants": [
+                          {
+                            "type": "boolean"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "id": {
+                      "required": true,
+                      "schema": {
+                        "type": "string"
+                      }
+                    },
+                    "label": {
+                      "required": true,
+                      "schema": {
+                        "type": "union",
+                        "variants": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "left_text": {
+                      "required": true,
+                      "schema": {
+                        "type": "string"
+                      }
+                    },
+                    "rank": {
+                      "required": true,
+                      "schema": {
+                        "type": "number"
+                      }
+                    },
+                    "right_text": {
+                      "required": true,
+                      "schema": {
+                        "type": "string"
+                      }
+                    },
+                    "stale": {
+                      "required": true,
+                      "schema": {
+                        "type": "boolean"
+                      }
+                    }
+                  },
+                  "type": "object"
+                },
+                "type": "array"
+              }
+            },
+            "setId": {
+              "required": true,
+              "schema": {
+                "type": "union",
+                "variants": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "size": {
+              "required": true,
+              "schema": {
+                "type": "number"
+              }
+            },
+            "suggestion": {
+              "required": true,
+              "schema": {
+                "type": "union",
+                "variants": [
+                  {
+                    "name": "CalibrationPoint",
+                    "type": "ref"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "topK": {
+              "required": true,
+              "schema": {
+                "type": "union",
+                "variants": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            }
+          },
+          "type": "object"
+        }
+      },
+      "source": "backend/api/v1/embedding-calibration.mts",
+      "statusKnowledge": "default"
+    },
+    "POST:/api/v1/embedding-calibration/labels": {
+      "bodyKind": "content",
+      "hash": "f5753d3bd50fbcc421591c85346e86b6254ea231d0995eccb85106545dde1f01",
+      "mediaType": "application/json",
+      "mediaTypeKnowledge": "known",
+      "method": "POST",
+      "routeTemplate": "/api/v1/embedding-calibration/labels",
+      "schema": {
+        "definitions": {
+          "CalibrationPoint": {
+            "additionalProperties": false,
+            "properties": {
+              "cleared": {
+                "required": true,
+                "schema": {
+                  "type": "union",
+                  "variants": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "correct": {
+                "required": true,
+                "schema": {
+                  "type": "number"
+                }
+              },
+              "f1": {
+                "required": true,
+                "schema": {
+                  "type": "number"
+                }
+              },
+              "missedLimit": {
+                "required": true,
+                "schema": {
+                  "type": "number"
+                }
+              },
+              "missedThreshold": {
+                "required": true,
+                "schema": {
+                  "type": "number"
+                }
+              },
+              "precision": {
+                "required": true,
+                "schema": {
+                  "type": "union",
+                  "variants": [
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "confidence95": {
+                          "required": true,
+                          "schema": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "high": {
+                                "required": true,
+                                "schema": {
+                                  "type": "number"
+                                }
+                              },
+                              "low": {
+                                "required": true,
+                                "schema": {
+                                  "type": "number"
+                                }
+                              }
+                            },
+                            "type": "object"
+                          }
+                        },
+                        "rate": {
+                          "required": true,
+                          "schema": {
+                            "type": "number"
+                          }
+                        }
+                      },
+                      "type": "object"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "predicted": {
+                "required": true,
+                "schema": {
+                  "type": "number"
+                }
+              },
+              "recall": {
+                "required": true,
+                "schema": {
+                  "type": "union",
+                  "variants": [
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "confidence95": {
+                          "required": true,
+                          "schema": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "high": {
+                                "required": true,
+                                "schema": {
+                                  "type": "number"
+                                }
+                              },
+                              "low": {
+                                "required": true,
+                                "schema": {
+                                  "type": "number"
+                                }
+                              }
+                            },
+                            "type": "object"
+                          }
+                        },
+                        "rate": {
+                          "required": true,
+                          "schema": {
+                            "type": "number"
+                          }
+                        }
+                      },
+                      "type": "object"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "relevant": {
+                "required": true,
+                "schema": {
+                  "type": "number"
+                }
+              },
+              "threshold": {
+                "required": true,
+                "schema": {
+                  "type": "number"
+                }
+              }
+            },
+            "type": "object"
+          }
+        },
+        "root": {
+          "additionalProperties": false,
+          "properties": {
+            "current": {
+              "required": true,
+              "schema": {
+                "type": "number"
+              }
+            },
+            "floor": {
+              "required": true,
+              "schema": {
+                "type": "number"
+              }
+            },
+            "limit": {
+              "required": true,
+              "schema": {
+                "type": "union",
+                "variants": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "points": {
+              "required": true,
+              "schema": {
+                "items": {
+                  "name": "CalibrationPoint",
+                  "type": "ref"
+                },
+                "type": "array"
+              }
+            },
+            "rateScope": {
+              "required": true,
+              "schema": {
+                "type": "literal",
+                "value": "sample"
+              }
+            },
+            "rows": {
+              "required": true,
+              "schema": {
+                "items": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "distance": {
+                      "required": true,
+                      "schema": {
+                        "type": "number"
+                      }
+                    },
+                    "hint": {
+                      "required": true,
+                      "schema": {
+                        "type": "union",
+                        "variants": [
+                          {
+                            "type": "boolean"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "id": {
+                      "required": true,
+                      "schema": {
+                        "type": "string"
+                      }
+                    },
+                    "label": {
+                      "required": true,
+                      "schema": {
+                        "type": "union",
+                        "variants": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "left_text": {
+                      "required": true,
+                      "schema": {
+                        "type": "string"
+                      }
+                    },
+                    "rank": {
+                      "required": true,
+                      "schema": {
+                        "type": "number"
+                      }
+                    },
+                    "right_text": {
+                      "required": true,
+                      "schema": {
+                        "type": "string"
+                      }
+                    },
+                    "stale": {
+                      "required": true,
+                      "schema": {
+                        "type": "boolean"
+                      }
+                    }
+                  },
+                  "type": "object"
+                },
+                "type": "array"
+              }
+            },
+            "setId": {
+              "required": true,
+              "schema": {
+                "type": "union",
+                "variants": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "size": {
+              "required": true,
+              "schema": {
+                "type": "number"
+              }
+            },
+            "suggestion": {
+              "required": true,
+              "schema": {
+                "type": "union",
+                "variants": [
+                  {
+                    "name": "CalibrationPoint",
+                    "type": "ref"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "topK": {
+              "required": true,
+              "schema": {
+                "type": "union",
+                "variants": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            }
+          },
+          "type": "object"
+        }
+      },
+      "source": "backend/api/v1/embedding-calibration.mts",
+      "statusKnowledge": "default"
+    },
+    "POST:/api/v1/embedding-calibration/samples": {
+      "bodyKind": "content",
+      "hash": "f5753d3bd50fbcc421591c85346e86b6254ea231d0995eccb85106545dde1f01",
+      "mediaType": "application/json",
+      "mediaTypeKnowledge": "known",
+      "method": "POST",
+      "routeTemplate": "/api/v1/embedding-calibration/samples",
+      "schema": {
+        "definitions": {
+          "CalibrationPoint": {
+            "additionalProperties": false,
+            "properties": {
+              "cleared": {
+                "required": true,
+                "schema": {
+                  "type": "union",
+                  "variants": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "correct": {
+                "required": true,
+                "schema": {
+                  "type": "number"
+                }
+              },
+              "f1": {
+                "required": true,
+                "schema": {
+                  "type": "number"
+                }
+              },
+              "missedLimit": {
+                "required": true,
+                "schema": {
+                  "type": "number"
+                }
+              },
+              "missedThreshold": {
+                "required": true,
+                "schema": {
+                  "type": "number"
+                }
+              },
+              "precision": {
+                "required": true,
+                "schema": {
+                  "type": "union",
+                  "variants": [
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "confidence95": {
+                          "required": true,
+                          "schema": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "high": {
+                                "required": true,
+                                "schema": {
+                                  "type": "number"
+                                }
+                              },
+                              "low": {
+                                "required": true,
+                                "schema": {
+                                  "type": "number"
+                                }
+                              }
+                            },
+                            "type": "object"
+                          }
+                        },
+                        "rate": {
+                          "required": true,
+                          "schema": {
+                            "type": "number"
+                          }
+                        }
+                      },
+                      "type": "object"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "predicted": {
+                "required": true,
+                "schema": {
+                  "type": "number"
+                }
+              },
+              "recall": {
+                "required": true,
+                "schema": {
+                  "type": "union",
+                  "variants": [
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "confidence95": {
+                          "required": true,
+                          "schema": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "high": {
+                                "required": true,
+                                "schema": {
+                                  "type": "number"
+                                }
+                              },
+                              "low": {
+                                "required": true,
+                                "schema": {
+                                  "type": "number"
+                                }
+                              }
+                            },
+                            "type": "object"
+                          }
+                        },
+                        "rate": {
+                          "required": true,
+                          "schema": {
+                            "type": "number"
+                          }
+                        }
+                      },
+                      "type": "object"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "relevant": {
+                "required": true,
+                "schema": {
+                  "type": "number"
+                }
+              },
+              "threshold": {
+                "required": true,
+                "schema": {
+                  "type": "number"
+                }
+              }
+            },
+            "type": "object"
+          }
+        },
+        "root": {
+          "additionalProperties": false,
+          "properties": {
+            "current": {
+              "required": true,
+              "schema": {
+                "type": "number"
+              }
+            },
+            "floor": {
+              "required": true,
+              "schema": {
+                "type": "number"
+              }
+            },
+            "limit": {
+              "required": true,
+              "schema": {
+                "type": "union",
+                "variants": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "points": {
+              "required": true,
+              "schema": {
+                "items": {
+                  "name": "CalibrationPoint",
+                  "type": "ref"
+                },
+                "type": "array"
+              }
+            },
+            "rateScope": {
+              "required": true,
+              "schema": {
+                "type": "literal",
+                "value": "sample"
+              }
+            },
+            "rows": {
+              "required": true,
+              "schema": {
+                "items": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "distance": {
+                      "required": true,
+                      "schema": {
+                        "type": "number"
+                      }
+                    },
+                    "hint": {
+                      "required": true,
+                      "schema": {
+                        "type": "union",
+                        "variants": [
+                          {
+                            "type": "boolean"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "id": {
+                      "required": true,
+                      "schema": {
+                        "type": "string"
+                      }
+                    },
+                    "label": {
+                      "required": true,
+                      "schema": {
+                        "type": "union",
+                        "variants": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "left_text": {
+                      "required": true,
+                      "schema": {
+                        "type": "string"
+                      }
+                    },
+                    "rank": {
+                      "required": true,
+                      "schema": {
+                        "type": "number"
+                      }
+                    },
+                    "right_text": {
+                      "required": true,
+                      "schema": {
+                        "type": "string"
+                      }
+                    },
+                    "stale": {
+                      "required": true,
+                      "schema": {
+                        "type": "boolean"
+                      }
+                    }
+                  },
+                  "type": "object"
+                },
+                "type": "array"
+              }
+            },
+            "setId": {
+              "required": true,
+              "schema": {
+                "type": "union",
+                "variants": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "size": {
+              "required": true,
+              "schema": {
+                "type": "number"
+              }
+            },
+            "suggestion": {
+              "required": true,
+              "schema": {
+                "type": "union",
+                "variants": [
+                  {
+                    "name": "CalibrationPoint",
+                    "type": "ref"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "topK": {
+              "required": true,
+              "schema": {
+                "type": "union",
+                "variants": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            }
+          },
+          "type": "object"
+        }
+      },
+      "source": "backend/api/v1/embedding-calibration.mts",
+      "statusKnowledge": "default"
+    },
     "POST:/api/v1/entity-relations/:entityType/:entityId/:predicate/:objectType": {
       "bodyKind": "content",
       "hash": "7abda8a8d059b2087dd42b241c40e6dd9a35f16100a44d5ced127c8a829a7133",
@@ -118659,6 +120011,127 @@
       },
       "source": {
         "caseFile": "backend/test-helpers/api-fixtures/native-ai-cost-cases.mts"
+      },
+      "status": 200
+    },
+    {
+      "auth": "fixture-admin",
+      "backendResponseContractKey": "GET:/api/v1/embedding-calibration",
+      "bodyFile": "responses/native.calibration.report.json",
+      "consumers": ["swift-core", "swift-ui", "dotnet-core"],
+      "id": "native.calibration.report",
+      "method": "GET",
+      "migratedFrom": ["backend/api/v1/embedding-calibration.test.mts"],
+      "path": "/api/v1/embedding-calibration",
+      "pending": true,
+      "query": {
+        "field": "topic_distance"
+      },
+      "responseSchema": {
+        "hash": "a41120c73a7eb6e71281527052827b9187f8ba94d0f0d88626f5b8d9e9988515",
+        "key": "native.calibration.report"
+      },
+      "route": {
+        "routeTemplate": "/api/v1/embedding-calibration"
+      },
+      "source": {
+        "caseFile": "backend/test-helpers/api-fixtures/native-calibration-cases.mts"
+      },
+      "status": 200
+    },
+    {
+      "auth": "fixture-admin",
+      "backendResponseContractKey": "POST:/api/v1/embedding-calibration/samples",
+      "bodyFile": "responses/native.calibration.sample.json",
+      "consumers": ["swift-core", "swift-ui", "dotnet-core"],
+      "id": "native.calibration.sample",
+      "method": "POST",
+      "migratedFrom": ["backend/api/v1/embedding-calibration.test.mts"],
+      "path": "/api/v1/embedding-calibration/samples",
+      "pending": true,
+      "requestBody": {
+        "field": "topic_distance"
+      },
+      "requestHeaders": {
+        "Content-Type": "application/json",
+        "x-voucha-app-version": "test",
+        "x-voucha-client": "dotnet",
+        "x-voucha-platform": "windows"
+      },
+      "responseSchema": {
+        "hash": "a41120c73a7eb6e71281527052827b9187f8ba94d0f0d88626f5b8d9e9988515",
+        "key": "native.calibration.sample"
+      },
+      "route": {
+        "routeTemplate": "/api/v1/embedding-calibration/samples"
+      },
+      "source": {
+        "caseFile": "backend/test-helpers/api-fixtures/native-calibration-cases.mts"
+      },
+      "status": 200
+    },
+    {
+      "auth": "fixture-admin",
+      "backendResponseContractKey": "POST:/api/v1/embedding-calibration/labels",
+      "bodyFile": "responses/native.calibration.label.json",
+      "consumers": ["swift-core", "swift-ui", "dotnet-core"],
+      "id": "native.calibration.label",
+      "method": "POST",
+      "migratedFrom": ["backend/api/v1/embedding-calibration.test.mts"],
+      "path": "/api/v1/embedding-calibration/labels",
+      "pending": true,
+      "requestBody": {
+        "field": "topic_distance",
+        "id": "00000000-0000-7000-8000-000000000941",
+        "label": "same"
+      },
+      "requestHeaders": {
+        "Content-Type": "application/json",
+        "x-voucha-app-version": "test",
+        "x-voucha-client": "dotnet",
+        "x-voucha-platform": "windows"
+      },
+      "responseSchema": {
+        "hash": "e8198fe4cfa9711ecf73b43976d22e4057e86a3d7199486694e6cd4b3736dee0",
+        "key": "native.calibration.label"
+      },
+      "route": {
+        "routeTemplate": "/api/v1/embedding-calibration/labels"
+      },
+      "source": {
+        "caseFile": "backend/test-helpers/api-fixtures/native-calibration-cases.mts"
+      },
+      "status": 200
+    },
+    {
+      "auth": "fixture-admin",
+      "backendResponseContractKey": "POST:/api/v1/embedding-calibration/applied-thresholds",
+      "bodyFile": "responses/native.calibration.apply.json",
+      "consumers": ["swift-core", "swift-ui", "dotnet-core"],
+      "id": "native.calibration.apply",
+      "method": "POST",
+      "migratedFrom": ["backend/api/v1/embedding-calibration.test.mts"],
+      "path": "/api/v1/embedding-calibration/applied-thresholds",
+      "pending": true,
+      "requestBody": {
+        "field": "topic_distance",
+        "threshold": 0.1251
+      },
+      "requestHeaders": {
+        "Content-Type": "application/json",
+        "x-voucha-app-version": "test",
+        "x-voucha-client": "dotnet",
+        "x-voucha-platform": "windows"
+      },
+      "responseSchema": {
+        "hash": "e8198fe4cfa9711ecf73b43976d22e4057e86a3d7199486694e6cd4b3736dee0",
+        "key": "native.calibration.apply"
+      },
+      "route": {
+        "routeTemplate": "/api/v1/embedding-calibration/applied-thresholds"
+      },
+      "source": {
+        "caseFile": "backend/test-helpers/api-fixtures/native-calibration-cases.mts"
       },
       "status": 200
     },
