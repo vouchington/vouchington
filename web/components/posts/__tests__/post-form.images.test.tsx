@@ -103,16 +103,28 @@ describe('PostForm image state', () => {
     mockSetPostImages.mockRejectedValueOnce(
       new ApiError('Post images changed', 409, { code: 'POST_IMAGES_CHANGED' }),
     )
-    render(
+    const { rerender } = render(
       <PostForm
         postType='discussion'
         post={postWithImages}
       />,
     )
+    rerender(
+      <PostForm
+        postType='discussion'
+        post={{ ...postWithImages, images: [] }}
+      />,
+    )
     const caption = screen.getByPlaceholderText('Caption (optional)')
     fireEvent.change(caption, { target: { value: 'Keep this draft' } })
     fireEvent.click(screen.getByText('Save Changes'))
-    await waitFor(() => expect(mockSetPostImages).toHaveBeenCalled())
+    await waitFor(() =>
+      expect(mockSetPostImages).toHaveBeenCalledWith(
+        'post-1',
+        [{ image_id: 'img-1', order_index: 0, caption: 'Keep this draft' }],
+        [{ image_id: 'img-1', order_index: 0, caption: '' }],
+      ),
+    )
     await waitFor(() => expect(screen.getByText('Save Changes')).toBeEnabled())
     expect(caption).toHaveValue('Keep this draft')
     expect(mockRouterPush).not.toHaveBeenCalled()

@@ -131,7 +131,7 @@ export function usePostFormProtectedSubmit({
       discussionCategoriesChanged: discussions.discussionCategoriesChanged,
       hpPhone: hpPhoneRef.current?.value ?? '',
       hpWebsite: hpWebsiteRef.current?.value ?? '',
-      images: imageState.images,
+      ...imageState.getSubmissionImages(),
       initialRelatedUrls,
       isAnonymous,
       isEdit,

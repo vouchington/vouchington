@@ -37,6 +37,7 @@ export interface SubmitPostInput {
   hpPhone: string
   hpWebsite: string
   images: ImageEntry[]
+  originalImages: NonNullable<Post['images']>
   initialRelatedUrls: RelatedUrl[]
   isAnonymous: boolean
   isEdit: boolean
@@ -126,7 +127,7 @@ async function updateExistingPost(
       throw new PostSavedWithRatingError(saved, err)
     }
   }
-  await syncImages(saved, post, uploadedImages, t)
+  await syncImages(saved, input.originalImages, uploadedImages, t)
   return { post: saved }
 }
 

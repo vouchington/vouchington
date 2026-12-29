@@ -39,6 +39,7 @@ function buildInput(): SubmitPostInput {
     hpPhone: '',
     hpWebsite: '',
     images: [],
+    originalImages: [],
     initialRelatedUrls: [],
     isAnonymous: false,
     isEdit: true,
