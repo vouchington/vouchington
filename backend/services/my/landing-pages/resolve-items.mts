@@ -29,61 +29,12 @@ async function getGroupMemberRows(groupItemIds: string[], options?: QueryOptions
     referral_link_id: string | null
   }>
 }
-export async function resolveLandingPageWithItems(
-  page: LandingPage,
-  options?: { publicOnly?: boolean; query?: QueryExecutor; selections?: LandingPageSelections },
-): Promise<LandingPageWithItems> {
-  const publicOnly = options?.publicOnly ?? false
-  const itemRows = await getLandingPageItemRows(page.id, { query: options?.query })
-  const groupRows = itemRows.filter(item => item.item_type === 'topic_group')
-  const groupMembers = await getGroupMemberRows(
-    groupRows.map(group => group.id),
-    { query: options?.query },
-  )
-  const reviewIds = itemRows.flatMap(item => (item.review_post_id ? [item.review_post_id] : []))
-  const referralLinkIds = itemRows.flatMap(item =>
-    item.referral_link_id ? [item.referral_link_id] : [],
-  )
-  const topicIds = itemRows.flatMap(item => (item.topic_id ? [item.topic_id] : []))
-  // During replacement all sources must use the same primary connection as the item rows.
-  // Replica lag could otherwise hide a new selection and admit a stale overwrite.
-  const [profileLinks, reviews, referralLinks, topics] = await Promise.all([
-    options?.selections?.profileLinksById ??
-      getLandingPageProfileLinksByIds(
-        page.user_id,
-        itemRows.flatMap(item => (item.profile_link_id ? [item.profile_link_id] : [])),
-        options?.query,
-      ),
-    options?.selections?.reviewsById ??
-      getLandingPageReviewsByIds(
-        page.user_id,
-        [
-          ...new Set([
-            ...reviewIds,
-            ...groupMembers.flatMap(member =>
-              member.review_post_id ? [member.review_post_id] : [],
-            ),
-          ]),
-        ],
-        publicOnly,
-        options?.query,
-      ),
-    options?.selections?.referralLinksById ??
-      getLandingPageReferralLinksByIds(
-        page.user_id,
-        [
-          ...new Set([
-            ...referralLinkIds,
-            ...groupMembers.flatMap(member =>
-              member.referral_link_id ? [member.referral_link_id] : [],
-            ),
-          ]),
-        ],
-        publicOnly,
-        options?.query,
-      ),
-    getLandingPageTopicsByIds(topicIds, { query: options?.query }),
-  ])
+
+function resolveGroupEntries(
+  groupMembers: Awaited<ReturnType<typeof getGroupMemberRows>>,
+  reviews: LandingPageSelections['reviewsById'],
+  referralLinks: LandingPageSelections['referralLinksById'],
+) {
   const groupMembersByItemId = new Map<string, LandingPageTopicGroupEntry[]>()
   for (const member of groupMembers) {
     const entries = groupMembersByItemId.get(member.landing_page_item_id) ?? []
@@ -98,6 +49,65 @@ export async function resolveLandingPageWithItems(
     }
     groupMembersByItemId.set(member.landing_page_item_id, entries)
   }
+  return groupMembersByItemId
+}
+
+export async function resolveLandingPageWithItems(
+  page: LandingPage,
+  options: { publicOnly?: boolean; query?: QueryExecutor; selections?: LandingPageSelections } = {},
+): Promise<LandingPageWithItems> {
+  const { publicOnly = false, query, selections } = options
+  const itemRows = await getLandingPageItemRows(page.id, { query })
+  const groupRows = itemRows.filter(item => item.item_type === 'topic_group')
+  const groupMembers = await getGroupMemberRows(
+    groupRows.map(group => group.id),
+    { query },
+  )
+  const reviewIds = itemRows.flatMap(item => (item.review_post_id ? [item.review_post_id] : []))
+  const referralLinkIds = itemRows.flatMap(item =>
+    item.referral_link_id ? [item.referral_link_id] : [],
+  )
+  const topicIds = itemRows.flatMap(item => (item.topic_id ? [item.topic_id] : []))
+  // During replacement all sources must use the same primary connection as the item rows.
+  // Replica lag could otherwise hide a new selection and admit a stale overwrite.
+  const [profileLinks, reviews, referralLinks, topics] = await Promise.all([
+    selections?.profileLinksById ??
+      getLandingPageProfileLinksByIds(
+        page.user_id,
+        itemRows.flatMap(item => (item.profile_link_id ? [item.profile_link_id] : [])),
+        query,
+      ),
+    selections?.reviewsById ??
+      getLandingPageReviewsByIds(
+        page.user_id,
+        [
+          ...new Set([
+            ...reviewIds,
+            ...groupMembers.flatMap(member =>
+              member.review_post_id ? [member.review_post_id] : [],
+            ),
+          ]),
+        ],
+        publicOnly,
+        query,
+      ),
+    selections?.referralLinksById ??
+      getLandingPageReferralLinksByIds(
+        page.user_id,
+        [
+          ...new Set([
+            ...referralLinkIds,
+            ...groupMembers.flatMap(member =>
+              member.referral_link_id ? [member.referral_link_id] : [],
+            ),
+          ]),
+        ],
+        publicOnly,
+        query,
+      ),
+    getLandingPageTopicsByIds(topicIds, { query }),
+  ])
+  const groupMembersByItemId = resolveGroupEntries(groupMembers, reviews, referralLinks)
   const items: LandingPageItem[] = []
   for (const item of itemRows) {
     if (item.item_type === 'profile_link' && item.profile_link_id) {
