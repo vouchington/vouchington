@@ -19,15 +19,18 @@ export async function runStoreBatches(
   files: string[],
   run = runWebChild,
   count: 2 | 3 = 2,
+  shared = false,
 ) {
-  const size = count * 8
+  // With --parallel > 1 Bun 1.5 reuses modules but runs the shutdown hook
+  // after every file, closing the shared pools. Give each process its own batch.
+  const size = shared ? 8 : count * 8
   // Bun executes preload afterAll hooks in reverse. Keep the setup graph alive
   // for the attachment check and the shared queues' final drain.
   const setup = [...backendDataStoreTestDefaults.setupFiles]
   const workers = setup.indexOf('./test-helpers/vitest.setup.glide-mq-workers.mts')
   if (workers < 1) throw new Error('Expected the shared worker preload after store setup')
   setup.splice(workers, 0, fileURLToPath(import.meta.resolve('./store-cleanup.mts')))
-  for (let offset = 0; offset < files.length; offset += size) {
+  async function batch(offset: number) {
     const directory = join(reports, String(offset / size + 1))
     mkdirSync(directory)
     const junit = join(directory, 'junit.xml')
@@ -37,8 +40,8 @@ export async function runStoreBatches(
       [
         '--no-env-file',
         'test',
-        '--isolate',
-        `--parallel=${count}`,
+        shared ? '--no-isolate' : '--isolate',
+        `--parallel=${shared ? 1 : count}`,
         '--timeout=5000',
         '--preload',
         './test-helpers/bun-test/resettable-workers.mts',
@@ -46,7 +49,9 @@ export async function runStoreBatches(
         './test-helpers/bun-test/preload.mts',
         ...setup.flatMap(file => ['--preload', file]),
         '--preload',
-        './test-helpers/bun-test/worker-attachment-guard.mts',
+        shared
+          ? fileURLToPath(import.meta.resolve('./shared-store-guard.mts'))
+          : './test-helpers/bun-test/worker-attachment-guard.mts',
         '--reporter=junit',
         `--reporter-outfile=${junit}`,
         '--coverage',
@@ -54,20 +59,46 @@ export async function runStoreBatches(
         `--coverage-dir=${directory}`,
         ...files.slice(offset, offset + size).map(file => `./${file}`),
       ],
-      { env: { ...process.env, BUN_TEST_FORK_LEAK_DIR: history.path } },
+      {
+        env: {
+          ...process.env,
+          BUN_TEST_FORK_LEAK_DIR: history.path,
+          BUN_TEST_SHARED_STORES: shared ? '1' : '0',
+        },
+      },
     )
     if (result.status !== 0) return result.status
     for (const path of [junit, join(directory, 'lcov.info')]) {
       if (!statSync(path).size) throw new Error(`Empty batch report: ${path}`)
     }
     checkBunSkips(junit)
+    return 0
+  }
+  const width = shared ? count : 1
+  for (let offset = 0; offset < files.length; offset += size * width) {
+    const length = Math.min(width, Math.ceil((files.length - offset) / size))
+    const results = await Promise.allSettled(
+      Array.from({ length }, (_, i) => batch(offset + i * size)),
+    )
+    for (const result of results) {
+      if (result.status === 'rejected') throw result.reason
+      if (result.value) return result.value
+    }
   }
   return 0
 }
 
 if (import.meta.main) {
   const [reports, count, ...files] = process.argv.slice(2)
+  const shared = files[0] === '--shared'
+  if (shared) files.shift()
   if (!process.env.BUN_TEST_AWS_EMULATOR || !process.env.BUN_TEST_GCS_ENDPOINT || !files.length)
     throw new Error('Use the data-stores diagnostic to prepare services and select files')
-  process.exitCode = await runStoreBatches(reports, files, runWebChild, storeWorkerCount(count))
+  process.exitCode = await runStoreBatches(
+    reports,
+    files,
+    runWebChild,
+    storeWorkerCount(count),
+    shared,
+  )
 }

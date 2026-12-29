@@ -25,19 +25,26 @@ const { main, plugin, resolveSync } = (
 const root = resolve(import.meta.dirname, '../..')
 
 // The tooling watchdog reads the same start/finish records with either runner.
-// Its isolated suite runs this preload once per file, before the test module loads.
-const progressFile = process.env.VITEST_FILE_PROGRESS_FILE
-if (progressFile) {
+async function createProgressRecorder(progressFile: string) {
   const { createFileProgressWriter, formatFileProgress } =
     await import('@vouchington/vitest/diagnostics')
-  const { afterAll } = await import('vitest')
   const write = createFileProgressWriter(progressFile)
-  const record = (event: 'start' | 'finish') =>
+  return (event: 'start' | 'finish', file: string) =>
     write(
-      formatFileProgress(event, relative(root, main), undefined, Date.now(), '[backend-unit-file]'),
+      formatFileProgress(event, relative(root, file), undefined, Date.now(), '[backend-unit-file]'),
     )
-  record('start')
-  afterAll(() => record('finish'))
+}
+const progressFile = process.env.VITEST_FILE_PROGRESS_FILE
+const record = progressFile ? await createProgressRecorder(progressFile) : undefined
+
+export function startSharedFileProgress(file: string) {
+  record?.('start', file)
+  return () => record?.('finish', file)
+}
+
+if (record && process.env.BUN_TEST_SHARED_STORES !== '1') {
+  const { afterAll } = await import('vitest')
+  afterAll(startSharedFileProgress(main))
 }
 
 // The running project's own resolve.alias, from run.mts. Registered before the backend aliases,

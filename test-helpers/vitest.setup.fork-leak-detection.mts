@@ -150,8 +150,7 @@ afterEach(async ({ task }) => {
 // with real delays and the per-test settle skips delayed jobs, so a delayed job would otherwise
 // come due during a later file in this fork. Drop what this file left parked, settle any active
 // processor, and drop any follow-up it enqueued before the next file starts.
-afterAll(async () => {
-  if (detectionDisabled) return
+export async function drainFileQueues() {
   const { getOrCreateQueue: getCurrentQueue } = await import('@vouchington/worker-runtime/testing')
   await Promise.all(
     SHARED_SETUP_QUEUES.map(async queueName => {
@@ -161,4 +160,7 @@ afterAll(async () => {
       if (currentQueue !== setupQueue) await drainAndSettleSetupQueue(currentQueue)
     }),
   )
-})
+}
+
+// The shared guard always drains between files, even with the leak heuristic off.
+if (!detectionDisabled) afterAll(drainFileQueues)
