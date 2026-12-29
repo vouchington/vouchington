@@ -1,5 +1,8 @@
 'use client'
 
+import { useId } from 'react'
+import { DISPUTE_RESPONSE_LIMIT } from '@ts-shared/utils/moderation-catalogs'
+import { canEditResponse } from './disputes-client-state'
 import { MessageSquarePlus, RefreshCw, Send, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
@@ -10,6 +13,7 @@ import { useTranslations } from '@/lib/i18n/use-translations'
 
 export interface DisputeDetailActions {
   disabled: boolean
+  approving?: boolean
   onEdit: (id: string, publicResponse: string) => void
   onApprove: (id: string) => void
   onSend: (id: string) => void
@@ -46,6 +50,7 @@ function DisputeClaim({ dispute }: { dispute: ReviewDispute }) {
 export function DisputeDetail({
   dispute,
   disabled,
+  approving,
   onEdit,
   onApprove,
   onSend,
@@ -54,9 +59,15 @@ export function DisputeDetail({
   onAnnotate,
 }: { dispute: ReviewDispute } & DisputeDetailActions) {
   const t = useTranslations()
-  const canRerun = !dispute.approved_at && !dispute.sent_at
-  const canApprove = dispute.public_response && !dispute.approved_at && !dispute.sent_at
-  const canAnnotate = Boolean(dispute.public_response?.trim())
+  const descriptionId = useId()
+  const response = dispute.public_response ?? ''
+  const editable = canEditResponse(dispute)
+  const error = !response.trim()
+    ? t('moderation.disputeResponseRequired')
+    : response.length > DISPUTE_RESPONSE_LIMIT
+      ? t('shared.characterLimit', { max: DISPUTE_RESPONSE_LIMIT })
+      : null
+  const canAnnotate = Boolean(dispute.sent_at)
   const canSend = Boolean(dispute.approved_at && !dispute.sent_at)
   const isPending = dispute.status === 'pending'
 
@@ -78,20 +89,44 @@ export function DisputeDetail({
       {isPending ? (
         <>
           <Textarea // ast-grep-ignore: web-textarea-form-needs-unsaved-guard -- DisputesClient guards all response drafts even while closed
-            value={dispute.public_response ?? ''}
+            value={response}
+            aria-describedby={descriptionId}
+            aria-invalid={editable && Boolean(error)}
             onChange={e => onEdit(dispute.id, e.target.value)}
             placeholder={t('extracted.disputes.disputeRow.editThePublicResponse_3f07d3cb')}
             rows={5}
             className='md:text-xs'
-            disabled={Boolean(dispute.sent_at)}
+            disabled={approving || !editable}
             data-pw='dispute-public-response'
           />
+          <div
+            id={descriptionId}
+            className='space-y-1 text-xs text-muted-foreground'
+          >
+            {editable ? (
+              <p>
+                {t('extracted.disputes.disputeForm.countMax_8596086d', {
+                  count: response.length,
+                  max: DISPUTE_RESPONSE_LIMIT,
+                })}
+                {error ? (
+                  <span
+                    className='ml-2 text-destructive'
+                    role='alert'
+                  >
+                    {error}
+                  </span>
+                ) : null}
+              </p>
+            ) : null}
+            <p>{t('extracted.disputes.disputeRow.attachTheResponseAboveAsA_73264af0')}</p>
+          </div>
           <div className='flex flex-wrap gap-1'>
             <Button
               data-pw='dispute-row-re-run-ai'
               size='touchSm'
               variant='outline'
-              disabled={disabled || !canRerun}
+              disabled={disabled || !editable}
               onClick={() => onRerunAI(dispute.id)}
               title={t('extracted.disputes.disputeRow.reRunAi_35984122')}
             >
@@ -99,7 +134,7 @@ export function DisputeDetail({
             </Button>
             <Button
               size='touchSm'
-              disabled={disabled || !canApprove}
+              disabled={disabled || !editable || Boolean(error)}
               onClick={() => onApprove(dispute.id)}
               data-pw='dispute-approve'
             >
@@ -119,7 +154,6 @@ export function DisputeDetail({
               variant='outline'
               disabled={disabled || !canAnnotate}
               onClick={() => onAnnotate(dispute.id)}
-              title={t('extracted.disputes.disputeRow.attachTheResponseAboveAsA_73264af0')}
               data-pw='dispute-annotate'
             >
               <MessageSquarePlus className='mr-1 size-3' />

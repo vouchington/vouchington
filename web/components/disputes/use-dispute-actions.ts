@@ -1,6 +1,6 @@
 'use client'
 
-import { useRef, type Dispatch } from 'react'
+import { useRef, useState, type Dispatch } from 'react'
 import onError from '@/lib/on-error/on-error'
 import {
   approveDispute,
@@ -21,6 +21,7 @@ export function useDisputeActions(
   dispatch: Dispatch<DisputesClientAction>,
 ) {
   const t = useTranslations()
+  const [approvingId, setApprovingId] = useState<string | null>(null)
   const openerRef = useRef<HTMLElement | null>(null)
 
   function handleDialogCloseAutoFocus(event: Event) {
@@ -69,14 +70,6 @@ export function useDisputeActions(
     }
   }
 
-  const handleApprove = (id: string) =>
-    run(
-      id,
-      'dispute-approve',
-      t('extracted.disputes.disputesClient.failedToApproveDispute_c4b95406'),
-      () => approveDispute(id),
-    )
-
   const handleSend = (id: string) =>
     run(
       id,
@@ -102,23 +95,35 @@ export function useDisputeActions(
     )
 
   async function handleSaveAndApprove(id: string) {
+    setApprovingId(id)
     const text = state.draftEdits[id]
-    if (text !== undefined) {
-      try {
-        const { dispute } = await updateDisputeDraft(id, { public_response: text })
-        dispatch({ type: 'update_dispute', dispute })
-      } catch (err) {
-        // Do not approve a stale draft if saving the edits failed.
-        onError(err, {
-          fallback: t('extracted.disputes.disputesClient.failedToSaveDraft_350705d0'),
-        })
-        return
+    try {
+      if (text !== undefined) {
+        try {
+          const { dispute } = await updateDisputeDraft(id, { public_response: text })
+          dispatch({ type: 'update_dispute', dispute })
+        } catch (err) {
+          // Do not approve a stale draft if saving the edits failed.
+          onError(err, {
+            fallback: t('extracted.disputes.disputesClient.failedToSaveDraft_350705d0'),
+          })
+          return
+        }
       }
+      const { dispute } = await approveDispute(id)
+      dispatch({ type: 'update_dispute', dispute })
+    } catch (err) {
+      onError(err, {
+        fallback: t('extracted.disputes.disputesClient.failedToApproveDispute_c4b95406'),
+        tags: { form: 'dispute-approve' },
+      })
+    } finally {
+      setApprovingId(null)
     }
-    await handleApprove(id)
   }
 
   return {
+    approvingId,
     handleOpen,
     handleSend,
     handleResolve,

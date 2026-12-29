@@ -4,6 +4,10 @@ import {
   type ReviewDisputeSummary,
 } from '@/types/review-disputes'
 
+export function canEditResponse(dispute: ReviewDispute) {
+  return dispute.status === 'pending' && !dispute.approved_at && !dispute.sent_at
+}
+
 export interface DisputesClientState {
   /** Full disputes read when a row was opened, or returned by a staff action on it. */
   disputeOverrides: Record<string, ReviewDispute>

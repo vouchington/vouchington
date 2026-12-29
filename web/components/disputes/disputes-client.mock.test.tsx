@@ -189,8 +189,8 @@ describe('DisputesClient — rendering and staff actions', () => {
     h.mockResolveDisputeAnnotate.mockResolvedValueOnce({
       dispute: makeDispute({ status: 'resolved' }),
     })
-    await renderStaff()
-    fireEvent.click(screen.getByTitle('Attach the response above as a public rebuttal'))
+    await renderStaff([makeDispute({ approved_at: 'x', sent_at: 'y' })])
+    fireEvent.click(screen.getByRole('button', { name: 'Annotate' }))
     await waitFor(() => expect(h.mockResolveDisputeAnnotate).toHaveBeenCalledWith('dispute-1'))
   })
 })

@@ -10,6 +10,7 @@ import { DisputesTable } from './disputes-table'
 import { DisputeDetailDialog } from './dispute-detail-dialog'
 import type { ReviewDisputeSummary } from '@/types/review-disputes'
 import {
+  canEditResponse,
   disputesClientReducer,
   initialDisputesClientState,
   uniqueDisputes,
@@ -60,7 +61,7 @@ export function DisputesClient({
     <DisputesTable
       viewerTier={viewerTier}
       disputes={disputes}
-      loadingId={state.loadingId}
+      loadingId={actions.approvingId ?? state.loadingId}
       pendingRerunIds={pendingRerunIds}
       onOpen={actions.handleOpen}
     />
@@ -75,10 +76,10 @@ export function DisputesClient({
         dirty={Object.entries(state.draftEdits).some(([id, text]) => {
           const dispute = state.disputeOverrides[id]
           return (
-            dispute?.status === 'pending' &&
-            !dispute.sent_at &&
-            text !== '' &&
-            text !== dispute.public_response
+            dispute &&
+            canEditResponse(dispute) &&
+            actions.approvingId !== id &&
+            text !== (dispute.public_response ?? '')
           )
         })}
       />
@@ -101,13 +102,18 @@ export function DisputesClient({
       {viewerTier === 'staff' ? (
         <DisputeDetailDialog
           dispute={
-            open
+            open && canEditResponse(open)
               ? { ...open, public_response: state.draftEdits[open.id] ?? open.public_response }
-              : null
+              : (open ?? null)
           }
           onClose={() => dispatch({ type: 'close_dispute' })}
           onCloseAutoFocus={actions.handleDialogCloseAutoFocus}
-          disabled={state.loadingId !== null || Boolean(open && pendingRerunIds.has(open.id))}
+          approving={actions.approvingId !== null}
+          disabled={
+            actions.approvingId !== null ||
+            state.loadingId !== null ||
+            Boolean(open && pendingRerunIds.has(open.id))
+          }
           onEdit={(id, text) => dispatch({ type: 'edit_draft', id, text })}
           onApprove={actions.handleSaveAndApprove}
           onSend={actions.handleSend}
