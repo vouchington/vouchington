@@ -3,7 +3,7 @@
 import { UnsavedChangesGuard } from '@/components/shared/unsaved-changes-guard'
 import { useUnsavedRefundText } from './membership-refund-form-unsaved.ts'
 import { useRefundDraft } from './use-refund-draft.ts'
-import { useId, useRef, useState } from 'react'
+import { useId, useRef } from 'react'
 import { Checkbox } from '@/components/ui/checkbox'
 import { MembershipRefundAmount } from './membership-refund-amount.tsx'
 import { Label } from '@/components/ui/label'
@@ -16,7 +16,6 @@ import {
 } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
 import { useMembershipRefundAttempt } from './membership-refund-attempt.ts'
-import { chargeKey } from './membership-refund-charge-key.ts'
 import { MembershipRefundChargeList } from './membership-refund-charge-list.tsx'
 import { MembershipRefundSubmitButton } from './membership-refund-submit-button.tsx'
 import { useMembershipRefundSubmission } from './use-membership-refund-submission.ts'
@@ -24,9 +23,9 @@ import type { MembershipRefundFormProps } from './membership-refund-form.types.t
 import { useTranslations } from '@/lib/i18n/use-translations'
 
 export function MembershipRefundForm(props: MembershipRefundFormProps) {
-  const { actorUserId, userId, charges } = props
+  const { actorUserId, userId } = props
   const t = useTranslations()
-  const restored = useMembershipRefundAttempt({ actorUserId, targetUserId: userId }, charges)
+  const restored = useMembershipRefundAttempt({ actorUserId, targetUserId: userId })
   if (restored === 'unreadable') {
     return <p role='alert'>{t('extracted.admin.membershipRefundForm.savedRefundUnreadable')}</p>
   }
@@ -55,30 +54,28 @@ function MembershipRefundFormStateful({
   const id = useId()
   const amountRef = useRef<HTMLInputElement>(null)
   const refundAttemptRef = useRef(restored?.attempt ?? null)
-  const [pendingAttempt, setPendingAttempt] = useState(restored?.attempt ?? null)
-  const reconciliationRetryAt = pendingAttempt?.reconciliationRetryAt ?? null
   const {
-    selectedChargeKey,
-    setSelectedChargeKey,
+    pendingAttempt,
+    setPendingAttempt,
+    selectedCharge,
+    selectCharge,
     formState,
     updateForm,
     amountInvalid,
     setAmountInvalid,
     resetForm,
-  } = useRefundDraft(charges, pendingAttempt !== null, restored)
+  } = useRefundDraft(charges, restored)
   const dirty = useUnsavedRefundText(
     formState,
     pendingAttempt ? restored?.formState : undefined,
     onDirtyChange,
   )
-  const selectedCharge =
-    charges.find(charge => chargeKey(charge) === selectedChargeKey) ?? charges.at(0)
   const { handleSubmit, isBusy } = useMembershipRefundSubmission({
     actorUserId,
     userId,
     selectedCharge,
     formState,
-    reconciliationRetryAt,
+    reconciliationRetryAt: pendingAttempt?.reconciliationRetryAt ?? null,
     attemptRef: refundAttemptRef,
     setPendingAttempt,
     onInvalidAmount: () => {
@@ -111,12 +108,7 @@ function MembershipRefundFormStateful({
         charges={charges}
         selectedCharge={selectedCharge}
         savedPayment={savedPayment}
-        onSelect={charge => {
-          const nextChargeKey = chargeKey(charge)
-          if (selectedCharge && nextChargeKey === chargeKey(selectedCharge)) return
-          setSelectedChargeKey(nextChargeKey)
-          updateForm({ amountStr: '' })
-        }}
+        onSelect={selectCharge}
         disabled={intentLocked}
       />
       <div className='flex flex-col gap-2'>

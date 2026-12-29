@@ -2,15 +2,9 @@
 
 import { useSyncExternalStore } from 'react'
 import { createMembershipRefund } from '@/lib/api/client/memberships'
-import { chargeKey } from './membership-refund-charge-key.ts'
-import {
-  isObject,
-  isRefundRequest,
-  matchesRefundRequest,
-} from './membership-refund-attempt-validation.ts'
+import { isObject, isRefundRequest } from './membership-refund-attempt-validation.ts'
 import type { MembershipRefundFormState } from './membership-refund-form.types.ts'
 import type { RefundRequest } from './membership-refund-request.ts'
-import type { RefundableCharge } from '@/types/api-responses'
 import { majorUnitsInputValue } from '@/lib/money'
 import { useUiLocale } from '@/lib/i18n/ui-locale-context'
 
@@ -96,10 +90,7 @@ export function clearMembershipRefundAttempt(scope: MembershipRefundAttemptScope
   }
 }
 
-export function useMembershipRefundAttempt(
-  scope: MembershipRefundAttemptScope,
-  charges: RefundableCharge[],
-) {
+export function useMembershipRefundAttempt(scope: MembershipRefundAttemptScope) {
   const uiLocale = useUiLocale()
   const storedValue = useSyncExternalStore(
     subscribeToMembershipRefundAttempt,
@@ -110,10 +101,8 @@ export function useMembershipRefundAttempt(
   if (storedValue === null || storedValue === 'null') return null
   const attempt = storedValue && parseMembershipRefundAttempt(storedValue, scope)
   if (!attempt) return 'unreadable' as const
-  const charge = charges.find(candidate => matchesRefundRequest(candidate, attempt.request))
   return {
     attempt,
-    selectedChargeKey: charge ? chargeKey(charge) : null,
     formState: {
       reason: attempt.request.reason,
       cancel: attempt.request.cancel,
