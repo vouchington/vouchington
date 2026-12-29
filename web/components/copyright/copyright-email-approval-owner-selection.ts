@@ -33,7 +33,7 @@ export function useCopyrightEmailApprovalOwnerSelection(
     onChange(current => ({
       ...current,
       targets: current.targets.map(item =>
-        item.id === target.id ? { ...item, ...changes } : item,
+        item.id === target.id ? { ...item, ...changes, selectionEdited: true } : item,
       ),
     }))
   }

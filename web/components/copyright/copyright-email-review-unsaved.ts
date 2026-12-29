@@ -8,9 +8,12 @@ import {
   type CopyrightEmailCorrespondenceDraft,
 } from './copyright-email-correspondence-model'
 
-// Only what staff type. Resolving a target adds ids to the draft without any typing.
-function approvalText(draft: CopyrightEmailApprovalDraft) {
+// We omit selected IDs from the comparison. selectionEdited counts even a selection made and cleared.
+function approvalValues(draft: CopyrightEmailApprovalDraft) {
   return JSON.stringify([
+    draft.jurisdiction,
+    draft.has_good_faith_belief,
+    draft.has_accuracy_authority_under_penalty_of_perjury,
     draft.claimant_display_name,
     draft.claimant_contact,
     draft.claimant_email,
@@ -20,29 +23,18 @@ function approvalText(draft: CopyrightEmailApprovalDraft) {
   ])
 }
 
-function correspondenceText(draft: CopyrightEmailCorrespondenceDraft) {
-  return JSON.stringify([
-    draft.submission_summary,
-    draft.appeal_reason,
-    draft.name,
-    draft.address,
-    draft.telephone,
-    draft.electronic_signature,
-  ])
-}
-
 export function hasUnsavedEmailReview(
   detail: CopyrightEmailIntake,
   draft: CopyrightEmailApprovalDraft | null,
   correspondenceDraft: CopyrightEmailCorrespondenceDraft,
   typed: string[],
 ) {
-  if (typed.some(Boolean)) return true
+  if (typed.some(Boolean) || draft?.targets.some(target => target.selectionEdited)) return true
   if (
-    correspondenceText(correspondenceDraft) !==
-    correspondenceText(createCopyrightEmailCorrespondenceDraft())
+    JSON.stringify(correspondenceDraft) !==
+    JSON.stringify(createCopyrightEmailCorrespondenceDraft())
   )
     return true
   const seeded = createCopyrightEmailApprovalDraft(detail.recommendation?.structured_output)
-  return draft !== null && approvalText(draft) !== approvalText(seeded)
+  return draft !== null && approvalValues(draft) !== approvalValues(seeded)
 }
