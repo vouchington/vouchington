@@ -5,22 +5,21 @@ import { consoleContext } from './console-format.mts'
 export type StripeSubscriptionLeftBillingContext = {
   /** The second subscription. */
   subscriptionId: string
-  /**
-   * The subscription the member held first. The membership stays on it, except for
-   * `kept-subscription-replaced`, where it moved to the second one.
-   */
+  /** The subscription the member held first. */
   keptSubscriptionId: string
   keptSubscriptionStatus: string
   reason:
     | 'kept-subscription-not-current'
     | 'kept-subscription-replaced'
+    | 'second-subscription-not-entitling'
+    | 'kept-subscription-missing'
     | 'not-bought-through-checkout'
 }
 
 /**
- * A member is billed for two Stripe subscriptions and nothing cancels either, so an operator has to
+ * A second Stripe subscription may still bill, so an operator has to
  * look in Stripe. Each second subscription is its own Sentry issue. Carries only Stripe subscription
- * ids, never member data. The caller reports each one once.
+ * ids, never member data. The caller reports each one once per retention window.
  */
 export function recordStripeSubscriptionLeftBilling(
   context: StripeSubscriptionLeftBillingContext,

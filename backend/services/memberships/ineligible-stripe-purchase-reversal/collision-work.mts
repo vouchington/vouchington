@@ -10,7 +10,8 @@ type Collision = {
   winningSourceKind: 'direct' | 'family'
   winningPlan: 'plus' | 'pro'
   collisionAt: Date
-  /** A second Stripe Checkout by a member who already held one, who is told it was reversed. */
+  /** A second Stripe Checkout by a member who already held one. Completion notifies a live
+   * account only if at least one invoice gets a reversal case and none needs staff review. */
   duplicateCheckout?: boolean
 }
 

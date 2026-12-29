@@ -1,4 +1,8 @@
 import {
+  cleanupStripeLeftBillingReports,
+  type StripeLeftBillingReportCleanupOptions,
+} from './cleanup-stripe-left-billing-reports.mts'
+import {
   cleanupDeliveredMembershipEntitlementEffects,
   cleanupEndedMembershipRenewalNotices,
   cleanupTerminalGooglePlayAcknowledgments,
@@ -7,6 +11,7 @@ import {
 
 type MembershipOperationalFamily =
   | 'deliveredMembershipEntitlementEffects'
+  | 'stripeLeftBillingReports'
   | 'endedMembershipRenewalNotices'
   | 'terminalGooglePlayAcknowledgments'
 
@@ -14,7 +19,10 @@ type CleanupPage = { deleted: number; hasMore: boolean }
 
 /** A continuation passes only the families that exceeded the previous run's cap. */
 export async function cleanupMembershipOperational(
-  options: Record<MembershipOperationalFamily, MembershipOperationalCleanupOptions>,
+  options: Record<
+    Exclude<MembershipOperationalFamily, 'stripeLeftBillingReports'>,
+    MembershipOperationalCleanupOptions
+  > & { stripeLeftBillingReports: StripeLeftBillingReportCleanupOptions },
   activeFamilies?: readonly string[],
 ): Promise<Record<MembershipOperationalFamily, CleanupPage>> {
   const idle: CleanupPage = { deleted: 0, hasMore: false }
@@ -25,6 +33,9 @@ export async function cleanupMembershipOperational(
         options.deliveredMembershipEntitlementEffects,
       )
     : idle
+  const stripeLeftBillingReports = active('stripeLeftBillingReports')
+    ? await cleanupStripeLeftBillingReports(options.stripeLeftBillingReports)
+    : idle
   const endedMembershipRenewalNotices = active('endedMembershipRenewalNotices')
     ? await cleanupEndedMembershipRenewalNotices(options.endedMembershipRenewalNotices)
     : idle
@@ -33,6 +44,7 @@ export async function cleanupMembershipOperational(
     : idle
   return {
     deliveredMembershipEntitlementEffects,
+    stripeLeftBillingReports,
     endedMembershipRenewalNotices,
     terminalGooglePlayAcknowledgments,
   }

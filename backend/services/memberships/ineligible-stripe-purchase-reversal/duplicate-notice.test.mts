@@ -2,11 +2,10 @@ import { randomUUID } from 'node:crypto'
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import * as notificationEnqueues from '@queues/notifications/enqueues'
 import { memberships } from '@queues/memberships/queues'
-import { createTestSku, createTestUser } from '@voucha/test-helpers'
+import { createTestSku, createTestUser, softDeleteUser } from '@voucha/test-helpers'
 import {
   readTestMembershipBindingId,
   readTestNotificationsForUser,
-  softDeleteTestNoticeRecipient,
 } from '@voucha/test-helpers/membership-notices'
 import {
   recordTestStripeCollisionWork,
@@ -58,7 +57,7 @@ describe('notifyMembershipDuplicateCancelled', () => {
       stripeSubscriptionId: `sub_${randomUUID()}`,
     })
     const bindingId = await readTestMembershipBindingId(user.id)
-    await softDeleteTestNoticeRecipient(user.id)
+    await softDeleteUser(user.id)
     const enqueue = vi.spyOn(notificationEnqueues, 'enqueueBulkDeliverNotificationPushIntents')
 
     await notifyMembershipDuplicateCancelled({

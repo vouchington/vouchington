@@ -13,6 +13,7 @@ import {
   getLongWindowLockRetryLimit,
   getMcpCallAuditRetentionDays,
   getSesBounceRetentionDays,
+  getStripeLeftBillingReportRetentionDays,
   readDataRetentionField,
 } from '../config.mts'
 
@@ -116,6 +117,7 @@ describe('getDataRetentionLimits', () => {
       'mcp_call_audit_retention_days',
       'max_batches_per_run',
       'ses_bounce_retention_days',
+      'stripe_left_billing_report_retention_days',
       'ai_retention_page_size',
       'ai_retention_max_pages_per_run',
       'long_window_lock_retry_limit',
@@ -164,5 +166,17 @@ describe('getDataRetentionLimits', () => {
     expect(readDataRetentionField('ai_rerun_retention_days')).toBe(180)
     overrideDynamicConfigFieldsForTest(dataRetentionConfig, { ai_rerun_retention_days: 366 })
     expect(readDataRetentionField('ai_rerun_retention_days')).toBe(90)
+  })
+
+  it('keeps Stripe reports for 400 days by default and at least one year', () => {
+    expect(getStripeLeftBillingReportRetentionDays()).toBe(400)
+    overrideDynamicConfigFieldsForTest(dataRetentionConfig, {
+      stripe_left_billing_report_retention_days: 1,
+    })
+    expect(getStripeLeftBillingReportRetentionDays()).toBe(365)
+    overrideDynamicConfigFieldsForTest(dataRetentionConfig, {
+      stripe_left_billing_report_retention_days: 500,
+    })
+    expect(getStripeLeftBillingReportRetentionDays()).toBe(500)
   })
 })

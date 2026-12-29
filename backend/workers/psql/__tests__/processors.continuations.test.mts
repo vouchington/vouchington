@@ -237,12 +237,14 @@ describe('processPsql retention continuations', () => {
     const initial = await processPsql('dataRetentionCleanup', {}, undefined, initialJobId, options)
     expect(initial).toMatchObject({
       deliveredMembershipEntitlementEffects: { deleted: 1, hasMore: true },
+      stripeLeftBillingReports: { deleted: 1, hasMore: true },
       endedMembershipRenewalNotices: { deleted: 1, hasMore: true },
     })
     const first = await psql.getJob(ids[0]!)
     expect(first?.opts.attempts).toBe(3)
     expect((first!.data as PsqlRetentionJobData).continuation?.activeMembershipFamilies).toEqual([
       'deliveredMembershipEntitlementEffects',
+      'stripeLeftBillingReports',
       'endedMembershipRenewalNotices',
     ])
     const next = await processPsql(
@@ -254,10 +256,12 @@ describe('processPsql retention continuations', () => {
     )
     expect(next).toMatchObject({
       deliveredMembershipEntitlementEffects: { deleted: 1, hasMore: false },
+      stripeLeftBillingReports: { deleted: 1, hasMore: true },
       endedMembershipRenewalNotices: { deleted: 1, hasMore: true },
     })
     const second = await psql.getJob(ids[1]!)
     expect((second!.data as PsqlRetentionJobData).continuation?.activeMembershipFamilies).toEqual([
+      'stripeLeftBillingReports',
       'endedMembershipRenewalNotices',
     ])
     expect(await membershipEffectExists(firstEffect.effectId)).toBe(false)
@@ -277,6 +281,7 @@ describe('processPsql retention continuations', () => {
     )
     expect(last).toMatchObject({
       deliveredMembershipEntitlementEffects: { deleted: 0, hasMore: false },
+      stripeLeftBillingReports: { deleted: 0, hasMore: false },
       endedMembershipRenewalNotices: { deleted: 1, hasMore: false },
     })
     expect(await membershipEffectExists(firstEffect.effectId)).toBe(true)

@@ -37,6 +37,7 @@ const NUMERIC_DEFAULTS = {
   post_proof_hold_retention_months: 84,
   moderation_batch_size: 25,
   moderation_max_batches_per_run: 4,
+  stripe_left_billing_report_retention_days: 400,
   ses_bounce_retention_days: 90,
   ai_retention_page_size: 500,
   ai_retention_max_pages_per_run: 10,
@@ -69,6 +70,7 @@ export const DATA_RETENTION_MAX_VALUES: DataRetentionConfig = {
   post_proof_hold_retention_months: 1200,
   moderation_batch_size: 100,
   moderation_max_batches_per_run: 20,
+  stripe_left_billing_report_retention_days: 3_650,
   ses_bounce_retention_days: 365,
   ai_retention_page_size: 500,
   ai_retention_max_pages_per_run: 10,
@@ -174,4 +176,9 @@ export function getCopyrightTrustedFlaggerChangeRetentionDays(): number {
 
 export function getLongWindowLockRetryLimit(): number {
   return readDataRetentionField('long_window_lock_retry_limit')
+}
+
+// Keep redeliveries quiet through at least one annual billing cycle.
+export function getStripeLeftBillingReportRetentionDays(): number {
+  return Math.max(365, readDataRetentionField('stripe_left_billing_report_retention_days'))
 }

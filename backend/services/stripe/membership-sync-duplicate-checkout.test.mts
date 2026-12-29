@@ -103,6 +103,53 @@ describe('a second Stripe Checkout for one member', () => {
     ).resolves.toHaveLength(0)
   })
 
+  it.each(['incomplete', 'paused', 'unpaid'])(
+    'does not claim a move when the second subscription is %s',
+    async status => {
+      const signal = vi.spyOn(onError, 'recordStripeSubscriptionLeftBilling')
+      const { kept, duplicate } = await payTwoCheckouts()
+      await kept.deliver()
+      kept.subscription.status = 'unpaid'
+      await kept.deliver()
+      duplicate.subscription.status = status
+      await duplicate.deliver()
+      expect(signal).toHaveBeenCalledExactlyOnceWith({
+        subscriptionId: duplicate.id,
+        keptSubscriptionId: kept.id,
+        keptSubscriptionStatus: 'unpaid',
+        reason: 'second-subscription-not-entitling',
+      })
+      duplicate.subscription.status = 'active'
+      await duplicate.deliver()
+      expect(signal).toHaveBeenCalledTimes(1)
+    },
+  )
+
+  it.each(['Checkout', 'outside Checkout'])(
+    'reports a missing current subscription once without reversing a purchase (%s)',
+    async purchase => {
+      const signal = vi.spyOn(onError, 'recordStripeSubscriptionLeftBilling')
+      const { member, kept, duplicate } = await payTwoCheckouts()
+      await kept.deliver()
+      if (purchase === 'outside Checkout') duplicate.subscription.metadata = {}
+      kept.forget()
+      await duplicate.deliver()
+      await duplicate.deliver()
+      expect(signal).toHaveBeenCalledExactlyOnceWith({
+        subscriptionId: duplicate.id,
+        keptSubscriptionId: kept.id,
+        keptSubscriptionStatus: 'resource_missing',
+        reason: 'kept-subscription-missing',
+      })
+      await expect(getMembershipByUserId(member)).resolves.toMatchObject({
+        stripe_subscription_id: kept.id,
+      })
+      await expect(
+        readTestStripePurchaseCollisionWorkForSubscription(duplicate.id),
+      ).resolves.toHaveLength(0)
+    },
+  )
+
   it.each([
     ['past_due', 'past_due', 'kept-subscription-not-current'],
     ['unpaid', 'unpaid', 'kept-subscription-replaced'],
