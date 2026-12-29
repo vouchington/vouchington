@@ -93,9 +93,7 @@ stop_samplers() {
 trap stop_samplers EXIT
 start_deadline_dump
 if [[ ${MEASUREMENT:-normal} != normal ]]; then
-  CI_SHARD_FILES=$(paste -sd' ' .github/workflows/backend-unit/assignment.txt) || exit 1
-  export CI_SHARD_FILES CI_SHARD=2/12 CI_BUDGET_SHARD=1
-  [[ $(echo "$CI_SHARD_FILES" | sha256sum) == 'e188ef04759bc49fa01b7030e973a9dc605a6fc421d46734add16193c4e300f3  -' ]] || exit 1
+  [[ -n "$CI_SHARD_FILES" ]] || exit 1
   echo "Measuring $MEASUREMENT $CI_SHARD"
   echo "$CI_SHARD_FILES" | sha256sum
   python3 ci/shard-sample.py "$$" &
@@ -160,13 +158,14 @@ vitest_status=0
         (( ${#store_files[@]} + native_count == ${#shard_args[@]} )) || exit 1
       fi
       if [[ ${MEASUREMENT:-normal} == bun* ]]; then
-        node test-helpers/bun-test/data-stores.mts --reports store-results "${store_files[@]}" || exit $?
-        for directory in store-results/*; do
+        node test-helpers/bun-test/data-stores.mts --workers 3 --reports store-results "${store_files[@]}" || exit $?
+        for ((offset=0;offset<${#store_files[@]};offset+=24)); do
+          directory="store-results/$((offset/24+1))"
           project="batch-${directory##*/}"
           mkdir -p "coverage-bun/$project"
           cp "$directory/junit.xml" "$project.junit.xml"
           cp "$directory/lcov.info" "coverage-bun/$project/"
-          python3 .github/workflows/backend-unit/merge.py "$mixed" "$project" || exit 1
+          python3 .github/workflows/backend-unit/merge.py "$mixed" "$project" "${store_files[@]:offset:24}" || exit 1
           mixed=1
         done
       else
@@ -185,7 +184,7 @@ vitest_status=0
         coverage_args=(--coverage-dir "coverage-bun/$project")
       fi
       "$@" --junit "${project//\//-}.junit.xml" "${coverage_args[@]}" "${files[@]}" || status=$?
-      python3 "$GITHUB_WORKSPACE/.github/workflows/backend-unit/merge.py" "$mixed" "$project" || return 1
+      python3 "$GITHUB_WORKSPACE/.github/workflows/backend-unit/merge.py" "$mixed" "$project" "${files[@]}" || return 1
       mixed=1
       return "$status"
     }
