@@ -9,7 +9,10 @@ import { describe, expect, it } from 'vitest'
 const workflow = load(readFileSync('.github/workflows/tests-backend-unit.yml', 'utf8')) as {
   jobs?: Record<
     string,
-    { steps?: Array<{ name?: string; run?: string; with?: { path?: string } }> }
+    {
+      services?: Record<string, unknown>
+      steps?: Array<{ name?: string; run?: string; with?: { path?: string } }>
+    }
   >
 }
 
@@ -18,6 +21,19 @@ describe('reserved platform budget shard', () => {
     candidate => candidate.name === 'Run backend tests',
   )
   const script = workflowStepScript(step?.run)
+
+  // Without either half the batch falls back to `docker create` and still passes (#11184).
+  it('points the batch at the port of its job cache service', () => {
+    expect(workflow.jobs?.['backend-tests']?.services?.['platform-stats-valkey']).toMatchObject({
+      ports: [6379],
+    })
+    expect(step).toMatchObject({
+      env: {
+        PLATFORM_STATS_VALKEY_URL:
+          "${{ job.services.platform-stats-valkey.ports['6379'] && format('redis://127.0.0.1:{0}', job.services.platform-stats-valkey.ports['6379']) || '' }}",
+      },
+    })
+  })
 
   it('preserves per-file evidence when a failed batch cannot be merged', () => {
     const upload = workflow.jobs?.['backend-tests']?.steps?.find(
