@@ -2,11 +2,14 @@ import type { PrivateUser } from '../../services/users/types.mts'
 import { topicPaths } from './statement-topics.mts'
 import { contentPaths } from './statement-content.mts'
 import { userPaths } from './statement-users.mts'
-export async function requestPaths(user?: PrivateUser) {
+export async function requestPaths(
+  user?: PrivateUser,
+  sharedContent?: Awaited<ReturnType<typeof contentPaths>>,
+) {
   const [topics, users, content] = await Promise.all([
     topicPaths(user?.id),
     userPaths(user),
-    contentPaths(),
+    sharedContent ?? contentPaths(),
   ])
   return {
     profiles: users.profiles,
