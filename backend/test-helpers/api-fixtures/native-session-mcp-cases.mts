@@ -1,7 +1,7 @@
 import type { ApiFixtureCase } from './types.mts'
 
 const consumers = ['swift-core', 'swift-ui', 'dotnet-core'] as const
-const nativeJsonHeaders = {
+export const nativeJsonHeaders = {
   'Content-Type': 'application/json',
   'x-voucha-client': 'dotnet',
   'x-voucha-platform': 'windows',

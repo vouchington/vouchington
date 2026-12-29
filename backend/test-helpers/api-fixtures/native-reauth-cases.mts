@@ -1,10 +1,9 @@
+import { syntheticOptions, syntheticAssertion } from './synthetic-passkey.mts'
 import type { ApiFixtureCase } from './types.mts'
 
 const consumers = ['swift-core', 'swift-ui', 'dotnet-core'] as const
 const passkeyId = '00000000-0000-7000-8000-000000000741'
 const flowId = '00000000-0000-7000-8000-000000000742'
-const credentialId = Buffer.from('voucha-synthetic-passkey-credential').toString('base64url')
-
 export const nativeReAuthApiFixtureCases: ApiFixtureCase[] = [
   {
     id: 'native.bot-challenge.required',
@@ -87,13 +86,7 @@ export const nativeReAuthApiFixtureCases: ApiFixtureCase[] = [
     status: 200,
     body: {
       flow_id: flowId,
-      options: {
-        challenge: Buffer.alloc(32, 0x42).toString('base64url'),
-        timeout: 60000,
-        rpId: 'voucha.ai',
-        allowCredentials: [{ id: credentialId, type: 'public-key', transports: ['internal'] }],
-        userVerification: 'preferred',
-      },
+      options: syntheticOptions,
     },
     consumers: [...consumers],
     migratedFrom: [],
@@ -107,23 +100,7 @@ export const nativeReAuthApiFixtureCases: ApiFixtureCase[] = [
     requestBody: {
       passkey_id: passkeyId,
       flow_id: flowId,
-      response: {
-        id: credentialId,
-        rawId: credentialId,
-        type: 'public-key',
-        response: {
-          clientDataJSON: Buffer.from(
-            JSON.stringify({
-              type: 'webauthn.get',
-              challenge: Buffer.alloc(32, 0x42).toString('base64url'),
-              origin: 'https://voucha.ai',
-            }),
-          ).toString('base64url'),
-          authenticatorData: Buffer.alloc(37, 1).toString('base64url'),
-          signature: Buffer.alloc(64, 2).toString('base64url'),
-        },
-        clientExtensionResults: {},
-      },
+      response: syntheticAssertion,
     },
     status: 200,
     body: { re_auth_token: 'fresh-auth-fixture' },

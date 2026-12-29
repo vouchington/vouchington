@@ -1,6 +1,6 @@
 import { endpoint, type ManifestEndpoint } from './endpoint-registry'
 
-const nativeRequestHeaders = {
+export const nativeRequestHeaders = {
   'Content-Type': 'application/json',
   'x-voucha-app-version': 'test',
   'x-voucha-client': 'dotnet',
