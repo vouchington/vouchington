@@ -70,7 +70,6 @@ export default async function RootLayout({
     contentLimits,
     alwaysApprove,
     navIntentOverride,
-    publicDocumentReady,
   } = await loadRootLayoutData()
   const nonce = headersList.get('x-nonce') ?? undefined
   const runtimePublicConfig = getServerRuntimePublicConfig(process.env, {
@@ -108,7 +107,6 @@ export default async function RootLayout({
   )
   return (
     <html
-      data-voucha-public-document={publicDocumentReady ? '1' : undefined}
       lang={uiLocale}
       suppressHydrationWarning
       data-localization-ssr-revision={catalogRevision}

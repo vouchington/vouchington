@@ -20,7 +20,7 @@ async function writeFixture(files: Record<string, string>) {
 }
 
 const checkoutEnv = `env:
-  GIT_HTTP_LOW_SPEED_LIMIT: '1'
+  GIT_HTTP_LOW_SPEED_LIMIT: '1000'
   GIT_HTTP_LOW_SPEED_TIME: '15'
 `
 const checkoutPath = '.github/workflows/checks.yml'
@@ -98,7 +98,7 @@ describe('checkout workflow policy', () => {
     await writeFile(join(root, checkoutPath), '[')
     expect(checkWorkflowCheckoutPolicy(root, inventory, [action])).toEqual([
       `${action} must use a shallow checkout`,
-      `${checkoutPath} must set GIT_HTTP_LOW_SPEED_LIMIT=1 and GIT_HTTP_LOW_SPEED_TIME=15`,
+      `${checkoutPath} must set GIT_HTTP_LOW_SPEED_LIMIT=1000 and GIT_HTTP_LOW_SPEED_TIME=15`,
       `${checkoutPath} must use a shallow checkout`,
       `${checkoutPath}#test must retry checkout step 1 once on failure`,
       `${nested} must use a shallow checkout`,
@@ -116,7 +116,7 @@ describe('checkout workflow policy', () => {
     const steps = `${initialCheckout}${retryCheckout}        env: { GIT_HTTP_LOW_SPEED_LIMIT: '0' }
 `
     expect(await checkoutViolations(steps)).toEqual([
-      `${checkoutPath} must set GIT_HTTP_LOW_SPEED_LIMIT=1 and GIT_HTTP_LOW_SPEED_TIME=15`,
+      `${checkoutPath} must set GIT_HTTP_LOW_SPEED_LIMIT=1000 and GIT_HTTP_LOW_SPEED_TIME=15`,
     ])
   })
 

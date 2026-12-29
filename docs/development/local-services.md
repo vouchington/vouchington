@@ -1,14 +1,16 @@
 # Local service setup
 
 Run `./dev/initialize web` or `./dev/status` in this worktree. Configured means the listed
-variables are present. The report cannot check switch values, permissions, accounts, running
+variables are present. Stand-ins and keyless services share separate summary lines. Each remaining
+line lists what to set. Optional gaps affect individual features and allow startup. The report
+reads the S3 and analytics modes but cannot verify credentials, permissions, accounts, running
 listeners or remote resources. Use dev accounts only. Follow [local environment setup](local-env-vars.md)
 for credentials and generated settings. Missing login providers leave other sign-in methods available.
 
 For AWS, obtain dev credentials from your AWS administrator. S3, SES, SQS, Athena and Firehose
 accept `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` or a complete pair prefixed with the service
 name and underscore (for example `SES_AWS_ACCESS_KEY_ID` and `SES_AWS_SECRET_ACCESS_KEY`).
-Temporary credentials also need the matching session token. Inbound mail and evidence use S3.
+Temporary credentials also need the matching session token. Inbound mail and copyright evidence require `LOCAL_S3=real` even if their bucket names are set.
 Queue consumers need a queue URL and SQS credentials. SDK profiles may work for the image Lambda
 even if the report flags its environment pair.
 
@@ -35,15 +37,15 @@ even if the report flags its environment pair.
 
 ## Storage, mail and analytics
 
-- **S3** — `S3_BUCKET_IMAGES`, `S3_BUCKET_IMAGE_UPLOADS`, `S3_BUCKET_SITEMAPS`, `S3_BUCKET_RENDERS`, `S3_BUCKET_ASSETS`, `S3_BUCKET_CRAWLS`, `S3_BUCKET_USER_EXPORTS`, `S3_BUCKET_QUARANTINE`. S3 console dev buckets. Init requires names. Missing objects or credentials break previews, uploads and exports.
-- **Image Lambda AWS** — `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`. Image cache uses the SDK chain. A local AWS profile can work without these variables.
+- **S3** — Web worktrees use the emulator by default for uploads, crawls and exports. In backend or unknown modes, the report lists missing S3 and image Lambda settings as optional. For AWS, set `LOCAL_S3=real` and the [required bucket names](local-env-vars.md#configs) from your dev S3 account, then rerun web initialization. Missing credentials leave real storage operations unavailable.
+- **Image Lambda AWS** — Only web worktrees use the emulator for images and cached renders. Real mode needs `S3_BUCKET_IMAGES` and `S3_BUCKET_RENDERS` and uses the AWS SDK credential chain.
 - **SES** Verify a sender in SES for outbound mail. Local app startup works without delivery.
 - **Gmail SMTP** — `GMAIL_SMTP_USER`, `GMAIL_SMTP_APP_PASSWORD`. Google Account app password for explicit Gmail sends. SES is independent.
 - **SES inbound** — `S3_BUCKET_SES_INBOUND`. SES receipt rule destination in S3. Reconciliation skips without a bucket.
 - **Copyright evidence** — `S3_BUCKET_COPYRIGHT_EVIDENCE`. Versioned S3 bucket for retaining raw notices. Intake also needs SES routing.
 - **Inbound SQS** — `SES_INBOUND_SQS_QUEUE_URL`. SQS console inbound queue. Bucket reconciliation can run separately.
 - **Bounce SQS** — `SES_BOUNCE_SQS_QUEUE_URL`. SQS console feedback queue. Bounce processing skips without it.
-- **Firehose** — `ANALYTICS_BACKEND`. Select Firehose for remote streams or local for files. Without a backend analytics is disabled.
+- **Firehose** — `ANALYTICS_BACKEND`. Use `ANALYTICS_BACKEND=local` for files without AWS credentials or `ANALYTICS_BACKEND=firehose` for remote streams. Analytics defaults to disabled.
 - **Athena** — `ANALYTICS_ATHENA_WORKGROUP`, `ANALYTICS_ATHENA_CATALOG`. Athena console query resources. Local files do not power remote reports.
 - **DynamoDB media** — `MEDIA_DELIVERY_REGISTRY_PUBLICATION_ENABLED`, `MEDIA_DELIVERY_REGISTRY_TABLE`, `MEDIA_DELIVERY_REGISTRY_REGION`. DynamoDB registry publication is opt-in. Obtain table and region from dev infrastructure.
 - **CloudFront** — `MEDIA_DELIVERY_CLOUDFRONT_DISTRIBUTION_ID`. CloudFront console distribution for registry invalidations. Both media services need AWS SDK access.

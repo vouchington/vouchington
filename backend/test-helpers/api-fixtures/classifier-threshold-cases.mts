@@ -24,7 +24,7 @@ const activeRevision = {
   created_by_id: actorId,
   deactivated_by_id: null,
 }
-// Staff-only endpoints with no client consumer yet; the shared fields every case here carries.
+// Staff cases opt in to native coverage one endpoint at a time.
 const staffCase = {
   auth: 'fixture-admin',
   status: 200,
@@ -45,6 +45,7 @@ export const classifierThresholdApiFixtureCases: ApiFixtureCase[] = [
   {
     ...staffCase,
     id: 'engineering.admin.classifiers.list',
+    consumers: ['swift-core', 'swift-ui', 'dotnet-core'],
     method: 'GET',
     path: '/api/v1/admin/classifiers',
     query: { limit: '25' },

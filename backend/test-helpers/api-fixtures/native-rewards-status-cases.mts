@@ -1,7 +1,7 @@
 import { encodeCursor } from '@modules/pagination'
 import { pageInfo } from './data.mts'
 import { one, rewardsProgramStatusTopic } from './native-rewards-status-data.mts'
-import { topicMetricsFor } from './topic-metrics-data.mts'
+import { listTopic, topicMetricsFor } from './topic-metrics-data.mts'
 import type { ApiFixtureCase } from './types.mts'
 
 const path = '/api/v1/my/rewards-program-statuses'
@@ -63,7 +63,7 @@ export const nativeRewardsStatusApiFixtureCases: ApiFixtureCase[] = [
         },
       ],
       page_info: pageInfo,
-      topics: { [rewardsProgramStatusTopic.id]: rewardsProgramStatusTopic },
+      topics: { [rewardsProgramStatusTopic.id]: listTopic(rewardsProgramStatusTopic) },
       topic_elections: {},
       election_votes: {},
       counts_are_minimum: true,

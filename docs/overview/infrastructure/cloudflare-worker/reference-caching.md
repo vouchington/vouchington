@@ -28,9 +28,8 @@ Run `node cloudflare-worker/scripts/check-public-cache.mts https://voucha.ai` af
 For protected staging, the private runner calls `checkPublicCache(origin, send)` with its
 approved staging gate transport. Do not supply session cookies or overrides. This monitor requests
 `/explore` and `/api/v1/countries` twice each, draining the first response before the next request.
-Enable the check only when the web origin permits shared caching of the Explore index.
-The homepage stays private.
-It has no fault controls. The [staging canary](../../../operations/cloudflare-worker-staging-auth.md)
+The Worker also caches the signed-out homepage, but the monitor does not probe it.
+The monitor has no fault controls. The [staging canary](../../../operations/cloudflare-worker-staging-auth.md)
 remains the place to exercise faults.
 
 On those two anonymous paths the gateway sends a fresh random probe to the cache entrypoint.
@@ -47,7 +46,7 @@ pairs from the same region and clear after a healthy pair. Keep only the route n
 region and outcome in metric labels. A single cold first request is expected.
 
 - For `BYPASS` or `BOT`, check the audience, cookies, native markers and Worker configuration.
-- For `REJECTED`, inspect the origin status, cache directives, document acknowledgement, Vary and
+- For `REJECTED`, inspect the origin status, content type, Cache-Control, Vary and
   Set-Cookie presence. Never record cookie or nonce values.
 - For `UNKNOWN`, confirm both Worker components are on the same release and the cache preserved
   the internal response header. For repeated misses, check region, dispatch URL and locale.

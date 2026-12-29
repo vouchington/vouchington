@@ -47,6 +47,8 @@ export const STAFF_CLAIMS = [
   { key: 'engineering.requestRange.maxDefaultRows', consumers: ['dotnet', 'swift'] },
   { key: 'engineering.requestRange.retire', consumers: ['dotnet', 'swift'] },
   { key: 'engineering.requestRange.toExclusiveUtc', consumers: ['dotnet', 'swift'] },
+  { key: 'evals.classifier', consumers: ['dotnet', 'swift'], pending: true },
+  { key: 'evals.noActivePromptForThisClassifier', consumers: ['dotnet', 'swift'], pending: true },
   { key: 'extracted.aiCosts.page.aiCosts_75cce222', consumers: ['dotnet', 'swift'] },
   { key: 'extracted.aiCosts.page.inputTokens_c54a41f6', consumers: ['dotnet', 'swift'] },
   { key: 'extracted.aiCosts.page.noAiUsageRecordedYet_87b1e2ea', consumers: ['dotnet', 'swift'] },

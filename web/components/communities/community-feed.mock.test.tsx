@@ -1,3 +1,5 @@
+import { setupInfiniteScrollObserverHarness } from '@/test-helpers/infinite-scroll-observer-harness'
+import { queueEvent } from '@/lib/api/client/events'
 import { CommunityContributeActions } from './community-contribute-actions'
 import { render, screen } from '@testing-library/react'
 import type { ReactNode } from 'react'
@@ -9,6 +11,8 @@ import type { CommunityPostsResponseBody } from '@/types/api-responses'
 const { mockUsePaginatedList } = vi.hoisted(() => ({
   mockUsePaginatedList: vi.fn<VitestLooseMock>(),
 }))
+
+vi.mock(import('@/lib/api/client/events'), () => ({ queueEvent: vi.fn<typeof queueEvent>() }))
 
 vi.mock(import('@/hooks/use-paginated-list'), () => ({
   usePaginatedList: mockUsePaginatedList,
@@ -65,6 +69,60 @@ describe('CommunityFeed', () => {
       loadMore: vi.fn<() => void>(),
       fetchError: null,
       clearError: vi.fn<() => void>(),
+    })
+  })
+
+  describe('impressions', () => {
+    const observer = setupInfiniteScrollObserverHarness()
+
+    it('does not observe a feed without public opt-in', () => {
+      render(
+        <CommunityFeed
+          data={data}
+          communitySlug='private'
+        />,
+      )
+      expect(screen.getByText('post-2')).toBeInTheDocument()
+      expect(observer.mockObserve).not.toHaveBeenCalled()
+      expect(queueEvent).not.toHaveBeenCalled()
+    })
+
+    it('counts pins first, appends without reobserving, and starts over for a new query', () => {
+      const feed = (
+        <CommunityFeed
+          data={data}
+          communitySlug='rewards'
+          impressions={{ list_kind: 'community_posts', list_id: 'community-1' }}
+        />
+      )
+      const resetKey = Symbol('query')
+      mockUsePaginatedList.mockReturnValue({ pages: [data], resetKey })
+      const { rerender } = render(feed)
+      const post = screen.getByText('post-2')
+      observer.triggerIntersection(false, post)
+      expect(queueEvent).not.toHaveBeenCalled()
+      observer.triggerIntersection(true, post)
+      observer.triggerIntersection(true, post)
+      expect(observer.mockUnobserve).toHaveBeenCalledWith(post)
+      const page = { ...data, results: [{ id: 'post-3' }], posts: { 'post-3': { id: 'post-3' } } }
+      mockUsePaginatedList.mockReturnValue({ pages: [data, page], resetKey })
+      rerender(<CommunityFeed {...feed.props} />)
+      expect(observer.mockObserve).toHaveBeenCalledTimes(3)
+      observer.triggerIntersection(true, screen.getByText('post-3'))
+      mockUsePaginatedList.mockReturnValue({ pages: [data], resetKey: Symbol('query') })
+      rerender(<CommunityFeed {...feed.props} />)
+      observer.triggerIntersection(true, screen.getByText('post-2'))
+      const fields = {
+        type: 'impression',
+        list_kind: 'community_posts',
+        list_id: 'community-1',
+        item_kind: 'post',
+      }
+      expect(vi.mocked(queueEvent).mock.calls).toEqual([
+        [{ ...fields, item_id: 'post-2', position: 1 }],
+        [{ ...fields, item_id: 'post-3', position: 2 }],
+        [{ ...fields, item_id: 'post-2', position: 1 }],
+      ])
     })
   })
 

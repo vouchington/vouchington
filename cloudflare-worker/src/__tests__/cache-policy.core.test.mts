@@ -1,53 +1,52 @@
 import { describe, expect, it } from 'vitest'
 
+import { WORKER_REQUEST_CONFIG } from '../request-config.mts'
 import { getCachePolicy } from '../cache-policy.mts'
 
 describe('cache-policy', () => {
   const staticCachedPaths = new Set(['/favicon.ico', '/robots.txt'])
 
   it.each([
-    ['/review/my-review', null, 'bypass'],
-    ['/review/my-review/', 'known', 'bypass'],
-    ['/review/my-review.md', null, 'cache'],
-    ['/review/my-review.md/', 'known', 'cache'],
-  ] as const)('serves %s to bot tier %s with cache mode %s', (pathname, botTier, mode) => {
+    ['/review/my-review', null, 'anon', 30],
+    ['/review/my-review/', 'known', 'bot', 86_400],
+    ['/review/my-review.md', null, 'anon', 30],
+    ['/review/my-review.md/', 'known', 'bot', 86_400],
+  ] as const)('caches %s for the %s bot tier', (pathname, botTier, audience, ttlSeconds) => {
     const result = getCachePolicy({
+      ...WORKER_REQUEST_CONFIG,
       pathname,
       botTier,
       isAuthenticated: false,
-      staticCachedPaths,
-      sitemapCacheTtlSeconds: 86_400,
-      staticCacheTtlSeconds: 86_400,
-      botCacheTtlSeconds: 86_400,
-      anonCacheTtlSeconds: 30,
-      rssCacheTtlSeconds: 300,
       hasReferralAttributionSignal: false,
       hasFeatureFlagOverrideCookie: false,
       hasUnverifiedSessionCookies: false,
     })
 
-    expect(result.mode).toBe(mode)
-    expect(result.forceNoStore).toBe(mode === 'bypass')
-  })
-
-  it('bypasses cache for authenticated users', () => {
-    const result = getCachePolicy({
-      pathname: '/api/v1/posts',
-      botTier: null,
-      isAuthenticated: true,
-      staticCachedPaths,
-      sitemapCacheTtlSeconds: 86_400,
-      staticCacheTtlSeconds: 86_400,
-      botCacheTtlSeconds: 86_400,
-      anonCacheTtlSeconds: 30,
-      rssCacheTtlSeconds: 300,
-      hasReferralAttributionSignal: false,
-      hasFeatureFlagOverrideCookie: false,
-      hasUnverifiedSessionCookies: false,
+    expect(result).toMatchObject({
+      mode: 'cache',
+      audience,
+      ttlSeconds,
+      forceNoStore: false,
+      stripAllCookies: true,
     })
-
-    expect(result.mode).toBe('bypass')
   })
+
+  it.each(['/api/v1/posts', '/review/my-review'])(
+    'bypasses cache for authenticated users on %s',
+    pathname => {
+      const result = getCachePolicy({
+        ...WORKER_REQUEST_CONFIG,
+        pathname,
+        botTier: null,
+        isAuthenticated: true,
+        hasReferralAttributionSignal: false,
+        hasFeatureFlagOverrideCookie: false,
+        hasUnverifiedSessionCookies: false,
+      })
+
+      expect(result.mode).toBe('bypass')
+    },
+  )
 
   it('uses long ttl for sitemap routes and strips all cookies', () => {
     const result = getCachePolicy({

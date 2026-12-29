@@ -1,5 +1,7 @@
 'use client'
 
+import { useReaderImpressions, type ReadingList } from '@/lib/api/client/reader-impression'
+
 import { HackerNewsReferencesProvider } from '@/components/hacker-news/hacker-news-references-context'
 import { Pin } from 'lucide-react'
 import { InfiniteScroll } from '@/components/shared/infinite-scroll'
@@ -12,6 +14,7 @@ import { useTranslations } from '@/lib/i18n/use-translations'
 import type { ReactNode } from 'react'
 
 interface CommunityFeedProps {
+  impressions?: ReadingList
   data: CommunityPostsResponseBody
   communitySlug: string
   contributeActions?: ReactNode
@@ -21,6 +24,7 @@ interface CommunityFeedProps {
 const EMPTY_PAGE_PARAMS: PaginatedListParams = {}
 
 export function CommunityFeed({
+  impressions,
   data,
   communitySlug,
   contributeActions,
@@ -43,6 +47,12 @@ export function CommunityFeed({
   const hackerNewsReferences = mergeRecords(pages, page => page.post_hacker_news_references ?? {})
   const linkEmbeds = mergeRecords(pages, page => page.post_link_embeds ?? {})
   const pinnedPosts = pinnedPostIds.flatMap(id => (data.posts[id] ? [data.posts[id]] : []))
+  const observeList = useReaderImpressions(
+    impressions,
+    'post',
+    resetKey,
+    [...pinnedPosts, ...visiblePosts].map(post => post.id),
+  )
   if (pinnedPosts.length === 0 && visiblePosts.length === 0 && !(hasNextPage && endCursor)) {
     return (
       <EmptyState
@@ -59,7 +69,10 @@ export function CommunityFeed({
     <HackerNewsReferencesProvider references={hackerNewsReferences}>
       {contributeActions}
       {pinnedPosts.length > 0 && (
-        <div className='space-y-3'>
+        <div
+          ref={observeList}
+          className='space-y-3'
+        >
           {pinnedPosts.map(post => (
             <div
               key={post.id}
@@ -92,7 +105,10 @@ export function CommunityFeed({
         clearError={clearError}
         resetKey={resetKey}
       >
-        <div className='space-y-3'>
+        <div
+          ref={observeList}
+          className='space-y-3'
+        >
           {visiblePosts.map(post => (
             <PostCard
               key={post.id}

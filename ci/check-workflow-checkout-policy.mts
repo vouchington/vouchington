@@ -27,8 +27,8 @@ function checkoutTransferViolations(path: string, workflow: OpsWorkflow | undefi
     for (const step of job.steps ?? []) {
       if (!isCheckout(step)) continue
       const env = { ...workflow.env, ...job.env, ...step.env }
-      if (env.GIT_HTTP_LOW_SPEED_LIMIT !== '1' || env.GIT_HTTP_LOW_SPEED_TIME !== '15') {
-        return [`${path} must set GIT_HTTP_LOW_SPEED_LIMIT=1 and GIT_HTTP_LOW_SPEED_TIME=15`]
+      if (env.GIT_HTTP_LOW_SPEED_LIMIT !== '1000' || env.GIT_HTTP_LOW_SPEED_TIME !== '15') {
+        return [`${path} must set GIT_HTTP_LOW_SPEED_LIMIT=1000 and GIT_HTTP_LOW_SPEED_TIME=15`]
       }
     }
   }

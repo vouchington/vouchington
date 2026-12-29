@@ -15,7 +15,7 @@ concurrency:
 permissions: {}
 
 env:
-  GIT_HTTP_LOW_SPEED_LIMIT: '1'
+  GIT_HTTP_LOW_SPEED_LIMIT: '1000'
   GIT_HTTP_LOW_SPEED_TIME: '15'
 
 jobs:
@@ -199,6 +199,10 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        env:
+          GIT_TRACE_CURL: ${{ runner.temp }}/checkout-typecheck-bun-1.trace
+          GIT_TRACE_CURL_NO_DATA: '1'
+          GIT_TRACE_REDACT: '1'
         with:
           persist-credentials: false
         id: checkout
@@ -206,10 +210,26 @@ jobs:
         timeout-minutes: 1
       # Retry once after a network stall; the first attempt's failure stays in the log.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        env:
+          GIT_TRACE_CURL: ${{ runner.temp }}/checkout-typecheck-bun-2.trace
+          GIT_TRACE_CURL_NO_DATA: '1'
+          GIT_TRACE_REDACT: '1'
         with:
           persist-credentials: false
         if: steps.checkout.outcome != 'success'
         timeout-minutes: 1
+      - name: Report checkout phases
+        if: ${{ !cancelled() && steps.checkout.outcome == 'failure' }}
+        timeout-minutes: 1
+        shell: bash
+        # Both attempts can fail before the workspace contains the reporter.
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPORT_URL: ${{ github.api_url }}/repos/${{ github.repository }}/contents/ci/checkout-phases.awk?ref=${{ github.sha }}
+        run: |
+          script=ci/checkout-phases.awk
+          [[ -f "$script" ]] || curl -fsS --max-time 10 --create-dirs -H "Authorization: Bearer $GH_TOKEN" -H 'Accept: application/vnd.github.raw+json' "$REPORT_URL" -o "$script" || exit 0
+          env -u GH_TOKEN awk -v prefix="$RUNNER_TEMP/checkout-typecheck-bun-" -f "$script"
       - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@276ad68092f6b8794fc5f65c72ad55d7abb8af9e # v10.0.0
         timeout-minutes: 5
         with:

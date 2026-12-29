@@ -3,7 +3,7 @@ import { electionVotes, topicElection } from './election-data.mts'
 import { entityProvenanceApiFixtureCases } from './entity-provenance-cases.mts'
 import { rssFeedItemsFeedBody } from './rss-feed-items-data.mts'
 import type { ApiFixtureCase } from './types.mts'
-import { topicMetrics } from './topic-metrics-data.mts'
+import { detailTopic, listTopic, topicMetrics } from './topic-metrics-data.mts'
 import { webCommunityApiFixtureCases } from './web-community-cases.mts'
 import { webCommunityModerationApiFixtureCases } from './web-community-moderation-cases.mts'
 import { growthMetricsBody } from './web-growth-metrics-data.mts'
@@ -105,7 +105,7 @@ export const webApiFixtureCases: ApiFixtureCase[] = [
         },
       ],
       page_info: pageInfo,
-      topics: { [topic.id]: publicTopicWithLogoPlacement },
+      topics: { [topic.id]: listTopic(publicTopicWithLogoPlacement) },
       topic_elections: { [topic.id]: topicElection },
       election_votes: { [topic.id]: electionVotes[topic.id] },
       counts_are_minimum: true,
@@ -127,7 +127,8 @@ export const webApiFixtureCases: ApiFixtureCase[] = [
     auth: 'fixture-user',
     status: 200,
     body: {
-      topic: publicTopicWithLogoPlacement,
+      topic: detailTopic(publicTopicWithLogoPlacement),
+      experiences_indexable: false,
       html: '',
       counts_are_minimum: true,
       topic_metrics: topicMetrics,

@@ -6,9 +6,9 @@ See [docs/overview/architecture/caching-strategy.md](../../architecture/caching-
 
 Key points for this worker:
 
-- The Worker owns HTTP lifetimes. Next.js adds a private default to dynamic pages. Only
-  [acknowledged public document fills](../../architecture/anon-html-edge-caching-csp.md#admission-of-dynamic-documents)
-  can replace it.
+- The Worker stores [public HTML fills](../../architecture/anon-html-edge-caching-csp.md#admission-of-dynamic-documents)
+  for 30 seconds without stale serving for signed-out readers. Crawler copies keep their one-day
+  lifetime and the usual stale serving during revalidation or on error.
 - CSP is not stored in shared cache entries; web responses receive the current request's CSP after
   cache lookup
 

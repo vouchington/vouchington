@@ -175,11 +175,7 @@ export const nativeCommentThreadApiFixtureCases: ApiFixtureCase[] = [
           updated_at: timestamp,
         },
       },
-      post_elections: {
-        [rootPost.id]: rootPostElection,
-        [topLevelComment.id]: topLevelCommentElection,
-        [nestedComment.id]: nestedCommentElection,
-      },
+      communities: {},
       election_votes: {
         [nestedComment.id]: nestedCommentVote,
       },

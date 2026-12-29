@@ -379,14 +379,6 @@
     "measured": 32114,
     "reason": "Selecting one replacement ranks grants by product plan and source state after checking past activations and remaining duration for the owner."
   },
-  "membership-google-active-source-recovery|0|findGooglePlayActiveSourceSweepUpperBound:force_custom_plan|force_custom_plan": {
-    "measured": 315,
-    "reason": "The sweep needs one upper bound across eligible Google Play sources. Lineage and active state checks discard candidates before the boundary is known."
-  },
-  "membership-google-active-source-recovery|0|findGooglePlayActiveSourceSweepUpperBound:force_generic_plan|force_generic_plan": {
-    "measured": 315,
-    "reason": "The sweep needs one upper bound across eligible Google Play sources. Lineage and active state checks discard candidates before the boundary is known."
-  },
   "membership-pending-state-at-default|0|getMembershipPendingState.grants:force_custom_plan|force_custom_plan": {
     "measured": 2680,
     "reason": "Pending grants for the owner require source and activation checks. Grants excluded by current state still incur reads."

@@ -1,6 +1,7 @@
 import { spawnSync } from 'node:child_process'
 import { describe, expect, it, vi } from 'vitest'
 import { measureCache } from '../../ci/public-cache.mts'
+import { loadWorkflowInventory } from '../../ci/workflow-inventory.mts'
 
 function sample(explore: string[], countries: string[] = [], mixed = false) {
   return vi.fn<typeof fetch>(async (_input, init) => {
@@ -27,6 +28,18 @@ function sample(explore: string[], countries: string[] = [], mixed = false) {
 }
 
 describe('public cache schedule', () => {
+  it('requires independent opt-ins and excludes production from manual dispatch', () => {
+    const path = '.github/workflows/public-cache.yml'
+    const { documents } = loadWorkflowInventory(process.cwd(), [path])
+    const jobs = documents[path]?.jobs
+    expect(jobs?.production?.if).toBe(
+      "github.event_name == 'schedule' && github.repository == 'vouchington/vouchington' && vars.PRODUCTION_CACHE_PROBE_ENABLED == '1'",
+    )
+    expect(jobs?.staging?.if).toBe(
+      "github.ref == 'refs/heads/main' && github.repository == 'vouchington/vouchington' && vars.STAGING_CACHE_PROBE_ENABLED == '1'",
+    )
+  })
+
   it('keeps the other samples and recovers after one dropped body', async () => {
     const send = sample(['DROP'])
     const report = await measureCache('production', undefined, send)

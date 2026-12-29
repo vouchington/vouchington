@@ -121,6 +121,9 @@ in [worker performance](../../../development/worker-performance.md).
   The coordinator that releases them is deliberately not behind the provider limiter.
 - **Embedding cache deletion leaves safe Bloom false positives.** Writes add membership; operator
   actions and detected failures own full rebuilds. Retention does not schedule a full rebuild.
+- **Google Play recovery serializes pages.** Hourly starts and continuations share
+  one ordering key. The [membership worker](../../../../backend/workers/memberships/README.md)
+  checks the cursor and frozen end so a delayed continuation cannot restart a finished sweep.
 - **Microsoft Store source jobs renew keys before verification.** The
   [membership worker](../../../../backend/workers/memberships/README.md) compares both key
   digests because several ordered source jobs and a client can update the same credentials.

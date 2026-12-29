@@ -1,105 +1,45 @@
 import { describe, expect, it } from 'vitest'
 import { finalizeCachedOriginResponse } from '../cached-origin-response.mts'
 
-const dynamic = 'private, no-cache, no-store, max-age=0, must-revalidate'
-const marker = 'x-voucha-public-document'
-const nonce = 'placeholder-secret-at-least-32-chars'
 const input = {
   audience: 'anon',
-  env: { CACHE_PLACEHOLDER_NONCE: nonce },
+  env: { CACHE_PLACEHOLDER_NONCE: 'placeholder-secret-at-least-32-chars' },
   target: 'web',
-  pathname: '/explore',
+  pathname: '/posts',
 } as const
 
-const ready = '<!DOCTYPE html><html data-voucha-public-document="1" lang="en">'
-function documentResponse(extra: Record<string, string> = {}, body: BodyInit = ready) {
-  return new Response(body, {
-    headers: { 'content-type': 'text/html', 'cache-control': dynamic, [marker]: '1', ...extra },
+function documentResponse(extra: Record<string, string> = {}, status = 200) {
+  return new Response('<main>Posts</main>', {
+    status,
+    headers: { 'content-type': 'text/html', 'cache-control': 'public', ...extra },
   })
 }
 
-describe('anonymous dynamic HTML admission', () => {
-  it('applies the audience TTL to an acknowledged fill and consumes the marker', async () => {
-    const response = await finalizeCachedOriginResponse(documentResponse(), input)
-    expect(response.headers.get('cache-control')).toContain('public, max-age=30,')
-    expect(response.headers.has(marker)).toBe(false)
-    expect(await response.text()).toBe(ready)
+describe('signed-out HTML', () => {
+  it.each([
+    ['anon', 'public, max-age=30, stale-while-revalidate=0, stale-if-error=0'],
+    ['bot', 'public, max-age=86400, stale-while-revalidate=172800, stale-if-error=86400'],
+  ] as const)('applies the HTML freshness and stale policy for %s', async (audience, policy) => {
+    const response = await finalizeCachedOriginResponse(documentResponse(), { ...input, audience })
+    expect(response.headers.get('cache-control')).toBe(policy)
+    expect(await response.text()).toBe('<main>Posts</main>')
   })
 
   it.each([
-    ['an unexpected public directive', { 'cache-control': 'public' }],
     ['a private directive', { 'cache-control': 'private, no-store' }],
+    ['no public directive', { 'cache-control': 'max-age=30' }],
     ['a new cookie', { 'set-cookie': 'session=abc' }],
     ['an unkeyed variant', { vary: '*' }],
-    ['an unknown marker', { [marker]: '0' }],
   ] as const)('rejects %s', async (_reason, headers) => {
     const response = await finalizeCachedOriginResponse(documentResponse(headers), input)
-    expect(response.headers.get('cache-control')).toBe('private, no-store')
-    expect(response.headers.has(marker)).toBe(false)
+    expect(response.headers.get('cache-control')).toContain('no-store')
     expect(response.headers.has('cache-tag')).toBe(false)
   })
 
-  it.each(['anon', 'bot'] as const)(
-    'rejects degraded 200s for %s even if content echoes the marker',
-    async audience => {
-      const body = `<!DOCTYPE html><html lang="en">${ready}`
-      const response = await finalizeCachedOriginResponse(documentResponse({}, body), {
-        ...input,
-        audience,
-      })
-      expect(response.headers.get('cache-control')).toBe('private, no-store')
-      expect(response.headers.has('cache-tag')).toBe(false)
-      expect(response.headers.has(marker)).toBe(false)
-      expect(await response.text()).toBe(body)
-    },
-  )
-
-  it('accepts a healthy bot fill even when the opening tag spans chunks', async () => {
-    const stream = new ReadableStream({
-      start(controller) {
-        const bytes = new TextEncoder().encode(ready)
-        controller.enqueue(bytes.slice(0, 12))
-        controller.enqueue(bytes.slice(12))
-        controller.close()
-      },
-    })
-    const response = await finalizeCachedOriginResponse(documentResponse({}, stream), {
-      ...input,
-      audience: 'bot',
-    })
-    expect(response.headers.get('cache-control')).toContain('public, max-age=')
-    expect(await response.text()).toBe(ready)
-  })
-
-  it('does not cache a response whose opening bytes fail to arrive', async () => {
-    const stream = new ReadableStream({
-      start(controller) {
-        controller.error(new Error('origin disconnected'))
-      },
-    })
-    const response = await finalizeCachedOriginResponse(documentResponse({}, stream), input)
-    expect(response.headers.get('cache-control')).toBe('private, no-store')
-    expect(response.headers.has('cache-tag')).toBe(false)
-    await expect(response.text()).rejects.toThrow('origin disconnected')
-  })
-
-  it('keeps unacknowledged documents private', async () => {
-    const origin = documentResponse()
-    origin.headers.delete(marker)
-    const response = await finalizeCachedOriginResponse(origin, input)
-    expect(response.headers.get('cache-control')).toBe('private, no-store')
-  })
-
-  it('requires a configured nonce and a web origin', async () => {
-    const missingNonce = await finalizeCachedOriginResponse(documentResponse(), {
-      ...input,
-      env: {},
-    })
-    const backend = await finalizeCachedOriginResponse(documentResponse(), {
-      ...input,
-      target: 'backend',
-    })
-    expect(missingNonce.headers.get('cache-control')).toBe('private, no-store')
-    expect(backend.headers.get('cache-control')).toBe('private, no-store')
+  it('requires a valid placeholder and status 200', async () => {
+    const missing = await finalizeCachedOriginResponse(documentResponse(), { ...input, env: {} })
+    const partial = await finalizeCachedOriginResponse(documentResponse({}, 206), input)
+    expect(missing.headers.get('cache-control')).toContain('no-store')
+    expect(partial.headers.get('cache-control')).toContain('no-store')
   })
 })

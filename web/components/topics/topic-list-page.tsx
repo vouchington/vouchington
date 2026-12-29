@@ -149,6 +149,7 @@ export async function TopicListPage({
 
             return (
               <TopicList
+                impressions={{ list_kind: 'topics' }}
                 data={data}
                 nextPageEndpoint={resolvedNextPageEndpoint}
                 nextPageParams={resolvedNextPageParams}

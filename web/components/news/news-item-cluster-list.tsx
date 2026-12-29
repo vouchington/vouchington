@@ -1,5 +1,7 @@
 'use client'
 
+import { useReaderImpressions, type ReadingList } from '@/lib/api/client/reader-impression'
+
 import type { ReactNode } from 'react'
 import { InfiniteScroll } from '@/components/shared/infinite-scroll'
 import { EmptyState } from '@/components/shared/empty-state'
@@ -14,6 +16,7 @@ import { useTranslations } from '@/lib/i18n/use-translations'
 import { HackerNewsReferencesProvider } from '@/components/hacker-news/hacker-news-references-context'
 
 interface NewsItemClusterListProps {
+  impressions?: ReadingList
   data: MediaListing
   nextPageEndpoint?: string
   nextPageParams?: PaginatedListParams
@@ -26,6 +29,7 @@ interface NewsItemClusterListProps {
 const EMPTY_PAGE_PARAMS: PaginatedListParams = {}
 
 export function NewsItemClusterList({
+  impressions,
   data,
   nextPageEndpoint = '',
   nextPageParams = EMPTY_PAGE_PARAMS,
@@ -37,6 +41,12 @@ export function NewsItemClusterList({
   const t = useTranslations()
   const { feedStyle } = useFeedStyle()
   const news = useNewsItemClusters(data, nextPageEndpoint, nextPageParams)
+  const observeList = useReaderImpressions(
+    impressions,
+    'rss_feed_item',
+    news.resetKey,
+    news.orderedItemIds,
+  )
   const canLoadMore = news.hasNextPage && Boolean(nextPageEndpoint)
   const emptyContent =
     emptyState === undefined ? (
@@ -70,7 +80,10 @@ export function NewsItemClusterList({
         emptyState={emptyContent}
       >
         <HackerNewsReferencesProvider references={news.allHackerNewsReferences}>
-          <div className='space-y-4'>
+          <div
+            ref={observeList}
+            className='space-y-4'
+          >
             {news.visibleClusters.map(cluster => (
               <NewsItemClusterListRow
                 key={cluster.primaryResult.id}

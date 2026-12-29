@@ -132,6 +132,11 @@ export default async function CommunityPage({ params, searchParams }: PageProps)
       />
     ) : (
       <CommunityFeed
+        impressions={
+          community.visibility === 'public'
+            ? { list_kind: 'community_posts', list_id: community.id }
+            : undefined
+        }
         data={result}
         communitySlug={community.slug}
         contributeActions={contributeActions}

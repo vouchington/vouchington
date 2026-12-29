@@ -1,4 +1,5 @@
 import { community, notification, pageInfo, post, user } from './data.mts'
+import { communityPublicUser } from './web-community-member-data.mts'
 import { electionVotes, postElection } from './election-data.mts'
 import { swiftNotification, swiftPost } from './swift-data.mts'
 import { swiftUserApiFixtureCases } from './swift-user-cases.mts'
@@ -34,11 +35,22 @@ export const swiftFeedNotificationApiFixtureCases: ApiFixtureCase[] = [
     auth: 'fixture-user',
     status: 200,
     body: {
-      results: [{ entity_id: post.id }],
+      results: [
+        {
+          __entity_type: 'post',
+          id: post.id,
+          entity_id: post.id,
+          post_type: swiftPost.post_type,
+          delivery_type: 'direct',
+        },
+      ],
+      post_hacker_news_references: {},
       page_info: pageInfo,
       posts: { [post.id]: swiftPost },
-      users: { [user.id]: user },
-      communities: { [community.id]: community },
+      users: { [user.id]: communityPublicUser },
+      communities: {
+        [community.id]: { id: community.id, slug: community.slug, name: community.name },
+      },
       posts_metrics: {},
       post_elections: { [post.id]: postElection },
       election_votes: { [post.id]: electionVotes[post.id] },

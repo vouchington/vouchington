@@ -71,10 +71,18 @@ two one-second shutdown intervals and a one-second backoff.
 ## Diagnosing a stalled checkout
 
 Look at the last `git fetch` in the checkout log. If Git reports `Operation too slow`, the
-HTTP transfer fell below `GIT_HTTP_LOW_SPEED_LIMIT` (1 byte per second) for
+HTTP transfer fell below `GIT_HTTP_LOW_SPEED_LIMIT` (1000 bytes per second) for
 `GIT_HTTP_LOW_SPEED_TIME` (15 seconds). Git averages the speed, so a stall partway through
 a pack can take longer to detect. Checkout waits 10–20 seconds before retrying if the step
 still has time. Silence until the one-minute timeout does not identify a phase.
+
+A 5-byte keepalive about every 5 seconds averages about 1 byte per second, so the old
+limit of 1 byte per second could miss a stalled download. In a
+[local server test](https://github.com/vouchington/vouchington/issues/10873#issuecomment-8195102411),
+Git sometimes waited the full minute at that limit. At 1000 bytes per second it stopped
+after about 16 seconds. The CI traces omit response bodies, so we can only infer that
+keepalives caused the same delay in CI.
+
 In the first five readable stalls in [#10873](https://github.com/vouchington/vouchington/issues/10873),
 both attempts received response headers. The connection and TLS handshake had succeeded,
 but the headers alone cannot tell us whether the transfer finished.
@@ -84,6 +92,16 @@ first attempt, even if the retry recovered. In a local Git 2.53 loopback test, a
 accept queue showed only `Trying`. Unanswered TLS added `GnuTLS priority`. A silent
 server after TLS showed `SSL connection using` and a request without response headers.
 Markers vary by TLS backend. A missing marker is inconclusive.
+
+Tracing also covers Playwright `shards` and `typecheck-bun`. In the sample starting
+December 29 at 11:30 UTC, these jobs stalled in 3 of 37 and 2 of 28 runs respectively.
+`static-types-backend` stalled in 2 of 15 runs. Tracing there is pending
+[an upstream typecheck detection fix](https://github.com/jongleberry/no-mistakes/issues/10725).
+Both checkout attempts hung in Playwright jobs
+[162500214203](https://github.com/vouchington/vouchington/actions/runs/52523690635/job/162500214203)
+and [162506328987](https://github.com/vouchington/vouchington/actions/runs/52525355475/job/162506328987).
+The second failure removed a PR from the merge queue. The already traced
+`playwright-tests` and `explain-analyze` jobs had no stalls in 421 runs combined.
 
 Each sampled attempt sets [Git tracing](https://git-scm.com/docs/git#Documentation/git.txt-GITTRACECURL)
 only during checkout. `GIT_TRACE_CURL` writes to runner temp, `GIT_TRACE_CURL_NO_DATA`

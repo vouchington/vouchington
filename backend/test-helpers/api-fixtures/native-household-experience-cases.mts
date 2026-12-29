@@ -1,7 +1,7 @@
 import type { UserFinancialProfile } from '@voucha/types/entities/experience'
 import { pageInfo, topic } from './data.mts'
 import { completeNativePost } from './native-post-data.mts'
-import { topicMetricsFor } from './topic-metrics-data.mts'
+import { listTopic, topicMetricsFor } from './topic-metrics-data.mts'
 import type { ApiFixtureCase } from './types.mts'
 
 const memberId = '70000000-0000-7000-8000-000000005611'
@@ -98,7 +98,7 @@ export const householdExperienceCases: ApiFixtureCase[] = [
       page_info: pageInfo,
       topics: {
         [topicId]: {
-          ...topic,
+          ...listTopic(topic),
           ...card,
           experience_template_key: report.experience_template_key,
           logo_image_placement: null,

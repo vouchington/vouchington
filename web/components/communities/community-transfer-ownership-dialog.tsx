@@ -18,7 +18,7 @@ import { useTranslations } from '@/lib/i18n/use-translations'
 
 interface Props {
   community: Community
-  member: CommunityMember
+  member: Pick<CommunityMember, 'user_id'>
   state: CommunityMembersManagerState
   username?: string | null
 }

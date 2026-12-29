@@ -10,6 +10,7 @@ export const RECOVERY_SCENARIO_IDS: readonly string[] = [
   'membership-verification-recovery-upper',
   'membership-verification-recovery-page',
   'membership-google-active-source-recovery',
+  'membership-google-active-source-recovery-later',
   'membership-microsoft-source-recovery',
   'membership-microsoft-source-recovery-later',
   'membership-google-acknowledgement-recovery',

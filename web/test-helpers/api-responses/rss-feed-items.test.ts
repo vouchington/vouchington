@@ -64,6 +64,15 @@ describe('RSS feed item API response factories', () => {
       thumbnail_url: 'https://example.com/thumb.png',
     })
     expect(item.url).toEqual({
+      __entity_type: 'url',
+      hostname: {
+        __entity_type: 'hostname',
+        hostname: 'example.com',
+        id: 'hostname-1',
+        topic_id: 'topic-1',
+      },
+      pathname: '/article',
+      search_params: {},
       canonical_url_id: null,
       id: 'url-2',
       url: 'https://example.com/article',

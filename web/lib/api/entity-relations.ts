@@ -9,8 +9,8 @@ export interface EntityRelation {
   created_at: string
   /** Null when the creator is the anonymous author of the subject or object post. */
   created_by_id: string | null
-  deleted_at?: string
-  deleted_by_id?: string
+  deleted_at?: string | null
+  deleted_by_id?: string | null
   votes_count_up?: number
   votes_count_down?: number
   votes_score_net?: number

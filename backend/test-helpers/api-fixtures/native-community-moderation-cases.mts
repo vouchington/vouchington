@@ -1,4 +1,5 @@
-import { community, timestamp, user } from './web-community-data.mts'
+import { community, timestamp } from './web-community-data.mts'
+import { communityPublicUser } from './web-community-member-data.mts'
 import type { ApiFixtureCase } from './types.mts'
 import { encodeCursor } from '@modules/pagination'
 
@@ -44,7 +45,7 @@ export const nativeCommunityModerationApiFixtureCases: ApiFixtureCase[] = [
       },
       community_bans: { [banId]: banSummary },
       users: {
-        [banUserId]: { ...user, id: banUserId },
+        [banUserId]: { ...communityPublicUser, id: banUserId },
       },
     },
     consumers: [...nativeBanConsumers],

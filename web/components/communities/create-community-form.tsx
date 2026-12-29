@@ -112,21 +112,25 @@ export function CreateCommunityForm() {
         )
       )}
 
-      <CreateCommunityDetailsFields
-        allowMemberInvites={allowMemberInvites}
-        markdown={markdown}
-        name={name}
-        nameTooShort={nameTooShort}
-        setAllowMemberInvites={setAllowMemberInvites}
-        setMarkdown={setMarkdown}
-        setName={setName}
-        setSlug={setSlug}
-        setVisibility={setVisibility}
-        slug={slug}
-        slugAvailability={slugAvailability}
-        visibility={visibility}
-      />
-
+      <fieldset
+        disabled={loading}
+        className='min-w-0 space-y-6'
+      >
+        <CreateCommunityDetailsFields
+          allowMemberInvites={allowMemberInvites}
+          markdown={markdown}
+          name={name}
+          nameTooShort={nameTooShort}
+          setAllowMemberInvites={setAllowMemberInvites}
+          setMarkdown={setMarkdown}
+          setName={setName}
+          setSlug={setSlug}
+          setVisibility={setVisibility}
+          slug={slug}
+          slugAvailability={slugAvailability}
+          visibility={visibility}
+        />
+      </fieldset>
       <p className='text-xs text-muted-foreground'>
         {t('extracted.communities.createCommunityForm.newCommunitiesCanHostMemberPosts_43645b9d')}
       </p>
