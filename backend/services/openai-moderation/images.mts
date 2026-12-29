@@ -33,9 +33,13 @@ export async function upsertImageOpenAIModeration(
   if (!image) return { skipped: true, reason: 'image_not_found' }
 
   if (image.deleted_at) {
-    // A crash halfway through flagged deletion must still finish removing sibling rows by hash.
+    // A crash halfway through flagged deletion must still finish removing sibling rows by hash
+    // and retry any late CSAM quarantine copy on this deleted row.
     if (image.is_flagged_by_openai_omni_moderation === true) {
-      await publishTerminalImageState(imageId, true)
+      await Promise.all([
+        handleLateQuarantineIfDeleted(image, image.openai_omni_moderation_results),
+        publishTerminalImageState(imageId, true),
+      ])
       await deleteFlaggedImage(imageId, options)
       return { skipped: true, reason: 'already_moderated_flagged' }
     }
@@ -117,10 +121,20 @@ async function handleLateQuarantineIfDeleted(
     )
   if (!hasCsam) return
   const current = await getImageByIdFromPrimary(image.id, true, { includeQuarantinePending: true })
-  if (!current?.deleted_at) return
+  if (!current?.deleted_at || current.quarantined_at) return
   if (image.sha_256) {
-    const state = await loadHashQuarantineState(image.sha_256)
-    if (state.quarantinedKeys.has(image.s3_key)) return
+    const state = await loadHashQuarantineState(image.sha_256, image.s3_key)
+    if (state.alreadyQuarantinedForKey) {
+      await write(sql`/* confirmLateDeletedImageQuarantineFromSibling */
+        UPDATE images
+        SET quarantine_pending_at = COALESCE(quarantine_pending_at, NOW()),
+            quarantined_at = COALESCE(quarantined_at, NOW()),
+            quarantine_s3_key = ${image.s3_key},
+            upload_source_deleted_at = NULL
+        WHERE id = ${image.id}
+      `)
+      return
+    }
   }
   await write(sql`/* markLateDeletedImageQuarantinePending */
     UPDATE images
@@ -129,14 +143,43 @@ async function handleLateQuarantineIfDeleted(
   `)
   try {
     await imageS3.copyImageToQuarantine({ s3_key: image.s3_key })
-    await write(sql`/* confirmLateDeletedImageQuarantine */
-      UPDATE images
-      SET quarantined_at = COALESCE(quarantined_at, NOW()), quarantine_s3_key = ${image.s3_key}
-      WHERE id = ${image.id}
-    `)
   } catch (err) {
-    onError(err instanceof Error ? err : new Error(String(err)))
+    if (isMissingS3ObjectError(err)) {
+      await write(sql`/* clearMissingLateDeletedImageQuarantinePending */
+        UPDATE images
+        SET quarantine_pending_at = NULL
+        WHERE id = ${image.id} AND quarantined_at IS NULL
+      `)
+      onError(err instanceof Error ? err : new Error(String(err)))
+      return
+    }
+    throw err
   }
+  // Clear upload_source_deleted_at so the staged sweep retries retiring the storage object
+  // if this deleted row was the last holder keeping it active.
+  await write(sql`/* confirmLateDeletedImageQuarantine */
+    UPDATE images
+    SET quarantined_at = COALESCE(quarantined_at, NOW()),
+        quarantine_s3_key = ${image.s3_key},
+        upload_source_deleted_at = NULL
+    WHERE id = ${image.id}
+  `)
+}
+
+function isMissingS3ObjectError(err: unknown): boolean {
+  if (!err || typeof err !== 'object') return false
+  const record = err as {
+    name?: string
+    Code?: string
+    $metadata?: { httpStatusCode?: number }
+  }
+  return (
+    record.name === 'NoSuchKey' ||
+    record.name === 'NotFound' ||
+    record.Code === 'NoSuchKey' ||
+    record.Code === 'NotFound' ||
+    record.$metadata?.httpStatusCode === 404
+  )
 }
 
 async function enqueueImageEmbeddingsBatch(): Promise<void> {

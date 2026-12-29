@@ -2,7 +2,6 @@ import { write } from '@data-stores/psql'
 import onError from '@modules/on-error'
 import { deleteImageUploadSourceFromS3 } from './s3-upload-lifecycle.mts'
 import {
-  cleanupRejectedPromotionObject,
   deleteRetiredImageStorageObjectFromS3,
   retireImageStorageObjectIfUnused,
 } from './storage-objects.mts'
@@ -92,7 +91,8 @@ async function deleteStagedSource(image: RecoverableStagedSource) {
         }
       } else if (image.upload_promoted_at !== null && !retired.storageObjectId) {
         // A late rejected promotion may land after its storage row was already removed.
-        await cleanupRejectedPromotionObject(image.s3_key)
+        // Let errors propagate to leave the row unacknowledged for the next sweep.
+        await deleteRetiredImageStorageObjectFromS3(image.s3_key, null)
       }
     }
   } catch (err) {

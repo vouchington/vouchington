@@ -25,6 +25,7 @@ export const UPLOADS_REPORTS_SCENARIO_IDS: readonly string[] = [
   'image-storage-live-use-by-hash',
   'upload-cleanup-retired-storage-page',
   'flagged-image-hash-page',
+  'hash-quarantine-state',
   ...CRAWL_DISPATCH_SCENARIO_IDS,
   'dispatch-referral-crawl-due-selectivity',
   'dispatch-referral-unfurl-due-selectivity',

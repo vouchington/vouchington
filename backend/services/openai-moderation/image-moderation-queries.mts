@@ -1,4 +1,4 @@
-import { beginTransaction, write } from '@data-stores/psql'
+import { beginTransaction, write, type QueryExecutor } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 
 export async function applyImageOpenAIModerationResults(
@@ -11,7 +11,7 @@ export async function applyImageOpenAIModerationResults(
     UPDATE images
     SET openai_omni_moderation_results = ${JSON.stringify(results)}::jsonb,
         is_flagged_by_openai_omni_moderation = ${flagged},
-        openai_omni_moderation_created_at = COALESCE(openai_omni_moderation_created_at, NOW())
+        openai_omni_moderation_created_at = NOW()
     WHERE id = ${imageId}`
   if (!flagged) {
     // Recheck the target row itself too: PostgreSQL rechecks it after a lock wait, unlike the subquery.
@@ -74,40 +74,50 @@ export async function findExistingImageOpenAIModeration(
   }
 }
 
-export async function loadHashQuarantineState(sha256: Buffer): Promise<{
+export async function loadHashQuarantineState(
+  sha256: Buffer,
+  s3Key?: string,
+  options?: { query?: QueryExecutor },
+): Promise<{
   needsQuarantine: boolean
-  quarantinedKeys: Set<string>
+  alreadyQuarantinedForKey: boolean
 }> {
-  const { rows } = await write<{
-    s3_key: string
-    quarantine_pending_at: Date | null
-    quarantined_at: Date | null
-    openai_omni_moderation_results: unknown
+  const query = options?.query ?? write
+  const { rows } = await query<{
+    needs_quarantine: boolean
+    already_quarantined_for_key: boolean
   }>(sql`/* loadHashQuarantineState */
-    SELECT s3_key, quarantine_pending_at, quarantined_at, openai_omni_moderation_results
-    FROM images
-    WHERE sha_256 = ${sha256}
-      AND (
-        is_flagged_by_openai_omni_moderation IS TRUE
-        OR quarantine_pending_at IS NOT NULL
-        OR quarantined_at IS NOT NULL
-      )
+    SELECT
+      EXISTS (
+        SELECT 1
+        FROM images
+        WHERE sha_256 = ${sha256}
+          AND (
+            quarantine_pending_at IS NOT NULL
+            OR quarantined_at IS NOT NULL
+            OR (
+              is_flagged_by_openai_omni_moderation IS TRUE
+              AND EXISTS (
+                SELECT 1
+                FROM jsonb_array_elements(COALESCE(openai_omni_moderation_results, '[]'::jsonb)) AS entry
+                WHERE (entry->'categories'->>'sexual/minors')::boolean IS TRUE
+              )
+            )
+          )
+      ) AS needs_quarantine,
+      CASE
+        WHEN ${s3Key ?? null}::text IS NULL THEN FALSE
+        ELSE EXISTS (
+          SELECT 1
+          FROM images
+          WHERE sha_256 = ${sha256}
+            AND s3_key = ${s3Key ?? null}::text
+            AND quarantined_at IS NOT NULL
+        )
+      END AS already_quarantined_for_key
   `)
-  let needsQuarantine = false
-  const quarantinedKeys = new Set<string>()
-  for (const row of rows) {
-    if (row.quarantined_at !== null) quarantinedKeys.add(row.s3_key)
-    const results = row.openai_omni_moderation_results as
-      | Array<{ categories?: Record<string, boolean> }>
-      | null
-      | undefined
-    if (
-      row.quarantine_pending_at !== null ||
-      row.quarantined_at !== null ||
-      results?.some(entry => entry.categories?.['sexual/minors'] === true)
-    ) {
-      needsQuarantine = true
-    }
+  return {
+    needsQuarantine: rows[0]?.needs_quarantine ?? false,
+    alreadyQuarantinedForKey: rows[0]?.already_quarantined_for_key ?? false,
   }
-  return { needsQuarantine, quarantinedKeys }
 }
