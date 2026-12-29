@@ -1,4 +1,6 @@
-import { describe, it, expect } from 'vitest'
+import { paginationConfig } from '@services/pagination/config'
+import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
+import { describe, it, expect, onTestFinished } from 'vitest'
 import { getTrendingTopics } from './get-trending-topics.mts'
 import {
   createTrendingTopicCursorBefore,
@@ -67,9 +69,10 @@ describe('getTrendingTopics', () => {
     await refreshMaterializedViewForTest('mv_trending_topics')
     const ids = (await idsFrom(positive!.topicId, 5)).results.map(row => row.id)
     expect(ids).toContain(positive!.topicId)
-    const all = (await getTrendingTopics({ ...base, timeRange: 'day', limit: 100 })).results
-    expect(all.map(row => row.id)).not.toContain(zero!.topicId)
-    expect(all.map(row => row.id)).not.toContain(negative!.topicId)
+    for (const topic of [zero!, negative!]) {
+      const page = await idsFrom(topic.topicId, 5, { limit: 1 })
+      expect(page.results.map(row => row.id)).not.toContain(topic.topicId)
+    }
   })
 
   it('filters by minimum score', async () => {
@@ -79,7 +82,8 @@ describe('getTrendingTopics', () => {
     await refreshMaterializedViewForTest('mv_trending_topics')
     const ids = (await idsFrom(high!.topicId, 15, { minScore: 6 })).results.map(r => r.id)
     expect(ids).toContain(high!.topicId)
-    expect(ids).not.toContain(low!.topicId)
+    const below = await idsFrom(low!.topicId, 5, { minScore: 6 })
+    expect(below.results).toEqual([])
   })
 
   it('clamps non-positive limits to one row', async () => {
@@ -91,16 +95,19 @@ describe('getTrendingTopics', () => {
     }
   })
 
-  it('pages with a cursor and clamps the limit to one hundred', async () => {
-    const { topicId, userId } = await createTrendingTopicData({ postTagCount: 1, ...posts })
-    const more = await createTrendingTopicsDataBatch(
-      Array.from({ length: 100 }, () => ({ postTagCount: 1, ...posts })),
-      userId,
+  it('pages with a cursor and clamps the limit to the configured maximum', async () => {
+    onTestFinished(overrideDynamicConfigFieldsForTest(paginationConfig, { max_limit: 3 }))
+    const topics = await createTrendingTopicsDataBatch(
+      Array.from({ length: 4 }, () => ({ postTagCount: 1, ...posts })),
     )
     await refreshMaterializedViewForTest('mv_trending_topics')
-    const owned = [topicId, ...more.map(row => row.topicId)].toSorted().toReversed()
+    const owned = topics
+      .map(row => row.topicId)
+      .toSorted()
+      .toReversed()
     const first = await idsFrom(owned[0]!, 5, { limit: 999 })
-    expect(first.results).toHaveLength(100)
+    expect(first.results).toHaveLength(3)
+    expect(first.results[0]?.id).toBe(owned[0])
     // Foreign score ties may interleave, so assert only that owned rows keep id order.
     const ownedInPage = first.results.map(row => row.id).filter(id => owned.includes(id))
     expect(ownedInPage).toEqual(owned.slice(0, ownedInPage.length))
@@ -111,6 +118,7 @@ describe('getTrendingTopics', () => {
       limit: 100,
       after: first.page_info.end_cursor!,
     })
+    expect(next.results.length).toBeGreaterThan(0)
     const seen = new Set(first.results.map(row => row.id))
     expect(next.results.every(row => !seen.has(row.id))).toBe(true)
   })
