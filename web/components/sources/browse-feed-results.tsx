@@ -10,7 +10,7 @@ import type { RssFeedsListResponseBody } from '@/types/api-responses'
 type Translator = Awaited<ReturnType<typeof getTranslations>>
 
 export function BrowseFeedResults({
-  listTestId = 'channels-list',
+  listTestId,
   t,
   q,
   searchError,
