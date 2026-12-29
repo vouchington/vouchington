@@ -105,13 +105,13 @@ describe('abandoned upload cleanup', () => {
     const id = await createOwnedStagedImage(new Date(now.getTime() - 25 * HOUR))
     await backdateImageUploadStagedAt(id, new Date(now.getTime() - 25 * HOUR), 'processing')
     const digest = randomBytes(32)
-    await setTestImageHashWhileProcessing(id, digest)
-    const storage = await seedOwnedUploadCleanupStorage([id, digest.toString('hex')])
+    const s3Key = await setTestImageHashWhileProcessing(id, digest)
+    const storage = await seedOwnedUploadCleanupStorage([id, s3Key])
     const result = await cleanupOwnedTestUploads(cleanupAbandonedUploads, [id], now)
     expect(result.cleaned).toBe(1)
     await expect(storage.deleted()).resolves.toEqual([
       { Bucket: S3Buckets.imageUploads, Key: id },
-      { Bucket: S3Buckets.images, Key: id },
+      { Bucket: S3Buckets.images, Key: s3Key },
     ])
     expect(await getImageById(id)).toBeNull()
     expect((await getImageById(id, true))?.sha_256).toBeNull()
@@ -136,20 +136,20 @@ describe('abandoned upload cleanup', () => {
     const user = await createTestUser()
     const id = await createOwnedStagedImage(new Date(now.getTime() - 25 * HOUR), true, user)
     const digest = randomBytes(32)
-    await setTestImageHashWhileProcessing(id, digest)
-    const storage = await seedOwnedUploadCleanupStorage([id, digest.toString('hex')])
+    const s3Key = await setTestImageHashWhileProcessing(id, digest)
+    const storage = await seedOwnedUploadCleanupStorage([id, s3Key])
     const restoreUploads = storage.failBucket('imageUploads')
     const first = await cleanupOwnedTestUploads(cleanupAbandonedUploads, [id], now)
     restoreUploads()
     expect(first.cleaned).toBe(1)
     // Only the staged source failed; the final media in the images bucket is already gone.
-    await expect(storage.deleted()).resolves.toEqual([{ Bucket: S3Buckets.images, Key: id }])
+    await expect(storage.deleted()).resolves.toEqual([{ Bucket: S3Buckets.images, Key: s3Key }])
     expect((await getImageById(id, true))?.sha_256).toEqual(digest)
     expect(await cleanupStagedUploadSources([id])).toBe(1)
     await cleanupOwnedTestUploads(cleanupAbandonedUploads, [id], now)
     await expect(storage.deleted()).resolves.toEqual([
       { Bucket: S3Buckets.imageUploads, Key: id },
-      { Bucket: S3Buckets.images, Key: id },
+      { Bucket: S3Buckets.images, Key: s3Key },
     ])
     expect((await getImageById(id, true))?.sha_256).toBeNull()
     expect(await getImageByUploaderAndHash(user.id, digest, true)).toBeNull()

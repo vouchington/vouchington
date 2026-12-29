@@ -1,6 +1,7 @@
 import { beginTransaction, read, write } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import { retireImagePlacementsForDeletedImage } from '../../services/images/placements.mts'
+import { registerTestImageStorageObject } from './images-insert.mts'
 export { insertTestImage, insertTestImageWithSha256 } from './images-insert.mts'
 export { insertTestPostImage, insertPendingTestImage } from './images-post-placements.mts'
 export async function updateImageStatus(
@@ -102,18 +103,21 @@ export async function getImageModerationState(imageId: string): Promise<{
 }
 
 export async function markImageComplete(imageId: string) {
+  const hex = imageId.replaceAll('-', '')
+  const sha256 = Buffer.from(`${hex}${hex}`, 'hex')
   await using query = await beginTransaction()
+  const { s3Key } = await registerTestImageStorageObject(sha256, query)
   await query(
     `/* markImageComplete */
     UPDATE images
     SET upload_started_at = NOW(),
         upload_promoted_at = NOW(),
         upload_completed_at = NOW(),
-        sha_256 = decode(replace($1::text, '-', '') || replace($1::text, '-', ''), 'hex'),
-        s3_key = $1::text
+        sha_256 = $2,
+        s3_key = $3
     WHERE id = $1
   `,
-    [imageId],
+    [imageId, sha256, s3Key],
   )
   await query.commit()
 }

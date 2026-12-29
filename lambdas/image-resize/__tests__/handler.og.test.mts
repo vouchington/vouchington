@@ -119,11 +119,16 @@ describe('handler.og', () => {
 
   it('renders a landing card with an avatar fetched from an allowed placement', async () => {
     const imageId = '22222222-2222-4222-8222-222222222222'
+    const s3Key = `${'b'.repeat(64)}-${imageId}`
     const allowing = createLambdaHandler(
       { source: mockEnvConfig, sideload: mockSideloadConfig },
       {
         ...dependencies,
-        authorizeDependencies: async () => ({ states: ['allow'], cacheable: true }),
+        authorizeDependencies: async () => ({
+          states: ['allow'],
+          s3Keys: [s3Key],
+          cacheable: true,
+        }),
       },
     )
     const event = createMockOgEvent({
@@ -146,7 +151,7 @@ describe('handler.og', () => {
     expect(dependencies.fetchImageFromS3).toHaveBeenCalledWith(
       expect.anything(),
       mockEnvConfig.s3_bucket_origin.bucket,
-      imageId,
+      s3Key,
     )
   })
 

@@ -33,7 +33,9 @@ export async function resolvePlacementS3Key(
 ): Promise<string> {
   const table = env.MEDIA_DELIVERY_REGISTRY_TABLE?.trim()
   const region = env.MEDIA_DELIVERY_REGISTRY_REGION?.trim()
-  if (!table || !region) return placement.imageId
+  if (!table || !region) {
+    throw new S3OperationError('Media delivery registry is not configured', 500)
+  }
 
   const result = await getMediaDeliveryDynamoDbClient(region).send(
     new GetItemCommand({

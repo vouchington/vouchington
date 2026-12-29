@@ -1,10 +1,18 @@
 import { createHash, randomBytes } from 'node:crypto'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { write } from '@data-stores/psql'
+import { createTestUser } from '@voucha/test-helpers'
+import {
+  imageStorageObjectExists,
+  insertTestImageStorageObject,
+  softDeleteTestImage,
+} from '@voucha/test-helpers/entities/image-storage-fixtures'
 import { S3Buckets } from '@modules/aws'
 import * as imageUploadsEnqueues from '@queues/image-uploads/enqueues'
-import { createTestUser } from '@voucha/test-helpers'
-import { putS3Object, readS3ObjectBytes, s3ObjectExists } from '@voucha/test-helpers/aws-emulator-s3'
+import {
+  putS3Object,
+  readS3ObjectBytes,
+  s3ObjectExists,
+} from '@voucha/test-helpers/aws-emulator-s3'
 import { createImageUploadUrl } from '../create-upload-url.mts'
 import { completeImageUpload } from '../complete-upload.mts'
 import { deleteImageById } from '../delete.mts'
@@ -91,11 +99,7 @@ describe('per-uploader images with shared content-addressed storage', () => {
     expect(await getImageById(second.image_id)).toBeNull()
     await expect(s3ObjectExists(S3Buckets.images, sharedKey)).resolves.toBe(false)
 
-    const { rows } = await write(
-      `/* sharedStorage:checkRemoved */ SELECT 1 FROM image_storage_objects WHERE s3_key = $1`,
-      [sharedKey],
-    )
-    expect(rows).toEqual([])
+    await expect(imageStorageObjectExists({ s3Key: sharedKey })).resolves.toBe(false)
   })
 
   it('mints a new storage key after retirement so late deletion of the old key leaves the new upload intact', async () => {
@@ -111,52 +115,33 @@ describe('per-uploader images with shared content-addressed storage', () => {
     const oldKey = firstCompleted.s3_key
 
     // Soft-delete and retire the old storage row without deleting from S3 yet.
-    await write(
-      `/* sharedStorage:softDelete */ UPDATE images SET deleted_at = NOW() WHERE id = $1`,
-      [first.image_id],
-    )
+    await softDeleteTestImage(first.image_id)
     const retired = await retireImageStorageObjectIfUnused(oldKey)
     expect(retired.retired).toBe(true)
 
-    // Restore hash eligibility for the second upload test by clearing deleted_at on first's old check:
-    // here we only verify storage object allocation directly against the retired row.
-    const { rows: secondRow } = await write<{ id: string; s3_key: string }>(
-      `/* sharedStorage:mintSecond */ WITH minted AS (SELECT uuidv7() AS id)
-       INSERT INTO image_storage_objects (id, sha_256, s3_key)
-       SELECT id, $1, encode($1, 'hex') || '-' || id::text FROM minted
-       RETURNING id, s3_key`,
-      [firstCompleted.sha_256],
-    )
-    const newKey = secondRow[0]!.s3_key
+    const secondRow = await insertTestImageStorageObject(firstCompleted.sha_256!)
+    const newKey = secondRow.s3_key
     expect(newKey).not.toBe(oldKey)
     await putS3Object({ Bucket: S3Buckets.images, Key: newKey, Body: bytes })
 
     await deleteRetiredImageStorageObjectFromS3(oldKey, retired.storageObjectId)
     await expect(s3ObjectExists(S3Buckets.images, oldKey)).resolves.toBe(false)
     await expect(readS3ObjectBytes(S3Buckets.images, newKey)).resolves.toEqual(bytes)
-    await deleteRetiredImageStorageObjectFromS3(newKey, secondRow[0]!.id)
+    await deleteRetiredImageStorageObjectFromS3(newKey, secondRow.id)
   })
 
   it('cleans up retired storage rows via the retiredStorage phase of cleanupAbandonedUploads', async () => {
     const sha256 = createHash('sha256').update(randomBytes(32)).digest()
-    const { rows } = await write<{ id: string; s3_key: string }>(
-      `/* sharedStorage:seedRetired */ WITH minted AS (SELECT uuidv7() AS id)
-       INSERT INTO image_storage_objects (id, sha_256, s3_key, retired_at)
-       SELECT id, $1, encode($1, 'hex') || '-' || id::text, NOW() FROM minted
-       RETURNING id, s3_key`,
-      [sha256],
-    )
-    const target = rows[0]!
+    const target = await insertTestImageStorageObject(sha256, { retired: true })
     await putS3Object({ Bucket: S3Buckets.images, Key: target.s3_key, Body: 'retired bytes' })
     const sweep = await initializeAbandonedUploadSweep()
+    sweep.windows.staged.done = true
+    sweep.windows.recovery.done = true
+    sweep.windows.abandonment.done = true
     const result = await cleanupAbandonedUploads(sweep, async () => {})
     expect(result.retiredStorageDeleted).toBeGreaterThanOrEqual(1)
     await expect(s3ObjectExists(S3Buckets.images, target.s3_key)).resolves.toBe(false)
-    const remaining = await write(
-      `/* sharedStorage:checkRetiredRemoved */ SELECT 1 FROM image_storage_objects WHERE id = $1`,
-      [target.id],
-    )
-    expect(remaining.rows).toEqual([])
+    await expect(imageStorageObjectExists({ id: target.id })).resolves.toBe(false)
   })
 
   it('deletes a rejected promotion key only when its storage row is retired or gone', async () => {

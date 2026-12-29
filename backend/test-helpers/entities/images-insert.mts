@@ -1,10 +1,33 @@
 import { randomBytes } from 'node:crypto'
-import { write } from '@data-stores/psql'
+import { write, type QueryExecutor } from '@data-stores/psql'
 import sql from 'sql-template-strings'
+
+export async function registerTestImageStorageObject(
+  sha256: Buffer,
+  query: QueryExecutor = write,
+): Promise<{ id: string; s3Key: string }> {
+  await query(
+    sql`/* registerTestImageStorageObject:insert */
+    INSERT INTO image_storage_objects (id, sha_256, s3_key)
+    SELECT minted.id, ${sha256}, encode(${sha256}, 'hex') || '-' || minted.id::text
+    FROM (SELECT uuidv7() AS id) minted
+    ON CONFLICT (sha_256) WHERE retired_at IS NULL DO NOTHING
+  `,
+  )
+  const { rows } = await query<{ id: string; s3_key: string }>(
+    sql`/* registerTestImageStorageObject:select */
+    SELECT id, s3_key FROM image_storage_objects
+    WHERE sha_256 = ${sha256} AND retired_at IS NULL
+    LIMIT 1
+  `,
+  )
+  if (!rows[0]) throw new Error('Test image storage object was not registered')
+  return { id: rows[0].id, s3Key: rows[0].s3_key }
+}
 
 export async function insertTestImage(userId: string, id?: string): Promise<string> {
   const sha256 = randomBytes(32)
-  const s3Key = `test/${randomBytes(16).toString('hex')}`
+  const { s3Key } = await registerTestImageStorageObject(sha256)
   const { rows } = await write<{ id: string }>(
     sql`/* insertTestImage */
     INSERT INTO images (
@@ -22,7 +45,7 @@ export async function insertTestImageWithSha256(
   userId: string,
 ): Promise<{ id: string; sha256: Buffer }> {
   const sha256 = randomBytes(32)
-  const s3Key = `test/${randomBytes(16).toString('hex')}`
+  const { s3Key } = await registerTestImageStorageObject(sha256)
   const { rows } = await write<{ id: string }>(
     sql`/* insertTestImageWithSha256 */
     INSERT INTO images (

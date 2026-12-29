@@ -12,7 +12,6 @@ export type RetireImageStorageResult = {
   retired: boolean
   storageObjectId: string | null
   s3Key: string
-  deleteLegacyUnregistered?: boolean
 }
 
 export function isContentAddressedImageS3Key(sha256: Buffer, s3Key: string): boolean {
@@ -113,22 +112,9 @@ export async function retireImageStorageObjectIfUnused(
     return { retired: false, storageObjectId: existing.id, s3Key: existing.s3_key }
   }
 
-  // Unregistered key (for example a direct test-helper insert into images without a storage row).
-  const { rows: inUseRows } = await transaction(
-    `/* retireImageStorageObjectIfUnused:unregistered */
-    SELECT 1 FROM images
-    WHERE s3_key = $1
-      AND (
-        (deleted_at IS NULL AND upload_failed_at IS NULL)
-        OR (quarantine_pending_at IS NOT NULL AND quarantined_at IS NULL)
-      )
-    LIMIT 1
-    `,
-    [s3Key],
-  )
+  // No storage row exists: there is no registered shared object to retire or delete.
   await owned?.commit()
-  if (inUseRows.length > 0) return { retired: false, storageObjectId: null, s3Key }
-  return { retired: true, storageObjectId: null, s3Key, deleteLegacyUnregistered: true }
+  return { retired: false, storageObjectId: null, s3Key }
 }
 
 /** Delete a retired key and its renders from S3, then remove its tracking row only on success. */

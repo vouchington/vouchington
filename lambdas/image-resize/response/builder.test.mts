@@ -169,10 +169,10 @@ describe('buildErrorResponse', () => {
     expect(response.body).toBe(JSON.stringify({ error: 'Internal server error' }))
   })
 
-  it('should not set Cache-Control header for error responses', () => {
+  it('sets Cache-Control: no-store for error responses', () => {
     const response = buildErrorResponse(400, 'Error message')
 
-    expect(response.headers?.['Cache-Control']).toBeUndefined()
+    expect(response.headers?.['Cache-Control']).toBe('no-store')
   })
 
   it('should set Cross-Origin-Resource-Policy: cross-origin', () => {

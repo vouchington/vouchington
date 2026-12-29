@@ -1,5 +1,6 @@
 import { write, type TransactionQuery } from '@data-stores/psql'
 import sql from 'sql-template-strings'
+import { registerTestImageStorageObject } from './images-insert.mts'
 
 export async function markTestImageUploadStaged(imageId: string): Promise<void> {
   await write(
@@ -15,15 +16,18 @@ export async function markTestImageUploadStaged(imageId: string): Promise<void> 
 export async function setTestImageHashWhileProcessing(
   imageId: string,
   sha256: Buffer,
-): Promise<void> {
+): Promise<string> {
+  const { s3Key } = await registerTestImageStorageObject(sha256)
   await write(
     sql`/* setTestImageHashWhileProcessing */
     UPDATE images
     SET sha_256 = ${sha256},
+        s3_key = ${s3Key},
         upload_started_at = CURRENT_TIMESTAMP
     WHERE id = ${imageId}
   `,
   )
+  return s3Key
 }
 
 export async function recordTestImageUploadSourceAcknowledgement(

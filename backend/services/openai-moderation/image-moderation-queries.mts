@@ -11,11 +11,13 @@ export async function applyImageOpenAIModerationResults(
     UPDATE images
     SET openai_omni_moderation_results = ${JSON.stringify(results)}::jsonb,
         is_flagged_by_openai_omni_moderation = ${flagged},
-        openai_omni_moderation_created_at = NOW()
-    WHERE id = ${imageId}
-      AND deleted_at IS NULL`
+        openai_omni_moderation_created_at = COALESCE(openai_omni_moderation_created_at, NOW())
+    WHERE id = ${imageId}`
   if (!flagged) {
+    // Recheck the target row itself too: PostgreSQL rechecks it after a lock wait, unlike the subquery.
     statement.append(sql`
+      AND deleted_at IS NULL
+      AND is_flagged_by_openai_omni_moderation IS DISTINCT FROM TRUE
       AND (
         sha_256 IS NULL
         OR NOT EXISTS (
@@ -70,4 +72,42 @@ export async function findExistingImageOpenAIModeration(
     results: rows[0].openai_omni_moderation_results,
     flagged: rows[0].is_flagged_by_openai_omni_moderation,
   }
+}
+
+export async function loadHashQuarantineState(sha256: Buffer): Promise<{
+  needsQuarantine: boolean
+  quarantinedKeys: Set<string>
+}> {
+  const { rows } = await write<{
+    s3_key: string
+    quarantine_pending_at: Date | null
+    quarantined_at: Date | null
+    openai_omni_moderation_results: unknown
+  }>(sql`/* loadHashQuarantineState */
+    SELECT s3_key, quarantine_pending_at, quarantined_at, openai_omni_moderation_results
+    FROM images
+    WHERE sha_256 = ${sha256}
+      AND (
+        is_flagged_by_openai_omni_moderation IS TRUE
+        OR quarantine_pending_at IS NOT NULL
+        OR quarantined_at IS NOT NULL
+      )
+  `)
+  let needsQuarantine = false
+  const quarantinedKeys = new Set<string>()
+  for (const row of rows) {
+    if (row.quarantined_at !== null) quarantinedKeys.add(row.s3_key)
+    const results = row.openai_omni_moderation_results as
+      | Array<{ categories?: Record<string, boolean> }>
+      | null
+      | undefined
+    if (
+      row.quarantine_pending_at !== null ||
+      row.quarantined_at !== null ||
+      results?.some(entry => entry.categories?.['sexual/minors'] === true)
+    ) {
+      needsQuarantine = true
+    }
+  }
+  return { needsQuarantine, quarantinedKeys }
 }

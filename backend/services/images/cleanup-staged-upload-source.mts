@@ -1,7 +1,11 @@
 import { write } from '@data-stores/psql'
 import onError from '@modules/on-error'
 import { deleteImageUploadSourceFromS3 } from './s3-upload-lifecycle.mts'
-import { retireAndDeleteSharedImageStorage } from './storage-objects.mts'
+import {
+  cleanupRejectedPromotionObject,
+  deleteRetiredImageStorageObjectFromS3,
+  retireImageStorageObjectIfUnused,
+} from './storage-objects.mts'
 
 const STAGED_SOURCE_CLEANUP_CONCURRENCY = 4
 
@@ -78,7 +82,18 @@ async function deleteStagedSource(image: RecoverableStagedSource) {
       terminal &&
       (image.s3_key !== image.id || image.sha_256 !== null || image.upload_promoted_at !== null)
     ) {
-      await retireAndDeleteSharedImageStorage(image.s3_key)
+      const retired = await retireImageStorageObjectIfUnused(image.s3_key)
+      if (retired.retired) {
+        // Once retired_at commits, the retiredStorage sweep durably owns the S3 delete.
+        try {
+          await deleteRetiredImageStorageObjectFromS3(retired.s3Key, retired.storageObjectId)
+        } catch (err) {
+          onError(err as Error)
+        }
+      } else if (image.upload_promoted_at !== null && !retired.storageObjectId) {
+        // A late rejected promotion may land after its storage row was already removed.
+        await cleanupRejectedPromotionObject(image.s3_key)
+      }
     }
   } catch (err) {
     onError(err as Error)

@@ -34,7 +34,9 @@ lowercase UUIDs; revision is a canonical decimal integer from zero through 21474
 Generic `/images/<key>`, nested raw keys, and query-key fallback are rejected. The Lambda validates the
 route binding and resolves the placement's private content-addressed `s3_key`
 (`<sha256 hex>-<image_storage_objects.id>`) from the media delivery registry table before reading
-from S3 and writing renders to the cache bucket. Public URLs and API responses never expose the
+from S3 and writing renders to the cache bucket. Registry publication is required in every edge
+enforcement mode, including `off`; missing registry configuration returns `500` (`no-store`) and
+missing records return `404` (`no-store`). Public URLs and API responses never expose the
 content hash. CloudFront authorization and its placement-state registry remain infrastructure-owned;
 the Lambda route alone does not provide withholding.
 

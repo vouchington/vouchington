@@ -1,8 +1,11 @@
 import { randomBytes } from 'node:crypto'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { write } from '@data-stores/psql'
 import { createTestUser } from '@voucha/test-helpers'
 import { insertTestImage } from '@voucha/test-helpers/entities/images-insert'
+import {
+  resetTestImageToSharedUnmoderated,
+  setTestImageModerationRow,
+} from '@voucha/test-helpers/entities/image-storage-fixtures'
 import { getImageById } from '@services/images/get'
 import * as imageS3 from '@services/images/s3'
 import { deleteFlaggedImage } from '../delete-flagged.mts'
@@ -11,16 +14,7 @@ import * as moderationRequest from '../request.mts'
 
 async function insertSharedImage(userId: string, sha256: Buffer, s3Key: string) {
   const id = await insertTestImage(userId)
-  await write(
-    `/* sharedModeration:insertSharedImage */ UPDATE images
-     SET sha_256 = $2,
-         s3_key = $3,
-         openai_omni_moderation_results = NULL,
-         is_flagged_by_openai_omni_moderation = NULL,
-         openai_omni_moderation_created_at = NULL
-     WHERE id = $1`,
-    [id, sha256, s3Key],
-  )
+  await resetTestImageToSharedUnmoderated(id, sha256, s3Key)
   return id
 }
 
@@ -36,15 +30,11 @@ describe('shared image moderation', () => {
     const s3Key = `${sha256.toString('hex')}-019b76da-a800-7000-8000-000000000001`
     const deletedId = await insertSharedImage(firstUser.id, sha256, s3Key)
     const liveId = await insertSharedImage(secondUser.id, sha256, s3Key)
-    await write(
-      `/* sharedModeration:seedVerdict */ UPDATE images
-       SET deleted_at = NOW(),
-           openai_omni_moderation_results = '[{"flagged":true,"categories":{}}]'::jsonb,
-           is_flagged_by_openai_omni_moderation = TRUE,
-           openai_omni_moderation_created_at = NOW()
-       WHERE id = $1`,
-      [deletedId],
-    )
+    await setTestImageModerationRow(deletedId, {
+      results: [{ flagged: true, categories: {} }],
+      flagged: true,
+      deleted: true,
+    })
     const requestSpy = vi.spyOn(moderationRequest, 'createOpenAIModeration')
 
     const result = await upsertImageOpenAIModeration(liveId)
@@ -61,22 +51,14 @@ describe('shared image moderation', () => {
     const firstId = await insertSharedImage(firstUser.id, sha256, s3Key)
     const secondId = await insertSharedImage(secondUser.id, sha256, s3Key)
 
-    await write(
-      `/* sharedModeration:seedClean */ UPDATE images
-       SET openai_omni_moderation_results = '[{"flagged":false,"categories":{}}]'::jsonb,
-           is_flagged_by_openai_omni_moderation = FALSE,
-           openai_omni_moderation_created_at = NOW()
-       WHERE id = $1`,
-      [firstId],
-    )
-    await write(
-      `/* sharedModeration:seedFlagged */ UPDATE images
-       SET openai_omni_moderation_results = '[{"flagged":true,"categories":{}}]'::jsonb,
-           is_flagged_by_openai_omni_moderation = TRUE,
-           openai_omni_moderation_created_at = NOW()
-       WHERE id = $1`,
-      [secondId],
-    )
+    await setTestImageModerationRow(firstId, {
+      results: [{ flagged: false, categories: {} }],
+      flagged: false,
+    })
+    await setTestImageModerationRow(secondId, {
+      results: [{ flagged: true, categories: {} }],
+      flagged: true,
+    })
 
     await deleteFlaggedImage(secondId)
     expect(await getImageById(firstId)).toBeNull()
@@ -91,15 +73,11 @@ describe('shared image moderation', () => {
     const firstId = await insertSharedImage(firstUser.id, sha256, s3Key)
     const secondId = await insertSharedImage(secondUser.id, sha256, s3Key)
 
-    await write(
-      `/* sharedModeration:seedDeletedFlagged */ UPDATE images
-       SET deleted_at = NOW(),
-           openai_omni_moderation_results = '[{"flagged":true,"categories":{}}]'::jsonb,
-           is_flagged_by_openai_omni_moderation = TRUE,
-           openai_omni_moderation_created_at = NOW()
-       WHERE id = $1`,
-      [firstId],
-    )
+    await setTestImageModerationRow(firstId, {
+      results: [{ flagged: true, categories: {} }],
+      flagged: true,
+      deleted: true,
+    })
 
     await upsertImageOpenAIModeration(firstId)
     expect(await getImageById(secondId)).toBeNull()
@@ -112,14 +90,11 @@ describe('shared image moderation', () => {
     const s3Key = `${sha256.toString('hex')}-019b76da-a800-7000-8000-000000000004`
     const partialId = await insertSharedImage(firstUser.id, sha256, s3Key)
     const liveId = await insertSharedImage(secondUser.id, sha256, s3Key)
-    await write(
-      `/* sharedModeration:seedPartial */ UPDATE images
-       SET openai_omni_moderation_results = '[{"flagged":false,"categories":{}}]'::jsonb,
-           is_flagged_by_openai_omni_moderation = FALSE,
-           openai_omni_moderation_created_at = NULL
-       WHERE id = $1`,
-      [partialId],
-    )
+    await setTestImageModerationRow(partialId, {
+      results: [{ flagged: false, categories: {} }],
+      flagged: false,
+      createdAt: null,
+    })
     const requestSpy = vi
       .spyOn(moderationRequest, 'createOpenAIModeration')
       .mockResolvedValue([{ flagged: false, categories: {} }] as never)
@@ -148,15 +123,11 @@ describe('shared image moderation', () => {
 
     const secondPromise = upsertImageOpenAIModeration(secondId)
     await started.promise
-    await write(
-      `/* sharedModeration:seedDeletedFlagged */ UPDATE images
-       SET deleted_at = NOW(),
-           openai_omni_moderation_results = '[{"flagged":true,"categories":{}}]'::jsonb,
-           is_flagged_by_openai_omni_moderation = TRUE,
-           openai_omni_moderation_created_at = NOW()
-       WHERE id = $1`,
-      [firstId],
-    )
+    await setTestImageModerationRow(firstId, {
+      results: [{ flagged: true, categories: {} }],
+      flagged: true,
+      deleted: true,
+    })
     release.resolve()
 
     const result = await secondPromise
@@ -172,14 +143,10 @@ describe('shared image moderation', () => {
       const user = await createTestUser()
       ids.push(await insertSharedImage(user.id, sha256, s3Key))
     }
-    await write(
-      `/* sharedModeration:seedFlaggedFirst */ UPDATE images
-       SET openai_omni_moderation_results = '[{"flagged":true,"categories":{}}]'::jsonb,
-           is_flagged_by_openai_omni_moderation = TRUE,
-           openai_omni_moderation_created_at = NOW()
-       WHERE id = $1`,
-      [ids[0]],
-    )
+    await setTestImageModerationRow(ids[0]!, {
+      results: [{ flagged: true, categories: {} }],
+      flagged: true,
+    })
     const enqueueContinuation = vi.fn().mockResolvedValue(undefined)
     await deleteFlaggedImage(ids[0]!, { enqueueContinuation })
     expect(enqueueContinuation).toHaveBeenCalledOnce()

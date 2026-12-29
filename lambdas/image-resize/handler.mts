@@ -23,7 +23,7 @@ import {
 
 const sideloadSigningKeysParameterEnv = 'VOUCHA_SIDELOAD_SIGNING_KEYS_PARAMETER'
 
-interface LambdaHandlerDependencies extends ImageRequestDependencies {
+export interface LambdaHandlerDependencies extends ImageRequestDependencies {
   fetchImageFromUrl: typeof defaultFetchImageFromUrl
   resolveS3Key: (placement: PlacementSourcePolicy) => Promise<string>
   authorizeDependencies: (

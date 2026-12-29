@@ -70,7 +70,11 @@ describe('media source policy before cache delivery', () => {
           contentType: 'image/jpeg',
         }),
       captureCacheWriteError: vi.fn<(error: unknown) => void>(),
-      authorizeDependencies: async () => ({ states: ['allow'], cacheable: true }),
+      authorizeDependencies: async () => ({
+        states: ['allow'],
+        s3Keys: [`${'c'.repeat(64)}-${PLACEMENT.imageId}`],
+        cacheable: true,
+      }),
     }
     handler = createLambdaHandler(environments, dependencies)
   })
@@ -156,7 +160,7 @@ describe('media source policy before cache delivery', () => {
     expect(dependencies.fetchImageFromS3).toHaveBeenCalledWith(
       expect.anything(),
       'origin',
-      PLACEMENT.imageId,
+      `${'c'.repeat(64)}-${PLACEMENT.imageId}`,
     )
   })
 })

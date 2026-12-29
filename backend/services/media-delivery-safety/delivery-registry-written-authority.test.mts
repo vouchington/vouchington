@@ -29,6 +29,7 @@ describe('media delivery written authority races', () => {
     await expect(readMediaDeliveryRegistryItem(fixture.deliveryKey)).resolves.toEqual({
       state: 'allow',
       generation: String(record?.generation),
+      s3Key: expect.any(String),
     })
   })
 

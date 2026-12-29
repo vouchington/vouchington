@@ -141,9 +141,10 @@ describe('image deletion delivery recovery', () => {
       // First caller committed deletion_posts_completed_at and is still paused before its own
       // storage cleanup, so the storage deletion below must come from the waiting second caller.
       await second
+      const image = await getImageByIdFromPrimary(fixture.imageId, true)
       await expect(storage.deleted()).resolves.toContainEqual({
         Bucket: storage.buckets.images,
-        Key: fixture.imageId,
+        Key: image!.s3_key,
       })
       releaseCall1Cleanup.resolve()
       await first

@@ -62,6 +62,7 @@ describe('media delivery registry processor', () => {
       deliveryKey,
       state: 'allow',
       generation: expect.stringMatching(/^\d+$/),
+      s3Key: expect.stringMatching(/^[0-9a-f]{64}-[0-9a-f-]+$/),
     })
     expect(await getTestMediaDeliveryRecord(mediaDeliveryRegistryRecordId)).toMatchObject({
       desired_state: 'allow',
@@ -166,6 +167,7 @@ describe('media delivery registry processor', () => {
       deliveryKey,
       state: 'allow',
       generation: expect.stringMatching(/^\d+$/),
+      s3Key: expect.stringMatching(/^[0-9a-f]{64}-[0-9a-f-]+$/),
     })
     expect(BigInt(put.mock.calls.at(-1)![0].generation)).toBeGreaterThan(
       BigInt(committed.generation),
@@ -246,6 +248,7 @@ describe('media delivery registry processor', () => {
       deliveryKey,
       state: 'withheld',
       generation: expect.stringMatching(/^\d+$/),
+      s3Key: expect.stringMatching(/^[0-9a-f]{64}-[0-9a-f-]+$/),
     })
     expect(await getTestMediaDeliveryRecord(mediaDeliveryRegistryRecordId)).toMatchObject({
       desired_state: 'withheld',

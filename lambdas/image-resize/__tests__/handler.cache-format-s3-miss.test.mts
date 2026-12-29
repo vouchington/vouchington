@@ -61,6 +61,7 @@ describe('handler.cache-format', () => {
         },
         {
           createS3Client: mockCreateS3Client,
+          resolveS3Key: async placement => placement.imageId,
           fetchImageFromS3: mockFetchImageFromS3,
           putImageToCache: mockPutImageToCache,
           transformImage: mockTransformImage,

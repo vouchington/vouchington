@@ -9,13 +9,14 @@ semantics are in the typed `@ts-shared/env-contract`.
 ## Why the order matters
 
 The edge denies placement routes and OG cards without an allowed registry record only in `enforce`.
-In `report`, it reads the registry, logs and counts would-be blocks, and serves the request. Both
-modes require registry publication. `off` is the default and performs no edge check. Post image
-reads filter to completed allows only in `enforce`; post mutations maintain the registry in both
-`report` and `enforce`. Copyright intake and legal media actions remain unavailable until `enforce`.
+In `report`, it reads the registry, logs and counts would-be blocks, and serves the request.
+Registry publication is required in every edge enforcement mode, including `off`, because
+`lambdas/image-resize` resolves each placement's content-addressed `s3_key` from the registry table.
+Post image reads filter to completed allows only in `enforce`; post mutations maintain the registry
+in every mode. Copyright intake and legal media actions remain unavailable until `enforce`.
 
-Publication, report mode, and enforcement are separate infrastructure changes. Each apply needs
-its own owner-approved plan. Never combine them into one apply.
+Report mode and enforcement are separate infrastructure changes. Each apply needs its own
+owner-approved plan. Never combine them into one apply.
 
 ## Preconditions
 

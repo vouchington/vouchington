@@ -88,20 +88,22 @@ describe('upload cleanup effect checkpoints', () => {
     const [completed, abandoned] = ids
     if (!completed || !abandoned) throw new Error('Missing mixed cleanup fixtures')
     await backdateImageUploadStagedAt(completed, stagedAt, 'complete')
-    await setTestImageHashWhileProcessing(abandoned, randomBytes(32))
-    const storage = await seedOwnedUploadCleanupStorage(ids)
+    const abandonedKey = await setTestImageHashWhileProcessing(abandoned, randomBytes(32))
+    const storage = await seedOwnedUploadCleanupStorage([...ids, abandonedKey])
     const initial = await makeOwnedUploadCleanupSweep(ids, now)
     initial.windows.staged.done = true
     const restore = storage.failBucket('images')
     try {
       expect((await cleanupAbandonedUploads(initial, async () => {})).cleaned).toBe(1)
-      // Only the abandoned image needs a final object removed from the failing bucket.
       const sweep = await makeOwnedUploadCleanupSweep(ids, now)
-      expect((await cleanupAbandonedUploads(sweep, async () => {})).stagedSourcesDeleted).toBe(1)
+      expect((await cleanupAbandonedUploads(sweep, async () => {})).stagedSourcesDeleted).toBe(2)
       expect((await getImageByIdFromPrimary(completed))?.upload_source_deleted_at).toBeInstanceOf(
         Date,
       )
-      expect((await getImageByIdFromPrimary(abandoned, true))?.upload_source_deleted_at).toBeNull()
+      // Abandoned row is acknowledged once retired; the retiredStorage sweep retries the S3 delete.
+      expect(
+        (await getImageByIdFromPrimary(abandoned, true))?.upload_source_deleted_at,
+      ).toBeInstanceOf(Date)
     } finally {
       restore()
     }

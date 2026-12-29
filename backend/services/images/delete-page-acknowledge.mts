@@ -16,7 +16,8 @@ export async function acknowledgeDeletionPage(
     id: string
   }>(sql`/* processImageDeletionPage:complete */
     UPDATE images
-    SET deletion_posts_completed_at = CURRENT_TIMESTAMP
+    SET deletion_posts_completed_at = CURRENT_TIMESTAMP,
+        upload_source_deleted_at = NULL
     WHERE id = ${imageId}
       AND deleted_at IS NOT NULL
       AND deletion_posts_completed_at IS NULL

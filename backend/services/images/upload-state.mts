@@ -15,7 +15,8 @@ export async function markImageUploadFailed(imageId: string, errorMessage: strin
     UPDATE images
     SET
       upload_failed_at = CURRENT_TIMESTAMP,
-      upload_error = $1
+      upload_error = $1,
+      upload_source_deleted_at = NULL
     WHERE id = $2
       AND upload_started_at IS NOT NULL
       AND upload_completed_at IS NULL

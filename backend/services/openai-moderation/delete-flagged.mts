@@ -4,6 +4,7 @@ import { deleteImageById } from '@services/images/delete'
 import { getImageByIdFromPrimary } from '@services/images/get'
 import sql from 'sql-template-strings'
 import { recordImageAutoRemoval } from './image-auto-removal-audit.mts'
+import { loadHashQuarantineState } from './image-moderation-queries.mts'
 import { listPendingImageQuarantinePage, quarantineFlaggedPage } from './quarantine-page.mts'
 import { publishTerminalImageState } from './terminal-image-state.mts'
 import { getOpenaiModerationWorkLimit } from './work-limits.mts'
@@ -76,7 +77,8 @@ export async function processFlaggedImageHashPage(input: {
   const sha256 = Buffer.from(input.sha256Hex, 'hex')
   const limit = getOpenaiModerationWorkLimit('flagged_image_hash_batch_size')
   const results = (input.results ?? (await loadFlaggedResultsForHash(sha256))) as ModerationResults
-  const isSexualMinors = hasSexualMinorsFlag(results)
+  const quarantineState = await loadHashQuarantineState(sha256)
+  const isSexualMinors = quarantineState.needsQuarantine || hasSexualMinorsFlag(results)
   const candidates = await listFlaggedImageHashPage({
     sha256,
     ...(input.afterId ? { afterId: input.afterId } : {}),
@@ -105,7 +107,10 @@ export async function processFlaggedImageHashPage(input: {
     if (!quarantined) return false
     for (const row of page) {
       // oxlint-disable-next-line no-await-in-loop -- bounded page; keep post-reset deletion ordered by id
-      await deleteImageById(row.id, { includeQuarantinePending: true, reportAdmissionFailure: true })
+      await deleteImageById(row.id, {
+        includeQuarantinePending: true,
+        reportAdmissionFailure: true,
+      })
       // oxlint-disable-next-line no-await-in-loop -- audit follows each completed deletion
       await recordAutoRemovalSafely(row.id, 'openai_image_quarantine_csam')
     }

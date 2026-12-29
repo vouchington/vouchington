@@ -89,6 +89,7 @@ export function buildErrorResponse(statusCode: number, message: string): APIGate
     headers: {
       'Content-Type': 'application/json',
       'Cross-Origin-Resource-Policy': 'cross-origin',
+      'Cache-Control': 'no-store',
     },
     body: JSON.stringify({ error: message }),
     isBase64Encoded: false,
