@@ -153,6 +153,8 @@ test.describe('Direct Messages resend', () => {
     )
     await sendButton.click()
     expect((await resent).status()).toBe(201)
+    // Send empties the box at once, but the page asks before a reload until it has the reply.
+    await expect(input).toBeEditable()
     await expect(input).toHaveValue('')
 
     await reloadPage(page)
