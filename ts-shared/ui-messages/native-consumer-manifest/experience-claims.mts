@@ -1,6 +1,7 @@
 import type { NativeConsumerManifestEntry } from './types.mts'
 
 export const EXPERIENCE_CLAIMS = [
+  // These field messages cover STRUCTURED_DATA_FIELD_REQUIRED and STRUCTURED_DATA_INVALID.
   { key: 'shared.experienceForm.bankAccountRequired', consumers: ['dotnet', 'swift'] },
   { key: 'shared.experienceForm.cardRequired', consumers: ['dotnet', 'swift'] },
   { key: 'shared.experienceForm.creditScoreRangeRequired', consumers: ['dotnet', 'swift'] },
@@ -81,6 +82,7 @@ export const EXPERIENCE_CLAIMS = [
   { key: 'shared.experienceTemplate.renew', consumers: ['dotnet', 'swift'] },
   { key: 'shared.experienceTemplate.retention_call', consumers: ['dotnet', 'swift'] },
   { key: 'shared.experienceTemplate.retention_offer', consumers: ['dotnet', 'swift'] },
+  // The same label names both an attempt and one of its possible outcomes.
   { key: 'shared.experienceTemplate.sign_up_bonus', consumers: ['dotnet', 'swift'] },
   { key: 'shared.experienceTemplate.stated_income_range', consumers: ['dotnet', 'swift'] },
   { key: 'shared.experienceTemplate.status_match', consumers: ['dotnet', 'swift'] },

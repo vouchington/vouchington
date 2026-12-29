@@ -21,6 +21,8 @@ export const MODERATION_CLAIMS = [
   { key: 'moderation.modlog.commentUnavailable', consumers: ['dotnet', 'swift'] },
   { key: 'moderation.modlog.postDeleted', consumers: ['dotnet', 'swift'] },
   { key: 'moderation.modlog.postUnavailable', consumers: ['dotnet', 'swift'] },
+  // A reinstated post can still need approval. For no change, modlog uses the automod
+  // postNotReinstated notice in community-tools-claims.
   { key: 'moderation.modlog.returnedToQueue', consumers: ['dotnet', 'swift'] },
   { key: 'moderation.notices.communityAutomodHeld.description', consumers: ['dotnet', 'swift'] },
   { key: 'moderation.notices.communityAutomodHeld.title', consumers: ['dotnet', 'swift'] },

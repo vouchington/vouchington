@@ -64,6 +64,8 @@ export const COPYRIGHT_CLAIMS = [
   { key: 'native.legal.termsOfService', consumers: ['dotnet', 'swift'] },
   { key: 'native.legal.title', consumers: ['dotnet', 'swift'] },
   { key: 'shared.copyrightSubmissionInProgress', consumers: ['dotnet', 'swift'], pending: true },
+  // Neither app handles COPYRIGHT_TARGET_LIMIT_REACHED with this copy yet. Use the Max variant
+  // when the configured number of items per notice is known.
   { key: 'shared.copyrightTargetLimit', consumers: ['dotnet', 'swift'], pending: true },
   { key: 'shared.copyrightTargetLimitMax', consumers: ['dotnet', 'swift'], pending: true },
 ] as const satisfies readonly NativeConsumerManifestEntry[]

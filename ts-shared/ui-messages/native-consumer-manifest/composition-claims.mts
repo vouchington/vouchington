@@ -54,6 +54,7 @@ export const COMPOSITION_CLAIMS = [
   { key: 'native.swift.postTypeSpecificFields.bankAccount', consumers: ['swift'] },
   { key: 'native.swift.postTypeSpecificFields.creditCard', consumers: ['swift'] },
   { key: 'native.swift.postTypeSpecificFields.topicId', consumers: ['swift'] },
+  // Both apps map POST_CATEGORY_LIMIT_REACHED to this message.
   { key: 'shared.postCategoryLimit', consumers: ['dotnet', 'swift'] },
   { key: 'shared.postImageLimit', consumers: ['dotnet', 'swift'] },
   { key: 'shared.postImageLimitMax', consumers: ['dotnet', 'swift'] },

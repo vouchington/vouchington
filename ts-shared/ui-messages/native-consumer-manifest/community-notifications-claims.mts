@@ -21,6 +21,7 @@ export const COMMUNITY_NOTIFICATIONS_CLAIMS = [
     key: 'notifications.kind.community_application_approved.title',
     consumers: ['dotnet', 'swift'],
   },
+  // Both apps now pass community to the application title and body despite the pending flags.
   {
     key: 'notifications.kind.community_application_received.body',
     consumers: ['dotnet', 'swift'],
@@ -40,6 +41,7 @@ export const COMMUNITY_NOTIFICATIONS_CLAIMS = [
     key: 'notifications.kind.community_application_rejected.title',
     consumers: ['dotnet', 'swift'],
   },
+  // Both renderers now pass community to the ban title. The body takes no parameters.
   { key: 'notifications.kind.community_ban.body', consumers: ['dotnet', 'swift'], pending: true },
   { key: 'notifications.kind.community_ban.title', consumers: ['dotnet', 'swift'], pending: true },
   {

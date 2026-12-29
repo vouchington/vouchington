@@ -89,6 +89,7 @@ export const COMMUNITY_TOOLS_CLAIMS = [
     key: 'extracted.communities.communityAutomodReviewPanel.failedToSaveAutomodReview_c1bee2b5',
     consumers: ['dotnet', 'swift'],
   },
+  // Both apps reuse this automod notice when a modlog reinstate action applies no change.
   {
     key: 'extracted.communities.communityAutomodReviewPanel.postNotReinstated_c4a8f631',
     consumers: ['dotnet', 'swift'],
@@ -107,6 +108,7 @@ export const COMMUNITY_TOOLS_CLAIMS = [
     consumers: ['dotnet', 'swift'],
     pending: true,
   },
+  // Swift uses its own accepted, pending and revoked labels. Both apps use declined here.
   { key: 'extracted.communities.inviteItem.accepted_a00fb0c5', consumers: ['dotnet'] },
   { key: 'extracted.communities.inviteItem.declined_dce083a2', consumers: ['dotnet', 'swift'] },
   { key: 'extracted.communities.inviteItem.pending_331551b0', consumers: ['dotnet'] },

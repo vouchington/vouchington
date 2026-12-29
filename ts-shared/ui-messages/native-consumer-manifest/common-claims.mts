@@ -5,8 +5,10 @@ export const COMMON_CLAIMS = [
   { key: 'common.save', consumers: ['dotnet'] },
   { key: 'extracted.actions.thePostWasSavedTheCard_abfaafff', consumers: ['dotnet', 'swift'] },
   { key: 'extracted.actions.thePostWasSavedTheFinancial_ec6289ad', consumers: ['dotnet', 'swift'] },
+  // .NET already claims this copy as native.dotnet.csharpCommunities.communityPosts.
   { key: 'extracted.lib.feedRouteConfigData.communityPosts_d7b5dd37', consumers: ['swift'] },
   { key: 'extracted.lib.feedRouteConfigData.following_344b4271', consumers: ['dotnet', 'swift'] },
+  // Swift already claims this copy as native.swift.routeFamilyDirectory.peopleTitle.
   { key: 'extracted.lib.feedRouteConfigData.people_7db20897', consumers: ['dotnet'] },
   {
     key: 'extracted.lib.feedRouteConfigData.postsFromCommunitiesYouJoined_bc1ac1e1',

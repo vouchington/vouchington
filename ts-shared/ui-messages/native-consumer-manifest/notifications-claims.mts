@@ -96,6 +96,7 @@ export const NOTIFICATIONS_CLAIMS = [
   },
   { key: 'notifications.kind.user_warning.body', consumers: ['dotnet', 'swift'] },
   { key: 'notifications.kind.user_warning.title', consumers: ['dotnet', 'swift'] },
+  // Both renderers still use user_warning.title without passing a community name.
   {
     key: 'notifications.kind.user_warning.titleWithCommunity',
     consumers: ['dotnet', 'swift'],
