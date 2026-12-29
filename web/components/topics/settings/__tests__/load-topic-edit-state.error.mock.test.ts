@@ -76,7 +76,9 @@ describe('loadTopicEditState', () => {
 
   it('resolves saved type-attribute ids to topic names and skips unresolved ones', async () => {
     mockFetchTopic.mockImplementation(async (tid: string) => {
-      if (tid === 'topic-1') return { id: 'topic-1', topic_type: 'card' } as never
+      if (tid === 'topic-1')
+        return { id: 'topic-1', topic_type: 'card', rewards_program_id: 'program' } as never
+      if (tid === 'program') return { id: tid, name: 'Rewards' } as never
       if (tid === 'bank-1') return { id: 'bank-1', name: 'Chase' } as never
       return null as never
     })
@@ -87,7 +89,10 @@ describe('loadTopicEditState', () => {
     } as never)
 
     const result = await loadTopicEditState('topic-1', 'Failed to load topic')
-    expect(result.typeAttributeNames).toEqual({ bank_topic_id: 'Chase' })
+    expect(result.typeAttributeNames).toEqual({
+      bank_topic_id: 'Chase',
+      rewards_program_id: 'Rewards',
+    })
   })
 
   it('skips type-attribute ids whose topic lookup rejects', async () => {

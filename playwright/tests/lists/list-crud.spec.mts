@@ -43,63 +43,99 @@ test.describe('Managing a list', () => {
     await expect(sidebar.getByRole('link', { name })).toHaveCount(0)
   })
 
-  test('a pending rename keeps the submitted fields locked until the list refreshes', async ({
-    page,
-  }) => {
-    const user = await withCleanUser(page)
-    const list = await insertTestList({ ownerUserId: user.id, name: 'Trips' })
-    await navigateTo(page, `/list/${list.id}`)
-    await page.getByTestId('list-edit').click()
-    const name = page.getByTestId('list-form-name')
-    const description = page.getByTestId('list-form-description')
-    const visibility = page
-      .getByTestId('list-form-dialog')
-      .getByRole('radio', { name: 'Anyone with the link' })
-    await name.fill('Train journeys')
-    await description.fill('Summer')
-    await visibility.click()
+  test.describe('Keyboard save recovery', () => {
+    test.use({ allowErrorToasts: 'Checks the conflict on the first save before retrying.' })
 
-    const gate = Promise.withResolvers<void>()
-    await page.route(`**/api/v1/lists/${list.id}`, async route => {
-      await gate.promise
-      await route.continue()
+    test('a pending rename keeps the submitted fields locked until the list refreshes', async ({
+      page,
+    }) => {
+      const user = await withCleanUser(page)
+      const list = await insertTestList({ ownerUserId: user.id, name: 'Trips' })
+      await navigateTo(page, `/list/${list.id}`)
+      await page.getByTestId('list-edit').click()
+      const name = page.getByTestId('list-form-name')
+      const description = page.getByTestId('list-form-description')
+      const visibility = page
+        .getByTestId('list-form-dialog')
+        .getByRole('radio', { name: 'Anyone with the link' })
+      await name.fill('Train journeys')
+      await description.fill('Summer')
+      await visibility.click()
+
+      const gate = Promise.withResolvers<void>()
+      await page.route(
+        `**/api/v1/lists/${list.id}`,
+        async route => {
+          await gate.promise
+          await route.fulfill({ status: 409, json: { error: 'Conflict' } })
+        },
+        { times: 1 },
+      )
+      await name.press('Enter')
+      try {
+        await expect(description).toBeDisabled()
+        await expect(name).toBeFocused()
+        await expect(name).not.toBeEditable()
+        await page.keyboard.type('x')
+        await expect(name).toHaveValue('Train journeys')
+        await expect(visibility).toBeDisabled()
+      } finally {
+        gate.resolve()
+      }
+      await expect(page.getByText('Conflict', { exact: true })).toBeVisible()
+      await expect(name).toBeEditable()
+      await expect(name).toBeFocused()
+      await name.press('Enter')
+      await expect(page.getByTestId('list-name')).toHaveText('Train journeys')
+      await page.getByTestId('list-edit').click()
+      await expect(name).toBeEditable()
+      await expect(description).toHaveValue('Summer')
+      await expect(visibility).toBeChecked()
     })
-    await page.getByTestId('list-form-submit').click()
-    try {
-      await expect(name).toBeDisabled()
-      await expect(description).toBeDisabled()
-      await expect(visibility).toBeDisabled()
-    } finally {
-      gate.resolve()
-    }
-    await expect(page.getByTestId('list-name')).toHaveText('Train journeys')
-    await page.getByTestId('list-edit').click()
-    await expect(name).toBeEditable()
-    await expect(description).toHaveValue('Summer')
-    await expect(visibility).toBeChecked()
   })
 
-  test('a rename in an older tab keeps the list private', async ({ page, withMonitoredPage }) => {
+  test('a stale rename keeps the shared link private until the owner republishes', async ({
+    page,
+    withMonitoredPage,
+  }) => {
     const user = await withCleanUser(page)
     const list = await insertTestList({ ownerUserId: user.id, name: 'Trips', visibility: 'public' })
     const path = `/list/${list.id}`
     await navigateTo(page, path)
-    await withMonitoredPage(async other => {
-      await loginAsUser(other, user.id)
-      await navigateTo(other, path)
-      await other.getByTestId('list-edit').click()
-      await other.getByRole('radio', { name: 'Only you' }).click()
-      await other.getByTestId('list-form-submit').click()
-      await expect(other.getByTestId('list-form-dialog')).toHaveCount(0)
-    })
+    await withMonitoredPage(async member => {
+      await withCleanUser(member)
+      // The same shared link must reflect each change for a different member.
+      await navigateTo(member, path)
+      const title = member.getByTestId('list-name')
+      const unavailable = member.getByTestId('status-page-title')
+      await withMonitoredPage(async other => {
+        await loginAsUser(other, user.id)
+        await navigateTo(other, path)
+        await expect(title).toHaveText('Trips')
+        await other.getByTestId('list-edit').click()
+        await other.getByRole('radio', { name: 'Only you' }).click()
+        await other.getByTestId('list-form-submit').click()
+        await expect(other.getByTestId('list-form-dialog')).toHaveCount(0)
+      })
+      await reloadPage(member)
+      await expect(unavailable).toContainText('Page not found')
 
-    await page.getByTestId('list-edit').click()
-    await page.getByTestId('list-form-name').fill('Train trips')
-    await page.getByTestId('list-form-submit').click()
-    await expect(page.getByTestId('list-name')).toHaveText('Train trips')
-    await reloadPage(page)
-    await page.getByTestId('list-edit').click()
-    await expect(page.getByRole('radio', { name: 'Only you' })).toBeChecked()
+      await page.getByTestId('list-edit').click()
+      await page.getByTestId('list-form-name').fill('Train trips')
+      await page.getByTestId('list-form-submit').click()
+      await expect(page.getByTestId('list-name')).toHaveText('Train trips')
+      await reloadPage(member)
+      await expect(unavailable).toContainText('Page not found')
+
+      await reloadPage(page)
+      await page.getByTestId('list-edit').click()
+      await expect(page.getByRole('radio', { name: 'Only you' })).toBeChecked()
+      await page.getByRole('radio', { name: 'Anyone with the link' }).click()
+      await page.getByTestId('list-form-submit').click()
+      await expect(page.getByTestId('list-form-dialog')).toHaveCount(0)
+      await reloadPage(member)
+      await expect(title).toHaveText('Train trips')
+    })
   })
 
   test('Back after creating a list shows it on My Lists', async ({ page }) => {

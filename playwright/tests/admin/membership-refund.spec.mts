@@ -56,7 +56,7 @@ async function stubRefundFlow(
     if (!isMemberChargeLookup(route.request(), flow.memberId)) {
       return route.fulfill({ status: 400, json: { message: 'Expected the target member ID' } })
     }
-    return route.fulfill({ json: { charges } })
+    return route.fulfill({ json: { charges, operations: [] } })
   })
   await page.route('**/api/v1/memberships/refunds', route => {
     capturedPayload = route.request().postDataJSON() as RefundRequestPayload

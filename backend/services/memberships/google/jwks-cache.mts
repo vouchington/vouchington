@@ -13,6 +13,7 @@ type GoogleOidcTrustStore = {
 
 const GOOGLE_OIDC_JWKS_URL = 'https://www.googleapis.com/oauth2/v3/certs'
 const googleOidcTrustCache = new ValkeyCache<{ key: string }>({
+  adminClearExclusion: 'Payment verification must retain Google keys during provider outages.',
   prefix: 'memberships-google-oidc-trust',
   ttlSeconds: 6 * 60 * 60,
   keySerializer: value => value.key,

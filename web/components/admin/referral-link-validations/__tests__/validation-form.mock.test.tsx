@@ -44,6 +44,22 @@ describe('ValidationForm', () => {
     vi.clearAllMocks()
   })
 
+  it('locks fields until the update finishes', async () => {
+    const pending = Promise.withResolvers<Awaited<ReturnType<typeof mockUpdate>>>()
+    mockUpdate.mockReturnValueOnce(pending.promise)
+    render(
+      <ValidationForm
+        programSlug='test-rp'
+        existing={fakeValidation}
+      />,
+    )
+    fireEvent.click(screen.getByRole('button', { name: /update/i }))
+    const field = screen.getByLabelText('Slug')
+    expect(field).toBeDisabled()
+    pending.resolve({ validation: fakeValidation })
+    await waitFor(() => expect(field).toBeEnabled())
+  })
+
   describe('create mode (no existing prop)', () => {
     it('submit button is disabled when slug is empty', () => {
       render(<ValidationForm programSlug='test-rp' />)
@@ -124,7 +140,11 @@ describe('ValidationForm', () => {
     })
 
     it('calls updateReferralLinkValidation on submit', async () => {
-      const updated = { ...fakeValidation, slug: 'chase-sapphire-updated' }
+      const updated = {
+        ...fakeValidation,
+        user_help_text: 'Latest help',
+        slug: 'chase-sapphire-updated',
+      }
       mockUpdate.mockResolvedValueOnce({ validation: updated })
 
       render(
@@ -142,10 +162,43 @@ describe('ValidationForm', () => {
       await waitFor(() => {
         expect(mockUpdate).toHaveBeenCalledWith('val-1', {
           slug: 'chase-sapphire-updated',
-          user_help_text: 'Existing help text',
         })
       })
       expect(mockOnSuccess).toHaveBeenCalledWith('Validation updated')
+      expect(screen.getByLabelText('User Help Text')).toHaveValue('Latest help')
+    })
+
+    it('keeps a failed edit across a refresh and advances the snapshot on retry', async () => {
+      const updated = { ...fakeValidation, slug: 'new-slug' }
+      mockUpdate
+        .mockRejectedValueOnce(new Error('Save failed'))
+        .mockResolvedValue({ validation: updated })
+      const { rerender } = render(
+        <ValidationForm
+          existing={fakeValidation}
+          programSlug='test-rp'
+        />,
+      )
+      const slug = screen.getByLabelText('Slug')
+      fireEvent.change(slug, { target: { value: updated.slug } })
+      const form = screen.getByRole('button', { name: /update/i }).closest('form')!
+      fireEvent.submit(form)
+      await waitFor(() => expect(mockOnError).toHaveBeenCalledOnce())
+      rerender(
+        <ValidationForm
+          existing={{ ...fakeValidation, user_help_text: 'Another editor' }}
+          programSlug='test-rp'
+        />,
+      )
+      expect(slug).toHaveValue(updated.slug)
+      fireEvent.submit(form)
+      await waitFor(() => expect(mockOnSuccess).toHaveBeenCalledOnce())
+      expect(mockUpdate).toHaveBeenNthCalledWith(2, 'val-1', { slug: updated.slug })
+      fireEvent.change(screen.getByLabelText('User Help Text'), { target: { value: '' } })
+      fireEvent.submit(form)
+      await waitFor(() =>
+        expect(mockUpdate).toHaveBeenNthCalledWith(3, 'val-1', { user_help_text: '' }),
+      )
     })
 
     it('calls onSaved callback with updated validation', async () => {

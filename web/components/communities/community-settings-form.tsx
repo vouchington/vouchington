@@ -29,7 +29,12 @@ export function CommunitySettingsForm({
         className='space-y-4'
       >
         <UnsavedChangesGuard dirty={form.dirty} />
-        <CommunitySettingsFields {...form} />
+        <fieldset
+          disabled={form.isBusy}
+          className='min-w-0 space-y-4'
+        >
+          <CommunitySettingsFields {...form} />
+        </fieldset>
 
         <Button
           type='submit'

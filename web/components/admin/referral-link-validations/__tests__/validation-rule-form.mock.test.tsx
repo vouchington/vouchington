@@ -40,6 +40,43 @@ describe('ValidationRuleForm', () => {
     vi.clearAllMocks()
   })
 
+  it('locks fields until the update finishes', async () => {
+    const pending = Promise.withResolvers<Awaited<ReturnType<typeof mockUpdate>>>()
+    mockUpdate.mockReturnValueOnce(pending.promise)
+    render(
+      <ValidationRuleForm
+        validationId='val-1'
+        existing={fakeRule}
+      />,
+    )
+    fireEvent.click(screen.getByRole('button', { name: /update/i }))
+    const field = screen.getByLabelText('Hostname')
+    expect(field).toBeDisabled()
+    pending.resolve({ validation_rule: fakeRule })
+    await waitFor(() => expect(field).toBeEnabled())
+  })
+
+  it('sends both flags when changing valid to blocked', async () => {
+    const existing = { ...fakeRule, user_error_text: 'Blocked' }
+    mockUpdate.mockResolvedValueOnce({
+      validation_rule: { ...existing, is_invalid_referral_link_url: true },
+    })
+    render(
+      <ValidationRuleForm
+        validationId='val-1'
+        existing={existing}
+      />,
+    )
+    fireEvent.keyDown(screen.getByRole('combobox'), { key: 'ArrowDown' })
+    fireEvent.click(await screen.findByRole('option', { name: /blocked referral/i }))
+    fireEvent.click(screen.getByRole('button', { name: /update/i }))
+    await waitFor(() => expect(mockOnSuccess).toHaveBeenCalled())
+    expect(mockUpdate).toHaveBeenCalledWith('val-1', 'rule-1', {
+      is_referral_link_url: true,
+      is_invalid_referral_link_url: true,
+    })
+  })
+
   it('create mode: fills fields and submits, calls createReferralLinkValidationRule and onSuccess', async () => {
     mockCreate.mockResolvedValueOnce({ validation_rule: fakeRule })
 
@@ -72,7 +109,9 @@ describe('ValidationRuleForm', () => {
   })
 
   it('edit mode: pre-fills fields from existing rule, changes pathname, calls updateReferralLinkValidationRule', async () => {
-    mockUpdate.mockResolvedValueOnce({ validation_rule: { ...fakeRule, pathname: '/new/%' } })
+    mockUpdate.mockResolvedValueOnce({
+      validation_rule: { ...fakeRule, hostname: 'new.example.com', pathname: '/new/%' },
+    })
 
     render(
       <ValidationRuleForm
@@ -89,16 +128,10 @@ describe('ValidationRuleForm', () => {
     fireEvent.submit(form)
 
     await waitFor(() => {
-      expect(mockUpdate).toHaveBeenCalledWith(
-        'val-1',
-        'rule-1',
-        expect.objectContaining({
-          hostname: 'refer.chase.com',
-          pathname: '/new/%',
-        }),
-      )
+      expect(mockUpdate).toHaveBeenCalledWith('val-1', 'rule-1', { pathname: '/new/%' })
     })
     expect(mockOnSuccess).toHaveBeenCalledWith('Rule updated')
+    expect(screen.getByLabelText('Hostname')).toHaveValue('new.example.com')
   })
 
   it('calls onSaved callback with saved rule', async () => {

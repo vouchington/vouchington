@@ -129,6 +129,8 @@ describe('JoinButton — signed out', () => {
 
 describe('JoinButton — signed in', () => {
   beforeEach(() => {
+    mockRefresh.mockClear()
+    mockToastError.mockClear()
     mockJoinCommunity.mockReset().mockResolvedValue({})
     mockLeaveCommunity.mockReset().mockResolvedValue({})
     mockCurrentUser = baseUser
@@ -217,7 +219,7 @@ describe('JoinButton — signed in', () => {
         'You can’t join from this page. Check your membership and the community status.',
       ),
     )
-    expect(mockRefresh).toHaveBeenCalled()
+    expect(mockRefresh).toHaveBeenCalledOnce()
   })
 
   it.each([

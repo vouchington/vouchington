@@ -1,10 +1,6 @@
 import { read } from '@data-stores/psql'
 import sql, { type SQLStatement } from 'sql-template-strings'
-import {
-  getMembershipSourceIdByMembershipId,
-  getStripeSubscriptionIdByMembershipSourceId,
-  getLatestMembershipByUserId,
-} from './get.mts'
+import { getStripeSubscriptionIdByMembershipSourceId } from './get.mts'
 import type {
   CancelSubscriptionImmediatelyPayload,
   CreateRefundPayload,
@@ -24,14 +20,20 @@ export type MembershipStripeOperations = {
   cancelSubscriptionImmediately: (payload: CancelSubscriptionImmediatelyPayload) => Promise<null>
 }
 
+export async function getRefundPanelMembership(userId: string) {
+  // Keep a past membership eligible for resolution even after its projection ends.
+  const { rows } = await read<{ sourceId: string | null }>(sql`/* getRefundPanelMembership */
+    SELECT CASE WHEN projection_ended_at IS NULL THEN membership_source_id END AS "sourceId"
+    FROM memberships WHERE user_id = ${userId}
+    ORDER BY (projection_ended_at IS NULL) DESC, id DESC LIMIT 1
+  `)
+  return rows.at(0)
+}
+
 export async function listRefundableCharges(
-  _currentUserId: string,
-  targetUserId: string,
+  membershipSourceId: string | null,
   stripeOperations: Pick<MembershipStripeOperations, 'listSubscriptionInvoices'>,
 ): Promise<RefundableCharge[]> {
-  const membership = await getLatestMembershipByUserId(targetUserId)
-  if (!membership) return []
-  const membershipSourceId = await getMembershipSourceIdByMembershipId(membership.id)
   if (!membershipSourceId) return []
   const stripeSubscriptionId = await getStripeSubscriptionIdByMembershipSourceId(membershipSourceId)
   if (!stripeSubscriptionId) return []

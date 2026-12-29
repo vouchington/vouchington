@@ -11,6 +11,15 @@ export type ViewerFlags = {
   includePublicCommunityBan?: boolean
 }
 
+export function activeBanColumn(viewerId: string | null) {
+  return sql`, EXISTS (
+      SELECT 1 FROM community_bans cb
+      WHERE cb.community_id = c.id AND cb.user_id = ${viewerId}::uuid
+        AND cb.lifted_at IS NULL
+        AND COALESCE(cb.expires_at, 'infinity'::timestamptz) > CURRENT_TIMESTAMP
+    ) AS has_active_ban`
+}
+
 function viewerColumns(viewerId: string | null, flags: ViewerFlags) {
   // Same predicate as getPendingApplicationForUser in applications/pending.mts.
   const pending: SQLStatement =
@@ -21,14 +30,7 @@ function viewerColumns(viewerId: string | null, flags: ViewerFlags) {
           AND ca.approved_at IS NULL AND ca.rejected_at IS NULL
       ) AS has_pending_application`
       : sql`, NULL::boolean AS has_pending_application`
-  const ban = flags.includeActiveBan
-    ? sql`, EXISTS (
-      SELECT 1 FROM community_bans cb
-      WHERE cb.community_id = c.id AND cb.user_id = ${viewerId}::uuid
-        AND cb.lifted_at IS NULL
-        AND COALESCE(cb.expires_at, 'infinity'::timestamptz) > CURRENT_TIMESTAMP
-    ) AS has_active_ban`
-    : sql``
+  const ban = flags.includeActiveBan ? activeBanColumn(viewerId) : sql``
   return sql`, `.append(viewerMembershipColumns).append(pending).append(ban)
 }
 

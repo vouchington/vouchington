@@ -1,8 +1,29 @@
+import onError from '@/lib/on-error'
 import type { useTranslations } from '@/lib/i18n/use-translations'
 import {
   readTopicRecommendationFormValues,
   type getRecommendationFormDefaults,
 } from './topic-recommendation-form-codecs'
+
+function exampleError(
+  t: ReturnType<typeof useTranslations>,
+  values: { topic_type: string; example_referral_link: string },
+) {
+  if (values.topic_type !== 'referral_program' || values.example_referral_link.trim()) return null
+  return t(
+    'extracted.topicRecommendations.topicRecommendationForm.anExampleReferralLinkIsRequired_4b219499',
+  )
+}
+
+export function reportMissingExample(
+  t: ReturnType<typeof useTranslations>,
+  values: { topic_type: string; example_referral_link: string },
+) {
+  const fallback = exampleError(t, values)
+  if (!fallback) return false
+  onError(new Error('Validation failed'), { fallback, skipSentry: true })
+  return true
+}
 
 export function getTopicRecommendationValidationError(
   t: ReturnType<typeof useTranslations>,
@@ -13,11 +34,8 @@ export function getTopicRecommendationValidationError(
       'extracted.topicRecommendations.topicRecommendationForm.topicTitleSlugAndRecommendationBody_4bcc3eb8',
     )
   }
-  if (values.topic_type === 'referral_program' && !values.example_referral_link) {
-    return t(
-      'extracted.topicRecommendations.topicRecommendationForm.anExampleReferralLinkIsRequired_4b219499',
-    )
-  }
+  const invalidExample = exampleError(t, values)
+  if (invalidExample) return invalidExample
   if (values.topic_type === 'card' && !values.landing_page_urls) {
     return t(
       'extracted.topicRecommendations.topicRecommendationForm.atLeastOneLandingPageUrl_6b275758',

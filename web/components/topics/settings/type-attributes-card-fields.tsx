@@ -100,6 +100,7 @@ export function CardFields({
           )}
         </div>
         <CurrencySelect
+          disabled={disabled}
           id='annual_fee_currency'
           value={annualFeeCurrency}
           onValueChange={currency => {

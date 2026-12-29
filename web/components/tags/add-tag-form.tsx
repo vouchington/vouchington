@@ -13,6 +13,7 @@ import {
 import { createEntityRelation } from '@/lib/api/client/entity-relations'
 import onError from '@/lib/on-error'
 import { isTagLimitError } from '@/lib/api/error-helpers'
+import { useDidHydrate } from '@/hooks/use-did-hydrate'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { TagLimitCta } from './tag-limit-cta'
 import type { EnumOption } from './types'
@@ -41,6 +42,7 @@ export function AddTagForm({
   onTagAdded,
 }: AddTagFormProps) {
   const t = useTranslations()
+  const didHydrate = useDidHydrate()
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [isPending, startTransition] = useTransition()
   const [limitReached, setLimitReached] = useState(false)
@@ -77,7 +79,7 @@ export function AddTagForm({
 
     return (
       <Select
-        disabled={isBusy}
+        disabled={!didHydrate || isBusy}
         onValueChange={submitTag}
         value=''
       >
@@ -115,7 +117,7 @@ export function AddTagForm({
       objectType={objectType}
       excludeIds={excludeIds}
       onSelect={submitTag}
-      disabled={isBusy}
+      disabled={!didHydrate || isBusy}
     />
   )
 }

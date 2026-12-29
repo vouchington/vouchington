@@ -24,6 +24,8 @@ export function buildSessionResponse(
   ctx: Context,
   sessionState: RefreshedSessionState,
 ): SessionBody {
+  // The verifier's copies of the device token times are server state, not part of the session.
+  const { device_exp: _deviceExp, device_iat: _deviceIat, ...session } = sessionState.session
   return {
     dte: getDeviceTokenCookieMaxAge(sessionState.dt),
     ste: sessionExpirySecondsFor(sessionState.deviceClass, sessionState.session.client),
@@ -32,6 +34,6 @@ export function buildSessionResponse(
     ...(isNativeClientTransportRequest(ctx.req) && { dt: sessionState.dt, st: sessionState.st }),
     sid: sessionState.sid,
     uid: sessionState.uid,
-    session: sessionState.session,
+    session,
   }
 }

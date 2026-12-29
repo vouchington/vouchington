@@ -83,6 +83,8 @@ export async function updateTopic(
     slug?: string
     markdown?: string
     topic_type?: string
+    rewards_program_id?: string | null
+    referral_program_id?: string | null
     is_noindexed?: boolean
     should_allow_reviews?: boolean
     /** Hostname string (e.g. "thepointsguy.com") — resolved server-side */

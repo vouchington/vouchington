@@ -1,3 +1,4 @@
+import { cacheDefinitions } from '@data-stores/valkey/cache-definitions'
 import { primaryCacheValkeyClient } from '@data-stores/valkey/clients'
 import { createHash } from 'node:crypto'
 import { getDomainBlacklistSourceTypeVersion } from '@voucha/types/entities/domain-blacklist-source'
@@ -18,81 +19,77 @@ import { profileCaches } from './profile-caches.mts'
 const CANONICAL_REFERENCE_NULL_TTL_SECONDS = 5
 const hashCaseSensitiveKey = (key: string) => createHash('sha256').update(key.trim()).digest('hex')
 
-const PUBLIC_USER_SHAPE_CACHE_VERSION = 'v2'
-const TOPIC_PLACEMENT_SHAPE_CACHE_VERSION = 'v3'
-const POST_SHAPE_CACHE_VERSION = 'v4'
-
 export const caches = {
   markdown_admin: new ValkeyCache({
-    prefix: 'markdown_admin',
+    ...cacheDefinitions.markdown_admin,
     ttlSeconds: CACHE_TTLS_SECONDS.markdown_admin,
   }),
   provenance_clients: new ValkeyCache({
-    prefix: 'provenance_clients',
+    ...cacheDefinitions.provenance_clients,
     ttlSeconds: CACHE_TTLS_SECONDS.provenance_clients,
     staleRefresh: false,
   }),
   post_provenance: new ValkeyCache({
-    prefix: 'post_provenance',
+    ...cacheDefinitions.post_provenance,
     ttlSeconds: CACHE_TTLS_SECONDS.post_provenance,
     staleRefresh: false,
   }),
   topic_provenance: new ValkeyCache({
-    prefix: 'topic_provenance',
+    ...cacheDefinitions.topic_provenance,
     ttlSeconds: CACHE_TTLS_SECONDS.topic_provenance,
     staleRefresh: false,
   }),
   community_provenance: new ValkeyCache({
-    prefix: 'community_provenance',
+    ...cacheDefinitions.community_provenance,
     ttlSeconds: CACHE_TTLS_SECONDS.community_provenance,
     staleRefresh: false,
   }),
   rss_feed_provenance: new ValkeyCache({
-    prefix: 'rss_feed_provenance',
+    ...cacheDefinitions.rss_feed_provenance,
     ttlSeconds: CACHE_TTLS_SECONDS.rss_feed_provenance,
     staleRefresh: false,
   }),
   hacker_news_roots: new ValkeyCache<{ id: string; generation: string }>({
-    prefix: 'hacker_news_roots',
+    ...cacheDefinitions.hacker_news_roots,
     ttlSeconds: CACHE_TTLS_SECONDS.hacker_news_roots,
     staleRefresh: false,
     keySerializer: key => `${key.generation}:${key.id}`,
   }),
   hacker_news_state: new ValkeyCache({
-    prefix: 'hacker_news_state',
+    ...cacheDefinitions.hacker_news_state,
     ttlSeconds: CACHE_TTLS_SECONDS.hacker_news_state,
     staleRefresh: false,
   }),
   hacker_news_items: new ValkeyCache({
-    prefix: 'hacker_news_items',
+    ...cacheDefinitions.hacker_news_items,
     ttlSeconds: CACHE_TTLS_SECONDS.hacker_news_items,
     staleRefresh: false,
   }),
   users_private: new EntityBloomCache('users', {
-    prefix: 'users_private',
+    ...cacheDefinitions.users_private,
     client: primaryCacheValkeyClient,
     ttlSeconds: CACHE_TTLS_SECONDS.users_private,
   }),
   users_public: new EntityBloomCache('users', {
-    prefix: `users_public:${PUBLIC_USER_SHAPE_CACHE_VERSION}`,
+    ...cacheDefinitions.users_public,
     ttlSeconds: CACHE_TTLS_SECONDS.users_public,
   }),
   user_metrics: new ValkeyCache({
-    prefix: 'user_metrics:v3',
+    ...cacheDefinitions.user_metrics,
     ttlSeconds: CACHE_TTLS_SECONDS.user_metrics,
   }),
   // The owner's own view of their profile metrics, keyed by user id only. Only the owner's own
   // read fills it (see @services/entity-fetch/metrics-owner-cache).
   user_metrics_owner: new ValkeyCache({
-    prefix: 'user_metrics_owner:v2',
+    ...cacheDefinitions.user_metrics_owner,
     ttlSeconds: CACHE_TTLS_SECONDS.user_metrics_owner,
   }),
   topics: new EntityBloomCache('topics', {
-    prefix: `topics:${TOPIC_PLACEMENT_SHAPE_CACHE_VERSION}`,
+    ...cacheDefinitions.topics,
     ttlSeconds: CACHE_TTLS_SECONDS.topics,
   }),
   topics_with_redirect: new EntityBloomCache('topics', {
-    prefix: `topics_with_redirect:${TOPIC_PLACEMENT_SHAPE_CACHE_VERSION}`,
+    ...cacheDefinitions.topics_with_redirect,
     ttlSeconds: CACHE_TTLS_SECONDS.topics_with_redirect,
   }),
   ...topicPageCaches,
@@ -101,63 +98,63 @@ export const caches = {
   ...detailReadCaches,
   ...profileCaches,
   agent_moderation_elections: new ValkeyCache({
-    prefix: 'agent_moderation_elections',
+    ...cacheDefinitions.agent_moderation_elections,
     ttlSeconds: CACHE_TTLS_SECONDS.agent_moderation_elections,
   }),
   entity_relation_elections: new ValkeyCache<EntityRelationElectionCacheKey>({
-    prefix: 'entity_relation_elections',
+    ...cacheDefinitions.entity_relation_elections,
     ttlSeconds: CACHE_TTLS_SECONDS.entity_relation_elections,
     keySerializer: serializeEntityRelationElectionCacheKey,
   }),
   posts: new EntityBloomCache('posts', {
-    prefix: `posts:${POST_SHAPE_CACHE_VERSION}`,
+    ...cacheDefinitions.posts,
     ttlSeconds: CACHE_TTLS_SECONDS.posts,
   }),
   anonymous_post_snapshots: new ValkeyCache<string>({
-    prefix: 'anonymous_post_snapshots:v3',
+    ...cacheDefinitions.anonymous_post_snapshots,
     ttlSeconds: SEARCH_CACHE_TTL_SECONDS,
   }),
   communities: new EntityBloomCache('communities', {
-    prefix: 'communities:v1',
+    ...cacheDefinitions.communities,
     ttlSeconds: CACHE_TTLS_SECONDS.communities,
   }),
   // The community page's metrics by community id (see @services/communities/metrics-cached).
   community_metrics: new ValkeyCache({
-    prefix: 'community_metrics',
+    ...cacheDefinitions.community_metrics,
     ttlSeconds: CACHE_TTLS_SECONDS.community_metrics,
     staleRefresh: false,
   }),
   community_list_item_counts: new ValkeyCache({
-    prefix: 'community_list_item_counts',
+    ...cacheDefinitions.community_list_item_counts,
     ttlSeconds: CACHE_TTLS_SECONDS.community_list_item_counts,
     staleRefresh: false,
   }),
   experience_series_membership: new ValkeyCache({
-    prefix: 'experience_series_membership',
+    ...cacheDefinitions.experience_series_membership,
     ttlSeconds: CACHE_TTLS_SECONDS.experience_series_membership,
   }),
   post_metrics: new ValkeyCache({
-    prefix: 'post_metrics',
+    ...cacheDefinitions.post_metrics,
     ttlSeconds: CACHE_TTLS_SECONDS.post_metrics,
   }),
   post_elections: new ValkeyCache({
-    prefix: 'post_elections',
+    ...cacheDefinitions.post_elections,
     ttlSeconds: CACHE_TTLS_SECONDS.post_elections,
   }),
   rss_feeds: new ValkeyCache({
-    prefix: 'rss_feeds',
+    ...cacheDefinitions.rss_feeds,
     ttlSeconds: CACHE_TTLS_SECONDS.rss_feeds,
   }),
   rss_feed_items: new EntityBloomCache('rss_feed_items', {
-    prefix: 'rss_feed_items',
+    ...cacheDefinitions.rss_feed_items,
     ttlSeconds: CACHE_TTLS_SECONDS.rss_feed_items,
   }),
   rss_feed_item_elections: new ValkeyCache({
-    prefix: 'rss_feed_item_elections',
+    ...cacheDefinitions.rss_feed_item_elections,
     ttlSeconds: CACHE_TTLS_SECONDS.rss_feed_item_elections,
   }),
   urls: new ValkeyCache({
-    prefix: 'urls',
+    ...cacheDefinitions.urls,
     ttlSeconds: CACHE_TTLS_SECONDS.urls,
     // Keyed by URL id only. The serializer hashes that id; ids need no case-sensitive handling.
     keySerializer: (key: string) => createHash('sha256').update(key.trim()).digest('hex'),
@@ -167,13 +164,13 @@ export const caches = {
   // feed stays unfound or a deleted feed stays found, since the reference text has no entity key to
   // invalidate. Visibility is checked after the read, against the url_hostnames cache.
   canonical_urls: new ValkeyCache({
-    prefix: 'canonical_urls',
+    ...cacheDefinitions.canonical_urls,
     ttlSeconds: CACHE_TTLS_SECONDS.canonical_urls,
     nullTtlSeconds: CANONICAL_REFERENCE_NULL_TTL_SECONDS,
     keySerializer: hashCaseSensitiveKey,
   }),
   canonical_rss_feeds: new ValkeyCache({
-    prefix: 'canonical_rss_feeds',
+    ...cacheDefinitions.canonical_rss_feeds,
     ttlSeconds: CACHE_TTLS_SECONDS.canonical_rss_feeds,
     nullTtlSeconds: CANONICAL_REFERENCE_NULL_TTL_SECONDS,
     keySerializer: hashCaseSensitiveKey,
@@ -181,15 +178,17 @@ export const caches = {
   url_hostnames: new ValkeyCache({
     // Config-driven source-type changes can replay before runtime invalidation is available.
     // A new source classification must not reuse the prior hostname policy cache namespace.
-    prefix: `url_hostnames:${getDomainBlacklistSourceTypeVersion()}`,
+    ...cacheDefinitions.url_hostnames,
+    suffix: getDomainBlacklistSourceTypeVersion(),
     ttlSeconds: CACHE_TTLS_SECONDS.url_hostnames,
   }),
   email_domain_validation: new ValkeyCache({
-    prefix: `email-domain-validation:${getDomainBlacklistSourceTypeVersion()}`,
+    ...cacheDefinitions.email_domain_validation,
+    suffix: getDomainBlacklistSourceTypeVersion(),
     ttlSeconds: CACHE_TTLS_SECONDS.email_domain_validation,
   }),
   hostname_elections: new ValkeyCache({
-    prefix: 'hostname_elections',
+    ...cacheDefinitions.hostname_elections,
     ttlSeconds: CACHE_TTLS_SECONDS.hostname_elections,
   }),
 }

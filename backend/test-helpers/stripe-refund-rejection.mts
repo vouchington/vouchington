@@ -1,4 +1,3 @@
-import Stripe from 'stripe'
 import { createStripeRefund } from '../modules/stripe/refunds.mts'
 import { createProviderReplay } from '@vouchington/server-utils/provider-replay'
 import { createReplayStripeClient, loadStripeFixture } from './stripe-replay.mts'
@@ -9,10 +8,14 @@ class StripeReplayConnectionClosedError extends Error {
 
 /** A real SDK error whose provider-request history is observed by the production integration. */
 export async function createTestStripeRefundRejection(
-  options: { priorUnknownExecution?: boolean } = {},
+  options: { priorUnknownExecution?: boolean; code?: string } = {},
 ): Promise<unknown> {
   const replay = createProviderReplay()
-  replay.respondWith(loadStripeFixture('price-create-parameter-missing-400.http'))
+  replay.respondWith(
+    loadStripeFixture('price-create-parameter-missing-400.http', {
+      parameter_missing: options.code ?? 'parameter_missing',
+    }),
+  )
   let failedConnection = false
   const client = createReplayStripeClient(async (input, init) => {
     if (options.priorUnknownExecution && !failedConnection) {
@@ -60,14 +63,5 @@ export async function createTestConcurrentStripeRefundRejections(
   return results.map(result => {
     if (result.status === 'fulfilled') throw new Error('Expected a recorded Stripe rejection')
     return result.reason as unknown
-  })
-}
-
-export function createTestStripeRefundInvalidRequest(code: string) {
-  return new Stripe.errors.StripeInvalidRequestError({
-    type: 'invalid_request_error',
-    code,
-    statusCode: 400,
-    message: 'Refund rejected',
   })
 }

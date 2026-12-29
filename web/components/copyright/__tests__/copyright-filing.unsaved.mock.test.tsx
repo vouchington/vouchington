@@ -2,6 +2,8 @@ import { act, fireEvent, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createNavMock, navMockModule } from '@/test-helpers/next-navigation-mock'
 import { asksThenStays, renderWithSiteLink, typeInto } from '@/test-helpers/unsaved-changes'
+import { CopyrightTargetLookupError } from '@/lib/api/client/copyright-target-lookup-error'
+import { resolveCopyrightNoticeTargets } from '@/lib/api/client/copyright-notice-targets'
 import { submitCopyrightGuestFiling } from '@/lib/api/client/copyright-guest'
 import {
   createCopyrightAppeal,
@@ -34,8 +36,9 @@ vi.mock(import('@/hooks/use-turnstile-token'), () => ({
 }))
 vi.mock(import('@/components/shared/turnstile-field'), () => ({ TurnstileField: () => <span /> }))
 vi.mock(import('@/hooks/use-content-limits'), () => ({ useContentLimits: () => null }))
-vi.mock(import('../copyright-notice-target-picker'), () => ({
-  CopyrightNoticeTargetPicker: () => <span />,
+vi.mock(import('@/lib/api/client/copyright-notice-targets'), async importOriginal => ({
+  ...(await importOriginal()),
+  resolveCopyrightNoticeTargets: vi.fn<typeof resolveCopyrightNoticeTargets>(),
 }))
 vi.mock(import('../copyright-filer-disclosure'), () => ({
   CopyrightFilerDisclosure: () => <span />,
@@ -67,6 +70,32 @@ describe('copyright filing forms with unsent text', () => {
       copyright_notice: { id: 'notice-1' },
       is_duplicate: false,
     } as never)
+  })
+
+  it('asks for a hosted use URL alone until cleared or sent', async () => {
+    renderWithSiteLink(<CopyrightNoticeForm />)
+    const url = 'https://voucha.ai/discussion/post-1'
+    typeInto('Hosted use URL', url)
+    expect(asksThenStays()).toBe(true)
+    typeInto('Hosted use URL', '')
+    expect(asksThenStays()).toBe(false)
+    typeInto('Hosted use URL', url)
+    await act(async () => {
+      submit()
+    })
+    expect(createCopyrightNotice).toHaveBeenCalledOnce()
+    expect(asksThenStays()).toBe(false)
+  })
+
+  it('still asks for the link after a failed lookup', async () => {
+    vi.mocked(resolveCopyrightNoticeTargets).mockRejectedValueOnce(
+      new CopyrightTargetLookupError('not-found', 'Missing page'),
+    )
+    renderWithSiteLink(<CopyrightNoticeForm />)
+    typeInto('Hosted use URL', 'https://voucha.ai/discussion/missing')
+    fireEvent.click(screen.getByRole('button', { name: 'Find hosted material' }))
+    expect(await screen.findByText(/could not find a vouchington page/i)).toBeInTheDocument()
+    expect(asksThenStays()).toBe(true)
   })
 
   it.each([

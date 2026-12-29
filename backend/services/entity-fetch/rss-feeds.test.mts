@@ -1,12 +1,15 @@
 import { captureScopedTestQueries } from '@voucha/test-helpers/query-capture'
 import { describe, expect, it } from 'vitest'
 import {
+  createTestRssFeedItemWithUrl,
   createTestTopic,
   createTestUser,
   insertTestImage,
+  insertTestReferralProgram,
   insertTestRssFeedDirect,
 } from '@voucha/test-helpers'
 import { setTestTopicSurfaceImages } from '@voucha/test-helpers/entities/media-surface-writes'
+import { addScoredCategoryTopicRelationToRssFeedItem } from '@voucha/test-helpers/entities/rss-feed-item-category-relations'
 import { addRssFeedTopicPublisherType } from '@voucha/test-helpers/entities/rss-feeds-topic-scoring'
 import { settleCacheFills } from '@voucha/test-helpers/settle-cache-fills'
 import { installTestMediaDeliveryEdge } from '@voucha/test-helpers/media-delivery-edge'
@@ -16,6 +19,7 @@ import {
   createTestCopyrightRestrictionForImage,
 } from '@voucha/test-helpers/copyright-surface-target-fixtures'
 import { processCopyrightActionIntent } from '@services/copyright-notices'
+import { getRssFeedItemByIdCachedBatch } from './rss-feed-items.mts'
 import { invalidate } from '@services/entity-cache/invalidate'
 import { addAdditionalHostname } from '@services/topics/additional-hostnames'
 import { getTopicByAny } from '@services/topics/get'
@@ -55,7 +59,15 @@ describe('signed-out feed references', () => {
     installTestMediaDeliveryEdge()
     const image = await createTestCopyrightImageFixture('topic-logo-image')
     const topicId = image.ownerId
-    await insertTestRssFeedDirect({ topicId })
+    const feed = await insertTestRssFeedDirect({ topicId })
+    const item = await createTestRssFeedItemWithUrl(feed.id)
+    const readItem = async () => {
+      const [row] = await settleCacheFills(() => getRssFeedItemByIdCachedBatch([item.id]))
+      return [row!.rss_feed, ...row!.rss_feed_sources!].map(source => [
+        source.topic.logo_image_id,
+        source.topic.logo_image_placement?.image_id ?? null,
+      ])
+    }
     await allowTestTopicSurfaceImageDelivery({
       topicId,
       imageId: image.imageId,
@@ -67,15 +79,77 @@ describe('signed-out feed references', () => {
         searchRssFeedsCached({ topic_id: topicId, is_enabled: null, discoverable: null }),
       )
     expect((await read())[0]!.topic.logo_image_placement?.image_id).toBe(image.imageId)
+    expect(await readItem()).toEqual([
+      [image.imageId, image.imageId],
+      [image.imageId, image.imageId],
+    ])
+    expect(await captureScopedTestQueries(readItem)).toEqual([])
     await expect(processCopyrightActionIntent(withholdIntentId)).resolves.toBe('applied')
+    expect(await readItem()).toEqual([
+      [null, null],
+      [null, null],
+    ])
     expect((await read())[0]!.topic.logo_image_placement).toBeNull()
+  })
+
+  it('omits withheld category topic images on warm and cold item reads', async () => {
+    installTestMediaDeliveryEdge()
+    const image = await createTestCopyrightImageFixture('topic-logo-image')
+    const { feed } = await fixture()
+    const item = await createTestRssFeedItemWithUrl(feed.id)
+    await addScoredCategoryTopicRelationToRssFeedItem(item.id, image.ownerId)
+    await allowTestTopicSurfaceImageDelivery({
+      topicId: image.ownerId,
+      imageId: image.imageId,
+      surfaceKind: 'topic-logo-image',
+    })
+    const { withholdIntentId } = await createTestCopyrightRestrictionForImage(image)
+    async function readCategory() {
+      const [row] = await settleCacheFills(() => getRssFeedItemByIdCachedBatch([item.id]))
+      expect(row!.categories).toMatchObject([{ topic: { id: image.ownerId } }])
+      return row!.categories[0]!.topic!
+    }
+    await readCategory()
+    await expect(processCopyrightActionIntent(withholdIntentId)).resolves.toBe('applied')
+    async function checkCategory() {
+      const topic = await readCategory()
+      expect(topic).not.toHaveProperty('logo_image_id')
+      expect(topic).not.toHaveProperty('logo_image_placement')
+      expect(topic).not.toHaveProperty('hero_image_id')
+      expect(topic).not.toHaveProperty('hero_image_placement')
+    }
+    expect(await captureScopedTestQueries(checkCategory)).toEqual([])
+    await invalidate.rss_feed_items(item.id)
+    expect(await captureScopedTestQueries(checkCategory)).toHaveLength(1)
+  })
+
+  it('refreshes the referral program slug on a warm feed', async () => {
+    const user = await createTestUser({ administrator: true })
+    const topic = await createTestTopic({ user })
+    const program = (await getTopicByAny(
+      await insertTestReferralProgram({ createdById: user.id }),
+    ))!
+    await updateTopic(user, (await getTopicByAny(topic.id))!, { referral_program_id: program.id })
+    const feed = await insertTestRssFeedDirect({ topicId: topic.id })
+    const readFeed = async () =>
+      (await settleCacheFills(() => getRssFeedByIdCachedBatch([feed.id])))[0]!
+    expect((await readFeed()).topic.referral_program_slug).toBe(program.slug)
+    expect(await captureScopedTestQueries(readFeed)).toEqual([])
+    const slug = `${program.slug}-edited`
+    await updateTopic(user, (await getTopicByAny(program.id))!, { slug })
+    expect((await readFeed()).topic.referral_program_slug).toBe(slug)
   })
 
   it('refreshes the feed topic after an ordinary edit', async () => {
     const { user, topic, readFeed } = await fixture()
     const before = await readFeed()
+    const item = await createTestRssFeedItemWithUrl(before.id)
+    const readItem = async () =>
+      (await settleCacheFills(() => getRssFeedItemByIdCachedBatch([item.id])))[0]!
+    expect((await readItem()).rss_feed.topic.name).toBe(before.topic.name)
     const name = `${before.topic.name} edited`
     await updateTopic(user, (await getTopicByAny(topic.id))!, { name })
+    expect((await readItem()).rss_feed.topic.name).toBe(name)
     expect((await readFeed()).topic.name).toBe(name)
   })
 

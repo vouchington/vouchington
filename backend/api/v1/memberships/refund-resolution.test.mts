@@ -31,7 +31,11 @@ describe('POST /api/v1/memberships/refund-operations/:operationId/resolution', (
 
   it('answers 404 for an unknown operation', async () => {
     const administrator = await signIn({ administrator: true })
-    await administrator.post(resolve(randomUUID())).send({ reason: 'lost_dispute' }).expect(404)
+    const missing = await administrator
+      .post(resolve(randomUUID()))
+      .send({ reason: 'lost_dispute' })
+      .expect(404)
+    expect(missing.body.code).toBe('MEMBERSHIP_REFUND_NOT_FOUND')
   })
 
   it('ends the replay of a closed refund request instead of reporting it as reconciling', async () => {
@@ -71,6 +75,16 @@ describe('POST /api/v1/memberships/refund-operations/:operationId/resolution', (
     }
     await administrator.post('/api/v1/memberships/refunds').send(body).expect(202)
 
+    const panel = await administrator
+      .get(`/api/v1/memberships/refundable-charges?user_id=${member.id}`)
+      .expect(200)
+    expect(panel.body.operations).toEqual([
+      expect.objectContaining({
+        id: reconcile.mock.calls[0]![0].id,
+        stopped: false,
+        cancellation_pending: false,
+      }),
+    ])
     await administrator
       .post(resolve(reconcile.mock.calls[0]![0].id))
       .send({ reason: 'refunded_outside_app' })

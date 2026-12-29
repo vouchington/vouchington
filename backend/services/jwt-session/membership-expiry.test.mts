@@ -13,6 +13,7 @@ import { refreshSessionState } from './flows.mts'
 import { verifyDeviceAndSessionTokens } from './verify.mts'
 
 const rateLimitContextCache = new ValkeyCache({
+  adminClearExclusion: 'Test probe only',
   prefix: 'user-rl-ctx',
   ttlSeconds: 5 * 60,
   mode: 'text',

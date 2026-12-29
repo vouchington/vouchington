@@ -16,7 +16,11 @@ import { caches } from './caches.mts'
 describe('detached cache refresh', () => {
   it('uses the detached runner by default for an app cache', async () => {
     const key = randomUUID()
-    const cache = new ValkeyCache({ prefix: 'detached-default-test', ttlSeconds: 60 * 60 })
+    const cache = new ValkeyCache({
+      adminClearExclusion: 'Test probe only',
+      prefix: 'detached-default-test',
+      ttlSeconds: 60 * 60,
+    })
     const refreshed = Promise.withResolvers<boolean>()
     try {
       await cache.set(key, { id: key }, 60)

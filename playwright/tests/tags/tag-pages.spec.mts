@@ -1,3 +1,4 @@
+import { typeTagSearch } from './tag-search.mts'
 import { navigateTo } from '../../helpers/hydration.mts'
 import { expect, test, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
 import { randomSuffix, requireTestValue } from '@vouchington/playwright'
@@ -152,8 +153,7 @@ test.describe('Tag Pages', () => {
 
     // "Chase Sapphire Preferred" is already seeded on DISCUSSION_ID and excluded from results.
     // Search for "Sapphire Preferred" which surfaces "Chase Sapphire Preferred Status" (not yet tagged).
-    const searchInput = page.getByTestId('tag-autocomplete-input-topic')
-    await searchInput.pressSequentially('Sapphire Preferred')
+    await typeTagSearch(page, 'topic', 'Sapphire Preferred')
 
     await expect(
       page
@@ -181,8 +181,7 @@ test.describe('Tag Pages', () => {
       .getByTestId('tag-item-link')
       .filter({ hasText: 'Chase Sapphire Preferred' })
 
-    const searchInput = page.getByTestId('tag-autocomplete-input-topic')
-    await searchInput.pressSequentially('Sapphire Preferred')
+    await typeTagSearch(page, 'topic', 'Sapphire Preferred')
 
     await page
       .getByTestId('tag-autocomplete-item-topic')

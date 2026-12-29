@@ -12,19 +12,75 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+env:
+  GIT_HTTP_LOW_SPEED_LIMIT: '1'
+  GIT_HTTP_LOW_SPEED_TIME: '15'
+
 jobs:
   lint-links:
-    uses: vouchington/vouchington-tooling/.github/workflows/lint-links.yml@276ad68092f6b8794fc5f65c72ad55d7abb8af9e # v10.0.0
-    with:
-      lychee-version: '0.24.2'
-      excluded-urls: |
-        https://github.com/jongleberry/machines
-        https://github.com/jongleberry/machines/tree/main
-        https://github.com/jongleberry/machines?tab=readme
-        https://github.com/jongleberry/machines#readme
-        https://host
-        https://host/ap/users/:userId#main-key
-      checked-urls: |
-        https://github.com/openai/openai-node
-        https://github.com/jongleberry/machines-evil/pull/5
-        https://hostname/ap/users/1
+    runs-on: ubuntu-slim
+    timeout-minutes: 9
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        id: checkout
+        continue-on-error: true
+        timeout-minutes: 1
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.checkout.outcome != 'success'
+        timeout-minutes: 1
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        id: checkout-tooling
+        continue-on-error: true
+        timeout-minutes: 1
+        with:
+          persist-credentials: false
+          repository: vouchington/vouchington-tooling
+          ref: 276ad68092f6b8794fc5f65c72ad55d7abb8af9e # v10.0.0
+          path: .vouchington-tooling-checkout
+          fetch-depth: 1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.checkout-tooling.outcome != 'success'
+        timeout-minutes: 1
+        with:
+          persist-credentials: false
+          repository: vouchington/vouchington-tooling
+          ref: 276ad68092f6b8794fc5f65c72ad55d7abb8af9e # v10.0.0
+          path: .vouchington-tooling-checkout
+          fetch-depth: 1
+
+      - name: Install lychee
+        timeout-minutes: 3
+        env:
+          LYCHEE_VERSION: '0.24.2'
+        run: bash .github/workflows/lint-links-install.sh
+
+      - name: Verify link exclusions
+        timeout-minutes: 1
+        shell: bash
+        env:
+          LYCHEE_CONFIG: lychee.toml
+          EXCLUDED_URLS: |
+            https://github.com/jongleberry/machines
+            https://github.com/jongleberry/machines/tree/main
+            https://github.com/jongleberry/machines?tab=readme
+            https://github.com/jongleberry/machines#readme
+            https://host
+            https://host/ap/users/:userId#main-key
+          CHECKED_URLS: |
+            https://github.com/openai/openai-node
+            https://github.com/jongleberry/machines-evil/pull/5
+            https://hostname/ap/users/1
+        run: bash .github/workflows/lint-links-verify.sh
+
+      - name: Check links
+        timeout-minutes: 5
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          LYCHEE_CONFIG: lychee.toml
+        run: bash .github/workflows/lint-links-check.sh

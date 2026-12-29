@@ -24,6 +24,7 @@ const payload = { topic_title: 'Travel', markdown: 'Reason' } as TopicRecommenda
 function callbacks(isEdit: boolean) {
   return {
     isEdit,
+    saved: { ...payload, markdown: 'Previous' },
     recommendationId: isEdit ? 'recommendation-1' : undefined,
     turnstileToken: 'token',
     t: createTranslator('en-US', enMessages),

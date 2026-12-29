@@ -1,3 +1,4 @@
+import { asksThenStays, renderWithSiteLink } from '@/test-helpers/unsaved-changes'
 import type { ReactNode } from 'react'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -114,6 +115,9 @@ describe('AboutClient — keyboard submit', () => {
     )
     await screen.findByRole('heading', { level: 2, name: 'Basic Info' })
 
+    mockUpdateTopic.mockResolvedValueOnce({
+      topic: { ...baseTopic, name: 'Renamed Topic', markdown: 'Latest markdown' },
+    })
     const input = screen.getByLabelText('Name') as HTMLInputElement
     fireEvent.change(input, { target: { value: 'Renamed Topic' } })
 
@@ -124,7 +128,62 @@ describe('AboutClient — keyboard submit', () => {
         'topic-123',
         expect.objectContaining({ name: 'Renamed Topic' }),
       )
+      expect(screen.getByLabelText('Markdown')).toHaveValue('Latest markdown')
     })
+  })
+
+  it('warns after a failed rename and accepts both returned fields after retry', async () => {
+    mockUpdateTopic
+      .mockRejectedValueOnce(new Error('failed'))
+      .mockResolvedValueOnce({ topic: { ...baseTopic, name: 'Stored', markdown: 'Latest' } })
+    renderWithSiteLink(
+      <AboutClient
+        id='topic-123'
+        topicType='topic'
+        initialData={baseInitialData}
+      />,
+    )
+    const name = screen.getByLabelText('Name')
+    fireEvent.change(name, { target: { value: 'Renamed' } })
+    const save = screen.getByRole('button', { name: 'Save Basic Info' })
+    fireEvent.click(save)
+    await waitFor(() => expect(save).toBeEnabled())
+    expect(name).toHaveValue('Renamed')
+    expect(asksThenStays()).toBe(true)
+    fireEvent.click(save)
+    await waitFor(() => expect(name).toHaveValue('Stored'))
+    expect(screen.getByLabelText('Markdown')).toHaveValue('Latest')
+    expect(asksThenStays()).toBe(false)
+  })
+
+  it('keeps text typed during a save and compares the next edit with the returned topic', async () => {
+    const pending = Promise.withResolvers<Awaited<ReturnType<typeof updateTopic>>>()
+    mockUpdateTopic.mockReturnValueOnce(pending.promise)
+    render(
+      <AboutClient
+        id='topic-123'
+        topicType='topic'
+        initialData={baseInitialData}
+      />,
+    )
+    const name = screen.getByLabelText('Name')
+    const markdown = screen.getByLabelText('Markdown')
+    fireEvent.change(name, { target: { value: 'Renamed Topic' } })
+    const save = screen.getByRole('button', { name: 'Save Basic Info' })
+    fireEvent.click(save)
+    fireEvent.change(markdown, { target: { value: 'Newer draft' } })
+    pending.resolve({
+      topic: { ...baseTopic, name: 'Renamed Topic', markdown: 'Newer draft from another tab' },
+    })
+    await waitFor(() => expect(save).toBeEnabled())
+    expect(markdown).toHaveValue('Newer draft')
+    fireEvent.change(markdown, { target: { value: baseTopic.markdown } })
+    fireEvent.click(save)
+    await waitFor(() =>
+      expect(mockUpdateTopic).toHaveBeenNthCalledWith(2, 'topic-123', {
+        markdown: baseTopic.markdown,
+      }),
+    )
   })
 
   it('Cmd+Enter and Ctrl+Enter on the markdown textarea submit; plain Enter does not', async () => {

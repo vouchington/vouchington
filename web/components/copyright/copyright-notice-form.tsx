@@ -4,7 +4,7 @@ import { UnsavedChangesGuard } from '@/components/shared/unsaved-changes-guard'
 import { getMissingCopyrightNoticeReasons } from './copyright-notice-missing'
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
-import { Button } from '@/components/ui/button'
+import { CopyrightNoticeSubmit } from './copyright-notice-submit'
 import { TurnstileField } from '@/components/shared/turnstile-field'
 import { useContentLimits } from '@/hooks/use-content-limits'
 import { useTurnstileToken } from '@/hooks/use-turnstile-token'
@@ -21,8 +21,6 @@ import { useAuth } from '@/lib/auth/context'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { CopyrightFilerDisclosure } from './copyright-filer-disclosure'
 import { CopyrightGuestReceipt } from './copyright-guest-receipt'
-import { CopyrightNoticeMissingHint } from './copyright-notice-missing-hint'
-
 export function CopyrightNoticeForm() {
   const router = useRouter()
   const t = useTranslations()
@@ -39,10 +37,11 @@ export function CopyrightNoticeForm() {
     goodFaithBelief: false,
     authorityDeclaration: false,
   })
+  const [urlDirty, setUrlDirty] = useState(false)
   const [targets, setTargets] = useState<CopyrightNoticeResolvedTarget[]>([])
   const [guestReceipt, setGuestReceipt] = useState<{ id: string; duplicate: boolean } | null>(null)
   const [isSent, setIsSent] = useState(false)
-  const dirty = (Object.values(values).some(Boolean) || targets.length > 0) && !isSent
+  const dirty = (Object.values(values).some(Boolean) || targets.length > 0 || urlDirty) && !isSent
   const set =
     (key: keyof typeof values) =>
     (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
@@ -153,6 +152,7 @@ export function CopyrightNoticeForm() {
         <CopyrightNoticeTargetPicker
           targets={targets}
           onChange={setTargets}
+          onUrlDirtyChange={setUrlDirty}
           maxTargets={maxTargets}
         />
         <DeclarationCheckbox
@@ -187,14 +187,10 @@ export function CopyrightNoticeForm() {
       <CopyrightMisrepresentationWarning kind='notice' />
       <UnsavedChangesGuard dirty={dirty} />
       <TurnstileField turnstile={turnstile} />
-      <Button
-        data-pw='copyright-notice-form-submit'
-        type='submit'
-        disabled={pending || missing.length > 0}
-      >
-        {t('extracted.actions.submitNotice_7b7840f4')}
-      </Button>
-      <CopyrightNoticeMissingHint missing={missing} />
+      <CopyrightNoticeSubmit
+        pending={pending}
+        missing={missing}
+      />
     </form>
   )
 }

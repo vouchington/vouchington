@@ -1,10 +1,11 @@
+import { cacheDefinitions } from '@data-stores/valkey/cache-definitions'
 import onError from '@modules/on-error'
 import { HttpResponseSizeError, readResponseBodyAsBuffer } from '@modules/utils/http-body'
 import { isPublicHostname, normalizeUrlForUrlTable } from '@modules/utils/urls'
 import { safeFetch, UnsafeUrlError } from 'ssrf-guard/node'
 import { recordValue, stringValue } from './chapters-values.mts'
 import { normalizePodcastChapters, type PodcastChapter } from './chapters-normalize.mts'
-import { getRssFeedItemByIdCachedBatch } from './get-cached.mts'
+import { getCachedItemRows } from './get-cached.mts'
 import { ValkeyCache } from '@data-stores/valkey/cache'
 import { stableSerialize } from '@services/entity-cache/search-cache'
 import { getAnonymousCacheGeneration } from '@services/entity-cache/anonymous-cache-generation'
@@ -23,7 +24,7 @@ class ChapterDownloadFailed extends Error {}
 // The source URL is case-sensitive. The item is checked before every lookup and legal
 // removals retire in-flight fills along with the other public content caches.
 const chapterCache = new ValkeyCache<ChapterSource>({
-  prefix: 'podcast_chapters',
+  ...cacheDefinitions.podcast_chapters,
   ttlSeconds: SEARCH_CACHE_TTL_SECONDS,
   // A persistent failure suppresses downloads briefly. HTTP still gets private, no-store.
   nullTtlSeconds: 15,
@@ -39,7 +40,7 @@ const readChapters = chapterCache.cacheGetByAny(downloadChapters)
 export async function getPodcastEpisodeChaptersById(
   rssFeedItemId: string,
 ): Promise<PodcastChapter[] | null> {
-  const [item] = await getRssFeedItemByIdCachedBatch([rssFeedItemId])
+  const [item] = await getCachedItemRows([rssFeedItemId])
   if (!item) return []
 
   const chaptersUrl = normalizedHttpsUrl(item.data.chapters_url)

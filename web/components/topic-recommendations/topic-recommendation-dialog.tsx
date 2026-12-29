@@ -51,7 +51,7 @@ export function TopicRecommendationDialog(props: TopicRecommendationDialogProps)
   return (
     <Dialog
       open={selected != null}
-      onOpenChange={onOpenChange}
+      onOpenChange={isSaving ? undefined : onOpenChange}
     >
       <DialogContent className='grid max-h-[85vh] w-[calc(100vw-1rem)] max-w-3xl min-w-0 grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden p-3 sm:w-[calc(100vw-2rem)] sm:p-4'>
         {selected && editableState ? (
@@ -74,7 +74,12 @@ export function TopicRecommendationDialog(props: TopicRecommendationDialogProps)
                 className='space-y-6 p-1'
               >
                 <TopicRecommendationDialogSummary {...props} />
-                <TopicRecommendationDialogFields {...props} />
+                <fieldset
+                  disabled={isSaving}
+                  className='min-w-0'
+                >
+                  <TopicRecommendationDialogFields {...props} />
+                </fieldset>
                 <TopicRecommendationDialogStatusInfo
                   selected={selected}
                   users={users}

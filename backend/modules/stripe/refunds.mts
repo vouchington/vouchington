@@ -4,6 +4,7 @@ import {
   buildRefundListParams,
   parseStripePage,
   trackStripeRequestRejection,
+  type StripeRequestEventSource,
 } from '@vouchington/stripe'
 import { getStripeClient } from './client.mts'
 
@@ -24,8 +25,30 @@ export interface StripeRefundPage {
   nextCursor: string | undefined
 }
 
+// The shared pre-execution classifier excludes balance errors. Count SDK dispatches
+// for those errors separately, including retries and overlapping uses of the key.
+type Dispatch = { active: number; count: number; contended: boolean }
+const dispatches = new WeakMap<StripeRequestEventSource, Map<string, Dispatch>>()
+const confirmedBalanceRejections = new WeakSet<Error>()
+function refundRequests(stripe: StripeRequestEventSource) {
+  const existing = dispatches.get(stripe)
+  if (existing) return existing
+  const requests = new Map<string, Dispatch>()
+  dispatches.set(stripe, requests)
+  stripe.on('request', (event: Stripe.RequestEvent) => {
+    if (event.method !== 'POST' || event.path !== '/v1/refunds' || !event.idempotency_key) return
+    const dispatch = requests.get(event.idempotency_key)
+    if (dispatch) requests.set(event.idempotency_key, { ...dispatch, count: dispatch.count + 1 })
+  })
+  return requests
+}
+
+export function isConfirmedBalanceRejection(error: unknown): boolean {
+  return error instanceof Error && confirmedBalanceRejections.has(error)
+}
+
 /* no-mistakes: integration=stripe */
-export function createStripeRefund(
+export async function createStripeRefund(
   options: {
     chargeId?: string
     paymentIntentId?: string
@@ -35,20 +58,40 @@ export function createStripeRefund(
   },
   stripe = getStripeClient(),
 ): Promise<Stripe.Response<Stripe.Refund>> {
-  return trackStripeRequestRejection(
-    {
-      stripe,
-      method: 'POST',
-      path: '/v1/refunds',
-      idempotencyKey: options.idempotencyKey,
-    },
-    () =>
-      stripe.refunds.create(buildRefundParams(options), {
+  const key = options.idempotencyKey
+  const requests = refundRequests(stripe)
+  const current = requests.get(key)
+  requests.set(key, { active: (current?.active ?? 0) + 1, count: 0, contended: !!current })
+  try {
+    return await trackStripeRequestRejection(
+      {
+        stripe,
+        method: 'POST',
+        path: '/v1/refunds',
         idempotencyKey: options.idempotencyKey,
-        timeout: REFUND_CREATE_TIMEOUT_MS,
-        maxNetworkRetries: REFUND_CREATE_RETRIES,
-      }),
-  )
+      },
+      () =>
+        stripe.refunds.create(buildRefundParams(options), {
+          idempotencyKey: options.idempotencyKey,
+          timeout: REFUND_CREATE_TIMEOUT_MS,
+          maxNetworkRetries: REFUND_CREATE_RETRIES,
+        }),
+    )
+  } catch (err) {
+    const dispatch = requests.get(key)!
+    if (
+      err instanceof Error &&
+      getRefundBalanceRejection(err) &&
+      dispatch.count === 1 &&
+      !dispatch.contended
+    )
+      confirmedBalanceRejections.add(err)
+    throw err
+  } finally {
+    const dispatch = requests.get(key)!
+    if (dispatch.active === 1) requests.delete(key)
+    else requests.set(key, { ...dispatch, active: dispatch.active - 1 })
+  }
 }
 
 /* no-mistakes: integration=stripe */

@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 import {
   billed,
   BILLED_USAGE,
@@ -10,7 +10,10 @@ import {
 } from './classifier-provider-failure-scenarios.mts'
 import { listAiUsageRecordsForClassifierRun } from './entities/ai-usage.mts'
 import { withReservedAiUsageDay } from './with-reserved-ai-usage-day.mts'
-import { withCurrentClassifierUsage } from './classifier-current-usage.mts'
+import {
+  releaseCurrentClassifierUsage,
+  withCurrentClassifierUsage,
+} from './classifier-current-usage.mts'
 
 const LATENCY_MS = 250
 
@@ -28,6 +31,8 @@ const BILLED_ROW = {
  */
 export function describeClassifierUsageLedger(driver: ClassifierFailureDriver): void {
   describe(`${driver.slug} usage attribution`, () => {
+    afterEach(releaseCurrentClassifierUsage)
+
     it('attributes a billed answer to its run with tokens, cost and latency, once across a replay', async () => {
       await withCurrentClassifierUsage(async trackRunId => {
         const run = await driver.prepare()

@@ -7,25 +7,27 @@ import {
   IMAGE_PLACEMENT_LIMIT_REACHED,
 } from '@/lib/api/image-placement-limit'
 
-type Action = Partial<TopicEditState>
+type Action = Partial<TopicEditState> | ((state: TopicEditState) => Partial<TopicEditState>)
 type Dispatch = (action: Action) => void
 
-export function useTopicImageActions({
-  dispatch,
-  id,
-  state,
-}: {
-  dispatch: Dispatch
-  id: string
-  state: TopicEditState
-}) {
+export function useTopicImageActions({ dispatch, id }: { dispatch: Dispatch; id: string }) {
   const t = useTranslations()
   const updateImage = async (field: 'hero_image_id' | 'logo_image_id', imageId: string | null) => {
     const savingField = field === 'logo_image_id' ? 'logoSaving' : 'heroSaving'
     dispatch({ [savingField]: true })
     try {
       const { topic: updated } = await updateTopic(id, { [field]: imageId })
-      dispatch({ topic: { ...state.topic!, ...updated } })
+      const image =
+        field === 'logo_image_id'
+          ? {
+              logo_image_id: updated.logo_image_id,
+              logo_image_placement: updated.logo_image_placement,
+            }
+          : {
+              hero_image_id: updated.hero_image_id,
+              hero_image_placement: updated.hero_image_placement,
+            }
+      dispatch(s => (s.topic?.id === id ? { topic: { ...s.topic, ...image } } : {}))
       if (field === 'logo_image_id') {
         onSuccess(
           imageId === null

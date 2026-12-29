@@ -114,6 +114,7 @@ export default defineConfig({
             './test-helpers/vitest.setup.postgres-sessions.mts',
             './test-helpers/vitest.setup.backend-keys.mts',
             './backend/test-helpers/vitest.setup.aws-emulator.mts',
+            './backend/test-helpers/vitest.setup.response-contract-enforcement.mts',
           ],
           include: backendRealGlideTestFiles,
           exclude: ['**/node_modules/**', '**/.git/**'],

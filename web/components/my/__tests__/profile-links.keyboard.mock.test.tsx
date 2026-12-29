@@ -74,7 +74,6 @@ describe('ProfileLinks edit form', () => {
 
     await waitFor(() => expect(screen.queryByText('My site')).toBeNull())
     expect(updateMyProfileLink).toHaveBeenCalledExactlyOnceWith('link-1', {
-      url: 'https://example.com',
       name: null,
     })
   })

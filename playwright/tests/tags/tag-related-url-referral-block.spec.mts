@@ -1,3 +1,4 @@
+import { typeTagSearch } from './tag-search.mts'
 import { navigateTo } from '../../helpers/hydration.mts'
 import { expect, test, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
 import { randomSuffix } from '@vouchington/playwright'
@@ -28,8 +29,7 @@ test.describe('Related Links (URL tags) — referral block', () => {
   }) => {
     await navigateTo(page, `/discussion/${DISCUSSION_4_ID}/tags/url`)
 
-    const searchInput = page.getByTestId('tag-autocomplete-input-url')
-    await searchInput.pressSequentially(fixture.hostname)
+    await typeTagSearch(page, 'url', fixture.hostname)
 
     const option = page.getByTestId('tag-autocomplete-item-url').filter({ hasText: optionName })
     await expect(option).toBeVisible()

@@ -55,6 +55,10 @@ const charge: RefundableCharge = {
   description: 'Annual plan',
 }
 
+function panelData(status: string) {
+  return { operations: [], charges: status === 'present' ? [charge] : [] }
+}
+
 const nav = createNavMock()
 const onReload = vi.fn<VitestLooseMock>()
 
@@ -96,7 +100,7 @@ describe('MembershipRefundPanel reconciliation', () => {
       if (status === 'failed') {
         vi.spyOn(console, 'error').mockImplementation(() => {})
         mockFetchCharges.mockRejectedValueOnce(new Error('Unavailable'))
-      } else mockFetchCharges.mockResolvedValueOnce({ charges: [] })
+      } else mockFetchCharges.mockResolvedValueOnce({ operations: [], charges: [] })
       await act(async () => {
         render(
           <MembershipRefundPanel
@@ -181,7 +185,7 @@ describe('MembershipRefundPanel reconciliation', () => {
         fireEvent.submit(first.container.querySelector('form')!)
         expect(mockCreateMembershipRefund).toHaveBeenCalledOnce()
         first.unmount()
-        mockFetchCharges.mockResolvedValue({ charges: status === 'present' ? [charge] : [] })
+        mockFetchCharges.mockResolvedValue(panelData(status))
         if (status === 'failed') {
           vi.spyOn(console, 'error').mockImplementation(() => {})
           mockFetchCharges.mockRejectedValueOnce(new Error('Unavailable'))
@@ -251,7 +255,7 @@ describe('MembershipRefundPanel reconciliation', () => {
       await submitRefund()
       const original = mockCreateMembershipRefund.mock.calls[0]![0]
       first.unmount()
-      mockFetchCharges.mockResolvedValue({ charges: status === 'present' ? [charge] : [] })
+      mockFetchCharges.mockResolvedValue(panelData(status))
       if (status === 'failed') {
         vi.spyOn(console, 'error').mockImplementation(() => {})
         mockFetchCharges.mockRejectedValueOnce(new Error('Unavailable'))

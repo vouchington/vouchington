@@ -23,13 +23,15 @@ export async function stopRefundReconciliation(
   lease: RefundReconciliationLease,
   attemptId: string,
   code: 'charge_already_refunded' | 'amount_too_large',
+  confirmed: boolean,
 ): Promise<void> {
   await using transaction = await beginTransaction()
   // Keep the work item for administrator close, outside every finite dispatch window.
   const message = `Stripe refund rejected: ${code}`
   if (!(await scheduleRefundReconciliationRetry(lease, 'infinity', message, transaction))) return
   // A replay cannot disprove an earlier unknown execution. Keep that slot reserved.
-  await transaction(sql`/* stopRefundReconciliation */
+  if (confirmed)
+    await transaction(sql`/* stopRefundReconciliation */
     UPDATE membership_refund_operation_attempts
     SET rejected_at = clock_timestamp(), rejection_reason = 'invalid_parameters'
     WHERE id = ${attemptId} AND membership_operation_id = ${lease.id}

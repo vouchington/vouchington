@@ -6,6 +6,7 @@ import { promisify } from 'node:util'
 
 import { parse as parseJsonc } from 'jsonc-parser'
 import { describe, expect, it } from 'vitest'
+import { keyboardProbes, metaChord } from './oxlint-keyboard-fixtures.mts'
 
 const execFile = promisify(execFileCallback)
 
@@ -108,8 +109,18 @@ const enqueueFake = 'test-no-typed-enqueue-fake'
 const pagination = 'pagination-no-exact-limit-has-next'
 const voidedLocator = 'playwright-no-voided-locator'
 const slowRegexes = ['no-super-linear-backtracking', 'no-super-linear-move']
-const env = 'forbidden-member-chains: process.env.ENVIRONMENT'
 const held = 'postgres-no-external-call-while-holding-client'
+const simpleRules = [
+  read,
+  fanout,
+  held,
+  enqueueFake,
+  voidedLocator,
+  metaChord,
+  pagination,
+  ...slowRegexes,
+]
+const env = 'forbidden-member-chains: process.env.ENVIRONMENT'
 const paginate = 'restricted-api-usage: paginate'
 const dynamicConfig = 'restricted-api-usage: dynamic-config'
 const childProcess = 'restricted-api-usage: child_process'
@@ -147,6 +158,7 @@ export function asStatus(value: number): Status {
 
 const probes: Array<[path: string, source: string, expected: string[]]> = [
   ...backendProbes,
+  ...keyboardProbes,
   ['backend/services/probe/status.mts', enumSource, [unsafeEnum]],
   ['web/lib/status.ts', enumSource, [unsafeEnum]],
   ['backend/services/probe/sdk.mts', sdkSource, [sdk, sdk]],
@@ -254,13 +266,7 @@ describe('effective Oxlint rules', () => {
           .flatMap(({ code, message }) => {
             const rule = code.slice(code.indexOf('(') + 1, -1)
             if (rule === unsafeEnum) return [rule]
-            if (
-              [read, fanout, held, enqueueFake, voidedLocator, pagination, ...slowRegexes].includes(
-                rule,
-              )
-            ) {
-              return [rule]
-            }
+            if (simpleRules.includes(rule)) return [rule]
             if (rule === 'restricted-api-usage') {
               return apiBans.filter(([, text]) => message.includes(text)).map(([name]) => name)
             }

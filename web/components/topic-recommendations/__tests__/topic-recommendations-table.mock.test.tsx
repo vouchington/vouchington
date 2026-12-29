@@ -112,6 +112,7 @@ describe('TopicRecommendationsTable', () => {
 
     await waitFor(() => {
       expect(mockUpdate).toHaveBeenCalledWith('rec-1', expect.anything())
+      expect(screen.getByLabelText('Topic title')).toHaveValue('Topic')
     })
   })
 

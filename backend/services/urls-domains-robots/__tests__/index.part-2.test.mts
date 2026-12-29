@@ -137,6 +137,7 @@ describe('fetchRobotsTxtCached', () => {
     const domain = `${randomDomain()}.invalid`
     const cachedRobotsTxt = 'User-agent: *\nDisallow: /cached-only'
     const cache = new ValkeyCache({
+      adminClearExclusion: 'Test probe only',
       prefix: 'urls-domains-robots',
       ttlSeconds: 60 * 60 * 24,
     })

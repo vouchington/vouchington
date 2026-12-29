@@ -54,6 +54,12 @@ test('a failed offline reply survives a link and can be sent after reconnecting'
       if (navigator.onLine) reset(id)
     }
   })
+  // Signed-in pages preload dialogs (including email verification) when idle.
+  // Let only the static chunks reach the real server during the disconnect.
+  const chunks = '**/_next/static/chunks/*.js*'
+  await page.route(chunks, async route => {
+    await route.fulfill({ response: await route.fetch() })
+  })
   await context.setOffline(true)
   try {
     await submit.click()
@@ -64,6 +70,7 @@ test('a failed offline reply survives a link and can be sent after reconnecting'
     await page.getByRole('button', { name: 'Keep editing', exact: true }).click()
   } finally {
     await context.setOffline(false)
+    await page.unroute(chunks)
   }
   await expect(submit).toBeEnabled()
   await expect(textarea).toHaveValue(draft)

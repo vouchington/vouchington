@@ -24,7 +24,7 @@ export function useThreadMessages<M extends Message>({
   initialMessages: M[]
   initialHasMore: boolean
   initialEndCursor: string | null
-  fetchPage: (after?: string) => Promise<Page<M>>
+  fetchPage: (options: { after: string } | { consistency: 'primary' }) => Promise<Page<M>>
   loadError: string
 }) {
   const t = useTranslations()
@@ -56,7 +56,7 @@ export function useThreadMessages<M extends Message>({
     setLoadingMore(true)
     setLoadMoreError(null)
     try {
-      const page = await fetchPage(cursor)
+      const page = await fetchPage({ after: cursor })
       if (current !== generation.current) return
       setMessages(prev => {
         const seen = new Set(prev.map(m => m.id))
@@ -86,7 +86,7 @@ export function useThreadMessages<M extends Message>({
     const request = ++refreshId.current
     setRefreshing(true)
     try {
-      const page = await fetchPage()
+      const page = await fetchPage({ consistency: 'primary' })
       if (current !== generation.current || request !== refreshId.current) return
       setRefreshError(null)
       const fresh = new Map(page.results.map(m => [m.id, m]))

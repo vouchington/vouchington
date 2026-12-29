@@ -3,7 +3,9 @@ import { ValkeyCache } from '@data-stores/valkey/cache'
 import { cacheValkeyClient } from '@data-stores/valkey/clients'
 import { caches } from '@services/entity-cache/caches'
 import { clearAllCaches, clearCacheGroup, getCacheGroups } from './clear-cache.mts'
-import { CACHE_FLUSH_PREFIXES } from './flush-targets.mts'
+import { cacheDefinitions } from '@data-stores/valkey/cache-definitions'
+import { flushConcern } from './flush.mts'
+import { CACHE_FLUSH_PREFIXES, SERVICE_FLUSH_TARGET_PREFIXES } from './flush-targets.mts'
 
 const invalidateManyMock = vi.spyOn(ValkeyCache, 'invalidateMany')
 
@@ -33,6 +35,8 @@ describe('getCacheGroups', () => {
       'markdown_admin',
       'profile_links',
       'public_bluesky_accounts',
+      'prioritized_referral_links',
+      'landing_page_analytics',
     ])
   })
 
@@ -52,9 +56,17 @@ describe('getCacheGroups', () => {
   it('covers every production entity cache exactly once', () => {
     expect(new Set(CACHE_FLUSH_PREFIXES).size).toBe(CACHE_FLUSH_PREFIXES.length)
     expect([...CACHE_FLUSH_PREFIXES].toSorted()).toEqual(
-      Object.keys(caches)
-        .map(key => (key === 'email_domain_validation' ? 'email-domain-validation' : key))
-        .toSorted(),
+      [
+        ...Object.keys(caches).map(key =>
+          key === 'email_domain_validation' ? 'email-domain-validation' : key,
+        ),
+        'community-memberships-by-user',
+        'community-moderators',
+        'podcast_chapters',
+        'prioritized_referral_links',
+        'landing_page_analytics',
+        'fediverse-search',
+      ].toSorted(),
     )
   })
 })
@@ -62,6 +74,21 @@ describe('getCacheGroups', () => {
 describe('cache clearing', () => {
   afterEach(() => {
     invalidateManyMock.mockReset()
+  })
+
+  it('preserves search embeddings across topics, all-cache and service clears', async () => {
+    invalidateManyMock.mockResolvedValue(undefined)
+    const { prefix } = cacheDefinitions.search_embeddings
+
+    await clearCacheGroup('topics')
+    await clearAllCaches()
+    await flushConcern('caches')
+
+    expect(invalidateManyMock).toHaveBeenCalledTimes(3)
+    for (const [prefixes] of invalidateManyMock.mock.calls) {
+      expect.soft(prefixes).not.toContain(prefix)
+    }
+    expect.soft(SERVICE_FLUSH_TARGET_PREFIXES.caches).not.toContain(`cache:${prefix}:`)
   })
 
   it('invalidates every prefix in one call for a selected group', async () => {
@@ -79,6 +106,8 @@ describe('cache clearing', () => {
         'markdown_admin',
         'profile_links',
         'public_bluesky_accounts',
+        'prioritized_referral_links',
+        'landing_page_analytics',
       ],
       cacheValkeyClient,
     )

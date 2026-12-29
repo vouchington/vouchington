@@ -4,8 +4,9 @@ import {
   fetchTopic,
   getTopicTypeAttributes,
 } from '@/lib/api/client/topics'
-import { getTopicTypeSlug } from '@/types/topics'
+import { getTopicTypeSlug, type Topic } from '@/types/topics'
 import {
+  programReferences,
   resolveTypeAttributeNames,
   type SpendingCategoryAttributes,
   type TopicEditState,
@@ -43,15 +44,16 @@ export async function loadTopicEditState(
   }
 }
 
-async function loadTypeAttributes(id: string, topic: { topic_type?: string | null }) {
+async function loadTypeAttributes(id: string, topic: Topic) {
   const currentType = topic.topic_type
   if (!currentType || !typesWithAttributes.has(currentType))
     return { typeAttributes: null, typeAttributeNames: {} }
   try {
-    const typeAttributes = await getTopicTypeAttributes<TypeAttributes>(
+    const attributes = await getTopicTypeAttributes<TypeAttributes>(
       id,
       getTopicTypeSlug(currentType),
     )
+    const typeAttributes = { ...attributes, ...programReferences(topic) }
     return {
       typeAttributes,
       typeAttributeNames: await resolveTypeAttributeNames(

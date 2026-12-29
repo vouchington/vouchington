@@ -1,4 +1,9 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import * as topics from '@/lib/api/client/topics'
+import * as feedback from '@/lib/on-error'
+import { makeTopic } from '@/test-helpers/api-responses'
+import '@/test-helpers/next-navigation.mock-support'
+import { BehaviorClient } from '../behavior-client'
+import { waitFor, fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import type { TypeAttributes } from '../topic-edit-model'
 import { TypeAttributesSection } from '../type-attributes-section'
@@ -70,7 +75,7 @@ function editor({
 }: {
   topicId: string
   typeAttributes: TypeAttributes
-  onSubmit: (data: Record<string, unknown>) => void
+  onSubmit: (data: TypeAttributes) => void
 }) {
   return (
     <TypeAttributesSection
@@ -84,7 +89,109 @@ function editor({
   )
 }
 
+function StatusEditor() {
+  const topic = makeTopic({
+    id: 'status',
+    topic_type: 'rewards_program_status',
+    rewards_program_id: 'old',
+  })
+  return (
+    <BehaviorClient
+      id='status'
+      topicType='rewards-program-status'
+      initialData={{
+        loading: false,
+        topic,
+        typeAttributes: { rewards_program_id: 'old', lifetime_version_id: 'prior', order_index: 1 },
+      }}
+    />
+  )
+}
+
+describe('status program edits', () => {
+  function changeProgram() {
+    const topic = makeTopic({
+      id: 'status',
+      topic_type: 'rewards_program_status',
+      rewards_program_id: 'selected-id-for-rewards_program_id',
+    })
+    vi.spyOn(topics, 'fetchTopic').mockResolvedValue(null)
+    const update = vi.spyOn(topics, 'updateTopic').mockResolvedValue({ topic })
+    render(<StatusEditor />)
+    fireEvent.click(screen.getByTestId('select-rewards_program_id'))
+    return update
+  }
+  it('shows the cleared lifetime immediately after a program-only save', async () => {
+    vi.spyOn(topics, 'getTopicTypeAttributes').mockResolvedValue({
+      lifetime_version_id: null,
+      order_index: 1,
+    })
+    changeProgram()
+    const lifetime = () => screen.getByLabelText('lifetime_version_id value')
+    expect(lifetime()).toHaveValue('prior')
+    fireEvent.click(screen.getByRole('button', { name: /save type attributes/i }))
+    await waitFor(() => expect(lifetime()).toHaveValue(''))
+  })
+  it('reports a saved program and retries only the replacement lifetime', async () => {
+    const error = vi.spyOn(feedback, 'default').mockReturnValue('')
+    const patch = vi
+      .spyOn(topics, 'updateTopicTypeAttributes')
+      .mockRejectedValueOnce(new Error('bad lifetime'))
+      .mockResolvedValueOnce({ lifetime_version_id: 'selected-id-for-lifetime_version_id' })
+    const program = changeProgram()
+    fireEvent.click(screen.getByTestId('select-lifetime_version_id'))
+    const save = screen.getByRole('button', { name: /save type attributes/i })
+    fireEvent.click(save)
+    await waitFor(() =>
+      expect(error).toHaveBeenCalledWith(
+        expect.any(Error),
+        expect.objectContaining({
+          fallback: 'Program link saved. Retry saving the other attributes.',
+        }),
+      ),
+    )
+    fireEvent.click(save)
+    await waitFor(() => expect(patch).toHaveBeenCalledTimes(2))
+    expect(program).toHaveBeenCalledTimes(1)
+    expect(patch).toHaveBeenLastCalledWith('status', 'rewards-program-status', {
+      lifetime_version_id: 'selected-id-for-lifetime_version_id',
+    })
+  })
+})
+
 describe('TypeAttributesSection topic navigation', () => {
+  it('refreshes the fee from the saved card and sends only subsequent changes', async () => {
+    const onSubmit = vi.fn<VitestLooseMock>().mockResolvedValueOnce({
+      typeAttributes: {
+        bank_topic_id: 'selected-id-for-bank_topic_id',
+        annual_fee: { amount: 900, currency: 'jpy' },
+      },
+      typeAttributeNames: {},
+    })
+    render(
+      editor({
+        topicId: 'a',
+        typeAttributes: { bank_topic_id: 'bank-a', annual_fee: { amount: 100, currency: 'usd' } },
+        onSubmit,
+      }),
+    )
+    fireEvent.click(screen.getByTestId('select-bank_topic_id'))
+    const save = screen.getByRole('button', { name: /save type attributes/i })
+    fireEvent.click(save)
+    expect(await screen.findByDisplayValue('900')).toBeInTheDocument()
+    expect(onSubmit).toHaveBeenCalledWith({ bank_topic_id: 'selected-id-for-bank_topic_id' })
+    fireEvent.click(save)
+    expect(onSubmit).toHaveBeenLastCalledWith({})
+    fireEvent.change(screen.getByLabelText('Currency'), { target: { value: 'usd' } })
+    fireEvent.click(save)
+    expect(onSubmit).toHaveBeenLastCalledWith({ annual_fee: { amount: 90000, currency: 'usd' } })
+    fireEvent.change(screen.getByRole('textbox', { name: /annual fee/i }), {
+      target: { value: '' },
+    })
+    fireEvent.click(save)
+    expect(onSubmit).toHaveBeenLastCalledWith({ annual_fee: null })
+  })
+
   it('shows invalid annual fee drafts without submitting', () => {
     const onSubmit = vi.fn<VitestLooseMock>()
     render(
@@ -169,10 +276,7 @@ describe('TypeAttributesSection topic navigation', () => {
     expect(screen.getByRole('textbox', { name: 'bank_topic_id value' })).toHaveValue('bank-b')
 
     fireEvent.click(screen.getByRole('button', { name: /save type attributes/i }))
-    expect(onSubmit).toHaveBeenLastCalledWith({
-      annual_fee: { amount: 550, currency: 'jpy' },
-      bank_topic_id: 'bank-b',
-    })
+    expect(onSubmit).toHaveBeenLastCalledWith({})
 
     onSubmit.mockClear()
     view.rerender(
@@ -190,6 +294,6 @@ describe('TypeAttributesSection topic navigation', () => {
     expect(screen.getByRole('combobox', { name: 'Currency' })).toHaveValue('usd')
 
     fireEvent.click(screen.getByRole('button', { name: /save type attributes/i }))
-    expect(onSubmit).toHaveBeenCalledWith({ bank_topic_id: 'bank-c' })
+    expect(onSubmit).toHaveBeenCalledWith({})
   })
 })

@@ -16,12 +16,16 @@ const bloomTarget = {
 const createBloomCache = (prefix: string) =>
   new EntityBloomCache(
     'users',
-    { prefix, ttlSeconds: 60 },
+    { adminClearExclusion: 'Test probe only', prefix, ttlSeconds: 60 },
     { enabled: () => true, target: bloomTarget },
   )
 
 describe.each([
-  ['the app cache', (prefix: string) => new ValkeyCache({ prefix, ttlSeconds: 60 })],
+  [
+    'the app cache',
+    (prefix: string) =>
+      new ValkeyCache({ adminClearExclusion: 'Test probe only', prefix, ttlSeconds: 60 }),
+  ],
   ['an entity cache with a Bloom filter', createBloomCache],
 ])('concurrent misses on %s', (_name, createCache) => {
   it('share one load', async () => {

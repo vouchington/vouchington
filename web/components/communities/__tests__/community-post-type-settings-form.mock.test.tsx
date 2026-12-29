@@ -58,7 +58,11 @@ describe('CommunityPostTypeSettingsForm', () => {
   it('saves the selected community post type flags', async () => {
     mockUpdateCommunityPostTypeSettings.mockResolvedValue(
       makeCommunityResponse({
-        community: makeCommunity({ id: 'community-1' }),
+        community: makeCommunity({
+          id: 'community-1',
+          should_allow_review_posts: true,
+          should_allow_experience_posts: false,
+        }),
       }),
     )
     render(
@@ -72,17 +76,23 @@ describe('CommunityPostTypeSettingsForm', () => {
     )
 
     fireEvent.click(screen.getByLabelText('Allow reviews'))
-    fireEvent.click(screen.getByLabelText('Allow experiences'))
     fireEvent.click(screen.getByText('Save Post Types'))
 
     await waitFor(() => {
       expect(mockUpdateCommunityPostTypeSettings).toHaveBeenCalledWith('rewards', {
         should_allow_review_posts: true,
-        should_allow_experience_posts: false,
       })
     })
     expect(mockOnSuccess).toHaveBeenCalledWith('Post type settings saved')
     expect(mockRefresh).toHaveBeenCalled()
+    expect(screen.getByLabelText('Allow experiences')).not.toBeChecked()
+    fireEvent.click(screen.getByLabelText('Allow experiences'))
+    fireEvent.click(screen.getByText('Save Post Types'))
+    await waitFor(() =>
+      expect(mockUpdateCommunityPostTypeSettings).toHaveBeenNthCalledWith(2, 'rewards', {
+        should_allow_experience_posts: true,
+      }),
+    )
     await waitFor(() => {
       expect(screen.getByText('Save Post Types')).not.toBeDisabled()
     })

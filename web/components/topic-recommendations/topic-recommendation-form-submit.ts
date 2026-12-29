@@ -1,9 +1,11 @@
 'use client'
 
+import { recommendationPatch } from './topic-recommendation-form-codecs'
 import {
   createTopicRecommendation,
   updateTopicRecommendation,
   type TopicRecommendationMutationInput,
+  type TopicRecommendationMutationResponseBody,
 } from '@/lib/api/client/topic-recommendations'
 import { ApiError } from '@vouchington/api-client'
 import onError, { onSuccess } from '@/lib/on-error'
@@ -15,6 +17,7 @@ import { getPostMarkdownLimitDisplayMessages } from '@/lib/api/post-markdown-lim
 import type { useTranslations } from '@/lib/i18n/use-translations'
 
 interface SubmitCallbacks {
+  saved: TopicRecommendationMutationInput
   isEdit: boolean
   recommendationId?: string
   turnstileToken: string | null
@@ -23,7 +26,7 @@ interface SubmitCallbacks {
   onQuotaError?: (error: ContributionQuotaError) => void
   onTurnstileReset: () => void
   onIdentityRequired: () => void
-  onNavigate: () => void
+  onNavigate: (post?: TopicRecommendationMutationResponseBody['post']) => void
   onSetSubmitting: (v: boolean) => void
 }
 
@@ -31,6 +34,7 @@ export async function submitTopicRecommendation(
   payload: TopicRecommendationMutationInput,
   {
     isEdit,
+    saved,
     recommendationId,
     turnstileToken,
     t,
@@ -43,10 +47,14 @@ export async function submitTopicRecommendation(
   }: SubmitCallbacks,
 ): Promise<void> {
   let apiSuccess = false
+  let updated: TopicRecommendationMutationResponseBody | undefined
   try {
     if (isEdit) {
       if (!recommendationId) throw new Error('Cannot update a recommendation without an id')
-      await updateTopicRecommendation(recommendationId, payload)
+      updated = await updateTopicRecommendation(
+        recommendationId,
+        recommendationPatch(saved, payload),
+      )
       onSuccess(t('extracted.actions.recommendationUpdated_6c93879a'))
     } else {
       await createTopicRecommendation({
@@ -56,7 +64,7 @@ export async function submitTopicRecommendation(
       onSuccess(t('extracted.actions.recommendationSubmitted_7dcfa715'))
     }
     apiSuccess = true
-    onNavigate()
+    onNavigate(updated?.post)
   } catch (err) {
     if (!apiSuccess) {
       if (!isEdit && err instanceof ApiError && err.code === 'IDENTITY_REQUIRED') {

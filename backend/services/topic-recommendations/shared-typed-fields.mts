@@ -28,6 +28,7 @@ export function normalizeUrlArray(values: string[] | undefined): string[] {
 
 export function assertValidTypedTopicFields(
   input: CreateTopicRecommendationInput | UpdateTopicRecommendationInput,
+  mode: 'create' | 'patch' = 'create',
 ): void {
   if ('topic_type' in input && input.topic_type !== undefined) {
     assert(
@@ -36,7 +37,11 @@ export function assertValidTypedTopicFields(
       `topic_type must be one of: ${VALID_TOPIC_TYPES.join(', ')}`,
     )
   }
-  if ('example_referral_link' in input && input.example_referral_link !== undefined) {
+  // A clear is checked against the resulting topic type after merging the PATCH.
+  if (
+    input.example_referral_link !== undefined &&
+    !(mode === 'patch' && input.example_referral_link === '')
+  ) {
     assert(
       typeof input.example_referral_link === 'string' &&
         input.example_referral_link.trim().length > 0,

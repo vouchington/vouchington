@@ -1,7 +1,32 @@
-import { readFileSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import picomatch from 'picomatch'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, onTestFinished } from 'vitest'
 import { areaCoverageRules } from './coverage-area-rules.mts'
+import { filterBunCoverage } from './filter-bun-coverage.mts'
+
+describe('backend coverage across shards', () => {
+  it('unions Vitest lines per source while keeping misses for a Bun-only sibling', () => {
+    const directory = mkdtempSync(join(tmpdir(), 'backend-coverage-'))
+    onTestFinished(() => rmSync(directory, { recursive: true, force: true }))
+    const mixed = join(directory, 'mixed.info')
+    const other = join(directory, 'other.info')
+    const shared = 'SF:backend/services/topics/get.mts\n'
+    const sibling = 'SF:backend/services/posts/get.mts\n'
+    const bun = 'DA:4,1\nDA:5,0\nDA:6,0\nLF:3\nLH:1\nend_of_record\n'
+    const branch = 'DA:6,0\nBRDA:6,0,0,0\nBRF:1\nBRH:0\nend_of_record\n'
+    const first = 'DA:4,0\nBRF:0\nBRH:0\nend_of_record\n'
+    writeFileSync(mixed, shared + bun + sibling + bun + shared + branch)
+    writeFileSync(other, shared + first)
+
+    filterBunCoverage([mixed, other])
+
+    const kept = 'DA:4,1\nDA:6,0\nLF:2\nLH:1\nend_of_record\n'
+    expect(readFileSync(mixed, 'utf8')).toBe(shared + kept + sibling + bun + shared + branch)
+    expect(readFileSync(other, 'utf8')).toBe(shared + first)
+  })
+})
 
 const areas = ['backend', 'web', 'tooling', 'lambdas', 'cloudflare-worker']
 const rules = areas.flatMap(area =>

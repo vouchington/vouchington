@@ -26,8 +26,7 @@ the [client feature parity contract](../client-feature-parity.json).
 
 ## Related
 
-- [Client Parity Matrix](../CLIENT-PARITY-MATRIX.md) — functional-UI companion to this intent
-  contract; tracks what users can actually _do_ on each native client vs. web
+- [Native Client Strategy](../../overview/architecture/native-clients.md#client-parity-contract) — how to assess functional UI parity and track gaps
 - [Client feature parity contract](../client-feature-parity.json) — machine-readable capability
   status, evidence, and active shared gap ownership
 - [Navigation](NAVIGATION.md)

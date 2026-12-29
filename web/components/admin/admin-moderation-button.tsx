@@ -15,6 +15,7 @@ import { ScoreVote } from '@/components/votes/score-vote'
 import { formatPercent, formatUtcDateTime } from '@ts-shared/utils/format'
 import { clearAgentModerationVote, submitAgentModerationVote } from '@/lib/api/client/elections'
 import type { AgentModeration, AgentModerationElection, AgentModerationVote } from '@/types/agents'
+import { useDidHydrate } from '@/hooks/use-did-hydrate'
 import { useTranslations } from '@/lib/i18n/use-translations'
 
 interface AdminModerationButtonProps {
@@ -30,6 +31,7 @@ export default function AdminModerationButton({
 }: AdminModerationButtonProps) {
   const uiLocale = useUiLocale()
   const t = useTranslations()
+  const didHydrate = useDidHydrate()
   const hasFlagged = moderations.some(m => m.is_flagged)
 
   return (
@@ -37,6 +39,7 @@ export default function AdminModerationButton({
       <DialogTrigger asChild>
         {hasFlagged ? (
           <Button
+            disabled={!didHydrate}
             type='button'
             variant='ghost'
             className='h-auto min-h-[44px] w-auto px-2 text-xs text-destructive hover:underline'
@@ -47,6 +50,7 @@ export default function AdminModerationButton({
           </Button>
         ) : (
           <Button
+            disabled={!didHydrate}
             type='button'
             variant='ghost'
             className='h-auto min-h-[44px] w-auto px-2 text-xs text-muted-foreground hover:underline'

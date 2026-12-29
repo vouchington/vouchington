@@ -18,8 +18,6 @@ export interface ReplyEditor {
 // Each tree has at most one nested editor. The root composer sits outside this provider.
 export const ActiveReplyEditor = createContext<RefObject<ReplyEditor | null> | null>(null)
 
-export const ReplyPostingChange = createContext<((posting: boolean) => void) | null>(null)
-
 export function useReplyQuote(
   parentId: string,
   isSubmitting: boolean,
@@ -27,12 +25,6 @@ export function useReplyQuote(
   setShowPreview: (show: boolean) => void,
 ) {
   const editor = use(ActiveReplyEditor)
-  const onPostingChange = use(ReplyPostingChange)
-  useLayoutEffect(() => {
-    if (!isSubmitting || !onPostingChange) return
-    onPostingChange(true)
-    return () => onPostingChange(false)
-  }, [isSubmitting, onPostingChange])
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const focusRequested = useRef(false)
   useImperativeHandle(

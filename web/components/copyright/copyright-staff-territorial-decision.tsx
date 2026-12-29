@@ -34,6 +34,7 @@ export function CopyrightStaffTerritorialDecision({
   )
   const [rationale, setRationale] = useState('')
   const [publicExplanation, setPublicExplanation] = useState('')
+  const [urlDirty, setUrlDirty] = useState(false)
   const [targets, setTargets] = useState<CopyrightNoticeResolvedTarget[]>([])
   if (!territorial || item.jurisdiction === 'us_dmca' || (territorial.decision && !reopened))
     return null
@@ -52,6 +53,7 @@ export function CopyrightStaffTerritorialDecision({
           ]
         : [],
     )
+  const hasSelectedImages = outcome === 'restrict' && postTargets.length > 0
   const canSubmit =
     Boolean(rationale.trim() && publicExplanation.trim()) &&
     (outcome === 'no_action' || postTargets.length > 0)
@@ -92,7 +94,13 @@ export function CopyrightStaffTerritorialDecision({
           aria-labelledby={`territorial-outcome-label-${item.id}`}
           name={`territorial-outcome-${item.id}`}
           onValueChange={value => {
-            if (value === 'restrict' || (!reopened && value === 'no_action')) setOutcome(value)
+            if (value === 'restrict' || (!reopened && value === 'no_action')) {
+              setOutcome(value)
+              if (value === 'no_action') {
+                setUrlDirty(false)
+                setTargets([])
+              }
+            }
           }}
           value={outcome}
         >
@@ -152,12 +160,15 @@ export function CopyrightStaffTerritorialDecision({
             legend='Post images named in the notice'
             maxTargets={TERRITORIAL_DECISION_TARGETS_MAX}
             onChange={setTargets}
+            onUrlDirtyChange={setUrlDirty}
             postImagesOnly
             targets={targets}
           />
         </div>
       )}
-      <UnsavedChangesGuard dirty={rationale !== '' || publicExplanation !== ''} />
+      <UnsavedChangesGuard
+        dirty={urlDirty || hasSelectedImages || rationale !== '' || publicExplanation !== ''}
+      />
       <Button
         data-pw='copyright-staff-territorial-decision-submit'
         disabled={pending || !canSubmit}

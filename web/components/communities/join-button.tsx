@@ -11,6 +11,7 @@ import { useAuth } from '@/lib/auth/context'
 import { COMMUNITY_MEMBERSHIP_CHANGED_EVENT } from '@/lib/communities/membership-event'
 import { createCommunityPathname } from '@/lib/links/entity-href'
 import type { CommunityMember, CommunityVisibility } from '@/types/api-responses'
+import { useDidHydrate } from '@/hooks/use-did-hydrate'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { showMembershipRejection, type useRejectedJoinFocus } from './join-rejection'
 
@@ -32,10 +33,13 @@ export default function JoinButton({
   hasActiveBan,
 }: JoinButtonProps) {
   const t = useTranslations()
+  const joinLabel = t('extracted.communities.joinButton.join_fd30fe68')
+  const didHydrate = useDidHydrate()
   const { refresh } = useRouter()
   const pathname = usePathname()
   const { currentUser } = useAuth()
-  const [loading, setLoading] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const loading = saving || joinFocus?.pending === true
   const [memberOverride, setMemberOverride] = useState<boolean | null>(null)
   const membershipKey = `${communitySlug}:${membership == null}:${membership?.removed_at ?? ''}`
   const [seenMembershipKey, setSeenMembershipKey] = useState(membershipKey)
@@ -57,7 +61,7 @@ export default function JoinButton({
           href={loginHref}
           prefetch={false}
         >
-          {t('extracted.communities.joinButton.join_fd30fe68')}
+          {joinLabel}
         </Link>
       </Button>
     )
@@ -123,7 +127,7 @@ export default function JoinButton({
   }
 
   async function changeMembership(joining: boolean) {
-    setLoading(true)
+    setSaving(true)
     try {
       const mutate = joining ? joinCommunity : leaveCommunity
       await mutate(communitySlug)
@@ -145,7 +149,7 @@ export default function JoinButton({
           : t('extracted.actions.failedToLeaveCommunityPleaseTry_a4565db9'),
       })
     } finally {
-      setLoading(false)
+      setSaving(false)
     }
   }
 
@@ -174,26 +178,23 @@ export default function JoinButton({
         variant='outline'
         size='touchSm'
         loading={loading}
-        disabled={loading}
+        disabled={!didHydrate || loading}
         onClick={() => changeMembership(false)}
       >
         {loading ? t('shared.membership.leaving') : t('shared.membership.leave')}
       </Button>
     )
   }
-
   return (
     <Button
       size='touchSm'
       loading={loading}
-      disabled={loading}
+      disabled={!didHydrate || loading}
       onClick={() => changeMembership(true)}
       ref={joinFocus?.replacement}
       data-pw='community-join-button'
     >
-      {loading
-        ? t('shared.membership.joining')
-        : t('extracted.communities.joinButton.join_fd30fe68')}
+      {loading ? t('shared.membership.joining') : joinLabel}
     </Button>
   )
 }

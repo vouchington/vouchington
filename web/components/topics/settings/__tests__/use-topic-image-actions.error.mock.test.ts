@@ -3,7 +3,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { updateTopic } from '@/lib/api/client/topics'
 import { makeTopic, makeTopicMutationResponse } from '@/test-helpers/api-responses'
 import { useTopicImageActions } from '../use-topic-image-actions'
-import { initialTopicEditState } from '../topic-edit-model'
 
 vi.mock(import('@/lib/api/client/topics'), () => ({
   updateTopic: vi.fn<VitestLooseMock>(),
@@ -45,11 +44,6 @@ vi.mock(import('@/lib/on-error'), () => ({
 
 const mockUpdateTopic = vi.mocked(updateTopic)
 
-const baseState = {
-  ...initialTopicEditState,
-  topic: { id: 'topic-1' } as never,
-}
-
 describe('useTopicImageActions error handling', () => {
   beforeEach(() => {
     vi.clearAllMocks()
@@ -59,9 +53,7 @@ describe('useTopicImageActions error handling', () => {
     mockUpdateTopic.mockRejectedValueOnce(new Error('Upload failed'))
     const dispatch = vi.fn<VitestLooseMock>()
 
-    const { result } = renderHook(() =>
-      useTopicImageActions({ dispatch, id: 'topic-1', state: baseState }),
-    )
+    const { result } = renderHook(() => useTopicImageActions({ dispatch, id: 'topic-1' }))
 
     await act(async () => {
       await result.current.handleHeroUploaded('img-1')
@@ -77,9 +69,7 @@ describe('useTopicImageActions error handling', () => {
     mockUpdateTopic.mockRejectedValueOnce(limitError)
     const dispatch = vi.fn<VitestLooseMock>()
 
-    const { result } = renderHook(() =>
-      useTopicImageActions({ dispatch, id: 'topic-1', state: baseState }),
-    )
+    const { result } = renderHook(() => useTopicImageActions({ dispatch, id: 'topic-1' }))
 
     await act(async () => {
       await result.current.handleHeroUploaded('img-1')
@@ -94,9 +84,7 @@ describe('useTopicImageActions error handling', () => {
     mockUpdateTopic.mockRejectedValueOnce(new Error('Remove failed'))
     const dispatch = vi.fn<VitestLooseMock>()
 
-    const { result } = renderHook(() =>
-      useTopicImageActions({ dispatch, id: 'topic-1', state: baseState }),
-    )
+    const { result } = renderHook(() => useTopicImageActions({ dispatch, id: 'topic-1' }))
 
     await act(async () => {
       await result.current.handleLogoRemoved()
@@ -111,9 +99,7 @@ describe('useTopicImageActions error handling', () => {
     )
     const dispatch = vi.fn<VitestLooseMock>()
 
-    const { result } = renderHook(() =>
-      useTopicImageActions({ dispatch, id: 'topic-1', state: baseState }),
-    )
+    const { result } = renderHook(() => useTopicImageActions({ dispatch, id: 'topic-1' }))
 
     await act(async () => {
       await result.current.handleLogoUploaded('img-1')

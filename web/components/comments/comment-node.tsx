@@ -1,13 +1,15 @@
 'use client'
 
+import { CommentWrites, useCommentEdit } from './use-comment-write'
 import { useCommentFold } from './use-comment-fold'
 import { FoldedComment } from './comment-fold'
 import { ListContinuation } from '@/components/shared/list-continuation'
-import { useLayoutEffect, useRef, useState } from 'react'
+import { use, useLayoutEffect, useRef } from 'react'
 import Link from 'next/link'
 import { CommentNodeHeader } from './comment-node-header'
 import { CommentNodeContent } from './comment-node-content'
 import { CommentNodeActions } from './comment-node-actions'
+import { PostingReply } from './posting-reply'
 import { CommentNodeReplyForm } from './comment-node-reply'
 import { CommentNodeEditForm } from './comment-node-edit-form'
 import type { CommentNodeProps } from './comment-node-types'
@@ -22,11 +24,12 @@ export function CommentNode(props: CommentNodeProps) {
   const { node, depth, rootPostId, replyToId, onCommentChanged, hideDownCount = false } = props
   const t = useTranslations()
   const { children, post } = node
-  const [isEditing, setIsEditing] = useState(false)
-  const [replyPosting, setReplyPosting] = useState(false)
-  const isReplying = replyToId === post.id
+  const { form: edit, start } = useCommentEdit()
+  const replyPosting = use(CommentWrites)?.pending.has(`reply:${post.id}`)
+  const isCollapsed = props.collapsedIds.has(post.id)
+  const isReplying = replyToId === post.id && !isCollapsed
   const rowFocus = useRowFocus({
-    editingId: isEditing ? post.id : null,
+    editingId: edit ? post.id : null,
     confirmingId: null,
     // The open reply of any comment, so that moving it to another comment does not count as closing it.
     acting: replyToId ? { rowId: replyToId, selector: '[data-focus-opener]:not(:disabled)' } : null,
@@ -41,7 +44,6 @@ export function CommentNode(props: CommentNodeProps) {
     if (requested.current) rowFocus.current?.focus()
     requested.current = false
   }, [reason, rowFocus])
-  const isCollapsed = props.collapsedIds.has(post.id)
   useLayoutEffect(() => {
     if (!expanding.current) return
     if (!isCollapsed) {
@@ -60,7 +62,6 @@ export function CommentNode(props: CommentNodeProps) {
   )
 
   const fold = !isCollapsed && isAuthenticated && reason
-
   return (
     <div
       className={depth > 0 ? 'border-l border-border pl-4' : ''}
@@ -80,6 +81,7 @@ export function CommentNode(props: CommentNodeProps) {
         ) : (
           <CommentNodeHeader
             toggleRef={toggleRef}
+            trailing={replyPosting && !isReplying && <PostingReply />}
             childrenCount={node.childrenCount ?? children.length}
             hideDownCount={hideDownCount}
             isAnonymous={isAnonymous}
@@ -106,14 +108,13 @@ export function CommentNode(props: CommentNodeProps) {
                 data-pw='comment-body'
               >
                 <div data-focus-row={post.id}>
-                  {isEditing ? (
+                  {edit ? (
                     <CommentNodeEditForm
                       post={post}
-                      onSave={updated => {
+                      {...edit}
+                      onSave={updated =>
                         onCommentChanged(post.id, { kind: 'edited', post: updated })
-                        setIsEditing(false)
-                      }}
-                      onCancel={() => setIsEditing(false)}
+                      }
                     />
                   ) : (
                     <CommentNodeContent
@@ -124,14 +125,14 @@ export function CommentNode(props: CommentNodeProps) {
                     />
                   )}
 
-                  {!isPlaceholder && !isEditing && (
+                  {!isPlaceholder && !edit && (
                     <CommentNodeActions
                       hideDownCount={hideDownCount}
                       isAdmin={props.isAdmin}
                       node={node}
                       onQuote={replyPosting ? null : props.onQuote}
                       onToggleReply={props.onToggleReply}
-                      onStartEdit={() => setIsEditing(true)}
+                      onStartEdit={start}
                       onDeleted={() => onCommentChanged(post.id, { kind: 'deleted' })}
                       onLockChange={isLocked =>
                         onCommentChanged(post.id, { kind: 'lock', isLocked })
@@ -148,7 +149,6 @@ export function CommentNode(props: CommentNodeProps) {
 
             {!fold && !isReplyLocked && isReplying && (
               <CommentNodeReplyForm
-                onPostingChange={setReplyPosting}
                 key={props.quoteMarkdown}
                 parentUnavailable={isPlaceholder}
                 onCommentAdded={props.onCommentAdded}

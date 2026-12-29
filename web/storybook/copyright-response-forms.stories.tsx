@@ -1,3 +1,8 @@
+import { useState } from 'react'
+import { CopyrightNoticeSubmit } from '@/components/copyright/copyright-notice-submit'
+import { CopyrightNoticeTargetResults } from '@/components/copyright/copyright-notice-target-results'
+import type { CopyrightNoticeResolvedTarget } from '@/lib/api/client/copyright-notice-targets'
+import { useTranslations } from '@/lib/i18n/use-translations'
 import { expect, within } from 'storybook/test'
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import {
@@ -49,4 +54,47 @@ export const FindHostedMaterial: StoryObj = {
       onChange={() => undefined}
     />
   ),
+}
+
+const images: CopyrightNoticeResolvedTarget[] = ['Sunrise', 'Sunset'].map((caption, index) => ({
+  surface: 'post-image',
+  post_id: 'post-1',
+  image_id: `image-${index}`,
+  target_url: 'https://voucha.ai/discussion/post-1',
+  order_index: index,
+  caption,
+}))
+
+function NoticeSelection() {
+  const t = useTranslations()
+  const [targets, setTargets] = useState<CopyrightNoticeResolvedTarget[]>([])
+  return (
+    <div className='space-y-6'>
+      <CopyrightNoticeTargetResults
+        instanceId='notice-selection'
+        resolvedTargets={images}
+        targets={targets}
+        onChange={setTargets}
+        maxTargets={1}
+      />
+      <CopyrightNoticeSubmit
+        pending={false}
+        missing={targets.length ? [] : [t('copyright.noticeForm.missingTarget')]}
+      />
+    </div>
+  )
+}
+
+export const NoticeImageLimit: StoryObj = {
+  render: () => <NoticeSelection />,
+  play: async ({ canvasElement, userEvent }) => {
+    const canvas = within(canvasElement)
+    const submit = canvas.getByRole('button')
+    const first = canvas.getByLabelText('Hosted image 1: Sunrise')
+    const second = within(canvas.getByLabelText('Hosted image 2: Sunset')).getByRole('checkbox')
+    await expect(submit).toBeDisabled()
+    await userEvent.click(first)
+    await expect(second).toBeDisabled()
+    await expect(submit).toBeEnabled()
+  },
 }

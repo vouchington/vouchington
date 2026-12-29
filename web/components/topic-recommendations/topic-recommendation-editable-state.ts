@@ -2,6 +2,7 @@ import type { Post } from '@/types/posts'
 import {
   buildTopicRecommendationFieldsPayload,
   getRecommendationFormDefaults,
+  recommendationPatch,
 } from './topic-recommendation-form-codecs'
 
 export interface EditableState {
@@ -29,7 +30,9 @@ export type TopicRecommendationEditablePost = Pick<
 export type TopicRecommendationEditablePostWithId = TopicRecommendationEditablePost &
   Pick<Post, 'id'>
 
-export function buildEditableState(post: TopicRecommendationEditablePost): EditableState {
+export function buildEditableState(
+  post: Pick<Post, 'title' | 'markdown' | 'topic_recommendation'>,
+): EditableState {
   const defaults = getRecommendationFormDefaults(post)
   return {
     topic_title: defaults.topic_title,
@@ -59,12 +62,9 @@ export function buildTopicRecommendationUpdatePayload(editableState: EditableSta
   })
 }
 
-export function editableStateMatchesPost(
-  post: TopicRecommendationEditablePost,
-  editableState: EditableState,
-): boolean {
-  return (
-    JSON.stringify(buildTopicRecommendationUpdatePayload(buildEditableState(post))) ===
-    JSON.stringify(buildTopicRecommendationUpdatePayload(editableState))
+export function recommendationChanges(saved: EditableState, draft: EditableState) {
+  return recommendationPatch(
+    buildTopicRecommendationUpdatePayload(saved),
+    buildTopicRecommendationUpdatePayload(draft),
   )
 }

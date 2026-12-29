@@ -1,4 +1,5 @@
 import '@/test-helpers/next-navigation.mock-support'
+import { ApiError } from '@vouchington/api-client'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import {
@@ -17,6 +18,27 @@ describe('PointValuationsManager Integration Flow', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     installPointValuationMockResponses()
+  })
+
+  it('keeps edits available to copy when the valuation was deleted', async () => {
+    const error = new ApiError('Row not found', 404)
+    mockUpdatePointValuation.mockRejectedValueOnce(error)
+    render(<PointValuationsManager initialData={initialPointValuationData} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Edit' }))
+    fireEvent.change(screen.getAllByLabelText('Value per point')[0]!, { target: { value: '2.0' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    await waitFor(() => {
+      expect(mockPointValuationOnError).toHaveBeenCalledWith(
+        error,
+        expect.objectContaining({
+          fallback: 'This entry is no longer available. Copy your changes before reloading.',
+          useServerMessage: false,
+        }),
+      )
+    })
+    expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled()
+    expect(screen.getAllByLabelText('Value per point')[0]!).toHaveValue('2.0')
   })
 
   it('supports deleting a point valuation with confirmation', async () => {

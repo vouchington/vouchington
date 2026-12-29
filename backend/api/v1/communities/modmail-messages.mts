@@ -1,5 +1,5 @@
 import { loadModmailReplyAccess, replyToModmailThread } from '@services/modmail/member-actions'
-import { parseRuntimePagination } from '@voucha/api/runtime-pagination'
+import { apiQuery } from '../../api-query-contract.mts'
 import { apiHeaders } from '@vouchington/utils/api-response-contract'
 import { parseIdempotencyKeyHeader } from '@services/contribution-gating/admit-route-contribution'
 import app from '../../app.mts'
@@ -10,13 +10,8 @@ import { parseJsonBody, requireAuth, validateRequestContract } from '../../respo
 import { assertNotSuspended } from '@services/users'
 import { loadCommunityWithViewer } from '@services/communities'
 import { getModmailThread, currentUserCanViewModmailThread } from '@services/modmail'
-import { getConversationMessages } from '@services/messaging'
-import {
-  decodeUuidCursor,
-  encodeCursor,
-  isSimpleCursor,
-  simplePaginationParser,
-} from '@modules/pagination'
+import { listConversationMessagePage, messageConsistency } from '@services/messaging/message-page'
+import { simplePaginationParser } from '@modules/pagination'
 
 // GET /api/v1/communities/:idOrSlug/modmail/:conversationId/messages
 app
@@ -43,30 +38,19 @@ app
     const isMod = currentUserCanViewModmailThread(currentUser, community, membership)
     const isSubject = thread.subject_user_id === currentUser.id
     ctx.assert(isMod || isSubject, 403, 'Access denied')
-    validateRequestContract(
-      ctx,
+    apiQuery(
       'GET:/api/v1/communities/:idOrSlug/modmail/:conversationId/messages',
-      { path: ctx.params },
+      simplePaginationParser,
+      messageConsistency,
     )
-
-    const { after: encodedAfter, limit } = parseRuntimePagination(simplePaginationParser, ctx.query)
-    const after = encodedAfter
-      ? decodeUuidCursor(encodedAfter, isSimpleCursor, 'Invalid message cursor')
-      : undefined
-    const messages = await getConversationMessages(conversationId, {
-      after,
-      limit,
-    })
-    const hasMore = messages.length > limit
-    const results = hasMore ? messages.slice(1) : messages
-    ctx.json({
-      results,
-      page_info: {
-        has_next_page: hasMore,
-        start_cursor: results.at(-1) ? encodeCursor({ id: results.at(-1)!.id }) : null,
-        end_cursor: hasMore && results[0] ? encodeCursor({ id: results[0].id }) : null,
-      },
-    })
+    const page = await listConversationMessagePage(conversationId, ctx.params, ctx.query, input =>
+      validateRequestContract(
+        ctx,
+        'GET:/api/v1/communities/:idOrSlug/modmail/:conversationId/messages',
+        input,
+      ),
+    )
+    ctx.json(page)
   })
 
 // POST /api/v1/communities/:idOrSlug/modmail/:conversationId/messages
