@@ -12,6 +12,28 @@ import type {
   CommunityMemberRosterVisibility,
 } from '@/types/api-responses'
 
+interface CommunitySettingsValues {
+  name: string
+  slug: string
+  markdown: string | null
+  visibility: 'public' | 'private'
+  member_roster_visibility: CommunityMemberRosterVisibility
+  list_type: CommunityListType | null
+  post_approval_required_at: boolean
+  member_invites_allowed_at: boolean
+}
+
+function getChangedSettings(
+  values: CommunitySettingsValues,
+  saved: CommunitySettingsValues,
+): Partial<CommunitySettingsValues> {
+  return Object.fromEntries(
+    Object.entries(values).filter(
+      ([key, value]) => value !== saved[key as keyof CommunitySettingsValues],
+    ),
+  )
+}
+
 export function useCommunitySettingsForm(
   community: Community,
   onArchived?: () => void,
@@ -39,19 +61,32 @@ export function useCommunitySettingsForm(
   const [allowMemberInvites, setAllowMemberInvites] = useState(
     !!community.member_invites_allowed_at,
   )
+  // Compare with what this form loaded or last saved, not with `community`: a page refresh can
+  // bring in another tab's newer values, and the old ones still in the fields would look like edits.
+  const [saved, setSaved] = useState<CommunitySettingsValues>(() => ({
+    name: community.name,
+    slug: community.slug,
+    markdown: community.markdown || null,
+    visibility: community.visibility,
+    member_roster_visibility: community.member_roster_visibility,
+    list_type: community.list_type ?? null,
+    post_approval_required_at: !!community.post_approval_required_at,
+    member_invites_allowed_at: !!community.member_invites_allowed_at,
+  }))
+  const values: CommunitySettingsValues = {
+    name: name.trim(),
+    slug,
+    markdown: markdown || null,
+    visibility,
+    member_roster_visibility: memberRosterVisibility,
+    list_type: listType === 'none' ? null : listType,
+    post_approval_required_at: requiresPostApproval,
+    member_invites_allowed_at: allowMemberInvites,
+  }
+  const changed = getChangedSettings(values, saved)
   const isBusy = loading || isNavigating
   const isArchived = !!community.archived_at
-  // Navigation starts only after a save, while `community` still holds the old values.
-  const dirty =
-    !isNavigating &&
-    (name.trim() !== community.name ||
-      slug !== community.slug ||
-      markdown !== (community.markdown ?? '') ||
-      visibility !== community.visibility ||
-      memberRosterVisibility !== community.member_roster_visibility ||
-      listType !== (community.list_type ?? 'none') ||
-      requiresPostApproval !== !!community.post_approval_required_at ||
-      allowMemberInvites !== !!community.member_invites_allowed_at)
+  const dirty = Object.keys(changed).length > 0
 
   async function handleSubmit(e: React.SubmitEvent<HTMLFormElement>) {
     e.preventDefault()
@@ -60,16 +95,8 @@ export function useCommunitySettingsForm(
     setError(null)
     setLoading(true)
     try {
-      await updateCommunity(community.slug, {
-        name,
-        slug,
-        markdown: markdown || null,
-        visibility,
-        member_roster_visibility: memberRosterVisibility,
-        list_type: listType === 'none' ? null : listType,
-        post_approval_required_at: requiresPostApproval,
-        member_invites_allowed_at: allowMemberInvites,
-      })
+      await updateCommunity(community.slug, changed)
+      setSaved(values)
       onSuccess(t('extracted.communities.communitySettingsForm.settingsSavedSuccessfully_2bbea710'))
       if (slug !== community.slug) {
         startNavigation(() => {

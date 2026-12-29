@@ -1,0 +1,79 @@
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { makeCommunityResponse } from '@/test-helpers/api-responses'
+import { updateCommunity } from '@/lib/api/client'
+import type { Community } from '@/types/api-responses'
+import { CommunitySettingsForm } from '../community-settings-form'
+
+vi.mock(
+  import('next/navigation'),
+  () =>
+    ({
+      useRouter: () => ({ push: vi.fn<VitestLooseMock>(), refresh: vi.fn<VitestLooseMock>() }),
+    }) as unknown as typeof import('next/navigation'),
+)
+
+vi.mock(import('@/lib/api/client'), () => ({
+  updateCommunity: vi.fn<VitestLooseMock>(),
+  archiveCommunity: vi.fn<VitestLooseMock>(),
+  unarchiveCommunity: vi.fn<VitestLooseMock>(),
+}))
+
+const mockUpdateCommunity = vi.mocked(updateCommunity)
+
+const community = {
+  id: 'community-1',
+  name: 'My Community',
+  slug: 'my-community',
+  markdown: 'Original description',
+  visibility: 'public',
+  member_roster_visibility: 'public',
+  post_approval_required_at: null,
+  member_invites_allowed_at: null,
+} as Community
+
+describe('CommunitySettingsForm saves', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+  })
+
+  it('sends only the changed settings, also after a refresh brings in newer ones', async () => {
+    mockUpdateCommunity.mockResolvedValue(makeCommunityResponse({ community }))
+    const { rerender } = render(<CommunitySettingsForm community={community} />)
+    // Another tab made the community private, and this page refreshed with the old form still open.
+    rerender(<CommunitySettingsForm community={{ ...community, visibility: 'private' }} />)
+
+    const name = screen.getByLabelText('Community Name')
+    fireEvent.change(name, { target: { value: 'Second name' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save Settings' }))
+    await waitFor(() =>
+      expect(mockUpdateCommunity).toHaveBeenCalledExactlyOnceWith('my-community', {
+        name: 'Second name',
+      }),
+    )
+
+    await waitFor(() => expect(name).toBeEnabled())
+    fireEvent.change(screen.getByLabelText('Description'), { target: { value: 'New text' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save Settings' }))
+    await waitFor(() =>
+      expect(mockUpdateCommunity).toHaveBeenLastCalledWith('my-community', {
+        markdown: 'New text',
+      }),
+    )
+  })
+
+  it('locks the fields during a save and keeps the text when it fails', async () => {
+    const save = Promise.withResolvers<Awaited<ReturnType<typeof updateCommunity>>>()
+    mockUpdateCommunity.mockReturnValueOnce(save.promise)
+    render(<CommunitySettingsForm community={community} />)
+    const description = screen.getByLabelText('Description')
+    fireEvent.change(description, { target: { value: 'New text' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save Settings' }))
+
+    await waitFor(() => expect(description).toBeDisabled())
+    expect(screen.getByLabelText('Community Name')).toBeDisabled()
+    save.reject(new Error('Offline'))
+    await waitFor(() => expect(description).toBeEnabled())
+    expect(description).toHaveValue('New text')
+  })
+})

@@ -1,4 +1,4 @@
-import { navigateTo } from '../../helpers/hydration.mts'
+import { navigateTo, reloadPage } from '../../helpers/hydration.mts'
 import { test, expect, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
 import { apiRequest } from '../../helpers/api-request.mts'
 import { loginAsAdmin, loginAsUser } from '../../helpers/auth.mts'
@@ -99,6 +99,38 @@ test.describe('Community Settings', () => {
     await expect(
       page.locator('[data-sonner-toast]').filter({ hasText: 'Settings saved successfully.' }),
     ).toBeVisible()
+  })
+
+  test('a rename in an older tab keeps the community private', async ({
+    page,
+    withMonitoredPage,
+  }) => {
+    const { slug, name } = createCommunityFixture()
+    const created = await apiRequest(page, 'POST', '/api/v1/communities', { name, slug })
+    expect(created.ok()).toBe(true)
+    const path = `/communities/${slug}/settings`
+    await navigateTo(page, path)
+    await expect(page.getByTestId('community-settings-visibility-select')).toContainText('Public')
+
+    await withMonitoredPage(async newer => {
+      await loginAsAdmin(newer)
+      await navigateTo(newer, path)
+      await newer.getByTestId('community-settings-visibility-select').click()
+      await newer.getByTestId('community-settings-visibility-option-private').click()
+      await newer.getByTestId('community-settings-save-button').click()
+      await expect(
+        newer.locator('[data-sonner-toast]').filter({ hasText: 'Settings saved successfully.' }),
+      ).toBeVisible()
+    })
+
+    await page.getByTestId('community-settings-name-input').fill(`${name} renamed`)
+    await page.getByTestId('community-settings-save-button').click()
+    await expect(
+      page.locator('[data-sonner-toast]').filter({ hasText: 'Settings saved successfully.' }),
+    ).toBeVisible()
+    await reloadPage(page)
+    await expect(page.getByTestId('community-settings-name-input')).toHaveValue(`${name} renamed`)
+    await expect(page.getByTestId('community-settings-visibility-select')).toContainText('Private')
   })
 
   test('shows Danger Zone with Archive Community button', async ({ page }) => {
