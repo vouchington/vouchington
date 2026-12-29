@@ -372,10 +372,13 @@
         *platform-stats-owned-server,
       ]
 
-- name: web, edge and email code import other workspaces by package name
+- name: Application workspaces import other packages by name
   rule: no-cross-package-relative-imports
   scope: repository
   include:
+    # Includes type-only imports. Services, queues and workers still share queue
+    # payload types by relative path under the backend dependency-cruiser policy.
+    - 'backend/{agents,api,config,data-stores,entrypoints,mcp,md,modules,rss,service-registrations,types,worker-runtime}/**/*.{ts,tsx,mts,js,jsx,mjs}'
     - 'web/**/*.{ts,tsx,mts,js,jsx,mjs}'
     - 'cloudflare-worker/**/*.{ts,tsx,mts,js,jsx,mjs}'
     - 'lambdas/**/*.{ts,tsx,mts,js,jsx,mjs}'
