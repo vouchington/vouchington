@@ -1,81 +1,21 @@
 import { navigateTo } from '../../helpers/hydration.mts'
 import { test, expect, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
 import { AUTH_STATE } from '../../helpers/auth-state.mts'
-import { randomSuffix, requireTestValue } from '@vouchington/playwright'
 import { createSiteModeratorUser, loginAsUser } from '../../helpers/auth.mts'
-import {
-  createTestUser,
-  createTestTopic,
-  insertTestTopic,
-  insertTestReview,
-  insertTestReviewDispute,
-  insertTestTopicClaim,
-} from '../../../backend/test-helpers/index.mts'
-import { SEEDED_IDS } from '../../../integration-tests/web/helpers/constants.mts'
+import { seedReviewDispute } from '../../helpers/seed-review-dispute.mts'
 
 // Seeded multi-topic review for dispute testing
 let smModeratorId = ''
-let reviewerId = ''
-let disputedReviewId = ''
-let claimFormTopicSlug = ''
-let manualClaimTopicId = ''
-let manualClaimTopicSlug = ''
-let verificationTopicSlug = ''
-let verificationClaimId = ''
-let verificationClaimEvidence = ''
+let seed: Awaited<ReturnType<typeof seedReviewDispute>>
 
 test.beforeAll(async () => {
   protectPlaywrightHookTimeouts(test.info())
-  // Seed a deterministic pending dispute for the staff-queue tests
-  const reviewer = requireTestValue(await createTestUser(), 'Failed to create reviewer')
-  reviewerId = reviewer.id
-  const topicId = SEEDED_IDS.topic
-  disputedReviewId = await insertTestReview({
-    userId: reviewer.id,
-    topicRatings: [{ topicId, rating: 4 }],
-    title: `Disputed Playwright review ${randomSuffix()}`,
-    markdown: 'Deterministic review content for the dispute detail assertion.',
-  })
-  await insertTestReviewDispute({ postId: disputedReviewId, topicId, disputantUserId: reviewer.id })
-
-  const suffix = randomSuffix()
-  claimFormTopicSlug = `claim-form-test-${suffix}`
-  await insertTestTopic({
-    name: `Claim form test topic ${suffix}`,
-    slug: claimFormTopicSlug,
-    createdById: reviewer.id,
-  })
-  manualClaimTopicSlug = `manual-claim-test-${suffix}`
-  manualClaimTopicId = await insertTestTopic({
-    name: `Manual claim test topic ${suffix}`,
-    slug: manualClaimTopicSlug,
-    createdById: reviewer.id,
-  })
-  await insertTestTopicClaim({
-    topicId: manualClaimTopicId,
-    claimantUserId: reviewer.id,
-    submittedAt: null,
-  })
-  verificationTopicSlug = `claim-verification-test-${suffix}`
-  // One worker can run this hook more than once, so text made at module level would repeat.
-  verificationClaimEvidence = `Deterministic Playwright topic claim ${suffix}`
-  const verificationTopic = await createTestTopic({
-    user: reviewer,
-    name: `Claim verification test topic ${suffix}`,
-    slug: verificationTopicSlug,
-    hostname: `claim-verification-${suffix}.voucha.ai`,
-  })
-  verificationClaimId = await insertTestTopicClaim({
-    topicId: verificationTopic.id,
-    claimantUserId: reviewer.id,
-    claimedRole: 'Owner',
-    evidence: verificationClaimEvidence,
-  })
+  seed = await seedReviewDispute()
 })
 
 test.describe('Review Disputes - member history', () => {
   test('members opening the staff queue reach My Disputes', async ({ page }) => {
-    await loginAsUser(page, reviewerId)
+    await loginAsUser(page, seed.reviewerId)
     await navigateTo(page, '/disputes')
     await expect(page).toHaveURL('/my/disputes')
     await expect(page.getByTestId('disputes-list')).toBeVisible()
@@ -83,7 +23,7 @@ test.describe('Review Disputes - member history', () => {
   })
 
   test("my disputes page shows the reviewer's seeded dispute", async ({ page }) => {
-    await loginAsUser(page, reviewerId)
+    await loginAsUser(page, seed.reviewerId)
     await navigateTo(page, '/my/disputes')
     await expect(page.getByTestId('disputes-list')).toBeVisible()
     await expect(page.getByTestId('member-dispute-row').first()).toBeVisible()
@@ -97,7 +37,7 @@ test.describe('Admin - topic claims and dispute queue', () => {
     await navigateTo(page, '/admin/topic-claims')
     const review = page
       .getByTestId('topic-claim-review')
-      .filter({ hasText: verificationClaimEvidence })
+      .filter({ hasText: seed.verificationClaimEvidence })
     await expect(page.getByTestId('admin-topic-claims')).toBeVisible()
     await expect(review).toBeVisible()
     await expect(review.getByTestId('claim-approve')).toBeVisible()
@@ -109,11 +49,11 @@ test.describe('Admin - topic claims and dispute queue', () => {
     await expect(page.getByTestId('disputes-heading')).toBeVisible()
     await expect(page.getByTestId('disputes-list')).toBeVisible()
     // A dispute was seeded in the module-level beforeAll — this assertion is now deterministic
-    const disputeRows = page.getByTestId('dispute-row')
-    await expect(disputeRows.first()).toBeVisible()
-    await expect(disputeRows.first().getByTestId('dispute-context')).toBeVisible()
+    const disputeRow = page.getByTestId('dispute-row').filter({ hasText: seed.disputedReviewTitle })
+    await expect(disputeRow).toBeVisible()
+    await expect(disputeRow.getByTestId('dispute-context')).toBeVisible()
     // Drafts and staff controls load from the detail route when the row is opened via keyboard
-    const opener = disputeRows.first().getByTestId('dispute-open')
+    const opener = disputeRow.getByTestId('dispute-open')
     await opener.focus()
     await opener.press('Enter')
     const dialog = page.getByTestId('dispute-detail-dialog')
@@ -143,9 +83,9 @@ test.describe('Disputes — Site Moderator staff queue', () => {
     await navigateTo(page, '/disputes')
     await expect(page.getByTestId('disputes-list')).toBeVisible()
     // A dispute was seeded in the module-level beforeAll
-    const disputeRows = page.getByTestId('dispute-row')
-    await expect(disputeRows.first()).toBeVisible()
-    await disputeRows.first().getByTestId('dispute-open').click()
+    const disputeRow = page.getByTestId('dispute-row').filter({ hasText: seed.disputedReviewTitle })
+    await expect(disputeRow).toBeVisible()
+    await disputeRow.getByTestId('dispute-open').click()
     const dialog = page.getByTestId('dispute-detail-dialog')
     await expect(dialog.getByTestId('dispute-approve')).toBeVisible()
     await expect(dialog.getByTestId('dispute-dismiss')).toBeVisible()
@@ -154,8 +94,8 @@ test.describe('Disputes — Site Moderator staff queue', () => {
 
 test.describe('Review page - pending dispute', () => {
   test('review detail page renders the deterministic disputed review', async ({ page }) => {
-    await loginAsUser(page, reviewerId)
-    await navigateTo(page, `/review/${disputedReviewId}`)
+    await loginAsUser(page, seed.reviewerId)
+    await navigateTo(page, `/review/${seed.disputedReviewId}`)
     await expect(page.locator('main')).toBeVisible()
     await expect(page.getByTestId('post-detail-content')).toBeVisible()
   })
@@ -163,16 +103,16 @@ test.describe('Review page - pending dispute', () => {
 
 test.describe('Topic claim form states', () => {
   test('unclaimed topic renders a claim form', async ({ page }) => {
-    await loginAsUser(page, reviewerId)
-    await navigateTo(page, `/topic-claims/${claimFormTopicSlug}`)
+    await loginAsUser(page, seed.reviewerId)
+    await navigateTo(page, `/topic-claims/${seed.claimFormTopicSlug}`)
 
     await expect(page.getByTestId('claim-topic-form')).toBeVisible()
     await expect(page.getByTestId('claim-submit')).toBeVisible()
   })
 
   test('claimed topic renders its domain verification panel', async ({ page }) => {
-    await loginAsUser(page, reviewerId)
-    await navigateTo(page, `/topic-claims/${verificationTopicSlug}`)
+    await loginAsUser(page, seed.reviewerId)
+    await navigateTo(page, `/topic-claims/${seed.verificationTopicSlug}`)
 
     await expect(page.getByTestId('domain-verification-panel')).toBeVisible()
     await expect(page.getByRole('tab', { name: 'DNS TXT Record' })).toBeVisible()
@@ -180,8 +120,8 @@ test.describe('Topic claim form states', () => {
   })
 
   test('claimed topic without a hostname renders manual evidence', async ({ page }) => {
-    await loginAsUser(page, reviewerId)
-    await navigateTo(page, `/topic-claims/${manualClaimTopicSlug}`)
+    await loginAsUser(page, seed.reviewerId)
+    await navigateTo(page, `/topic-claims/${seed.manualClaimTopicSlug}`)
 
     await expect(page.getByTestId('domain-verification-panel')).toBeVisible()
     await expect(page.getByTestId('evidence-textarea')).toBeVisible()
@@ -190,9 +130,9 @@ test.describe('Topic claim form states', () => {
 
   test.describe('Failed domain verification', () => {
     test('domain verification exposes its backend failure', async ({ page }) => {
-      await loginAsUser(page, reviewerId)
+      await loginAsUser(page, seed.reviewerId)
       await page.route(
-        `**/api/v1/topics/${verificationTopicSlug}/claims/${verificationClaimId}/domain-verification`,
+        `**/api/v1/topics/${seed.verificationTopicSlug}/claims/${seed.verificationClaimId}/domain-verification`,
         route =>
           route.fulfill({
             status: 422,
@@ -200,7 +140,7 @@ test.describe('Topic claim form states', () => {
             body: JSON.stringify({ message: 'Verification record was not found.' }),
           }),
       )
-      await navigateTo(page, `/topic-claims/${verificationTopicSlug}`)
+      await navigateTo(page, `/topic-claims/${seed.verificationTopicSlug}`)
       await page.getByTestId('domain-tabs-generate-verification-token').click()
       await expect(page.getByTestId('verification-token-instructions-copy-dns-value')).toBeVisible()
       await expect(page.getByTestId('verify-domain')).toBeVisible()
