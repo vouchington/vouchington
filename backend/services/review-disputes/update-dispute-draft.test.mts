@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeAll } from 'vitest'
 import {
   createTestUser,
+  getReviewDisputeActiveRunId,
   insertTestTopic,
   insertTestPost,
   insertTestPostReview,
@@ -11,7 +12,7 @@ import { adminVerifyTopicClaim } from '@services/topic-claims/admin-verify'
 import { parseCreateReviewDisputeInput } from './parse.mts'
 import { createReviewDispute } from './create.mts'
 import { updateReviewDisputeDraft } from './update-dispute-draft.mts'
-import { getReviewDisputeById } from './get.mts'
+import { createReviewDisputeDraft } from './create-dispute-draft.mts'
 import { approveReviewDispute } from './approve-dispute.mts'
 
 async function makeDisputeFixture(staffId: string) {
@@ -59,27 +60,51 @@ describe('updateReviewDisputeDraft', () => {
     )
   })
 
-  it('updates public_response and clears approval', async () => {
+  it('locks a maximum-length response at approval while allowing private notes', async () => {
     const { dispute } = await makeDisputeFixture(staff.id)
-
-    await updateReviewDisputeDraft(staff.id, dispute.id, {
-      publicResponse: 'Initial response',
-    })
-    await approveReviewDispute(staff.id, dispute.id)
-
-    const approved = await getReviewDisputeById(dispute.id)
-    expect(approved!.approved_at).not.toBeNull()
-
+    const publicResponse = 'a'.repeat(2000)
+    await updateReviewDisputeDraft(staff.id, dispute.id, { publicResponse })
+    const approved = await approveReviewDispute(staff.id, dispute.id)
+    expect(approved.approved_at).not.toBeNull()
     const updated = await updateReviewDisputeDraft(staff.id, dispute.id, {
-      publicResponse: 'Edited response',
+      internalNotes: 'Private',
     })
-
-    expect(updated.public_response).toBe('Edited response')
-    expect(updated.approved_at).toBeNull()
-    expect(updated.approved_by_id).toBeNull()
-    expect(updated.edited_by_id).toBe(staff.id)
-    expect(updated.edited_at).not.toBeNull()
+    expect(updated.internal_notes).toBe('Private')
+    expect(updated.public_response).toBe(publicResponse)
+    expect(updated.approved_at).toEqual(approved.approved_at)
+    expect(updated.approved_by_id).toBe(staff.id)
   })
+
+  it('rejects a draft of 2001 characters', async () => {
+    const { dispute } = await makeDisputeFixture(staff.id)
+    await expect(
+      updateReviewDisputeDraft(staff.id, dispute.id, {
+        publicResponse: 'a'.repeat(2001),
+      }),
+    ).rejects.toMatchObject({ status: 422 })
+  })
+
+  it.each(['  \n\t', 'a'.repeat(2001)])(
+    'refuses invalid AI response %# at approval',
+    async aiPublicResponse => {
+      const { dispute } = await makeDisputeFixture(staff.id)
+      await createReviewDisputeDraft({
+        disputeId: dispute.id,
+        runId: await getReviewDisputeActiveRunId(dispute.id),
+        recommendedAction: 'no_action',
+        aiPublicResponse,
+        aiInternalResponse: 'Private',
+        model: 'test-model',
+      })
+      await expect(approveReviewDispute(staff.id, dispute.id)).rejects.toMatchObject({
+        status: 422,
+      })
+      const edited = await updateReviewDisputeDraft(staff.id, dispute.id, {
+        publicResponse: 'Shortened',
+      })
+      expect(edited.approved_at).toBeNull()
+    },
+  )
 
   it('updates internal_notes only', async () => {
     const { dispute } = await makeDisputeFixture(staff.id)
