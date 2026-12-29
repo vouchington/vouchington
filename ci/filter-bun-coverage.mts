@@ -1,23 +1,30 @@
-import { readFileSync, writeFileSync } from 'node:fs'
+import { mkdtempDisposableSync, readFileSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 
-export function filterBunCoverage(files: string[]) {
+type Lines = Map<string, Set<string>>
+
+function records(file: string) {
+  return readFileSync(file, 'utf8').split('end_of_record')
+}
+
+function lineNumber(entry: string) {
+  return entry.slice(3, entry.indexOf(','))
+}
+
+// A report can contain both producers. Only Vitest writes branch totals, even at zero.
+export function coverageSources(files: string[]) {
   const vitestLines = new Map<string, Set<string>>()
-
-  function records(file: string) {
-    return readFileSync(file, 'utf8').split('end_of_record')
-  }
-
-  function lineNumber(entry: string) {
-    return entry.slice(3, entry.indexOf(','))
-  }
-
-  // A report can contain both producers. Only Vitest writes branch totals, even at zero.
+  const bun = new Set<string>()
   for (const file of files) {
     for (const record of records(file)) {
-      if (!record.includes('\nBRF:')) continue
       const entries = record.split('\n')
-      const source = entries.find(entry => entry.startsWith('SF:'))
+      const source = entries.find(entry => entry.startsWith('SF:'))?.slice(3)
       if (!source) continue
+      if (!record.includes('\nBRF:')) {
+        if (record.includes('\nDA:')) bun.add(source)
+        continue
+      }
       const lines = vitestLines.get(source) ?? new Set<string>()
       for (const entry of entries) {
         if (entry.startsWith('DA:')) lines.add(lineNumber(entry))
@@ -25,23 +32,82 @@ export function filterBunCoverage(files: string[]) {
       vitestLines.set(source, lines)
     }
   }
+  for (const source of vitestLines.keys()) bun.delete(source)
+  return { vitestLines, bunOnly: bun }
+}
 
+// Generate the same line map as an untested Vitest file. Keep this report out of
+// coverage-artifacts: neither branch counts nor execution evidence came from it.
+export async function executableLines(include: string[]): Promise<Lines> {
+  if (!include.length) return new Map()
+  const { createVitest } = await import('vitest/node')
+  using reports = mkdtempDisposableSync(join(tmpdir(), 'backend-lines-'))
+  const context = await createVitest({
+    config: false,
+    watch: false,
+    coverage: {
+      enabled: true,
+      provider: 'v8',
+      reporter: ['lcovonly'],
+      include,
+      reportsDirectory: reports.path,
+      clean: false,
+    },
+  })
+  try {
+    const provider = await context.createCoverageProvider()
+    if (!provider) throw new Error('V8 coverage provider unavailable')
+    const run = { allTestsRun: true }
+    await provider.reportCoverage(await provider.generateCoverage(run), run)
+    const { vitestLines } = coverageSources([join(reports.path, 'lcov.info')])
+    // An ignored file or failed transform can leave no usable line map.
+    // Keep the real report intact when we cannot establish a denominator.
+    const mapped: Lines = new Map()
+    for (const path of include) {
+      const lines = vitestLines.get(path)
+      if (lines?.size) mapped.set(path, lines)
+    }
+    return mapped
+  } finally {
+    await context.close()
+  }
+}
+
+export function filterBunCoverage(
+  files: string[],
+  vitestLines = coverageSources(files).vitestLines,
+  fallback: Lines = new Map(),
+) {
+  const pending = new Set(fallback.keys())
   function filterBun(record: string) {
-    if (record.includes('\nBRF:')) return record
+    if (record.includes('\nBRF:') || !record.includes('\nDA:')) return record
     const entries = record.split('\n')
-    const source = entries.find(entry => entry.startsWith('SF:'))
-    const lines = source && vitestLines.get(source)
+    const source = entries.find(entry => entry.startsWith('SF:'))?.slice(3)
+    if (!source) return record
+    const lines = vitestLines.get(source) ?? fallback.get(source)
     if (!lines) return record
 
+    // Bun can omit executable statements. Complete the denominator once per file
+    // inside a real Bun record. Later shards can still hit any of those lines.
+    const missing = pending.delete(source) ? new Set(lines) : new Set<string>()
     let found = 0
     let hit = 0
     const kept = entries.filter(entry => {
       if (!entry.startsWith('DA:')) return true
-      if (!lines.has(lineNumber(entry))) return false
+      const line = lineNumber(entry)
+      if (!lines.has(line)) return false
+      missing.delete(line)
       found++
       if (Number(entry.split(',')[1]) > 0) hit++
       return true
     })
+    found += missing.size
+    if (missing.size)
+      kept.splice(
+        kept.indexOf(`SF:${source}`) + 1,
+        0,
+        ...Array.from(missing, line => `DA:${line},0`),
+      )
     return kept
       .map(entry => {
         if (entry.startsWith('LF:')) return `LF:${found}`
