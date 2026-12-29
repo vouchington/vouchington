@@ -103,7 +103,10 @@ test('long linked topic fits on the domains list and detail at 320px', async ({ 
   await setTopicHostnameLink(topic.id, feed.hostnameId)
 
   await page.setViewportSize({ width: 320, height: 844 })
-  await navigateTo(page, `/domains?query=${feed.hostname}`)
+  await navigateTo(page, '/domains')
+  await page.getByTestId('domains-search-input').fill(feed.hostname)
+  await page.getByTestId('domains-search-submit').click()
+  await expect(page).toHaveURL(url => url.searchParams.get('query') === feed.hostname)
   const label = page.getByTestId('topic-label').filter({ hasText: name })
   await expect(label).toBeVisible()
   await assertNoHorizontalScroll(page)
