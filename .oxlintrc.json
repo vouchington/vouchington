@@ -2608,14 +2608,34 @@
       }
     },
     {
-      "files": ["**/backend/api/**/*.mts"],
-      "excludeFiles": ["**/backend/**/*.test.mts", "**/backend/**/__tests__/**"],
+      "files": ["**/backend/{api,services}/**/*.mts"],
+      "excludeFiles": [
+        "**/backend/**/*.test.mts",
+        "**/backend/**/__tests__/**",
+        // Full batches can schedule one final empty read. Keep the backend rule above
+        // on these jobs, including verified fetches and all hasNextPage checks.
+        "**/backend/services/copyright-notices/retention-case-purge-admission.mts",
+        "**/backend/services/data-retention/cleanup-legal-records.mts",
+        "**/backend/services/data-retention/security-record-page.mts",
+        "**/backend/services/embeddings-batch/orchestrator/find-stale.mts",
+        "**/backend/services/follower-distributions/backfill.mts",
+        "**/backend/services/media-delivery-safety/delivery-registry-reconciliation.mts",
+        "**/backend/services/openai-moderation/backfill.mts",
+        "**/backend/services/reporting-daily-rollups/cleanup.mts",
+        "**/backend/services/rss-feeds/hard-delete-source-page.mts",
+        "**/backend/services/topics/merge-effects-bookmarks.mts",
+        "**/backend/services/topics/merge-effects-pages.mts",
+        "**/backend/services/topics/merge-metrics.mts",
+        "**/backend/services/topics/merge-preflight-pages.mts",
+        "**/backend/services/topics/merge-priority-preflight.mts",
+        "**/backend/services/topics/merge-relation-children.mts"
+      ],
       "rules": {
         "no-mistakes/pagination-no-exact-limit-has-next": [
           "error",
           {
             "names": ["hasMore", "hasNextPage", "has_next_page", "hasNext"],
-            // API responses must also justify hasMore when the fetch lives in a service.
+            // Response fields and local hasMore bindings can refer to a fetch in another module.
             "checkUnverifiedLengths": true,
             "literalFetchSizes": true,
             "bounds": [
