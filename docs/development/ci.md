@@ -77,8 +77,9 @@ a pack can take longer to detect. Checkout waits 10–20 seconds before retrying
 still has time. Silence until the one-minute timeout is consistent with a connection or TLS
 hang. The log alone cannot distinguish those two phases.
 
-Each workflow that uses checkout sets both variables because reusable workflows do not
-inherit the caller's environment. The range fetches in `main-tests-compute-plans.sh` and
+Workflows that run checkout here set both variables, including both checkouts in Lint Links.
+Gitleaks and pnpm Dedupe still run checkout in reusable workflows that do not inherit
+these limits from the caller. The range fetches in `main-tests-compute-plans.sh` and
 `test-plan-prepare-range.sh` inherit the same limits without checkout's retry. If a slow
 fetch repeatedly fails, check for long pack preparation. Even five-byte keepalives every
 five seconds can fall below the threshold as Git samples the transfer.

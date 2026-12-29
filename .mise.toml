@@ -14,7 +14,7 @@ zizmor = "1.26.1"
 # renovate: datasource=github-releases depName=boyter/scc extractVersion=^v(?<version>.*)$
 "github:boyter/scc" = "3.7.0"
 # lychee is not in mise's default registry; use the aqua backend (built into mise).
-# CI passes its own pin as lychee-version in .github/workflows/lint-links.yml (a
+# CI passes its own pin as LYCHEE_VERSION in .github/workflows/lint-links.yml (a
 # checksum-verified RUNNER_TEMP install) — keep both pins in sync (enforced by
 # mise-version-pin-guard).
 # renovate: datasource=github-releases depName=lycheeverse/lychee extractVersion=^lychee-v(?<version>.*)$

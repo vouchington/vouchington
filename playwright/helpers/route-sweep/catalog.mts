@@ -1,3 +1,9 @@
+export const SWEEP_PARTS = [1, 2, 3, 4] as const
+
+export function sweepSpecName(part: number): string {
+  return `route-sweep-${part}.spec.mts`
+}
+
 export const ROUTE_SWEEP_PERSONAS = [
   'signed-out',
   'member',

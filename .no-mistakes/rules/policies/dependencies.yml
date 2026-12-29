@@ -271,7 +271,7 @@
     sourceKey: tools.aqua:lycheeverse/lychee
     anchors:
       - file: .github/workflows/lint-links.yml
-        pattern: 'lychee-version:\s*.?(\d+\.\d+\.\d+)'
+        pattern: 'LYCHEE_VERSION:\s*.?(\d+\.\d+\.\d+)'
         label: lychee
 
 - name: gitleaks version pin matches mise
