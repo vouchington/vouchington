@@ -20,6 +20,21 @@ function isCheckout(step: OpsWorkflowStep): boolean {
   return step.uses?.startsWith('actions/checkout@') === true
 }
 
+// Only workflows have a shared env. A job or step can shadow either value.
+function checkoutTransferViolations(path: string, workflow: OpsWorkflow | undefined): string[] {
+  if (!workflow) return []
+  for (const job of Object.values(workflow.jobs ?? {})) {
+    for (const step of job.steps ?? []) {
+      if (!isCheckout(step)) continue
+      const env = { ...workflow.env, ...job.env, ...step.env }
+      if (env.GIT_HTTP_LOW_SPEED_LIMIT !== '1' || env.GIT_HTTP_LOW_SPEED_TIME !== '15') {
+        return [`${path} must set GIT_HTTP_LOW_SPEED_LIMIT=1 and GIT_HTTP_LOW_SPEED_TIME=15`]
+      }
+    }
+  }
+  return []
+}
+
 export function checkWorkflowCheckoutPolicy(
   root: string,
   { trackedWorkflowPaths, documents }: WorkflowInventory,
@@ -40,6 +55,7 @@ export function checkWorkflowCheckoutPolicy(
       ...(doc.runs?.steps ?? []),
     ].filter(isCheckout)
     checkoutCount += checkouts.length
+    violations.push(...checkoutTransferViolations(path, documents[path]))
     for (const step of checkouts) {
       const depth = step.with?.['fetch-depth']
       if (depth !== 0 && depth !== '0') continue

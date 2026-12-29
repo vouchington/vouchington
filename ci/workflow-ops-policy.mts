@@ -24,6 +24,7 @@ export type OpsWorkflowStep = {
 }
 
 export type OpsWorkflowJob = {
+  env?: Record<string, unknown>
   'runs-on'?: string | string[]
   needs?: string | string[]
   if?: string
@@ -39,6 +40,7 @@ export type OpsWorkflowJob = {
 }
 
 export type OpsWorkflow = {
+  env?: Record<string, unknown>
   runs?: { steps?: OpsWorkflowStep[] }
   name?: string
   on?: unknown

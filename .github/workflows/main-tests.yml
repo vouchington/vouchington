@@ -16,6 +16,10 @@ on:
 
 permissions: {}
 
+env:
+  GIT_HTTP_LOW_SPEED_LIMIT: '1'
+  GIT_HTTP_LOW_SPEED_TIME: '15'
+
 jobs:
   # One plan per push, in no concurrency group, so a burst still records every commit's plan.
   # No suite waits for it: a planner failure is recorded as "run every file", never a red run.
