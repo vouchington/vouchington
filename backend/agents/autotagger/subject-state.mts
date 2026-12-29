@@ -1,7 +1,7 @@
 import type { ClassifierSafeText } from '@agents/classifiers/safe-content'
 import type { ClassifierRunLease } from '@services/classifier-runs'
 import { createPostModerationContent } from '@services/posts/content'
-import { getPostByAny } from '@services/posts/get'
+import { getPostModerationInput } from '@services/posts/moderation-input'
 import { createRssFeedItemEmbeddingContent } from '@services/rss-feed-items/content'
 import { getRssFeedItemClassifierContent } from '@services/rss-feed-items/get-classifier-content'
 import { buildPostClassifierState, buildRssFeedItemClassifierState } from './content.mts'
@@ -18,7 +18,7 @@ export async function loadSubjectState(
 ): Promise<SubjectState | null> {
   const { postId, rssFeedItemId } = lease.subject
   if (postId !== null) {
-    const post = await getPostByAny(postId, { readOnly: false })
+    const post = await getPostModerationInput(postId, { readOnly: false })
     if (!post) return null
     if (!createPostModerationContent(post).content_sha256.equals(lease.inputSha256)) return null
     return () => buildPostClassifierState(post)
