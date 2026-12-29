@@ -46,13 +46,19 @@ jobs:
             @lambdas/*...
             @voucha/cloudflare-worker...
           deadline-seconds: '90'
+      - name: Install Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        timeout-minutes: 1
+        with:
+          # renovate: datasource=npm depName=bun
+          bun-version: 1.5.0
+          no-cache: true
       - name: Run portability tests
         env:
           VITEST_CI_REPORTERS: run
-          VITEST_JUNIT_OUTPUT_FILE: portability-linux-test-report.junit.xml
           VITEST_COVERAGE_ENABLED: ${{ inputs.publish_coverage && 'true' || 'false' }}
         run: |
-          pnpm run test:portability -- --bail=3
+          node ci/run-bun-portability.mts
         timeout-minutes: 2
       - name: Preserve full portability-linux LCOV
         timeout-minutes: 1

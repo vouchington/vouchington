@@ -28,7 +28,7 @@ export function createVitestProjectCommandFixture(): Record<string, string> {
     '.github/main-deploy-path-filters.yml': `storybook:\n  - 'test-helpers/vitest-config/web-projects.mts'\n`,
     '.github/workflows/storybook.yml': `jobs:\n  browser:\n    steps:\n      - env:\n          STORYBOOK_BROWSER_COVERAGE: \${{ inputs.publish_coverage && '1' || '0' }}\n`,
     '.github/workflows/tests-tooling.yml': `jobs:\n  tooling:\n    steps:\n      - env:\n          ${coverageGate}\n        run: node ci/tooling-test-runner.mts --workflow-projects --bail=3\n`,
-    '.github/workflows/tests-portability.yml': `jobs:\n  portability:\n    steps:\n      - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@${'a'.repeat(40)}\n      - env:\n          ${coverageGate}\n        run: pnpm run test:portability -- --bail=3\n`,
+    '.github/workflows/tests-portability.yml': `jobs:\n  portability:\n    steps:\n      - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@${'a'.repeat(40)}\n      - env:\n          ${coverageGate}\n        run: node ci/run-bun-portability.mts\n`,
     'ci/run-vitest-project-group.mts': `export const groups = {\n  'lambdas': ['lambdas', 'lambdas-mocks', 'lambdas-portability'],\n  'cloudflare-worker': ['cloudflare-worker', 'cloudflare-worker-mocks', 'cloudflare-worker-portability'],\n  'portability': ['lambdas-portability', 'cloudflare-worker-portability'],\n}\n`,
   }
 }

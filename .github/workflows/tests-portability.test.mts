@@ -97,6 +97,16 @@ describe('portability path filters', () => {
     expect(filterMatches(portability(), 'dev/launch-services.mts')).toBe(false)
   })
 
+  it.each([
+    'test-helpers/bun-test/run.mts',
+    'test-helpers/bun-test/suites.mts',
+    'test-helpers/bun-test/preload.mts',
+    'ci/run-bun-portability.mts',
+    'ci/filter-bun-coverage.mts',
+  ])('runs both projects for a change to %s', path => {
+    expect(filterMatches(portability(), path)).toBe(true)
+  })
+
   it('covers first-party imports of the portability includes', () => {
     const missing: string[] = []
     for (const entry of portabilityEntries) {

@@ -46,6 +46,8 @@ export const suites: Record<string, Suite> = {
   'ci-tools': { isolate: true, timeoutMs: 5_000 },
   'dev-tools': { isolate: true, timeoutMs: 5_000 },
   'i18n-route-bounds': { isolate: true, timeoutMs: 5_000 },
+  'cloudflare-worker-portability': { isolate: false, timeoutMs: 5_000, bail: 3 },
+  'lambdas-portability': { isolate: false, timeoutMs: 5_000, bail: 3 },
   'cloudflare-worker-mocks': { isolate: true, timeoutMs: 5_000 },
   'cloudflare-worker': { isolate: false, timeoutMs: 5_000 },
   lambdas: { isolate: false, timeoutMs: 5_000, bail: 3, emulators: 'aws' },
