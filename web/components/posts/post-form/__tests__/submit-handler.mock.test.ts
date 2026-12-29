@@ -1,4 +1,5 @@
 import { ApiError } from '@vouchington/api-client'
+import { basePost } from '@/test-helpers/components/posts/post-detail-rendering-fixture'
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { communityPendingPostsHref } from '@/lib/links/entity-href'
@@ -170,6 +171,24 @@ describe('usePostFormSubmit', () => {
     expect(router.push).not.toHaveBeenCalled()
   })
 
+  it('keeps the saved review open when rating replacement conflicts', async () => {
+    const router = { push: vi.fn<VitestLooseMock>() }
+    const cause = new ApiError('Conflict', 409, { code: 'POST_WRITE_SERIALIZATION_CONFLICT' })
+    mockedSubmitPost.mockRejectedValueOnce(
+      new PostSavedWithRatingError({ ...basePost, post_type: 'review' }, cause),
+    )
+    const { result } = renderHook(() =>
+      usePostFormSubmit({ isEdit: true, router, submitInput: buildInput }),
+    )
+    await act(() => result.current.handleSubmitPost())
+    expect(toastMock.error).toHaveBeenCalledWith(
+      'Post saved. Your ratings weren’t saved. Try again.',
+    )
+    expect(router.push).not.toHaveBeenCalled()
+    expect(result.current.isSubmitting).toBe(false)
+    expect(result.current.isSaved).toBe(false)
+  })
+
   it.each([
     [new Error('rating failed'), 'Post saved, but some rating changes may not have saved'],
     [
@@ -177,24 +196,22 @@ describe('usePostFormSubmit', () => {
       'Post saved, but some rating changes may not have saved',
     ],
     [new ApiError('Invalid rating', 422), 'Post saved, but some ratings failed: Invalid rating'],
+    [new ApiError('Stale ratings', 409), 'Post saved, but some ratings failed: Stale ratings'],
   ] as const)(
     'routes to the saved post and explains the rating failure for %s',
     async (cause, message) => {
       const router = { push: vi.fn<VitestLooseMock>() }
-      const savedPost = { id: 'post-1', post_type: 'discussion' } as never
-      mockedSubmitPost.mockRejectedValueOnce(new PostSavedWithRatingError(savedPost, cause))
+      mockedSubmitPost.mockRejectedValueOnce(new PostSavedWithRatingError(basePost, cause))
 
       const { result } = renderHook(() =>
         usePostFormSubmit({
-          isEdit: false,
+          isEdit: true,
           router,
           submitInput: buildInput,
         }),
       )
 
-      await act(async () => {
-        await result.current.handleSubmitPost()
-      })
+      await act(() => result.current.handleSubmitPost())
 
       expect(toastMock.error).toHaveBeenCalledWith(expect.stringContaining(message))
       expect(router.push).toHaveBeenCalledWith('/discussion/post-1')

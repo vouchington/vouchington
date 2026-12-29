@@ -4,7 +4,7 @@ import { useUiLocale } from '@/lib/i18n/ui-locale-context'
 import { getContributionLimitDisplayMessages } from '@/lib/api/contribution-limit-message'
 import { getPostMarkdownLimitDisplayMessages } from '@/lib/api/post-markdown-limit-message'
 import { useState } from 'react'
-import { apiErrorText } from '@/lib/api/display-message'
+import { apiErrorText, isPostWriteConflict } from '@/lib/api/display-message'
 import { ApiError } from '@vouchington/api-client'
 import onError, { onSuccess } from '@/lib/on-error'
 import { communityPendingPostsHref } from '@/lib/links/entity-href'
@@ -111,6 +111,14 @@ export function usePostFormSubmit({
       return true
     }
     if (err instanceof PostSavedWithRatingError) {
+      if (isPostWriteConflict(err.cause)) {
+        onError(err.cause, {
+          fallback: t('shared.requestError.ratingConflict'),
+          useServerMessage: false,
+          tags: { form: 'post-submit' },
+        })
+        return true
+      }
       const reason = apiErrorText(err.cause, '')
       // Keep the saved-post context even when the API returns a validation reason.
       onError(err, {
