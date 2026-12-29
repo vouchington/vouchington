@@ -1,6 +1,31 @@
+import assert from 'node:assert/strict'
+import { isTopicExperiencesIndexable } from '@services/experiences/topic-indexability'
+import {
+  getTopicExperienceIndexMinimum,
+  topicExperienceInsightsConfig,
+} from '@services/experiences/insights-config'
+import { seedUuid } from '../seed-data/common.mts'
 import { registerScenarioContract } from '../plan-expectations.mts'
 import { runAndCapture } from '../run-support.mts'
 import { getTopicMetricsByAnyBatch } from '../run-services.mts'
+
+export async function runTopicExperienceIndexabilityScenario() {
+  // The 10,000-author referral program has thousands of eligible experiences.
+  // The live probe should stop as soon as it reaches the indexing threshold.
+  await topicExperienceInsightsConfig.waitForInitialization()
+  const minimum = getTopicExperienceIndexMinimum()
+  registerScenarioContract('topic-experience-indexability', {
+    expectations: [
+      { kind: 'noSeqScan', relation: 'post_experience_topics' },
+      { kind: 'noSeqScan', relation: 'posts' },
+      { kind: 'maxProcessedRows', relation: 'post_experience_topics', max: minimum },
+      { kind: 'maxProcessedRows', relation: 'posts', max: 2 * minimum },
+    ],
+  })
+  await runAndCapture('topic-experience-indexability', async () => {
+    assert.equal(await isTopicExperiencesIndexable(seedUuid(1, '09')), true)
+  })
+}
 
 export async function runTopicMetricsBatchScenario(seedAllTopicIds: string[]) {
   registerScenarioContract('topic-metrics-batch', {

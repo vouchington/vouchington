@@ -26,7 +26,8 @@ export async function runQueryShapeNoOpScenarios(): Promise<void> {
   )
 
   registerScenarioContract('primary-rss-feeds-by-topic-unique', {
-    expectations: [{ kind: 'maxProcessedRows', relation: 'rss_feeds', max: 8 }],
+    // One feed per topic. Reading the same feed again through a state view doubles the work.
+    expectations: [{ kind: 'maxProcessedRows', relation: 'rss_feeds', max: 2 }],
   })
   await runAndCapture(
     'primary-rss-feeds-by-topic-unique',
