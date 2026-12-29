@@ -87,9 +87,9 @@ export function AppealsClient({
       {viewerTier === 'staff' ? (
         <AppealDetailDialog
           appeal={
-            open
+            open && open.status === 'pending' && !open.approved_at && !open.sent_at
               ? { ...open, public_response: state.draftEdits[open.id] ?? open.public_response }
-              : null
+              : (open ?? null)
           }
           onClose={() => dispatch({ type: 'close_appeal' })}
           onCloseAutoFocus={actions.handleDialogCloseAutoFocus}
