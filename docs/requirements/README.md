@@ -3,15 +3,14 @@
 Product policy, business rules, and the decisions behind them. Behavior that code already shows
 (routes, schemas, limits, component inventories) is not documented here.
 
-**Structure:** the cross-repo parity contract lives at this folder's root, and the root `AGENTS.md`
-points at it. Domain decisions live in subfolders.
+**Structure:** the cross-repo parity contract lives at this folder's root. Domain decisions live in subfolders.
 
 ## Cross-Cut Contract
 
-| File                                                           | Description                                                                                        |
-| -------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| [Client Parity Matrix](./CLIENT-PARITY-MATRIX.md)              | How to read the parity contract, the open native gaps, and the rules every client follows          |
-| [Client Feature Parity Contract](./client-feature-parity.json) | Machine-readable capability status, requirement, UI, test, route/API evidence, and issue ownership |
+| File                                                                                        | Description                                                                                        |
+| ------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| [Native Client Strategy](../overview/architecture/native-clients.md#client-parity-contract) | How to read the contract, track gaps and apply the client rules                                    |
+| [Client Feature Parity Contract](./client-feature-parity.json)                              | Machine-readable capability status, requirement, UI, test, route/API evidence, and issue ownership |
 
 ## Domain Clusters
 

@@ -8,7 +8,7 @@ and unenforced top-N product expectations are not exemptions.
 ## Runtime Page Limits
 
 Clients follow `page_info` and opaque cursors even when a configured page is shorter than their
-requested limit. See [client coordination](../../requirements/CLIENT-PARITY-MATRIX.md).
+requested limit. See [client coordination](./native-clients.md#rules-for-every-client).
 
 ## API And Query Contract
 

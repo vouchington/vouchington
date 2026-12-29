@@ -94,7 +94,7 @@
       "title": "Staff asynchronous RSS feed deletion",
       "domain": "Admin",
       "intents": [],
-      "requirements": ["docs/requirements/CLIENT-PARITY-MATRIX.md"],
+      "requirements": ["docs/overview/architecture/native-clients.md"],
       "clients": {
         "web": {
           "status": "full",
