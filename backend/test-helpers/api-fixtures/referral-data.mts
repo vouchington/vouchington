@@ -30,8 +30,20 @@ export const referralProgramTopic = {
   referral_program_id: null,
   referral_program_slug: null,
   lingua_rs_detected_language: null,
-  created_by: { id: user.id, username: user.username, roles: [], account_type: null },
-  updated_by: { id: user.id, username: user.username, roles: [], account_type: null },
+  created_by: {
+    __entity_type: 'user',
+    id: user.id,
+    username: user.username,
+    roles: [],
+    account_type: null,
+  },
+  updated_by: {
+    __entity_type: 'user',
+    id: user.id,
+    username: user.username,
+    roles: [],
+    account_type: null,
+  },
 }
 
 export const referralLink = {

@@ -1,6 +1,6 @@
 import { community, pageInfo, topic } from './data.mts'
 import { swiftRssFeedSource } from './swift-data.mts'
-import { topicMetricsFor } from './topic-metrics-data.mts'
+import { listTopic, topicMetricsFor } from './topic-metrics-data.mts'
 import { communityOwner } from './web-community-member-data.mts'
 import type { ApiFixtureCase } from './types.mts'
 
@@ -40,7 +40,7 @@ const variants = <T extends { id: string }>(entity: T, staff = false) => [
 const byId = <T extends { id: string }>(rows: T[]) =>
   Object.fromEntries(rows.map(row => [row.id, row]))
 
-const entityPage = (type: 'community' | 'topic' | 'list', rows: Array<{ id: string }>) => ({
+const entityPage = (type: 'community' | 'list', rows: Array<{ id: string }>) => ({
   results: rows.map(row => ({ __entity_type: type, id: row.id })),
   page_info: pageInfo,
   [type === 'community' ? 'communities' : `${type}s`]: byId(rows),
@@ -57,9 +57,20 @@ const communitySearch = (staff: boolean) => ({
 })
 
 const topicSearch = (staff: boolean) => {
-  const rows = variants({ ...topic, logo_image_placement: null, hero_image_placement: null }, staff)
+  const rows = variants(
+    { ...listTopic(topic), logo_image_placement: null, hero_image_placement: null },
+    staff,
+  )
   return {
-    ...entityPage('topic', rows),
+    page_info: pageInfo,
+    topics: byId(rows),
+    results: rows.map(({ __entity_type, id, name, slug, topic_type }) => ({
+      __entity_type,
+      id,
+      name,
+      slug,
+      topic_type,
+    })),
     topic_elections: {},
     election_votes: {},
     counts_are_minimum: true,
