@@ -2,6 +2,7 @@
 
 import json
 import os
+import shutil
 import sys
 from pathlib import Path
 from xml.etree import ElementTree
@@ -40,5 +41,13 @@ if os.environ["VITEST_COVERAGE_ENABLED"] == "true":
     if not source.stat().st_size or (mixed and not coverage.stat().st_size):
         raise SystemExit("Missing backend shard coverage")
     coverage.parent.mkdir(exist_ok=True)
-    existing = coverage.read_bytes().rstrip() + b"\n" if mixed else b""
-    coverage.write_bytes(existing + source.read_bytes().rstrip() + b"\n")
+    # Append each project once. Earlier reports can be much larger than this one.
+    with source.open("rb") as incoming, coverage.open("r+b" if mixed else "wb") as output:
+        if mixed:
+            output.seek(-1, os.SEEK_END)
+            if output.read(1) != b"\n":
+                output.write(b"\n")
+        shutil.copyfileobj(incoming, output)
+        incoming.seek(-1, os.SEEK_END)
+        if incoming.read(1) != b"\n":
+            output.write(b"\n")
