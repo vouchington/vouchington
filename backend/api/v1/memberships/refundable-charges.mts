@@ -6,7 +6,10 @@ import { apiQuery } from '../../api-query-contract.mts'
 import { requireAuth, validateRequestContract } from '../../response-helpers.mts'
 import { defineQueryContract, queryUuid } from '@vouchington/pagination'
 import { currentUserCanRefundMembership } from '@services/memberships/authorization'
-import { listRefundableCharges } from '@services/memberships/refund-stripe-operations'
+import {
+  getRefundPanelMembership,
+  listRefundableCharges,
+} from '@services/memberships/refund-stripe-operations'
 import { listSubscriptionInvoicesOperation } from '@modules/stripe/operations'
 
 const refundableChargesQuery = defineQueryContract({
@@ -28,11 +31,14 @@ app.route('/api/v1/memberships/refundable-charges').get(async (ctx: Context) => 
     query: { user_id: userId },
   })
 
-  const [operations, charges] = await Promise.all([
-    listOpenAdministratorRefunds(userId),
-    listRefundableCharges(currentUser.id, userId, {
-      listSubscriptionInvoices: listSubscriptionInvoicesOperation,
-    }),
-  ])
+  const membership = await getRefundPanelMembership(userId)
+  const [operations, charges] = membership
+    ? await Promise.all([
+        listOpenAdministratorRefunds(userId),
+        listRefundableCharges(membership.sourceId, {
+          listSubscriptionInvoices: listSubscriptionInvoicesOperation,
+        }),
+      ])
+    : [[], []]
   ctx.json(apiResponse('GET:/api/v1/memberships/refundable-charges', { charges, operations }))
 })
