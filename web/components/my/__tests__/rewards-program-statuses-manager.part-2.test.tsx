@@ -1,3 +1,4 @@
+import { ApiError } from '@vouchington/api-client'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import {
@@ -18,6 +19,27 @@ describe('RewardsProgramStatusesManager Integration Flow', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     installRewardsProgramStatusMockResponses()
+  })
+
+  it('keeps edits available to copy when the rewards status was deleted', async () => {
+    const error = new ApiError('Row not found', 404)
+    mockUpdate.mockRejectedValueOnce(error)
+    render(<RewardsProgramStatusesManager initialPage={initialPage} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Edit' }))
+    fireEvent.change(screen.getByLabelText('Until'), { target: { value: '2024-01-01' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    await waitFor(() => {
+      expect(mockOnError).toHaveBeenCalledWith(
+        error,
+        expect.objectContaining({
+          fallback: 'This entry is no longer available. Copy your changes before reloading.',
+          useServerMessage: false,
+        }),
+      )
+    })
+    expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled()
+    expect(screen.getByLabelText('Until')).toHaveValue('2024-01-01')
   })
 
   it('handles API error when updating a status', async () => {
