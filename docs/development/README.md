@@ -21,6 +21,7 @@ procedure for full-site startup and browser validation.
 - [Dependency updates](dependency-updates.md)
 - [System dependencies](system-dependencies.md)
 - [Local environment variables](local-env-vars.md)
+- [Local service status and provider setup](local-services.md)
 - [Runtime timeouts](runtime-timeouts.md)
 - [Linters and static analysis](reference-tests-linters-and-static-analysis.md)
 - [Test parallel safety](reference-tests-parallel-safety-and-test-root-hygiene.md)

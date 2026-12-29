@@ -1979,6 +1979,9 @@ main() {
     echo ""
 
     print_mode_summary "$MODE"
+    if [ "$MODE" = web ]; then
+        node "$REPO_ROOT/dev/local-service-status.mts"
+    fi
 }
 
 if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then

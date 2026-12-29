@@ -137,6 +137,10 @@ for worktree in "${WORKTREE_PATHS[@]}"; do
 
         printf "%-30s %-25s %-15s %-15s %-15s %-15s %-25s %-30s\n" \
             "$WORKTREE_NAME" "${BRANCH:0:24}" "$BACKEND_STATUS" "$NEXTJS_STATUS" "$WORKER_STATUS" "$IMAGE_LAMBDA_STATUS" "$DB_STATUS" "$VALKEY_STATUS"
+
+        if [ "$worktree" = "$REPO_ROOT" ]; then
+            node "$REPO_ROOT/dev/local-service-status.mts"
+        fi
     )
 done
 
