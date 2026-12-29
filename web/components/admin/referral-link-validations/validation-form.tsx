@@ -1,8 +1,8 @@
 'use client'
 
+import { changedFields } from '@/lib/changed-fields'
 import { UnsavedChangesGuard } from '@/components/shared/unsaved-changes-guard'
 import { useState, useTransition } from 'react'
-import { changedFields } from '@/lib/changed-fields'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -54,7 +54,14 @@ export function ValidationForm({
             existing.id,
             changedFields(saved, draft),
           )
-          setSaved(draft)
+          setSaved({
+            slug: result.validation.slug,
+            user_help_text: result.validation.user_help_text,
+          })
+          setSlug(current => (current === slug ? result.validation.slug : current))
+          setUserHelpText(current =>
+            current === userHelpText ? result.validation.user_help_text : current,
+          )
           onSuccess(
             t('extracted.referralLinkValidations.validationForm.validationUpdated_81a195cb'),
           )

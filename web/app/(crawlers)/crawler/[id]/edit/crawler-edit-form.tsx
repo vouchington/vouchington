@@ -3,7 +3,7 @@
 import { UnsavedChangesGuard } from '@/components/shared/unsaved-changes-guard'
 import { hasEditedText } from '@/lib/forms/has-edited-text'
 import { CRAWLER_PRIORITY_MIN, CRAWLER_PRIORITY_MAX } from '@ts-shared/utils/validation-core'
-import { useRef, useState } from 'react'
+import { useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
@@ -37,23 +37,23 @@ export function CrawlerEditForm({ crawler, crawlerId }: CrawlerEditFormProps) {
   const mounted = useDidHydrate()
   // eslint-disable-next-line react-doctor/no-derived-useState -- intentional initial value; crawlerType diverges after user edits
   const [crawlerType, setCrawlerType] = useState<string>(crawler.crawler_type)
-  const saved = useRef<ReturnType<typeof buildCrawlerUpdates>>(crawler)
+  const [snapshot, setSnapshot] = useState(() => ({ saved: crawler, accepted: false }))
+  const { saved, accepted } = snapshot
   const [saving, setSaving] = useState(false)
   const [textChanged, setTextChanged] = useState(false)
-  const [isSaved, setIsSaved] = useState(false)
-  const dirty = (textChanged || crawlerType !== crawler.crawler_type) && !isSaved
+  const dirty = (textChanged || crawlerType !== saved.crawler_type) && !accepted
 
   async function handleSubmit(e: React.SubmitEvent<HTMLFormElement>) {
     e.preventDefault()
     setSaving(true)
 
     try {
-      const changes = buildCrawlerUpdates(new FormData(e.currentTarget), crawlerType, saved.current)
-      await updateCrawler(crawlerId, changes)
-      saved.current = { ...saved.current, ...changes }
+      const changes = buildCrawlerUpdates(new FormData(e.currentTarget), crawlerType, saved)
+      const { crawler: updated } = await updateCrawler(crawlerId, changes)
+      setSnapshot({ saved: updated, accepted: true })
+      setCrawlerType(updated.crawler_type)
 
       onSuccess(t('extracted.edit.crawlerEditForm.crawlerUpdated_26524a0e'))
-      setIsSaved(true)
       push(createCrawlerPathname({ id: crawlerId }))
     } catch (err) {
       onError(err, {
@@ -71,12 +71,18 @@ export function CrawlerEditForm({ crawler, crawlerId }: CrawlerEditFormProps) {
       data-hydrated={mounted ? 'true' : 'false'}
       className='max-w-2xl space-y-6'
     >
-      <CrawlerBasicFields
-        crawler={crawler}
-        crawlerType={crawlerType}
-        onCrawlerTypeChange={setCrawlerType}
-      />
-      <CrawlerRemovalFields crawler={crawler} />
+      <fieldset
+        className='space-y-6'
+        disabled={saving}
+        key={accepted ? 'saved' : 'initial'}
+      >
+        <CrawlerBasicFields
+          crawler={saved}
+          crawlerType={crawlerType}
+          onCrawlerTypeChange={setCrawlerType}
+        />
+        <CrawlerRemovalFields crawler={saved} />
+      </fieldset>
       <UnsavedChangesGuard dirty={dirty} />
       <div className='flex gap-4'>
         <Button

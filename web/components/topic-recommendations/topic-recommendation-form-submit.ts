@@ -5,6 +5,7 @@ import {
   createTopicRecommendation,
   updateTopicRecommendation,
   type TopicRecommendationMutationInput,
+  type TopicRecommendationMutationResponseBody,
 } from '@/lib/api/client/topic-recommendations'
 import { ApiError } from '@vouchington/api-client'
 import onError, { onSuccess } from '@/lib/on-error'
@@ -25,7 +26,7 @@ interface SubmitCallbacks {
   onQuotaError?: (error: ContributionQuotaError) => void
   onTurnstileReset: () => void
   onIdentityRequired: () => void
-  onNavigate: () => void
+  onNavigate: (post?: TopicRecommendationMutationResponseBody['post']) => void
   onSetSubmitting: (v: boolean) => void
 }
 
@@ -46,10 +47,11 @@ export async function submitTopicRecommendation(
   }: SubmitCallbacks,
 ): Promise<void> {
   let apiSuccess = false
+  let updated: TopicRecommendationMutationResponseBody | undefined
   try {
     if (isEdit) {
       if (!recommendationId) throw new Error('Cannot update a recommendation without an id')
-      await updateTopicRecommendation(recommendationId, changedFields(saved, payload))
+      updated = await updateTopicRecommendation(recommendationId, changedFields(saved, payload))
       onSuccess(t('extracted.actions.recommendationUpdated_6c93879a'))
     } else {
       await createTopicRecommendation({
@@ -59,7 +61,7 @@ export async function submitTopicRecommendation(
       onSuccess(t('extracted.actions.recommendationSubmitted_7dcfa715'))
     }
     apiSuccess = true
-    onNavigate()
+    onNavigate(updated?.post)
   } catch (err) {
     if (!apiSuccess) {
       if (!isEdit && err instanceof ApiError && err.code === 'IDENTITY_REQUIRED') {

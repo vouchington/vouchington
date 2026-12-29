@@ -30,7 +30,7 @@ export function useTopicDetailActions(
   function resetSnapshot(next: Partial<TopicEditState>) {
     snapshot.current = editSnapshot(next)
   }
-  const handleBasicSubmit = async (e: React.SubmitEvent<HTMLFormElement>) => {
+  const handleBasicSubmit = async (e: React.SubmitEvent<HTMLFormElement>, onSaved?: () => void) => {
     e.preventDefault()
     dispatch({ basicSaving: true })
     try {
@@ -41,9 +41,11 @@ export function useTopicDetailActions(
         markdown: getFormText(formData, 'markdown') ?? saved.basic.markdown,
       }
       const changes = changedFields(saved.basic, draft)
-      await updateTopic(id, changes)
-      saved.basic = draft
-      dispatch(s => (s.topic?.id === id ? { topic: { ...s.topic, ...changes } } : {}))
+      const { topic } = await updateTopic(id, changes)
+      const basic = { name: topic.name, markdown: topic.markdown ?? '' }
+      saved.basic = basic
+      dispatch(s => (s.topic?.id === id ? { topic: { ...s.topic, ...basic } } : {}))
+      onSaved?.()
       onSuccess('Basic info updated')
     } catch (err) {
       onError(err, {
@@ -60,8 +62,32 @@ export function useTopicDetailActions(
     try {
       const saved = snapshot.current
       const draft = editSnapshot(state).spending
-      await updateSpendingCategoryAttributes(id, changedFields(saved.spending, draft))
-      saved.spending = draft
+      const updated = await updateSpendingCategoryAttributes(
+        id,
+        changedFields(saved.spending, draft),
+      )
+      const spending = {
+        is_foreign_transaction: updated.is_foreign_transaction === true,
+        default_spending_frequency:
+          typeof updated.default_spending_frequency === 'string'
+            ? updated.default_spending_frequency
+            : undefined,
+      }
+      saved.spending = spending
+      dispatch(s =>
+        s.topic?.id === id
+          ? {
+              isForeignTransaction:
+                s.isForeignTransaction === state.isForeignTransaction
+                  ? spending.is_foreign_transaction
+                  : s.isForeignTransaction,
+              spendingFrequency:
+                s.spendingFrequency === state.spendingFrequency
+                  ? (spending.default_spending_frequency ?? '')
+                  : s.spendingFrequency,
+            }
+          : {},
+      )
       onSuccess('Spending category updated')
     } catch (err) {
       onError(err, {
@@ -86,7 +112,11 @@ export function useTopicDetailActions(
         should_allow_reviews: updated.should_allow_reviews,
       }
       saved.flags = flags
-      dispatch(s => (s.topic?.id === id ? { topic: { ...s.topic, ...flags } } : {}))
+      dispatch(s =>
+        s.topic?.id === id
+          ? { topic: { ...s.topic, ...flags, ...changedFields(draft, editSnapshot(s).flags) } }
+          : {},
+      )
       onSuccess('Visibility settings updated')
     } catch (err) {
       onError(err, {

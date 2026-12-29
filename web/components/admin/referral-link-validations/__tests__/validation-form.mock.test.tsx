@@ -124,7 +124,11 @@ describe('ValidationForm', () => {
     })
 
     it('calls updateReferralLinkValidation on submit', async () => {
-      const updated = { ...fakeValidation, slug: 'chase-sapphire-updated' }
+      const updated = {
+        ...fakeValidation,
+        user_help_text: 'Latest help',
+        slug: 'chase-sapphire-updated',
+      }
       mockUpdate.mockResolvedValueOnce({ validation: updated })
 
       render(
@@ -145,6 +149,7 @@ describe('ValidationForm', () => {
         })
       })
       expect(mockOnSuccess).toHaveBeenCalledWith('Validation updated')
+      expect(screen.getByLabelText('User Help Text')).toHaveValue('Latest help')
     })
 
     it('keeps a failed edit across a refresh and advances the snapshot on retry', async () => {

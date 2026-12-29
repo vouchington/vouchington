@@ -1,9 +1,11 @@
 import {
+  makeRecommendationPost,
+  mockUpdateTopicRecommendation,
   mockCreateTopicRecommendation,
   mockFetchTopicRecommendationDuplicates,
   mockRouterPush,
 } from '@/test-helpers/components/topic-recommendations/topic-recommendation-form.mock-support'
-import { fireEvent, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { asksThenStays, renderWithSiteLink, typeInto } from '@/test-helpers/unsaved-changes'
 import { makeTopicRecommendationMutationResponse } from '@/test-helpers/api-responses'
@@ -29,6 +31,24 @@ describe('TopicRecommendationForm with unsent text', () => {
     typeInto('Proposed Topic Slug', 'test-topic')
     fireEvent.click(screen.getByRole('button', { name: 'Submit Recommendation' }))
     await waitFor(() => expect(mockRouterPush).toHaveBeenCalled())
+    expect(asksThenStays()).toBe(false)
+  })
+
+  it('warns after an edit fails and stops after accepting the returned recommendation', async () => {
+    mockUpdateTopicRecommendation
+      .mockRejectedValueOnce(new Error('failed'))
+      .mockResolvedValueOnce(makeTopicRecommendationMutationResponse())
+    renderWithSiteLink(<TopicRecommendationForm recommendation={makeRecommendationPost()} />)
+    typeInto('Proposed Topic Title', 'Edited topic')
+    const button = screen.getByRole('button', { name: 'Save Recommendation' })
+    await act(async () => {
+      fireEvent.click(button)
+    })
+    expect(asksThenStays()).toBe(true)
+    await act(async () => {
+      fireEvent.click(button)
+    })
+    expect(screen.getByLabelText('Proposed Topic Title')).toHaveValue('Topic')
     expect(asksThenStays()).toBe(false)
   })
 

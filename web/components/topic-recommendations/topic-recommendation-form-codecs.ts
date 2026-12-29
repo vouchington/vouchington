@@ -85,6 +85,14 @@ export function buildTopicRecommendationFieldsPayload(input: {
   }
 }
 
+export function recommendationSnapshot(
+  recommendation: Pick<Post, 'title' | 'markdown' | 'topic_recommendation'> | undefined,
+  accepted: boolean,
+  initialType?: 'topic' | 'referral_program' | 'card',
+) {
+  return { defaults: getRecommendationFormDefaults(recommendation, initialType), accepted }
+}
+
 export function getRecommendationFormDefaults(
   recommendation?: Pick<Post, 'title' | 'markdown' | 'topic_recommendation'>,
   initialType?: 'topic' | 'referral_program' | 'card',

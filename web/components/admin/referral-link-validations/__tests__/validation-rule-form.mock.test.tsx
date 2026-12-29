@@ -72,7 +72,9 @@ describe('ValidationRuleForm', () => {
   })
 
   it('edit mode: pre-fills fields from existing rule, changes pathname, calls updateReferralLinkValidationRule', async () => {
-    mockUpdate.mockResolvedValueOnce({ validation_rule: { ...fakeRule, pathname: '/new/%' } })
+    mockUpdate.mockResolvedValueOnce({
+      validation_rule: { ...fakeRule, hostname: 'new.example.com', pathname: '/new/%' },
+    })
 
     render(
       <ValidationRuleForm
@@ -92,6 +94,7 @@ describe('ValidationRuleForm', () => {
       expect(mockUpdate).toHaveBeenCalledWith('val-1', 'rule-1', { pathname: '/new/%' })
     })
     expect(mockOnSuccess).toHaveBeenCalledWith('Rule updated')
+    expect(screen.getByLabelText('Hostname')).toHaveValue('new.example.com')
   })
 
   it('calls onSaved callback with saved rule', async () => {

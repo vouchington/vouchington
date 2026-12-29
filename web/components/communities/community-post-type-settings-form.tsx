@@ -42,8 +42,17 @@ export function CommunityPostTypeSettingsForm({ community }: CommunityPostTypeSe
         should_allow_review_posts: allowReviewPosts,
         should_allow_experience_posts: allowExperiencePosts,
       }
-      await updateCommunityPostTypeSettings(community.slug, changedFields(saved.current, draft))
-      saved.current = draft
+      const { community: updated } = await updateCommunityPostTypeSettings(
+        community.slug,
+        changedFields(saved.current, draft),
+      )
+      saved.current = updated
+      setAllowReviewPosts(current =>
+        current === allowReviewPosts ? updated.should_allow_review_posts : current,
+      )
+      setAllowExperiencePosts(current =>
+        current === allowExperiencePosts ? updated.should_allow_experience_posts : current,
+      )
       onSuccess(
         t('extracted.communities.communityPostTypeSettingsForm.postTypeSettingsSaved_56838c16'),
       )

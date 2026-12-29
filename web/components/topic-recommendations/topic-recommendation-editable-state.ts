@@ -30,7 +30,9 @@ export type TopicRecommendationEditablePost = Pick<
 export type TopicRecommendationEditablePostWithId = TopicRecommendationEditablePost &
   Pick<Post, 'id'>
 
-export function buildEditableState(post: TopicRecommendationEditablePost): EditableState {
+export function buildEditableState(
+  post: Pick<Post, 'title' | 'markdown' | 'topic_recommendation'>,
+): EditableState {
   const defaults = getRecommendationFormDefaults(post)
   return {
     topic_title: defaults.topic_title,

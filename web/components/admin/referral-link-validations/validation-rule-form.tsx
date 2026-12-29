@@ -1,8 +1,9 @@
 'use client'
 
-import { UnsavedChangesGuard } from '@/components/shared/unsaved-changes-guard'
+import { ruleDraft, ruleInput } from './validation-rule-draft'
 import { changedFields } from '@/lib/changed-fields'
-import { useRef, useState } from 'react'
+import { useState } from 'react'
+import { UnsavedChangesGuard } from '@/components/shared/unsaved-changes-guard'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -14,7 +15,7 @@ import {
 } from '@/lib/api/client/referral-link-validations'
 import onError, { onSuccess } from '@/lib/on-error'
 import { useTranslations } from '@/lib/i18n/use-translations'
-import { RuleTypeSelect, type RuleType } from './rule-type-select'
+import { RuleTypeSelect } from './rule-type-select'
 
 interface ValidationRuleFormProps {
   validationId: string
@@ -30,35 +31,15 @@ export function ValidationRuleForm({
   onCancel,
 }: ValidationRuleFormProps) {
   const t = useTranslations()
-  const [hostname, setHostname] = useState(existing?.hostname ?? '')
-  const [pathname, setPathname] = useState(existing?.pathname ?? '')
-  const [ruleType, setRuleType] = useState<RuleType>(() => {
-    if (existing?.is_invalid_referral_link_url) return 'blocked'
-    if (existing?.is_referral_link_url) return 'valid'
-    return 'block-non-referral'
-  })
-  const [userErrorText, setUserErrorText] = useState(existing?.user_error_text ?? '')
-  const [exampleUrlsText, setExampleUrlsText] = useState(() =>
-    (existing?.example_urls ?? []).join('\n'),
-  )
+  const [draft, setDraft] = useState(() => ruleDraft(existing))
+  const { hostname, pathname, ruleType, userErrorText, exampleUrlsText } = draft
   const [saving, setSaving] = useState(false)
-  const typed = JSON.stringify([hostname, pathname, userErrorText, exampleUrlsText])
-  const [savedText, setSavedText] = useState(typed)
-
-  function parseExampleUrls(text: string): string[] | null {
-    const urls = text.split('\n').flatMap(s => (s.trim() ? [s.trim()] : []))
-    return urls.length > 0 ? urls : null
-  }
-
-  const data = {
-    hostname: hostname.trim(),
-    pathname: pathname.trim(),
-    is_referral_link_url: ruleType !== 'block-non-referral',
-    is_invalid_referral_link_url: ruleType === 'blocked',
-    user_error_text: userErrorText.trim() || null,
-    example_urls: parseExampleUrls(exampleUrlsText),
-  }
-  const saved = useRef(data)
+  const [saved, setSaved] = useState(draft)
+  const dirty =
+    hostname !== saved.hostname ||
+    pathname !== saved.pathname ||
+    userErrorText !== saved.userErrorText ||
+    exampleUrlsText !== saved.exampleUrlsText
 
   async function handleSubmit(e: React.SubmitEvent<HTMLFormElement>) {
     e.preventDefault()
@@ -72,16 +53,18 @@ export function ValidationRuleForm({
         result = await updateReferralLinkValidationRule(
           validationId,
           existing.id,
-          changedFields(saved.current, data),
+          changedFields(ruleInput(saved), ruleInput(draft)),
         )
-        saved.current = data
+        const updated = ruleDraft(result.validation_rule)
+        setSaved(updated)
+        setDraft(current => ({ ...updated, ...changedFields(draft, current) }))
         onSuccess(t('extracted.referralLinkValidations.validationRuleForm.ruleUpdated_cb3de6df'))
       } else {
-        result = await createReferralLinkValidationRule(validationId, data)
+        result = await createReferralLinkValidationRule(validationId, ruleInput(draft))
+        setSaved(draft)
         onSuccess(t('extracted.referralLinkValidations.validationRuleForm.ruleCreated_1d0e14f1'))
       }
       setSaving(false)
-      setSavedText(typed)
       onSaved?.(result.validation_rule)
     } catch (err) {
       onError(err, {
@@ -110,7 +93,7 @@ export function ValidationRuleForm({
               'extracted.referralLinkValidations.validationRuleForm.eGReferChaseCom_355017cb',
             )}
             value={hostname}
-            onChange={e => setHostname(e.target.value)}
+            onChange={e => setDraft({ ...draft, hostname: e.target.value })}
             required
             data-pw='rule-form-hostname'
           />
@@ -124,7 +107,7 @@ export function ValidationRuleForm({
             type='text'
             placeholder={t('extracted.referralLinkValidations.validationRuleForm.eGRefer_46e0030b')}
             value={pathname}
-            onChange={e => setPathname(e.target.value)}
+            onChange={e => setDraft({ ...draft, pathname: e.target.value })}
             required
             data-pw='rule-form-pathname'
           />
@@ -132,7 +115,7 @@ export function ValidationRuleForm({
       </div>
       <RuleTypeSelect
         value={ruleType}
-        onValueChange={setRuleType}
+        onValueChange={value => setDraft({ ...draft, ruleType: value })}
       />
       <div className='space-y-2'>
         <Label htmlFor='rule-user-error-text'>
@@ -145,7 +128,7 @@ export function ValidationRuleForm({
             'extracted.referralLinkValidations.validationRuleForm.shownWhenUrlFailsValidation_a110a593',
           )}
           value={userErrorText}
-          onChange={e => setUserErrorText(e.target.value)}
+          onChange={e => setDraft({ ...draft, userErrorText: e.target.value })}
           data-pw='rule-form-user-error-text'
         />
       </div>
@@ -159,12 +142,12 @@ export function ValidationRuleForm({
             'extracted.referralLinkValidations.validationRuleForm.httpsReferChaseComReferRef_f00f3e03',
           )}
           value={exampleUrlsText}
-          onChange={e => setExampleUrlsText(e.target.value)}
+          onChange={e => setDraft({ ...draft, exampleUrlsText: e.target.value })}
           rows={3}
           data-pw='rule-form-example-urls'
         />
       </div>
-      <UnsavedChangesGuard dirty={typed !== savedText} />
+      <UnsavedChangesGuard dirty={dirty} />
       <div className='flex gap-2'>
         <Button
           type='submit'

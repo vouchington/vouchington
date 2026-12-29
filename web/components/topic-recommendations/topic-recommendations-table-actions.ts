@@ -1,5 +1,6 @@
 'use client'
 
+import { changedFields } from '@/lib/changed-fields'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
@@ -74,8 +75,18 @@ export function useTopicRecommendationActions(orderedPostIds: string[]) {
     if (!original) return
     const changes = recommendationChanges(original, state)
     if (action === 'approve' && Object.keys(changes).length === 0) return
-    await updateTopicRecommendation(id, changes)
-    if (saved.current === original) saved.current = state
+    const { post } = await updateTopicRecommendation(id, changes)
+    if (saved.current !== original || selectedIdRef.current !== id) return
+    const updated = buildEditableState(post)
+    saved.current = updated
+    setEditableState(
+      current =>
+        current && {
+          ...updated,
+          ...changedFields(state, current),
+          rejection_reason: current.rejection_reason,
+        },
+    )
   }
 
   async function persistChanges(post: TopicRecommendationEditablePostWithId, state: EditableState) {

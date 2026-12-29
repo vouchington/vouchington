@@ -83,6 +83,7 @@ describe('TopicRecommendationForm', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save Recommendation' }))
 
     await waitFor(() => {
+      expect(screen.getByLabelText('Why should this topic exist?')).toHaveValue('Rationale')
       expect(mockUpdateTopicRecommendation).toHaveBeenCalledWith('topic-rec-1', {
         topic_title: 'Updated Topic',
       })

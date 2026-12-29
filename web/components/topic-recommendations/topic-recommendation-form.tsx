@@ -17,7 +17,7 @@ import { useTopicRecommendationDuplicates } from '@/hooks/use-topic-recommendati
 import type { Post } from '@/types/posts'
 import {
   buildTopicRecommendationMutationInput,
-  getRecommendationFormDefaults,
+  recommendationSnapshot,
   readTopicRecommendationFormValues,
 } from './topic-recommendation-form-codecs'
 import { TopicRecommendationFormFields } from './topic-recommendation-form-fields'
@@ -51,8 +51,10 @@ export function TopicRecommendationForm({ recommendation, initialType }: Props) 
   const turnstile = useTurnstileToken('posts.create')
 
   const isEdit = !!recommendation
-  const defaults = getRecommendationFormDefaults(recommendation, initialType)
-  const saved = useRef(buildTopicRecommendationMutationInput(defaults))
+  const [snapshot, setSnapshot] = useState(() =>
+    recommendationSnapshot(recommendation, false, initialType),
+  )
+  const { defaults, accepted } = snapshot
 
   const {
     data: duplicateData,
@@ -63,7 +65,7 @@ export function TopicRecommendationForm({ recommendation, initialType }: Props) 
   async function handleSubmit(payload: TopicRecommendationMutationInput) {
     await submitTopicRecommendation(payload, {
       isEdit,
-      saved: saved.current,
+      saved: buildTopicRecommendationMutationInput(defaults),
       recommendationId: recommendation?.id,
       turnstileToken: turnstile.token,
       t,
@@ -71,9 +73,9 @@ export function TopicRecommendationForm({ recommendation, initialType }: Props) 
       onQuotaError: setQuotaError,
       onTurnstileReset: turnstile.reset,
       onIdentityRequired: () => setUsernameDialogOpen(true),
-      onNavigate: () => {
+      onNavigate: post => {
+        if (post) setSnapshot(recommendationSnapshot(post, true))
         setIsSaved(true)
-        saved.current = payload
         push('/topic-recommendations')
         refresh()
       },
@@ -106,7 +108,7 @@ export function TopicRecommendationForm({ recommendation, initialType }: Props) 
 
     const payload = buildTopicRecommendationMutationInput({
       ...values,
-      topic_aliases: saved.current.topic_aliases?.join('\n') ?? '',
+      topic_aliases: defaults.topic_aliases,
     })
 
     pendingPayloadRef.current = payload
@@ -129,6 +131,7 @@ export function TopicRecommendationForm({ recommendation, initialType }: Props) 
       className='space-y-6'
     >
       <TopicRecommendationFormFields
+        key={accepted ? 'saved' : 'editing'}
         defaults={defaults}
         disabled={isSubmitting}
         onTitleSlugChange={isEdit ? undefined : onTitleSlugChange}

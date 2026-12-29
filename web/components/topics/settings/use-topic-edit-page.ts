@@ -38,7 +38,7 @@ export function useTopicEditPage(
   const hasInitialDataRef = useRef(initialData !== undefined)
   const hasLeftInitialIdRef = useRef(false)
   const isValidTopicType = validTopicTypeSlugs.has(topicType)
-  const imageActions = useTopicImageActions({ dispatch, id, state })
+  const imageActions = useTopicImageActions({ dispatch, id })
   const typeScope = `${id}\0${topicType}`
   const [syncedTypeScope, setSyncedTypeScope] = useState(typeScope)
   if (syncedTypeScope !== typeScope) {

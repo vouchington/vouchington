@@ -16,18 +16,20 @@ export function BasicInfoSection({
   topic,
 }: {
   basicSaving: boolean
-  onBasicSubmit: (e: React.SubmitEvent<HTMLFormElement>) => void
+  onBasicSubmit: (e: React.SubmitEvent<HTMLFormElement>, onSaved: () => void) => void
   topic: Topic
 }) {
   const t = useTranslations()
   const mounted = useDidHydrate()
-  // Null until typed in, so an untouched field follows the saved topic.
   const [typedName, setTypedName] = useState<string | null>(null)
   const [typedMarkdown, setTypedMarkdown] = useState<string | null>(null)
-  const savedMarkdown = topic.markdown ?? ''
   const name = typedName ?? topic.name
-  const markdown = typedMarkdown ?? savedMarkdown
-  // Compared as typed, because the save stores both as typed.
+  const markdown = typedMarkdown ?? topic.markdown ?? ''
+  function onSaved() {
+    setTypedName(current => (current === typedName ? null : current))
+    setTypedMarkdown(current => (current === typedMarkdown ? null : current))
+  }
+  const savedMarkdown = topic.markdown ?? ''
   const dirty = name !== topic.name || markdown !== savedMarkdown
 
   return (
@@ -39,7 +41,7 @@ export function BasicInfoSection({
         {t('extracted.settings.basicInfoSection.basicInfo_c6b65932')}
       </h2>
       <form
-        onSubmit={onBasicSubmit}
+        onSubmit={event => onBasicSubmit(event, onSaved)}
         className='space-y-4'
       >
         <div>
