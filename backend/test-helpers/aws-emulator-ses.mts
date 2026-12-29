@@ -5,7 +5,8 @@ import {
   VerifyDomainIdentityCommand,
   VerifyEmailIdentityCommand,
 } from '@aws-sdk/client-ses'
-import { inject, vi } from 'vitest'
+import { vi } from 'vitest'
+import { testAwsConnection } from './aws-emulator-connection.mts'
 
 const verificationBudgetMs = 4_000
 const cleanupBudgetMs = 750
@@ -18,7 +19,7 @@ async function waitForIdentityChanges(requests: readonly Promise<unknown>[]): Pr
 }
 
 export async function verifyEmulatorSesIdentities(domain: string, recipient: string) {
-  const emulator = inject('awsEmulator')
+  const emulator = testAwsConnection()
   if (!emulator) {
     throw new Error('SES identity setup requires the local AWS emulator')
   }
