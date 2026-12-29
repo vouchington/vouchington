@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 import { describeClassifierPermanentFailures } from './classifier-provider-failure-permanent-tests.mts'
 import {
   billed,
@@ -13,7 +13,10 @@ import { describeClassifierUsageLedger } from './classifier-usage-ledger-tests.m
 import { listAiUsageRecordsForClassifierRun } from './entities/ai-usage.mts'
 import { sentryCaptureMessageMock } from './vitest.setup.sentry-mock.mts'
 import { withReservedAiUsageDay } from './with-reserved-ai-usage-day.mts'
-import { withCurrentClassifierUsage } from './classifier-current-usage.mts'
+import {
+  releaseCurrentClassifierUsage,
+  withCurrentClassifierUsage,
+} from './classifier-current-usage.mts'
 
 /**
  * Drives one classifier's run lifecycle through the real structured-decision client over a fake
@@ -27,6 +30,8 @@ export function describeClassifierProviderFailures(driver: ClassifierFailureDriv
   describeClassifierUsageLedger(driver)
 
   describe(`${slug} transient provider failures`, () => {
+    afterEach(releaseCurrentClassifierUsage)
+
     it.each(TRANSIENT)(
       'releases the run for a retry on a %s and leaves it for the sweep',
       async (...scenario) => {

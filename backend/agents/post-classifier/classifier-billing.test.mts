@@ -1,9 +1,12 @@
 import { randomUUID } from 'node:crypto'
 import { Response } from 'undici'
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { findAiUsageRecordForPost, listAiUsageRecordsForClassifierRun } from '@voucha/test-helpers'
 import { withReservedAiUsageDay } from '@voucha/test-helpers/with-reserved-ai-usage-day'
-import { withCurrentClassifierUsage } from '@voucha/test-helpers/classifier-current-usage'
+import {
+  releaseCurrentClassifierUsage,
+  withCurrentClassifierUsage,
+} from '@voucha/test-helpers/classifier-current-usage'
 import { SpendCapBreachError } from '@services/ai-usage'
 import { claimClassifierRun } from '@services/classifier-runs'
 import type { StructuredDecisionFetch } from '@modules/structured-decisions'
@@ -60,6 +63,7 @@ describe('post classifier billing', () => {
     release = await initializePostClassifierExecutionTests()
   })
 
+  afterEach(releaseCurrentClassifierUsage)
   afterAll(async () => release?.())
 
   it('releases a spend-denied admission without dispatching or consuming an attempt', async () => {

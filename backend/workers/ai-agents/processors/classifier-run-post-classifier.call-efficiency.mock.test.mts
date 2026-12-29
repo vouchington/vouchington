@@ -20,7 +20,10 @@ import {
   reseedPostClassifierForTest,
 } from '@voucha/test-helpers/data-stores/psql/post-classifier/execution'
 import { listAiUsageRecordsForClassifierRun } from '@voucha/test-helpers/entities/ai-usage'
-import { withCurrentClassifierUsage } from '@voucha/test-helpers/classifier-current-usage'
+import {
+  releaseCurrentClassifierUsage,
+  withCurrentClassifierUsage,
+} from '@voucha/test-helpers/classifier-current-usage'
 import { fetchStructuredDecisionProvider } from '@modules/structured-decisions/transport'
 import {
   runBeforePostgresStatementForTest,
@@ -46,6 +49,7 @@ describe('C5 post classifier call efficiency (real PG, deterministic provider)',
     vi.stubEnv('GEMINI_API_KEY', 'test-provider-key')
   })
   afterEach(() => {
+    releaseCurrentClassifierUsage()
     vi.unstubAllEnvs()
     vi.mocked(fetchStructuredDecisionProvider).mockReset()
   })
