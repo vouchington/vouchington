@@ -50,8 +50,8 @@ export async function findRecoverableGooglePlayActiveSourceJobs(
 export async function advanceGooglePlayActiveSourceRecoveryCursor(
   batch: GooglePlayActiveSourceRecoveryBatch,
   query: QueryExecutor = write,
-): Promise<void> {
-  await advanceGooglePlayRecoverySweep({ cursorId: RECOVERY_CURSOR_ID, ...batch, query })
+): Promise<boolean> {
+  return advanceGooglePlayRecoverySweep({ cursorId: RECOVERY_CURSOR_ID, ...batch, query })
 }
 
 /** Admits one source observation to the canonical verification job without exposing its token. */

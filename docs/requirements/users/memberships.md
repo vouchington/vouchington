@@ -30,7 +30,10 @@ Google Play and Microsoft Store each scan up to 500 attached direct purchases pe
 source recovery job by default. Both use the provider derived from the source’s
 lineage and scan in purchase ID order. Skipped purchases count toward the limit,
 even on a page with no eligible purchases. Each sweep stops at the last purchase
-recorded when it began. Microsoft queues an immediate continuation between pages.
+recorded when it began. Both stores queue the next page immediately after a
+successful checkpoint. Google Play can therefore recheck every eligible purchase
+in an hour if workers keep up. The shared verification concurrency limit controls
+simultaneous calls, with no fixed hourly request budget.
 
 The hourly Microsoft sweep stops both key renewal and source verification as soon as
 an account is soft-deleted. For other accounts it follows each purchase through its

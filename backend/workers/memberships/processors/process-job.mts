@@ -97,7 +97,7 @@ async function dispatchMembershipJob(job: MembershipJob): Promise<void> {
       await recoverGooglePlayNotifications()
       return
     case 'recoverGooglePlayActiveSources':
-      await recoverGooglePlayActiveSources()
+      await recoverGooglePlayActiveSources(job.data)
       return
     case 'reconcileGooglePlayActiveSource':
       await processGooglePlayActiveSource(job.data)
