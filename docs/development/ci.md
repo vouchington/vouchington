@@ -272,14 +272,20 @@ exempt. Missing LCOV for executable changes fails even when no suite ran. Each q
 the combined queued range would charge an entry with other entries' lines and add a job per area and
 an ejection path for nothing.
 
-Before moving a backend suite to Bun, check whether a source file loses its last Vitest
-coverage record. `ci/filter-bun-coverage.mts` uses the union of Vitest line numbers for
-each exact `SF:` path, identified by branch totals (`BRF:`). A Vitest record for another
-file in the same shard cannot supply that list. Without a matching record, the gate keeps
-every Bun line, including misses. Dropping zero counts could hide untested returns.
-Keeping them can charge a type-only parameter change in an uncalled function (#10933).
+For mixed coverage, `ci/filter-bun-coverage.mts` identifies Vitest records by their branch
+totals (`BRF:`). It combines their executable line numbers across shards for each exact
+source path (`SF:`). Two files named `get.mts` in different directories have separate lists.
 
-Keep the `backend-data-stores` project on Vitest until these changes can be distinguished.
+When only Bun reports a changed backend file, the gate in #10971 asks Vitest's V8 provider
+which lines are executable without running tests. For example, a type annotation can be
+absent from that list while the untested return below it still counts. The gate uses Bun's
+observed hits and counts a missing executable line as uncovered unless another shard hits it.
+The map supplies no branch results and cannot replace a missing coverage report.
+
+Mapping requires the requested commit checked out and a clean copy of each selected file.
+The gate keeps the original Bun counts for paths containing glob syntax, nonregular files
+and files without a usable map. V8 ignore directives apply when a map is available.
+
 Compare the same patch against fresh copies of the mixed and Bun-only reports with
 `COVERAGE_AREA=backend COVERAGE_BASE=HEAD^ COVERAGE_HEAD=HEAD ./ci/coverage-artifacts.sh area-check`.
 The command rewrites reports under `coverage-artifacts/`. Check a covered line, an
