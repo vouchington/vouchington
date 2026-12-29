@@ -5,6 +5,7 @@ import {
   listCopyrightReviewQueue,
   replayCopyrightActionIntent,
   replayCopyrightDeliveryIntent,
+  reviewCopyrightFormIntake,
 } from '@/lib/api/client/copyright-notices'
 import { makeBusyUsStaffCase } from '@/test-helpers/api-responses/copyright-staff-case'
 import { setupInfiniteScrollObserverHarness } from '@/test-helpers/infinite-scroll-observer-harness'
@@ -15,6 +16,7 @@ vi.mock(import('@/lib/api/client/copyright-notices'), () => ({
   listCopyrightReviewQueue: vi.fn<VitestLooseMock>(),
   replayCopyrightActionIntent: vi.fn<VitestLooseMock>(),
   replayCopyrightDeliveryIntent: vi.fn<VitestLooseMock>(),
+  reviewCopyrightFormIntake: vi.fn<VitestLooseMock>(),
 }))
 
 const mockReplayAction = vi.mocked(replayCopyrightActionIntent)
@@ -32,6 +34,36 @@ describe('CopyrightStaffQueue recovery actions', () => {
       copyright_notices: [],
       page_info: { has_next_page: false, start_cursor: null, end_cursor: null },
     })
+  })
+
+  it('locks the rationale while recording a review and keeps it for a failed retry', async () => {
+    const review = Promise.withResolvers<void>()
+    vi.mocked(reviewCopyrightFormIntake).mockReturnValueOnce(review.promise)
+    const notice = makeNotice()
+    notice.form_review = {
+      intake_id: 'intake-1',
+      source_kind: 'guest_form',
+      screening: null,
+      review: null,
+    }
+    render(
+      <CopyrightStaffQueue
+        data={{
+          copyright_notices: [notice],
+          page_info: { has_next_page: false, start_cursor: null, end_cursor: null },
+        }}
+      />,
+    )
+    const field = screen.getByRole('textbox', { name: 'Review rationale' })
+    fireEvent.change(field, { target: { value: 'Verified the hosted image' } })
+    const approve = screen.getByRole('button', { name: 'Approve intake' })
+    fireEvent.click(approve)
+    await waitFor(() => expect(field).toHaveAttribute('readonly'))
+    expect(approve).toBeDisabled()
+    await act(async () => review.reject(new Error('Review refused')))
+    await waitFor(() => expect(approve).toBeEnabled())
+    expect(field).not.toHaveAttribute('readonly')
+    expect(field).toHaveValue('Verified the hosted image')
   })
 
   // Each retry renders its own queue: a retry keeps every Retry button disabled until its transition
