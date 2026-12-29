@@ -93,7 +93,7 @@ export function AppealDetail({
             placeholder={t('extracted.appeals.appealRow.editThePublicResponse_3f07d3cb')}
             rows={5}
             className='md:text-xs'
-            disabled={disabled || Boolean(appeal.sent_at)}
+            disabled={disabled || Boolean(appeal.approved_at || appeal.sent_at)}
             data-pw='appeal-public-response'
           />
           <div className='flex flex-wrap gap-1'>
