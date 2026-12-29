@@ -1,4 +1,4 @@
-import { setTimeout as delay } from 'node:timers/promises'
+import { MessageChannel } from 'node:worker_threads'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createContext } from '../../test-helpers/src/mock-env.mts'
 import { dispatchToCachedOrigin } from '../cache-dispatch.mts'
@@ -59,13 +59,30 @@ describe('broken home fills through dispatchToCachedOrigin', () => {
       })
       let received = ''
       const decoder = new TextDecoder()
+      // A slow reader accepts the next chunk only after the previous one
+      // has crossed an asynchronous message channel.
+      const { port1, port2 } = new MessageChannel()
       const sink = new WritableStream<Uint8Array>({
         write(chunk) {
-          received += decoder.decode(chunk)
-          return speed === 'slow' ? delay(1) : undefined
+          if (speed === 'fast') {
+            received += decoder.decode(chunk)
+            return undefined
+          }
+          return new Promise<void>(resolve => {
+            port2.once('message', (data: Uint8Array) => {
+              received += decoder.decode(data)
+              resolve()
+            })
+            port1.postMessage(chunk)
+          })
         },
       })
-      await expect(response.body!.pipeTo(sink)).rejects.toBe(err)
+      try {
+        await expect(response.body!.pipeTo(sink)).rejects.toBe(err)
+      } finally {
+        port1.close()
+        port2.close()
+      }
       const expected = html.replace(placeholder, cspNonce)
       // A future rewrite may also flush the final partial batch on error.
       const batch = 16 * 1024
