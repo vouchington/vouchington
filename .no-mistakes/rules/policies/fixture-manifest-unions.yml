@@ -6,6 +6,71 @@
   scope: repository
   options:
     sets:
+      # Read the installed declarations through the importing workspaces. CrawlBasic and
+      # UrlEmbed can resolve different package versions. DynamicConfigFieldMetadata
+      # uses the admin service’s valkyries peer through @vouchington/dynamic-config.
+      - name: 'CrawlBasic ResolvedEmbed.kind'
+        file: 'backend/types/node_modules/@vouchington/embeds/dist/types.d.mts'
+        kind: ts-literal-union
+        target: 'ResolvedEmbed'
+        property: 'kind'
+        minSize: 2
+      - name: 'GET:/api/v1/urls/:id#privileged ResolvedEmbed.kind'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/urls/:id#privileged"].schema.definitions.ResolvedEmbed.properties.kind.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/urls/:id/crawls#privileged ResolvedEmbed.kind'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/urls/:id/crawls#privileged"].schema.definitions.ResolvedEmbed.properties.kind.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/urls/:id/crawls/:crawlId#privileged ResolvedEmbed.kind'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/urls/:id/crawls/:crawlId#privileged"].schema.definitions.ResolvedEmbed.properties.kind.schema.variants.[].value'
+        minSize: 2
+      - name: 'UrlEmbed ResolvedEmbed.kind'
+        file: 'backend/services/rss-feed-items/node_modules/@vouchington/embeds/dist/types.d.mts'
+        kind: ts-literal-union
+        target: 'ResolvedEmbed'
+        property: 'kind'
+        minSize: 2
+      - name: 'GET:/api/v1/posts ResolvedEmbed.kind'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/posts"].schema.definitions.ResolvedEmbed.properties.kind.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/posts/:postIdOrSlug ResolvedEmbed.kind'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/posts/:postIdOrSlug"].schema.definitions.ResolvedEmbed.properties.kind.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/stories/:id ResolvedEmbed.kind'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/stories/:id"].schema.definitions.ResolvedEmbed.properties.kind.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/users/:idOrSlug/rss-feed-items/:listType ResolvedEmbed.kind'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/users/:idOrSlug/rss-feed-items/:listType"].schema.definitions.ResolvedEmbed.properties.kind.schema.variants.[].value'
+        minSize: 2
+      - name: 'DynamicConfigFieldMetadata DynamicConfigFieldType'
+        file: 'backend/services/dynamic-config-admin/node_modules/valkyries/dist/types.d.mts'
+        kind: ts-literal-union
+        target: 'DynamicConfigFieldType'
+        minSize: 2
+      - name: 'GET:/api/v1/dynamic-config/namespaces/:namespace DynamicConfigFieldType'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/dynamic-config/namespaces/:namespace"].schema.definitions.DynamicConfigFieldType.variants.[].value'
+        minSize: 2
+      - name: 'PATCH:/api/v1/dynamic-config/namespaces/:namespace DynamicConfigFieldType'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["PATCH:/api/v1/dynamic-config/namespaces/:namespace"].schema.definitions.DynamicConfigFieldType.variants.[].value'
+        minSize: 2
       - name: 'notification_entity_types'
         file: 'backend/data-stores/psql/migrations/0120-00-00-notifications-recommendations.sql'
         kind: sql-enum
@@ -2955,6 +3020,11 @@
         kind: yaml-string-selector
         key: 'backendResponseContracts.["GET:/api/v1/auth/passkeys"].schema.root.properties.results.schema.items.properties.device_type.schema.variants.[].value'
         minSize: 2
+      - name: 'POST:/api/v1/auth/passkeys/registration/verify passkey.device_type'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["POST:/api/v1/auth/passkeys/registration/verify"].schema.root.properties.passkey.schema.properties.device_type.schema.variants.[].value'
+        minSize: 2
       - name: 'RecentAutomodAction.current_state'
         file: 'backend/services/moderation-training/types.mts'
         kind: ts-literal-union
@@ -3384,6 +3454,24 @@
         key: 'backendResponseContracts.["POST:/api/v1/posts#experience"].schema.definitions.StaffContentProvenance.properties.created_via.schema.variants.[].value'
         minSize: 2
     comparisons:
+      - left: 'CrawlBasic ResolvedEmbed.kind'
+        right: 'GET:/api/v1/urls/:id#privileged ResolvedEmbed.kind'
+      - left: 'CrawlBasic ResolvedEmbed.kind'
+        right: 'GET:/api/v1/urls/:id/crawls#privileged ResolvedEmbed.kind'
+      - left: 'CrawlBasic ResolvedEmbed.kind'
+        right: 'GET:/api/v1/urls/:id/crawls/:crawlId#privileged ResolvedEmbed.kind'
+      - left: 'UrlEmbed ResolvedEmbed.kind'
+        right: 'GET:/api/v1/posts ResolvedEmbed.kind'
+      - left: 'UrlEmbed ResolvedEmbed.kind'
+        right: 'GET:/api/v1/posts/:postIdOrSlug ResolvedEmbed.kind'
+      - left: 'UrlEmbed ResolvedEmbed.kind'
+        right: 'GET:/api/v1/stories/:id ResolvedEmbed.kind'
+      - left: 'UrlEmbed ResolvedEmbed.kind'
+        right: 'GET:/api/v1/users/:idOrSlug/rss-feed-items/:listType ResolvedEmbed.kind'
+      - left: 'DynamicConfigFieldMetadata DynamicConfigFieldType'
+        right: 'GET:/api/v1/dynamic-config/namespaces/:namespace DynamicConfigFieldType'
+      - left: 'DynamicConfigFieldMetadata DynamicConfigFieldType'
+        right: 'PATCH:/api/v1/dynamic-config/namespaces/:namespace DynamicConfigFieldType'
       - left: 'notification_entity_types'
         right: 'GET:/api/v1/my/notifications Notification.entity_type'
       - left: 'CopyrightStaffQueueReason'
@@ -4352,6 +4440,8 @@
         right: 'POST:/api/v1/copyright-notices/:id/guest-filings copyright_submission.kind'
       - left: 'PublicPasskey.device_type'
         right: 'GET:/api/v1/auth/passkeys results.[].device_type'
+      - left: 'PublicPasskey.device_type'
+        right: 'POST:/api/v1/auth/passkeys/registration/verify passkey.device_type'
       - left: 'RecentAutomodAction.current_state'
         right: 'GET:/api/v1/communities/:communitySlug/automod/recent-actions RecentAutomodAction.current_state'
       - left: 'ModerationReportTargetContent.kind'
