@@ -1,7 +1,9 @@
 'use client'
 
+import type { Dismissal } from '@/hooks/use-guarded-dismissal'
 import { useReducer, useEffect, type SubmitEvent } from 'react'
 import { Button } from '@/components/ui/button'
+import { UnsavedChangesGuard } from '@/components/shared/unsaved-changes-guard'
 import { Textarea } from '@/components/ui/textarea'
 import { TimeAgo } from '@/components/shared/time-ago'
 import onError, { onSuccess } from '@/lib/on-error'
@@ -16,11 +18,16 @@ import { useTranslations } from '@/lib/i18n/use-translations'
 import { getUserLabel } from '@/lib/users/user-helpers'
 
 interface UserModNotesPanelProps {
+  dismissal?: React.RefObject<Dismissal | null>
   targetUserId: string
   communityId?: string | null
 }
 
-export function UserModNotesPanel({ targetUserId, communityId }: UserModNotesPanelProps) {
+export function UserModNotesPanel({
+  dismissal,
+  targetUserId,
+  communityId,
+}: UserModNotesPanelProps) {
   const t = useTranslations()
   const [ps, dispatch] = useReducer(panelReducer, { status: 'loading' })
   const [body, setBody] = useReducer((_: string, v: string) => v, '')
@@ -156,7 +163,11 @@ export function UserModNotesPanel({ targetUserId, communityId }: UserModNotesPan
             onSubmit={handleSubmit}
             className='space-y-2'
           >
-            <Textarea // ast-grep-ignore: web-textarea-form-needs-unsaved-guard -- UserModNotesControl shows it in a popover, which closes on a click outside before a guard could ask
+            <UnsavedChangesGuard
+              dismissal={dismissal}
+              dirty={!submitting && body !== ''}
+            />
+            <Textarea
               data-pw='mod-note-body'
               value={body}
               onChange={e => setBody(e.target.value)}

@@ -1,6 +1,7 @@
 'use client'
 
-import { useId, useRef, useState } from 'react'
+import { useGuardedDismissal } from '@/hooks/use-guarded-dismissal'
+import { useId, useState } from 'react'
 import { CharacterLimitError } from '@/components/shared/character-limit-error'
 import { Button } from '@/components/ui/button'
 import {
@@ -13,6 +14,7 @@ import {
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
+import { UnsavedChangesGuard } from '@/components/shared/unsaved-changes-guard'
 import { Textarea } from '@/components/ui/textarea'
 import { createList, updateList } from '@/lib/api/client/lists'
 import { useTranslations } from '@/lib/i18n/use-translations'
@@ -36,11 +38,16 @@ export default function ListFormDialog({ list, onClose, onSaved }: ListFormDialo
   const t = useTranslations()
   const id = useId()
   // Compare against the same snapshot that initialized the fields, even if the page refreshes.
-  const initialList = useRef(list)
-  const [name, setName] = useState(list?.name ?? '')
-  const [description, setDescription] = useState(list?.description ?? '')
+  const [draft, setDraft] = useState({ original: list, ...list })
+  const { original, name = '' } = draft
+  const description = draft.description ?? ''
   const [visibility, setVisibility] = useState<List['visibility']>(list?.visibility ?? 'private')
   const [saving, setSaving] = useState(false)
+  const dismiss = useGuardedDismissal(open => {
+    // A save in progress still finishes, so the form stays until its result is known.
+    if (!open && !saving) onClose()
+  })
+  const dirty = name !== (original?.name ?? '') || description !== (original?.description ?? '')
   const nameTooLong = codePointLength(name.trim()) > LIST_NAME_MAX_LENGTH
   const descriptionTooLong = codePointLength(description.trim()) > LIST_DESCRIPTION_MAX_LENGTH
   const options = [
@@ -52,7 +59,6 @@ export default function ListFormDialog({ list, onClose, onSaved }: ListFormDialo
   async function handleSubmit(event: React.SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
     if (saving) return
-    const original = initialList.current
     setSaving(true)
     const input = { name: name.trim(), description: description.trim() || null, visibility }
     try {
@@ -82,15 +88,17 @@ export default function ListFormDialog({ list, onClose, onSaved }: ListFormDialo
   return (
     <Dialog
       open
-      onOpenChange={open => {
-        // A save in progress still finishes, so the form stays until its result is known.
-        if (!open && !saving) onClose()
-      }}
+      onOpenChange={dismiss.handleOpenChange}
     >
       <DialogContent
+        onFocusCapture={dismiss.handleFocusCapture}
         className='max-h-[90dvh] overflow-y-auto'
         data-pw='list-form-dialog'
       >
+        <UnsavedChangesGuard
+          dismissal={dismiss.guard}
+          dirty={!saving && dirty}
+        />
         <DialogHeader>
           <DialogTitle>
             {list
@@ -113,7 +121,7 @@ export default function ListFormDialog({ list, onClose, onSaved }: ListFormDialo
               id={`${id}-name`}
               readOnly={saving}
               value={name}
-              onChange={event => setName(event.target.value)}
+              onChange={event => setDraft({ ...draft, name: event.target.value })}
               required
               aria-invalid={nameTooLong}
               aria-describedby={`${id}-name-limit`}
@@ -133,7 +141,7 @@ export default function ListFormDialog({ list, onClose, onSaved }: ListFormDialo
               id={`${id}-description`}
               disabled={saving}
               value={description}
-              onChange={event => setDescription(event.target.value)}
+              onChange={event => setDraft({ ...draft, description: event.target.value })}
               aria-invalid={descriptionTooLong}
               aria-describedby={`${id}-description-limit`}
               data-pw='list-form-description'

@@ -1,8 +1,10 @@
 'use client'
 
+import type { Dismissal } from '@/hooks/use-guarded-dismissal'
 import { Button } from '@/components/ui/button'
 import { DialogFooter } from '@/components/ui/dialog'
 import { Label } from '@/components/ui/label'
+import { UnsavedChangesGuard } from '@/components/shared/unsaved-changes-guard'
 import { Textarea } from '@/components/ui/textarea'
 import type { ReportableEntityType, ReportReason } from '@/lib/api/client/reports'
 import type { UseTurnstileTokenReturn } from '@/hooks/use-turnstile-token'
@@ -11,6 +13,7 @@ import { TurnstileField } from './turnstile-field'
 import { useTranslations } from '@/lib/i18n/use-translations'
 
 interface ReportDialogFormProps {
+  dismissal?: React.RefObject<Dismissal | null>
   entityType: ReportableEntityType
   reason: ReportReason | null
   canFlagForProof?: boolean
@@ -26,6 +29,7 @@ interface ReportDialogFormProps {
 }
 
 export function ReportDialogForm({
+  dismissal,
   entityType,
   reason,
   onSelectReason,
@@ -64,7 +68,11 @@ export function ReportDialogForm({
             {t('extracted.shared.reportDialog.optional_0059798b')}
           </span>
         </Label>
-        <Textarea // ast-grep-ignore: web-textarea-form-needs-unsaved-guard -- ReportDialog shows it in a dialog
+        <UnsavedChangesGuard
+          dismissal={dismissal}
+          dirty={!submitting && note !== ''}
+        />
+        <Textarea
           disabled={submitting}
           id='report-note'
           value={note}

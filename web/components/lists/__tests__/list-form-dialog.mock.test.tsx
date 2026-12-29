@@ -1,3 +1,4 @@
+import '@/test-helpers/next-navigation.mock-support'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { List } from '@/types/api-responses'
@@ -46,6 +47,15 @@ const nameField = () => screen.getByRole('textbox', { name: 'Name' })
 describe('ListFormDialog', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+  })
+
+  it('asks before discarding a changed description', () => {
+    void renderDialog(list)
+    fireEvent.change(screen.getByDisplayValue(list.description ?? ''), {
+      target: { value: 'draft' },
+    })
+    fireEvent.keyDown(nameField(), { key: 'Escape' })
+    expect(screen.getByRole('alertdialog')).toBeVisible()
   })
 
   it('creates a list that only its owner can see unless they choose otherwise', async () => {

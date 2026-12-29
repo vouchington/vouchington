@@ -10,6 +10,7 @@ import type {
 type TopicRecommendationDialogPost = TopicRecommendationEditablePost & Pick<Post, 'id'>
 
 export interface TopicRecommendationDialogProps {
+  baseline?: EditableState | null
   editableState: EditableState | null
   isAdmin: boolean
   isSaving: boolean

@@ -1,3 +1,4 @@
+import '@/test-helpers/next-navigation.mock-support'
 import { configure, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { CommunityMember } from '@/types/api-responses'
@@ -96,5 +97,22 @@ describe('BanDialog', () => {
       />,
     )
     expect(screen.getByText('Banning…')).toBeInTheDocument()
+  })
+
+  it('asks before discarding a ban reason', () => {
+    const state = makeState()
+    render(
+      <BanDialog
+        banLoading={false}
+        community={makeCommunity()}
+        member={member}
+        state={state}
+      />,
+    )
+    const reason = screen.getByTestId('community-ban-reason')
+    fireEvent.change(reason, { target: { value: 'draft' } })
+    fireEvent.keyDown(reason, { key: 'Escape' })
+    expect(screen.getByRole('alertdialog', { name: 'Leave this page?' })).toBeVisible()
+    expect(state.setBanDialogUserId).not.toHaveBeenCalled()
   })
 })

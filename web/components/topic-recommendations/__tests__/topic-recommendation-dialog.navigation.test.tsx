@@ -1,3 +1,4 @@
+import '@/test-helpers/next-navigation.mock-support'
 import '@/test-helpers/components/shared/markdown-highlighter.mock-support'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
@@ -51,8 +52,9 @@ const post2 = makePendingPost('id-2', 'slug-two')
 const post3 = makePendingPost('id-3', 'slug-three')
 const orderedPostIds = [post1.id, post2.id, post3.id]
 
-function renderDialog(selectedPost: Post, navigateToId = vi.fn<VitestLooseMock>()) {
+function renderDialog(selectedPost: Post, navigateToId = vi.fn<VitestLooseMock>(), dirty = false) {
   const editableState = buildEditableState(selectedPost)
+  if (dirty) editableState.topic_title = 'Unfinished'
   // Dialog renders into a portal on document.body; use baseElement to query portal content
   const result = render(
     <TopicRecommendationDialog
@@ -164,5 +166,15 @@ describe('TopicRecommendationDialog — navigation', () => {
     const prev = getPrev(body)
     expect(prev).not.toBeNull()
     expect(prev!.disabled).toBe(false)
+  })
+
+  it('asks before switching a changed recommendation with the keyboard', () => {
+    const navigate = vi.fn<VitestLooseMock>()
+    renderDialog(post1, navigate, true)
+    fireEvent.keyDown(window, { key: 'ArrowRight' })
+    expect(screen.getByRole('alertdialog')).toBeVisible()
+    expect(navigate).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'Leave' }))
+    expect(navigate).toHaveBeenCalledExactlyOnceWith(post2.id)
   })
 })

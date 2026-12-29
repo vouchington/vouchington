@@ -1,8 +1,10 @@
 'use client'
 
+import type { Dismissal } from '@/hooks/use-guarded-dismissal'
 import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
+import { UnsavedChangesGuard } from '@/components/shared/unsaved-changes-guard'
 import { Textarea } from '@/components/ui/textarea'
 import { Label } from '@/components/ui/label'
 import { ImportFailuresList } from '@/components/my/import-export/import-failures-list'
@@ -21,7 +23,13 @@ import {
 import { ContributionQuotaAlert } from '@/components/shared/contribution-limit-alert'
 import { useSourceBatchImport } from './use-source-batch-import'
 
-export function CreateSourceForm({ onSuccess }: { onSuccess?: () => void }) {
+export function CreateSourceForm({
+  dismissal,
+  onSuccess,
+}: {
+  dismissal?: React.RefObject<Dismissal | null>
+  onSuccess?: () => void
+}) {
   const t = useTranslations()
   const uiLocale = useUiLocale()
   const { push } = useRouter()
@@ -127,7 +135,11 @@ export function CreateSourceForm({ onSuccess }: { onSuccess?: () => void }) {
         <Label htmlFor='rss_feed_urls'>
           {t('extracted.sources.createSourceForm.rssFeedUrls_b14b2c75')}
         </Label>
-        <Textarea // ast-grep-ignore: web-textarea-form-needs-unsaved-guard -- SubmitSourceDialog shows it in a dialog
+        <UnsavedChangesGuard
+          dismissal={dismissal}
+          dirty={!loading && urls !== ''}
+        />
+        <Textarea
           id='rss_feed_urls'
           ref={urlsRef}
           value={urls}

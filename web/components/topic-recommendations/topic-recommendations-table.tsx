@@ -125,6 +125,7 @@ export function TopicRecommendationsTable({ data, isAdmin, hideDownCount = false
       </div>
 
       <TopicRecommendationDialog
+        baseline={actions.baseline}
         editableState={actions.editableState}
         isAdmin={isAdmin}
         isSaving={actions.isSaving}

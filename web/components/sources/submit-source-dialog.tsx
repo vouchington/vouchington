@@ -1,5 +1,6 @@
 'use client'
 
+import { useGuardedDismissal } from '@/hooks/use-guarded-dismissal'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import {
@@ -19,12 +20,16 @@ interface SubmitSourceDialogProps {
 
 function SubmitSourceDialog({ open, onOpenChange }: SubmitSourceDialogProps) {
   const t = useTranslations()
+  const dismiss = useGuardedDismissal(onOpenChange)
   return (
     <Dialog
       open={open}
-      onOpenChange={onOpenChange}
+      onOpenChange={dismiss.handleOpenChange}
     >
-      <DialogContent className='max-h-[90dvh] overflow-y-auto sm:max-w-md'>
+      <DialogContent
+        onFocusCapture={dismiss.handleFocusCapture}
+        className='max-h-[90dvh] overflow-y-auto sm:max-w-md'
+      >
         <DialogHeader>
           <DialogTitle data-pw='submit-source-dialog-title'>
             {t('extracted.sources.submitSourceDialog.submitASource_0715eeda')}
@@ -33,7 +38,10 @@ function SubmitSourceDialog({ open, onOpenChange }: SubmitSourceDialogProps) {
             {t('extracted.sources.submitSourceDialog.enterAnRssFeedUrlTo_615ff704')}
           </DialogDescription>
         </DialogHeader>
-        <CreateSourceForm onSuccess={() => onOpenChange(false)} />
+        <CreateSourceForm
+          dismissal={dismiss.guard}
+          onSuccess={() => onOpenChange(false)}
+        />
       </DialogContent>
     </Dialog>
   )

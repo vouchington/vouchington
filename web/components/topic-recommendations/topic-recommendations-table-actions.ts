@@ -24,6 +24,7 @@ export function useTopicRecommendationActions(orderedPostIds: string[]) {
   const t = useTranslations()
   const router = useRouter()
   const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [baseline, setBaseline] = useState<EditableState | null>(null)
   const saved = useRef<EditableState | null>(null)
   const selectedIdRef = useRef<string | null>(null)
   // ast-grep-ignore: web-row-swap-needs-focus -- TopicRecommendationDialog shows this form in a dialog
@@ -42,6 +43,7 @@ export function useTopicRecommendationActions(orderedPostIds: string[]) {
     setSelectedId(post.id)
     const draft = buildEditableState(post)
     saved.current = draft
+    setBaseline(draft)
     setEditableState(draft)
   }
 
@@ -79,6 +81,7 @@ export function useTopicRecommendationActions(orderedPostIds: string[]) {
     if (saved.current !== original || selectedIdRef.current !== id) return
     const updated = buildEditableState(post)
     saved.current = updated
+    setBaseline(updated)
     setEditableState({ ...updated, rejection_reason: state.rejection_reason })
   }
 
@@ -178,6 +181,7 @@ export function useTopicRecommendationActions(orderedPostIds: string[]) {
 
   return {
     selectedId,
+    baseline,
     editableState,
     setEditableState,
     withdrawnIds,

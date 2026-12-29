@@ -75,7 +75,7 @@ export function AddCase({
               {custom && grader === 'story_post'
                 ? t('evals.storyTitle')
                 : t('evals.sourceIdOrText')}
-              <Textarea
+              <Textarea // ast-grep-ignore: web-textarea-form-needs-unsaved-guard -- Cases restores FormData on reopen
                 className='block w-full'
                 name='source'
                 defaultValue={draftText(draft, 'source')}

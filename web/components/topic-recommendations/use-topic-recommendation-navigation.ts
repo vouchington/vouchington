@@ -48,7 +48,11 @@ export function useTopicRecommendationNavigation({
   }, [nextId, navigateToId])
 
   const handleKeyDown = useEffectEvent((event: KeyboardEvent) => {
-    if (!selected) return
+    if (
+      !selected ||
+      (event.target instanceof Element && event.target.closest('[role="alertdialog"]'))
+    )
+      return
     const inInput = isInputTarget(event)
     if (event.key === 'ArrowLeft' && !inInput && !isSaving) {
       event.preventDefault()

@@ -1,5 +1,6 @@
 'use client'
 
+import { useGuardedDismissal } from '@/hooks/use-guarded-dismissal'
 import { useEffect, useReducer } from 'react'
 import {
   Dialog,
@@ -67,6 +68,7 @@ export function DisputeReviewDialog({
   topicId,
 }: DisputeReviewDialogProps) {
   const t = useTranslations()
+  const dismiss = useGuardedDismissal(onOpenChange)
   const [state, dispatch] = useReducer(reducer, {
     reason: '',
     claimText: '',
@@ -119,19 +121,12 @@ export function DisputeReviewDialog({
   return (
     <Dialog
       open={open}
-      onOpenChange={onOpenChange}
+      onOpenChange={dismiss.handleOpenChange}
     >
       <DialogContent
+        onFocusCapture={dismiss.handleFocusCapture}
         data-pw='dispute-review-dialog'
-        onInteractOutside={e => {
-          // Prevent click-outside from closing the dialog while the form is being
-          // filled out. Radix Select (and other Radix popovers) render in a portal
-          // that is outside the dialog DOM tree; without this, clicking a Select
-          // option triggers the Dialog's onInteractOutside and closes the dialog
-          // before the option's onValueChange fires.
-          /* c8 ignore next -- browser-interaction handler; covered by Playwright, not Vitest */
-          e.preventDefault()
-        }}
+        onInteractOutside={dismiss.handleSelectDialogOutside}
       >
         <DialogHeader>
           <DialogTitle>
@@ -142,6 +137,7 @@ export function DisputeReviewDialog({
           </DialogDescription>
         </DialogHeader>
         <DisputeForm
+          dismissal={dismiss.guard}
           submitted={state.submitted}
           reason={state.reason}
           claimText={state.claimText}
