@@ -89,14 +89,7 @@ describe('ValidationRuleForm', () => {
     fireEvent.submit(form)
 
     await waitFor(() => {
-      expect(mockUpdate).toHaveBeenCalledWith(
-        'val-1',
-        'rule-1',
-        expect.objectContaining({
-          hostname: 'refer.chase.com',
-          pathname: '/new/%',
-        }),
-      )
+      expect(mockUpdate).toHaveBeenCalledWith('val-1', 'rule-1', { pathname: '/new/%' })
     })
     expect(mockOnSuccess).toHaveBeenCalledWith('Rule updated')
   })

@@ -1,8 +1,17 @@
+import { changedFields } from '@/lib/changed-fields'
 import { getFormText } from '@/lib/form-data'
 
-export function buildCrawlerUpdates(formData: FormData, crawlerType: string) {
+export function buildCrawlerUpdates(
+  formData: FormData,
+  crawlerType: string,
+  saved: Partial<ReturnType<typeof crawlerFields>>,
+) {
+  return changedFields(saved, crawlerFields(formData, crawlerType))
+}
+
+function crawlerFields(formData: FormData, crawlerType: string) {
   return {
-    description: formData.get('description'),
+    description: getFormText(formData, 'description'),
     crawler_type: crawlerType,
     priority: Number(formData.get('priority')),
     css_selectors_to_remove: formLines(formData, 'css_selectors_to_remove'),

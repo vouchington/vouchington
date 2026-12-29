@@ -182,7 +182,7 @@ describe('LandingPageEditor', () => {
       target: { value: 'renamed' },
     })
     fireEvent.submit(container.querySelector('form') as HTMLFormElement)
-    await waitFor(() => expect(mockUpdate).toHaveBeenCalled())
+    await waitFor(() => expect(mockUpdate).toHaveBeenCalledWith('page-1', { slug: 'renamed' }))
     await waitFor(() => expect(window.location.pathname).toBe('/my/landing-page/renamed'))
     expect(screen.queryByText('Unsaved changes')).toBeNull()
     window.history.replaceState(null, '', '/')

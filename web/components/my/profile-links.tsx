@@ -1,4 +1,6 @@
 'use client'
+
+import { changedFields } from '@/lib/changed-fields'
 import { useState } from 'react'
 import onError, { onSuccess } from '@/lib/on-error'
 import { reportMissingEntry } from './report-missing-entry'
@@ -21,7 +23,8 @@ export function ProfileLinks({ initialLinks }: Props) {
   const t = useTranslations()
   const [links, setLinks] = useState(initialLinks)
   const [showAddForm, setShowAddForm] = useState(false)
-  const [editingId, setEditingId] = useState<string | null>(null)
+  const [editing, setEditing] = useState<ProfileLink | null>(null)
+  const editingId = editing?.id ?? null
   const [loading, setLoading] = useState(false)
   const [acting, setActing] = useState<RowTarget | null>(null)
   const rowFocus = useRowFocus({ editingId, confirmingId: null, acting })
@@ -47,15 +50,19 @@ export function ProfileLinks({ initialLinks }: Props) {
     }
   }
   async function handleUpdate(
-    linkId: string,
+    original: ProfileLink,
     // The kind of a link cannot change, so the server refuses the field.
     { link_type: _linkType, ...data }: ProfileLinkFormData,
   ) {
     setLoading(true)
     try {
-      const { profile_link: updated } = await updateMyProfileLink(linkId, data)
+      const linkId = original.id
+      const { profile_link: updated } = await updateMyProfileLink(
+        linkId,
+        changedFields({ ...original, url: original.url ?? undefined }, data),
+      )
       setLinks(prev => prev.map(l => (l.id === linkId ? updated : l)))
-      setEditingId(null)
+      setEditing(null)
       onSuccess(t('extracted.my.profileLinks.profileLinkUpdated_77ed45b7'))
     } catch (err) {
       if (reportMissingEntry(err, t)) return
@@ -133,11 +140,11 @@ export function ProfileLinks({ initialLinks }: Props) {
             key={link.id}
             data-focus-row={link.id}
           >
-            {editingId === link.id ? (
+            {editing?.id === link.id ? (
               <ProfileLinkForm
-                link={link}
-                onSubmit={data => handleUpdate(link.id, data)}
-                onCancel={() => setEditingId(null)}
+                link={editing}
+                onSubmit={data => handleUpdate(editing, data)}
+                onCancel={() => setEditing(null)}
                 loading={loading}
               />
             ) : (
@@ -148,7 +155,7 @@ export function ProfileLinks({ initialLinks }: Props) {
                 canMoveDown={index < links.length - 1}
                 onMoveUp={() => handleMove(index, 'up')}
                 onMoveDown={() => handleMove(index, 'down')}
-                onEdit={() => setEditingId(link.id)}
+                onEdit={() => setEditing(link)}
                 onDelete={() => handleDelete(link.id)}
               />
             )}

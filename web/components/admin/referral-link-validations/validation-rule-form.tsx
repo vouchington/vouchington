@@ -1,7 +1,8 @@
 'use client'
 
 import { UnsavedChangesGuard } from '@/components/shared/unsaved-changes-guard'
-import { useState } from 'react'
+import { changedFields } from '@/lib/changed-fields'
+import { useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -49,25 +50,31 @@ export function ValidationRuleForm({
     return urls.length > 0 ? urls : null
   }
 
+  const data = {
+    hostname: hostname.trim(),
+    pathname: pathname.trim(),
+    is_referral_link_url: ruleType !== 'block-non-referral',
+    is_invalid_referral_link_url: ruleType === 'blocked',
+    user_error_text: userErrorText.trim() || null,
+    example_urls: parseExampleUrls(exampleUrlsText),
+  }
+  const saved = useRef(data)
+
   async function handleSubmit(e: React.SubmitEvent<HTMLFormElement>) {
     e.preventDefault()
     if (!hostname.trim() || !pathname.trim()) return
 
     setSaving(true)
 
-    const data = {
-      hostname: hostname.trim(),
-      pathname: pathname.trim(),
-      is_referral_link_url: ruleType === 'valid' || ruleType === 'blocked',
-      is_invalid_referral_link_url: ruleType === 'blocked',
-      user_error_text: userErrorText.trim() || null,
-      example_urls: parseExampleUrls(exampleUrlsText),
-    }
-
     try {
       let result: { validation_rule: ReferralLinkValidationRule }
       if (existing) {
-        result = await updateReferralLinkValidationRule(validationId, existing.id, data)
+        result = await updateReferralLinkValidationRule(
+          validationId,
+          existing.id,
+          changedFields(saved.current, data),
+        )
+        saved.current = data
         onSuccess(t('extracted.referralLinkValidations.validationRuleForm.ruleUpdated_cb3de6df'))
       } else {
         result = await createReferralLinkValidationRule(validationId, data)

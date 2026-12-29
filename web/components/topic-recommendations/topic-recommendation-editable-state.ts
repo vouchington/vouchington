@@ -1,3 +1,4 @@
+import { changedFields } from '@/lib/changed-fields'
 import type { Post } from '@/types/posts'
 import {
   buildTopicRecommendationFieldsPayload,
@@ -59,12 +60,9 @@ export function buildTopicRecommendationUpdatePayload(editableState: EditableSta
   })
 }
 
-export function editableStateMatchesPost(
-  post: TopicRecommendationEditablePost,
-  editableState: EditableState,
-): boolean {
-  return (
-    JSON.stringify(buildTopicRecommendationUpdatePayload(buildEditableState(post))) ===
-    JSON.stringify(buildTopicRecommendationUpdatePayload(editableState))
+export function recommendationChanges(saved: EditableState, draft: EditableState) {
+  return changedFields(
+    buildTopicRecommendationUpdatePayload(saved),
+    buildTopicRecommendationUpdatePayload(draft),
   )
 }

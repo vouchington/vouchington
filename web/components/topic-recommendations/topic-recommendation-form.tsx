@@ -51,10 +51,8 @@ export function TopicRecommendationForm({ recommendation, initialType }: Props) 
   const turnstile = useTurnstileToken('posts.create')
 
   const isEdit = !!recommendation
-  const defaults = getRecommendationFormDefaults(recommendation)
-  if (initialType && !recommendation) {
-    defaults.topic_type = initialType
-  }
+  const defaults = getRecommendationFormDefaults(recommendation, initialType)
+  const saved = useRef(buildTopicRecommendationMutationInput(defaults))
 
   const {
     data: duplicateData,
@@ -65,6 +63,7 @@ export function TopicRecommendationForm({ recommendation, initialType }: Props) 
   async function handleSubmit(payload: TopicRecommendationMutationInput) {
     await submitTopicRecommendation(payload, {
       isEdit,
+      saved: saved.current,
       recommendationId: recommendation?.id,
       turnstileToken: turnstile.token,
       t,
@@ -74,6 +73,7 @@ export function TopicRecommendationForm({ recommendation, initialType }: Props) 
       onIdentityRequired: () => setUsernameDialogOpen(true),
       onNavigate: () => {
         setIsSaved(true)
+        saved.current = payload
         push('/topic-recommendations')
         refresh()
       },
@@ -106,7 +106,7 @@ export function TopicRecommendationForm({ recommendation, initialType }: Props) 
 
     const payload = buildTopicRecommendationMutationInput({
       ...values,
-      topic_aliases: defaults.topic_aliases,
+      topic_aliases: saved.current.topic_aliases?.join('\n') ?? '',
     })
 
     pendingPayloadRef.current = payload

@@ -2,6 +2,7 @@
 
 import { UnsavedChangesGuard } from '@/components/shared/unsaved-changes-guard'
 import { useState, useTransition } from 'react'
+import { changedFields } from '@/lib/changed-fields'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -36,7 +37,7 @@ export function ValidationForm({
   const [slug, setSlug] = useState(existing?.slug ?? '')
   const [userHelpText, setUserHelpText] = useState(existing?.user_help_text ?? '')
   const [isPending, startTransition] = useTransition()
-  const [saved, setSaved] = useState({ slug, userHelpText })
+  const [saved, setSaved] = useState({ slug, user_help_text: userHelpText })
 
   function handleSubmit(e: { preventDefault(): void }) {
     e.preventDefault()
@@ -45,11 +46,15 @@ export function ValidationForm({
     startTransition(async () => {
       try {
         if (existing) {
-          const result = await updateReferralLinkValidation(existing.id, {
+          const draft = {
             slug: slug.trim(),
             user_help_text: userHelpText.trim(),
-          })
-          setSaved({ slug, userHelpText })
+          }
+          const result = await updateReferralLinkValidation(
+            existing.id,
+            changedFields(saved, draft),
+          )
+          setSaved(draft)
           onSuccess(
             t('extracted.referralLinkValidations.validationForm.validationUpdated_81a195cb'),
           )
@@ -70,7 +75,7 @@ export function ValidationForm({
             })
             validation = result.validation
           }
-          setSaved({ slug, userHelpText })
+          setSaved({ slug, user_help_text: userHelpText })
           onSuccess(
             t('extracted.referralLinkValidations.validationForm.validationCreated_30231380'),
           )
@@ -127,7 +132,7 @@ export function ValidationForm({
           data-pw='validation-form-user-help-text'
         />
       </div>
-      <UnsavedChangesGuard dirty={slug !== saved.slug || userHelpText !== saved.userHelpText} />
+      <UnsavedChangesGuard dirty={slug !== saved.slug || userHelpText !== saved.user_help_text} />
       <Button
         type='submit'
         loading={isPending}

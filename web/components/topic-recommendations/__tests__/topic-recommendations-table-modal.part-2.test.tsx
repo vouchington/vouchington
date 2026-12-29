@@ -60,7 +60,7 @@ describe('TopicRecommendationsTable — modal actions', () => {
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: /Approve/ }))
 
     await waitFor(() => {
-      expect(mockUpdate).toHaveBeenCalledWith('rec-1', expect.anything())
+      expect(mockUpdate).toHaveBeenCalledWith('rec-1', { topic_title: 'Modified Topic Title' })
     })
     await waitFor(() => {
       expect(mockApprove).toHaveBeenCalledWith('rec-1')

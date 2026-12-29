@@ -3,7 +3,7 @@
 import { UnsavedChangesGuard } from '@/components/shared/unsaved-changes-guard'
 import { hasEditedText } from '@/lib/forms/has-edited-text'
 import { CRAWLER_PRIORITY_MIN, CRAWLER_PRIORITY_MAX } from '@ts-shared/utils/validation-core'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
@@ -37,6 +37,7 @@ export function CrawlerEditForm({ crawler, crawlerId }: CrawlerEditFormProps) {
   const mounted = useDidHydrate()
   // eslint-disable-next-line react-doctor/no-derived-useState -- intentional initial value; crawlerType diverges after user edits
   const [crawlerType, setCrawlerType] = useState<string>(crawler.crawler_type)
+  const saved = useRef<ReturnType<typeof buildCrawlerUpdates>>(crawler)
   const [saving, setSaving] = useState(false)
   const [textChanged, setTextChanged] = useState(false)
   const [isSaved, setIsSaved] = useState(false)
@@ -47,10 +48,9 @@ export function CrawlerEditForm({ crawler, crawlerId }: CrawlerEditFormProps) {
     setSaving(true)
 
     try {
-      await updateCrawler(
-        crawlerId,
-        buildCrawlerUpdates(new FormData(e.currentTarget), crawlerType),
-      )
+      const changes = buildCrawlerUpdates(new FormData(e.currentTarget), crawlerType, saved.current)
+      await updateCrawler(crawlerId, changes)
+      saved.current = { ...saved.current, ...changes }
 
       onSuccess(t('extracted.edit.crawlerEditForm.crawlerUpdated_26524a0e'))
       setIsSaved(true)

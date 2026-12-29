@@ -20,20 +20,10 @@ vi.mock(import('@/lib/api/client/topics'), () => ({
   updateTopicTypeAttributes: vi.fn<VitestLooseMock>(),
 }))
 
-const { toastMock } = vi.hoisted(() => {
-  const mock = Object.assign(vi.fn<VitestLooseMock>(), {
-    error: vi.fn<VitestLooseMock>(),
-    success: vi.fn<VitestLooseMock>(),
-  })
-  return { toastMock: mock }
-})
-vi.mock(
-  import('sonner'),
-  () =>
-    ({
-      toast: toastMock,
-    }) as unknown as typeof import('sonner'),
-)
+const toastMock = vi.hoisted(() => ({
+  error: vi.fn<VitestLooseMock>(),
+  success: vi.fn<VitestLooseMock>(),
+}))
 vi.mock(import('@/lib/on-error'), () => ({
   default: (_err: unknown, options: { fallback: string }) => {
     toastMock.error(options.fallback)
@@ -51,6 +41,8 @@ const mockUpdateTypeAttrs = vi.mocked(updateTopicTypeAttributes)
 const mockUpdateSpending = vi.mocked(updateSpendingCategoryAttributes)
 
 const baseTopic: Record<string, unknown> = {
+  name: 'Before',
+  markdown: 'md',
   id: 'topic-1',
   topic_type: 'bank_account',
   is_noindexed: false,
@@ -89,7 +81,7 @@ describe('useTopicEditPage error handling', () => {
     vi.clearAllMocks()
   })
 
-  it('reports basic-submit failure via onError fallback', async () => {
+  it('sends only the edited name and reports a failed save', async () => {
     mockUpdateTopic.mockRejectedValueOnce(new Error('Update failed'))
 
     const { result } = renderHook(() =>
@@ -104,6 +96,7 @@ describe('useTopicEditPage error handling', () => {
 
     await waitFor(() => {
       expect(toastMock.error).toHaveBeenCalledWith('Failed to update basic info')
+      expect(mockUpdateTopic).toHaveBeenCalledWith('topic-1', { name: 'New Name' })
     })
   })
 
@@ -212,8 +205,12 @@ describe('useTopicEditPage error handling', () => {
       useTopicEditPage('topic-1', 'bank-account', router, initialData),
     )
 
+    act(() => result.current.handlers.setSpendingFrequency('monthly'))
     await act(async () => {
       await result.current.handlers.handleSpendingSubmit(makeSubmitEvent())
+    })
+    expect(mockUpdateSpending).toHaveBeenCalledWith('topic-1', {
+      default_spending_frequency: 'monthly',
     })
 
     expect(toastMock.success).toHaveBeenCalledWith('Spending category updated')
@@ -237,7 +234,6 @@ describe('useTopicEditPage error handling', () => {
 
     act(() => {
       result.current.handlers.setNoindex(true)
-      result.current.handlers.setAllowReviews(false)
     })
 
     await act(async () => {
@@ -246,7 +242,6 @@ describe('useTopicEditPage error handling', () => {
 
     expect(mockUpdateTopic).toHaveBeenCalledWith('topic-1', {
       is_noindexed: true,
-      should_allow_reviews: false,
     })
     expect(toastMock.success).toHaveBeenCalledWith('Visibility settings updated')
   })

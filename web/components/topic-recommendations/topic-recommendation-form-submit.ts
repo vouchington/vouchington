@@ -1,5 +1,6 @@
 'use client'
 
+import { changedFields } from '@/lib/changed-fields'
 import {
   createTopicRecommendation,
   updateTopicRecommendation,
@@ -15,6 +16,7 @@ import { getPostMarkdownLimitDisplayMessages } from '@/lib/api/post-markdown-lim
 import type { useTranslations } from '@/lib/i18n/use-translations'
 
 interface SubmitCallbacks {
+  saved: TopicRecommendationMutationInput
   isEdit: boolean
   recommendationId?: string
   turnstileToken: string | null
@@ -31,6 +33,7 @@ export async function submitTopicRecommendation(
   payload: TopicRecommendationMutationInput,
   {
     isEdit,
+    saved,
     recommendationId,
     turnstileToken,
     t,
@@ -46,7 +49,7 @@ export async function submitTopicRecommendation(
   try {
     if (isEdit) {
       if (!recommendationId) throw new Error('Cannot update a recommendation without an id')
-      await updateTopicRecommendation(recommendationId, payload)
+      await updateTopicRecommendation(recommendationId, changedFields(saved, payload))
       onSuccess(t('extracted.actions.recommendationUpdated_6c93879a'))
     } else {
       await createTopicRecommendation({

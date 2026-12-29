@@ -1,11 +1,8 @@
+import { useTopicDetailActions } from './use-topic-detail-actions'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { useEffectEvent, useEffect, useReducer, useRef, useState } from 'react'
 import onError, { onSuccess } from '@/lib/on-error'
-import {
-  updateSpendingCategoryAttributes,
-  updateTopic,
-  updateTopicTypeAttributes,
-} from '@/lib/api/client/topics'
+import { updateTopic, updateTopicTypeAttributes } from '@/lib/api/client/topics'
 import { topicManagementHref } from '@/lib/links/entity-href'
 import { getTopicTypeSlug } from '@/types/topics'
 import { loadTopicEditState } from './load-topic-edit-state'
@@ -35,6 +32,8 @@ export function useTopicEditPage(
   const t = useTranslations()
   const loadFailureMessage = useEffectEvent(() => t('shared.requestError.topicLoad'))
   const [state, dispatch] = useReducer(reducer, { ...initialTopicEditState, ...initialData })
+  const details = useTopicDetailActions(id, state, dispatch)
+  const resetSnapshot = useEffectEvent(details.resetSnapshot)
   const initialIdRef = useRef(id)
   const hasInitialDataRef = useRef(initialData !== undefined)
   const hasLeftInitialIdRef = useRef(false)
@@ -53,32 +52,14 @@ export function useTopicEditPage(
     if (!isValidTopicType) return undefined
     const lifetime = new AbortController()
     void loadTopicEditState(id, loadFailureMessage()).then(nextState => {
-      if (!lifetime.signal.aborted) dispatch(nextState)
+      if (lifetime.signal.aborted) return
+      resetSnapshot(nextState)
+      dispatch(nextState)
     })
     return () => {
       lifetime.abort()
     }
   }, [id, isValidTopicType])
-  const handleBasicSubmit = async (e: React.SubmitEvent<HTMLFormElement>) => {
-    e.preventDefault()
-    dispatch({ basicSaving: true })
-    try {
-      const formData = new FormData(e.currentTarget)
-      const { topic: updated } = await updateTopic(id, {
-        name: formData.get('name') as string,
-        markdown: formData.get('markdown') as string,
-      })
-      dispatch({ topic: { ...state.topic!, ...updated } })
-      onSuccess('Basic info updated')
-    } catch (err) {
-      onError(err, {
-        fallback: 'Failed to update basic info',
-        tags: { form: 'admin-topic-basic' },
-      })
-    } finally {
-      dispatch({ basicSaving: false })
-    }
-  }
   const handleTypeSubmit = async (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault()
     dispatch({ typeSaving: true })
@@ -88,7 +69,9 @@ export function useTopicEditPage(
         topic_type: state.topicTypeValue || undefined,
       })
       const mergedTopic = { ...state.topic!, ...updated }
-      dispatch({ topic: mergedTopic })
+      dispatch(s =>
+        s.topic?.id === id ? { topic: { ...s.topic, topic_type: mergedTopic.topic_type } } : {},
+      )
       onSuccess('Topic type updated')
       const updatedTypeSlug = getTopicTypeSlug(updated.topic_type ?? 'topic')
       if (updatedTypeSlug !== topicType) {
@@ -127,45 +110,6 @@ export function useTopicEditPage(
     }
   }
 
-  const handleSpendingSubmit = async (e: React.SubmitEvent<HTMLFormElement>) => {
-    e.preventDefault()
-    dispatch({ spendingSaving: true })
-    try {
-      const data: Record<string, unknown> = { is_foreign_transaction: state.isForeignTransaction }
-      if (state.spendingFrequency) data.default_spending_frequency = state.spendingFrequency
-      await updateSpendingCategoryAttributes(id, data)
-      onSuccess('Spending category updated')
-    } catch (err) {
-      onError(err, {
-        fallback: 'Failed to update spending category',
-        tags: { form: 'admin-topic-spending' },
-      })
-    } finally {
-      dispatch({ spendingSaving: false })
-    }
-  }
-
-  const handleFlagsSubmit = async (e: React.SubmitEvent<HTMLFormElement>) => {
-    e.preventDefault()
-    if (!state.topic) return
-    dispatch({ flagsSaving: true })
-    try {
-      const { topic: updated } = await updateTopic(id, {
-        is_noindexed: state.topic.is_noindexed,
-        should_allow_reviews: state.topic.should_allow_reviews,
-      })
-      dispatch({ topic: { ...state.topic, ...updated } })
-      onSuccess('Visibility settings updated')
-    } catch (err) {
-      onError(err, {
-        fallback: 'Failed to update visibility settings',
-        tags: { form: 'admin-topic-flags' },
-      })
-    } finally {
-      dispatch({ flagsSaving: false })
-    }
-  }
-
   const setNoindex = (is_noindexed: boolean) =>
     dispatch(s => (s.topic ? { topic: { ...s.topic, is_noindexed } } : {}))
   const setAllowReviews = (should_allow_reviews: boolean) =>
@@ -180,9 +124,7 @@ export function useTopicEditPage(
 
   return {
     handlers: {
-      handleBasicSubmit,
-      handleFlagsSubmit,
-      handleSpendingSubmit,
+      ...details.handlers,
       handleTypeAttrSubmit,
       handleTypeSubmit,
       ...imageActions,

@@ -84,17 +84,7 @@ describe('TopicRecommendationForm', () => {
 
     await waitFor(() => {
       expect(mockUpdateTopicRecommendation).toHaveBeenCalledWith('topic-rec-1', {
-        title: 'Original title',
-        markdown: 'Original rationale',
         topic_title: 'Updated Topic',
-        topic_slug: 'original-topic',
-        topic_markdown: 'Original topic markdown',
-        topic_hostname: 'example.com',
-        topic_hostnames: ['example.com'],
-        topic_aliases: ['alias-one'],
-        topic_type: 'topic',
-        example_referral_link: undefined,
-        landing_page_urls: [],
       })
     })
   })

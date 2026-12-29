@@ -87,6 +87,7 @@ export function buildTopicRecommendationFieldsPayload(input: {
 
 export function getRecommendationFormDefaults(
   recommendation?: Pick<Post, 'title' | 'markdown' | 'topic_recommendation'>,
+  initialType?: 'topic' | 'referral_program' | 'card',
 ) {
   return {
     title: recommendation?.title ?? '',
@@ -97,7 +98,7 @@ export function getRecommendationFormDefaults(
     topic_hostname: recommendation?.topic_recommendation?.hostname?.hostname ?? '',
     topic_hostnames: hostnamesToText(recommendation?.topic_recommendation?.hostnames),
     topic_aliases: aliasesToText(recommendation?.topic_recommendation?.aliases),
-    topic_type: recommendation?.topic_recommendation?.topic_type ?? 'topic',
+    topic_type: recommendation?.topic_recommendation?.topic_type ?? initialType ?? 'topic',
     example_referral_link: recommendation?.topic_recommendation?.example_referral_link ?? '',
     landing_page_urls: landingPageUrlsToText(
       recommendation?.topic_recommendation?.landing_page_urls,
