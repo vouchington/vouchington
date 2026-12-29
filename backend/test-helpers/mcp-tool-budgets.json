@@ -1291,8 +1291,8 @@
       },
       "resolve_review_case": {
         "measured": {
-          "list": 9233,
-          "core": 917
+          "list": 9224,
+          "core": 908
         },
         "max": {
           "list": 10000,

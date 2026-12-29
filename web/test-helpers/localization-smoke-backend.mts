@@ -22,12 +22,27 @@ const layoutConfig = new Map<string, object>([
       follower_distribution_recipients_max: 7,
     },
   ],
+  [
+    '/api/v1/posts',
+    {
+      results: [],
+      posts: {},
+      posts_metrics: {},
+      page_info: { end_cursor: null, has_next_page: false },
+    },
+  ],
   ['/api/v1/feature-flags', { flags: {}, overrides: {} }],
   ['/api/v1/captcha-config', { always_approve: false }],
 ])
 
 const server = createServer((request, response) => {
   const url = new URL(request.url ?? '/', `http://127.0.0.1:${port}`)
+  if (url.pathname === '/api/v1/email-unsubscribe/preview') {
+    response
+      .writeHead(200, { 'content-type': 'application/json' })
+      .end(JSON.stringify({ category: 'news_digest' }))
+    return
+  }
   if (request.method !== 'GET') {
     response.writeHead(405).end()
     return

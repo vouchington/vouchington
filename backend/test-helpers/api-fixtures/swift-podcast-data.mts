@@ -1,4 +1,6 @@
-import { pageInfo, timestamp, topic, user } from './data.mts'
+import { feedCategoryTopic } from './feed-projection.mts'
+import { emptyFeedSidecars } from './rss-feed-items-data.mts'
+import { pageInfo, rssFeed, rssFeedItem, timestamp, topic, user } from './data.mts'
 import { publicNativeUrlEmbed } from './native-domain-url-data.mts'
 
 const swiftPodcastEpisodeId = 'episode-1'
@@ -26,11 +28,15 @@ export const swiftPodcastEpisodeChaptersBody = {
 }
 
 export const swiftPodcastEpisodeBody = {
+  ...emptyFeedSidecars,
+  story_member_pages: {},
+  story_post_ids: {},
   results: [
     {
       __entity_type: 'rss_feed_item',
       id: swiftPodcastEpisodeId,
       entity_id: swiftPodcastEpisodeId,
+      delivery_type: 'direct',
       published_at: timestamp,
       story_id: null,
     },
@@ -40,6 +46,7 @@ export const swiftPodcastEpisodeBody = {
     [swiftPodcastEpisodeId]: {
       __entity_type: 'rss_feed_item',
       id: swiftPodcastEpisodeId,
+      guid: swiftPodcastEpisodeId,
       published_at: timestamp,
       media_type: 'audio',
       lingua_rs_detected_language: null,
@@ -47,6 +54,7 @@ export const swiftPodcastEpisodeBody = {
         chapters_type: 'application/json+chapters',
         chapters_url: swiftPodcastEpisodeChaptersUrl,
         description: 'A short podcast snippet',
+        duration_seconds: 1830,
         enclosure_length: 50000000,
         enclosure_type: 'audio/mpeg',
         enclosure_url: 'https://example.com/podcast-ep-1.mp3',
@@ -56,20 +64,23 @@ export const swiftPodcastEpisodeBody = {
         thumbnail_url: 'https://images.example.com/sideload/episode-1-thumbnail.jpg?w=400',
         title: 'Test Podcast Episode 1',
       },
-      url: { id: 'url-episode-1', url: 'https://example.com/podcast-ep-1', canonical_url_id: null },
+      url: {
+        ...rssFeedItem.url,
+        pathname: '/podcast-ep-1',
+        id: 'url-episode-1',
+        url: 'https://example.com/podcast-ep-1',
+        canonical_url_id: null,
+      },
       rss_feed: {
-        __entity_type: 'rss_feed',
+        ...rssFeed,
         id: 'feed-podcast-1',
         title: 'Example Podcast Feed',
-        is_enabled: true,
-        is_discoverable: true,
-        last_fetched_at: timestamp,
         feed_type: 'podcast',
-        publisher_type: {
-          id: 'publisher-type-blog',
-          name: 'Blog',
-          slug: 'blog',
-          topic_type: 'publisher_type',
+        rss_feed_url: {
+          ...rssFeed.rss_feed_url,
+          id: 'url-feed-podcast-1',
+          url: 'https://example.com/podcast.xml',
+          pathname: '/podcast.xml',
         },
         podcast_show: {
           cover_art_url: 'https://images.example.com/sideload/show-podcast-1-cover.jpg?w=400',
@@ -79,7 +90,6 @@ export const swiftPodcastEpisodeBody = {
           itunes_type: 'episodic',
           is_explicit: false,
         },
-        topic,
       },
       rss_feed_sources: [],
       categories: [
@@ -87,21 +97,10 @@ export const swiftPodcastEpisodeBody = {
           id: 'category-1',
           category_text: 'Travel',
           hashtag: null,
-          topic: {
-            id: 'topic-1',
-            name: 'Tech',
-            slug: 'tech',
-            topic_type: 'topic',
-          },
+          topic: feedCategoryTopic(topic),
           votes_score_net: 3,
         },
       ],
-      media_content: {
-        url: 'https://example.com/podcast-ep-1.mp3',
-        type: 'audio/mpeg',
-        medium: 'audio',
-        duration: 1830,
-      },
     },
   },
   rss_feed_item_elections: {

@@ -11,15 +11,24 @@
   "results": [
     {
       "__entity_type": "topic",
-      "id": "topic-1-mcp"
+      "id": "topic-1-mcp",
+      "name": "Test Topic",
+      "slug": "test-topic",
+      "topic_type": "topic"
     },
     {
       "__entity_type": "topic",
-      "id": "topic-1-api"
+      "id": "topic-1-api",
+      "name": "Test Topic",
+      "slug": "test-topic",
+      "topic_type": "topic"
     },
     {
       "__entity_type": "topic",
-      "id": "topic-1-web"
+      "id": "topic-1-web",
+      "name": "Test Topic",
+      "slug": "test-topic",
+      "topic_type": "topic"
     }
   ],
   "topic_elections": {},
@@ -35,6 +44,8 @@
         "roles": [],
         "username": "testuser"
       },
+      "default_subpage": "posts",
+      "experience_template_key": null,
       "hero_image_id": null,
       "hero_image_placement": null,
       "homepage_url_id": null,
@@ -52,7 +63,6 @@
         "via": "api"
       },
       "referral_program_id": null,
-      "referral_program_slug": null,
       "rewards_program_id": null,
       "should_allow_reviews": true,
       "slug": "test-topic",
@@ -80,6 +90,8 @@
         "roles": [],
         "username": "testuser"
       },
+      "default_subpage": "posts",
+      "experience_template_key": null,
       "hero_image_id": null,
       "hero_image_placement": null,
       "homepage_url_id": null,
@@ -101,7 +113,6 @@
         "via": "mcp"
       },
       "referral_program_id": null,
-      "referral_program_slug": null,
       "rewards_program_id": null,
       "should_allow_reviews": true,
       "slug": "test-topic",
@@ -134,6 +145,8 @@
         "roles": [],
         "username": "testuser"
       },
+      "default_subpage": "posts",
+      "experience_template_key": null,
       "hero_image_id": null,
       "hero_image_placement": null,
       "homepage_url_id": null,
@@ -147,7 +160,6 @@
       "markdown": "",
       "name": "Test Topic",
       "referral_program_id": null,
-      "referral_program_slug": null,
       "rewards_program_id": null,
       "should_allow_reviews": true,
       "slug": "test-topic",
@@ -179,6 +191,13 @@
         "news": 0,
         "reviews": 0
       },
+      "count_capped": {
+        "discussions": false,
+        "experiences": false,
+        "latest": false,
+        "news": false,
+        "reviews": false
+      },
       "id": "topic-1-api",
       "ratings": {
         "count": {
@@ -204,6 +223,13 @@
         "news": 0,
         "reviews": 0
       },
+      "count_capped": {
+        "discussions": false,
+        "experiences": false,
+        "latest": false,
+        "news": false,
+        "reviews": false
+      },
       "id": "topic-1-mcp",
       "ratings": {
         "count": {
@@ -228,6 +254,13 @@
         "latest": 1,
         "news": 0,
         "reviews": 0
+      },
+      "count_capped": {
+        "discussions": false,
+        "experiences": false,
+        "latest": false,
+        "news": false,
+        "reviews": false
       },
       "id": "topic-1-web",
       "ratings": {

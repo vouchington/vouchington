@@ -45,10 +45,6 @@ const sweepRoutes: [string, () => SweepSpy][] = [
     () => vi.spyOn(googlePlay, 'recoverGooglePlayNotifications').mockResolvedValue(),
   ],
   [
-    'recoverGooglePlayActiveSources',
-    () => vi.spyOn(googlePlay, 'recoverGooglePlayActiveSources').mockResolvedValue(),
-  ],
-  [
     'recoverGooglePlayAcknowledgements',
     () => vi.spyOn(googlePlay, 'recoverGooglePlayAcknowledgements').mockResolvedValue(),
   ],
@@ -80,6 +76,13 @@ describe('processMembershipJob routes', () => {
     await processMembershipJob(job(name))
 
     expect(sweep.mock.calls).toEqual([[]])
+  })
+
+  it('routes Google source recovery with its frozen continuation', async () => {
+    const recover = vi.spyOn(googlePlay, 'recoverGooglePlayActiveSources').mockResolvedValue()
+    const data = { continuation: { after: 'first', through: 'last' } }
+    await processMembershipJob(job('recoverGooglePlayActiveSources', data))
+    expect(recover).toHaveBeenCalledExactlyOnceWith(data)
   })
 
   it('routes Apple recovery with its persisted inspected cursor', async () => {

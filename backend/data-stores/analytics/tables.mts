@@ -13,6 +13,7 @@ import type {
   WebPageViewRecord,
   WebClickRecord,
   WebInteractionRecord,
+  WebImpressionRecord,
   AuthSessionRecord,
   ContributionAdmissionRecord,
   ApiUsageRecord,
@@ -39,6 +40,7 @@ export interface AnalyticsTableRegistry {
   web_page_view: WebPageViewRecord
   web_click: WebClickRecord
   web_interaction: WebInteractionRecord
+  web_impression: WebImpressionRecord
   auth_sessions: AuthSessionRecord
   contribution_admission: ContributionAdmissionRecord
   api_usage: ApiUsageRecord
@@ -60,6 +62,7 @@ export const ANALYTICS_TABLES: AnalyticsTableName[] = [
   'web_page_view',
   'web_click',
   'web_interaction',
+  'web_impression',
   'auth_sessions',
   'contribution_admission',
   'api_usage',

@@ -1,0 +1,5 @@
+{
+  "code": "POSTING_COOLDOWN",
+  "message": "Please wait before posting again.",
+  "retry_after_seconds": 420
+}

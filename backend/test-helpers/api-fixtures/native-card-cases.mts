@@ -1,6 +1,6 @@
 import { encodeCursor } from '@modules/pagination'
 import { pageInfo } from './data.mts'
-import { topicMetricsFor } from './topic-metrics-data.mts'
+import { listTopic, topicMetricsFor } from './topic-metrics-data.mts'
 import type { ApiFixtureCase } from './types.mts'
 import {
   authorizedCard,
@@ -36,7 +36,7 @@ export const nativeCardApiFixtureCases: ApiFixtureCase[] = [
         },
       ],
       page_info: pageInfo,
-      topics: { [cardTopic.id]: cardTopic },
+      topics: { [cardTopic.id]: listTopic(cardTopic) },
       topic_elections: {},
       election_votes: {},
       counts_are_minimum: true,

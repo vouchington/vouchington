@@ -20,6 +20,7 @@
     "post-1": {
       "__entity_type": "post",
       "ai_summary_markdown": "",
+      "approved_at": null,
       "archived_at": null,
       "archived_by_id": null,
       "broadcast": "everyone",
@@ -31,8 +32,9 @@
       "created_by_id": "user-1",
       "deleted_at": null,
       "deleted_by_id": null,
-      "html": null,
+      "html": "<p>Hello from the community.</p>",
       "id": "post-1",
+      "in_review_at": null,
       "is_anonymous": false,
       "locked_at": null,
       "locked_by_id": null,
@@ -59,14 +61,13 @@
       ],
       "post_type": "discussion",
       "privacy": "public",
+      "rejected_at": null,
       "root_post_id": null,
       "slug": "fixture-post",
       "title": "Fixture post",
       "updated_at": "2026-01-01T00:00:00Z",
       "updated_by_id": null,
-      "url": "https://example.com/post",
-      "url_id": null,
-      "user_id": "user-1"
+      "url_id": null
     }
   },
   "posts_metrics": {

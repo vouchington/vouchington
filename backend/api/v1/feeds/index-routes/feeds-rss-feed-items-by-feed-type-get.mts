@@ -2,7 +2,7 @@ import { validateTopicSearchTerms } from '@services/search-params'
 import { streamJsonObject, type Context } from '@jongleberry/api-server'
 import { getRssFeedItemHackerNewsSummaries } from '@services/urls/hacker-news-sidecars'
 import { indexById } from '@modules/utils'
-import { proxyRssFeedItemCoverArt } from '@services/rss-feed-items/proxy-cover-art'
+import { rssItemResponse } from '@voucha/api/rss-response'
 import { getRssFeedItemEmbedsByItems, proxyThumbnailUrls } from '@services/rss-feed-items'
 import { electionVotesMapToRecord } from '@modules/utils/collections'
 import { getBookmarkMapsForEntityGroups } from '@services/bookmarks/get'
@@ -132,7 +132,7 @@ app.route('/api/v1/feeds/rss_feed_items/:feed_type').get(async (ctx: Context) =>
     story_expansions: storyExpansions,
     story_post_ids: storyPostIds,
     rss_feed_items: itemsPromise.then(items =>
-      indexById(items.map(item => (item == null ? item : proxyRssFeedItemCoverArt(item)))),
+      indexById(items.map(item => (item == null ? item : rssItemResponse(item)))),
     ),
     rss_feed_item_thumbnail_url: itemsPromise.then(items =>
       proxyThumbnailUrls(items.filter((item): item is NonNullable<typeof item> => item != null)),

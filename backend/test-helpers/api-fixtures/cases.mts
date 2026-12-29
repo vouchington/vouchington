@@ -1,3 +1,4 @@
+import { postLimitCases } from './native-post-limit-cases.mts'
 import { householdExperienceCases } from './native-household-experience-cases.mts'
 import { nativeOmnisearchCases } from './native-omnisearch-cases.mts'
 import { nativeTopicRecommendationCreateApiFixtureCases as createCases } from './native-topic-recommendation-create-cases.mts'
@@ -65,6 +66,7 @@ import { webApiFixtureCases } from './web-cases.mts'
 import { webHostnameBlockingApiFixtureCases } from './web-hostname-blocking-cases.mts'
 const caseRoot = 'backend/test-helpers/api-fixtures/'
 export const apiFixtureCases: ResolvedApiFixtureCase[] = [
+  ...fromCaseFile(`${caseRoot}native-post-limit-cases.mts`, postLimitCases),
   ...fromCaseFile(`${caseRoot}native-household-experience-cases.mts`, householdExperienceCases),
   ...fromCaseFile(`${caseRoot}native-omnisearch-cases.mts`, nativeOmnisearchCases),
   ...fromCaseFile(`${caseRoot}native-topic-recommendation-create-cases.mts`, createCases),

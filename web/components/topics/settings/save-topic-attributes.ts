@@ -56,7 +56,15 @@ export async function saveTopicAttributes(
     )
     const latest = hasProgramFields ? await fetchTopic(id).catch(() => null) : original
     programs = programReferences(latest ?? original)
-  } else if (!programsOnly && !Object.keys(attributes).length) {
+  } else if (programsOnly || !Object.keys(attributes).length) {
+    // A changed program can invalidate the saved lifetime even if the refresh fails.
+    // The form keeps any draft replacement separately.
+    if (
+      currentType === 'rewards_program_status' &&
+      programs.rewards_program_id !== original.rewards_program_id
+    ) {
+      updated = { ...saved, lifetime_version_id: null }
+    }
     updated = await getTopicTypeAttributes<TypeAttributes>(id, getTopicTypeSlug(currentType)).catch(
       () => updated,
     )

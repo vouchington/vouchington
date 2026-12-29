@@ -1,5 +1,8 @@
 'use client'
 
+import { getPaginatedQueryKey } from '@vouchington/api-client/paginated-list'
+import { useReaderImpressions, type ReadingList } from '@/lib/api/client/reader-impression'
+
 /**
  * Topic list component with infinite scroll
  * Displays a list of topic cards, accumulating pages client-side
@@ -17,6 +20,7 @@ import { useTranslations } from '@/lib/i18n/use-translations'
 import { getFediverseInstancesContinuationPage } from '@/lib/api/client/fediverse-instances'
 
 export interface TopicListProps {
+  impressions?: ReadingList
   data: TopicsResponseBody & {
     fediverse_instances?: Record<string, FediverseInstanceAttributes>
     hostname_elections?: Record<string, HostnameElection>
@@ -31,6 +35,7 @@ export interface TopicListProps {
 const EMPTY_PAGE_PARAMS: PaginatedListParams = {}
 
 export function TopicList({
+  impressions,
   data,
   nextPageEndpoint = '',
   nextPageParams = EMPTY_PAGE_PARAMS,
@@ -69,6 +74,12 @@ export function TopicList({
   const allFediverseInstances = mergeRecords(pages, page => page.fediverse_instances ?? {})
   const allHostnameElections = mergeRecords(pages, page => page.hostname_elections ?? {})
 
+  const observeList = useReaderImpressions(
+    impressions,
+    'topic',
+    getPaginatedQueryKey(nextPageEndpoint, nextPageParams),
+    visibleTopics.map(topic => topic.id),
+  )
   const canLoadMore = hasNextPage && !!nextPageEndpoint
 
   return (
@@ -88,7 +99,10 @@ export function TopicList({
         />
       }
     >
-      <div className='space-y-4'>
+      <div
+        ref={observeList}
+        className='space-y-4'
+      >
         {visibleTopics.map(topic => (
           <TopicCard
             countsAreMinimum={data.counts_are_minimum}

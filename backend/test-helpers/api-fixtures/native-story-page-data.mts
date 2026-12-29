@@ -3,7 +3,6 @@ import { rssFeedItem, timestamp, user } from './data.mts'
 import { electionVotes, rssFeedItemElection } from './election-data.mts'
 import { nativeHostname, nativeUrl, publicNativeUrlEmbed } from './native-domain-url-data.mts'
 import { completeNativePost, completePostMetrics } from './native-post-data.mts'
-import { swiftRssFeedSource } from './swift-data.mts'
 
 export const nativeStoryId = '01950000-0000-7000-8000-000000000001'
 export const nativeStoryPrimaryId = '01950000-0000-7000-8000-000000000010'
@@ -25,16 +24,8 @@ const story = {
 }
 
 function peerItem(id: string) {
-  const { lingua_rs_detected_language: _language, ...baseItem } = rssFeedItem
-  const {
-    aliases: _aliases,
-    created_by: _creator,
-    updated_by: _editor,
-    hostname: _hostname,
-    ...embeddedTopic
-  } = swiftRssFeedSource.topic
   return {
-    ...baseItem,
+    ...rssFeedItem,
     id,
     guid: id,
     categories: rssFeedItem.categories.map(category => ({ ...category, topic: null })),
@@ -51,16 +42,6 @@ function peerItem(id: string) {
       url: `https://example.com/story/${id}`,
       pathname: `/story/${id}`,
       hostname: nativeHostname,
-    },
-    rss_feed: {
-      ...swiftRssFeedSource,
-      categories: [],
-      topic: {
-        ...embeddedTopic,
-        hero_image_placement: null,
-        logo_image_placement: null,
-        experience_template_key: null,
-      },
     },
   }
 }

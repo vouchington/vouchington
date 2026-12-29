@@ -128,7 +128,6 @@ export const moderationParityEndpointRegistry: Record<string, ManifestEndpoint> 
     path: `${disputePath}/resolution`,
     requestBody: {
       action: 'annotate',
-      body_text: 'This review reflects a disputed experience.',
     },
   },
   'native.moderation.disputes.resolution.dismiss': {

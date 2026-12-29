@@ -126,9 +126,12 @@ The [Worker dispatch decision](../../../cloudflare-worker/src/cache-dispatch-dec
 controls whether a request can look up shared bytes. A miss still needs a cacheable origin
 response. Conversely, an origin can return `public` on a request that bypassed the edge.
 
-- **Review HTML** at `/review/:slug`, including a trailing slash and bot visits, bypasses the
-  Worker cache and gets no-store even when no links are visible. A review can gain or lose
-  links. Each linked experience and its series preview has its own visibility.
+- **Review detail, experience detail and mixed list HTML** are cached for signed-out visitors
+  and crawlers. A linked experience made private can remain visible on a cached review page
+  at `/review/:slug`. The same applies to series previews in HTML and embedded page data.
+  Visitor copies expire after 30 seconds with no stale serving. Crawler copies stay fresh
+  for one day and can then be served stale for up to two days during revalidation or one
+  day on error.
 - **Review Markdown** at `/review/:slug.md` and `/reviews.md` follows normal anonymous cache
   policy. The [Markdown renderer](../../../backend/md/posts.mts) uses the indexable public
   projection without the linked-experience panel.
@@ -151,14 +154,6 @@ response. Conversely, an origin can return `public` on a request that bypassed t
 
 #### What could be shared
 
-- **Reviews and series.** Keep the existing anonymous post snapshots and cached series
-  membership in Valkey. The [link query](../../../backend/services/posts/review-experience-link-reads.mts)
-  and [series windows](../../../backend/services/posts/experience-series-read.mts) check each
-  member on the primary. Share only a base document that omits those fields, including in
-  embedded page data. Fetch visible links, previews and neighbors together for the displayed
-  anchors with fresh access checks and no-store. This costs a request. Keep complete detail
-  and mixed list HTML out of shared storage until a warm render after removal, privacy change
-  or unpublishing shows no stale member in markup or serialized data.
 - **Native search.** A standalone experience search returned equal JSON for web, Swift and
   .NET in the [API fixture](../../../backend/api/v1/posts/__tests__/posts.native-experience-wire.test.mts).
   Limit an initial candidate to this public, preview-free projection. A hit skips origin

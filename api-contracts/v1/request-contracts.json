@@ -31232,6 +31232,15 @@
         },
         "proof_verified": {
           "type": "boolean"
+        },
+        "can_delete": {
+          "type": "boolean"
+        },
+        "can_lock": {
+          "type": "boolean"
+        },
+        "comment_fold_reason": {
+          "enum": ["blocked", "muted"]
         }
       },
       "required": [
@@ -31879,10 +31888,17 @@
           ]
         },
         "deleted_at": {
-          "type": "string"
+          "type": "null"
         },
         "deleted_by_id": {
-          "type": "string"
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string"
+            }
+          ]
         },
         "id": {
           "type": "string"
@@ -31892,9 +31908,6 @@
         },
         "object_id": {
           "type": "string"
-        },
-        "order_index": {
-          "type": "number"
         },
         "subject_id": {
           "type": "string"
@@ -31912,7 +31925,20 @@
           "type": "number"
         }
       },
-      "required": ["created_at", "created_by_id", "object_data"],
+      "required": [
+        "created_at",
+        "created_by_id",
+        "deleted_at",
+        "deleted_by_id",
+        "id",
+        "object_data",
+        "object_id",
+        "subject_id",
+        "votes_count_down",
+        "votes_count_up",
+        "votes_score_net",
+        "votes_score_sort"
+      ],
       "type": "object"
     },
     "PublicFediverseInstanceAttributes": {
@@ -33262,9 +33288,6 @@
               }
             ]
           },
-          "html": {
-            "type": "string"
-          },
           "id": {
             "type": "string"
           },
@@ -33311,16 +33334,6 @@
             "$ref": "#/components/schemas/PublicContentProvenance"
           },
           "referral_program_id": {
-            "anyOf": [
-              {
-                "type": "null"
-              },
-              {
-                "type": "string"
-              }
-            ]
-          },
-          "referral_program_slug": {
             "anyOf": [
               {
                 "type": "null"
@@ -33392,11 +33405,15 @@
           "created_at",
           "created_by",
           "hero_image_id",
+          "hero_image_placement",
           "homepage_url_id",
+          "hostname",
           "hostname_id",
           "id",
           "is_noindexed",
+          "lingua_rs_detected_language",
           "logo_image_id",
+          "logo_image_placement",
           "markdown",
           "name",
           "referral_program_id",
@@ -34633,9 +34650,6 @@
       "properties": {
         "action": {
           "enum": ["annotate", "dismiss", "remove"],
-          "type": "string"
-        },
-        "body_text": {
           "type": "string"
         }
       },
@@ -41276,24 +41290,8 @@
                       "__entity_type": {
                         "const": "topic"
                       },
-                      "aliases": {
-                        "items": {
-                          "type": "string"
-                        },
-                        "type": "array"
-                      },
                       "created_at": {
                         "type": "string"
-                      },
-                      "created_by": {
-                        "anyOf": [
-                          {
-                            "$ref": "#/components/schemas/BasicUser"
-                          },
-                          {
-                            "type": "null"
-                          }
-                        ]
                       },
                       "homepage_url_id": {
                         "anyOf": [
@@ -41302,16 +41300,6 @@
                           },
                           {
                             "type": "string"
-                          }
-                        ]
-                      },
-                      "hostname": {
-                        "anyOf": [
-                          {
-                            "$ref": "#/components/schemas/PublicViewHostname"
-                          },
-                          {
-                            "type": "null"
                           }
                         ]
                       },
@@ -41324,9 +41312,6 @@
                             "type": "string"
                           }
                         ]
-                      },
-                      "html": {
-                        "type": "string"
                       },
                       "id": {
                         "type": "string"
@@ -41349,9 +41334,6 @@
                       },
                       "name": {
                         "type": "string"
-                      },
-                      "provenance": {
-                        "$ref": "#/components/schemas/PublicContentProvenance"
                       },
                       "referral_program_id": {
                         "anyOf": [
@@ -41389,9 +41371,6 @@
                       "slug": {
                         "type": "string"
                       },
-                      "staff_provenance": {
-                        "$ref": "#/components/schemas/StaffContentProvenance"
-                      },
                       "topic_type": {
                         "enum": [
                           "bank_account",
@@ -41405,10 +41384,10 @@
                         ],
                         "type": "string"
                       },
-                      "updated_by": {
+                      "experience_template_key": {
                         "anyOf": [
                           {
-                            "$ref": "#/components/schemas/BasicUser"
+                            "type": "string"
                           },
                           {
                             "type": "null"
@@ -41418,21 +41397,21 @@
                     },
                     "required": [
                       "__entity_type",
-                      "aliases",
                       "created_at",
-                      "created_by",
                       "homepage_url_id",
                       "hostname_id",
                       "id",
                       "is_noindexed",
+                      "lingua_rs_detected_language",
                       "markdown",
                       "name",
                       "referral_program_id",
+                      "referral_program_slug",
                       "rewards_program_id",
                       "should_allow_reviews",
                       "slug",
                       "topic_type",
-                      "updated_by"
+                      "experience_template_key"
                     ],
                     "type": "object"
                   },
@@ -41452,7 +41431,7 @@
                 ]
               }
             },
-            "required": ["category_text", "id", "topic", "votes_score_net"],
+            "required": ["category_text", "hashtag", "id", "topic", "votes_score_net"],
             "type": "object"
           },
           "type": "array"
@@ -41483,7 +41462,24 @@
           "type": "array"
         },
         "url": {
-          "$ref": "#/components/schemas/ViewUrl"
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/ViewUrl"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "lingua_rs_detected_language": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [
@@ -41492,9 +41488,12 @@
         "data",
         "guid",
         "id",
+        "media_type",
         "published_at",
         "rss_feed",
-        "url"
+        "rss_feed_sources",
+        "url",
+        "lingua_rs_detected_language"
       ],
       "type": "object"
     },
@@ -43781,6 +43780,330 @@
         "should_allow_reviews",
         "slug",
         "topic_type",
+        "experience_template_key"
+      ],
+      "type": "object"
+    },
+    "HackerNewsReferenceDetail": {
+      "additionalProperties": false,
+      "properties": {
+        "story_count": {
+          "type": "number"
+        },
+        "comment_count": {
+          "type": "number"
+        },
+        "stories": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "hacker_news_item_id": {
+                "type": "number"
+              },
+              "points": {
+                "type": "number"
+              },
+              "reply_count": {
+                "type": "number"
+              },
+              "posted_at": {
+                "type": "string"
+              }
+            },
+            "required": ["hacker_news_item_id", "points", "reply_count", "posted_at"],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "comments": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "hacker_news_item_id": {
+                "type": "number"
+              },
+              "parent_story_item_id": {
+                "type": "number"
+              },
+              "posted_at": {
+                "type": "string"
+              }
+            },
+            "required": ["hacker_news_item_id", "parent_story_item_id", "posted_at"],
+            "type": "object"
+          },
+          "type": "array"
+        }
+      },
+      "required": ["story_count", "comment_count", "stories", "comments"],
+      "type": "object"
+    },
+    "RssDeliveryResults": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "__entity_type": {
+            "const": "rss_feed_item"
+          },
+          "id": {
+            "type": "string"
+          },
+          "published_at": {
+            "type": "string"
+          },
+          "story_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "entity_id": {
+            "type": "string"
+          },
+          "delivery_type": {
+            "enum": ["direct", "share"]
+          },
+          "shared_by_id": {
+            "type": "string"
+          },
+          "shared_at": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "__entity_type",
+          "id",
+          "published_at",
+          "story_id",
+          "entity_id",
+          "delivery_type"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "StoriesById": {
+      "additionalProperties": {
+        "$ref": "#/components/schemas/Story"
+      },
+      "type": "object"
+    },
+    "StoryMemberPagesById": {
+      "additionalProperties": {
+        "$ref": "#/components/schemas/StoryMemberPage"
+      },
+      "type": "object"
+    },
+    "TopicDetail": {
+      "additionalProperties": false,
+      "properties": {
+        "__entity_type": {
+          "const": "topic"
+        },
+        "aliases": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "created_at": {
+          "type": "string"
+        },
+        "created_by": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/PublicUser"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "hero_image_id": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string"
+            }
+          ]
+        },
+        "hero_image_placement": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/ImagePlacementTuple"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "homepage_url_id": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string"
+            }
+          ]
+        },
+        "hostname": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/PublicViewHostname"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "hostname_id": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string"
+            }
+          ]
+        },
+        "id": {
+          "type": "string"
+        },
+        "is_noindexed": {
+          "type": "boolean"
+        },
+        "lingua_rs_detected_language": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string"
+            }
+          ]
+        },
+        "logo_image_id": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string"
+            }
+          ]
+        },
+        "logo_image_placement": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/ImagePlacementTuple"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "markdown": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "provenance": {
+          "$ref": "#/components/schemas/PublicContentProvenance"
+        },
+        "referral_program_id": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string"
+            }
+          ]
+        },
+        "rewards_program_id": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string"
+            }
+          ]
+        },
+        "should_allow_reviews": {
+          "type": "boolean"
+        },
+        "slug": {
+          "type": "string"
+        },
+        "staff_provenance": {
+          "$ref": "#/components/schemas/StaffContentProvenance"
+        },
+        "topic_type": {
+          "enum": [
+            "bank_account",
+            "card",
+            "fediverse_instance",
+            "referral_program",
+            "rewards_program_status",
+            "rewards_program",
+            "rss_feed",
+            "topic"
+          ],
+          "type": "string"
+        },
+        "updated_by": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/PublicUser"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "experience_template_key": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "__entity_type",
+        "aliases",
+        "created_at",
+        "created_by",
+        "hero_image_id",
+        "hero_image_placement",
+        "homepage_url_id",
+        "hostname",
+        "hostname_id",
+        "id",
+        "is_noindexed",
+        "lingua_rs_detected_language",
+        "logo_image_id",
+        "logo_image_placement",
+        "markdown",
+        "name",
+        "referral_program_id",
+        "rewards_program_id",
+        "should_allow_reviews",
+        "slug",
+        "topic_type",
+        "updated_by",
         "experience_template_key"
       ],
       "type": "object"
@@ -54093,6 +54416,38 @@
                 {
                   "additionalProperties": false,
                   "properties": {
+                    "type": { "const": "impression" },
+                    "list_kind": {
+                      "type": "string",
+                      "enum": [
+                        "news",
+                        "feed_news",
+                        "topic_news",
+                        "community_news",
+                        "posts",
+                        "feed_posts",
+                        "community_posts",
+                        "topic_posts",
+                        "profile_posts",
+                        "topics",
+                        "sources",
+                        "communities"
+                      ]
+                    },
+                    "list_id": { "type": "string", "format": "uuid" },
+                    "item_kind": {
+                      "type": "string",
+                      "enum": ["rss_feed_item", "post", "topic", "rss_feed", "community"]
+                    },
+                    "item_id": { "type": "string", "format": "uuid" },
+                    "position": { "type": "integer", "minimum": 0, "maximum": 2147483647 }
+                  },
+                  "required": ["type", "list_kind", "item_kind", "item_id", "position"],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
                     "page_id": {
                       "format": "uuid",
                       "type": "string"
@@ -56842,7 +57197,74 @@
       "$ref": "#/components/schemas/CommunityMemberVacationSettings"
     },
     "GET:/api/v1/communities/:idOrSlug/news": {
-      "$ref": "#/components/schemas/Record_string_unknown"
+      "additionalProperties": false,
+      "properties": {
+        "results": {
+          "$ref": "#/components/schemas/RssDeliveryResults"
+        },
+        "page_info": {
+          "$ref": "#/components/schemas/PageInfo"
+        },
+        "stories": {
+          "$ref": "#/components/schemas/StoriesById"
+        },
+        "story_member_pages": {
+          "$ref": "#/components/schemas/StoryMemberPagesById"
+        },
+        "story_post_ids": {
+          "$ref": "#/components/schemas/Record_string_string"
+        },
+        "rss_feed_items": {
+          "$ref": "#/components/schemas/Record_string_ViewRssFeedItem"
+        },
+        "rss_feed_item_elections": {
+          "$ref": "#/components/schemas/Record_string_ViewRssFeedItemElection"
+        },
+        "rss_feed_item_thumbnail_url": {
+          "$ref": "#/components/schemas/Record_string_string"
+        },
+        "rss_feed_item_embeds": {
+          "$ref": "#/components/schemas/Record_string_UrlEmbed"
+        },
+        "rss_feed_item_hacker_news_references": {
+          "$ref": "#/components/schemas/Record_string_HackerNewsReferenceCounts"
+        },
+        "users": {
+          "$ref": "#/components/schemas/Record_string_PublicUser"
+        },
+        "related_posts_by_url_id": {
+          "$ref": "#/components/schemas/Record_string_Array_string"
+        },
+        "posts": {
+          "$ref": "#/components/schemas/Record_string_Post"
+        },
+        "posts_metrics": {
+          "$ref": "#/components/schemas/Record_string_PostMetrics"
+        },
+        "bookmarks": {
+          "$ref": "#/components/schemas/Record_string_Record_string_boolean"
+        },
+        "election_votes": {
+          "$ref": "#/components/schemas/Record_string_ElectionVote"
+        }
+      },
+      "required": [
+        "results",
+        "page_info",
+        "stories",
+        "story_member_pages",
+        "story_post_ids",
+        "rss_feed_items",
+        "rss_feed_item_elections",
+        "rss_feed_item_thumbnail_url",
+        "rss_feed_item_embeds",
+        "rss_feed_item_hacker_news_references",
+        "users",
+        "related_posts_by_url_id",
+        "posts",
+        "posts_metrics"
+      ],
+      "type": "object"
     },
     "GET:/api/v1/communities/:idOrSlug/posts": {
       "additionalProperties": false,
@@ -56947,16 +57369,247 @@
       "$ref": "#/components/schemas/CurrencyPage"
     },
     "GET:/api/v1/entity-relations/:entityType/:entityId/:predicate/:objectType": {
-      "$ref": "#/components/schemas/Record_string_unknown"
+      "additionalProperties": false,
+      "properties": {
+        "results": {
+          "type": "array",
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "__entity_type": {
+                "const": "entity_relation"
+              },
+              "id": {
+                "type": "string"
+              }
+            },
+            "required": ["__entity_type", "id"],
+            "type": "object"
+          }
+        },
+        "page_info": {
+          "$ref": "#/components/schemas/PageInfo"
+        },
+        "entity_relations": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/components/schemas/PublicEntityRelationResult"
+          },
+          "properties": {}
+        },
+        "entity_relation_elections": {
+          "type": "object",
+          "additionalProperties": {
+            "additionalProperties": false,
+            "properties": {
+              "__entity_type": {
+                "const": "entity_relation_election"
+              },
+              "id": {
+                "type": "string"
+              },
+              "votes_count_down": {
+                "type": "number"
+              },
+              "votes_count_up": {
+                "type": "number"
+              },
+              "votes_score_net": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "__entity_type",
+              "id",
+              "votes_count_down",
+              "votes_count_up",
+              "votes_score_net"
+            ],
+            "type": "object"
+          },
+          "properties": {}
+        },
+        "election_votes": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/components/schemas/ElectionVote_relation"
+          },
+          "properties": {}
+        }
+      },
+      "required": ["results", "page_info", "entity_relations", "entity_relation_elections"],
+      "type": "object"
     },
     "GET:/api/v1/fediverse/search": {
       "$ref": "#/components/schemas/FediverseSearchResponse"
     },
     "GET:/api/v1/feeds/posts/:feed_type": {
-      "$ref": "#/components/schemas/Record_string_unknown"
+      "additionalProperties": false,
+      "properties": {
+        "results": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "__entity_type": {
+                "const": "post"
+              },
+              "id": {
+                "type": "string"
+              },
+              "post_type": {
+                "type": "string"
+              },
+              "entity_id": {
+                "type": "string"
+              },
+              "delivery_type": {
+                "enum": ["direct", "share"]
+              },
+              "shared_by_id": {
+                "type": "string"
+              },
+              "shared_at": {
+                "type": "string"
+              }
+            },
+            "required": ["__entity_type", "id", "post_type", "entity_id", "delivery_type"],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "page_info": {
+          "$ref": "#/components/schemas/PageInfo"
+        },
+        "posts": {
+          "$ref": "#/components/schemas/Record_string_Post"
+        },
+        "posts_metrics": {
+          "$ref": "#/components/schemas/Record_string_PostMetrics"
+        },
+        "users": {
+          "$ref": "#/components/schemas/Record_string_PublicUser"
+        },
+        "communities": {
+          "$ref": "#/components/schemas/Record_string___id__string__name__string__slug__string___"
+        },
+        "post_hacker_news_references": {
+          "$ref": "#/components/schemas/Record_string_HackerNewsReferenceCounts"
+        },
+        "post_link_embeds": {
+          "$ref": "#/components/schemas/Record_string_UrlEmbed"
+        },
+        "post_elections": {
+          "$ref": "#/components/schemas/Record_string_PostElection"
+        },
+        "bookmarks": {
+          "$ref": "#/components/schemas/Record_string_Record_string_boolean"
+        },
+        "election_votes": {
+          "$ref": "#/components/schemas/Record_string_ElectionVote"
+        }
+      },
+      "required": [
+        "results",
+        "page_info",
+        "posts",
+        "posts_metrics",
+        "users",
+        "communities",
+        "post_hacker_news_references",
+        "post_elections"
+      ],
+      "type": "object"
     },
     "GET:/api/v1/feeds/rss_feed_items/:feed_type": {
-      "$ref": "#/components/schemas/Record_string_unknown"
+      "additionalProperties": false,
+      "properties": {
+        "results": {
+          "$ref": "#/components/schemas/RssDeliveryResults"
+        },
+        "page_info": {
+          "$ref": "#/components/schemas/PageInfo"
+        },
+        "stories": {
+          "$ref": "#/components/schemas/StoriesById"
+        },
+        "story_member_pages": {
+          "$ref": "#/components/schemas/StoryMemberPagesById"
+        },
+        "story_post_ids": {
+          "$ref": "#/components/schemas/Record_string_string"
+        },
+        "rss_feed_items": {
+          "$ref": "#/components/schemas/Record_string_ViewRssFeedItem"
+        },
+        "rss_feed_item_elections": {
+          "$ref": "#/components/schemas/Record_string_ViewRssFeedItemElection"
+        },
+        "rss_feed_item_thumbnail_url": {
+          "$ref": "#/components/schemas/Record_string_string"
+        },
+        "rss_feed_item_embeds": {
+          "$ref": "#/components/schemas/Record_string_UrlEmbed"
+        },
+        "rss_feed_item_hacker_news_references": {
+          "$ref": "#/components/schemas/Record_string_HackerNewsReferenceCounts"
+        },
+        "users": {
+          "$ref": "#/components/schemas/Record_string_PublicUser"
+        },
+        "related_posts_by_url_id": {
+          "$ref": "#/components/schemas/Record_string_Array_string"
+        },
+        "posts": {
+          "$ref": "#/components/schemas/Record_string_Post"
+        },
+        "posts_metrics": {
+          "$ref": "#/components/schemas/Record_string_PostMetrics"
+        },
+        "bookmarks": {
+          "$ref": "#/components/schemas/Record_string_Record_string_boolean"
+        },
+        "election_votes": {
+          "$ref": "#/components/schemas/Record_string_ElectionVote"
+        },
+        "rss_feed_bookmarks": {
+          "$ref": "#/components/schemas/Record_string_Record_string_boolean"
+        },
+        "story_expansions": {
+          "type": "object",
+          "additionalProperties": {
+            "additionalProperties": false,
+            "properties": {
+              "item_ids": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              }
+            },
+            "required": ["item_ids"],
+            "type": "object"
+          }
+        }
+      },
+      "required": [
+        "results",
+        "page_info",
+        "stories",
+        "story_member_pages",
+        "story_post_ids",
+        "rss_feed_items",
+        "rss_feed_item_elections",
+        "rss_feed_item_thumbnail_url",
+        "rss_feed_item_embeds",
+        "rss_feed_item_hacker_news_references",
+        "users",
+        "related_posts_by_url_id",
+        "posts",
+        "posts_metrics",
+        "rss_feed_bookmarks",
+        "story_expansions"
+      ],
+      "type": "object"
     },
     "GET:/api/v1/growth-metrics": {
       "$ref": "#/components/schemas/GrowthMetrics"
@@ -56980,7 +57633,23 @@
       "$ref": "#/components/schemas/HouseholdMembershipPage"
     },
     "GET:/api/v1/localization": {
-      "$ref": "#/components/schemas/Record_string_unknown"
+      "additionalProperties": false,
+      "properties": {
+        "contract": {
+          "const": "v1"
+        },
+        "revision": {
+          "type": "string"
+        },
+        "ttlSeconds": {
+          "type": "number"
+        },
+        "messages": {
+          "$ref": "#/components/schemas/Record_string_unknown"
+        }
+      },
+      "required": ["contract", "revision", "ttlSeconds", "messages"],
+      "type": "object"
     },
     "GET:/api/v1/me/individual": {
       "$ref": "#/components/schemas/IndividualResponse"
@@ -57152,10 +57821,118 @@
       "type": "object"
     },
     "GET:/api/v1/posts/:idOrSlug/ancestors": {
-      "$ref": "#/components/schemas/Record_string_unknown"
+      "additionalProperties": false,
+      "properties": {
+        "results": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "__entity_type": {
+                "const": "post"
+              },
+              "id": {
+                "type": "string"
+              }
+            },
+            "required": ["__entity_type", "id"],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "page_info": {
+          "$ref": "#/components/schemas/PageInfo"
+        },
+        "posts": {
+          "$ref": "#/components/schemas/Record_string_Post"
+        },
+        "posts_metrics": {
+          "$ref": "#/components/schemas/Record_string_PostMetrics"
+        },
+        "markdown_to_html": {
+          "$ref": "#/components/schemas/Record_string_string"
+        },
+        "bookmarks": {
+          "$ref": "#/components/schemas/Record_string_Record_string_boolean"
+        },
+        "election_votes": {
+          "$ref": "#/components/schemas/Record_string_ElectionVote"
+        },
+        "communities": {
+          "$ref": "#/components/schemas/Record_string___id__string__name__string__slug__string___"
+        }
+      },
+      "required": [
+        "results",
+        "page_info",
+        "posts",
+        "posts_metrics",
+        "markdown_to_html",
+        "communities"
+      ],
+      "type": "object"
     },
     "GET:/api/v1/posts/:idOrSlug/descendants": {
-      "$ref": "#/components/schemas/Record_string_unknown"
+      "additionalProperties": false,
+      "properties": {
+        "results": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "__entity_type": {
+                "const": "post"
+              },
+              "id": {
+                "type": "string"
+              },
+              "ranking": {
+                "const": 0
+              },
+              "search_vector_ts": {
+                "type": "null"
+              }
+            },
+            "required": ["__entity_type", "id", "ranking", "search_vector_ts"],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "page_info": {
+          "$ref": "#/components/schemas/PageInfo"
+        },
+        "posts": {
+          "$ref": "#/components/schemas/Record_string_Post"
+        },
+        "posts_metrics": {
+          "$ref": "#/components/schemas/Record_string_PostMetrics"
+        },
+        "markdown_to_html": {
+          "$ref": "#/components/schemas/Record_string_string"
+        },
+        "bookmarks": {
+          "$ref": "#/components/schemas/Record_string_Record_string_boolean"
+        },
+        "election_votes": {
+          "$ref": "#/components/schemas/Record_string_ElectionVote"
+        },
+        "post_elections": {
+          "$ref": "#/components/schemas/Record_string_PostElection"
+        },
+        "post_moderations": {
+          "$ref": "#/components/schemas/Record_string_Array_AgentModerationResult"
+        },
+        "agent_moderation_elections": {
+          "$ref": "#/components/schemas/Record_string_ViewAgentModerationElection"
+        }
+      },
+      "required": [
+        "results",
+        "page_info",
+        "posts",
+        "posts_metrics",
+        "markdown_to_html",
+        "post_elections"
+      ],
+      "type": "object"
     },
     "GET:/api/v1/posts/review-queue": {
       "$ref": "#/components/schemas/SearchReviewQueueResult"
@@ -57167,7 +57944,48 @@
       "$ref": "#/components/schemas/PartitionStatus"
     },
     "GET:/api/v1/recommended-topics": {
-      "$ref": "#/components/schemas/Record_string_unknown"
+      "additionalProperties": false,
+      "properties": {
+        "results": {
+          "type": "array",
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "__entity_type": {
+                "const": "topic"
+              },
+              "id": {
+                "type": "string"
+              },
+              "score": {
+                "type": "number"
+              },
+              "reason": {
+                "type": "string"
+              }
+            },
+            "required": ["__entity_type", "id", "score", "reason"],
+            "type": "object"
+          }
+        },
+        "page_info": {
+          "$ref": "#/components/schemas/PageInfo"
+        },
+        "topics": {
+          "$ref": "#/components/schemas/Record_string_Topic"
+        },
+        "counts_are_minimum": {
+          "type": "boolean"
+        },
+        "topics_metrics": {
+          "$ref": "#/components/schemas/Record_string_TopicMetrics"
+        },
+        "bookmarks": {
+          "$ref": "#/components/schemas/Record_string_Record_string_boolean"
+        }
+      },
+      "required": ["results", "page_info", "topics", "counts_are_minimum", "topics_metrics"],
+      "type": "object"
     },
     "GET:/api/v1/report-integrity/penalties": {
       "$ref": "#/components/schemas/GetReportAbusePenaltiesResult"
@@ -57189,22 +58007,468 @@
       "type": "object"
     },
     "GET:/api/v1/rss-feed-items": {
-      "$ref": "#/components/schemas/Record_string_unknown"
+      "additionalProperties": false,
+      "properties": {
+        "results": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "__entity_type": {
+                "const": "rss_feed_item"
+              },
+              "id": {
+                "type": "string"
+              },
+              "published_at": {
+                "type": "string"
+              },
+              "story_id": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": ["__entity_type", "id", "published_at", "story_id"],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "page_info": {
+          "$ref": "#/components/schemas/PageInfo"
+        },
+        "stories": {
+          "$ref": "#/components/schemas/StoriesById"
+        },
+        "story_member_pages": {
+          "$ref": "#/components/schemas/StoryMemberPagesById"
+        },
+        "story_post_ids": {
+          "$ref": "#/components/schemas/Record_string_string"
+        },
+        "rss_feed_items": {
+          "$ref": "#/components/schemas/Record_string_ViewRssFeedItem"
+        },
+        "rss_feed_item_elections": {
+          "$ref": "#/components/schemas/Record_string_ViewRssFeedItemElection"
+        },
+        "rss_feed_item_thumbnail_url": {
+          "$ref": "#/components/schemas/Record_string_string"
+        },
+        "rss_feed_item_embeds": {
+          "$ref": "#/components/schemas/Record_string_UrlEmbed"
+        },
+        "rss_feed_item_hacker_news_references": {
+          "$ref": "#/components/schemas/Record_string_HackerNewsReferenceCounts"
+        },
+        "rss_feed_item_content_html": {
+          "$ref": "#/components/schemas/Record_string_string"
+        },
+        "related_posts_by_url_id": {
+          "$ref": "#/components/schemas/Record_string_Array_string"
+        },
+        "posts": {
+          "$ref": "#/components/schemas/Record_string_Post"
+        },
+        "posts_metrics": {
+          "$ref": "#/components/schemas/Record_string_PostMetrics"
+        },
+        "bookmarks": {
+          "$ref": "#/components/schemas/Record_string_Record_string_boolean"
+        },
+        "election_votes": {
+          "$ref": "#/components/schemas/Record_string_ElectionVote"
+        },
+        "rss_feed_bookmarks": {
+          "$ref": "#/components/schemas/Record_string_Record_string_boolean"
+        }
+      },
+      "required": [
+        "results",
+        "page_info",
+        "stories",
+        "story_member_pages",
+        "story_post_ids",
+        "rss_feed_items",
+        "rss_feed_item_elections",
+        "rss_feed_item_thumbnail_url",
+        "rss_feed_item_embeds",
+        "rss_feed_item_hacker_news_references",
+        "rss_feed_item_content_html"
+      ],
+      "type": "object"
     },
     "GET:/api/v1/rss-feed-items/:id": {
-      "$ref": "#/components/schemas/Record_string_unknown"
+      "additionalProperties": false,
+      "properties": {
+        "rss_feed_item": {
+          "$ref": "#/components/schemas/ViewRssFeedItem"
+        },
+        "rss_feed_item_election": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/ViewRssFeedItemElection"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "content_html": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "rss_feed_item_thumbnail_url": {
+          "$ref": "#/components/schemas/Record_string_string"
+        },
+        "rss_feed_item_embeds": {
+          "$ref": "#/components/schemas/Record_string_UrlEmbed"
+        },
+        "rss_feed_item_hacker_news_references": {
+          "additionalProperties": {
+            "$ref": "#/components/schemas/HackerNewsReferenceDetail"
+          },
+          "type": "object"
+        },
+        "bookmarks": {
+          "$ref": "#/components/schemas/Record_string_Record_string_boolean"
+        },
+        "election_vote": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/ElectionVote"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "rss_feed_item",
+        "rss_feed_item_election",
+        "content_html",
+        "rss_feed_item_thumbnail_url",
+        "rss_feed_item_embeds",
+        "rss_feed_item_hacker_news_references"
+      ],
+      "type": "object"
     },
     "GET:/api/v1/rss-feeds/recommended": {
-      "$ref": "#/components/schemas/Record_string_unknown"
+      "additionalProperties": false,
+      "properties": {
+        "results": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "recommendation_score": {
+                "type": "number"
+              },
+              "recommendation_reasons": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              }
+            },
+            "required": ["id", "recommendation_score", "recommendation_reasons"],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "page_info": {
+          "$ref": "#/components/schemas/PageInfo"
+        },
+        "rss_feeds": {
+          "additionalProperties": {
+            "$ref": "#/components/schemas/ViewRssFeed"
+          },
+          "type": "object"
+        }
+      },
+      "required": ["results", "page_info", "rss_feeds"],
+      "type": "object"
     },
     "GET:/api/v1/stories/:id": {
       "$ref": "#/components/schemas/StoryPageResponse"
     },
     "GET:/api/v1/topics": {
-      "$ref": "#/components/schemas/Record_string_unknown"
+      "additionalProperties": false,
+      "properties": {
+        "results": {
+          "type": "array",
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "__entity_type": {
+                "const": "topic"
+              },
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "slug": {
+                "type": "string"
+              },
+              "topic_type": {
+                "enum": [
+                  "bank_account",
+                  "card",
+                  "fediverse_instance",
+                  "referral_program",
+                  "rewards_program_status",
+                  "rewards_program",
+                  "rss_feed",
+                  "topic"
+                ],
+                "type": "string"
+              }
+            },
+            "required": ["__entity_type", "id", "name", "slug", "topic_type"],
+            "type": "object"
+          }
+        },
+        "page_info": {
+          "$ref": "#/components/schemas/PageInfo"
+        },
+        "topics": {
+          "$ref": "#/components/schemas/Record_string_Topic"
+        },
+        "counts_are_minimum": {
+          "type": "boolean"
+        },
+        "topics_metrics": {
+          "$ref": "#/components/schemas/Record_string_TopicMetrics"
+        },
+        "bookmarks": {
+          "$ref": "#/components/schemas/Record_string_Record_string_boolean"
+        },
+        "topic_elections": {
+          "$ref": "#/components/schemas/Record_string_ViewTopicElection"
+        },
+        "markdown_to_html": {
+          "$ref": "#/components/schemas/Record_string_string"
+        },
+        "election_votes": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/components/schemas/ElectionVote_sentiment"
+          },
+          "properties": {}
+        }
+      },
+      "required": [
+        "results",
+        "page_info",
+        "topics",
+        "counts_are_minimum",
+        "topics_metrics",
+        "topic_elections",
+        "markdown_to_html"
+      ],
+      "type": "object"
     },
     "GET:/api/v1/topics/:idOrSlug": {
-      "$ref": "#/components/schemas/Record_string_unknown"
+      "additionalProperties": false,
+      "properties": {
+        "topic": {
+          "$ref": "#/components/schemas/TopicDetail"
+        },
+        "topic_redirect": {
+          "additionalProperties": false,
+          "properties": {
+            "source_topic_id": {
+              "type": "string"
+            },
+            "source_topic_slug": {
+              "type": "string"
+            },
+            "source_topic_type": {
+              "enum": [
+                "bank_account",
+                "card",
+                "fediverse_instance",
+                "referral_program",
+                "rewards_program_status",
+                "rewards_program",
+                "rss_feed",
+                "topic"
+              ],
+              "type": "string"
+            },
+            "destination_topic_id": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "source_topic_id",
+            "source_topic_slug",
+            "source_topic_type",
+            "destination_topic_id"
+          ],
+          "type": "object"
+        },
+        "html": {
+          "type": "string"
+        },
+        "experiences_indexable": {
+          "type": "boolean"
+        },
+        "topic_election": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/components/schemas/ViewTopicElection"
+            }
+          ]
+        },
+        "counts_are_minimum": {
+          "type": "boolean"
+        },
+        "topic_metrics": {
+          "$ref": "#/components/schemas/TopicMetrics"
+        },
+        "topic_categories": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "topic_parents": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/TopicDetail"
+          }
+        },
+        "topic_parents_page_info": {
+          "$ref": "#/components/schemas/PageInfo"
+        },
+        "topic_parents_total_count": {
+          "type": "number"
+        },
+        "topic_children": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/TopicDetail"
+          }
+        },
+        "topic_children_page_info": {
+          "$ref": "#/components/schemas/PageInfo"
+        },
+        "topic_children_total_count": {
+          "type": "number"
+        },
+        "topic_content_update": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "additionalProperties": false,
+              "properties": {
+                "updated_at": {
+                  "type": "string"
+                },
+                "updated_by": {
+                  "$ref": "#/components/schemas/PublicUser"
+                }
+              },
+              "required": ["updated_at", "updated_by"],
+              "type": "object"
+            }
+          ]
+        },
+        "referral_program_attributes": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "additionalProperties": false,
+              "properties": {
+                "company_topic_id": {
+                  "anyOf": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
+                },
+                "enabled_at": {
+                  "anyOf": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
+                },
+                "disabled_at": {
+                  "anyOf": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "required": ["company_topic_id", "enabled_at", "disabled_at"],
+              "type": "object"
+            }
+          ]
+        },
+        "bookmarks": {
+          "$ref": "#/components/schemas/Record_string_Record_string_boolean"
+        },
+        "election_vote": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/components/schemas/ElectionVote_sentiment"
+            }
+          ]
+        }
+      },
+      "required": [
+        "topic",
+        "html",
+        "experiences_indexable",
+        "topic_election",
+        "counts_are_minimum",
+        "topic_categories",
+        "topic_parents",
+        "topic_parents_page_info",
+        "topic_parents_total_count",
+        "topic_children",
+        "topic_children_page_info",
+        "topic_children_total_count",
+        "topic_content_update"
+      ],
+      "type": "object"
     },
     "GET:/api/v1/topics/:idOrSlug/claims": {
       "additionalProperties": false,
@@ -57283,10 +58547,156 @@
       "type": "object"
     },
     "GET:/api/v1/topics/compare": {
-      "$ref": "#/components/schemas/Record_string_unknown"
+      "additionalProperties": false,
+      "properties": {
+        "topics": {
+          "$ref": "#/components/schemas/Record_string_Topic"
+        },
+        "counts_are_minimum": {
+          "type": "boolean"
+        },
+        "topic_metrics": {
+          "$ref": "#/components/schemas/Record_string_TopicMetrics"
+        },
+        "topic_elections": {
+          "$ref": "#/components/schemas/Record_string_ViewTopicElection"
+        },
+        "topic_categories": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "properties": {}
+        },
+        "experience_insights": {
+          "type": "object",
+          "additionalProperties": {
+            "additionalProperties": false,
+            "properties": {
+              "total_count": {
+                "type": "number"
+              },
+              "approved_count": {
+                "type": "number"
+              },
+              "denied_count": {
+                "type": "number"
+              },
+              "pending_count": {
+                "type": "number"
+              },
+              "outcome_counts": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "number"
+                },
+                "properties": {}
+              },
+              "approval_rate": {
+                "anyOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "type": "number"
+                  }
+                ]
+              },
+              "median_credit_limits": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/Money"
+                }
+              },
+              "credit_score_distribution": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "number"
+                },
+                "properties": {}
+              }
+            },
+            "required": [
+              "total_count",
+              "approved_count",
+              "denied_count",
+              "pending_count",
+              "outcome_counts",
+              "approval_rate",
+              "median_credit_limits",
+              "credit_score_distribution"
+            ],
+            "type": "object"
+          },
+          "properties": {}
+        },
+        "bookmarks": {
+          "$ref": "#/components/schemas/Record_string_Record_string_boolean"
+        },
+        "election_votes": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/components/schemas/ElectionVote_sentiment"
+          },
+          "properties": {}
+        }
+      },
+      "required": [
+        "topics",
+        "counts_are_minimum",
+        "topic_metrics",
+        "topic_elections",
+        "topic_categories",
+        "experience_insights"
+      ],
+      "type": "object"
     },
     "GET:/api/v1/trending-topics": {
-      "$ref": "#/components/schemas/Record_string_unknown"
+      "additionalProperties": false,
+      "properties": {
+        "results": {
+          "type": "array",
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "trending_score": {
+                "type": "number"
+              },
+              "post_tag_count": {
+                "type": "number"
+              },
+              "rss_item_tag_count": {
+                "type": "number"
+              }
+            },
+            "required": ["id", "trending_score", "post_tag_count", "rss_item_tag_count"],
+            "type": "object"
+          }
+        },
+        "page_info": {
+          "$ref": "#/components/schemas/PageInfo"
+        },
+        "topics": {
+          "$ref": "#/components/schemas/Record_string_Topic"
+        },
+        "counts_are_minimum": {
+          "type": "boolean"
+        },
+        "topics_metrics": {
+          "$ref": "#/components/schemas/Record_string_TopicMetrics"
+        },
+        "bookmarks": {
+          "$ref": "#/components/schemas/Record_string_Record_string_boolean"
+        }
+      },
+      "required": ["results", "page_info", "topics", "counts_are_minimum", "topics_metrics"],
+      "type": "object"
     },
     "GET:/api/v1/users/:username/landing-page": {
       "$ref": "#/components/schemas/PublicLandingPage"

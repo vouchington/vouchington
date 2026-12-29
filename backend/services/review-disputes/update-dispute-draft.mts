@@ -1,3 +1,4 @@
+import { checkResponseLength } from './response.mts'
 import { write } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import assert from 'http-assert'
@@ -21,6 +22,7 @@ export async function updateReviewDisputeDraft(
     422,
     'At least one of public_response or internal_notes is required',
   )
+  if (input.publicResponse !== undefined) checkResponseLength(input.publicResponse)
   const now = new Date()
   const { rows } = await write(sql`/* updateReviewDisputeDraft */
     WITH updated AS (
@@ -28,10 +30,9 @@ export async function updateReviewDisputeDraft(
       SET public_response = COALESCE(${input.publicResponse ?? null}, public_response),
           internal_notes = COALESCE(${input.internalNotes ?? null}, internal_notes),
           edited_at = ${now},
-          edited_by_id = ${staffUserId},
-          approved_at = NULL,
-          approved_by_id = NULL
+          edited_by_id = ${staffUserId}
       WHERE id = ${disputeId}
+        AND (approved_at IS NULL OR ${input.publicResponse === undefined})
         AND sent_at IS NULL
         AND resolved_at IS NULL
       RETURNING id, old.public_response AS previous_response, old.internal_notes AS previous_notes,
@@ -57,6 +58,6 @@ export async function updateReviewDisputeDraft(
     SELECT id FROM updated
   `)
   const result = rows[0] as { id: string } | undefined
-  assert(result, 404, 'Dispute not found or already sent')
+  assert(result, 404, 'Dispute not found or already approved or sent')
   return getReviewDisputeAfterMutation(disputeId, { viewer })
 }

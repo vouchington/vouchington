@@ -19,7 +19,7 @@ interface CommunityMemberRowProps {
   community: Community
   currentUserMembership: CommunityMember | null | undefined
   isOwner: boolean
-  member: CommunityMember
+  member: Pick<CommunityMember, 'role' | 'user_id'>
   state: CommunityMembersManagerState
 }
 
@@ -109,7 +109,7 @@ function CommunityMemberOwnerActions({
   username,
 }: {
   community: Community
-  member: CommunityMember
+  member: Pick<CommunityMember, 'role' | 'user_id'>
   state: CommunityMembersManagerState
   username?: string | null
 }) {

@@ -55,6 +55,7 @@ export async function renderTopicReviewsPage({
           />
         ) : (
           <PostList
+            impressions={{ list_kind: 'topic_posts', list_id: id }}
             data={dataResult}
             nextPageEndpoint='/api/v1/posts'
             nextPageParams={queryParams}

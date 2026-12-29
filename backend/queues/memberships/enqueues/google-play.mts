@@ -1,6 +1,7 @@
 import type { EnqueueReturnType } from '@voucha/types'
 import type { JobOptions } from 'glide-mq'
 import {
+  googlePlaySourceRecoveryOrdering,
   GOOGLE_PLAY_ACTIVE_SOURCE_RECOVERY_INTERVAL_MS,
   GOOGLE_PLAY_OIDC_REFRESH_INTERVAL_MS,
   GOOGLE_PLAY_RECOVERY_INTERVAL_MS,
@@ -60,10 +61,27 @@ export function enqueueRecoverGooglePlayNotifications(): EnqueueReturnType {
 export function enqueueRecoverGooglePlayActiveSources(): EnqueueReturnType {
   return enqueueActiveSourceRecovery(
     {},
-    recoveryOptions(
-      'google-play-active-source-recovery',
-      GOOGLE_PLAY_ACTIVE_SOURCE_RECOVERY_INTERVAL_MS,
-    ),
+    {
+      ...recoveryOptions(
+        googlePlaySourceRecoveryOrdering.key,
+        GOOGLE_PLAY_ACTIVE_SOURCE_RECOVERY_INTERVAL_MS,
+      ),
+      ordering: googlePlaySourceRecoveryOrdering,
+    },
+  )
+}
+
+// A fresh queue ID lets the next page wait behind the still-running dispatcher.
+export function enqueueContinueRecoverGooglePlayActiveSources(
+  after: string,
+  through: string,
+): EnqueueReturnType {
+  return enqueueActiveSourceRecovery(
+    { continuation: { after, through } },
+    {
+      priority: PRIORITY_DISPATCHER,
+      ordering: googlePlaySourceRecoveryOrdering,
+    },
   )
 }
 

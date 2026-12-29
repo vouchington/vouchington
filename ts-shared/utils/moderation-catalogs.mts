@@ -4,6 +4,8 @@ export type ModerationAppealStatus = (typeof MODERATION_APPEAL_STATUSES)[number]
 export const MODERATION_APPEAL_ACTIONS = ['accept', 'deny', 'reduce'] as const
 export type ModerationAppealAction = (typeof MODERATION_APPEAL_ACTIONS)[number]
 
+export const DISPUTE_RESPONSE_LIMIT = 2000
+
 export const REVIEW_DISPUTE_REASONS = [
   'factually_inaccurate',
   'defamatory',

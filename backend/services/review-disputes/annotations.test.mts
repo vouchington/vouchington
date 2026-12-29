@@ -1,64 +1,14 @@
-import { deliverReviewDisputeForTest } from '@voucha/test-helpers/dispute-delivery'
+import { makeAnnotatedPostFixture as makeAnnotatedPost } from '@voucha/test-helpers/annotated-review'
 import { hardDeleteTestReviewDispute } from '@voucha/test-helpers/entities/review-disputes'
 import { makeRelationParticipantPrivateForTest } from '@voucha/test-helpers/relation-read-context'
 import { describe, it, expect, beforeAll } from 'vitest'
-import {
-  createTestUser,
-  insertTestTopic,
-  insertTestPost,
-  insertTestPostReview,
-  setPostDeletedForTest,
-} from '@voucha/test-helpers'
+import { createTestUser, insertTestPost, setPostDeletedForTest } from '@voucha/test-helpers'
 import type { PrivateUser } from '@services/users/types'
-import { createTopicClaim } from '@services/topic-claims/create'
-import { adminVerifyTopicClaim } from '@services/topic-claims/admin-verify'
-import { parseCreateReviewDisputeInput } from './parse.mts'
-import { createReviewDispute } from './create.mts'
-import { resolveReviewDisputeAnnotate } from './resolve.mts'
 import {
   getActiveAnnotationForPost,
   getActiveAnnotationsForPosts,
   removeReviewDisputeAnnotation,
 } from './annotations.mts'
-
-async function makeAnnotatedPost(staffId: string) {
-  const creator = await createTestUser()
-  const claimant = await createTestUser()
-  const topicId = await insertTestTopic({
-    name: `Ann SVC Topic ${crypto.randomUUID().slice(0, 8)}`,
-    slug: `ann-svc-topic-${crypto.randomUUID().slice(0, 8)}`,
-    createdById: creator.id,
-  })
-  const { claim } = await createTopicClaim(claimant.id, {
-    topicId,
-    claimedRole: 'Issuer',
-    evidence: '',
-  })
-  await adminVerifyTopicClaim(staffId, claim.id)
-  const reviewer = await createTestUser()
-  const postId = await insertTestPost({
-    title: `Ann SVC Review ${crypto.randomUUID().slice(0, 8)}`,
-    slug: `ann-svc-review-${crypto.randomUUID().slice(0, 8)}`,
-    createdById: reviewer.id,
-    markdown: 'Review for annotation service test.',
-    postType: 'review',
-  })
-  await insertTestPostReview(postId, topicId, 2)
-  const input = parseCreateReviewDisputeInput({
-    post_id: postId,
-    reason: 'factually_inaccurate',
-    claim_text: `Ann svc test ${crypto.randomUUID()}`,
-  })
-  const { dispute } = await createReviewDispute(claimant, input)
-  await deliverReviewDisputeForTest(staffId, dispute.id)
-  await resolveReviewDisputeAnnotate(
-    staffId,
-    dispute.id,
-    'Service annotation body.',
-    'staff_or_user',
-  )
-  return { postId, disputeId: dispute.id, reviewer }
-}
 
 describe('getActiveAnnotationForPost', () => {
   let staff: PrivateUser
@@ -72,7 +22,7 @@ describe('getActiveAnnotationForPost', () => {
     const annotation = await getActiveAnnotationForPost(null, postId)
     expect(annotation).not.toBeNull()
     expect(annotation!.post_id).toBe(postId)
-    expect(annotation!.body_text).toBe('Service annotation body.')
+    expect(annotation!.body_text).toBe('Human-approved dispute response.')
   })
 
   it('keeps a public annotation after its resolved dispute is deleted', async () => {
@@ -83,7 +33,7 @@ describe('getActiveAnnotationForPost', () => {
     expect(annotation).toMatchObject({
       post_id: postId,
       review_dispute_id: null,
-      body_text: 'Service annotation body.',
+      body_text: 'Human-approved dispute response.',
     })
   })
 
@@ -93,7 +43,7 @@ describe('getActiveAnnotationForPost', () => {
       id: expect.any(String),
       post_id: postId,
       review_dispute_id: disputeId,
-      body_text: 'Service annotation body.',
+      body_text: 'Human-approved dispute response.',
     })
   })
 

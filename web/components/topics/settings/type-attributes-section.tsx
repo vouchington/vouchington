@@ -123,8 +123,13 @@ function TypeAttributesSectionForTopic({
     if (result.programsOnly) {
       // The topic PATCH succeeded but the subtype failed. Keep its draft for retry.
       const { rewards_program_id, referral_program_id, ...remaining } = overrides
+      // Changing an autocomplete's seed label resets the text of its unsaved selection.
+      const names = { ...result.typeAttributeNames }
+      for (const field of topicIdFields) {
+        if (field in remaining) names[field] = typeAttributeNames[field]
+      }
       setOverrides(remaining)
-      setSaved({ ...result, revision })
+      setSaved({ ...result, typeAttributeNames: names, revision })
       return
     }
     setSaved({ ...result, revision: revision + 1 })

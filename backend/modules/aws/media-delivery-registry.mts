@@ -1,9 +1,15 @@
 import {
   CreateInvalidationCommand,
   CloudFrontClient,
+  type CloudFrontClientConfig,
   type CreateInvalidationCommandOutput,
 } from '@aws-sdk/client-cloudfront'
-import { DynamoDBClient, PutItemCommand, type PutItemCommandOutput } from '@aws-sdk/client-dynamodb'
+import {
+  DynamoDBClient,
+  PutItemCommand,
+  type DynamoDBClientConfig,
+  type PutItemCommandOutput,
+} from '@aws-sdk/client-dynamodb'
 import { randomUUID } from 'node:crypto'
 import { parseMediaDeliveryEdgeEnforcementMode } from '@ts-shared/url-signing'
 import { AWS_DUALSTACK_CLIENT_CONFIG } from '@vouchington/aws/request-handler'
@@ -15,6 +21,18 @@ export type MediaDeliveryRegistryRecord = {
   deliveryKey: string
   state: MediaDeliveryRegistryState
   generation: string
+}
+
+// Only the local emulator preload sets this; deployed processes use the SDK default chain.
+function localMediaDelivery() {
+  return (
+    globalThis as typeof globalThis & {
+      vouchaLocalMediaDelivery?: {
+        dynamoDb: DynamoDBClientConfig
+        cloudFront: CloudFrontClientConfig
+      }
+    }
+  ).vouchaLocalMediaDelivery
 }
 
 let cloudFrontClient: CloudFrontClient | undefined
@@ -116,20 +134,24 @@ function getRequiredMediaDeliveryEnvironment(name: string, env: NodeJS.ProcessEn
 
 function getDynamoDbClient(region: string): DynamoDBClient {
   if (dynamoDbClient && dynamoDbClientRegion === region) return dynamoDbClient
-  dynamoDbClient = new DynamoDBClient({
-    region,
-    requestHandler: createResponseBodyBoundAwsRequestHandler(),
-    ...AWS_DUALSTACK_CLIENT_CONFIG,
-  })
+  dynamoDbClient = new DynamoDBClient(
+    localMediaDelivery()?.dynamoDb ?? {
+      region,
+      requestHandler: createResponseBodyBoundAwsRequestHandler(),
+      ...AWS_DUALSTACK_CLIENT_CONFIG,
+    },
+  )
   dynamoDbClientRegion = region
   return dynamoDbClient
 }
 
 function getCloudFrontClient(): CloudFrontClient {
-  cloudFrontClient ??= new CloudFrontClient({
-    region: AWS_REGION,
-    requestHandler: createResponseBodyBoundAwsRequestHandler(),
-    ...AWS_DUALSTACK_CLIENT_CONFIG,
-  })
+  cloudFrontClient ??= new CloudFrontClient(
+    localMediaDelivery()?.cloudFront ?? {
+      region: AWS_REGION,
+      requestHandler: createResponseBodyBoundAwsRequestHandler(),
+      ...AWS_DUALSTACK_CLIENT_CONFIG,
+    },
+  )
   return cloudFrontClient
 }

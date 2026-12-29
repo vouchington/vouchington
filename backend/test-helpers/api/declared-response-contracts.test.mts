@@ -15,6 +15,21 @@ const routes = [
   'communities/:/members',
   'communities/:/posts',
   'communities/:/posts/pending',
+  'communities/:/news',
+  'feeds/posts/:',
+  'feeds/rss_feed_items/:',
+  'posts/:/ancestors',
+  'posts/:/descendants',
+  'rss-feed-items',
+  'rss-feed-items/:',
+  'rss-feeds/recommended',
+  'entity-relations/:/:/:/:',
+  'localization',
+  'recommended-topics',
+  'topics',
+  'topics/:',
+  'topics/compare',
+  'trending-topics',
 ]
 
 type Probe = { path: string; value: unknown }
@@ -32,7 +47,7 @@ function* probes(node: ContractNode, path = '', ancestors = new Set<unknown>()):
       }
     }
     if (shape.kind !== 'object') continue
-    if (path && !shape.extra.length) {
+    if (!shape.extra.length) {
       yield { path: `${path}.unexpected`, value: { unexpected: true } }
     }
     for (const [key, child] of Object.entries(shape.properties)) {
@@ -61,7 +76,26 @@ describe('nested GET response fields', () => {
         if (!findUndeclaredFields(nodes, value).includes(path)) missed.add(path)
       }
     }
-    expect(checked).toBeGreaterThan(0)
+    expect(checked).toBeGreaterThan(route === 'localization' ? 0 : 1)
     expect([...missed]).toEqual([])
+  })
+})
+
+// Route shape => why arbitrary top-level keys are part of the public protocol.
+const openGetResponses: ReadonlyMap<string, string> = new Map()
+
+describe('GET success contracts', () => {
+  it('only explicitly justified GET replies accept arbitrary top-level fields', () => {
+    const open = [...declaredResponseContracts()]
+      .filter(
+        ([key, nodes]) =>
+          key.startsWith('GET:') &&
+          nodes.some(
+            node => findUndeclaredFields([node], { __undeclared_probe__: null }).length === 0,
+          ),
+      )
+      .map(([key]) => key)
+    for (const reason of openGetResponses.values()) expect(reason.trim()).not.toBe('')
+    expect(open.toSorted()).toEqual([...openGetResponses.keys()].toSorted())
   })
 })

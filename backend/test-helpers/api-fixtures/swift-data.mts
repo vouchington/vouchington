@@ -1,43 +1,15 @@
-import {
-  community,
-  pageInfo,
-  post,
-  rssFeed,
-  rssFeedItem,
-  timestamp,
-  topic,
-  user,
-  notification,
-} from './data.mts'
-import { electionVotes, swiftRssFeedItemElection } from './election-data.mts'
-import { storyId, swiftStoryClusterSidecars } from './story-cluster-data.mts'
+import { community, post, rssFeed, rssFeedItem, topic, user, notification } from './data.mts'
+import { swiftRssFeedItemElection } from './election-data.mts'
+import { rssFeedItemsFeedBody } from './rss-feed-items-data.mts'
+import { completeNativePost } from './native-post-data.mts'
 
-export const swiftPost = {
+export const swiftPost = completeNativePost({
   id: post.id,
   slug: 'fixture-post',
-  post_type: 'discussion',
   title: post.title,
-  markdown: post.markdown,
-  html: null,
-  parent_post_id: null,
-  root_post_id: null,
-  created_by_id: user.id,
-  created_at: post.created_at,
-  broadcast: null,
-  privacy: 'public',
-  is_anonymous: false,
   community_id: community.id,
-  clearance_status: null,
-  deleted_at: null,
-  deleted_by_id: null,
-  locked_at: null,
-  locked_by_id: null,
-  archived_at: null,
-  archived_by_id: null,
-  clearance_reason: null,
-  clearance_updated_at: null,
-  updated_by_id: null,
-}
+  clearance_status: 'approved',
+})
 
 export const swiftNotification = {
   __entity_type: 'notification',
@@ -98,20 +70,7 @@ export const swiftRssFeedSource = {
   last_fetched_at: rssFeed.last_fetched_at,
   feed_type: rssFeed.feed_type,
   publisher_type: rssFeed.publisher_type,
-  rss_feed_url: {
-    __entity_type: 'url',
-    id: 'feed-url-1',
-    hostname: {
-      __entity_type: 'hostname',
-      id: 'feed-hostname-1',
-      hostname: 'example.com',
-      topic_id: null,
-    },
-    canonical_url_id: null,
-    url: 'https://example.com/feed.xml',
-    pathname: '/feed.xml',
-    search_params: {},
-  },
+  rss_feed_url: rssFeed.rss_feed_url,
   home_page_url: null,
   hostname: null,
   topic: {
@@ -122,28 +81,20 @@ export const swiftRssFeedSource = {
   podcast_show: null,
 }
 
-const swiftRssFeedItem = {
-  id: rssFeedItem.id,
-  rss_feed_id: rssFeed.id,
-  title: 'Test Article',
-  description: 'A short snippet',
-  content: null,
-  link: 'https://example.com/article',
-  published_at: timestamp,
-  creator: null,
-  categories: rssFeedItem.categories,
-  media_content: {
-    url: 'https://example.com/video.mp4',
-    type: 'video/mp4',
-    medium: 'video',
-    duration: null,
-  },
-}
-
 export const swiftRssFeedItemsFeedBody = {
-  results: [{ id: swiftRssFeedItem.id, story_id: storyId }],
-  page_info: pageInfo,
-  ...swiftStoryClusterSidecars(swiftRssFeedItem),
-  rss_feed_item_elections: { [swiftRssFeedItem.id]: swiftRssFeedItemElection },
-  election_votes: { [swiftRssFeedItem.id]: electionVotes[swiftRssFeedItem.id] },
+  ...rssFeedItemsFeedBody,
+  rss_feed_items: {
+    ...rssFeedItemsFeedBody.rss_feed_items,
+    [rssFeedItem.id]: {
+      ...rssFeedItem,
+      data: {
+        ...rssFeedItem.data,
+        enclosure_url: 'https://example.com/video.mp4',
+        enclosure_type: 'video/mp4',
+        media_type: 'video',
+      },
+    },
+  },
+  rss_feed_item_embeds: {},
+  rss_feed_item_elections: { [rssFeedItem.id]: swiftRssFeedItemElection },
 }

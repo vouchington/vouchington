@@ -1,0 +1,6 @@
+{
+  "can_upgrade": true,
+  "code": "CONTRIBUTION_QUOTA_EXCEEDED",
+  "message": "Contribution limit exceeded. Please try again later.",
+  "retry_after_seconds": 420
+}

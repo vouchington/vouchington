@@ -1,5 +1,8 @@
 'use client'
 
+import { getPaginatedQueryKey } from '@vouchington/api-client/paginated-list'
+import { useReaderImpressions, type ReadingList } from '@/lib/api/client/reader-impression'
+
 /**
  * Community list component with infinite scroll
  * Displays a grid of community cards, accumulating pages client-side
@@ -16,6 +19,7 @@ import type { CommunitiesSearchResponseBody } from '@/types/api-responses'
 import { useTranslations } from '@/lib/i18n/use-translations'
 
 interface CommunityListProps {
+  impressions?: ReadingList
   data: CommunitiesSearchResponseBody
   /** API endpoint for fetching subsequent pages, e.g. '/api/v1/communities' */
   nextPageEndpoint?: string
@@ -25,6 +29,7 @@ interface CommunityListProps {
 const EMPTY_PAGE_PARAMS: PaginatedListParams = {}
 
 export function CommunityList({
+  impressions,
   data,
   nextPageEndpoint = '',
   nextPageParams = EMPTY_PAGE_PARAMS,
@@ -77,6 +82,12 @@ export function CommunityList({
   const bannedIds = new Set(pages.flatMap(page => page.active_ban_community_ids ?? []))
   const allPendingIds = new Set(pages.flatMap(page => page.pending_application_community_ids ?? []))
 
+  const observeList = useReaderImpressions(
+    impressions,
+    'community',
+    getPaginatedQueryKey(nextPageEndpoint, nextPageParams),
+    visibleCommunities.map(community => community.id),
+  )
   const canLoadMore = hasNextPage && !!nextPageEndpoint
 
   return (
@@ -100,7 +111,10 @@ export function CommunityList({
         />
       }
     >
-      <div className='space-y-3'>
+      <div
+        ref={observeList}
+        className='space-y-3'
+      >
         {visibleCommunities.map(community => (
           <CommunityCard
             key={community.id}

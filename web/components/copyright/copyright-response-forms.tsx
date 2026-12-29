@@ -83,8 +83,8 @@ export function CopyrightCounterNoticeForm({
       }}
     >
       <fieldset
-        disabled={submitted}
-        className='space-y-3 border-0 p-0'
+        disabled={submitted || pending}
+        className='min-w-0 space-y-3 border-0 p-0'
       >
         <p className='text-sm text-muted-foreground'>
           A counter-notice states that material was removed by mistake or misidentification. It
@@ -157,7 +157,6 @@ export function CopyrightCounterNoticeForm({
           I accept service of process from the person who submitted the original notice or that
           person&apos;s agent.
         </DeclarationCheckbox>
-        <UnsavedChangesGuard dirty={Object.values(values).some(Boolean) && !submitted} />
         <CopyrightMisrepresentationWarning kind='counter_notice' />
         <TurnstileField turnstile={turnstile} />
         <Button
@@ -175,6 +174,7 @@ export function CopyrightCounterNoticeForm({
           {t('extracted.actions.submitCounterNotice_6db092fa')}
         </Button>
       </fieldset>
+      <UnsavedChangesGuard dirty={Object.values(values).some(Boolean) && !submitted} />
     </form>
   )
 }

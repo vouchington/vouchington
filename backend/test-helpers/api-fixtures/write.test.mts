@@ -1,5 +1,10 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
+import {
+  declaredResponseContracts,
+  responseContractRouteKey,
+} from '../api/declared-response-contracts.mts'
+import { findUndeclaredFields } from '../api/response-contract-fields.mts'
 
 import { fromCaseFile } from './resolve-case-file.mts'
 import type { BackendResponseContract } from './response-contract-types.mts'
@@ -12,6 +17,19 @@ const manifest = JSON.parse(
 ) as ApiFixtureManifest
 
 describe('fixture validation with explicit response contracts', () => {
+  it('stores only declared fields in contracted success responses', () => {
+    const contracts = declaredResponseContracts()
+    const violations = manifest.fixtures.flatMap(({ status, method, route, bodyFile }) => {
+      if (status < 200 || status >= 300) return []
+      const nodes = contracts.get(responseContractRouteKey(method, route.routeTemplate))
+      if (!nodes) return []
+      const file = new URL(`../../../api-fixtures/v1/${bodyFile}`, import.meta.url)
+      const paths = findUndeclaredFields(nodes, JSON.parse(readFileSync(file, 'utf8')))
+      return paths.length ? [`${bodyFile}: ${paths.join(', ')}`] : []
+    })
+    expect(violations).toEqual([])
+  })
+
   it('changes the hash when a property becomes required', () => {
     const name = { required: false, schema: { type: 'string' } as const }
     const schema = {

@@ -42,7 +42,11 @@ export const INTENTS_TOOLS_CLAIMS = [
   { key: 'extracted.intents.productOther.rssFeedCategories_1c481b92', consumers: ['dotnet'] },
   { key: 'extracted.intents.productOther.spendingCategories_3ed30dfb', consumers: ['dotnet'] },
   { key: 'extracted.intents.productOther.topicAliases_79589f83', consumers: ['dotnet'] },
-  { key: 'extracted.intents.productOther.topicClaims_105cfd52', consumers: ['dotnet'] },
+  {
+    key: 'extracted.intents.productOther.topicClaims_105cfd52',
+    consumers: ['dotnet', 'swift'],
+    pending: true,
+  },
   { key: 'extracted.intents.productOther.topics_e22820fc', consumers: ['dotnet'] },
   { key: 'extracted.intents.productOther.vouchaReferralProgram_1f532bac', consumers: ['dotnet'] },
   { key: 'extracted.intents.productSettings.account_7e1b0d56', consumers: ['dotnet'] },

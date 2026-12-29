@@ -60,14 +60,17 @@ describe('CachedOrigin web-document validation', () => {
     globalThis.fetch = vi.fn<VitestLooseMock>(() =>
       Promise.resolve(
         new Response('<html></html>', {
-          headers: { 'content-type': 'Text/HTML; Charset=UTF-8' },
+          headers: { 'cache-control': 'public', 'content-type': 'Text/HTML; Charset=UTF-8' },
         }),
       ),
     ) as unknown as typeof fetch
 
     const response = await buildOrigin(
       { audience: 'anon', isRsc: false },
-      { WEB_ORIGIN: 'https://web.example.com' },
+      {
+        WEB_ORIGIN: 'https://web.example.com',
+        CACHE_PLACEHOLDER_NONCE: 'placeholder-secret-at-least-32-chars',
+      },
     ).fetch(new Request('https://voucha.ai/about'))
 
     expect(response.status).toBe(200)

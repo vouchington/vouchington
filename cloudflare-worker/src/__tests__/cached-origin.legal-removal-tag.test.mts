@@ -23,16 +23,22 @@ const routeCases = [
     name: 'list page',
     pathname: '/reviews',
     audience: 'anon',
-    env: { WEB_ORIGIN: 'https://web.example.com' },
-    originHeaders: { 'content-type': 'text/html' },
+    env: {
+      WEB_ORIGIN: 'https://web.example.com',
+      CACHE_PLACEHOLDER_NONCE: 'placeholder-secret-at-least-32-chars',
+    },
+    originHeaders: { 'cache-control': 'public', 'content-type': 'text/html' },
     expectedTags: ['html', 'legal-removal'],
   },
   {
     name: 'generic HTML page',
     pathname: '/about',
     audience: 'anon',
-    env: { WEB_ORIGIN: 'https://web.example.com' },
-    originHeaders: { 'content-type': 'text/html' },
+    env: {
+      WEB_ORIGIN: 'https://web.example.com',
+      CACHE_PLACEHOLDER_NONCE: 'placeholder-secret-at-least-32-chars',
+    },
+    originHeaders: { 'cache-control': 'public', 'content-type': 'text/html' },
     expectedTags: ['html', 'legal-removal'],
   },
   {

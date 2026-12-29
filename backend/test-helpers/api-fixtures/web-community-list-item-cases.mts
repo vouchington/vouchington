@@ -9,6 +9,7 @@ import {
   topic,
 } from './web-community-data.mts'
 import { communityHostname, communityUrl } from './web-community-url-data.mts'
+import { listTopic, topicMetrics } from './topic-metrics-data.mts'
 import type { ApiFixtureCase } from './types.mts'
 
 export const webCommunityListItemApiFixtureCases: ApiFixtureCase[] = [
@@ -25,30 +26,13 @@ export const webCommunityListItemApiFixtureCases: ApiFixtureCase[] = [
     status: 200,
     body: {
       ...communityTopicListItemPage,
-      topics: { [topic.id]: topic },
+      topics: {
+        [topic.id]: listTopic({ ...topic, logo_image_placement: null, hero_image_placement: null }),
+      },
       topics_metrics: {
         [topic.id]: {
-          __entity_type: 'topic_metrics',
-          id: topic.id,
-          bookmarks: { follow: 0 },
-          bookmarks__updated_at: '2026-01-01T00:00:00Z',
-          count: {
-            experiences: 0,
-            discussions: 0,
-            latest: 0,
-            news: 0,
-            reviews: 0,
-          },
-          ratings: {
-            count: {
-              '1': 0,
-              '2': 0,
-              '3': 0,
-              '4': 0,
-              '5': 0,
-            },
-          },
-          ratings__updated_at: '2026-01-01T00:00:00Z',
+          ...topicMetrics,
+          count: { ...topicMetrics.count, discussions: 0, latest: 0 },
         },
       },
     },
@@ -71,13 +55,7 @@ export const webCommunityListItemApiFixtureCases: ApiFixtureCase[] = [
       rss_feeds: {
         [rssFeed.id]: {
           ...rssFeed,
-          etag: null,
-          home_page_url: null,
-          last_modified_at: null,
-          rss_feed_url: {
-            id: 'url-feed-1',
-            url: 'https://example.com/feed.xml',
-          },
+          rss_feed_url: { ...rssFeed.rss_feed_url, id: 'url-feed-1' },
         },
       },
     },

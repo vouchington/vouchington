@@ -26,8 +26,8 @@ export function BasicInfoSection({
   const name = typedName ?? topic.name
   const markdown = typedMarkdown ?? topic.markdown ?? ''
   function onSaved() {
-    setTypedName(current => (current === typedName ? null : current))
-    setTypedMarkdown(current => (current === typedMarkdown ? null : current))
+    setTypedName(null)
+    setTypedMarkdown(null)
   }
   const savedMarkdown = topic.markdown ?? ''
   const dirty = name !== topic.name || markdown !== savedMarkdown

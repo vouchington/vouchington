@@ -20,7 +20,7 @@ import { apiResponse } from '@vouchington/utils/api-response-contract'
 import './dispute-resolution-drafts.mts'
 
 type UpdateDisputeDraftRequest = { public_response?: string; internal_notes?: string }
-type ResolveDisputeRequest = { action: ReviewDisputeResolutionAction; body_text?: string }
+type ResolveDisputeRequest = { action: ReviewDisputeResolutionAction }
 
 // PATCH /api/v1/disputes/:id — edit dispute draft (staff only)
 app.route('/api/v1/disputes/:id').patch(async (ctx: Context) => {
@@ -91,14 +91,7 @@ app.route('/api/v1/disputes/:id/resolution').post(async (ctx: Context) => {
   if (action === 'remove') {
     dispute = await resolveReviewDisputeRemove(currentUser.id, id, 'staff_or_user', currentUser)
   } else if (action === 'annotate') {
-    ctx.assert(body.body_text !== undefined, 422, 'body_text is required for annotate')
-    dispute = await resolveReviewDisputeAnnotate(
-      currentUser.id,
-      id,
-      body.body_text,
-      'staff_or_user',
-      currentUser,
-    )
+    dispute = await resolveReviewDisputeAnnotate(currentUser.id, id, 'staff_or_user', currentUser)
   } else {
     dispute = await dismissReviewDispute(currentUser.id, id, 'staff_or_user', currentUser)
   }

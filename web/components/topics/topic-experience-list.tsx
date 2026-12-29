@@ -1,5 +1,8 @@
 'use client'
 
+import { getPaginatedQueryKey } from '@vouchington/api-client/paginated-list'
+import { useReaderImpressions } from '@/lib/api/client/reader-impression'
+
 import Link from 'next/link'
 import { mergePageResultsById } from '@ts-shared/utils/collections'
 import { EmptyState } from '@/components/shared/empty-state'
@@ -33,6 +36,15 @@ export function TopicExperienceList({
     })
   const rows = mergePageResultsById(pages)
 
+  const observeList = useReaderImpressions(
+    {
+      list_kind: 'topic_posts',
+      list_id: typeof query.experience_topic === 'string' ? query.experience_topic : undefined,
+    },
+    'post',
+    getPaginatedQueryKey('/api/v1/posts', query),
+    rows.map(row => row.id),
+  )
   return (
     <InfiniteScroll
       hasNextPage={hasNextPage}
@@ -51,7 +63,10 @@ export function TopicExperienceList({
       }
     >
       {rows.length > 0 && <TopicExperienceTimeline rows={rows} />}
-      <ul className='divide-y rounded-md border'>
+      <ul
+        ref={observeList}
+        className='divide-y rounded-md border'
+      >
         {rows.map(row => (
           <li key={row.id}>
             <Link

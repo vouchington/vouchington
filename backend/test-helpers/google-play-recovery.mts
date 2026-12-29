@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto'
-import { write } from '@data-stores/psql'
+import { write, type QueryExecutor } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import type { GooglePlaySubscriptionsV2Client } from '../services/memberships/google/types.mts'
 
@@ -70,4 +70,16 @@ export function createTestGooglePlayClient(options: {
     }),
     acknowledgeSubscription: async () => undefined,
   }
+}
+
+export async function setGoogleActiveSourceCursor(
+  cursor: string | null,
+  upperBound: string | null,
+  query: QueryExecutor = write,
+) {
+  await query(sql`/* setGoogleActiveSourceCursor */
+ INSERT INTO membership_google_play_recovery_cursors (recovery_sweep,cursor_evidence_id,sweep_upper_bound_evidence_id)
+ VALUES ('active_sources',${cursor},${upperBound})
+ ON CONFLICT (recovery_sweep) DO UPDATE SET cursor_evidence_id=EXCLUDED.cursor_evidence_id,
+ sweep_upper_bound_evidence_id=EXCLUDED.sweep_upper_bound_evidence_id`)
 }

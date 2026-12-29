@@ -112,11 +112,10 @@ describe('disputes client api helpers', () => {
   })
 
   describe('resolveDisputeAnnotate', () => {
-    it('calls POST /api/v1/disputes/:id/resolution with action annotate and body_text', async () => {
-      await resolveDisputeAnnotate('dispute-1', 'annotation text')
+    it('calls POST /api/v1/disputes/:id/resolution with only the annotate action', async () => {
+      await resolveDisputeAnnotate('dispute-1')
       expect(mockPost).toHaveBeenCalledWith('/api/v1/disputes/dispute-1/resolution', {
         action: 'annotate',
-        body_text: 'annotation text',
       })
     })
   })

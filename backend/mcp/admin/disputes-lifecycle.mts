@@ -1,3 +1,4 @@
+import { DISPUTE_RESPONSE_LIMIT } from '@ts-shared/utils/moderation-catalogs'
 import {
   updateReviewDisputeDraft,
   approveReviewDispute,
@@ -14,7 +15,11 @@ export const adminDisputesLifecycleTools = [
     scope: 'moderation:write',
     api: { method: 'PATCH', path: '/api/v1/disputes/:id' },
     parameters: adminInput(
-      { id: UUID_INPUT, public_response: TEXT_INPUT, internal_notes: TEXT_INPUT },
+      {
+        id: UUID_INPUT,
+        public_response: { ...TEXT_INPUT, maxLength: DISPUTE_RESPONSE_LIMIT },
+        internal_notes: TEXT_INPUT,
+      },
       ['id'],
     ),
     outputSchema: adminRouteOutputSchema(

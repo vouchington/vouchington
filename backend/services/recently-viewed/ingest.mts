@@ -1,4 +1,9 @@
-import { recordWebClick, recordWebInteraction, recordPageView } from '@services/analytics'
+import {
+  recordWebClick,
+  recordWebImpression,
+  recordWebInteraction,
+  recordPageView,
+} from '@services/analytics'
 import { resolveUtmSource } from '@ts-shared/utm'
 import type { AnalyticsEvent } from '@ts-shared/utils/analytics-event'
 import { addRecentlyViewed } from './add.mts'
@@ -33,6 +38,9 @@ export async function ingestEvents(
         views.set(event.page_kind, ids)
         break
       }
+      case 'impression':
+        recordWebImpression(event, viewer)
+        break
       case 'click':
         recordWebClick(event, viewer)
         break

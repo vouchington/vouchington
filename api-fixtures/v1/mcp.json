@@ -39490,7 +39490,7 @@
           "tool": {
             "name": "resolve_review_case",
             "title": "Resolve Review Case",
-            "description": "appeal: Resolve a delivered appeal. Agent decisions are audited without creating training feedback.\ndispute: Resolve a delivered dispute. Agent decisions are audited without creating training feedback.",
+            "description": "appeal: Resolve a delivered appeal. Agent decisions are audited without creating training feedback.\ndispute: Resolve a delivered dispute. Annotate publishes the delivered response verbatim. Agent decisions are audited without creating training feedback.",
             "inputSchema": {
               "type": "object",
               "properties": {
@@ -39527,11 +39527,6 @@
                         "action": {
                           "type": "string",
                           "enum": ["remove", "annotate", "dismiss"]
-                        },
-                        "body_text": {
-                          "type": "string",
-                          "minLength": 1,
-                          "maxLength": 2000
                         }
                       },
                       "required": ["id", "action"],

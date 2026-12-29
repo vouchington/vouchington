@@ -7,7 +7,7 @@ export type MembershipsJobPayloads = {
   processGooglePlayNotification: ProcessGooglePlayNotificationData
   recoverGooglePlayNotifications: Record<string, never>
   reconcileGooglePlayActiveSource: ReconcileGooglePlayActiveSourceData
-  recoverGooglePlayActiveSources: Record<string, never>
+  recoverGooglePlayActiveSources: { continuation?: { after: string; through: string } }
   acknowledgeGooglePlayPurchase: AcknowledgeGooglePlayPurchaseData
   recoverGooglePlayAcknowledgements: Record<string, never>
   refreshGooglePlayOidcTrust: Record<string, never>

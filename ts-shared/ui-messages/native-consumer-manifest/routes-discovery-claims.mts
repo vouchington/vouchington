@@ -1,6 +1,7 @@
 import type { NativeConsumerManifestEntry } from './types.mts'
 
 export const ROUTES_DISCOVERY_CLAIMS = [
+  { key: 'extracted.webSearch.page.webSearch_d04fc7d7', consumers: ['swift'], pending: true },
   { key: 'native.swift.routeMetadata.mainDomainDetailCompareDescription', consumers: ['swift'] },
   { key: 'native.swift.routeMetadata.mainDomainDetailCompareTitle', consumers: ['swift'] },
   {

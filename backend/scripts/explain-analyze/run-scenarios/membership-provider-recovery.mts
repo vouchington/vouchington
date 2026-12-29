@@ -1,9 +1,9 @@
+import { seedGoogleRecovery, captureGoogleRecovery } from './membership-google-source-recovery.mts'
 import { membershipWorkConfig } from '@services/memberships/work-limits'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { setTestMicrosoftStoreRecoveryCursor } from '@voucha/test-helpers/microsoft-store-memberships'
 import { write } from '@data-stores/psql'
 import {
-  seedActiveProviderSourceRows,
   seedProviderRecoveryNotifications,
   seedMembershipVerificationRecovery,
   seedMicrosoftRecoveryCredentials,
@@ -11,7 +11,6 @@ import {
 } from '../seed-data/membership-provider-notifications.mts'
 import { runAppleNotificationRecoveryScenarios } from './membership-apple-recovery.mts'
 import { findRecoverableGooglePlayNotificationJobs } from '@services/memberships/google/notification-recovery'
-import { findRecoverableGooglePlayActiveSourceJobs } from '@services/memberships/google/active-source-recovery'
 import { findDueGooglePlayAcknowledgementIds } from '@services/memberships/google/acknowledgement-recovery'
 import { findRecoverableMicrosoftStoreSourceJobs } from '@services/memberships/microsoft/source-recovery'
 import {
@@ -80,54 +79,13 @@ export async function runMembershipProviderRecoveryScenarios(): Promise<void> {
   )
   const productId = products[0]?.id
   if (!productId) throw new Error('Provider recovery EXPLAIN needs a seeded membership product')
-  await seedActiveProviderSourceRows(googleId, productId, 'b2', 'b4', 12_000)
-  await write(
-    `/* seedExplainProviderRecovery:googleTokens */
-     INSERT INTO membership_google_play_purchase_tokens
-       (id, membership_provider_context_id, purchase_token_lookup_sha256,
-        encrypted_purchase_token, membership_provider_lineage_id, fetched_at)
-     SELECT format('019e0000-b600-7000-8000-%s', lpad(n::text, 12, '0'))::uuid,
-       $1::uuid, encode(sha256(('explain-google-token-' || n)::bytea), 'hex'),
-       '\\x01'::bytea,
-       format('019e0000-b200-7000-8000-%s', lpad(n::text, 12, '0'))::uuid,
-       NOW()
-     FROM generate_series(0, 99) AS n ON CONFLICT DO NOTHING`,
-    [googleId],
-  )
-  await write(`/* seedExplainProviderRecovery:sourceStats */ ANALYZE membership_sources`)
-  await write(`/* seedExplainProviderRecovery:contextStats */
-    ANALYZE membership_provider_contexts, membership_provider_lineages`)
-  await write(`/* seedExplainProviderRecovery:stateStats */ ANALYZE membership_source_states`)
-  await write(
-    `/* seedExplainProviderRecovery:tokenStats */ ANALYZE membership_google_play_purchase_tokens`,
-  )
+  await seedGoogleRecovery(googleId, productId)
   await seedGoogleAcknowledgmentRecovery(googleId)
-  registerScenarioContract('membership-google-active-source-recovery', {
-    expectations: [
-      { kind: 'maxProcessedRows', relation: 'membership_sources', max: 3_000 },
-      { kind: 'maxProcessedRows', relation: 'membership_google_play_purchase_tokens', max: 20_100 },
-    ],
-    seededRows: {
-      membership_sources: 3_500,
-      membership_source_states: 3_500,
-      membership_provider_lineages: 3_500,
-      membership_provider_contexts: 1_000,
-      membership_google_play_purchase_tokens: 100,
-    },
-  })
-  await runAndCapture(
-    'membership-google-active-source-recovery',
-    findRecoverableGooglePlayActiveSourceJobs,
-    undefined,
-    [
-      'findGooglePlayActiveSourceSweepUpperBound',
-      'findGooglePlayActiveSourceRecoveryBatch.sources',
-    ],
-  )
   await seedMicrosoftRecoveryCredentials(productId)
   await write(
     `/* seedExplainProviderRecovery:credentialStats */ ANALYZE membership_microsoft_store_credentials, membership_sources, membership_source_states, membership_provider_lineages`,
   )
+  await captureGoogleRecovery()
   await captureMicrosoftRecovery()
   registerScenarioContract('membership-google-acknowledgement-recovery', {
     expectations: [
@@ -167,7 +125,7 @@ async function captureMicrosoftRecovery() {
       )
       registerScenarioContract(label, {
         expectations: [
-          { kind: 'usesIndexes', indexes: ['idx_membership_sources__microsoft_recovery'] },
+          { kind: 'usesIndexes', indexes: ['idx_membership_sources__microsoft_store_purchases'] },
           { kind: 'maxProcessedRows', relation: 'membership_sources', max: 10 },
           {
             kind: 'maxProcessedRows',
@@ -179,9 +137,9 @@ async function captureMicrosoftRecovery() {
           { kind: 'maxProcessedRows', relation: 'membership_microsoft_store_credentials', max: 20 },
         ],
         seededRows: {
-          membership_sources: 8_500,
-          membership_source_states: 8_500,
-          membership_provider_lineages: 8_500,
+          membership_sources: 13_400,
+          membership_source_states: 13_400,
+          membership_provider_lineages: 13_400,
           membership_provider_contexts: 1_000,
           membership_microsoft_store_credentials: 5_000,
         },

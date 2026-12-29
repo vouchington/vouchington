@@ -71,9 +71,22 @@ describe('DisputeDetail', () => {
     expect(screen.getByRole('button', { name: /dismiss/i })).toBeInTheDocument()
   })
 
-  it('approve button is disabled when public_response is empty', () => {
-    renderDetail(makeDispute({ public_response: null }))
-    expect(screen.getByRole('button', { name: /approve/i })).toBeDisabled()
+  it.each(['   ', 'a'.repeat(2001)])(
+    'explains invalid response %# without truncating',
+    public_response => {
+      renderDetail(makeDispute({ public_response }))
+      expect(screen.getByRole('textbox')).toHaveValue(public_response)
+      expect(screen.getByRole('textbox')).toHaveAccessibleDescription(
+        public_response.trim() ? /characters or fewer/i : /enter a response/i,
+      )
+      expect(screen.getByRole('button', { name: /approve/i })).toBeDisabled()
+    },
+  )
+
+  it('counts an emoji as one character', () => {
+    renderDetail(makeDispute({ public_response: '😀'.repeat(2000) }))
+    expect(screen.getByRole('textbox')).toHaveAccessibleDescription(/2,?000\/2,?000/)
+    expect(screen.getByRole('button', { name: /approve/i })).toBeEnabled()
   })
 
   it('approve button is enabled when public_response is present and not yet approved', () => {

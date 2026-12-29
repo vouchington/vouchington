@@ -10209,6 +10209,7 @@
 {"alias":"moderation.communityBans.liftFailed","consumer":"web","copyId":"copy.community-bans.liftFailed"},
 {"alias":"moderation.communityBans.lifted","consumer":"web","copyId":"copy.moderation.communityBans.lifted"},
 {"alias":"moderation.communityBans.lifting","consumer":"web","copyId":"copy.moderation.communityBans.lifting"},
+{"alias":"moderation.disputeResponseRequired","consumer":"web","copyId":"copy.moderation.disputeResponseRequired"},
 {"alias":"moderation.exposureCooldownModal.reviewedCount","consumer":"web","copyId":"copy.moderation.exposureCooldownModal.reviewedCount"},
 {"alias":"moderation.exposureCooldownModal.reviewedCountCapped","consumer":"web","copyId":"copy.moderation.exposureCooldownModal.reviewedCountCapped"},
 {"alias":"moderation.modNotes.alreadyDeleted","consumer":"web","copyId":"copy.moderation.modNotes.alreadyDeleted"},

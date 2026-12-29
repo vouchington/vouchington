@@ -75,6 +75,65 @@ describe('local S3', () => {
   ])('rejects %s', path => {
     expect(relayPath('PUT', path + query, 'c')).toBe(false)
   })
+  it('points the services at the emulator registry over any developer settings', async ({
+    onTestFinished,
+  }) => {
+    const root = await mkdtemp(join(tmpdir(), 'voucha-local-s3-'))
+    onTestFinished(() => rm(root, { recursive: true, force: true }))
+    const dev = join(root, 'dev')
+    const runtime = join(root, '.local/dev-servers')
+    await mkdir(runtime, { recursive: true })
+    await mkdir(dev)
+    for (const file of ['local-s3.mts', 'local-s3-register.mts']) {
+      await copyFile(join(import.meta.dirname, file), join(dev, file))
+    }
+    const connection = {
+      endpoint: 'https://127.0.0.1:9297',
+      caPem: 'test',
+      accessKeyId: 'test',
+      secretAccessKey: 'test',
+    }
+    const print = () =>
+      promisify(execFile)(
+        'node',
+        [
+          '--import',
+          join(dev, 'local-s3-register.mts'),
+          '-e',
+          `const env = Object.entries(process.env).filter(([key]) => key.startsWith('MEDIA_DELIVERY_'))
+          const { dynamoDb, cloudFront } = globalThis.vouchaLocalMediaDelivery
+          console.log(JSON.stringify({ env: Object.fromEntries(env), clients: [dynamoDb, cloudFront].map(({ endpoint, region }) => ({ endpoint, region })) }))`,
+        ],
+        {
+          timeout: 4000,
+          env: {
+            PATH: process.env.PATH,
+            CF_WORKER_ROUTE: 'https://localhost:8787',
+            MEDIA_DELIVERY_REGISTRY_TABLE: 'developer-table',
+          },
+        },
+      )
+    await writeFile(join(runtime, 's3.json'), JSON.stringify(connection))
+    await expect(print()).rejects.toMatchObject({
+      stderr: expect.stringContaining('Incomplete local media delivery connection'),
+    })
+    await writeFile(
+      join(runtime, 's3.json'),
+      JSON.stringify({ ...connection, mediaDistributionId: 'LOCALDISTRIBUTION' }),
+    )
+    expect(JSON.parse((await print()).stdout)).toEqual({
+      env: {
+        MEDIA_DELIVERY_REGISTRY_PUBLICATION_ENABLED: 'true',
+        MEDIA_DELIVERY_REGISTRY_TABLE: 'local-media-delivery-registry',
+        MEDIA_DELIVERY_REGISTRY_REGION: 'us-east-1',
+        MEDIA_DELIVERY_CLOUDFRONT_DISTRIBUTION_ID: 'LOCALDISTRIBUTION',
+      },
+      clients: [
+        { endpoint: connection.endpoint, region: 'us-east-1' },
+        { endpoint: connection.endpoint, region: 'us-west-2' },
+      ],
+    })
+  })
   it('waits for the owner before a PID exists and reports its startup failure', async ({
     onTestFinished,
   }) => {

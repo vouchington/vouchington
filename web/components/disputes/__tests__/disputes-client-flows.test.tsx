@@ -1,5 +1,5 @@
 import { h, renderStaff } from '@/test-helpers/components/disputes-client.mock-support'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { ReviewDispute } from '@/types/review-disputes'
 import { DisputesClient } from '../disputes-client'
@@ -12,7 +12,6 @@ describe('DisputesClient — error handling, member tier, pagination, reducer', 
   it('routes errors through onError for approve', async () => {
     const error = new Error('Server error')
     h.mockApproveDispute.mockRejectedValueOnce(error)
-    h.mockUpdateDisputeDraft.mockResolvedValueOnce({ dispute: makeDispute() })
     await renderStaff()
     fireEvent.click(screen.getByRole('button', { name: /approve/i }))
     await waitFor(() =>
@@ -23,21 +22,53 @@ describe('DisputesClient — error handling, member tier, pagination, reducer', 
     )
   })
 
-  it('guards edits after approval until the response is sent', async () => {
-    const approved = makeDispute({ approved_at: 'x', sent_at: null })
-    h.mockApproveDispute.mockResolvedValueOnce({ dispute: approved })
-    h.mockSendDisputeResolution.mockResolvedValueOnce({ dispute: { ...approved, sent_at: 'y' } })
+  const canLeave = () => window.dispatchEvent(new Event('beforeunload', { cancelable: true }))
+
+  async function startSave() {
+    const save = Promise.withResolvers<{ dispute: ReviewDispute }>()
+    h.mockUpdateDisputeDraft.mockReturnValueOnce(save.promise)
     await renderStaff()
-    fireEvent.click(screen.getByRole('button', { name: /approve/i }))
-    const send = screen.getByRole('button', { name: /send/i })
-    await waitFor(() => expect(send).toBeEnabled())
     const response = screen.getByPlaceholderText('Edit the public response...')
-    fireEvent.change(response, { target: { value: 'Annotation text' } })
-    const canLeave = () => window.dispatchEvent(new Event('beforeunload', { cancelable: true }))
+    fireEvent.change(response, { target: { value: 'Local draft' } })
     expect(canLeave()).toBe(false)
-    fireEvent.click(send)
-    await waitFor(() => expect(response).toBeDisabled())
+    fireEvent.click(screen.getByRole('button', { name: 'Approve' }))
+    expect(response).toBeDisabled()
+    expect(canLeave()).toBe(false)
+    return { save, response }
+  }
+
+  it('locks while saving and approving and shows the recorded text through delivery', async () => {
+    const approval = Promise.withResolvers<{ dispute: ReviewDispute }>()
+    h.mockApproveDispute.mockReturnValueOnce(approval.promise)
+    const { save, response } = await startSave()
+    const approved = makeDispute({ approved_at: 'x', public_response: 'Recorded response' })
+    await act(async () =>
+      save.resolve({ dispute: makeDispute({ public_response: 'Local draft' }) }),
+    )
+    expect(response).toBeDisabled()
+    expect(h.mockApproveDispute).toHaveBeenCalledWith('dispute-1')
     expect(canLeave()).toBe(true)
+    await act(async () => approval.resolve({ dispute: approved }))
+    expect(response).toHaveValue('Recorded response')
+    expect(response).toBeDisabled()
+    expect(canLeave()).toBe(true)
+    h.mockSendDisputeResolution.mockResolvedValueOnce({ dispute: { ...approved, sent_at: 'y' } })
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Send' }))
+    })
+    expect(h.mockSendDisputeResolution).toHaveBeenCalledWith('dispute-1')
+    expect(response).toBeDisabled()
+    expect(response).toHaveValue('Recorded response')
+    expect(canLeave()).toBe(true)
+  })
+
+  it('restores the guarded editable text after a failed save', async () => {
+    const { save, response } = await startSave()
+    await act(async () => save.reject(new Error('Save failed')))
+    expect(h.mockApproveDispute).not.toHaveBeenCalled()
+    expect(response).toBeEnabled()
+    expect(response).toHaveValue('Local draft')
+    expect(canLeave()).toBe(false)
   })
 
   it('routes errors through onError for send', async () => {

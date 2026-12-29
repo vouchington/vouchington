@@ -164,22 +164,26 @@ describe('copyright response forms', () => {
     })
   })
 
-  it('keeps the form usable after a counter-notice submission failure', async () => {
-    mockCreateCounterNotice.mockRejectedValueOnce(new Error('network'))
+  it('locks the counter-notice while submitting and keeps the draft after failure', async () => {
+    const pending = Promise.withResolvers<never>()
+    mockCreateCounterNotice.mockReturnValueOnce(pending.promise)
     render(
       <CopyrightCounterNoticeForm
         noticeId={noticeId}
         targetIds={targetIds}
       />,
     )
-    fireEvent.change(screen.getByLabelText('Full legal name'), { target: { value: 'Poster' } })
-    fireEvent.change(screen.getByLabelText('Mailing address'), { target: { value: '1 Main St' } })
-    fireEvent.change(screen.getByLabelText('Telephone'), { target: { value: '555-0100' } })
-    fireEvent.change(screen.getByLabelText('Electronic signature'), { target: { value: 'Poster' } })
-    fireEvent.click(screen.getByLabelText(/good-faith belief the material was removed/i))
-    fireEvent.click(screen.getByLabelText(/consent to the jurisdiction/i))
-    fireEvent.click(screen.getByLabelText(/accept service of process/i))
+    fillCounterNotice()
+    const name = screen.getByLabelText('Full legal name')
+    const target = screen.getByRole('checkbox', { name: 'Affected material 2' })
     fireEvent.click(screen.getByRole('button', { name: 'Submit counter-notice' }))
+    expect(name).toBeDisabled()
+    expect(target).toBeDisabled()
+    pending.reject(new Error('network'))
+    await waitFor(() => expect(name).toBeEnabled())
+    expect(name).toHaveValue('Poster')
+    expect(target).toBeEnabled()
+    expect(target).toBeChecked()
     await waitFor(() => {
       expect(mockCreateCounterNotice).toHaveBeenCalled()
       expect(turnstileReset).toHaveBeenCalled()

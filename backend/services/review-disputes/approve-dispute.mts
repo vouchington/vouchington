@@ -1,4 +1,5 @@
-import { write } from '@data-stores/psql'
+import { assertPublishableResponse } from './response.mts'
+import { beginTransaction } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import assert from 'http-assert'
 import type { ReviewDisputeResponse } from './types.mts'
@@ -11,7 +12,9 @@ export async function approveReviewDispute(
   viewer?: PrivateUser | null,
 ): Promise<ReviewDisputeResponse> {
   const now = new Date()
-  const { rows } = await write(sql`/* approveReviewDispute */
+  // Validate the version this UPDATE approved. An invalid AI draft rolls back with its audit entry.
+  await using query = await beginTransaction()
+  const { rows } = await query<{ public_response: string }>(sql`/* approveReviewDispute */
     WITH updated AS (
       UPDATE review_disputes
       SET approved_at = ${now},
@@ -20,7 +23,7 @@ export async function approveReviewDispute(
         AND sent_at IS NULL
         AND resolved_at IS NULL
         AND public_response IS NOT NULL
-      RETURNING id
+      RETURNING id, public_response
     ),
     inserted_change AS (
       INSERT INTO review_dispute_lifecycle_changes (
@@ -36,9 +39,11 @@ export async function approveReviewDispute(
         '{}'::jsonb
       FROM updated
     )
-    SELECT id FROM updated
+    SELECT public_response FROM updated
   `)
-  const result = rows[0] as { id: string } | undefined
+  const result = rows[0]
   assert(result, 404, 'Dispute not found, already sent, or has no public response to approve')
-  return getReviewDisputeAfterMutation(disputeId, { viewer })
+  assertPublishableResponse(result.public_response)
+  await query.commit()
+  return await getReviewDisputeAfterMutation(disputeId, { viewer })
 }

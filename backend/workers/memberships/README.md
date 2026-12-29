@@ -1,3 +1,17 @@
+# Google Play active-source recovery
+
+The hourly scheduler, operator trigger and immediate continuations use the same
+single-concurrency ordering key. A dispatcher admits reconciliation jobs before
+checkpointing. Only a successful nonterminal checkpoint queues a continuation.
+It has a fresh queue ID and carries the expected cursor and frozen end. A retry
+or delayed continuation that finds a different position exits without fan-out.
+The hourly job resumes the stored position if continuation admission fails.
+
+Each job scans 500 attached direct purchases by default, including skipped ones.
+Reconciliation uses hourly per-source IDs. Verification shares execution leases
+with other providers and delays rate-limited requests. Neither mechanism caps
+the number of distinct eligible purchases checked per hour.
+
 # Microsoft Store source recovery
 
 The hourly dispatcher pages over existing sources. Each ordered source job carries only a
