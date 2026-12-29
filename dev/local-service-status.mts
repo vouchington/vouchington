@@ -1,8 +1,27 @@
-import { services } from './local-services.mts'
+import { services, type Service } from './local-services.mts'
+
+function missingSettings(
+  service: Service,
+  env: NodeJS.ProcessEnv,
+  set: (key: string) => boolean,
+): string[] {
+  const { keys, aws, storage } = service
+  const sharedAws = set('AWS_ACCESS_KEY_ID') && set('AWS_SECRET_ACCESS_KEY')
+  const missing =
+    service.analytics && env.ANALYTICS_BACKEND !== 'firehose'
+      ? ['ANALYTICS_BACKEND=firehose']
+      : keys.filter(key => !set(key))
+  if (storage === 'real-only' && env.LOCAL_S3 !== 'real') missing.unshift('LOCAL_S3=real')
+  if (aws && !sharedAws) {
+    missing.push(
+      ...[`${aws}_AWS_ACCESS_KEY_ID`, `${aws}_AWS_SECRET_ACCESS_KEY`].filter(key => !set(key)),
+    )
+  }
+  return missing
+}
 
 export function localServiceStatus(env: NodeJS.ProcessEnv, mode: string | undefined): string {
   const set = (key: string) => Boolean(env[key]?.trim())
-  const sharedAws = set('AWS_ACCESS_KEY_ID') && set('AWS_SECRET_ACCESS_KEY')
   const configured: string[] = []
   const standIns: string[] = []
   const keyless: string[] = []
@@ -18,16 +37,7 @@ export function localServiceStatus(env: NodeJS.ProcessEnv, mode: string | undefi
       standIns.push(`${name} (local files)`)
       continue
     }
-    const missing =
-      service.analytics && env.ANALYTICS_BACKEND !== 'firehose'
-        ? ['ANALYTICS_BACKEND=firehose']
-        : keys.filter(key => !set(key))
-    if (storage === 'real-only' && env.LOCAL_S3 !== 'real') missing.unshift('LOCAL_S3=real')
-    if (aws && !sharedAws) {
-      missing.push(
-        ...[`${aws}_AWS_ACCESS_KEY_ID`, `${aws}_AWS_SECRET_ACCESS_KEY`].filter(key => !set(key)),
-      )
-    }
+    const missing = missingSettings(service, env, set)
     if (fallback === 'personal') {
       gaps.push(`${name}: not set up (optional) — supply a personal eval key`)
     } else if (fallback === 'direct' && missing.length) {
