@@ -1,3 +1,4 @@
+import { addRecoveryPurchases } from '@voucha/test-helpers/membership-recovery-purchases'
 import { membershipWorkConfig } from '../work-limits.mts'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { uuidAfter, uuidBefore } from '@voucha/test-helpers/uuid-before'
@@ -15,7 +16,6 @@ import { createTestMicrosoftStoreIdKey } from '@voucha/test-helpers/microsoft-st
 import {
   countTestMicrosoftStoreVerifications,
   countTestPendingMicrosoftStoreVerifications,
-  addMicrosoftPurchases,
   setMicrosoftSourcePaidThrough,
   withMicrosoftRecoveryCursor,
   getTestPendingMicrosoftStoreVerification,
@@ -39,7 +39,7 @@ describe('Microsoft Store source recovery', () => {
     const first = await projectSource(await createFixture())
     const second = uuidAfter(first)
     const third = uuidAfter(second)
-    await addMicrosoftPurchases(first, [second, third])
+    await addRecoveryPurchases(first, [second, third])
     await setMicrosoftSourcePaidThrough(second, new Date(Date.now() - 91 * 86_400_000))
     const restore = overrideDynamicConfigFieldsForTest(membershipWorkConfig, {
       source_recovery_batch_size: 2,
@@ -53,7 +53,7 @@ describe('Microsoft Store source recovery', () => {
           expect(page.nextCursor).toBe(second)
           expect(await advanceMicrosoftStoreSourceRecoveryCursor(page, query)).toBe(true)
           const fourth = uuidAfter(third)
-          await addMicrosoftPurchases(first, [fourth], query)
+          await addRecoveryPurchases(first, [fourth], query)
           const end = await findRecoverableMicrosoftStoreSourceJobs(query)
           expect(end.sourceIds).toEqual([third])
           expect(end.completesSweep).toBe(true)

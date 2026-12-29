@@ -24,7 +24,7 @@ export async function findSourcesAfterCursor(
             WHERE lineage.id = source.membership_provider_lineage_id
           )`.append(recoveryEligibility()).append(sql`) AS eligible
       FROM membership_sources source
-      WHERE source.is_microsoft_store AND source.source_kind = 'direct' AND source.user_id IS NOT NULL
+      WHERE source.provider = 'microsoft_store' AND source.source_kind = 'direct' AND source.user_id IS NOT NULL
         AND source.id > ${cursor ?? NIL_UUID}::UUID AND source.id <= ${upperBound}::UUID
       ORDER BY source.id LIMIT ${limit}`),
   )
@@ -35,7 +35,7 @@ export async function findSourceSweepUpperBound(query: QueryExecutor): Promise<s
   const { rows } = await query<{ id: string }>(
     sql`/* findMicrosoftStoreSourceRecoverySweepUpperBound */
       SELECT id FROM membership_sources
-      WHERE is_microsoft_store AND source_kind = 'direct' AND user_id IS NOT NULL
+      WHERE provider = 'microsoft_store' AND source_kind = 'direct' AND user_id IS NOT NULL
       ORDER BY id DESC LIMIT 1`,
   )
   return rows[0]?.id ?? null

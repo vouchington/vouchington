@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { memberships } from '../queues.mts'
 import {
   enqueueAcknowledgeGooglePlayPurchase,
+  enqueueContinueRecoverGooglePlayActiveSources,
   enqueueProcessGooglePlayNotification,
   enqueueRecoverGooglePlayAcknowledgements,
   enqueueRecoverGooglePlayActiveSources,
@@ -124,6 +125,30 @@ describe('Google Play membership enqueues', () => {
     const payloads = jobs.map(job => ({ data: job.data, opts: job.opts }))
     for (const notification of notifications)
       expect(JSON.stringify(payloads)).not.toContain(notification.purchaseToken)
+  })
+
+  it('serializes distinct continuations behind the hourly recovery job', async () => {
+    const first = randomUUID()
+    const second = randomUUID()
+    const through = randomUUID()
+    await enqueueRecoverGooglePlayActiveSources()
+    await enqueueContinueRecoverGooglePlayActiveSources(first, through)
+    await enqueueContinueRecoverGooglePlayActiveSources(second, through)
+    const jobs = (await readAllQueueJobs(memberships)).filter(
+      job => job.name === 'recoverGooglePlayActiveSources',
+    )
+    expect(jobs.map(job => job.data)).toEqual(
+      expect.arrayContaining([
+        {},
+        { continuation: { after: first, through } },
+        { continuation: { after: second, through } },
+      ]),
+    )
+    expect(new Set(jobs.map(job => job.id)).size).toBe(3)
+    for (const job of jobs)
+      expect(job.opts).toMatchObject({
+        ordering: { key: 'google-play-active-source-recovery', concurrency: 1 },
+      })
   })
 
   it('throttles each recovery and trust-refresh scan to its own interval', async () => {

@@ -1,3 +1,4 @@
+import { addRecoveryPurchases } from '@voucha/test-helpers/membership-recovery-purchases'
 import { uuidAfter, uuidBefore } from '@voucha/test-helpers/uuid-before'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { memberships } from '@queues/memberships/queues'
@@ -6,7 +7,6 @@ import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic
 import { softDeleteTestUserAndWaitBeforeCommit } from '@voucha/test-helpers/entities/users-lifecycle'
 import { createActiveMicrosoftStoreFixture } from '@voucha/test-helpers/microsoft-store-source-fixture'
 import {
-  addMicrosoftPurchases,
   withMicrosoftRecoveryCursor,
   getTestPendingMicrosoftStoreVerification,
   setMicrosoftSourcePaidThrough,
@@ -45,7 +45,7 @@ describe('Microsoft Store recovery window', () => {
     const { sourceId } = await createActiveMicrosoftStoreFixture()
     const ids = [sourceId]
     for (let i = 0; i < 6; i++) ids.push(uuidAfter(ids[i]!))
-    await addMicrosoftPurchases(sourceId, ids.slice(1))
+    await addRecoveryPurchases(sourceId, ids.slice(1))
     const aged = new Date(Date.now() - 91 * DAY)
     await Promise.all(ids.slice(0, 6).map(id => setMicrosoftSourcePaidThrough(id, aged)))
     const restore = overrideDynamicConfigFieldsForTest(membershipWorkConfig, {
