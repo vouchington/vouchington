@@ -1,8 +1,7 @@
-# Only fixed strings and numeric conversions may reach stdout. Git 2.56 omits
-# even the size records with NO_DATA, so -1 means unobserved, never zero.
+# Only fixed strings and numeric conversions may reach stdout. -1 means unobserved.
 function request() {
     if (label != "")
-        printf "attempt=%d %s sent=%.3f header=%.3f data=%.3f lines=%d bytes=%d\n", attempt, label, sent, header, data, lines, bytes
+        printf "attempt=%d %s sent=%.3f header=%.3f done=%.3f\n", attempt, label, sent, header, done
     label = ""
 }
 
@@ -18,6 +17,19 @@ function record(    clock, now) {
         elapsed += 86400
 
     if ($3 == "==" && $4 == "Info:") {
+        if ($5 == "Connection" && $(NF - 1) == "left" && $NF == "intact") {
+            done = elapsed
+            request()
+        }
+        if ($5 == "Operation" && $6 == "too" && $7 == "slow.") {
+            request()
+            printf "attempt=%d low_speed=%.3f\n", attempt, elapsed
+        }
+        if ((tolower($5) == "closing" && $6 == "connection") ||
+            (tolower($5) == "shutting" && $6 == "down" && $7 == "connection")) {
+            request()
+            printf "attempt=%d closing=%.3f\n", attempt, elapsed
+        }
         if ($5 == "Trying") {
             request()
             printf "attempt=%d trying=%.3f\n", attempt, elapsed
@@ -37,19 +49,12 @@ function record(    clock, now) {
         else if ($6 == "POST" && $7 ~ /\/git-upload-pack(\?|$)/)
             label = "git-upload-pack"
         sent = elapsed
-        header = data = lines = bytes = -1
+        header = done = -1
     }
     if (label == "" || $3 != "<=" || $4 != "Recv")
         return
     if ($5 == "header," && header < 0)
         header = elapsed
-    if ($5 == "data," && $6 ~ /^[0-9]+$/ && $7 == "bytes") {
-        if (lines < 0)
-            lines = bytes = 0
-        lines++
-        bytes += $6
-        data = elapsed
-    }
 }
 
 BEGIN {

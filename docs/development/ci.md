@@ -92,9 +92,15 @@ fixed labels and numbers. Never print or upload the files, which can include URL
 
 [The reporter](../../ci/checkout-phases.awk) lists requests in order. Times are seconds
 from the first trace entry to the request (`sent`), first response header (`header`),
-last body size record (`data`) and final trace entry (`last`). Compare `last` with
-the step duration to spot silence. A value of -1 means unobserved. Git 2.56 suppresses
-body size records too, so `data`, `lines` and `bytes` remain unknown even on success.
+curl leaving the connection intact (`done`) and final trace entry (`last`). A value
+of -1 means unobserved. Compare `last` with the step duration to spot silence.
+
+On a persistent connection, a header without `done` suggests the response had not
+finished. A final `done` followed by silence points to Git after the transfer.
+`low_speed` marks an abort. `closing` marks a connection closing, which can also
+happen after a successful response when curl cannot reuse the connection.
+Neither counts as `done`.
+
 If checkout leaves no script, the step tries to read just the reporter at the run SHA
 through the GitHub API. If that fails too, the original checkout failure stands.
 
