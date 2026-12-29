@@ -7735,7 +7735,7 @@
 {"id":"copy.shared.landingPageEditor.emptyGroup","value":"Todas as suas avaliações e links de referência deste tópico já estão na página."},
 {"id":"copy.shared.landingPageEditor.leave","value":"Sair"},
 {"id":"copy.shared.landingPageEditor.leaveDescription","value":"Você perderá as alterações não salvas."},
-{"id":"copy.shared.landingPageEditor.leaveTitle","value":"Sair desta página?"},
+{"id":"copy.shared.landingPageEditor.leaveTitle","value":"Descartar suas alterações?"},
 {"id":"copy.shared.landingPageEditor.noProfileLinks","value":"Nenhum link de perfil disponível. Adicione um nas configurações do perfil."},
 {"id":"copy.shared.landingPageEditor.noReferralLinks","value":"Nenhum link de referência ativo disponível. Ative um em Indicações."},
 {"id":"copy.shared.landingPageEditor.noReviews","value":"Nenhuma avaliação pública disponível. Publique uma avaliação primeiro."},

@@ -112,7 +112,7 @@ describe('BanDialog', () => {
     const reason = screen.getByTestId('community-ban-reason')
     fireEvent.change(reason, { target: { value: 'draft' } })
     fireEvent.keyDown(reason, { key: 'Escape' })
-    expect(screen.getByRole('alertdialog', { name: 'Leave this page?' })).toBeVisible()
+    expect(screen.getByRole('alertdialog', { name: 'Discard your changes?' })).toBeVisible()
     expect(state.setBanDialogUserId).not.toHaveBeenCalled()
   })
 })

@@ -7741,7 +7741,7 @@
 {"id":"copy.shared.landingPageEditor.emptyGroup","value":"All your reviews and referral links for this topic are already on the page."},
 {"id":"copy.shared.landingPageEditor.leave","value":"Leave"},
 {"id":"copy.shared.landingPageEditor.leaveDescription","value":"You’ll lose your unsaved changes."},
-{"id":"copy.shared.landingPageEditor.leaveTitle","value":"Leave this page?"},
+{"id":"copy.shared.landingPageEditor.leaveTitle","value":"Discard your changes?"},
 {"id":"copy.shared.landingPageEditor.noProfileLinks","value":"No profile links available. Add one in Profile settings."},
 {"id":"copy.shared.landingPageEditor.noReferralLinks","value":"No active referral links available. Activate one in Referrals."},
 {"id":"copy.shared.landingPageEditor.noReviews","value":"No public reviews available. Publish a review first."},

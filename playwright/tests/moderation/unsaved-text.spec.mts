@@ -13,7 +13,7 @@ async function checkDismissal(page: Page, triggerId: string, fieldId: string) {
   await trigger.press('Enter')
   const field = page.getByTestId(fieldId)
   await field.fill('Unfinished')
-  const question = page.getByRole('alertdialog', { name: 'Leave this page?' })
+  const question = page.getByRole('alertdialog', { name: 'Discard your changes?' })
   await field.press('Escape')
   await expect(question).toHaveAccessibleDescription('You’ll lose your unsaved changes.')
   await expect(question.getByRole('button', { name: 'Keep editing' })).toBeFocused()

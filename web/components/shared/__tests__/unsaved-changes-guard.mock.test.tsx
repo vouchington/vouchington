@@ -33,7 +33,7 @@ describe('UnsavedChangesGuard', () => {
 
     renderWithSiteLink(<Reply />)
     fireEvent.click(screen.getByText('Restore draft'))
-    expect(screen.getByRole('alertdialog', { name: 'Leave this page?' })).toBeVisible()
+    expect(screen.getByRole('alertdialog', { name: 'Discard your changes?' })).toBeVisible()
   })
 
   it('stays on the page or leaves for the clicked link, as chosen', () => {

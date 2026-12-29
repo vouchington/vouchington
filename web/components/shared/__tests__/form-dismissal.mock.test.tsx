@@ -12,7 +12,7 @@ function checkEscape() {
   const field = screen.getByRole('textbox')
   fireEvent.change(field, { target: { value: 'unfinished' } })
   fireEvent.keyDown(field, { key: 'Escape' })
-  expect(screen.getByRole('alertdialog', { name: 'Leave this page?' })).toBeVisible()
+  expect(screen.getByRole('alertdialog', { name: 'Discard your changes?' })).toBeVisible()
   return field
 }
 
