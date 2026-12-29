@@ -41,7 +41,8 @@ export const webMembershipRefundApiFixtureCases: ApiFixtureCase[] = [
         },
       ],
     },
-    consumers: ['web'],
+    consumers: ['web', 'swift-ui', 'dotnet-core'],
+    pending: true,
   },
   {
     ...refundableCharges,

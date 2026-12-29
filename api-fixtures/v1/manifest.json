@@ -121901,7 +121901,7 @@
       "auth": "fixture-admin",
       "backendResponseContractKey": "GET:/api/v1/memberships/refundable-charges",
       "bodyFile": "responses/web.memberships.refundable-charges.default.json",
-      "consumers": ["web"],
+      "consumers": ["web", "swift-ui", "dotnet-core"],
       "id": "web.memberships.refundable-charges.default",
       "method": "GET",
       "migratedFrom": [
@@ -121909,6 +121909,7 @@
         "web/lib/api/client/memberships.ts"
       ],
       "path": "/api/v1/memberships/refundable-charges",
+      "pending": true,
       "query": {
         "user_id": "019fafb8-a44c-73e2-890a-497ff3dd27a6"
       },
