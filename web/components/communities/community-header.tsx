@@ -35,7 +35,7 @@ export function CommunityHeader({
   hasActiveBan,
 }: CommunityHeaderProps) {
   const t = useTranslations()
-  const { replacement, refresh } = useRejectedJoinFocus()
+  const { replacement, refresh, pending } = useRejectedJoinFocus()
   const isMember = membership != null && membership.removed_at == null
   const isMod = isMember && (membership.role === 'owner' || membership.role === 'moderator')
 
@@ -148,7 +148,7 @@ export function CommunityHeader({
           )}
           {(!community.archived_at || hasActiveBan) && (
             <JoinButton
-              joinFocus={{ replacement, refresh }}
+              joinFocus={{ replacement, refresh, pending }}
               communitySlug={community.slug}
               visibility={community.visibility}
               membership={membership}
