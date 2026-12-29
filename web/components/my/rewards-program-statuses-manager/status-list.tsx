@@ -23,7 +23,7 @@ interface StatusListProps {
   onStartEdit: (status: RewardsProgramStatus) => void
   setConfirmingDeleteId: (id: string | null) => void
   setEditForm: (updater: (form: EditForm) => EditForm) => void
-  setEditingId: (id: string | null) => void
+  onCancelEdit: (id: string) => void
 }
 
 export function StatusList({
@@ -37,7 +37,7 @@ export function StatusList({
   onStartEdit,
   setConfirmingDeleteId,
   setEditForm,
-  setEditingId,
+  onCancelEdit,
 }: StatusListProps) {
   return (
     <ul className='space-y-3'>
@@ -52,7 +52,7 @@ export function StatusList({
               editForm={editForm}
               loading={loadingIds.has(status.id)}
               status={status}
-              onCancel={() => setEditingId(null)}
+              onCancel={() => onCancelEdit(status.id)}
               onSave={() => onSave(status.id)}
               setEditForm={setEditForm}
             />

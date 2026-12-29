@@ -55,7 +55,7 @@ function StatusRows() {
       }}
       setConfirmingDeleteId={setConfirmingDeleteId}
       setEditForm={setEditForm}
-      setEditingId={setEditingId}
+      onCancelEdit={() => setEditingId(null)}
     />
   )
 }
@@ -82,7 +82,7 @@ export const Empty: Story = {
         onStartEdit={() => {}}
         setConfirmingDeleteId={() => {}}
         setEditForm={() => {}}
-        setEditingId={() => {}}
+        onCancelEdit={() => {}}
       />
     </StoryFrame>
   ),

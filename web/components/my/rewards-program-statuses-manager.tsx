@@ -2,6 +2,7 @@
 
 import { useRef, useState } from 'react'
 import { useAddOnce } from '@/hooks/use-add-once'
+import { useRowDrafts } from '@/hooks/use-row-drafts'
 import { useLoadingIds } from '@/hooks/use-loading-ids'
 import { useRowFocus } from '@vouchington/react-focus'
 import { usePaginatedList } from '@/hooks/use-paginated-list'
@@ -34,19 +35,15 @@ export function RewardsProgramStatusesManager({ initialPage }: Props) {
   const [upserts, setUpserts] = useState(new Map<string, RewardsProgramStatus>())
   const [deletedIds, setDeletedIds] = useState(new Set<string>())
   const statuses = mergeRewardsProgramStatusPages(pagination.pages, upserts, deletedIds)
-  const [editingId, setEditingId] = useState<string | null>(null)
+  const edits = useRowDrafts({ started_on: '', expires_on: '' })
+  const handleCancelEdit = edits.discard
   const [confirmingDeleteId, setConfirmingDeleteId] = useState<string | null>(null)
-  const rowFocus = useRowFocus({ editingId, confirmingId: confirmingDeleteId })
+  const rowFocus = useRowFocus({ editingId: edits.editingId, confirmingId: confirmingDeleteId })
   const { loadingIds, runWithLoadingId } = useLoadingIds()
   const addOnce = useAddOnce(createMyRewardsProgramStatus)
 
   const [newStatusId, setNewStatusId] = useState<string | null>(null)
   const [newStatusLabel, setNewStatusLabel] = useState('')
-
-  const [editForm, setEditForm] = useState({
-    started_on: '',
-    expires_on: '',
-  })
 
   const activeMutationIds = useRef(new Set<string>())
 
@@ -78,8 +75,7 @@ export function RewardsProgramStatusesManager({ initialPage }: Props) {
   }
 
   function startEdit(status: RewardsProgramStatus) {
-    setEditingId(status.id)
-    setEditForm({
+    edits.open(status.id, {
       started_on: status.started_on ?? '',
       expires_on: status.expires_on ?? '',
     })
@@ -89,12 +85,12 @@ export function RewardsProgramStatusesManager({ initialPage }: Props) {
     if (activeMutationIds.current.has(id)) return
     const original = statuses.find(s => s.id === id)
     const payload: Record<string, string | null> = {}
-    if (!original || (editForm.started_on || null) !== original.started_on)
-      payload.started_on = editForm.started_on || null
-    if (!original || (editForm.expires_on || null) !== original.expires_on)
-      payload.expires_on = editForm.expires_on || null
+    if (!original || (edits.draft.started_on || null) !== original.started_on)
+      payload.started_on = edits.draft.started_on || null
+    if (!original || (edits.draft.expires_on || null) !== original.expires_on)
+      payload.expires_on = edits.draft.expires_on || null
     if (Object.keys(payload).length === 0) {
-      setEditingId(null)
+      edits.discard(id)
       return
     }
     const effectiveSince = 'started_on' in payload ? payload.started_on : original?.started_on
@@ -111,7 +107,7 @@ export function RewardsProgramStatusesManager({ initialPage }: Props) {
       await runWithLoadingId(id, async () => {
         const { rewards_program_status: updated } = await updateMyRewardsProgramStatus(id, payload)
         setUpserts(previous => new Map(previous).set(id, updated))
-        setEditingId(currentEditingId => (currentEditingId === id ? null : currentEditingId))
+        edits.discard(id)
         onSuccess(t('extracted.my.rewardsProgramStatusesManager.statusUpdated_b8220be6'))
       })
     } catch (err) {
@@ -132,6 +128,7 @@ export function RewardsProgramStatusesManager({ initialPage }: Props) {
     try {
       await runWithLoadingId(id, async () => {
         await deleteMyRewardsProgramStatus(id)
+        edits.discard(id)
         setUpserts(previous => {
           const next = new Map(previous)
           next.delete(id)
@@ -173,16 +170,16 @@ export function RewardsProgramStatusesManager({ initialPage }: Props) {
       >
         <StatusList
           confirmingDeleteId={confirmingDeleteId}
-          editForm={editForm}
-          editingId={editingId}
+          editForm={edits.draft}
+          editingId={edits.editingId}
           loadingIds={loadingIds}
           statuses={statuses}
           onDelete={handleDelete}
           onSave={handleSave}
           onStartEdit={startEdit}
           setConfirmingDeleteId={setConfirmingDeleteId}
-          setEditForm={setEditForm}
-          setEditingId={setEditingId}
+          setEditForm={edits.setDraft}
+          onCancelEdit={handleCancelEdit}
         />
       </InfiniteScroll>
 

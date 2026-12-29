@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   MfaReauthDialogMock,
@@ -41,6 +41,7 @@ vi.mock(
 vi.mock(import('@/lib/on-error'), () => mfaReauthOnErrorModule())
 
 import { deleteMyProfileLink, reorderMyProfileLinks } from '@/lib/api/client'
+import { updateReferralLink } from '@/lib/api/client/referral-links'
 import type { UserReferralLinkWithDetails } from '@/types/api-responses'
 import type { Passkey, ProfileLink, TotpAuthenticator } from '@/types/user'
 import { PasskeyManager } from '../passkey-manager'
@@ -143,19 +144,68 @@ describe('keyboard focus on sign-in methods', () => {
 })
 
 describe('keyboard focus on referral links', () => {
+  const link: UserReferralLinkWithDetails = {
+    user_id: 'user',
+    url_id: 'url-one',
+    created_at: '2024-01-01T00:00:00Z',
+    updated_at: '2024-01-01T00:00:00Z',
+    unfurl_completed_at: null,
+    unfurl_failed_at: null,
+    unfurl_last_error: null,
+    id: 'one',
+    url: 'https://bank.example.com/ref',
+    label: 'Mine',
+    referral_program_id: 'program',
+    referral_program_name: 'Bank',
+    referral_program_slug: 'bank',
+    parent_link_id: null,
+    activated_at: null,
+    deactivated_at: null,
+    unfurl_requested_at: null,
+  }
+
+  it.each(['fails', 'succeeds'])(
+    'keeps the newer label draft when the first save %s',
+    async outcome => {
+      const save = Promise.withResolvers<void>()
+      vi.mocked(updateReferralLink).mockReturnValueOnce(save.promise)
+      const second = {
+        ...link,
+        id: 'two',
+        url_id: 'url-two',
+        url: 'https://bank.example.com/other',
+        label: 'Other',
+      }
+      render(
+        <ReferralLinksManager
+          initialLinks={[link, second]}
+          initialPageInfo={null}
+          hasPlusTier={false}
+        />,
+      )
+      press('Edit label')
+      fireEvent.change(screen.getByRole('textbox'), { target: { value: ' First draft ' } })
+      press('Save')
+      expect(updateReferralLink).toHaveBeenCalledWith(link.id, { label: 'First draft' })
+      expect(screen.getByRole('textbox')).toBeDisabled()
+      expect(screen.getByRole('button', { name: 'Cancel' })).toBeDisabled()
+      press('Edit label', 1)
+      fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Second draft' } })
+      await act(async () => {
+        if (outcome === 'fails') save.reject(new Error('Network error'))
+        else save.resolve()
+      })
+      expect(screen.getByRole('textbox')).toHaveValue('Second draft')
+      press('Edit label')
+      expect(screen.getByRole('textbox')).toHaveValue(
+        outcome === 'fails' ? ' First draft ' : 'First draft',
+      )
+      press('Edit label', 1)
+      expect(screen.getByRole('textbox')).toHaveValue('Second draft')
+    },
+  )
+
   it('moves to the label field and to the confirm button', () => {
-    const link = {
-      id: 'one',
-      url: 'https://bank.example.com/ref',
-      label: 'Mine',
-      referral_program_id: 'program',
-      referral_program_name: 'Bank',
-      referral_program_slug: 'bank',
-      parent_link_id: null,
-      activated_at: null,
-      deactivated_at: null,
-      unfurl_requested_at: null,
-    } as UserReferralLinkWithDetails
     render(
       <ReferralLinksManager
         initialLinks={[link]}

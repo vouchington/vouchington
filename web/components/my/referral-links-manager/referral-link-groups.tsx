@@ -21,7 +21,8 @@ interface ReferralLinkGroupsProps {
   onUnfurl: (link: UserReferralLinkWithDetails) => void
   setConfirmingDeleteId: (id: string | null) => void
   setEditLabel: (label: string) => void
-  setEditingId: (id: string | null) => void
+  onStartEdit: (link: UserReferralLinkWithDetails) => void
+  onCancelEdit: (id: string) => void
 }
 
 export function ReferralLinkGroups({
@@ -37,7 +38,8 @@ export function ReferralLinkGroups({
   onUnfurl,
   setConfirmingDeleteId,
   setEditLabel,
-  setEditingId,
+  onStartEdit,
+  onCancelEdit,
 }: ReferralLinkGroupsProps) {
   const t = useTranslations()
   if (groups.length === 0) {
@@ -74,7 +76,8 @@ export function ReferralLinkGroups({
                 onUnfurl={onUnfurl}
                 setConfirmingDeleteId={setConfirmingDeleteId}
                 setEditLabel={setEditLabel}
-                setEditingId={setEditingId}
+                onStartEdit={onStartEdit}
+                onCancelEdit={onCancelEdit}
               />
             ))}
           </ul>
@@ -97,7 +100,8 @@ function ReferralLinkRow({
   onUnfurl,
   setConfirmingDeleteId,
   setEditLabel,
-  setEditingId,
+  onStartEdit,
+  onCancelEdit,
 }: Omit<ReferralLinkGroupsProps, 'groups'> & { link: UserReferralLinkWithDetails }) {
   const t = useTranslations()
   return (
@@ -124,6 +128,7 @@ function ReferralLinkRow({
               <Input
                 id={`label-${link.id}`}
                 value={editLabel}
+                disabled={loadingIds.has(`edit-${link.id}`)}
                 onChange={e => setEditLabel(e.target.value)}
                 placeholder={t(
                   'extracted.referralLinksManager.referralLinkGroups.labelOptional_7df60caf',
@@ -142,7 +147,8 @@ function ReferralLinkRow({
                 data-pw='referral-link-groups-cancel'
                 size='sm'
                 variant='outline'
-                onClick={() => setEditingId(null)}
+                disabled={loadingIds.has(`edit-${link.id}`)}
+                onClick={() => onCancelEdit(link.id)}
               >
                 {t('extracted.referralLinksManager.referralLinkGroups.cancel_19766ed6')}
               </Button>
@@ -169,8 +175,7 @@ function ReferralLinkRow({
           onToggleActive={onToggleActive}
           onUnfurl={onUnfurl}
           setConfirmingDeleteId={setConfirmingDeleteId}
-          setEditLabel={setEditLabel}
-          setEditingId={setEditingId}
+          onStartEdit={onStartEdit}
         />
       </div>
     </li>
