@@ -9,6 +9,7 @@ import type { NotificationListNotification } from './notification-list-notificat
 export type { NotificationListNotification } from './notification-list-notification'
 
 interface NotificationListProps {
+  deletingIds?: ReadonlySet<string>
   notifications: {
     results: Array<Pick<NotificationsResponseBody['results'][number], 'id'>>
     notifications: Record<string, NotificationListNotification>
@@ -17,7 +18,12 @@ interface NotificationListProps {
   onDelete: (notificationId: string) => void
 }
 
-export function NotificationList({ notifications, onOpen, onDelete }: NotificationListProps) {
+export function NotificationList({
+  notifications,
+  onOpen,
+  onDelete,
+  deletingIds,
+}: NotificationListProps) {
   const t = useTranslations()
   return (
     <div data-pw='notification-list'>
@@ -37,6 +43,7 @@ export function NotificationList({ notifications, onOpen, onDelete }: Notificati
 
         return (
           <NotificationRow
+            deleting={deletingIds?.has(notification.id)}
             key={notification.id}
             notification={notification}
             hydration={notifications}

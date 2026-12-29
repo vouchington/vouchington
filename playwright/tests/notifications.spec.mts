@@ -25,6 +25,35 @@ async function openUnreadFollow(page: Page) {
 }
 
 test.describe('/my/notifications page', () => {
+  for (const action of ['read-all', 'delete']) {
+    test(`locks ${action} while the notification write is pending`, async ({ page }) => {
+      await openUnreadFollow(page)
+      const readAll = action === 'read-all'
+      const control = readAll
+        ? page.getByTestId('notifications-header-mark-all-as-read')
+        : page.getByTestId('notification-row-delete-full')
+      const release = Promise.withResolvers<void>()
+      let requests = 0
+      await page.route('**/api/v1/my/notifications/*', async route => {
+        if (route.request().method() !== (readAll ? 'POST' : 'DELETE')) return route.continue()
+        requests++
+        await release.promise
+        await route.continue()
+      })
+      try {
+        await control.click()
+        await expect(control).toBeDisabled()
+        await expect(control).toHaveAttribute('aria-busy', 'true')
+        await page.keyboard.press('Enter')
+      } finally {
+        release.resolve()
+      }
+      await expect(page.getByTestId('notification-unread-indicator')).toHaveCount(0)
+      await expect(page.getByTestId('notification-item-follow')).toHaveCount(readAll ? 1 : 0)
+      expect(requests).toBe(1)
+    })
+  }
+
   test('marking everything read in the inbox clears the dot on the open page', async ({ page }) => {
     await openUnreadFollow(page)
     await page.getByTestId('inbox-open-button').click()
