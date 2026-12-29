@@ -23,6 +23,12 @@ describe('moderation transparency and modlog action labels', () => {
     expect(unmapped).toEqual([])
   })
 
+  it('uses the Spanish ban panel terminology for both moderation events', () => {
+    const es = createTranslator('es', catalogTreeForLocale('es'))
+    expect(moderatorActionLabel('ban', es)).toBe('Banear')
+    expect(moderatorActionLabel('lift_ban', es)).toBe('Levantar baneo')
+  })
+
   it('falls back to Other for an unknown action type without leaking raw codes', () => {
     expect(moderatorActionLabel('unknown_future_action' as ModeratorActionType, t)).toBe('Other')
   })
