@@ -1,10 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import {
-  createEmbeddingTextRecordLine,
-  createEmbeddingImageRecordLine,
-  MAX_BATCH_INPUT_BYTES,
-  MAX_BATCH_RECORDS,
-} from './input-size-limits.mts'
+import { MAX_BATCH_INPUT_BYTES, MAX_BATCH_RECORDS } from './input-size-limits.mts'
+import { createEmbeddingTextRecordLine, createEmbeddingImageRecordLine } from './record-lines.mts'
 import { estimateTokens } from '@modules/utils'
 
 describe('Vertex batch request contract', () => {

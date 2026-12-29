@@ -1,6 +1,6 @@
 import type { PrivateUser } from '@voucha/types/entities/user'
 import { getPublicUsersByAnyBatch } from '@services/users/get-public-batch'
-import { isAdminUser, isPlatformAccount } from '@services/users'
+import { isAdminUser, isPlatformAccount } from '@services/users/authorization'
 import { getContributionStatus } from '@services/contribution-gating/assert'
 import { getVoteRelationQuota } from '@services/contribution-gating/vote-relation-admission'
 import { upsertUserVouchElectionVotes } from '@services/elections-votes/user-vouch'

@@ -1,10 +1,12 @@
 import {
   MAX_BATCH_INPUT_BYTES,
   MAX_BATCH_RECORDS,
+} from '@services/embeddings/batch/input-size-limits'
+import {
   createEmbeddingImageRecordLine,
   createEmbeddingTextRecordLine,
   type EmbeddingImageInput as BatchFileImage,
-} from '@services/embeddings/batch/input-size-limits'
+} from '@services/embeddings/batch/record-lines'
 import { createWriteStream } from 'node:fs'
 import { unlink } from 'node:fs/promises'
 import { randomUUID } from 'node:crypto'
