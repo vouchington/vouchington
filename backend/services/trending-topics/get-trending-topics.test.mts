@@ -96,9 +96,11 @@ describe('getTrendingTopics', () => {
   })
 
   it('pages with a cursor and clamps the limit to the configured maximum', async () => {
-    onTestFinished(overrideDynamicConfigFieldsForTest(paginationConfig, { max_limit: 3 }))
+    const restore = overrideDynamicConfigFieldsForTest(paginationConfig, { max_limit: 3 })
+    onTestFinished(restore)
+    const createdAt = new Date(Date.now() - HOUR_MS)
     const topics = await createTrendingTopicsDataBatch(
-      Array.from({ length: 4 }, () => ({ postTagCount: 1, ...posts })),
+      Array.from({ length: 4 }, () => ({ postTagCount: 1, createdAt, ...posts })),
     )
     await refreshMaterializedViewForTest('mv_trending_topics')
     const owned = topics
@@ -112,13 +114,16 @@ describe('getTrendingTopics', () => {
     const ownedInPage = first.results.map(row => row.id).filter(id => owned.includes(id))
     expect(ownedInPage).toEqual(owned.slice(0, ownedInPage.length))
     expect(first.page_info.has_next_page).toBe(true)
+    // Restore the normal page size so tied rows from other tests have room to interleave.
+    restore()
+    const expected = owned[ownedInPage.length]!
     const next = await getTrendingTopics({
       ...base,
       timeRange: 'day',
       limit: 100,
       after: first.page_info.end_cursor!,
     })
-    expect(next.results.length).toBeGreaterThan(0)
+    expect(next.results.map(row => row.id)).toContain(expected)
     const seen = new Set(first.results.map(row => row.id))
     expect(next.results.every(row => !seen.has(row.id))).toBe(true)
   })
