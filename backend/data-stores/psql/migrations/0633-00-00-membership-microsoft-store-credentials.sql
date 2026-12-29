@@ -7,6 +7,7 @@ CREATE TABLE IF NOT EXISTS membership_microsoft_store_credentials (
   encrypted_collections_key BYTEA NOT NULL,
   purchase_key_lookup_sha256 TEXT NOT NULL CONSTRAINT chk_members_microsof_store_credenti__purchase_key_lookup_sha256 CHECK (purchase_key_lookup_sha256 ~ '^[a-f0-9]{64}$'),
   encrypted_purchase_key BYTEA NOT NULL,
+  rejected_key_lookup_sha256 TEXT,
   collections_issued_at TIMESTAMPTZ NOT NULL, collections_expires_at TIMESTAMPTZ NOT NULL,
   purchase_issued_at TIMESTAMPTZ NOT NULL, purchase_expires_at TIMESTAMPTZ NOT NULL,
   collection_item_id TEXT, last_verified_end_at TIMESTAMPTZ, last_verified_at TIMESTAMPTZ,

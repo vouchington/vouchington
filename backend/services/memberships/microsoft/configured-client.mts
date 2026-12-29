@@ -1,3 +1,4 @@
+import type { MicrosoftStoreIdKeyKind } from './store-id-key-claims.mts'
 import { throwIfRateLimitedResponse } from '@modules/queue-errors'
 import { getMembershipWorkLimit } from '@services/memberships/work-limits'
 import { getExternalFetch } from '@modules/utils'
@@ -128,10 +129,29 @@ async function microsoftFetch(
   body: Record<string, unknown>,
 ): Promise<Response> {
   const token = await getMicrosoftStoreServiceToken(config)
+  return postStoreRequest(url, body, { authorization: `Bearer ${token}` })
+}
+
+export async function renewStoreKey(kind: MicrosoftStoreIdKeyKind, key: string) {
+  const config = getMicrosoftStoreServiceConfig()
+  const serviceTicket = await getMicrosoftStoreServiceToken(config)
+  const url = `https://${kind}.mp.microsoft.com/v6.0/b2b/keys/renew`
+  const response = await postStoreRequest(url, { serviceTicket, key }, {})
+  const payload: unknown = await response.json().catch(() => null)
+  if (!isRecord(payload) || typeof payload.key !== 'string')
+    throw new Error('Malformed Microsoft Store renewal response')
+  return { key: payload.key, clientId: config.clientId }
+}
+
+async function postStoreRequest(
+  url: string,
+  body: Record<string, unknown>,
+  headers: Record<string, string>,
+) {
   /* no-mistakes: integration=microsoft-store */
   const response = await getExternalFetch()(url, {
     method: 'POST',
-    headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+    headers: { ...headers, 'content-type': 'application/json' },
     body: JSON.stringify(body),
     signal: AbortSignal.timeout(15_000),
   })

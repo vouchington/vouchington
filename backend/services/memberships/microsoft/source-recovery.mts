@@ -1,15 +1,19 @@
+import { renewSourceKeys } from './renew-source-keys.mts'
+import { isMicrosoftStoreApiConfigured } from './configured-client.mts'
 import { getMembershipWorkLimit } from '@services/memberships/work-limits'
 import { createHash } from 'node:crypto'
 import { beginTransaction, type QueryExecutor, write } from '@data-stores/psql'
-import { decryptSecret } from '@modules/token-secrets'
 import { enqueueProcessMembershipVerification } from '@queues/memberships/enqueues'
 import sql from 'sql-template-strings'
 import {
   createMembershipVerificationInTransaction,
   createMembershipVerificationFingerprint,
 } from '../verifications.mts'
-import { recoveryLineageIdentity } from './recovery-recurrence.mts'
-import type { MicrosoftStoreSourceRecoveryContext } from './source-recovery-context.mts'
+import {
+  getSourceContext,
+  recoveryEvidence,
+  type MicrosoftStoreSourceRecoveryContext,
+} from './source-recovery-context.mts'
 
 const SWEEP_BUCKET_MS = 60 * 60 * 1000
 type MicrosoftStoreSourceRecoveryBatch = {
@@ -50,8 +54,27 @@ export async function advanceMicrosoftStoreSourceRecoveryCursor(
   )
   return rowCount === 1
 }
-export async function reconcileMicrosoftStoreSource(options: { sourceId: string }): Promise<void> {
-  const verification = await findOrCreateRecoveryVerification(options.sourceId)
+export async function renewAndReconcileMicrosoftStoreSource(options: {
+  sourceId: string
+}): Promise<void> {
+  if (!isMicrosoftStoreApiConfigured()) return
+  // Read payment credentials on the primary before calling Microsoft, outside any transaction.
+  const context = await getSourceContext(options.sourceId, write)
+  if (!context) return
+  try {
+    await renewSourceKeys(context)
+  } finally {
+    // Even a transient renewal failure must not hide refunds while the old keys still work.
+    await reconcileMicrosoftStoreSource(options)
+  }
+}
+
+export async function reconcileMicrosoftStoreSource({
+  sourceId,
+}: {
+  sourceId: string
+}): Promise<void> {
+  const verification = await findOrCreateRecoveryVerification(sourceId)
   if (verification?.status === 'pending')
     await enqueueProcessMembershipVerification({ verificationId: verification.id })
 }
@@ -123,36 +146,15 @@ async function findSourcesAfterCursor(
   RECOVERY_BATCH_SIZE: number,
 ): Promise<string[]> {
   const { rows } = await write<{ sourceId: string }>(
-    sql`/* findRecoverableMicrosoftStoreSourceJobs.sources */ SELECT source.id AS "sourceId" FROM membership_sources source INNER JOIN membership_source_states state ON state.membership_source_id = source.id INNER JOIN membership_provider_lineages lineage ON lineage.id = source.membership_provider_lineage_id INNER JOIN membership_provider_contexts context ON context.id = lineage.membership_provider_context_id INNER JOIN membership_microsoft_store_credentials credential ON credential.user_id = source.user_id AND credential.membership_provider_context_id = lineage.membership_provider_context_id WHERE source.source_kind = 'direct' AND source.user_id IS NOT NULL AND context.provider = 'microsoft_store' AND credential.collections_expires_at > CURRENT_TIMESTAMP AND credential.purchase_expires_at > CURRENT_TIMESTAMP AND (${cursor}::UUID IS NULL OR source.id > ${cursor}::UUID) AND (${upperBound}::UUID IS NULL OR source.id <= ${upperBound}::UUID) ORDER BY source.id LIMIT ${RECOVERY_BATCH_SIZE + 1}`,
+    sql`/* findRecoverableMicrosoftStoreSourceJobs.sources */ SELECT source.id AS "sourceId" FROM membership_sources source INNER JOIN membership_source_states state ON state.membership_source_id = source.id INNER JOIN membership_provider_lineages lineage ON lineage.id = source.membership_provider_lineage_id INNER JOIN membership_provider_contexts context ON context.id = lineage.membership_provider_context_id INNER JOIN membership_microsoft_store_credentials credential ON credential.user_id = source.user_id AND credential.membership_provider_context_id = lineage.membership_provider_context_id WHERE source.source_kind = 'direct' AND source.user_id IS NOT NULL AND context.provider = 'microsoft_store' AND credential.rejected_key_lookup_sha256 IS DISTINCT FROM credential.collections_key_lookup_sha256 AND credential.rejected_key_lookup_sha256 IS DISTINCT FROM credential.purchase_key_lookup_sha256 AND credential.collections_expires_at > CURRENT_TIMESTAMP AND credential.purchase_expires_at > CURRENT_TIMESTAMP AND (${cursor}::UUID IS NULL OR source.id > ${cursor}::UUID) AND (${upperBound}::UUID IS NULL OR source.id <= ${upperBound}::UUID) ORDER BY source.id LIMIT ${RECOVERY_BATCH_SIZE + 1}`,
   )
   return rows.map(row => row.sourceId)
 }
 async function findSourceSweepUpperBound(): Promise<string | null> {
   const { rows } = await write<{ sourceId: string }>(
-    sql`/* findMicrosoftStoreSourceRecoverySweepUpperBound */ SELECT source.id AS "sourceId" FROM membership_sources source INNER JOIN membership_source_states state ON state.membership_source_id = source.id INNER JOIN membership_provider_lineages lineage ON lineage.id = source.membership_provider_lineage_id INNER JOIN membership_provider_contexts context ON context.id = lineage.membership_provider_context_id INNER JOIN membership_microsoft_store_credentials credential ON credential.user_id = source.user_id AND credential.membership_provider_context_id = lineage.membership_provider_context_id WHERE source.source_kind = 'direct' AND source.user_id IS NOT NULL AND context.provider = 'microsoft_store' AND credential.collections_expires_at > CURRENT_TIMESTAMP AND credential.purchase_expires_at > CURRENT_TIMESTAMP ORDER BY source.id DESC LIMIT 1`,
+    sql`/* findMicrosoftStoreSourceRecoverySweepUpperBound */ SELECT source.id AS "sourceId" FROM membership_sources source INNER JOIN membership_source_states state ON state.membership_source_id = source.id INNER JOIN membership_provider_lineages lineage ON lineage.id = source.membership_provider_lineage_id INNER JOIN membership_provider_contexts context ON context.id = lineage.membership_provider_context_id INNER JOIN membership_microsoft_store_credentials credential ON credential.user_id = source.user_id AND credential.membership_provider_context_id = lineage.membership_provider_context_id WHERE source.source_kind = 'direct' AND source.user_id IS NOT NULL AND context.provider = 'microsoft_store' AND credential.rejected_key_lookup_sha256 IS DISTINCT FROM credential.collections_key_lookup_sha256 AND credential.rejected_key_lookup_sha256 IS DISTINCT FROM credential.purchase_key_lookup_sha256 AND credential.collections_expires_at > CURRENT_TIMESTAMP AND credential.purchase_expires_at > CURRENT_TIMESTAMP ORDER BY source.id DESC LIMIT 1`,
   )
   return rows[0]?.sourceId ?? null
-}
-function recoveryEvidence(context: MicrosoftStoreSourceRecoveryContext) {
-  const lineage = recoveryLineageIdentity(context)
-  const collectionsKey = decryptSecret(
-    context.encryptedCollectionsKey.toString(),
-    `membership-microsoft-store-collections:${context.collectionsKeyLookupSha256}`,
-  )
-  const purchaseKey = decryptSecret(
-    context.encryptedPurchaseKey.toString(),
-    `membership-microsoft-store-purchase:${context.purchaseKeyLookupSha256}`,
-  )
-  return {
-    collections_store_id_key: collectionsKey,
-    purchase_store_id_key: purchaseKey,
-    publisher_user_id: context.publisherUserId,
-    product_id: context.providerProductId,
-    sku_id: context.mappingSkuId,
-    recovery_source_id: context.sourceId,
-    recovery_sku_id: lineage.skuId,
-    recovery_recurrence_id: lineage.recurrenceId,
-  }
 }
 async function findPendingRecoveryVerification(
   context: MicrosoftStoreSourceRecoveryContext,
@@ -169,15 +171,6 @@ async function findPendingRecoveryVerification(
       LIMIT 1`,
   )
   return rows[0]?.id ?? null
-}
-async function getSourceContext(
-  sourceId: string,
-  query: QueryExecutor,
-): Promise<MicrosoftStoreSourceRecoveryContext | null> {
-  const { rows } = await query<MicrosoftStoreSourceRecoveryContext>(
-    sql`/* getMicrosoftStoreSourceRecoveryContext */ SELECT source.id AS "sourceId", source.user_id AS "userId", context.id AS "providerContextId", context.environment, context.application_id AS "applicationId", lineage.provider_lineage_id AS "providerLineageId", credential.publisher_user_id AS "publisherUserId", mapping.provider_product_id AS "providerProductId", mapping.sku_id AS "mappingSkuId", credential.encrypted_collections_key AS "encryptedCollectionsKey", credential.collections_key_lookup_sha256 AS "collectionsKeyLookupSha256", credential.encrypted_purchase_key AS "encryptedPurchaseKey", credential.purchase_key_lookup_sha256 AS "purchaseKeyLookupSha256" FROM membership_sources source INNER JOIN membership_source_states state ON state.membership_source_id = source.id INNER JOIN membership_provider_lineages lineage ON lineage.id = source.membership_provider_lineage_id INNER JOIN membership_provider_contexts context ON context.id = lineage.membership_provider_context_id INNER JOIN membership_microsoft_store_credentials credential ON credential.user_id = source.user_id AND credential.membership_provider_context_id = lineage.membership_provider_context_id INNER JOIN membership_provider_observations observation ON observation.id = state.membership_provider_observation_id INNER JOIN membership_provider_products mapping ON mapping.id = observation.membership_provider_product_id WHERE source.id = ${sourceId}::UUID AND source.source_kind = 'direct' AND source.user_id IS NOT NULL AND context.provider = 'microsoft_store' AND credential.collections_expires_at > CURRENT_TIMESTAMP AND credential.purchase_expires_at > CURRENT_TIMESTAMP`,
-  )
-  return rows[0] ?? null
 }
 function recoveryIdempotencyKey(
   sourceId: string,

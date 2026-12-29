@@ -5,7 +5,7 @@ export const membershipBillingRegistryEntry = defineDynamicConfigNamespace({
   namespace: 'membership-billing',
   label: 'Membership Billing',
   description:
-    'Independent backend controls for each billing provider. Turning a store off only stops new purchases; its notifications and the upkeep of existing purchases carry on.',
+    'Independent backend controls for each billing provider. Turning a store off blocks new purchases and client verification. Store notifications continue.',
   config: membershipBillingControls,
   access: { update_roles: ['developer'] },
   fields: {
@@ -20,7 +20,7 @@ export const membershipBillingRegistryEntry = defineDynamicConfigNamespace({
     },
     microsoft_store_enabled: {
       description:
-        'Allow Microsoft Store purchase intents, client verification and service tickets. Turning it on also makes the Stripe overlap-reversal pipeline live: it reverses a purchase that lands on a member who already pays through Stripe.',
+        'Allow Microsoft Store purchase intents, client verification and service tickets. With credentials, the server renews valid keys for existing purchases even while off. Expired or rejected keys need client verification. Turning it on also makes the Stripe overlap-reversal pipeline live: it reverses a purchase that lands on a member who already pays through Stripe.',
     },
   },
 })

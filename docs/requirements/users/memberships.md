@@ -18,13 +18,23 @@ refund actions. Swift owns iOS/iPadOS presentation and .NET MAUI owns Windows pr
 
 Each provider has a `membership-billing` switch, off by default. Turning a store off only stops new
 purchases: purchase intents, the verification a client asks for and, for Microsoft, service tickets.
-Purchases already on record are still kept up to date. Notification webhooks accept either way,
+Existing purchases continue to receive updates while the store is off. Notification webhooks accept either way,
 because stores stop retrying after a bounded time and a refund or renewal would be lost; a stored
 notification is applied, so a refund or revocation removes access while the switch is off, and one
 whose processing job is lost is recovered. Google's signing keys are
 refreshed, since its webhook needs them. Microsoft Store source recovery and Google Play
 active-source and acknowledgement recovery run too, in a deployment that holds that store's service
-credentials; without them those sweeps do nothing. Turning a store
+credentials. Without them those sweeps do nothing.
+
+The hourly Microsoft sweep renews both Store ID keys when either has ten days or less
+left. It stores the pair together only after checking both keys. A failed request leaves
+the previous keys in place for refund and renewal checks. A confirmed key rejection
+stops the sweep for that pair. Operators can find affected rows in
+`membership_microsoft_store_credentials` where `rejected_key_lookup_sha256` matches
+either current key digest. Expired or rejected keys need fresh client evidence, which
+cannot be submitted while the store is off.
+
+Turning a store
 switch on also makes the overlap reversal below live for that store.
 
 ## Overlapping paid memberships

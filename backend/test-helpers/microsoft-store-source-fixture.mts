@@ -46,11 +46,13 @@ export async function createActiveMicrosoftStoreFixture(): Promise<{
     evidence: {
       collections_store_id_key: createTestMicrosoftStoreIdKey({
         kind: 'collections',
+        expiresAt: new Date(Date.now() + 25 * 86_400_000),
         clientId,
         userId: user.id,
       }),
       purchase_store_id_key: createTestMicrosoftStoreIdKey({
         kind: 'purchase',
+        expiresAt: new Date(Date.now() + 25 * 86_400_000),
         clientId,
         userId: user.id,
       }),
