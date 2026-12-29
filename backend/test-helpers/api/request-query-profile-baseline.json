@@ -733,11 +733,12 @@
   {
     "annotation": "upsertUserAgentString",
     "maxCount": 3,
-    "reason": "Email and passkey sign-in persist a cold request user agent once: read, conflict-tolerant insert, and reread to observe a concurrent winner.",
+    "reason": "Email, OAuth and passkey sign-in look up a user agent and insert it on first use. A conflicting insert requires a reread to observe the concurrent winner.",
     "permanent": true,
     "code": "backend/data-stores/psql/upsert-user-agent-string.mts:upsertUserAgentString",
     "routes": [
       "POST /api/v1/auth/email-address/login",
+      "POST /api/v1/auth/oauth/:provider/continue",
       "POST /api/v1/auth/passkeys/authentication/verify"
     ]
   },

@@ -72,6 +72,8 @@ describe('POST /api/v1/auth/oauth/github/continue success', () => {
     const response = await request
       .post('/api/v1/auth/oauth/github/continue')
       .set('Host', 'example.com')
+      // Exercise the cold session lookup even when another test already used the default agent.
+      .set('User-Agent', `oauth-continue-test/${crypto.randomUUID()}`)
       .send({ code: 'fake-code', redirectUri: 'http://example.com/auth/callback/github' })
       .expect(res => {
         expect(res.status).toBeGreaterThanOrEqual(200)
