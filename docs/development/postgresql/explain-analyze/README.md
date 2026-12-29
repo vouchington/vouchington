@@ -44,11 +44,11 @@ Other shards and domains make no copy.
 | `EXPLAIN_SHARD`       | `EXPLAIN_DOMAIN`      | Fixtures that use copies                                                |
 | --------------------- | --------------------- | ----------------------------------------------------------------------- |
 | `topics-retention`    | `publication-topics`  | Publication scope and notification visibility                           |
-| `topics-retention`    | `after-retention`     | AI usage retention                                                      |
 | `topics-retention`    | `after-notifications` | Mark all notifications read                                             |
 | `feeds-search`        | `ingestion-crawl`     | Story projection and post URL capacity                                  |
 | `feeds-search`        | `feeds-follows`       | Top URL ranking                                                         |
 | `copyright-recovery`  | `uploads-reports`     | Crawl dispatch                                                          |
+| `copyright-recovery`  | `after-retention`     | AI usage and MCP audit retention                                        |
 | `feeds-search`        | `search-entities`     | Crawler refresh and removal eligibility pages                           |
 | `embeddings-capacity` | `capacity-audit`      | Topic merge parent, alias and compatibility/priority preflight capacity |
 

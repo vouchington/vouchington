@@ -20,13 +20,8 @@ export const ORDINARY_SHARD_DOMAINS = {
     'media-delivery',
     'after-accounts-rss',
   ],
-  'copyright-recovery': ['copyright-cases', 'uploads-reports', 'recovery'],
-  'topics-retention': [
-    'publication-topics',
-    'retention-recovery',
-    'after-retention',
-    'after-notifications',
-  ],
+  'copyright-recovery': ['copyright-cases', 'uploads-reports', 'recovery', 'after-retention'],
+  'topics-retention': ['publication-topics', 'retention-recovery', 'after-notifications'],
   'notifications-memberships': [
     'round-trips',
     'rss-notifications',
