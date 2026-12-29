@@ -118,7 +118,7 @@ describe('backend uncredentialed Docker test workflow', () => {
         node() {
           case "$1" in
             --input-type=module) echo 3 ;;
-            */backend-bun.mts) command node "$@" ;;
+            */backend-bun.mts) echo planning >> plans; command node "$@" ;;
             *) echo "profile $*" ;;
           esac
         }
@@ -157,6 +157,7 @@ describe('backend uncredentialed Docker test workflow', () => {
           },
         )
         expect(result.status).toBe(missing ? 1 : 0)
+        expect(readFileSync(join(directory, 'plans'), 'utf8')).toBe('planning\n')
         expect(result.stdout).toContain(
           `--coverage-dir coverage-bun/backend-real-glide-mq ${queue}\n`,
         )

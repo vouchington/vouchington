@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempDisposableSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { backendBunFiles } from './backend-bun.mts'
+import { backendBunAssignments, backendBunFiles } from './backend-bun.mts'
 
 const worker = 'backend/workers/import.real-glide.test.mts'
 const mock = 'backend/queues/import.real-glide.mock.test.mts'
@@ -23,6 +23,17 @@ const selection = [
 ]
 
 describe('backend Bun shard files', () => {
+  it('keeps empty projects between populated ones without assigning store files', () => {
+    expect(
+      backendBunAssignments([mock, 'backend/queues/import.test.mts', worker, guarded]),
+    ).toEqual([
+      `backend-real-glide-mq ${mock} ${worker}`,
+      'backend/analytics-integration',
+      `backend-mocks ${guarded}`,
+      'backend-migration-initializers',
+    ])
+  })
+
   it.each([
     ['backend-real-glide-mq', [worker, mock]],
     ['backend-mocks', [guarded, sentry]],
