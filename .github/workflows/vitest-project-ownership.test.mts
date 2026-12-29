@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 
 import { describe, expect, it } from 'vitest'
 import { parse as load } from 'yaml'
+import { suites } from '../../test-helpers/bun-test/suites.mts'
 import { VITEST_OWNERSHIP } from '../../ci/vitest/project-ownership.mts'
 import { projectToJob, shardedJobPolicies } from '../../ci/vitest/project-ownership-registry.mts'
 import {
@@ -163,9 +164,12 @@ describe('Vitest project ownership <-> workflow --project commands', () => {
 
   it('portability: routes through the central group runner, not a literal --project list', () => {
     const job = requireJob('portability-group')
-    expect(workflowFile(job.workflow)).toContain('pnpm run test:portability')
+    expect(workflowFile(job.workflow)).toContain('node ci/run-bun-portability.mts')
     expect(literalProjectsInvokedBy(job.workflow).size).toBe(0)
     expect(job.projects.length).toBeGreaterThan(0)
+    for (const project of modelProjectNames(job)) {
+      expect(suites[project]).toMatchObject({ bail: 3, isolate: false, timeoutMs: 5_000 })
+    }
   })
 
   it.each(Object.entries(shardedJobPolicies()))(
