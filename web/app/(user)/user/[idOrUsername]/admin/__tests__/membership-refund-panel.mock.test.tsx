@@ -86,7 +86,7 @@ describe('MembershipRefundPanel', () => {
           {
             id: 'op',
             amount: { amount: 1200, currency: 'usd' },
-            charge_id: 'ch_abc',
+            requested_at: '2026-07-01T12:00:00.000Z',
             cancellation_pending: pending,
             stopped: true,
           },

@@ -13,7 +13,7 @@ export const webMembershipRefundApiFixtureCases: ApiFixtureCase[] = [
       operations: [
         {
           id: '019fafb8-a44c-73e2-890a-497ff3dd27a9',
-          charge_id: 'ch_fixture_refund',
+          requested_at: '2026-07-01T12:00:00.000Z',
           stopped: true,
           cancellation_pending: true,
           amount: { amount: 1200, currency: 'usd' },

@@ -66,7 +66,8 @@ export function MembershipRefundResolution({
         className='grid min-w-0 gap-3 rounded-md border p-4'
       >
         <legend className='wrap-anywhere'>
-          {formatMoney(operation.amount, locale)} · {operation.charge_id} · {operation.id}
+          {formatMoney(operation.amount, locale)} ·{' '}
+          {new Date(operation.requested_at).toLocaleString(locale)}
         </legend>
         <p>
           {operation.stopped

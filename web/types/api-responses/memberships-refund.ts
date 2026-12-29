@@ -12,7 +12,7 @@ export interface RefundableChargesResponseBody {
   charges: RefundableCharge[]
   operations: Array<{
     id: string
-    charge_id: string
+    requested_at: string
     stopped: boolean
     cancellation_pending: boolean
     amount: Money

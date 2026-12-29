@@ -136,7 +136,7 @@ describe('POST /api/v1/memberships/refunds', () => {
         expect.objectContaining({
           stopped: true,
           cancellation_pending: true,
-          charge_id: fixture.chargeId,
+          requested_at: expect.any(String),
         }),
       ])
       await request

@@ -18,7 +18,7 @@ import {
   isDefiniteRefundRejection,
   refundErrorMessage,
 } from './membership-refund-request.ts'
-import type { RefundSubmissionOptions } from './membership-refund-form.types.ts'
+import type { RefundSubmissionOptions } from './membership-refund-submission.types.ts'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { useUiLocale } from '@/lib/i18n/ui-locale-context'
 

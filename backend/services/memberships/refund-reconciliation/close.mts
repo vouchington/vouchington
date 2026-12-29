@@ -88,13 +88,13 @@ export async function closeAdministratorRefundOperation(options: {
 export async function listOpenAdministratorRefunds(userId: string) {
   const { rows } = await write<{
     id: string
-    charge_id: string
+    requested_at: Date
     cancellation_pending: boolean
     stopped: boolean
     amount_minor_units: string
     currency: string
   }>(sql`/* listOpenAdministratorRefunds */
-    SELECT operation.id, operation.provider_charge_id AS charge_id,
+    SELECT operation.id, operation.requested_at,
       request.is_cancel_requested AND receipt.has_revoked_access IS NOT TRUE AS cancellation_pending,
       work.available_at = 'infinity' AS stopped,
       request.amount_minor_units::text AS amount_minor_units, request.currency_code AS currency
@@ -108,10 +108,11 @@ export async function listOpenAdministratorRefunds(userId: string) {
     ORDER BY stopped DESC, operation.id
     LIMIT 50
   `)
-  return rows.map(({ amount_minor_units, currency, ...operation }) => {
+  return rows.map(({ amount_minor_units, currency, requested_at, ...operation }) => {
     if (!isCurrencyCode(currency)) throw new Error('Invalid refund currency')
     return {
       ...operation,
+      requested_at: requested_at.toISOString(),
       amount: { amount: parsePostgresMoneyAmount(amount_minor_units), currency },
     }
   })

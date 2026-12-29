@@ -48,7 +48,7 @@ this metric for paging, persist alert delivery work atomically with the stop.
 `pending.financial_operations` until success or closure, including while awaiting manual resolution.
 
 The member’s admin refund panel reads up to 50 open operations from `refundable-charges`, stopped
-ones first. Each shows the charge, amount and operation id. If a requested cancellation remains
+ones first. Each shows the amount and request time. If a requested cancellation remains
 unconfirmed, the form warns that closing drops it and billing may continue. Cancel in Stripe first.
 The warning allows the administrator to proceed.
 
