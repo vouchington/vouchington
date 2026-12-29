@@ -116583,7 +116583,7 @@
       "auth": "fixture-admin",
       "backendResponseContractKey": "GET:/api/v1/admin/classifiers",
       "bodyFile": "responses/engineering.admin.classifiers.list.json",
-      "consumers": [],
+      "consumers": ["swift-core", "swift-ui", "dotnet-core"],
       "id": "engineering.admin.classifiers.list",
       "method": "GET",
       "migratedFrom": [
