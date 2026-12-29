@@ -14,6 +14,10 @@ import {
 import { describe, it, expect, beforeEach } from 'vitest'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { PostForm } from '../../post-form'
+import { ApiError } from '@vouchington/api-client'
+import { createTranslator } from '@ts-shared/ui-messages'
+import { enMessages } from '@ts-shared/test-helpers/locale-catalogs.mts'
+import { setErrorTranslator } from '@/lib/api/error-translator'
 
 describe('PostForm submission', () => {
   beforeEach(() => {
@@ -88,6 +92,35 @@ describe('PostForm submission', () => {
       })
     })
     expect(mockRouterPush).toHaveBeenCalledWith('/discussion/new-1')
+  })
+
+  it('keeps the exact draft after a conflict until the writer retries', async ({
+    onTestFinished,
+  }) => {
+    setErrorTranslator(createTranslator('en', enMessages))
+    onTestFinished(() => setErrorTranslator(null))
+    mockCreatePost.mockRejectedValueOnce(
+      new ApiError('Conflict', 409, { code: 'POST_WRITE_SERIALIZATION_CONFLICT' }),
+    )
+    render(<PostForm postType='discussion' />)
+    const title = screen.getByPlaceholderText('Give your post a title...')
+    const body = screen.getByPlaceholderText('Write your post...')
+    const markdown = '  First line\n\n**Second**  '
+    fireEvent.change(title, { target: { value: 'My title' } })
+    fireEvent.change(body, { target: { value: markdown } })
+    fireEvent.click(screen.getByText('Post'))
+    await waitFor(() =>
+      expect(mockToastError).toHaveBeenCalledWith('Your changes weren’t saved. Try again.'),
+    )
+    expect(mockCreatePost).toHaveBeenCalledTimes(1)
+    expect(mockRouterPush).not.toHaveBeenCalled()
+    expect(title).toHaveValue('My title')
+    expect(body).toHaveValue(markdown)
+    mockCreatePost.mockResolvedValueOnce({ post: { ...mockDiscussion, id: 'retry' } })
+    fireEvent.click(screen.getByText('Post'))
+    await waitFor(() => expect(mockRouterPush).toHaveBeenCalledWith('/discussion/retry'))
+    expect(mockCreatePost).toHaveBeenCalledTimes(2)
+    expect(mockCreatePost.mock.calls[1]?.[0]).toMatchObject({ title: 'My title', markdown })
   })
 
   it('locks the draft until a failed submission releases it', async () => {

@@ -42,6 +42,14 @@ describe('onError', () => {
     expect(mockedCapture).not.toHaveBeenCalled()
   })
 
+  it('preserves server text for another 409 code even if the message matches', () => {
+    const err = new ApiError('Conflicting post change; please retry.', 409, {
+      code: 'IMAGE_PLACEMENT_LIMIT_REACHED',
+    })
+    onError(err, { fallback: 'Failed to save' })
+    expect(mockedToast.error).toHaveBeenCalledWith('Conflicting post change; please retry.')
+  })
+
   it('keeps the server text of a signed-out error when no translator is set', () => {
     setErrorTranslator(null)
     const err = new ApiError('Unauthorized', 401, { code: 'AUTH_REQUIRED' })
