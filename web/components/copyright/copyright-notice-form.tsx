@@ -4,7 +4,7 @@ import { UnsavedChangesGuard } from '@/components/shared/unsaved-changes-guard'
 import { getMissingCopyrightNoticeReasons } from './copyright-notice-missing'
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
-import { Button } from '@/components/ui/button'
+import { CopyrightNoticeSubmit } from './copyright-notice-submit'
 import { TurnstileField } from '@/components/shared/turnstile-field'
 import { useContentLimits } from '@/hooks/use-content-limits'
 import { useTurnstileToken } from '@/hooks/use-turnstile-token'
@@ -41,7 +41,7 @@ export function CopyrightNoticeForm() {
   const [targets, setTargets] = useState<CopyrightNoticeResolvedTarget[]>([])
   const [guestReceipt, setGuestReceipt] = useState<{ id: string; duplicate: boolean } | null>(null)
   const [isSent, setIsSent] = useState(false)
-  const dirty = urlDirty || targets.length > 0 || Object.values(values).some(Boolean)
+  const dirty = (Object.values(values).some(Boolean) || targets.length > 0 || urlDirty) && !isSent
   const set =
     (key: keyof typeof values) =>
     (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
@@ -65,6 +65,7 @@ export function CopyrightNoticeForm() {
           currentUser ? `user:${currentUser.id}` : 'guest',
         )
         if (!currentUser) {
+          // The case list requires sign-in, so a guest gets the receipt here instead.
           setGuestReceipt({ id: result.copyright_notice.id, duplicate: result.is_duplicate })
           return
         }
@@ -74,7 +75,7 @@ export function CopyrightNoticeForm() {
             ? t('extracted.actions.thisNoticeWasAlreadyReceived_eec69af2')
             : t('extracted.actions.noticeReceivedWeWillNotifyYou_6c7ff252'),
         )
-        router.push('/copyright/notices') // The case list requires sign-in.
+        router.push('/copyright/notices')
       } catch (err) {
         onError(err, {
           fallback: t('extracted.actions.weCouldNotSubmitThisNotice_a6f85140'),
@@ -101,6 +102,7 @@ export function CopyrightNoticeForm() {
         duplicate={guestReceipt.duplicate}
       />
     )
+
   return (
     <form
       data-pw='copyright-notice-form'
@@ -178,23 +180,12 @@ export function CopyrightNoticeForm() {
         required
       />
       <CopyrightMisrepresentationWarning kind='notice' />
-      <UnsavedChangesGuard dirty={dirty && !isSent} />
+      <UnsavedChangesGuard dirty={dirty} />
       <TurnstileField turnstile={turnstile} />
-      <Button
-        data-pw='copyright-notice-form-submit'
-        type='submit'
-        disabled={pending || missing.length > 0}
-      >
-        {t('extracted.actions.submitNotice_7b7840f4')}
-      </Button>
-      {missing.length > 0 && (
-        <p
-          data-pw='copyright-notice-form-missing-hint'
-          className='text-sm text-muted-foreground'
-        >
-          {t('copyright.noticeForm.toSubmit', { reasons: missing.join('; ') })}
-        </p>
-      )}
+      <CopyrightNoticeSubmit
+        pending={pending}
+        missing={missing}
+      />
     </form>
   )
 }
