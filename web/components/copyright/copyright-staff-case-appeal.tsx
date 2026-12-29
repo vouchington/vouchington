@@ -71,33 +71,41 @@ export function CopyrightStaffAppealReview({
         {appeal.reason}
         {recommendationSummary ? ` ${recommendationSummary}` : ''}
       </p>
-      {activeRestrictions.map((restriction, index) => (
-        <div
-          className='space-y-1'
-          key={restriction.id}
+      {activeRestrictions.length > 0 && (
+        <fieldset
+          disabled={pending}
+          className='min-w-0 space-y-2'
         >
-          <Label htmlFor={`copyright-appeal-${appeal.submission_id}-${restriction.id}`}>
-            Target {index + 1} outcome
-          </Label>
-          <Select
-            value={decisions[restriction.id] ?? 'confirm'}
-            onValueChange={value =>
-              setDecisions(current => ({
-                ...current,
-                [restriction.id]: value as 'confirm' | 'reverse',
-              }))
-            }
-          >
-            <SelectTrigger id={`copyright-appeal-${appeal.submission_id}-${restriction.id}`}>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value='confirm'>Keep restriction</SelectItem>
-              <SelectItem value='reverse'>Reverse restriction</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-      ))}
+          {activeRestrictions.map((restriction, index) => (
+            <div
+              className='space-y-1'
+              key={restriction.id}
+            >
+              <Label htmlFor={`copyright-appeal-${appeal.submission_id}-${restriction.id}`}>
+                Target {index + 1} outcome
+              </Label>
+              <Select
+                disabled={pending}
+                value={decisions[restriction.id] ?? 'confirm'}
+                onValueChange={value =>
+                  setDecisions(current => ({
+                    ...current,
+                    [restriction.id]: value as 'confirm' | 'reverse',
+                  }))
+                }
+              >
+                <SelectTrigger id={`copyright-appeal-${appeal.submission_id}-${restriction.id}`}>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value='confirm'>Keep restriction</SelectItem>
+                  <SelectItem value='reverse'>Reverse restriction</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          ))}
+        </fieldset>
+      )}
       <Button
         data-pw='copyright-staff-case-appeal-submit'
         disabled={pending || !canSubmit || activeRestrictions.length === 0}

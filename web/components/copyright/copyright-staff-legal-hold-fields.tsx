@@ -16,6 +16,7 @@ export type LegalHoldProceedingKind = 'none' | 'federal_court' | 'ccb'
 export function CopyrightStaffProceedingFields({
   ccbClaimKind,
   commencedAt,
+  disabled,
   fromOriginalClaimant,
   proceedingKind,
   receivedAt,
@@ -29,6 +30,7 @@ export function CopyrightStaffProceedingFields({
 }: {
   ccbClaimKind: 'claim' | 'counterclaim'
   commencedAt: string
+  disabled?: boolean
   fromOriginalClaimant: boolean
   proceedingKind: LegalHoldProceedingKind
   receivedAt: string
@@ -45,6 +47,7 @@ export function CopyrightStaffProceedingFields({
       <div className='space-y-1'>
         <Label htmlFor='copyright-hold-proceeding-kind'>Proceeding</Label>
         <Select
+          disabled={disabled}
           onValueChange={value => setProceedingKind(value as LegalHoldProceedingKind)}
           value={proceedingKind}
         >
@@ -62,6 +65,7 @@ export function CopyrightStaffProceedingFields({
         <div className='space-y-1'>
           <Label htmlFor='copyright-hold-ccb-claim-kind'>CCB filing kind</Label>
           <Select
+            disabled={disabled}
             onValueChange={value => setCcbClaimKind(value as typeof ccbClaimKind)}
             value={ccbClaimKind}
           >
@@ -77,6 +81,7 @@ export function CopyrightStaffProceedingFields({
       )}
       <DeclarationCheckbox
         checked={fromOriginalClaimant}
+        disabled={disabled}
         id='copyright-hold-original-claimant'
         onCheckedChange={checked => setFromOriginalClaimant(checked === true)}
       >
@@ -84,6 +89,7 @@ export function CopyrightStaffProceedingFields({
       </DeclarationCheckbox>
       <DeclarationCheckbox
         checked={sameMaterial}
+        disabled={disabled}
         id='copyright-hold-same-material'
         onCheckedChange={checked => setSameMaterial(checked === true)}
       >
@@ -92,12 +98,14 @@ export function CopyrightStaffProceedingFields({
       {proceedingKind !== 'none' && (
         <>
           <LegalHoldDateInput
+            disabled={disabled}
             id='copyright-hold-commenced-at'
             label='Proceeding commenced'
             onChange={setCommencedAt}
             value={commencedAt}
           />
           <LegalHoldDateInput
+            disabled={disabled}
             id='copyright-hold-received-at'
             label='Designated agent received proof'
             onChange={setReceivedAt}
@@ -110,18 +118,23 @@ export function CopyrightStaffProceedingFields({
 }
 
 export function CopyrightStaffLegalHoldTargetSelector({
+  disabled,
   holdId,
   selectedTargetIds,
   setSelectedTargetIds,
   targets,
 }: {
+  disabled?: boolean
   holdId: string
   selectedTargetIds: string[]
   setSelectedTargetIds: React.Dispatch<React.SetStateAction<string[]>>
   targets: CopyrightStaffQueueItem['targets']
 }) {
   return (
-    <fieldset className='space-y-2'>
+    <fieldset
+      disabled={disabled}
+      className='space-y-2'
+    >
       <legend className='text-sm font-medium'>Material covered by this filing</legend>
       {targets.map((target, index) => {
         const id = `copyright-hold-${holdId}-${target.id}`
@@ -132,6 +145,7 @@ export function CopyrightStaffLegalHoldTargetSelector({
           >
             <Checkbox
               id={id}
+              disabled={disabled}
               checked={selectedTargetIds.includes(target.id)}
               onCheckedChange={checked =>
                 setSelectedTargetIds(current =>
@@ -156,11 +170,13 @@ export function CopyrightStaffLegalHoldTargetSelector({
 }
 
 function LegalHoldDateInput({
+  disabled,
   id,
   label,
   onChange,
   value,
 }: {
+  disabled?: boolean
   id: string
   label: string
   onChange: (value: string) => void
@@ -170,6 +186,7 @@ function LegalHoldDateInput({
     <div className='space-y-1'>
       <Label htmlFor={id}>{label}</Label>
       <Input
+        disabled={disabled}
         id={id}
         type='datetime-local'
         value={value}

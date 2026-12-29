@@ -121,37 +121,43 @@ function OutcomeFields({
 }) {
   return (
     <div className='space-y-2'>
-      <Label
-        htmlFor={`dispute-result-${referralId}`}
-        id={`dispute-result-${referralId}-label`}
+      <fieldset
+        disabled={pending}
+        className='min-w-0 space-y-2'
       >
-        Body outcome
-      </Label>
-      <Select
-        onValueChange={value => setResult(value as CopyrightEuDisputeSettlementResult)}
-        value={result}
-      >
-        <SelectTrigger id={`dispute-result-${referralId}`}>
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          {Object.entries(resultLabels).map(([value, label]) => (
-            <SelectItem
-              key={value}
-              value={value}
-            >
-              {label}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-      <Label htmlFor={`dispute-decided-at-${referralId}`}>Outcome date</Label>
-      <Input
-        id={`dispute-decided-at-${referralId}`}
-        onChange={event => setDecidedAt(event.target.value)}
-        type='datetime-local'
-        value={decidedAt}
-      />
+        <Label
+          htmlFor={`dispute-result-${referralId}`}
+          id={`dispute-result-${referralId}-label`}
+        >
+          Body outcome
+        </Label>
+        <Select
+          disabled={pending}
+          onValueChange={value => setResult(value as CopyrightEuDisputeSettlementResult)}
+          value={result}
+        >
+          <SelectTrigger id={`dispute-result-${referralId}`}>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {Object.entries(resultLabels).map(([value, label]) => (
+              <SelectItem
+                key={value}
+                value={value}
+              >
+                {label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <Label htmlFor={`dispute-decided-at-${referralId}`}>Outcome date</Label>
+        <Input
+          id={`dispute-decided-at-${referralId}`}
+          onChange={event => setDecidedAt(event.target.value)}
+          type='datetime-local'
+          value={decidedAt}
+        />
+      </fieldset>
       <ButtonGroup>
         <Button
           data-pw='copyright-staff-territorial-dispute-record-submit'
