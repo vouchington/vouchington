@@ -1,3 +1,4 @@
+import type { ViewUrl } from '@services/urls/types'
 import { withFeedTitles } from './with-feed-titles.mts'
 import { read } from '@data-stores/psql'
 import type { QueryOptions } from '@data-stores/psql/types'
@@ -34,6 +35,7 @@ export async function filterRssFeedItemIdsByMediaType(
 export const getRssFeedItemsByIdBatch = async (
   ids: string[],
   options: QueryOptions = {},
+  hosts?: Map<string, ViewUrl['hostname']>,
 ): Promise<Array<ViewRssFeedItem | null | undefined>> => {
   if (ids.length === 0) {
     return []
@@ -47,9 +49,11 @@ export const getRssFeedItemsByIdBatch = async (
 
   const uniqueIds = [...new Set(ids)]
 
-  const { rows } = await read<RssFeedItemRow>(
+  const { rows } = await read<
+    RssFeedItemRow & { feed_host: ViewUrl['hostname']; site_host: ViewUrl['hostname'] | null }
+  >(
     `/* getRssFeedItemsByIdBatch */
-    SELECT vrfi.*
+    SELECT vrfi.*, row_to_json(h) AS feed_host, row_to_json(site) AS site_host
     FROM unnest($1::uuid[]) AS requested(id)
     JOIN LATERAL (
       SELECT vrfi.*
@@ -57,6 +61,8 @@ export const getRssFeedItemsByIdBatch = async (
       WHERE vrfi.id = requested.id
       LIMIT 1
     ) vrfi ON true
+    JOIN view_url_hostnames h ON h.id = (vrfi.rss_feed->'rss_feed_url'->'hostname'->>'id')::uuid
+    LEFT JOIN view_url_hostnames site ON site.id = (vrfi.rss_feed->'hostname'->>'id')::uuid
   `,
     [uniqueIds],
     options,
@@ -64,7 +70,9 @@ export const getRssFeedItemsByIdBatch = async (
 
   // Build a map of id -> row for O(1) lookups
   const rowMap = new Map<string, ViewRssFeedItem>()
-  for (const row of rows) {
+  for (const { feed_host, site_host, ...row } of rows) {
+    hosts?.set(feed_host.id, feed_host)
+    if (site_host) hosts?.set(site_host.id, site_host)
     rowMap.set(row.id, withFeedTitles(row))
   }
 

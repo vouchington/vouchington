@@ -15,6 +15,7 @@ export async function refreshFeedReferences(
   const hostIds = new Set<string>()
   for (const row of rows) {
     if (!row) continue
+    if (row.topic.referral_program_id) topicIds.add(row.topic.referral_program_id)
     if (row.publisher_type) topicIds.add(row.publisher_type.id)
     for (const category of row.categories ?? []) {
       if (category.topic_id) topicIds.add(category.topic_id)
@@ -22,7 +23,7 @@ export async function refreshFeedReferences(
     hostIds.add(row.rss_feed_url.hostname.id)
     if (row.hostname) hostIds.add(row.hostname.id)
   }
-  // Only feed misses supply fresh primary rows. Never seed the hostname cache from cached JSON.
+  // Only feed and item misses supply fresh primary rows. Never seed the hostname cache from cached JSON.
   const readHosts = caches.url_hostnames.cacheGetByAnyBatch(
     fillFromPrimary(async (ids: string[]) => {
       const missing = ids.filter(id => !freshHosts.has(id))
@@ -46,6 +47,12 @@ export async function refreshFeedReferences(
     const publisher = row.publisher_type && byTopic.get(row.publisher_type.id)
     return {
       ...row,
+      topic: {
+        ...row.topic,
+        referral_program_slug: row.topic.referral_program_id
+          ? (byTopic.get(row.topic.referral_program_id)?.slug ?? null)
+          : null,
+      },
       rss_feed_url: {
         ...row.rss_feed_url,
         hostname: {

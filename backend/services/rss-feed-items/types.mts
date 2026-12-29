@@ -16,7 +16,10 @@ export type ViewRssFeedItem = {
   categories: Array<{
     id: string | null
     category_text: string
-    topic: Topic | null
+    topic: Omit<
+      Topic,
+      'logo_image_id' | 'hero_image_id' | 'logo_image_placement' | 'hero_image_placement'
+    > | null
     hashtag?: {
       id: string
       key: string

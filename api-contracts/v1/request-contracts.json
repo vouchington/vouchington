@@ -41177,26 +41177,6 @@
                           }
                         ]
                       },
-                      "hero_image_id": {
-                        "anyOf": [
-                          {
-                            "type": "null"
-                          },
-                          {
-                            "type": "string"
-                          }
-                        ]
-                      },
-                      "hero_image_placement": {
-                        "anyOf": [
-                          {
-                            "$ref": "#/components/schemas/ImagePlacementTuple"
-                          },
-                          {
-                            "type": "null"
-                          }
-                        ]
-                      },
                       "homepage_url_id": {
                         "anyOf": [
                           {
@@ -41243,26 +41223,6 @@
                           },
                           {
                             "type": "string"
-                          }
-                        ]
-                      },
-                      "logo_image_id": {
-                        "anyOf": [
-                          {
-                            "type": "null"
-                          },
-                          {
-                            "type": "string"
-                          }
-                        ]
-                      },
-                      "logo_image_placement": {
-                        "anyOf": [
-                          {
-                            "$ref": "#/components/schemas/ImagePlacementTuple"
-                          },
-                          {
-                            "type": "null"
                           }
                         ]
                       },
@@ -41343,12 +41303,10 @@
                       "aliases",
                       "created_at",
                       "created_by",
-                      "hero_image_id",
                       "homepage_url_id",
                       "hostname_id",
                       "id",
                       "is_noindexed",
-                      "logo_image_id",
                       "markdown",
                       "name",
                       "referral_program_id",

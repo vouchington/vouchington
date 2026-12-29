@@ -98,7 +98,7 @@ export const getEntityRelationElectionByTargetCachedBatch =
   caches.entity_relation_elections.cacheGetByAnyBatch(
     fillFromPrimary(getEntityRelationElectionsByTargetBatch),
   )
-export { getRssFeedItemByIdCachedBatch } from '@services/rss-feed-items/get-cached'
+export { getRssFeedItemByIdCachedBatch } from './rss-feed-items.mts'
 export { getUrlByAnyCached }
 /** The stored URL's id and hostname text for a URL id or URL text. Hostname visibility is the caller's check. */
 export const getCanonicalUrlByAnyCachedBatch = caches.canonical_urls.cacheGetByAnyBatch(
