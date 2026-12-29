@@ -18,8 +18,12 @@ function makeStartupDeps(overrides: Partial<StartupDeps> = {}): StartupDeps {
 }
 
 function configureDeployedEnvironment(environment: string): void {
+  vi.stubEnv('NODE_ENV', environment)
   vi.stubEnv('ENVIRONMENT', environment)
   vi.stubEnv('PLAYWRIGHT_TEST', 'false')
+  vi.stubEnv('IMAGE_ORIGIN', 'https://images.example.org')
+  vi.stubEnv('CF_WORKER_SECRET', 'x'.repeat(32))
+  vi.stubEnv('CLOUDFLARE_TURNSTILE_SECRET_KEY', 'synthetic')
   vi.stubEnv('VERTEX_LOCATION', 'us')
   for (const name of [
     'VERTEX_PROJECT_ID',
@@ -73,6 +77,45 @@ describe('startApiServer', () => {
     await startApiServer(server, 4321, deps)
     expect(deps.reportFatalError).toHaveBeenCalledWith(error)
     expect(server.listen).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['staging', 'NODE_ENV', undefined],
+    ['staging', 'CF_WORKER_SECRET', ' '.repeat(32)],
+    ['production', 'CLOUDFLARE_TURNSTILE_SECRET_KEY', undefined],
+    ['production', 'ENVIRONMENT', '  '],
+  ] as const)(
+    'rejects %s with missing or blank %s before binding',
+    async (environment, name, value) => {
+      configureDeployedEnvironment(environment)
+      vi.stubEnv(name, value)
+      const { server } = makeServer()
+      const deps = makeStartupDeps()
+      await startApiServer(server, 4321, deps)
+      expect(deps.reportFatalError).toHaveBeenCalledWith(new Error(`${name} must be configured`))
+      expect(server.listen).not.toHaveBeenCalled()
+    },
+  )
+
+  it('recognizes an ECS task even when both deployment markers are absent', async () => {
+    vi.stubEnv('ECS_CONTAINER_METADATA_URI_V4', 'http://metadata.invalid')
+    vi.stubEnv('NODE_ENV', undefined)
+    vi.stubEnv('ENVIRONMENT', undefined)
+    const { server } = makeServer()
+    const deps = makeStartupDeps()
+    await startApiServer(server, 4321, deps)
+    expect(deps.reportFatalError).toHaveBeenCalledWith(new Error('ENVIRONMENT must be configured'))
+    expect(server.listen).not.toHaveBeenCalled()
+  })
+
+  it('accepts staging without optional or worker inputs', async () => {
+    configureDeployedEnvironment('staging')
+    vi.stubEnv('VOUCHA_SESSION_JWT_PUBLIC_KEYS_B64', undefined)
+    vi.stubEnv('IDENTITY_FINGERPRINT_SECRET', undefined)
+    vi.stubEnv('DSA_TRANSPARENCY_DATABASE_TOKEN', undefined)
+    const { server } = makeServer()
+    await startApiServer(server, 4321, makeStartupDeps())
+    expect(server.listen).toHaveBeenCalledOnce()
   })
 
   it.each(['staging', 'production'])(

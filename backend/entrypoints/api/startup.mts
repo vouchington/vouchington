@@ -2,6 +2,7 @@ import type http from 'node:http'
 import { assertBackendSessionJwtConfiguration } from '@services/jwt-session/configuration'
 import { assertVertexEnvironment } from '@modules/vertex'
 import { isDeployedEnvironment } from '@ts-shared/deploy-environment'
+import { REQUIRED_DEPLOYED_API_INPUTS } from '@ts-shared/env-contract/backend'
 import { shouldRejectPlaywrightTest } from './boot-guards.mts'
 
 type ApiStartupDeps = {
@@ -38,6 +39,12 @@ export async function startApiServer(
   }
 
   try {
+    // ECS metadata still identifies the task if both deployment markers were omitted.
+    if (isDeployedEnvironment() || process.env.ECS_CONTAINER_METADATA_URI_V4) {
+      for (const name of REQUIRED_DEPLOYED_API_INPUTS) {
+        if (!process.env[name]?.trim()) throw new Error(`${name} must be configured`)
+      }
+    }
     await assertBackendSessionJwtConfiguration()
     if (isDeployedEnvironment()) assertVertexEnvironment()
     await waitForVisibilityConfig()

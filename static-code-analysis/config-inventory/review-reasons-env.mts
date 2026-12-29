@@ -3,6 +3,10 @@ import { PRIVATE_INFRA_ENV_REVIEW_REASONS } from './review-reasons-private-infra
 export const ENV_REVIEW_REASONS = new Map<string, string>([
   ...PRIVATE_INFRA_ENV_REVIEW_REASONS,
   [
+    'ECS_CONTAINER_METADATA_URI_V4',
+    'ECS supplies the task metadata endpoint independently of application deployment markers.',
+  ],
+  [
     'ADBLOCKER_CACHE_PATH',
     'Filesystem cache path; keep environment-scoped for local/runtime placement.',
   ],

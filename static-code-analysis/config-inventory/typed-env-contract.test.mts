@@ -7,6 +7,23 @@ import { collectConfigInventory } from './index.mts'
 import type { SharedContext } from 'vouchington-tooling/shared-context'
 
 describe('typed env contract integration', () => {
+  it('classifies deployed API inputs by name and ECS service', async () => {
+    const ctx = await makeRepoFixture({
+      'backend/services/example/config.mts':
+        'process.env.TMPDIR\nprocess.env.IDENTITY_FINGERPRINT_SECRET',
+    })
+    const { envVars } = await collectConfigInventory(ctx)
+    for (const [name, deployedApi] of [
+      ['NODE_ENV', 'required'],
+      ['VERTEX_PROJECT_ID', 'required'],
+      ['TMPDIR', 'platform'],
+      ['IDENTITY_FINGERPRINT_SECRET', 'optional'],
+      ['DSA_TRANSPARENCY_DATABASE_TOKEN', 'worker'],
+    ]) {
+      expect(envVars.find(row => row.name === name)).toMatchObject({ deployedApi })
+    }
+  })
+
   it('loads typed contract metadata and constant indirection from ts-shared/env-contract', async () => {
     const ctx = await makeRepoFixture({
       'backend/services/typed-contract/consumer.mts':
