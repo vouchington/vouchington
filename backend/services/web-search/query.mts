@@ -128,6 +128,6 @@ export function buildWebSearchQuery(params: WebSearchQueryParams) {
     JOIN view_urls ON view_urls.id = merged.url_id
     /* outer ORDER BY re-applies the same sort after the view_urls JOIN; do not remove — it
        ensures deterministic output even though merged already limits and sorts internally */
-    ORDER BY merged.rank_is_null, merged.rank DESC NULLS LAST, view_urls.id DESC
+    ORDER BY merged.rank_is_null, merged.rank DESC NULLS LAST, merged.url_id DESC
   `
 }

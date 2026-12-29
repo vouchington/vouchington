@@ -24,7 +24,10 @@ import {
   aggregateCommunityActivityDigestBatch,
 } from '../run-services.mts'
 import { runFeedRssScenarios } from './feed-rss.mts'
-import { runTopicMetricsBatchScenario } from './topic-metrics.mts'
+import {
+  runTopicExperienceIndexabilityScenario,
+  runTopicMetricsBatchScenario,
+} from './topic-metrics.mts'
 import { runPrioritizedReferralLinkScenarios } from './prioritized-referral-links.mts'
 import { runRssFeedSearchScenarios } from './rss-feed-search.mts'
 import { runCommentDescendantDepthScenario } from './comment-descendant-depth.mts'
@@ -107,6 +110,7 @@ export async function runFeedAndMetricScenarios() {
   await runAndCapture('topic-votes-by-user', () =>
     getElectionVotesByUser(TOPIC_ELECTION_CONFIG, seedUser.id, seedAllTopicIds),
   )
+  await runTopicExperienceIndexabilityScenario()
   await runTopicMetricsBatchScenario(seedAllTopicIds)
   const seedPostIds = Array.from({ length: 200 }, (_, index) => seedUuid(index, '05'))
   registerScenarioContract('post-metrics-batch', {

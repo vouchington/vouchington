@@ -9,11 +9,9 @@ export async function searchPrimaryEnabledRssFeedIdsByTopicIds(
   const { rows } = await read(sql`/* searchPrimaryEnabledRssFeedIdsByTopicIds */
     SELECT rss_feeds.id
     FROM rss_feeds
-    JOIN view_rss_feed_current_states current_state
-      ON current_state.rss_feed_id = rss_feeds.id
     WHERE rss_feeds.topic_id = ANY(${topicIds})
       AND rss_feeds.deleted_at IS NULL
-      AND current_state.is_enabled = TRUE
+      AND rss_feeds.is_enabled = TRUE
   `)
   return rows.map(row => row.id as string)
 }

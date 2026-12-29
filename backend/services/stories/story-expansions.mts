@@ -85,13 +85,8 @@ function officialSourceEligibility(itemId: SQLStatement): SQLStatement {
     WHERE rfis.rss_feed_item_id = `
     .append(itemId)
     .append(buildRssFeedItemSourceMuteFilter())
-    .append(
-      sql`
-      AND (COALESCE((SELECT current_state.is_enabled AND current_state.is_discoverable
-        FROM view_rss_feed_current_states current_state
-        WHERE current_state.rss_feed_id = rf.id), FALSE)
-        OR `,
-    )
+    .append(sql`
+      AND (rf.is_discoverable OR `)
     .append(buildViewerMembership(sql`rfis.rss_feed_id`, 'follow', 'rss_feed'))
     .append(sql`))`)
 }

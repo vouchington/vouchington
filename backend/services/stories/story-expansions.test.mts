@@ -13,6 +13,7 @@ import {
 } from '@voucha/test-helpers'
 import { addRssFeedItemSource } from '@voucha/test-helpers/entities/rss-feed-items'
 import { setTestRssFeedDiscoverable } from '@voucha/test-helpers/entities/rss-feeds-discovery'
+import { disableTestRssFeed } from '@voucha/test-helpers/entities/rss-feeds-state'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { storyRelatedItemsConfig } from './story-related-items-config.mts'
 import { getFeedStoryExpansions } from './story-expansions.mts'
@@ -169,6 +170,15 @@ describe('getFeedStoryExpansions', () => {
       official.id,
       followed[0]!.id,
     ])
+  })
+
+  it('excludes the official item when its only source is disabled even if followed', async () => {
+    const { user, story, followed, otherFeed } = await createStory({ followed: 1 })
+    await followRssFeed(user, otherFeed)
+    await disableTestRssFeed(otherFeed)
+    const matched = followed[0]!.id
+    const expansions = await getFeedStoryExpansions(user, [row(story.id, matched)], feedOptions)
+    expect(expansions[story.id]!.item_ids).toEqual([matched])
   })
 
   it('requires one official source to be both unmuted and discoverable or followed', async () => {

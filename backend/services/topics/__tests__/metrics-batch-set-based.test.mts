@@ -71,10 +71,12 @@ describe('getTopicMetricsByAnyBatch set-based metrics', () => {
       userId: author.id,
       authoredToken: `#batch-metrics-second-discussion-${suffix}`,
     })
-    await insertTestReview({
+    const reviewId = await insertTestReview({
       userId: author.id,
       topicRatings: [{ topicId: populatedTopicId, rating: 4 }],
     })
+    // A public review can also be categorized. It must not count as a discussion.
+    await insertScoredPostTopicCategoryRelation(reviewId, populatedTopicId, author.id)
     await insertTestExperience({
       title: `Batch metrics experience ${suffix}`,
       slug: `batch-metrics-experience-${suffix}`,

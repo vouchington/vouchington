@@ -96,7 +96,7 @@ export async function searchUrls(options: SearchUrlsOptions = {}): Promise<{
     SELECT view_urls.*
     FROM view_urls
     JOIN limited_urls ON limited_urls.id = view_urls.id
-    ORDER BY view_urls.id DESC
+    ORDER BY limited_urls.id DESC
   `)
 
   const { rows } = await read(query)
