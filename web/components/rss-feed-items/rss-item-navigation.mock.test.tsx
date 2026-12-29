@@ -14,9 +14,12 @@ const load = vi.hoisted(() =>
 )
 vi.mock(import('@/lib/api/client/rss-feed-items'), () => ({ fetchRssFeedItem: load }))
 
-vi.mock(import('./stepped-rss-article'), () => ({
-  RssArticle: ({ response }) => <p>{response.rss_feed_item.id}</p>,
-}))
+const rendererLoaded = vi.hoisted(() => vi.fn<() => void>())
+vi.mock(import('./stepped-rss-article'), () => {
+  rendererLoaded()
+  return { RssArticle: ({ response }) => <p>{response.rss_feed_item.id}</p> }
+})
+const initialRendererLoads = rendererLoaded.mock.calls.length
 
 function Controls() {
   const navigation = useRssItemNavigation()
@@ -40,6 +43,10 @@ function Controls() {
 }
 
 describe('RSS item navigation', () => {
+  it('keeps the article renderer out of the initial navigation imports', () => {
+    expect(initialRendererLoads).toBe(0)
+  })
+
   it('ignores a late article after a newer step commits', async () => {
     const first = Promise.withResolvers<RssFeedItemResponseBody>()
     const article = (id: string): RssFeedItemResponseBody => ({
