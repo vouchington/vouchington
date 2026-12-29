@@ -1,5 +1,7 @@
 'use client'
 import { PublishedCommentChange } from './published-comment-change'
+import { PostingReply } from './posting-reply'
+import { useCommentWrite } from './use-comment-write'
 import { useReplyQuote } from './use-reply-quote'
 import { use, useId, useState } from 'react'
 import { Label } from '@/components/ui/label'
@@ -35,6 +37,7 @@ interface CommentReplyFormProps {
   parentId: string
   rootId: string
   onSuccess: (comment: Post, html?: string) => void
+  onSavedClose?: () => void
   onCancel?: () => void
   showCancel?: boolean
   placeholder?: string
@@ -46,6 +49,7 @@ export function CommentReplyForm({
   parentId,
   rootId,
   onSuccess,
+  onSavedClose,
   onCancel,
   showCancel = false,
   placeholder,
@@ -60,7 +64,8 @@ export function CommentReplyForm({
   const { isAuthenticated } = useAuth()
   const [markdown, setMarkdown] = useState(initialMarkdown)
   const [isAnonymous, setIsAnonymous] = useState(false)
-  const [isSubmitting, setIsSubmitting] = useState(false)
+  const write = useCommentWrite(`reply:${parentId}`, markdown !== initialMarkdown || isAnonymous)
+  const { isSubmitting } = write
   const [showPreview, setShowPreview] = useState(false)
   const [quotaError, setQuotaError] = useState<ContributionQuotaError | null>(null)
   // Mount Turnstile only for active editors.
@@ -72,18 +77,12 @@ export function CommentReplyForm({
   const textareaId = useId()
   const markdownLimit = usePostMarkdownLimit(markdown.trim())
   if (!isAuthenticated) return <CommentSignInPrompt />
-  function adjustHeight() {
-    const el = textareaRef.current
-    if (!el) return
-    el.style.height = 'auto'
-    el.style.height = `${el.scrollHeight}px`
-  }
   const canReply = !parentUnavailable && Boolean(markdown.trim()) && !markdownLimit.isTooLong
   async function handleSubmit(e: React.SubmitEvent<HTMLFormElement>) {
     e.preventDefault()
-    if (!canReply || isSubmitting) return
+    if (!canReply || write.busy) return
     setQuotaError(null)
-    setIsSubmitting(true)
+    const hasNewDraft = write.begin()
 
     try {
       const recaptchaToken = await recaptcha.execute('create_comment')
@@ -105,12 +104,11 @@ export function CommentReplyForm({
       setShowPreview(false)
       setMarkdown('')
       setIsAnonymous(false)
-      if (textareaRef.current) {
-        textareaRef.current.style.height = 'auto'
-      }
+      if (textareaRef.current) textareaRef.current.style.height = 'auto'
       notifySuccess(t('extracted.comments.commentReplyForm.commentPosted_f79769cc'))
       if (comment.clearance_status === 'approved') recordChange?.('added', comment)
       onSuccess(comment, html)
+      if (!hasNewDraft.current) onSavedClose?.()
     } catch (err) {
       const quota = readContributionQuotaError(t, uiLocale, err, 'comment')
       if (quota) setQuotaError(quota)
@@ -126,7 +124,7 @@ export function CommentReplyForm({
     } finally {
       // The token was consumed by the backend's verification; get a fresh one.
       turnstile.reset()
-      setIsSubmitting(false)
+      write.end()
     }
   }
 
@@ -135,6 +133,7 @@ export function CommentReplyForm({
       onSubmit={handleSubmit}
       className='space-y-2'
     >
+      {write.busy && !isSubmitting && <PostingReply />}
       <UnsavedChangesGuard dirty={markdown.trim() !== initialMarkdown.trim()} />
       <Label
         htmlFor={textareaId}
@@ -156,7 +155,8 @@ export function CommentReplyForm({
           onChange={e => {
             setMarkdown(e.target.value)
             if (quotaError) setQuotaError(null)
-            adjustHeight()
+            e.currentTarget.style.setProperty('height', 'auto')
+            e.currentTarget.style.setProperty('height', `${e.target.scrollHeight}px`)
           }}
           onFocus={() => setShowTurnstile(true)}
           placeholder={resolvedPlaceholder}
@@ -186,7 +186,7 @@ export function CommentReplyForm({
         disabled={isSubmitting || parentUnavailable}
       />
       <CommentReplyActions
-        canSubmit={canReply && Boolean(turnstile.token)}
+        canSubmit={canReply && !write.busy && Boolean(turnstile.token)}
         isSubmitting={isSubmitting}
         showPreview={showPreview}
         onTogglePreview={() => setShowPreview(p => !p)}

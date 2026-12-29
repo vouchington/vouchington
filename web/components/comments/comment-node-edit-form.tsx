@@ -1,5 +1,6 @@
 'use client'
 
+import { useCommentWrite } from './use-comment-write'
 import { useId, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
@@ -15,27 +16,33 @@ import { useTranslations } from '@/lib/i18n/use-translations'
 
 export function CommentNodeEditForm({
   post,
+  session,
   onSave,
+  onSavedClose,
   onCancel,
 }: {
   post: Post
+  session?: symbol
   onSave: (updatedPost: Post) => void
+  onSavedClose?: () => void
   onCancel: () => void
 }) {
   const t = useTranslations()
   const [markdown, setMarkdown] = useState(post.markdown ?? '')
-  const [isSubmitting, setIsSubmitting] = useState(false)
+  const write = useCommentWrite(session ?? `edit:${post.id}`, markdown !== (post.markdown ?? ''))
+  const { isSubmitting } = write
   const textareaId = useId()
   const markdownLimit = usePostMarkdownLimit(markdown.trim(), post.markdown)
 
   async function handleSubmit(e: React.SubmitEvent<HTMLFormElement>) {
     e.preventDefault()
-    if (!markdown.trim() || markdownLimit.isTooLong || isSubmitting) return
-    setIsSubmitting(true)
+    if (!markdown.trim() || markdownLimit.isTooLong || write.busy) return
+    const hasNewDraft = write.begin()
     try {
       const { post: updatedPost } = await updatePost(post.id, { markdown: markdown.trim() })
       onSuccess(t('extracted.comments.commentNodeEditForm.commentUpdated_651de1d5'))
       onSave(updatedPost)
+      if (!hasNewDraft.current) onSavedClose?.()
     } catch (err) {
       onError(err, {
         fallback: t('extracted.comments.commentNodeEditForm.failedToSaveComment_78443791'),
@@ -43,7 +50,7 @@ export function CommentNodeEditForm({
         tags: { form: 'comment-edit' },
       })
     } finally {
-      setIsSubmitting(false)
+      write.end()
     }
   }
 
@@ -84,11 +91,11 @@ export function CommentNodeEditForm({
         <Button
           type='submit'
           size='sm'
-          loading={isSubmitting}
-          disabled={!markdown.trim() || markdownLimit.isTooLong || isSubmitting}
+          loading={write.busy}
+          disabled={!markdown.trim() || markdownLimit.isTooLong || write.busy}
           data-pw='comment-edit-save-button'
         >
-          {isSubmitting
+          {write.busy
             ? t('extracted.comments.commentNodeEditForm.saving_dc85af8f')
             : t('extracted.comments.commentNodeEditForm.save_1509f561')}
         </Button>
