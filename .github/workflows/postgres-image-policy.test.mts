@@ -4,7 +4,10 @@ import {
   admissionLeaseMax,
   getPsqlPoolConfiguration,
 } from '../../backend/data-stores/psql/pool-config.mts'
-import { maxCiVitestWorkers } from '../../test-helpers/vitest-config/environment.mts'
+import {
+  maxCiVitestWorkers,
+  resolveVitestMaxWorkers,
+} from '../../test-helpers/vitest-config/environment.mts'
 import {
   postgresWorkflowPolicyViolations,
   type OpsWorkflow,
@@ -102,25 +105,32 @@ describe('PostgreSQL workflow image policy', () => {
     expect(ciPostgresMaxConnections).toBeGreaterThanOrEqual(worstCaseBudget)
   })
 
-  it('caps effective CI Vitest worker overrides at the postgres-compatible maximum', async () => {
+  it.each([
+    ['', 2],
+    ['5', 5],
+    ['6', 5],
+    ['100%', 2],
+  ] as const)('normalizes the CI Vitest worker override %j to %i', (configured, expected) => {
     vi.stubEnv('CI', 'true')
+    vi.stubEnv('VITEST_BACKEND_MAX_WORKERS', undefined)
+    vi.stubEnv('VITEST_MAX_WORKERS', configured)
+
+    expect(resolveVitestMaxWorkers()).toBe(expected)
+    expect(process.env.VITEST_MAX_WORKERS).toBe(String(expected))
+  })
+
+  it('applies the capped backend override to the Vitest config and native workers', async () => {
+    vi.stubEnv('CI', 'true')
+    vi.stubEnv('VITEST_MAX_WORKERS', '1')
+    vi.stubEnv('VITEST_BACKEND_MAX_WORKERS', '6')
+    // The project isolates this file. Load the workspace config once with both overrides set.
+    const { default: config } = (await import('../../vitest.config.mts')) as {
+      default: VitestConfig
+    }
 
     expect(maxCiVitestWorkers).toBe(5)
-    for (const [configuredWorkers, expectedWorkers] of [
-      ['', 2],
-      ['5', 5],
-      ['6', maxCiVitestWorkers],
-      ['100%', 2],
-    ] as const) {
-      vi.stubEnv('VITEST_MAX_WORKERS', configuredWorkers)
-      vi.resetModules()
-      const { default: config } = (await import('../../vitest.config.mts')) as {
-        default: VitestConfig
-      }
-
-      expect(config.test?.maxWorkers).toBe(expectedWorkers)
-      expect(process.env.VITEST_MAX_WORKERS).toBe(String(expectedWorkers))
-    }
+    expect(config.test?.maxWorkers).toBe(maxCiVitestWorkers)
+    expect(process.env.VITEST_MAX_WORKERS).toBe(String(maxCiVitestWorkers))
   })
 
   it('gives every GitHub Actions postgres service the shared CI server settings', () => {
