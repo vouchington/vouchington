@@ -92,7 +92,7 @@ export async function getRecoverableOAuthAuthorizationIds(
              )
            )
            OR (
-             flow.provider = 'x'
+             current_flow.provider = 'x'
              AND (
                current_flow.status = 'callback_received'
                OR (
@@ -100,7 +100,7 @@ export async function getRecoverableOAuthAuthorizationIds(
                  AND current_flow.exchange_started_at < clock_timestamp() - make_interval(secs => $2)
                )
              )
-             AND flow.callback_received_at <=
+             AND current_flow.callback_received_at <=
                CURRENT_TIMESTAMP - make_interval(secs => $4)
            )
          )

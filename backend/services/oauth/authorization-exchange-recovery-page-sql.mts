@@ -1,4 +1,7 @@
-/** Select a bounded page of terminal and retryable authorization candidates. */
+/**
+ * Keep the terminal OR on the same ID-keyed row here and in the recovery write.
+ * Splitting the provider checks across aliases made PostgreSQL probe attempt history twice.
+ */
 export const recoverableOAuthAuthorizationPageSql = `/* getRecoverableOAuthAuthorizationIds:page */
      WITH terminal_candidates AS (
        SELECT flow.id
@@ -21,7 +24,7 @@ export const recoverableOAuthAuthorizationPageSql = `/* getRecoverableOAuthAutho
              )
            )
            OR (
-             flow.provider = 'x'
+             current_flow.provider = 'x'
              AND (
                current_flow.status = 'callback_received'
                OR (
@@ -29,7 +32,7 @@ export const recoverableOAuthAuthorizationPageSql = `/* getRecoverableOAuthAutho
                  AND current_flow.exchange_started_at < clock_timestamp() - make_interval(secs => $2)
                )
              )
-             AND flow.callback_received_at <=
+             AND current_flow.callback_received_at <=
                CURRENT_TIMESTAMP - make_interval(secs => $4)
            )
          )

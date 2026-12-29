@@ -2,6 +2,7 @@ import { read } from '@data-stores/psql'
 import { getActiveCommunityAgentPromptPage } from '@services/community-agent-prompts/get-active-prompts'
 import { captureAutotaggerAgentCandidateTopicIds } from '@services/autotagger/agent/candidates'
 import { getRecoverableOAuthAuthorizationIds } from '@services/oauth/authorization-exchange-recovery'
+import { isEngagementEmailsEnabled } from '@services/users/engagement-emails'
 import { buildIdentityVerificationPaidMembershipGate } from '@services/identity-verification/attempt-grants'
 import { searchListItems } from '@services/lists/items'
 import {
@@ -142,6 +143,18 @@ export async function runViewDrivenReadScenarios(): Promise<void> {
   })
   await runAndCapture('autotagger-agent-candidate-topics', () =>
     captureAutotaggerAgentCandidateTopicIds(read, { postId: seedPostId, rssFeedItemId: null }),
+  )
+
+  registerScenarioContract('engagement-email-eligibility', {
+    expectations: [
+      { kind: 'custom', name: 'engagementEmailEligibility' },
+      { kind: 'noSeqScan', relation: 'users' },
+      { kind: 'maxProcessedRows', relation: 'users', max: 1 },
+      { kind: 'maxProcessedRows', relation: 'user_suspensions', max: 1 },
+    ],
+  })
+  await runAndCapture('engagement-email-eligibility', () =>
+    isEngagementEmailsEnabled(seedUuid(5, '01')),
   )
 
   await refreshViewDrivenOAuthActiveExpiries()

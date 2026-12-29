@@ -2,12 +2,20 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import * as ses from '@modules/aws/ses'
 import { createTestUser, claimCurrentModerationSummaryForTest } from '@voucha/test-helpers'
 import {
+  softDeleteUser,
+  suspendTestUser,
+  unsuspendTestUser,
+} from '@voucha/test-helpers/entities/users-lifecycle'
+import {
   createTestModerationEmailFooter,
   createTestNotificationEmailFooter,
   moderationSummaryVariableDefaults,
   processTestModerationSummaryEmail as processSendCommunityModerationSummaryEmail,
 } from '@voucha/test-helpers/moderation-summary-collection'
-import { claimEngagementEmailSend } from '@services/users/engagement-emails'
+import {
+  claimEngagementEmailSend,
+  isEngagementEmailsEnabled,
+} from '@services/users/engagement-emails'
 import { updateUserFields } from '@services/users/update-fields'
 import { getFollowTopicsRecipients } from '@services/engagement-emails/engagement-email-recipients'
 import { processSendFollowTopicsEmail } from './follow-topics.mts'
@@ -45,6 +53,35 @@ describe('engagement email preference suppression', () => {
   })
 
   afterEach(() => vi.unstubAllEnvs())
+
+  it.each(['suspended', 'deleted'] as const)(
+    'suppresses a queued recommendation when the recipient is %s',
+    async state => {
+      const { id } = await createTestUser()
+      await expect(isEngagementEmailsEnabled(id)).resolves.toBe(true)
+      await expect(claimEngagementEmailSend(id, 'follow_topics')).resolves.toBe(true)
+      if (state === 'deleted') await softDeleteUser(id)
+      else await suspendTestUser(id)
+
+      await expect(isEngagementEmailsEnabled(id)).resolves.toBe(false)
+      const result = await processSendFollowTopicsEmail(
+        { userId: id },
+        {
+          topics: [{ name: 'Travel', url: 'https://voucha.ai/topic/travel' }],
+          ...createTestNotificationEmailFooter(),
+        },
+      )
+      // Deleted users lose their verified recipient before the preference check.
+      if (state === 'deleted')
+        expect(result).toEqual({ status: 'skipped', reason: 'no_verified_email', userId: id })
+      else {
+        expect(result).toBeNull()
+        await unsuspendTestUser(id)
+        await expect(isEngagementEmailsEnabled(id)).resolves.toBe(true)
+      }
+      expect(ses.sendEmail).not.toHaveBeenCalled()
+    },
+  )
 
   it('skips queued sends after notification preferences are disabled', async () => {
     const user = await createTestUser()
