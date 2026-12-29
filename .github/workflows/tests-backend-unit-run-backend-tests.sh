@@ -92,6 +92,14 @@ stop_samplers() {
 }
 trap stop_samplers EXIT
 start_deadline_dump
+if [[ ${MEASUREMENT:-normal} != normal ]]; then
+  [[ -n ${CI_SHARD_FILES:-} ]] || { echo 'Missing timing assignment'; exit 1; }
+  echo "Measuring $MEASUREMENT $CI_SHARD"
+  echo "$CI_SHARD_FILES" | sha256sum
+  python3 ci/shard-sample.py "$$" &
+  measurement_pid=$!
+  trap 'touch .shard-ended; wait "$measurement_pid"; stop_samplers' EXIT
+fi
 if [ "$VITEST_DIAGNOSTICS" = 1 ]; then
   start_sampler sample_runner_resources 15
   start_sampler sample_postgres_waits 0.5
@@ -143,7 +151,25 @@ vitest_status=0
     done
     mixed=0
     if [ -z "${CI_SHARD_FILES:-}" ] || [ "${#shard_args[@]}" -gt "$native_count" ]; then
-      pnpm exec ./ci/with-node-test-options vitest run --bail=3 --project backend-data-stores "${shard_args[@]}" || exit $?
+      if [[ ${MEASUREMENT:-normal} != normal ]]; then
+        stores=$(node ci/vitest/backend-bun.mts backend-data-stores "${shard_args[@]}") || exit 1
+        read -r -a store_files <<<"$stores"
+        echo "Measuring ${#store_files[@]} store files + $native_count native"
+        (( ${#store_files[@]} + native_count == ${#shard_args[@]} )) || exit 1
+      fi
+      if [[ ${MEASUREMENT:-normal} == bun ]]; then
+        node test-helpers/bun-test/data-stores.mts --reports store-results "${store_files[@]}" || exit $?
+        for directory in store-results/*; do
+          project="batch-${directory##*/}"
+          mkdir -p "coverage-bun/$project"
+          cp "$directory/junit.xml" "$project.junit.xml"
+          cp "$directory/lcov.info" "coverage-bun/$project/"
+          python3 .github/workflows/backend-unit/merge.py "$mixed" "$project" || exit 1
+          mixed=1
+        done
+      else
+        pnpm exec ./ci/with-node-test-options vitest run --bail=3 --project backend-data-stores "${shard_args[@]}" || exit $?
+      fi
       mixed=1
     fi
     export VITEST_MAX_WORKERS="$vitest_workers"
