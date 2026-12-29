@@ -1,3 +1,4 @@
+import { listOpenAdministratorRefunds } from '@services/memberships/refund-reconciliation/close'
 import app from '../../app.mts'
 import type { Context } from '@jongleberry/api-server'
 import { apiResponse } from '@vouchington/utils/api-response-contract'
@@ -27,8 +28,11 @@ app.route('/api/v1/memberships/refundable-charges').get(async (ctx: Context) => 
     query: { user_id: userId },
   })
 
-  const charges = await listRefundableCharges(currentUser.id, userId, {
-    listSubscriptionInvoices: listSubscriptionInvoicesOperation,
-  })
-  ctx.json(apiResponse('GET:/api/v1/memberships/refundable-charges', { charges }))
+  const [operations, charges] = await Promise.all([
+    listOpenAdministratorRefunds(userId),
+    listRefundableCharges(currentUser.id, userId, {
+      listSubscriptionInvoices: listSubscriptionInvoicesOperation,
+    }),
+  ])
+  ctx.json(apiResponse('GET:/api/v1/memberships/refundable-charges', { charges, operations }))
 })

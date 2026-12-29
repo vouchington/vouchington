@@ -122,7 +122,12 @@ async function reconcileLeasedRefundOperationProviderWork<Context>(
     } catch (err) {
       const rejection = stripeRefunds.getRefundBalanceRejection(err)
       if (rejection) {
-        await stopRefundReconciliation(lease, issuance.id, rejection)
+        await stopRefundReconciliation(
+          lease,
+          issuance.id,
+          rejection,
+          stripeRefunds.isConfirmedBalanceRejection(err),
+        )
         return null
       }
       await recordRefundRequestRejection(issuance.id, err)

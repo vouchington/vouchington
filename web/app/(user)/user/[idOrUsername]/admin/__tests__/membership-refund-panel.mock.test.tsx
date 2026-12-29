@@ -2,11 +2,13 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { MembershipRefundPanel } from '../membership-refund-panel'
 
-const { mockFetchRefundableCharges } = vi.hoisted(() => ({
+const { mockClose, mockFetchRefundableCharges } = vi.hoisted(() => ({
+  mockClose: vi.fn<VitestLooseMock>(),
   mockFetchRefundableCharges: vi.fn<VitestLooseMock>(),
 }))
 
 vi.mock(import('@/lib/api/client/memberships'), () => ({
+  closeMembershipRefund: mockClose,
   fetchRefundableCharges: mockFetchRefundableCharges,
   createMembershipRefund: vi.fn<VitestLooseMock>(),
 }))
@@ -76,6 +78,39 @@ describe('MembershipRefundPanel', () => {
     vi.clearAllMocks()
   })
 
+  it.each([true, false])('warns before close only for pending cancellation %s', async pending => {
+    mockFetchRefundableCharges
+      .mockResolvedValueOnce({
+        charges: [],
+        operations: [
+          {
+            id: 'op',
+            amount: { amount: 1200, currency: 'usd' },
+            charge_id: 'ch_abc',
+            cancellation_pending: pending,
+            stopped: true,
+          },
+        ],
+      })
+      .mockResolvedValueOnce({ charges: [], operations: [] })
+    mockClose.mockResolvedValueOnce(undefined)
+    render(
+      <MembershipRefundPanel
+        actorUserId='admin'
+        userId='member'
+      />,
+    )
+    expect(await screen.findByText(/This refund has stopped/)).toBeVisible()
+    fireEvent.keyDown(screen.getByRole('combobox'), { key: 'ArrowDown' })
+    fireEvent.click(await screen.findByRole('option', { name: 'Lost dispute' }))
+    expect(Boolean(screen.queryByText(/may still be billed/))).toBe(pending)
+    expect(mockClose).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'Close refund' }))
+    await waitFor(() => expect(mockClose).toHaveBeenCalledWith('op', 'lost_dispute'))
+    await waitFor(() => expect(screen.queryByRole('combobox')).toBeNull())
+    expect(screen.getByText('Membership Refunds')).toHaveFocus()
+  })
+
   it('shows loading state initially while fetching', () => {
     mockFetchRefundableCharges.mockReturnValue(new Promise(() => {}))
     render(
@@ -88,7 +123,7 @@ describe('MembershipRefundPanel', () => {
   })
 
   it('renders the refund form when charges are available', async () => {
-    mockFetchRefundableCharges.mockResolvedValue({ charges: [fakeCharge] })
+    mockFetchRefundableCharges.mockResolvedValue({ operations: [], charges: [fakeCharge] })
     const { container } = render(
       <MembershipRefundPanel
         actorUserId='admin-1'
@@ -107,7 +142,7 @@ describe('MembershipRefundPanel', () => {
   it.each(['empty', 'failed'])('mounts the form when the list is %s', async status => {
     if (status === 'failed')
       mockFetchRefundableCharges.mockRejectedValue(new Error('Network error'))
-    else mockFetchRefundableCharges.mockResolvedValue({ charges: [] })
+    else mockFetchRefundableCharges.mockResolvedValue({ operations: [], charges: [] })
     const { container } = render(
       <MembershipRefundPanel
         actorUserId='admin-1'
@@ -120,8 +155,8 @@ describe('MembershipRefundPanel', () => {
   })
 
   it('does not show charges from a previous user whose request finishes late', async () => {
-    const previousUser = deferred<{ charges: (typeof fakeCharge)[] }>()
-    const currentUser = deferred<{ charges: (typeof fakeCharge)[] }>()
+    const previousUser = deferred<{ operations: never[]; charges: (typeof fakeCharge)[] }>()
+    const currentUser = deferred<{ operations: never[]; charges: (typeof fakeCharge)[] }>()
     mockFetchRefundableCharges
       .mockReturnValueOnce(previousUser.promise)
       .mockReturnValueOnce(currentUser.promise)
@@ -140,20 +175,23 @@ describe('MembershipRefundPanel', () => {
     )
 
     await act(async () => {
-      currentUser.resolve({ charges: [{ ...fakeCharge, charge_id: 'ch_current' }] })
+      currentUser.resolve({ operations: [], charges: [{ ...fakeCharge, charge_id: 'ch_current' }] })
     })
     expect(container.querySelector('[data-user-id="user-2"]')).not.toBeNull()
 
     await act(async () => {
-      previousUser.resolve({ charges: [{ ...fakeCharge, charge_id: 'ch_previous' }] })
+      previousUser.resolve({
+        operations: [],
+        charges: [{ ...fakeCharge, charge_id: 'ch_previous' }],
+      })
     })
     expect(container.querySelector('[data-user-id="user-2"]')).not.toBeNull()
   })
 
   it('keeps the newest reload result when an earlier reload finishes late', async () => {
-    const initial = deferred<{ charges: (typeof fakeCharge)[] }>()
-    const earlierReload = deferred<{ charges: (typeof fakeCharge)[] }>()
-    const latestReload = deferred<{ charges: (typeof fakeCharge)[] }>()
+    const initial = deferred<{ operations: never[]; charges: (typeof fakeCharge)[] }>()
+    const earlierReload = deferred<{ operations: never[]; charges: (typeof fakeCharge)[] }>()
+    const latestReload = deferred<{ operations: never[]; charges: (typeof fakeCharge)[] }>()
     mockFetchRefundableCharges
       .mockReturnValueOnce(initial.promise)
       .mockReturnValueOnce(earlierReload.promise)
@@ -166,17 +204,20 @@ describe('MembershipRefundPanel', () => {
       />,
     )
     await act(async () => {
-      initial.resolve({ charges: [fakeCharge] })
+      initial.resolve({ operations: [], charges: [fakeCharge] })
     })
 
     fireEvent.click(screen.getByRole('button', { name: 'Reload charges twice' }))
     await act(async () => {
-      latestReload.resolve({ charges: [{ ...fakeCharge, charge_id: 'ch_latest' }] })
+      latestReload.resolve({ operations: [], charges: [{ ...fakeCharge, charge_id: 'ch_latest' }] })
     })
     expect(container.querySelector('[data-charge-ids="ch_latest"]')).not.toBeNull()
 
     await act(async () => {
-      earlierReload.resolve({ charges: [{ ...fakeCharge, charge_id: 'ch_earlier' }] })
+      earlierReload.resolve({
+        operations: [],
+        charges: [{ ...fakeCharge, charge_id: 'ch_earlier' }],
+      })
     })
     expect(container.querySelector('[data-charge-ids="ch_latest"]')).not.toBeNull()
   })

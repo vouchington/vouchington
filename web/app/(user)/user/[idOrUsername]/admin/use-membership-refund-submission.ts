@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState, useRef, useTransition, type SubmitEvent } from 'react'
 import { useRouter } from 'next/navigation'
+import { ApiError } from '@vouchington/api-client'
 import { toast } from 'sonner'
 import {
   clearMembershipRefundAttempt,
@@ -17,23 +18,11 @@ import {
   isDefiniteRefundRejection,
   refundErrorMessage,
 } from './membership-refund-request.ts'
-import type { RefundableCharge } from '@/types/api-responses'
-import type { MembershipRefundFormState } from './membership-refund-form.types.ts'
+import type { RefundSubmissionOptions } from './membership-refund-form.types.ts'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { useUiLocale } from '@/lib/i18n/ui-locale-context'
 
-export function useMembershipRefundSubmission(options: {
-  actorUserId: string
-  userId: string
-  selectedCharge: RefundableCharge | undefined
-  formState: MembershipRefundFormState
-  reconciliationRetryAt: number | null
-  attemptRef: React.RefObject<MembershipRefundAttempt | null>
-  setPendingAttempt: (value: MembershipRefundAttempt | null) => void
-  onInvalidAmount: () => void
-  resetForm: () => void
-  onReload: () => void
-}) {
+export function useMembershipRefundSubmission(options: RefundSubmissionOptions) {
   const {
     actorUserId,
     userId,
@@ -108,7 +97,9 @@ export function useMembershipRefundSubmission(options: {
         }
       } catch (err) {
         if (!mounted.current) return
-        if (isDefiniteRefundRejection(err, attempt.reconciliationRetryAt === null)) {
+        if (err instanceof ApiError && err.code === 'MEMBERSHIP_REFUND_STOPPED') {
+          finishTerminalRefundAttempt()
+        } else if (isDefiniteRefundRejection(err, attempt.reconciliationRetryAt === null)) {
           clearMembershipRefundAttempt({ actorUserId, targetUserId: userId })
           attemptRef.current = null
           setPendingAttempt(null)

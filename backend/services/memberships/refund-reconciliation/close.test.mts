@@ -1,4 +1,4 @@
-import { createTestStripeRefundInvalidRequest } from '@voucha/test-helpers/stripe-refund-rejection'
+import { createTestStripeRefundRejection } from '@voucha/test-helpers/stripe-refund-rejection'
 import { randomUUID } from 'node:crypto'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
@@ -63,21 +63,25 @@ describe('closing an administrator refund that was resolved elsewhere', () => {
     ).rejects.toMatchObject({ status: 409 })
   })
 
-  it.each(['charge_already_refunded', 'amount_too_large'])(
-    'stops on %s but guards purge until close',
-    async code => {
+  it.each([
+    ['charge_already_refunded', false],
+    ['amount_too_large', false],
+    ['amount_too_large', true],
+  ] as const)(
+    'stops on %s and guards purge until close (prior unknown dispatch: %s)',
+    async (code, priorUnknownExecution) => {
       const { operation, administratorId, membershipUserId } = await claim()
       const lease = await leaseDueRefundReconciliation(operation.id)
       if (!lease) throw new Error('Expected administrator reconciliation lease')
       vi.spyOn(stripeRefunds, 'createStripeRefund').mockRejectedValue(
-        createTestStripeRefundInvalidRequest(code),
+        await createTestStripeRefundRejection({ code, priorUnknownExecution }),
       )
       const output = vi.spyOn(process.stdout, 'write')
       await reconcileMembershipRefundOperation(lease)
       expect(output).toHaveBeenCalledWith(expect.stringContaining(operation.id))
-      expect(
-        (await ledger.getLatestRefundReconciliationAttempt(operation.id))?.rejectedAt,
-      ).toBeInstanceOf(Date)
+      const attempt = await ledger.getLatestRefundReconciliationAttempt(operation.id)
+      expect(attempt?.rejectedAt).toBeDefined()
+      expect(attempt?.rejectedAt === null).toBe(priorUnknownExecution)
       await expect(getRefundOperationRetryStateForTest(operation.id)).resolves.toEqual({
         due: null,
         failed: true,

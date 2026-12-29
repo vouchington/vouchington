@@ -1,4 +1,5 @@
-import { createTestStripeRefundInvalidRequest } from '@voucha/test-helpers/stripe-refund-rejection'
+import { seedRefundableMembership } from '@voucha/test-helpers/entities/refundable-membership'
+import { createTestStripeRefundRejection } from '@voucha/test-helpers/stripe-refund-rejection'
 import { randomUUID } from 'node:crypto'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { STRIPE_PROVIDER_ENVIRONMENT } from '@voucha/config'
@@ -109,9 +110,10 @@ describe('POST /api/v1/memberships/refunds', () => {
     vi.spyOn(stripeInvoices, 'listStripeSubscriptionInvoices').mockResolvedValue(
       fakeInvoiceList(fixture),
     )
+    const rejection = await createTestStripeRefundRejection({ code: 'amount_too_large' })
     const create = vi
       .spyOn(stripeRefunds, 'createStripeRefund')
-      .mockRejectedValueOnce(createTestStripeRefundInvalidRequest('amount_too_large'))
+      .mockRejectedValueOnce(rejection)
       .mockResolvedValueOnce(fakeStripeRefund(fixture, 'pending'))
     const request = createRequest()
     await request.authenticateAs(admin)
@@ -119,7 +121,24 @@ describe('POST /api/v1/memberships/refunds', () => {
       local_stripe_refund_issuances_per_charge: 1,
     })
     try {
-      await request.post('/api/v1/memberships/refunds').send(refundRequest(fixture)).expect(202)
+      for (let submission = 0; submission < 2; submission++) {
+        const stopped = await request
+          .post('/api/v1/memberships/refunds')
+          .send({ ...refundRequest(fixture), cancel: true })
+          .expect(409)
+        expect(stopped.body.code).toBe('MEMBERSHIP_REFUND_STOPPED')
+        expect(stopped.headers['retry-after']).toBeUndefined()
+      }
+      const panel = await request
+        .get(`/api/v1/memberships/refundable-charges?user_id=${fixture.target.id}`)
+        .expect(200)
+      expect(panel.body.operations).toEqual([
+        expect.objectContaining({
+          stopped: true,
+          cancellation_pending: true,
+          charge_id: fixture.chargeId,
+        }),
+      ])
       await request
         .post('/api/v1/memberships/refunds')
         .send({
@@ -234,25 +253,6 @@ describe('POST /api/v1/memberships/refunds', () => {
 })
 
 type RefundFixture = Awaited<ReturnType<typeof seedRefundableMembership>>
-
-async function seedRefundableMembership() {
-  const target = await createTestUser()
-  const subscriptionId = `sub_refund_${randomUUID()}`
-  await createTestMembership({
-    user_id: target.id,
-    stripe_subscription_id: subscriptionId,
-    provider_application_id: 'voucha-web',
-    provider_environment: STRIPE_PROVIDER_ENVIRONMENT,
-  })
-  return {
-    target,
-    subscriptionId,
-    chargeId: `ch_refund_${randomUUID()}`,
-    invoiceId: `in_refund_${randomUUID()}`,
-    refundId: `re_refund_${randomUUID()}`,
-    idempotencyKey: randomUUID(),
-  }
-}
 
 function refundRequest(fixture: RefundFixture) {
   return {

@@ -71,6 +71,10 @@ describe('MembershipRefundForm', () => {
 
   it.each([
     [
+      'MEMBERSHIP_REFUND_STOPPED',
+      'This refund has stopped. Resolve it in Stripe, then close it here.',
+    ],
+    [
       'MEMBERSHIP_REFUND_CLOSED',
       'This refund request was closed. Check the member’s refunds and subscription before trying again.',
     ],

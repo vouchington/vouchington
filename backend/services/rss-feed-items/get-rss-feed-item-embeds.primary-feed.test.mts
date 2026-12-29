@@ -1,3 +1,4 @@
+import { setRssFeedItemMediaDetails } from '@voucha/test-helpers/entities/rss-feed-items-media'
 import {
   addRssFeedItemSource,
   createTestRssFeedItemWithUrl,
@@ -62,6 +63,15 @@ describe('the show of a URL embed', () => {
       createTestTopic(),
     ])
     await Promise.all([
+      ...[deleted, merged].map(({ item }) =>
+        setRssFeedItemMediaDetails(item.id, {
+          mediaType: 'audio',
+          enclosureUrl: 'https://example.com/episode.mp3',
+          enclosureType: 'audio/mpeg',
+          durationSeconds: 61,
+          thumbnailUrl: null,
+        }),
+      ),
       softDeleteTopic(deleted.firstTopicId, user.id),
       mergeTopicForTest(merged.firstTopicId, target.id, user.id),
     ])
@@ -72,7 +82,14 @@ describe('the show of a URL embed', () => {
       visible.item.url.id,
     ])
 
-    const noShow = { show_id: null, show_title: null, show_topic_slug: null, show_topic_type: null }
+    const noShow = {
+      media_type: 'audio',
+      enclosure_url: 'https://example.com/episode.mp3',
+      show_id: null,
+      show_title: null,
+      show_topic_slug: null,
+      show_topic_type: null,
+    }
     expect(embeds[deleted.item.url.id]).toMatchObject({
       ...noShow,
       rss_feed_item_id: deleted.item.id,

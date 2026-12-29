@@ -2,10 +2,7 @@ import createHttpError, { isHttpError } from 'http-errors'
 import { STRIPE_PROVIDER_ENVIRONMENT } from '@voucha/config'
 import { write } from '@data-stores/psql'
 import sql from 'sql-template-strings'
-import {
-  getLatestMembershipByUserId,
-  getStripeSubscriptionIdByMembershipSourceId,
-} from '../get.mts'
+import { getLatestMembershipByUserId } from '../get.mts'
 import {
   createRefundRequestFingerprint,
   createStripeRefundIdempotencyKey,
@@ -48,11 +45,6 @@ export async function startAdministratorRefundReconciliation(
   const membership = await getLatestMembershipByUserId(request.targetUserId)
   if (!membership) throw createHttpError(404, 'Membership not found')
   const membershipSourceId = await requireMembershipSourceId(membership.id)
-  const providerSubscriptionReference = request.cancel
-    ? await getStripeSubscriptionIdByMembershipSourceId(membershipSourceId)
-    : null
-  if (request.cancel && !providerSubscriptionReference)
-    throw createHttpError(409, 'Membership has no cancellable provider subscription')
   const target = await getValidatedRefundableCharge(
     membershipSourceId,
     request,
@@ -80,7 +72,7 @@ export async function startAdministratorRefundReconciliation(
     periodEndsAt: null,
     periodStartedAt: null,
     providerPaymentReference: target.match.charge_id ?? target.match.payment_intent_id!,
-    providerSubscriptionReference,
+    providerSubscriptionReference: request.cancel ? target.stripeSubscriptionId : null,
     reason: request.reason,
     requestFingerprint: createRefundRequestFingerprint(membership.id, request),
   })
@@ -110,11 +102,12 @@ async function getAdministratorRefundReconciliationResult(
   operationId: string,
 ): Promise<RefundReconciliationResult> {
   const { rows } = await write(sql`/* getAdministratorRefundReconciliationResult */
-    SELECT receipt.id AS "refundId", request.is_cancel_requested AS "cancelRequested",
+    SELECT work.available_at = 'infinity' AS stopped, receipt.id AS "refundId", request.is_cancel_requested AS "cancelRequested",
       receipt.has_revoked_access AS "revokedAccess", operation.administrator_closed_at IS NOT NULL AS closed
     FROM membership_operations operation
     INNER JOIN membership_administrator_refund_operation_requests request
       ON request.membership_operation_id = operation.id
+    LEFT JOIN membership_operation_execution_work_items work ON work.membership_operation_id = operation.id
     LEFT JOIN membership_refunds receipt ON receipt.membership_operation_id = operation.id
     WHERE operation.id = ${operationId}
   `)
@@ -124,6 +117,7 @@ async function getAdministratorRefundReconciliationResult(
         cancelRequested: boolean
         revokedAccess: boolean | null
         closed: boolean
+        stopped: boolean | null
       }
     | undefined
   if (row?.closed)
@@ -132,6 +126,10 @@ async function getAdministratorRefundReconciliationResult(
       'This refund request was closed. Check the member’s refunds and subscription before retrying.',
       { code: 'MEMBERSHIP_REFUND_CLOSED' },
     )
+  if (row?.stopped)
+    throw createHttpError(409, 'Refund stopped. Resolve and close the operation.', {
+      code: 'MEMBERSHIP_REFUND_STOPPED',
+    })
   if (!row || !row.refundId) return { outcome: 'reconciling' }
   return {
     outcome: 'completed',

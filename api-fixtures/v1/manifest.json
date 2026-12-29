@@ -34868,7 +34868,7 @@
     },
     "GET:/api/v1/memberships/refundable-charges": {
       "bodyKind": "content",
-      "hash": "bf878e84ccda08299095c294160fd3a2500b551ff42b843ee3d5f39a7ca8ec01",
+      "hash": "1afd5454122a41f9dd5d9a7eb8e33c5adbc137f4ca218dfa1a97d6a28b9f66e6",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "GET",
@@ -35003,6 +35003,49 @@
                 "items": {
                   "name": "RefundableCharge",
                   "type": "ref"
+                },
+                "type": "array"
+              }
+            },
+            "operations": {
+              "required": true,
+              "schema": {
+                "items": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "amount": {
+                      "required": true,
+                      "schema": {
+                        "name": "Money",
+                        "type": "ref"
+                      }
+                    },
+                    "cancellation_pending": {
+                      "required": true,
+                      "schema": {
+                        "type": "boolean"
+                      }
+                    },
+                    "charge_id": {
+                      "required": true,
+                      "schema": {
+                        "type": "string"
+                      }
+                    },
+                    "id": {
+                      "required": true,
+                      "schema": {
+                        "type": "string"
+                      }
+                    },
+                    "stopped": {
+                      "required": true,
+                      "schema": {
+                        "type": "boolean"
+                      }
+                    }
+                  },
+                  "type": "object"
                 },
                 "type": "array"
               }
@@ -110159,7 +110202,7 @@
         "user_id": "019fafb8-a44c-73e2-890a-497ff3dd27a6"
       },
       "responseSchema": {
-        "hash": "70a5b1fefab31c029255c79973f64d34787a1001ce26af5ce5fc1cefa6b3d7a1",
+        "hash": "768ddc31400985c0569d3281a064dce30f3ce5bb7eef6441c853ae15320aa1e6",
         "key": "web.memberships.refundable-charges.default"
       },
       "route": {

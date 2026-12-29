@@ -1,4 +1,6 @@
-import { beginTransaction } from '@data-stores/psql'
+import { isCurrencyCode } from '@ts-shared/money'
+import { parsePostgresMoneyAmount } from '@vouchington/utils/money'
+import { beginTransaction, write } from '@data-stores/psql'
 import createError from 'http-errors'
 import sql from 'sql-template-strings'
 import { recordMembershipChange } from '../changes.mts'
@@ -37,9 +39,15 @@ export async function closeAdministratorRefundOperation(options: {
       SELECT completed_at IS NOT NULL AS completed FROM membership_operations
       WHERE id = ${options.operationId} AND operation_kind = 'administrator_refund'
     `)
-    if (!existing[0]) throw createError(404, 'Refund operation not found')
-    if (existing[0].completed) throw createError(409, 'Refund operation is already complete')
-    throw createError(409, 'A refund attempt is in progress; try again in a few minutes')
+    if (!existing[0])
+      throw createError(404, 'Refund operation not found', { code: 'MEMBERSHIP_REFUND_NOT_FOUND' })
+    if (existing[0].completed)
+      throw createError(409, 'Refund operation is already complete', {
+        code: 'MEMBERSHIP_REFUND_COMPLETE',
+      })
+    throw createError(409, 'A refund attempt is in progress; try again in a few minutes', {
+      code: 'MEMBERSHIP_REFUND_BUSY',
+    })
   }
   const { rows } = await transaction<{
     cancelRequested: boolean
@@ -60,7 +68,10 @@ export async function closeAdministratorRefundOperation(options: {
       operation.membership_source_id AS "membershipSourceId", membership.user_id AS "userId"
   `)
   const closed = rows[0]
-  if (!closed) throw createError(409, 'Refund operation is already complete')
+  if (!closed)
+    throw createError(409, 'Refund operation is already complete', {
+      code: 'MEMBERSHIP_REFUND_COMPLETE',
+    })
   const { cancelRequested, ...change } = closed
   await recordMembershipChange({
     ...change,
@@ -72,4 +83,36 @@ export async function closeAdministratorRefundOperation(options: {
     query: transaction,
   })
   await transaction.commit()
+}
+
+export async function listOpenAdministratorRefunds(userId: string) {
+  const { rows } = await write<{
+    id: string
+    charge_id: string
+    cancellation_pending: boolean
+    stopped: boolean
+    amount_minor_units: string
+    currency: string
+  }>(sql`/* listOpenAdministratorRefunds */
+    SELECT operation.id, operation.provider_charge_id AS charge_id,
+      request.is_cancel_requested AND receipt.has_revoked_access IS NOT TRUE AS cancellation_pending,
+      work.available_at = 'infinity' AS stopped,
+      request.amount_minor_units::text AS amount_minor_units, request.currency_code AS currency
+    FROM memberships membership
+    JOIN membership_administrator_refund_operation_requests request ON request.membership_id = membership.id
+    JOIN membership_operations operation ON operation.id = request.membership_operation_id
+    JOIN membership_operation_execution_work_items work ON work.membership_operation_id = operation.id
+    LEFT JOIN membership_refunds receipt ON receipt.membership_operation_id = operation.id
+    WHERE membership.user_id = ${userId} AND operation.completed_at IS NULL
+      AND operation.operation_kind = 'administrator_refund'
+    ORDER BY stopped DESC, operation.id
+    LIMIT 50
+  `)
+  return rows.map(({ amount_minor_units, currency, ...operation }) => {
+    if (!isCurrencyCode(currency)) throw new Error('Invalid refund currency')
+    return {
+      ...operation,
+      amount: { amount: parsePostgresMoneyAmount(amount_minor_units), currency },
+    }
+  })
 }

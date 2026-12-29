@@ -15,5 +15,17 @@
       "invoice_id": "in_fixture_refund",
       "payment_intent_id": "pi_fixture_refund"
     }
+  ],
+  "operations": [
+    {
+      "amount": {
+        "amount": 1200,
+        "currency": "usd"
+      },
+      "cancellation_pending": true,
+      "charge_id": "ch_fixture_refund",
+      "id": "019fafb8-a44c-73e2-890a-497ff3dd27a9",
+      "stopped": true
+    }
   ]
 }

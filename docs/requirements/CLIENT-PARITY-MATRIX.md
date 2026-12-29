@@ -143,6 +143,9 @@ the clients repository yet.
   verification with `POST /api/v1/my/identity-verification/session-url`.
 - Explain the paid, staff-grant, and busy conflicts when staff grant or revoke a membership, and a
   closed refund (`MEMBERSHIP_REFUND_CLOSED`).
+- Show open refund operations from `refundable-charges` (id, charge_id, amount, stopped,
+  cancellation_pending), warn before dropping a cancellation and translate `MEMBERSHIP_REFUND_STOPPED`,
+  `MEMBERSHIP_REFUND_BUSY`, `MEMBERSHIP_REFUND_COMPLETE` and `MEMBERSHIP_REFUND_NOT_FOUND`.
 - Use `titleWithCommunity` for warnings with a community name and show `community_name` in My Warnings.
   Keep the generic title when the name is unavailable.
 - Pass the community's name to the ban notification title, with `fallbackCommunity` when it is not

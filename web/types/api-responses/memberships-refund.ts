@@ -10,6 +10,13 @@ export interface RefundableCharge {
 
 export interface RefundableChargesResponseBody {
   charges: RefundableCharge[]
+  operations: Array<{
+    id: string
+    charge_id: string
+    stopped: boolean
+    cancellation_pending: boolean
+    amount: Money
+  }>
 }
 
 interface CompletedMembershipRefundResponseBody {
