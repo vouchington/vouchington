@@ -1,3 +1,4 @@
+import { typeTagSearch } from './tag-search.mts'
 import { navigateTo } from '../../helpers/hydration.mts'
 import { expect, test, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
 import { randomSuffix } from '@vouchington/playwright'
@@ -59,8 +60,7 @@ test.describe('Tag Limit', () => {
     await loginAsUser(page, userId)
     await navigateTo(page, `/discussion/${postId}/tags/topic`)
 
-    const searchInput = page.getByTestId('tag-autocomplete-input-topic')
-    await searchInput.pressSequentially(FOURTH_TOPIC_NAME)
+    await typeTagSearch(page, 'topic', FOURTH_TOPIC_NAME)
     await page
       .getByTestId('tag-autocomplete-item-topic')
       .filter({ hasText: new RegExp(`^${FOURTH_TOPIC_NAME}$`) })
