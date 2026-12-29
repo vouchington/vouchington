@@ -1,6 +1,21 @@
 import type { NativeConsumerManifestEntry } from './types.mts'
 
 export const REPORTS_CLAIMS = [
+  {
+    key: 'extracted.admin.reportClusterCard.aboutCommunityModerator',
+    consumers: ['dotnet', 'swift'],
+    pending: true,
+  },
+  {
+    key: 'extracted.admin.reportsClusteredClient.onlyAboutCommunityModerators',
+    consumers: ['dotnet', 'swift'],
+    pending: true,
+  },
+  {
+    key: 'extracted.admin.reportsClusteredClient.showAllReports',
+    consumers: ['dotnet', 'swift'],
+    pending: true,
+  },
   { key: 'native.swift.moderationReports.actionFailed', consumers: ['dotnet', 'swift'] },
   { key: 'native.swift.moderationReports.actionUnavailable', consumers: ['dotnet', 'swift'] },
   { key: 'native.swift.moderationReports.actioned', consumers: ['dotnet', 'swift'] },
