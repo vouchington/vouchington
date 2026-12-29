@@ -46,6 +46,16 @@ export function checkWorkflowValkeyPolicy(
       )
       const service = job.services?.valkey
       const prePullService = job.services?.['valkey-image']
+      const privateCache = job.services?.['platform-stats-valkey']
+      if (privateCache !== undefined) {
+        serviceWorkflows.add(path)
+        const onBudgetShard = `\${{ needs.prep.outputs.budget-shard == matrix.shard && '${sharedImage}' || '' }}`
+        if (privateCache.image !== onBudgetShard) {
+          violations.push(
+            `${label} must use the shared digest-pinned Valkey image on the budget shard`,
+          )
+        }
+      }
       const images: unknown[] = []
       if (service !== undefined || configuresValkey) images.push(service?.image)
       if (prePullService !== undefined) images.push(prePullService?.image)

@@ -30,6 +30,15 @@ describe('Bun platform-stats diagnostic', () => {
     expect(result.stderr).toContain('Expected 1–3 platform-stats workers')
   })
 
+  it('rejects several workers for the one job cache before service setup', () => {
+    const result = spawnSync('node', [cli, '--batch', 'reports', '--workers', '2'], {
+      encoding: 'utf8',
+      env: { ...process.env, PLATFORM_STATS_VALKEY_URL: 'redis://127.0.0.1:6380' },
+    })
+    expect(result.status).toBe(1)
+    expect(result.stderr).toContain('The job cache serves one worker')
+  })
+
   it.each([
     { files: [] },
     { files: ['backend/api/other.test.mts'] },
