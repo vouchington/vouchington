@@ -42,7 +42,7 @@ export function InfiniteScroll({
   const isEmpty = itemCount === 0
   const { autoLoadPaused, restart } = useConsecutiveEmptyPages(itemCount, endCursor, resetKey)
   const observerRef = useRef<HTMLDivElement>(null)
-  const pendingRequest = useRef<{ cursor: string | null } | null>(null)
+  const pendingRequest = useRef<{ cursor: string | null; blocking: boolean } | null>(null)
   const reobserveAfterLoad = useRef<(() => void) | null>(null)
   const attemptedCursorRef = useRef<string | null>(null)
   const requestLoadRef = useRef<(manual: boolean) => void>(() => undefined)
@@ -50,7 +50,7 @@ export function InfiniteScroll({
   function requestLoad(manual: boolean) {
     const retryingFailure = manual && fetchError !== null
     if (!canContinue && !retryingFailure) return
-    if (loadingMore || pendingRequest.current) return
+    if (loadingMore || pendingRequest.current?.blocking) return
     if (attemptedCursorRef.current === endCursor && !retryingFailure) return
     // After MAX_CONSECUTIVE_EMPTY_PAGES empty pages only an explicit "Load more" continues.
     if (!manual && (autoLoadPaused || fetchError)) return
@@ -59,22 +59,21 @@ export function InfiniteScroll({
     // Only stamp the guard once onLoadMore confirms it actually started a request — an
     // explicit `false` means it no-opped (e.g. a stale query token or an in-flight request
     // already owns this cursor), and the next trigger for this cursor must get a real attempt.
-    const request = { cursor: endCursor }
+    const request = { cursor: endCursor, blocking: true }
     pendingRequest.current = request
-    let loadStarted = true
-    void onLoadMore()
-      .then(started => {
-        loadStarted = started !== false
-      })
-      .catch(console.error)
-      .finally(() => {
-        // A reset releases this slot even if the replacement list uses the same cursor.
-        if (pendingRequest.current !== request) return
-        if (loadStarted) attemptedCursorRef.current = endCursor
-        pendingRequest.current = null
-        reobserveAfterLoad.current?.()
-        reobserveAfterLoad.current = null
-      })
+
+    function finish(started: boolean | void) {
+      if (pendingRequest.current !== request) return
+      if (started !== false) attemptedCursorRef.current = endCursor
+      pendingRequest.current = null
+      reobserveAfterLoad.current?.()
+      reobserveAfterLoad.current = null
+    }
+
+    void onLoadMore().then(finish, (err: unknown) => {
+      console.error(err)
+      finish(true)
+    })
   }
 
   useLayoutEffect(() => {
@@ -89,6 +88,19 @@ export function InfiniteScroll({
     reobserveAfterLoad.current = null
     attemptedCursorRef.current = null
   }, [resetKey])
+
+  // refreshLoadedPages can discard a load without changing the query or cursor.
+  // Release it immediately, but let an already settled promise record its cursor
+  // if React committed loadingMore=false before its completion handler ran.
+  useLayoutEffect(() => {
+    const request = pendingRequest.current
+    if (loadingMore || !request) return
+    request.blocking = false
+    reobserveAfterLoad.current = null
+    queueMicrotask(() => {
+      if (pendingRequest.current === request) pendingRequest.current = null
+    })
+  }, [loadingMore])
 
   // Tracks whether the user has scrolled at least once. Used as a gate to prevent
   // the IO from loading the next page on initial render when the sentinel happens
@@ -112,7 +124,7 @@ export function InfiniteScroll({
         // transition, and the sentinel never reports again while it stays in view.
         if (!active || !entries.at(-1)?.isIntersecting || !hasScrolledRef.current) return
         const pending = pendingRequest.current
-        if (pending && pending.cursor !== endCursor) {
+        if (pending?.blocking && pending.cursor !== endCursor) {
           reobserveAfterLoad.current = reobserve
           return
         }
