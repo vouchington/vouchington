@@ -1,9 +1,13 @@
-import isFQDN from 'validator/lib/isFQDN.js'
-import isURL from 'validator/lib/isURL.js'
+import fqdnValidator from 'validator/lib/isFQDN.js'
+import urlValidator from 'validator/lib/isURL.js'
 import { isPrivateIp } from 'ssrf-guard'
 import net from 'node:net'
 import createHttpError from 'http-errors'
 import { canonicalizeUrl } from '@vouchington/utils/urls'
+
+// Validator's CommonJS subpaths expose their typed functions on module.exports.default.
+const isFQDN = fqdnValidator.default
+const isURL = urlValidator.default
 
 export const isPublicHostname = (rawHostname: string): boolean => {
   const hostname = rawHostname.replace(/(?<!\.)\.+$/, '').replace(/^\[(.+)\]$/, '$1')
