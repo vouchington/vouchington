@@ -7767,6 +7767,7 @@
 {"id":"copy.shared.membershipRefundChoose","value":"Escolha um motivo"},
 {"id":"copy.shared.membershipRefundClose","value":"Encerrar reembolso"},
 {"id":"copy.shared.membershipRefundCloseFailed","value":"Não foi possível confirmar o encerramento. Atualize a página e confira o reembolso."},
+{"id":"copy.shared.membershipRefundCloseHint","value":"Primeiro, envie a solicitação de reembolso ou apague o valor e a nota."},
 {"id":"copy.shared.membershipRefundClosed","value":"Esta solicitação de reembolso foi encerrada. Verifique os reembolsos e a assinatura do membro antes de tentar novamente."},
 {"id":"copy.shared.membershipRefundDispute","value":"Disputa perdida"},
 {"id":"copy.shared.membershipRefundDrop","value":"O encerramento descarta o pedido de cancelamento. O membro ainda pode receber cobranças. Cancele a assinatura no Stripe primeiro."},

@@ -7767,6 +7767,7 @@
 {"id":"copy.shared.membershipRefundChoose","value":"Choisissez un motif"},
 {"id":"copy.shared.membershipRefundClose","value":"Clôturer le remboursement"},
 {"id":"copy.shared.membershipRefundCloseFailed","value":"Impossible de confirmer la clôture. Actualisez la page et vérifiez le remboursement."},
+{"id":"copy.shared.membershipRefundCloseHint","value":"Envoyez d’abord la demande de remboursement ou effacez le montant et la note."},
 {"id":"copy.shared.membershipRefundClosed","value":"Cette demande de remboursement a été clôturée. Vérifiez les remboursements et l’abonnement du membre avant de réessayer."},
 {"id":"copy.shared.membershipRefundDispute","value":"Litige perdu"},
 {"id":"copy.shared.membershipRefundDrop","value":"La clôture abandonne la demande de résiliation. Le membre risque encore d’être facturé. Résiliez d’abord l’abonnement dans Stripe."},

@@ -7773,6 +7773,7 @@
 {"descriptor":null,"id":"copy.shared.membershipRefundChoose"},
 {"descriptor":null,"id":"copy.shared.membershipRefundClose"},
 {"descriptor":null,"id":"copy.shared.membershipRefundCloseFailed"},
+{"descriptor":null,"id":"copy.shared.membershipRefundCloseHint"},
 {"descriptor":null,"id":"copy.shared.membershipRefundClosed"},
 {"descriptor":null,"id":"copy.shared.membershipRefundDispute"},
 {"descriptor":null,"id":"copy.shared.membershipRefundDrop"},

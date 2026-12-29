@@ -28,6 +28,7 @@ export function MembershipRefundResolution({
   trackClose: () => () => void
   onClosed: () => Promise<void>
 }) {
+  const closeHintId = `resolution-${operation.id}-close-hint`
   const t = useTranslations()
   const locale = useUiLocale()
   const [reason, setReason] = useState('')
@@ -109,8 +110,17 @@ export function MembershipRefundResolution({
           </SelectContent>
         </Select>
         {error && <p role='alert'>{error}</p>}
+        {dirty && (
+          <p
+            id={closeHintId}
+            className='text-sm text-muted-foreground'
+          >
+            {t('shared.membershipRefundCloseHint')}
+          </p>
+        )}
         <Button
           type='submit'
+          aria-describedby={dirty ? closeHintId : undefined}
           disabled={!reason || busy || dirty}
           variant='destructive'
           className='justify-self-start'

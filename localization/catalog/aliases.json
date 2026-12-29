@@ -11207,6 +11207,7 @@
 {"alias":"shared.membershipRefundChoose","consumer":"web","copyId":"copy.shared.membershipRefundChoose"},
 {"alias":"shared.membershipRefundClose","consumer":"web","copyId":"copy.shared.membershipRefundClose"},
 {"alias":"shared.membershipRefundCloseFailed","consumer":"web","copyId":"copy.shared.membershipRefundCloseFailed"},
+{"alias":"shared.membershipRefundCloseHint","consumer":"web","copyId":"copy.shared.membershipRefundCloseHint"},
 {"alias":"shared.membershipRefundClosed","consumer":"web","copyId":"copy.shared.membershipRefundClosed"},
 {"alias":"shared.membershipRefundDispute","consumer":"web","copyId":"copy.shared.membershipRefundDispute"},
 {"alias":"shared.membershipRefundDrop","consumer":"web","copyId":"copy.shared.membershipRefundDrop"},

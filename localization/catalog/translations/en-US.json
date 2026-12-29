@@ -7773,6 +7773,7 @@
 {"id":"copy.shared.membershipRefundChoose","value":"Choose a reason"},
 {"id":"copy.shared.membershipRefundClose","value":"Close refund"},
 {"id":"copy.shared.membershipRefundCloseFailed","value":"Could not confirm closure. Refresh the page and check the refund."},
+{"id":"copy.shared.membershipRefundCloseHint","value":"Submit the refund or clear the amount and note first."},
 {"id":"copy.shared.membershipRefundClosed","value":"This refund request was closed. Check the member’s refunds and subscription before trying again."},
 {"id":"copy.shared.membershipRefundDispute","value":"Lost dispute"},
 {"id":"copy.shared.membershipRefundDrop","value":"Closing drops the cancellation request. The member may still be billed. Cancel the subscription in Stripe first."},
