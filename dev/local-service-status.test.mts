@@ -11,21 +11,26 @@ describe('local service status', () => {
       [
         `--env-file=${join(import.meta.dirname, 'fixtures/local-service-status.fixture')}`,
         join(import.meta.dirname, 'local-service-status.mts'),
+        'web',
       ],
       { env: {}, encoding: 'utf8' },
     )
     expect(output).toContain('Configured: OpenAI, SES')
+    expect(output).toContain('S3, Image Lambda AWS')
     expect(output).not.toContain('fixture-secret')
   })
   it('reports every service once with all environment settings present', () => {
     const fixture = Object.fromEntries(
       services.flatMap(({ keys }) => keys.map(key => [key, 'fixture'])),
     )
-    const lines = localServiceStatus({
-      ...fixture,
-      LOCAL_S3: 'real',
-      ANALYTICS_BACKEND: 'firehose',
-    }).split('\n')
+    const lines = localServiceStatus(
+      {
+        ...fixture,
+        LOCAL_S3: 'real',
+        ANALYTICS_BACKEND: 'firehose',
+      },
+      'web',
+    ).split('\n')
     expect(lines[2]).toBe('Stand-ins: none')
     const names = lines
       .slice(1, 4)
@@ -43,7 +48,7 @@ describe('local service status', () => {
   })
 
   it('groups default stand-ins, keyless services and optional gaps', () => {
-    const output = localServiceStatus({})
+    const output = localServiceStatus({}, 'web')
     expect(output).toContain('Configured: none')
     expect(output).toContain(
       'Stand-ins: Vertex AI and GCS, Turnstile, S3, Image Lambda AWS, Bluesky OAuth',
@@ -59,15 +64,28 @@ describe('local service status', () => {
     )
   })
 
+  it.each(['backend', 'unknown', undefined])('reports optional storage gaps in %s mode', mode => {
+    const output = localServiceStatus({}, mode)
+    expect(output.split('\n')[2]).not.toMatch(/S3|Image Lambda AWS/)
+    expect(output).toContain('S3: not set up (optional) — S3_BUCKET_IMAGES')
+    expect(output).toContain('S3_AWS_ACCESS_KEY_ID S3_AWS_SECRET_ACCESS_KEY')
+    expect(output).toContain(
+      'Image Lambda AWS: not set up (optional) — S3_BUCKET_IMAGES S3_BUCKET_RENDERS AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY',
+    )
+  })
+
   it('keeps emulated storage separate from real-only features and local analytics', () => {
-    const output = localServiceStatus({
-      LOCAL_S3: 'emulator',
-      ANALYTICS_BACKEND: 'local',
-      S3_BUCKET_SES_INBOUND: 'fixture',
-      S3_BUCKET_COPYRIGHT_EVIDENCE: 'fixture',
-      S3_AWS_ACCESS_KEY_ID: 'fixture',
-      S3_AWS_SECRET_ACCESS_KEY: 'fixture',
-    })
+    const output = localServiceStatus(
+      {
+        LOCAL_S3: 'emulator',
+        ANALYTICS_BACKEND: 'local',
+        S3_BUCKET_SES_INBOUND: 'fixture',
+        S3_BUCKET_COPYRIGHT_EVIDENCE: 'fixture',
+        S3_AWS_ACCESS_KEY_ID: 'fixture',
+        S3_AWS_SECRET_ACCESS_KEY: 'fixture',
+      },
+      'web',
+    )
     expect(output).toContain('S3, Image Lambda AWS, Firehose (local files)')
     expect(output).not.toContain('FIREHOSE_AWS')
     expect(output).toContain('SES inbound: not set up (optional) — LOCAL_S3=real\n')
@@ -75,11 +93,14 @@ describe('local service status', () => {
   })
 
   it('reports real bucket and credential gaps for both clients', () => {
-    const output = localServiceStatus({
-      LOCAL_S3: 'real',
-      S3_BUCKET_IMAGES: 'fixture',
-      ANALYTICS_BACKEND: 'firehose',
-    })
+    const output = localServiceStatus(
+      {
+        LOCAL_S3: 'real',
+        S3_BUCKET_IMAGES: 'fixture',
+        ANALYTICS_BACKEND: 'firehose',
+      },
+      'web',
+    )
     expect(output).toContain('S3: not set up — S3_BUCKET_IMAGE_UPLOADS')
     expect(output).toContain('S3_BUCKET_QUARANTINE S3_AWS_ACCESS_KEY_ID S3_AWS_SECRET_ACCESS_KEY')
     expect(output).toContain(
@@ -92,14 +113,17 @@ describe('local service status', () => {
   })
 
   it('reports incomplete settings without mixing AWS credential pairs', () => {
-    const output = localServiceStatus({
-      STRIPE_SECRET_KEY: 'fixture',
-      STRIPE_PUBLISHABLE_KEY: ' ',
-      VERTEX_API_BASE_URL: 'fixture',
-      AWS_ACCESS_KEY_ID: 'fixture',
-      SES_AWS_SECRET_ACCESS_KEY: 'fixture',
-      ANTHROPIC_AUTH_TOKEN: 'fixture',
-    })
+    const output = localServiceStatus(
+      {
+        STRIPE_SECRET_KEY: 'fixture',
+        STRIPE_PUBLISHABLE_KEY: ' ',
+        VERTEX_API_BASE_URL: 'fixture',
+        AWS_ACCESS_KEY_ID: 'fixture',
+        SES_AWS_SECRET_ACCESS_KEY: 'fixture',
+        ANTHROPIC_AUTH_TOKEN: 'fixture',
+      },
+      'web',
+    )
     expect(output).toContain('Stripe: not set up (optional) — STRIPE_PUBLISHABLE_KEY\n')
     expect(output).toContain('Vertex AI and GCS: not set up (optional) — VERTEX_PROJECT_ID')
     expect(output).toContain('SES: not set up (optional) — SES_AWS_ACCESS_KEY_ID\n')
@@ -108,7 +132,7 @@ describe('local service status', () => {
 
   it('produces identical output regardless of secret contents or length', () => {
     const render = (secret: string) =>
-      localServiceStatus({ OPENAI_API_KEY: secret, STRIPE_SECRET_KEY: secret })
+      localServiceStatus({ OPENAI_API_KEY: secret, STRIPE_SECRET_KEY: secret }, 'web')
     const output = render('fixture-secret-never-print')
     expect(output).toBe(render('x'))
     expect(output).not.toContain('fixture-secret-never-print')

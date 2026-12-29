@@ -1,6 +1,6 @@
 import { services } from './local-services.mts'
 
-export function localServiceStatus(env: NodeJS.ProcessEnv): string {
+export function localServiceStatus(env: NodeJS.ProcessEnv, mode: string | undefined): string {
   const set = (key: string) => Boolean(env[key]?.trim())
   const sharedAws = set('AWS_ACCESS_KEY_ID') && set('AWS_SECRET_ACCESS_KEY')
   const configured: string[] = []
@@ -9,7 +9,8 @@ export function localServiceStatus(env: NodeJS.ProcessEnv): string {
   const gaps: string[] = []
   for (const service of services) {
     const { name, keys, aws, storage, fallback, alternative, fallbackUnlessPrefix } = service
-    if (storage === 'emulated' && env.LOCAL_S3 !== 'real') {
+    const webStorage = mode === 'web' && storage === 'emulated'
+    if (webStorage && env.LOCAL_S3 !== 'real') {
       standIns.push(name)
       continue
     }
@@ -44,8 +45,7 @@ export function localServiceStatus(env: NodeJS.ProcessEnv): string {
       configured.push(name)
     } else {
       const required =
-        service.required ||
-        (storage === 'emulated' && missing.some(key => key.startsWith('S3_BUCKET_')))
+        service.required || (webStorage && missing.some(key => key.startsWith('S3_BUCKET_')))
       gaps.push(`${name}: not set up${required ? '' : ' (optional)'} — ${missing.join(' ')}`)
     }
   }
@@ -58,4 +58,4 @@ export function localServiceStatus(env: NodeJS.ProcessEnv): string {
   ].join('\n')
 }
 
-if (import.meta.main) console.log(localServiceStatus(process.env))
+if (import.meta.main) console.log(localServiceStatus(process.env, process.argv[2]))

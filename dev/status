@@ -58,7 +58,7 @@ for worktree in "${WORKTREE_PATHS[@]}"; do
     fi
 
     # Monorepo-only mode: no web services to show
-    INITIALIZED_MODE="web"
+    INITIALIZED_MODE=""
     if [ -f "$worktree/.initialized" ]; then
         INITIALIZED_MODE=$(cat "$worktree/.initialized")
     fi
@@ -135,7 +135,7 @@ for worktree in "${WORKTREE_PATHS[@]}"; do
             "$WORKTREE_NAME" "${BRANCH:0:24}" "$BACKEND_STATUS" "$NEXTJS_STATUS" "$WORKER_STATUS" "$IMAGE_LAMBDA_STATUS" "$DB_STATUS" "$VALKEY_STATUS"
 
         if [ "$worktree" = "$REPO_ROOT" ]; then
-            node "$REPO_ROOT/dev/local-service-status.mts"
+            node "$REPO_ROOT/dev/local-service-status.mts" "$INITIALIZED_MODE"
         fi
     )
 done

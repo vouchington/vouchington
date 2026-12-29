@@ -37,8 +37,8 @@ even if the report flags its environment pair.
 
 ## Storage, mail and analytics
 
-- **S3** — The emulator handles uploads, crawls and exports by default. For AWS, set `LOCAL_S3=real` and the [required bucket names](local-env-vars.md#configs) from your dev S3 account, then rerun web initialization. Missing credentials leave real storage operations unavailable.
-- **Image Lambda AWS** — The same emulator handles images and cached renders. Real mode needs `S3_BUCKET_IMAGES` and `S3_BUCKET_RENDERS` and uses the AWS SDK credential chain.
+- **S3** — Web worktrees use the emulator by default for uploads, crawls and exports. In backend or unknown modes, the report lists missing S3 and image Lambda settings as optional. For AWS, set `LOCAL_S3=real` and the [required bucket names](local-env-vars.md#configs) from your dev S3 account, then rerun web initialization. Missing credentials leave real storage operations unavailable.
+- **Image Lambda AWS** — Only web worktrees use the emulator for images and cached renders. Real mode needs `S3_BUCKET_IMAGES` and `S3_BUCKET_RENDERS` and uses the AWS SDK credential chain.
 - **SES** Verify a sender in SES for outbound mail. Local app startup works without delivery.
 - **Gmail SMTP** — `GMAIL_SMTP_USER`, `GMAIL_SMTP_APP_PASSWORD`. Google Account app password for explicit Gmail sends. SES is independent.
 - **SES inbound** — `S3_BUCKET_SES_INBOUND`. SES receipt rule destination in S3. Reconciliation skips without a bucket.
