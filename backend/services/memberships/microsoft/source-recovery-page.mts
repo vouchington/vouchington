@@ -2,6 +2,8 @@ import type { QueryExecutor } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import { recoveryEligibility } from './source-recovery-context.mts'
 
+const NIL_UUID = '00000000-0000-0000-0000-000000000000'
+
 export async function findSourcesAfterCursor(
   query: QueryExecutor,
   cursor: string | null,
@@ -20,14 +22,11 @@ export async function findSourcesAfterCursor(
           AND credential.membership_provider_context_id = (
             SELECT lineage.membership_provider_context_id FROM membership_provider_lineages lineage
             WHERE lineage.id = source.membership_provider_lineage_id
-          )`
-      .append(recoveryEligibility())
-      .append(sql`) AS eligible
+          )`.append(recoveryEligibility()).append(sql`) AS eligible
       FROM membership_sources source
       WHERE source.is_microsoft_store AND source.source_kind = 'direct' AND source.user_id IS NOT NULL
-        AND source.id <= ${upperBound}::UUID`)
-      .append(cursor ? sql` AND source.id > ${cursor}::UUID` : sql``)
-      .append(sql` ORDER BY source.id LIMIT ${limit}`),
+        AND source.id > ${cursor ?? NIL_UUID}::UUID AND source.id <= ${upperBound}::UUID
+      ORDER BY source.id LIMIT ${limit}`),
   )
   return rows
 }
