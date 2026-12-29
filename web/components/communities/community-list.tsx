@@ -1,5 +1,6 @@
 'use client'
 
+import { getPaginatedQueryKey } from '@vouchington/api-client/paginated-list'
 import { useReaderImpressions, type ReadingList } from '@/lib/api/client/reader-impression'
 
 /**
@@ -84,7 +85,7 @@ export function CommunityList({
   const observeList = useReaderImpressions(
     impressions,
     'community',
-    resetKey,
+    getPaginatedQueryKey(nextPageEndpoint, nextPageParams),
     visibleCommunities.map(community => community.id),
   )
   const canLoadMore = hasNextPage && !!nextPageEndpoint

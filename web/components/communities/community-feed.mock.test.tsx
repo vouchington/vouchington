@@ -109,8 +109,13 @@ describe('CommunityFeed', () => {
       rerender(<CommunityFeed {...feed.props} />)
       expect(observer.mockObserve).toHaveBeenCalledTimes(3)
       observer.triggerIntersection(true, screen.getByText('post-3'))
-      mockUsePaginatedList.mockReturnValue({ pages: [data], resetKey: Symbol('query') })
-      rerender(<CommunityFeed {...feed.props} />)
+      mockUsePaginatedList.mockReturnValue({ pages: [data], resetKey })
+      rerender(
+        <CommunityFeed
+          {...feed.props}
+          nextPageParams={{ sort: 'hot' }}
+        />,
+      )
       observer.triggerIntersection(true, screen.getByText('post-2'))
       const fields = {
         type: 'impression',

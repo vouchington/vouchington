@@ -1,5 +1,6 @@
 'use client'
 
+import { getPaginatedQueryKey } from '@vouchington/api-client/paginated-list'
 import { useReaderImpressions, type ReadingList } from '@/lib/api/client/reader-impression'
 
 import { HackerNewsReferencesProvider } from '@/components/hacker-news/hacker-news-references-context'
@@ -50,7 +51,7 @@ export function CommunityFeed({
   const observeList = useReaderImpressions(
     impressions,
     'post',
-    resetKey,
+    getPaginatedQueryKey(endpoint, nextPageParams),
     [...pinnedPosts, ...visiblePosts].map(post => post.id),
   )
   if (pinnedPosts.length === 0 && visiblePosts.length === 0 && !(hasNextPage && endCursor)) {

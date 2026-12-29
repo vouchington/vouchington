@@ -1,5 +1,6 @@
 'use client'
 
+import { getPaginatedQueryKey } from '@vouchington/api-client/paginated-list'
 import { useReaderImpressions, type ReadingList } from '@/lib/api/client/reader-impression'
 
 /**
@@ -77,7 +78,12 @@ export function NewsItemList({
   })
   const orderedItemIds = [...new Set(visibleRows.map(({ item }) => item.id))]
 
-  const observeList = useReaderImpressions(impressions, 'rss_feed_item', resetKey, orderedItemIds)
+  const observeList = useReaderImpressions(
+    impressions,
+    'rss_feed_item',
+    getPaginatedQueryKey(nextPageEndpoint, nextPageParams),
+    orderedItemIds,
+  )
   const canLoadMore = hasNextPage && !!nextPageEndpoint
 
   return (
