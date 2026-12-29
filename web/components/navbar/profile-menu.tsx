@@ -14,6 +14,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { UserAvatar } from '@/components/shared/user-avatar'
+import { useDidHydrate } from '@/hooks/use-did-hydrate'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import type { ProfileMenuUser } from '@/lib/auth/client-auth-user'
 
@@ -24,6 +25,7 @@ interface ProfileMenuProps {
 
 export function ProfileMenu({ onLogout, user }: ProfileMenuProps) {
   const t = useTranslations()
+  const didHydrate = useDidHydrate()
   const [isMenuOpen, setIsMenuOpen] = useState(false)
   const [isTooltipOpen, setIsTooltipOpen] = useState(false)
   const initials = user.avatarLabel.slice(0, 2).toUpperCase()
@@ -48,6 +50,7 @@ export function ProfileMenu({ onLogout, user }: ProfileMenuProps) {
           <TooltipTrigger asChild>
             <DropdownMenuTrigger asChild>
               <Button
+                disabled={!didHydrate}
                 variant='ghost'
                 size='icon'
                 data-pw='navbar-profile-menu-button'

@@ -12,10 +12,12 @@ import type { Notification } from '@/types/api-responses'
 import type { NotificationListNotification } from './notification-list'
 import { NotificationRow } from './notification-row'
 import { useInboxButton } from './use-inbox-button'
+import { useDidHydrate } from '@/hooks/use-did-hydrate'
 import { useTranslations } from '@/lib/i18n/use-translations'
 
 export function InboxButton({ userId }: { userId: string }) {
   const t = useTranslations()
+  const didHydrate = useDidHydrate()
   const { push } = useRouter()
   const titleId = useId()
   const inbox = useInboxButton(userId)
@@ -42,6 +44,7 @@ export function InboxButton({ userId }: { userId: string }) {
           <TooltipTrigger asChild>
             <PopoverTrigger asChild>
               <Button
+                disabled={!didHydrate}
                 variant='ghost'
                 size='icon'
                 className='relative'
