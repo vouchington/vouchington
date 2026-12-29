@@ -56,6 +56,7 @@ export async function renderTopicPostsPage({ stream, id, searchParams }: TopicPo
           />
         ) : (
           <PostList
+            impressions={{ list_kind: 'topic_posts', list_id: id }}
             data={dataResult}
             nextPageEndpoint='/api/v1/posts'
             nextPageParams={queryParams}

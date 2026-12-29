@@ -1,5 +1,7 @@
 'use client'
 
+import { useReaderImpressions } from '@/lib/api/client/reader-impression'
+
 import { usePaginatedList } from '@/hooks/use-paginated-list'
 import { InfiniteScroll } from '@/components/shared/infinite-scroll'
 import { RssFeedListItem } from '@/components/sources/rss-feed-list-item'
@@ -27,6 +29,12 @@ export function SourcesListClient({ initialData, searchParams }: SourcesListClie
   const allElectionVotes = mergeRecords(pages, page => page.election_votes ?? {})
   const allBookmarks = mergeRecords(pages, page => page.bookmarks ?? {})
 
+  const { id: impressionList, ref: observeList } = useReaderImpressions(
+    { list_kind: 'sources' },
+    'rss_feed',
+    resetKey,
+    allResults.map(feed => feed.id),
+  )
   const canLoadMore = hasNextPage && !!endCursor
 
   return (
@@ -40,7 +48,11 @@ export function SourcesListClient({ initialData, searchParams }: SourcesListClie
       clearError={clearError}
       resetKey={resetKey}
     >
-      <div className='space-y-4'>
+      <div
+        ref={observeList}
+        data-impression-list={impressionList}
+        className='space-y-4'
+      >
         {allResults.map(feed => (
           <RssFeedListItem
             key={feed.id}

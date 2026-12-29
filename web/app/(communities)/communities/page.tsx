@@ -168,6 +168,7 @@ export default async function CommunitiesPage({ searchParams }: PageProps) {
           />
         ) : (
           <CommunityList
+            impressions={{ list_kind: 'communities' }}
             data={data!}
             nextPageEndpoint='/api/v1/communities'
             nextPageParams={queryParams}

@@ -54093,6 +54093,38 @@
                 {
                   "additionalProperties": false,
                   "properties": {
+                    "type": { "const": "impression" },
+                    "list_kind": {
+                      "type": "string",
+                      "enum": [
+                        "news",
+                        "feed_news",
+                        "topic_news",
+                        "community_news",
+                        "posts",
+                        "feed_posts",
+                        "community_posts",
+                        "topic_posts",
+                        "profile_posts",
+                        "topics",
+                        "sources",
+                        "communities"
+                      ]
+                    },
+                    "list_id": { "type": "string", "format": "uuid" },
+                    "item_kind": {
+                      "type": "string",
+                      "enum": ["rss_feed_item", "post", "topic", "rss_feed", "community"]
+                    },
+                    "item_id": { "type": "string", "format": "uuid" },
+                    "position": { "type": "integer", "minimum": 0, "maximum": 2147483647 }
+                  },
+                  "required": ["type", "list_kind", "item_kind", "item_id", "position"],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
                     "page_id": {
                       "format": "uuid",
                       "type": "string"

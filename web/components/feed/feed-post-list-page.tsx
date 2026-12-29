@@ -105,6 +105,7 @@ export async function FeedPostListPage({ config, searchParams }: FeedPostListPag
 
           return data ? (
             <PostList
+              impressions={{ list_kind: 'feed_posts' }}
               data={data}
               nextPageEndpoint={endpoint}
               nextPageParams={queryParams}

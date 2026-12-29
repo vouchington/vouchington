@@ -118,6 +118,11 @@ export async function CommunityNewsPage({ filter, params, searchParams }: Commun
           </>
         ) : (
           <NewsItemClusterList
+            impressions={
+              community.visibility === 'public'
+                ? { list_kind: 'community_news', list_id: community.id }
+                : undefined
+            }
             data={projectMediaListing(newsData)}
             nextPageEndpoint={`/api/v1/communities/${encodeURIComponent(community.slug)}/news`}
             nextPageParams={nextPageParams}

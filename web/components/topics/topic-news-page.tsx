@@ -13,11 +13,13 @@ import { getTranslations } from '@/lib/i18n/get-translations'
 export async function renderTopicNewsPage({
   stream,
   id,
+  topicId,
   pathname,
   searchParams,
 }: {
   stream?: boolean
   id: string
+  topicId?: string
   pathname: string
   searchParams: Record<string, string | string[] | undefined>
 }) {
@@ -57,6 +59,7 @@ export async function renderTopicNewsPage({
           </>
         ) : (
           <NewsItemList
+            impressions={{ list_kind: 'topic_news', list_id: topicId }}
             data={projectMediaListing(dataResult)}
             nextPageEndpoint='/api/v1/rss-feed-items'
             nextPageParams={queryParams}

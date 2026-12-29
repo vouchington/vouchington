@@ -139,6 +139,7 @@ export async function PostListPage({
 
               return data ? (
                 <PostList
+                  impressions={{ list_kind: 'posts' }}
                   data={data}
                   nextPageEndpoint='/api/v1/posts'
                   nextPageParams={queryParams}

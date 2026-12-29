@@ -72,9 +72,9 @@ export function setupInfiniteScrollObserverHarness() {
     for (const cb of cbs) cb(0)
   }
 
-  function triggerIntersection(isIntersecting: boolean) {
+  function triggerIntersection(isIntersecting: boolean, target?: Element) {
     intersectionCallback(
-      [{ isIntersecting } as IntersectionObserverEntry],
+      [{ isIntersecting, target } as IntersectionObserverEntry],
       {} as IntersectionObserver,
     )
   }
@@ -94,6 +94,7 @@ export function setupInfiniteScrollObserverHarness() {
 
   return {
     mockObserve,
+    mockUnobserve,
     mockDisconnect,
     rafCallbacks,
     flushRaf,
