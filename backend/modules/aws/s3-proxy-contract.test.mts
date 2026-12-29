@@ -31,7 +31,7 @@ describe('S3ImagesClient proxy contract', () => {
       )
     }
     expect(await S3ImageUploadsClient.config.requestChecksumCalculation()).toBe('WHEN_REQUIRED')
-    const signed = 'https://uploads.s3.dualstack.us-west-2.amazonaws.com/file'
+    const signed = 'https://uploads.example.invalid/file?part=a%2Fb'
     expect(browserS3Url(signed)).toBe(signed)
   })
 
