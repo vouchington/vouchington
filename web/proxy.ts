@@ -6,7 +6,6 @@ import { safeFeatureFlagCookiePart } from '@/lib/feature-flags/shared'
 import { recordProxyReferralAttribution, getProxyClientHeaders } from '@/lib/api/server/proxy'
 import { tagPostDetailCacheFill } from '@/lib/api/server/post-detail-cache-tags'
 import { LANDING_PAGE_HANDLE_RE } from '@/lib/utils/path'
-import { isPublicDocumentFill } from '@/lib/api/server/public-document'
 import { hasGlobalPrivacyControlHeader } from '@/lib/privacy/global-privacy-control'
 import { VOUCHA_BOT_SCORE_HEADER } from '@ts-shared/utils/bot-challenge'
 
@@ -44,6 +43,19 @@ function recordReferral(
     ).catch((err: unknown) => {
       console.error('Attribution request failed:', err)
     }),
+  )
+}
+
+function isPublicPageFill(request: NextRequest, response: NextResponse): boolean {
+  return (
+    request.method === 'GET' &&
+    request.headers.get('x-voucha-request-kind') === 'cache-fill' &&
+    !request.headers.has('cookie') &&
+    !request.headers.has('authorization') &&
+    !request.headers.has('rsc') &&
+    // Email unsubscribe embeds the bearer token in its confirmation form.
+    !request.nextUrl.searchParams.has('token') &&
+    response.headers.get('Vary') !== '*'
   )
 }
 
@@ -123,8 +135,8 @@ async function proxy(request: NextRequest) {
 
   await tagPostDetailCacheFill(response, request, backendUrl, getProxyClientHeaders(request))
 
-  if (isPublicDocumentFill(request) && response.headers.get('Vary') !== '*') {
-    response.headers.set('x-voucha-public-document', '1')
+  if (isPageRequest && isPublicPageFill(request, response)) {
+    response.headers.set('Cache-Control', 'public')
   }
 
   return response

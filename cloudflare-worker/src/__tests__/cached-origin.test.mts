@@ -220,11 +220,16 @@ describe('CachedOrigin.fetch', () => {
 
   it('sets a Cache-Tag header derived from the dispatched path, falling back to the html class tag', async () => {
     globalThis.fetch = vi.fn<VitestLooseMock>(() =>
-      Promise.resolve(new Response('ok', { headers: { 'content-type': 'text/html' } })),
+      Promise.resolve(
+        new Response('ok', { headers: { 'content-type': 'text/html', 'cache-control': 'public' } }),
+      ),
     ) as unknown as typeof fetch
     const origin = buildOrigin(
       { audience: 'anon', isRsc: false },
-      { WEB_ORIGIN: 'https://web.example.com' },
+      {
+        WEB_ORIGIN: 'https://web.example.com',
+        CACHE_PLACEHOLDER_NONCE: 'placeholder-secret-at-least-32-chars',
+      },
     )
     const taggedResponse = await origin.fetch(new Request('https://voucha.ai/user/alice'))
     expect(taggedResponse.headers.get('Cache-Tag')).toBe('user:alice,legal-removal')
@@ -236,7 +241,13 @@ describe('CachedOrigin.fetch', () => {
     let originTag = 'user:author-id'
     globalThis.fetch = vi.fn<VitestLooseMock>(() =>
       Promise.resolve(
-        new Response('ok', { headers: { 'Cache-Tag': originTag, 'content-type': 'text/html' } }),
+        new Response('ok', {
+          headers: {
+            'Cache-Tag': originTag,
+            'content-type': 'text/html',
+            'cache-control': 'public',
+          },
+        }),
       ),
     ) as unknown as typeof fetch
     const origin = buildOrigin(
@@ -247,7 +258,10 @@ describe('CachedOrigin.fetch', () => {
     expect(response.headers.get('Cache-Tag')).toBe('post:post-id,legal-removal,user:author-id')
     const html = await buildOrigin(
       { audience: 'anon', isRsc: false },
-      { WEB_ORIGIN: 'https://web.example.com' },
+      {
+        WEB_ORIGIN: 'https://web.example.com',
+        CACHE_PLACEHOLDER_NONCE: 'placeholder-secret-at-least-32-chars',
+      },
     ).fetch(new Request('https://voucha.ai/discussion/post-id'))
     expect(html.headers.get('Cache-Tag')).toBe('post:post-id,legal-removal,user:author-id')
     originTag = 'user:author-id,post:other-post'
