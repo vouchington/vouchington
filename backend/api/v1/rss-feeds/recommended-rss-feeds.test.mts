@@ -63,6 +63,7 @@ describe('recommended-rss-feeds', () => {
       expect(Array.isArray(response.body.results)).toBe(true)
       const ids = response.body.results.map((r: { id: string }) => r.id)
       expect(ids).toContain(friendFeedId)
+      expect(response.body.rss_feeds[friendFeedId]).not.toHaveProperty('canonical_rss_feed_id')
     })
 
     it('excludes undiscoverable friend-followed feeds', async () => {
