@@ -23,7 +23,7 @@ examples:
   - code: const origin = process.env.SITEMAP_BASE_URL ?? 'https://example.org'
     file: backend/config/origin.mts
     isValid: true
-  - code: const host = process.env.LOCAL_DB_HOST ?? 'localhost'
+  - code: const host = process.env.DOCKER_HOST_IP ?? 'localhost'
     file: backend/config/db.mts
     isValid: true
   - code: const origin = process.env.PUBLIC_URL ?? 'https://localhost:3000/path'
