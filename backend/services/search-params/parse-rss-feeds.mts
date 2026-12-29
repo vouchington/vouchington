@@ -40,7 +40,7 @@ type RssFeedsSearchOptions = {
   publisher_type_ids?: string[]
   publisher_type_match?: 'any' | 'all'
   text_search_query?: string
-  enabled?: boolean | null
+  is_enabled?: boolean | null
   discoverable?: boolean | null
   feed_type?: (typeof VALID_FEED_TYPES)[number]
   category_topic_id?: string
@@ -174,7 +174,7 @@ export async function resolveRssFeedsSearchParams(
       : textSearchQuery
         ? { text_search_query: textSearchQuery }
         : {}),
-    ...(enabled !== undefined ? { enabled } : {}),
+    ...(enabled !== undefined ? { is_enabled: enabled } : {}),
     ...(discoverable !== undefined ? { discoverable } : {}),
     ...(isFeedType(feedType) ? { feed_type: feedType } : {}),
     ...(resolvedCategoryTopicId ? { category_topic_id: resolvedCategoryTopicId } : {}),
