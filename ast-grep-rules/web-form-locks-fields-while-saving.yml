@@ -4,8 +4,9 @@ severity: error
 message: >-
   This form locks its button while the save runs, but not this field. Text typed during the save is
   lost or differs from what was saved. Wrap the fields in
-  `<fieldset disabled={isSaving} className='min-w-0'>`, keeping their spacing classes. Ignore only
-  a form that has no request, or that keeps what is typed during it, and say which.
+  `<fieldset disabled={isSaving} className='min-w-0'>`, keeping their spacing classes; a text input
+  may use `readOnly={isSaving}` instead. Ignore only a form that has no request, or that keeps what
+  is typed during it (such as a composer that clears only the text it sent), and say which.
 files:
   - 'web/**/*.tsx'
 ignores:
@@ -41,7 +42,14 @@ utils:
       - not:
           has:
             kind: jsx_attribute
-            has: { kind: property_identifier, regex: '^(disabled|readOnly)$' }
+            has: { kind: property_identifier, regex: '^disabled$' }
+      # `readOnly` stops typing only. A select, checkbox or radio ignores it.
+      - not:
+          all:
+            - matches: text-field
+            - has:
+                kind: jsx_attribute
+                has: { kind: property_identifier, regex: '^readOnly$' }
       - not:
           has:
             kind: jsx_attribute
@@ -59,6 +67,16 @@ utils:
                 - has:
                     kind: jsx_attribute
                     has: { kind: property_identifier, regex: '^disabled$' }
+  text-field:
+    has:
+      field: name
+      regex: '^(input|textarea|MarkdownEditor|InputOTP|([A-Z][A-Za-z]*)?(Input|Textarea))$'
+    not:
+      has:
+        kind: jsx_attribute
+        all:
+          - has: { kind: property_identifier, regex: '^type$' }
+          - has: { kind: string, regex: '^.(checkbox|radio|file).$' }
   busy-button:
     any:
       - kind: jsx_self_closing_element
@@ -144,4 +162,20 @@ examples:
   - code: |
       const a = <form onSubmit={save}><fieldset disabled={busy}><LabeledInput value={v} /></fieldset><Button loading={busy}>Save</Button></form>
     isValid: true
+    file: 'web/components/a.tsx'
+  - code: |
+      const a = <form onSubmit={save}><input type='text' readOnly={busy} /><Button loading={busy}>Save</Button></form>
+    isValid: true
+    file: 'web/components/a.tsx'
+  - code: |
+      const a = <form onSubmit={save}><Select value={v} readOnly={busy} /><Button loading={busy}>Save</Button></form>
+    isValid: false
+    file: 'web/components/a.tsx'
+  - code: |
+      const a = <form onSubmit={save}><Checkbox checked={on} readOnly={busy} /><Button loading={busy}>Save</Button></form>
+    isValid: false
+    file: 'web/components/a.tsx'
+  - code: |
+      const a = <form onSubmit={save}><input type='checkbox' readOnly={busy} /><Button loading={busy}>Save</Button></form>
+    isValid: false
     file: 'web/components/a.tsx'
