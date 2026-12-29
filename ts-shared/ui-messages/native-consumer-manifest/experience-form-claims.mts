@@ -1,0 +1,68 @@
+import type { NativeConsumerManifestEntry } from './types.mts'
+
+export const EXPERIENCE_FORM_CLAIMS = [
+  { key: 'shared.experienceTemplate.form.addApprovedCard', consumers: ['dotnet', 'swift'] },
+  {
+    key: 'shared.experienceTemplate.form.addApprovedRewardsStatus',
+    consumers: ['dotnet', 'swift'],
+  },
+  { key: 'shared.experienceTemplate.form.addSubjectApprovedCard', consumers: ['dotnet', 'swift'] },
+  {
+    key: 'shared.experienceTemplate.form.addSubjectApprovedRewardsStatus',
+    consumers: ['dotnet', 'swift'],
+  },
+  { key: 'shared.experienceTemplate.form.additionalTopics', consumers: ['dotnet', 'swift'] },
+  { key: 'shared.experienceTemplate.form.attempt', consumers: ['dotnet', 'swift'] },
+  {
+    key: 'shared.experienceTemplate.form.clearAmountToChangeCurrency',
+    consumers: ['dotnet', 'swift'],
+  },
+  { key: 'shared.experienceTemplate.form.currency', consumers: ['dotnet', 'swift'] },
+  { key: 'shared.experienceTemplate.form.date', consumers: ['dotnet', 'swift'] },
+  { key: 'shared.experienceTemplate.form.datePrecision', consumers: ['dotnet', 'swift'] },
+  { key: 'shared.experienceTemplate.form.day', consumers: ['dotnet', 'swift'] },
+  { key: 'shared.experienceTemplate.form.freeForm', consumers: ['dotnet', 'swift'], pending: true },
+  {
+    key: 'shared.experienceTemplate.form.freeFormOnly',
+    consumers: ['dotnet', 'swift'],
+    pending: true,
+  },
+  { key: 'shared.experienceTemplate.form.householdMember', consumers: ['dotnet', 'swift'] },
+  { key: 'shared.experienceTemplate.form.maximum', consumers: ['dotnet', 'swift'] },
+  { key: 'shared.experienceTemplate.form.minimum', consumers: ['dotnet', 'swift'] },
+  { key: 'shared.experienceTemplate.form.month', consumers: ['dotnet', 'swift'] },
+  { key: 'shared.experienceTemplate.form.no', consumers: ['dotnet', 'swift'] },
+  { key: 'shared.experienceTemplate.form.notSpecified', consumers: ['dotnet', 'swift'] },
+  { key: 'shared.experienceTemplate.form.outcome', consumers: ['dotnet', 'swift'] },
+  { key: 'shared.experienceTemplate.form.outcomeText', consumers: ['dotnet', 'swift'] },
+  { key: 'shared.experienceTemplate.form.primaryTopic', consumers: ['dotnet', 'swift'] },
+  { key: 'shared.experienceTemplate.form.profileLoadFailed', consumers: ['dotnet', 'swift'] },
+  { key: 'shared.experienceTemplate.form.profileLoading', consumers: ['dotnet', 'swift'] },
+  { key: 'shared.experienceTemplate.form.profileRetry', consumers: ['dotnet', 'swift'] },
+  { key: 'shared.experienceTemplate.form.removeTopic', consumers: ['dotnet', 'swift'] },
+  {
+    key: 'shared.experienceTemplate.form.reportFormat',
+    consumers: ['dotnet', 'swift'],
+    pending: true,
+  },
+  { key: 'shared.experienceTemplate.form.saveProfile', consumers: ['dotnet', 'swift'] },
+  { key: 'shared.experienceTemplate.form.saveSubjectProfile', consumers: ['dotnet', 'swift'] },
+  {
+    key: 'shared.experienceTemplate.form.selectAttempt',
+    consumers: ['dotnet', 'swift'],
+    pending: true,
+  },
+  {
+    key: 'shared.experienceTemplate.form.selectOutcome',
+    consumers: ['dotnet', 'swift'],
+    pending: true,
+  },
+  { key: 'shared.experienceTemplate.form.self', consumers: ['dotnet', 'swift'] },
+  { key: 'shared.experienceTemplate.form.subject', consumers: ['dotnet', 'swift'] },
+  {
+    key: 'shared.experienceTemplate.form.topicRequired',
+    consumers: ['dotnet', 'swift'],
+    pending: true,
+  },
+  { key: 'shared.experienceTemplate.form.yes', consumers: ['dotnet', 'swift'] },
+] as const satisfies readonly NativeConsumerManifestEntry[]

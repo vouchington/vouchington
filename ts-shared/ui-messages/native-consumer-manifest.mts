@@ -1,39 +1,71 @@
-import { NATIVE_CONSUMER_MANIFEST_CLAIM_SLICES_01_TO_50 } from './native-consumer-manifest/claim-slices-01-to-50.mts'
-import { NATIVE_CONSUMER_MANIFEST_CLAIMS_51_PENALTY_REVIEWS } from './native-consumer-manifest/claims-51-penalty-reviews.mts'
-import { NATIVE_CONSUMER_MANIFEST_CLAIMS_52_MCP_FACTS } from './native-consumer-manifest/claims-52-mcp-facts.mts'
-import { NATIVE_CONSUMER_MANIFEST_CLAIMS_53_DISPUTE_RUN_OUTCOMES } from './native-consumer-manifest/claims-53-dispute-run-outcomes.mts'
-import { NATIVE_CONSUMER_MANIFEST_CLAIMS_54_AI_RUN_STATUS } from './native-consumer-manifest/claims-54-ai-run-status.mts'
-import { NATIVE_CONSUMER_MANIFEST_CLAIMS_55_NOTIFICATION_KINDS } from './native-consumer-manifest/claims-55-notification-kinds.mts'
-import { NATIVE_CONSUMER_MANIFEST_CLAIMS_56_CAPPED_REQUEST_COPY } from './native-consumer-manifest/claims-56-capped-request-copy.mts'
-import { NATIVE_CONSUMER_MANIFEST_CLAIMS_57_COPYRIGHT_TARGET_LIMIT } from './native-consumer-manifest/claims-57-copyright-target-limit.mts'
-import { NATIVE_CONSUMER_MANIFEST_CLAIMS_58_POST_CATEGORY_LIMIT } from './native-consumer-manifest/claims-58-post-category-limit.mts'
-import { NATIVE_CONSUMER_MANIFEST_CLAIMS_59_COPYRIGHT_SUBMISSION_IN_PROGRESS } from './native-consumer-manifest/claims-59-copyright-submission-in-progress.mts'
-import { NATIVE_CONSUMER_MANIFEST_CLAIMS_61_EMAIL_RESEND_TOPIC_FOLLOWERS } from './native-consumer-manifest/claims-61-email-resend-topic-followers.mts'
-import { NATIVE_CONSUMER_MANIFEST_CLAIMS_65_LOGIN_AND_POSTS } from './native-consumer-manifest/claims-65-login-and-posts.mts'
-import { NATIVE_CONSUMER_MANIFEST_CLAIMS_66_MODMAIL_NAMES } from './native-consumer-manifest/claims-66-modmail-names.mts'
-import { NATIVE_CONSUMER_MANIFEST_CLAIMS_67_ANALYTICS_AND_RESTRICTIONS } from './native-consumer-manifest/claims-67-analytics-and-restrictions.mts'
-import { NATIVE_CONSUMER_MANIFEST_CLAIMS_68_NATIVE_FOLLOW_UP_COPY } from './native-consumer-manifest/claims-68-native-follow-up-copy.mts'
-import { NATIVE_CONSUMER_MANIFEST_CLAIMS_69_IMPORT_RESULTS } from './native-consumer-manifest/claims-69-import-results.mts'
-import { NATIVE_CONSUMER_MANIFEST_CLAIMS_70_API_KEY_FRESH_AUTHENTICATION } from './native-consumer-manifest/claims-70-api-key-fresh-authentication.mts'
-import { NATIVE_CONSUMER_MANIFEST_CLAIMS_71_ACCOUNT_CONFIRMATION } from './native-consumer-manifest/claims-71-account-confirmation.mts'
-import { NATIVE_CONSUMER_MANIFEST_CLAIMS_72_HOUSEHOLD_FINANCIAL_ACCESS } from './native-consumer-manifest/claims-72-household-financial-access.mts'
-import { NATIVE_CONSUMER_MANIFEST_CLAIMS_73_NATIVE_CLIENT_FOLLOW_UPS } from './native-consumer-manifest/claims-73-native-client-follow-ups.mts'
-import { NATIVE_CONSUMER_MANIFEST_CLAIMS_74_COMMUNITIES_FEED } from './native-consumer-manifest/claims-74-communities-feed.mts'
-import { NATIVE_CONSUMER_MANIFEST_CLAIMS_75_AUTHOR_COMMUNITY_REVIEW } from './native-consumer-manifest/claims-75-author-community-review.mts'
-import { NATIVE_CONSUMER_MANIFEST_CLAIMS_76_COMMUNITY_MODLOG_POSTS } from './native-consumer-manifest/claims-76-community-modlog-posts.mts'
-import { NATIVE_CONSUMER_MANIFEST_CLAIMS_77_MODERATOR_REMOVED_POST } from './native-consumer-manifest/claims-77-moderator-removed-post.mts'
-import { NATIVE_CONSUMER_MANIFEST_CLAIMS_78_AUTHOR_REJECTED_POST } from './native-consumer-manifest/claims-78-author-rejected-post.mts'
-import { NATIVE_CONSUMER_MANIFEST_CLAIMS_78_MEMBERSHIP_NOTICES } from './native-consumer-manifest/claims-78-membership-notices.mts'
-import { NATIVE_CONSUMER_MANIFEST_CLAIMS_79_REINSTATE_RETURNED_TO_QUEUE } from './native-consumer-manifest/claims-79-reinstate-returned-to-queue.mts'
-import { NATIVE_CONSUMER_MANIFEST_CLAIMS_80_CHANGED_POST_REJECTION } from './native-consumer-manifest/claims-80-changed-post-rejection.mts'
-import { NATIVE_CONSUMER_MANIFEST_CLAIMS_81_COMMENT_PENDING_REVIEW } from './native-consumer-manifest/claims-81-comment-pending-review.mts'
-import { NATIVE_CONSUMER_MANIFEST_CLAIMS_81_RESERVED_USERNAME } from './native-consumer-manifest/claims-81-reserved-username.mts'
-import { NATIVE_CONSUMER_MANIFEST_CLAIMS_82_EXPERIENCE_FILTERS } from './native-consumer-manifest/claims-82-experience-filters.mts'
-import { NATIVE_CONSUMER_MANIFEST_CLAIMS_82_LOGIN_ATTEMPT_EXPIRED } from './native-consumer-manifest/claims-82-login-attempt-expired.mts'
-import { NATIVE_CONSUMER_MANIFEST_CLAIMS_83_UNNAMED_USER } from './native-consumer-manifest/claims-83-unnamed-user.mts'
-import { NATIVE_CONSUMER_MANIFEST_CLAIMS_84_SEARCH_WORD_LIMIT } from './native-consumer-manifest/claims-84-search-word-limit.mts'
+import { ACCESS_CLAIMS } from './native-consumer-manifest/access-claims.mts'
+import { ACCOUNT_CLAIMS } from './native-consumer-manifest/account-claims.mts'
+import { ANDROID_CLAIMS } from './native-consumer-manifest/android-claims.mts'
+import { APPEALS_CLAIMS } from './native-consumer-manifest/appeals-claims.mts'
+import { BOOKMARKS_CLAIMS } from './native-consumer-manifest/bookmarks-claims.mts'
+import { CHAT_CLAIMS } from './native-consumer-manifest/chat-claims.mts'
+import { COMMENTS_CLAIMS } from './native-consumer-manifest/comments-claims.mts'
+import { COMMON_CLAIMS } from './native-consumer-manifest/common-claims.mts'
+import { COMMUNITY_ACTIONS_CLAIMS } from './native-consumer-manifest/community-actions-claims.mts'
+import { COMMUNITY_MANAGEMENT_CLAIMS } from './native-consumer-manifest/community-management-claims.mts'
+import { COMMUNITY_NOTIFICATIONS_CLAIMS } from './native-consumer-manifest/community-notifications-claims.mts'
+import { COMMUNITY_ROWS_CLAIMS } from './native-consumer-manifest/community-rows-claims.mts'
+import { COMMUNITY_TOOLS_CLAIMS } from './native-consumer-manifest/community-tools-claims.mts'
+import { COMMUNITY_TRANSPARENCY_CLAIMS } from './native-consumer-manifest/community-transparency-claims.mts'
+import { COMPOSITION_CLAIMS } from './native-consumer-manifest/composition-claims.mts'
+import { CONFIGURATION_CLAIMS } from './native-consumer-manifest/configuration-claims.mts'
+import { COPYRIGHT_CLAIMS } from './native-consumer-manifest/copyright-claims.mts'
+import { COPYRIGHT_NOTIFICATIONS_CLAIMS } from './native-consumer-manifest/copyright-notifications-claims.mts'
+import { CREDENTIALS_CLAIMS } from './native-consumer-manifest/credentials-claims.mts'
+import { DESIGN_CLAIMS } from './native-consumer-manifest/design-claims.mts'
+import { DESKTOP_CLAIMS } from './native-consumer-manifest/desktop-claims.mts'
+import { DESKTOP_BROWSING_CLAIMS } from './native-consumer-manifest/desktop-browsing-claims.mts'
+import { DIALOGS_CLAIMS } from './native-consumer-manifest/dialogs-claims.mts'
 import { DIRECT_MESSAGE_CLAIMS } from './native-consumer-manifest/direct-message-claims.mts'
+import { DISPUTES_CLAIMS } from './native-consumer-manifest/disputes-claims.mts'
+import { DOTNET_SETTINGS_CLAIMS } from './native-consumer-manifest/dotnet-settings-claims.mts'
+import { EMPTY_STATES_CLAIMS } from './native-consumer-manifest/empty-states-claims.mts'
 import { EXPERIENCE_CLAIMS } from './native-consumer-manifest/experience-claims.mts'
+import { EXPERIENCE_FORM_CLAIMS } from './native-consumer-manifest/experience-form-claims.mts'
+import { GROWTH_CLAIMS } from './native-consumer-manifest/growth-claims.mts'
+import { HOUSEHOLDS_CLAIMS } from './native-consumer-manifest/households-claims.mts'
+import { IMPORTS_CLAIMS } from './native-consumer-manifest/imports-claims.mts'
+import { INFRASTRUCTURE_CLAIMS } from './native-consumer-manifest/infrastructure-claims.mts'
+import { INTEGRITY_CLAIMS } from './native-consumer-manifest/integrity-claims.mts'
+import { INTENTS_MEDIA_CLAIMS } from './native-consumer-manifest/intents-media-claims.mts'
+import { INTENTS_SOCIAL_CLAIMS } from './native-consumer-manifest/intents-social-claims.mts'
+import { INTENTS_TOOLS_CLAIMS } from './native-consumer-manifest/intents-tools-claims.mts'
+import { LANDING_PAGES_CLAIMS } from './native-consumer-manifest/landing-pages-claims.mts'
+import { MCP_CLAIMS } from './native-consumer-manifest/mcp-claims.mts'
+import { MEDIA_CLAIMS } from './native-consumer-manifest/media-claims.mts'
+import { MEMBER_APPEALS_CLAIMS } from './native-consumer-manifest/member-appeals-claims.mts'
+import { MEMBERSHIP_CLAIMS } from './native-consumer-manifest/membership-claims.mts'
+import { MODERATION_CLAIMS } from './native-consumer-manifest/moderation-claims.mts'
+import { NAVIGATION_CLAIMS } from './native-consumer-manifest/navigation-claims.mts'
+import { NOTIFICATIONS_CLAIMS } from './native-consumer-manifest/notifications-claims.mts'
+import { POSTS_CLAIMS } from './native-consumer-manifest/posts-claims.mts'
+import { REAUTHENTICATION_CLAIMS } from './native-consumer-manifest/reauthentication-claims.mts'
+import { REPORTS_CLAIMS } from './native-consumer-manifest/reports-claims.mts'
+import { REVIEW_QUEUE_CLAIMS } from './native-consumer-manifest/review-queue-claims.mts'
+import { REWARDS_CLAIMS } from './native-consumer-manifest/rewards-claims.mts'
+import { ROUTE_STATUS_CLAIMS } from './native-consumer-manifest/route-status-claims.mts'
+import { ROUTE_SURFACE_CLAIMS } from './native-consumer-manifest/route-surface-claims.mts'
+import { ROUTES_CLAIMS } from './native-consumer-manifest/routes-claims.mts'
+import { ROUTES_ACCOUNT_CLAIMS } from './native-consumer-manifest/routes-account-claims.mts'
+import { ROUTES_CONTENT_CLAIMS } from './native-consumer-manifest/routes-content-claims.mts'
+import { ROUTES_DISCOVERY_CLAIMS } from './native-consumer-manifest/routes-discovery-claims.mts'
+import { ROUTES_ENGINEERING_CLAIMS } from './native-consumer-manifest/routes-engineering-claims.mts'
+import { ROUTES_LIBRARY_CLAIMS } from './native-consumer-manifest/routes-library-claims.mts'
+import { ROUTES_STAFF_CLAIMS } from './native-consumer-manifest/routes-staff-claims.mts'
+import { SETTINGS_CLAIMS } from './native-consumer-manifest/settings-claims.mts'
+import { SOCIAL_CLAIMS } from './native-consumer-manifest/social-claims.mts'
+import { SPENDING_CLAIMS } from './native-consumer-manifest/spending-claims.mts'
+import { STAFF_CLAIMS } from './native-consumer-manifest/staff-claims.mts'
+import { SWIFT_COMMUNITY_TOOLS_CLAIMS } from './native-consumer-manifest/swift-community-tools-claims.mts'
+import { SWIFT_SETTINGS_CLAIMS } from './native-consumer-manifest/swift-settings-claims.mts'
+import { TAGS_CLAIMS } from './native-consumer-manifest/tags-claims.mts'
+import { TAXONOMY_CLAIMS } from './native-consumer-manifest/taxonomy-claims.mts'
+import { TOPICS_CLAIMS } from './native-consumer-manifest/topics-claims.mts'
 import type { NativeConsumerManifestEntry } from './native-consumer-manifest/types.mts'
 
 export type {
@@ -41,48 +73,79 @@ export type {
   NativeConsumerManifestEntry,
 } from './native-consumer-manifest/types.mts'
 
-/** Canonical catalog paths consumed by native clients, assembled from sorted cap-sized claim slices. */
-const NATIVE_CONSUMER_MANIFEST_CLAIM_SLICES: readonly (readonly NativeConsumerManifestEntry[])[] = [
-  ...NATIVE_CONSUMER_MANIFEST_CLAIM_SLICES_01_TO_50,
-  NATIVE_CONSUMER_MANIFEST_CLAIMS_51_PENALTY_REVIEWS,
-  NATIVE_CONSUMER_MANIFEST_CLAIMS_52_MCP_FACTS,
-  NATIVE_CONSUMER_MANIFEST_CLAIMS_53_DISPUTE_RUN_OUTCOMES,
-  NATIVE_CONSUMER_MANIFEST_CLAIMS_54_AI_RUN_STATUS,
-  NATIVE_CONSUMER_MANIFEST_CLAIMS_55_NOTIFICATION_KINDS,
-  NATIVE_CONSUMER_MANIFEST_CLAIMS_56_CAPPED_REQUEST_COPY,
-  NATIVE_CONSUMER_MANIFEST_CLAIMS_57_COPYRIGHT_TARGET_LIMIT,
-  NATIVE_CONSUMER_MANIFEST_CLAIMS_58_POST_CATEGORY_LIMIT,
-  NATIVE_CONSUMER_MANIFEST_CLAIMS_59_COPYRIGHT_SUBMISSION_IN_PROGRESS,
-  EXPERIENCE_CLAIMS,
-  NATIVE_CONSUMER_MANIFEST_CLAIMS_61_EMAIL_RESEND_TOPIC_FOLLOWERS,
-  NATIVE_CONSUMER_MANIFEST_CLAIMS_65_LOGIN_AND_POSTS,
-  NATIVE_CONSUMER_MANIFEST_CLAIMS_66_MODMAIL_NAMES,
+// Insert new keys in their product area's sorted list. Register only new areas here.
+const areas: readonly (readonly NativeConsumerManifestEntry[])[] = [
+  ACCESS_CLAIMS,
+  ACCOUNT_CLAIMS,
+  ANDROID_CLAIMS,
+  APPEALS_CLAIMS,
+  BOOKMARKS_CLAIMS,
+  CHAT_CLAIMS,
+  COMMENTS_CLAIMS,
+  COMMON_CLAIMS,
+  COMMUNITY_ACTIONS_CLAIMS,
+  COMMUNITY_MANAGEMENT_CLAIMS,
+  COMMUNITY_NOTIFICATIONS_CLAIMS,
+  COMMUNITY_ROWS_CLAIMS,
+  COMMUNITY_TOOLS_CLAIMS,
+  COMMUNITY_TRANSPARENCY_CLAIMS,
+  COMPOSITION_CLAIMS,
+  CONFIGURATION_CLAIMS,
+  COPYRIGHT_CLAIMS,
+  COPYRIGHT_NOTIFICATIONS_CLAIMS,
+  CREDENTIALS_CLAIMS,
+  DESIGN_CLAIMS,
+  DESKTOP_CLAIMS,
+  DESKTOP_BROWSING_CLAIMS,
+  DIALOGS_CLAIMS,
   DIRECT_MESSAGE_CLAIMS,
-  NATIVE_CONSUMER_MANIFEST_CLAIMS_67_ANALYTICS_AND_RESTRICTIONS,
-  NATIVE_CONSUMER_MANIFEST_CLAIMS_68_NATIVE_FOLLOW_UP_COPY,
-  NATIVE_CONSUMER_MANIFEST_CLAIMS_69_IMPORT_RESULTS,
-  NATIVE_CONSUMER_MANIFEST_CLAIMS_70_API_KEY_FRESH_AUTHENTICATION,
-  NATIVE_CONSUMER_MANIFEST_CLAIMS_71_ACCOUNT_CONFIRMATION,
-  NATIVE_CONSUMER_MANIFEST_CLAIMS_72_HOUSEHOLD_FINANCIAL_ACCESS,
-  NATIVE_CONSUMER_MANIFEST_CLAIMS_73_NATIVE_CLIENT_FOLLOW_UPS,
-  NATIVE_CONSUMER_MANIFEST_CLAIMS_74_COMMUNITIES_FEED,
-  NATIVE_CONSUMER_MANIFEST_CLAIMS_75_AUTHOR_COMMUNITY_REVIEW,
-  NATIVE_CONSUMER_MANIFEST_CLAIMS_76_COMMUNITY_MODLOG_POSTS,
-  NATIVE_CONSUMER_MANIFEST_CLAIMS_77_MODERATOR_REMOVED_POST,
-  NATIVE_CONSUMER_MANIFEST_CLAIMS_78_AUTHOR_REJECTED_POST,
-  NATIVE_CONSUMER_MANIFEST_CLAIMS_78_MEMBERSHIP_NOTICES,
-  NATIVE_CONSUMER_MANIFEST_CLAIMS_79_REINSTATE_RETURNED_TO_QUEUE,
-  NATIVE_CONSUMER_MANIFEST_CLAIMS_80_CHANGED_POST_REJECTION,
-  NATIVE_CONSUMER_MANIFEST_CLAIMS_81_COMMENT_PENDING_REVIEW,
-  NATIVE_CONSUMER_MANIFEST_CLAIMS_81_RESERVED_USERNAME,
-  NATIVE_CONSUMER_MANIFEST_CLAIMS_82_EXPERIENCE_FILTERS,
-  NATIVE_CONSUMER_MANIFEST_CLAIMS_82_LOGIN_ATTEMPT_EXPIRED,
-  NATIVE_CONSUMER_MANIFEST_CLAIMS_83_UNNAMED_USER,
-  NATIVE_CONSUMER_MANIFEST_CLAIMS_84_SEARCH_WORD_LIMIT,
+  DISPUTES_CLAIMS,
+  DOTNET_SETTINGS_CLAIMS,
+  EMPTY_STATES_CLAIMS,
+  EXPERIENCE_CLAIMS,
+  EXPERIENCE_FORM_CLAIMS,
+  GROWTH_CLAIMS,
+  HOUSEHOLDS_CLAIMS,
+  IMPORTS_CLAIMS,
+  INFRASTRUCTURE_CLAIMS,
+  INTEGRITY_CLAIMS,
+  INTENTS_MEDIA_CLAIMS,
+  INTENTS_SOCIAL_CLAIMS,
+  INTENTS_TOOLS_CLAIMS,
+  LANDING_PAGES_CLAIMS,
+  MCP_CLAIMS,
+  MEDIA_CLAIMS,
+  MEMBER_APPEALS_CLAIMS,
+  MEMBERSHIP_CLAIMS,
+  MODERATION_CLAIMS,
+  NAVIGATION_CLAIMS,
+  NOTIFICATIONS_CLAIMS,
+  POSTS_CLAIMS,
+  REAUTHENTICATION_CLAIMS,
+  REPORTS_CLAIMS,
+  REVIEW_QUEUE_CLAIMS,
+  REWARDS_CLAIMS,
+  ROUTE_STATUS_CLAIMS,
+  ROUTE_SURFACE_CLAIMS,
+  ROUTES_CLAIMS,
+  ROUTES_ACCOUNT_CLAIMS,
+  ROUTES_CONTENT_CLAIMS,
+  ROUTES_DISCOVERY_CLAIMS,
+  ROUTES_ENGINEERING_CLAIMS,
+  ROUTES_LIBRARY_CLAIMS,
+  ROUTES_STAFF_CLAIMS,
+  SETTINGS_CLAIMS,
+  SOCIAL_CLAIMS,
+  SPENDING_CLAIMS,
+  STAFF_CLAIMS,
+  SWIFT_COMMUNITY_TOOLS_CLAIMS,
+  SWIFT_SETTINGS_CLAIMS,
+  TAGS_CLAIMS,
+  TAXONOMY_CLAIMS,
+  TOPICS_CLAIMS,
 ]
 
-export const NATIVE_CONSUMER_MANIFEST =
-  NATIVE_CONSUMER_MANIFEST_CLAIM_SLICES.flat().toSorted(compareManifestEntries)
+export const NATIVE_CONSUMER_MANIFEST = areas.flat().toSorted(compareManifestEntries)
 
 function compareManifestEntries(
   left: NativeConsumerManifestEntry,
