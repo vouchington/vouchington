@@ -55,13 +55,13 @@ export async function getRecoverableOAuthAuthorizationIds(
     `/* getRecoverableOAuthAuthorizationIds */
      WITH terminal_candidates AS (
        SELECT
-         current_flow.id,
+         flow.id,
          current_flow.status,
-         current_flow.updated_at,
-         current_flow.exchange_claim_id,
+         flow.updated_at,
+         flow.exchange_claim_id,
          CASE
-           WHEN current_flow.provider = 'x'
-             AND current_flow.callback_received_at <=
+           WHEN flow.provider = 'x'
+             AND flow.callback_received_at <=
                CURRENT_TIMESTAMP - make_interval(secs => $4)
              THEN 'provider_code_expired'
            WHEN current_flow.status = 'exchanging' THEN 'provider_exchange_outcome_unknown'
@@ -76,7 +76,7 @@ export async function getRecoverableOAuthAuthorizationIds(
          AND flow.expires_at > CURRENT_TIMESTAMP
          AND NOT EXISTS (
            SELECT 1 FROM UNNEST($7::uuid[], $8::uuid[]) AS retained(id, claim_id)
-           WHERE retained.id = current_flow.id AND retained.claim_id = current_flow.exchange_claim_id
+           WHERE retained.id = flow.id AND retained.claim_id = flow.exchange_claim_id
          )
          AND (
            (current_flow.status = 'exchanging'
@@ -104,7 +104,7 @@ export async function getRecoverableOAuthAuthorizationIds(
                CURRENT_TIMESTAMP - make_interval(secs => $4)
            )
          )
-       ORDER BY current_flow.id ASC
+       ORDER BY flow.id ASC
        LIMIT $1
      ),
      terminalized AS (
@@ -121,7 +121,7 @@ export async function getRecoverableOAuthAuthorizationIds(
            IS NOT DISTINCT FROM terminal_candidates.exchange_claim_id
        RETURNING oauth_authorizations.id
      )
-     SELECT current_flow.id
+     SELECT flow.id
      FROM oauth_authorizations flow
      JOIN view_oauth_authorization_current_records current_flow ON current_flow.id = flow.id
      JOIN UNNEST($5::uuid[], $6::uuid[]) AS candidate(id, claim_id)
@@ -131,14 +131,14 @@ export async function getRecoverableOAuthAuthorizationIds(
        AND (
          EXISTS (
            SELECT 1 FROM UNNEST($7::uuid[], $8::uuid[]) AS retained(id, claim_id)
-           WHERE retained.id = current_flow.id AND retained.claim_id = current_flow.exchange_claim_id
+           WHERE retained.id = flow.id AND retained.claim_id = flow.exchange_claim_id
          )
          OR (
            current_flow.status = 'callback_received' AND current_flow.exchange_attempts < $3
-           AND (current_flow.provider <> 'x' OR current_flow.callback_received_at > CURRENT_TIMESTAMP - make_interval(secs => $4))
+           AND (flow.provider <> 'x' OR flow.callback_received_at > CURRENT_TIMESTAMP - make_interval(secs => $4))
          )
        )
-     ORDER BY current_flow.id ASC
+     ORDER BY flow.id ASC
      LIMIT $1`,
     [
       batchSize,

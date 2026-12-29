@@ -73,15 +73,21 @@ describe('OAuth authorization exchange recovery', () => {
     })
   })
 
-  it('rejects X codes that cannot start inside the provider lifetime budget', async () => {
+  it('applies the X lifetime only to X and returns other callbacks in ID order', async () => {
     const expiredXId = await insertCallbackReceivedAuthorization(0, {
       provider: 'x',
       callbackAgeSeconds: 11,
     })
 
-    const recoverable = await getRecoverableOAuthAuthorizationIds(500, [expiredXId])
-
-    expect(recoverable.ids).not.toContain(expiredXId)
+    const retryable = [
+      await insertCallbackReceivedAuthorization(0, { callbackAgeSeconds: 11 }),
+      await insertCallbackReceivedAuthorization(0, { callbackAgeSeconds: 11 }),
+    ].toSorted()
+    const recoverable = await getRecoverableOAuthAuthorizationIds(500, [
+      expiredXId,
+      ...retryable.toReversed(),
+    ])
+    expect(recoverable.ids).toEqual(retryable)
     const expired = await getTestOAuthAuthorization(expiredXId)
     expect({
       status: expired?.status,

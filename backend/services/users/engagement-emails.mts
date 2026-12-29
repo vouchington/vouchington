@@ -87,10 +87,14 @@ export async function isEngagementEmailsEnabled(userId: string): Promise<boolean
   const { rows } = await read<{ is_engagement_emails_enabled: boolean }>(
     sql`/* isEngagementEmailsEnabled */
       SELECT is_engagement_emails_enabled
-      FROM view_users_private
+      FROM users
       WHERE id = ${userId}
+        AND deleted_at IS NULL
         AND processing_restricted_at IS NULL
-        AND suspended_at IS NULL
+        AND NOT EXISTS (
+          SELECT 1 FROM user_suspensions
+          WHERE user_id = users.id AND lifted_at IS NULL
+        )
       LIMIT 1
     `,
   )

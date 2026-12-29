@@ -6,6 +6,7 @@ export const SEARCH_ENTITIES_SCENARIO_IDS: readonly string[] = [
   'active-community-agent-prompts',
   'autotagger-agent-candidate-topics',
   'detect-rss-feed-item-language-batch',
+  'engagement-email-eligibility',
   'import-community-list',
   'identity-verification-attempt-membership-gate',
   'moderation-summary-recipients',

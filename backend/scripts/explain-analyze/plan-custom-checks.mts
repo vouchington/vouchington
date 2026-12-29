@@ -8,6 +8,7 @@ import {
 import { assertMediaDeliveryReplayPlan } from './plan-custom/media-delivery-replay.mts'
 import { assertAppleNotificationRecoveryPlan } from './plan-custom/membership-apple-notifications.mts'
 import { assertAdminEmailIndexPlan } from './plan-custom/admin-email.mts'
+import { assertEngagementEmailEligibility } from './plan-custom/engagement-email.mts'
 import { assertBatchPickEvaluatedOnce } from './plan-custom/batch-pick-once.mts'
 import { assertClassifierHumanVoteComparisonPlanIfApplicable } from './plan-custom/classifier-human-vote-comparison.mts'
 import { assertCopyrightPendingEnforcementBuffers } from './plan-custom/copyright-pending-enforcement.mts'
@@ -56,6 +57,7 @@ const customChecks: Readonly<Record<string, (result: ExplainResult) => void>> = 
   mediaDeliveryReplay: assertMediaDeliveryReplayPlan,
   appleNotificationRecovery: assertAppleNotificationRecoveryPlan,
   adminEmail: assertAdminEmailIndexPlan,
+  engagementEmailEligibility: assertEngagementEmailEligibility,
   batchPickEvaluatedOnce: assertBatchPickEvaluatedOnce,
   classifierBatch: assertClassifierHumanVoteComparisonPlanIfApplicable,
   copyrightFacts: assertCopyrightStatementFactsIsTargetBounded,
