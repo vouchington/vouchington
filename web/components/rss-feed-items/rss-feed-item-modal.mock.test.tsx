@@ -17,7 +17,6 @@ import type { RssFeedItemResponseBody } from '@/types/api-responses'
 const mockGetRssFeedItem = vi.hoisted(() =>
   vi.fn<(id: string) => Promise<RssFeedItemResponseBody | null>>(),
 )
-const mockGetResolvedUiLocale = vi.hoisted(() => vi.fn<() => Promise<'en'>>())
 const mockRssFeedItemViewTracker = vi.hoisted(() =>
   vi.fn<(props: { itemId: string }) => null>(() => null),
 )
@@ -30,9 +29,6 @@ createNavMock().setSearchParams('rss_item=current')
 
 vi.mock(import('@/lib/api/server'), () => ({
   getRssFeedItem: mockGetRssFeedItem,
-}))
-vi.mock(import('@/lib/i18n/get-resolved-ui-locale'), () => ({
-  getResolvedUiLocale: mockGetResolvedUiLocale,
 }))
 vi.mock(import('./rss-feed-item-modal-shell'), () => ({
   RssFeedItemModalShell: ({ children, title }: { children: ReactNode; title: string | null }) => (
@@ -78,7 +74,6 @@ describe('RssFeedItemModal', () => {
   it.each(['article', 'audio', 'video'] as const)(
     'updates Recently viewed on open for articles only (%s)',
     async media_type => {
-      mockGetResolvedUiLocale.mockResolvedValue('en')
       mockGetRssFeedItem.mockResolvedValue({
         rss_feed_item: { ...rssFeedItem, media_type },
         rss_feed_item_embeds: { [ITEM_ID]: videoEmbed },
@@ -99,7 +94,6 @@ describe('RssFeedItemModal', () => {
   )
 
   it('renders the description and YouTube metadata from the feed item payload', async () => {
-    mockGetResolvedUiLocale.mockResolvedValue('en')
     mockGetRssFeedItem.mockResolvedValue({
       rss_feed_item: rssFeedItem,
       rss_feed_item_election: null,
@@ -126,7 +120,6 @@ describe('RssFeedItemModal', () => {
     ['ar', 'ar', 'rtl'],
     ['unknown', null, 'auto'],
   ])('marks plain-text fallback content for detected language %s', async (detected, lang, dir) => {
-    mockGetResolvedUiLocale.mockResolvedValue('en')
     mockGetRssFeedItem.mockResolvedValue({
       rss_feed_item: { ...rssFeedItem, lingua_rs_detected_language: detected },
       rss_feed_item_election: null,
@@ -149,7 +142,6 @@ describe('RssFeedItemModal', () => {
   })
 
   it('uses embed preview text when the RSS item has no title or summary', async () => {
-    mockGetResolvedUiLocale.mockResolvedValue('en')
     mockGetRssFeedItem.mockResolvedValue({
       rss_feed_item: {
         ...rssFeedItem,
@@ -184,7 +176,6 @@ describe('RssFeedItemModal', () => {
   })
 
   it('renders only the authoritative video player when RSS data also has an audio enclosure', async () => {
-    mockGetResolvedUiLocale.mockResolvedValue('en')
     mockGetRssFeedItem.mockResolvedValue({
       rss_feed_item: {
         ...rssFeedItem,
@@ -214,7 +205,6 @@ describe('RssFeedItemModal', () => {
   })
 
   it('plays a sidecar enclosure when RSS also has an enclosure', async () => {
-    mockGetResolvedUiLocale.mockResolvedValue('en')
     mockGetRssFeedItem.mockResolvedValue({
       rss_feed_item: {
         ...rssFeedItem,

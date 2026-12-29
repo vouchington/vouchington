@@ -196,9 +196,9 @@ describe('IntegrityPenaltiesClient', () => {
 
     renderClient()
 
-    expect(
-      screen.getByText('Report penalties are unavailable until the API is upgraded.'),
-    ).toBeVisible()
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Report penalties are unavailable until the API is upgraded.',
+    )
     expect(screen.getByText('No penalties found')).toBeVisible()
     expect(screen.queryByRole('columnheader', { name: /multiplier/i })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Load next page' })).not.toBeInTheDocument()
@@ -209,6 +209,7 @@ describe('IntegrityPenaltiesClient', () => {
     mockUseIntegrityPenalties.mockReturnValue(state)
 
     renderClient()
+    expect(screen.getByRole('alert')).toHaveTextContent('Failed to load more')
     fireEvent.click(screen.getByRole('button', { name: /retry/i }))
 
     expect(state.clearError).toHaveBeenCalledOnce()

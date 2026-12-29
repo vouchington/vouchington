@@ -182,6 +182,13 @@ describe('latest experiences in Markdown', () => {
     )
   })
 
+  it.each(['/md/posts', '/md/topics'])('reuses hashtag lookups on %s', async path => {
+    using anonymous = isolateAnonymousCache()
+    const { cold, warm } = await anonymous.captureRoutePair(`${path}?q=%23cachetag`)
+    expect(countCapturedQueriesByAnnotation(cold.queries, 'resolveHashtagTopicSearch')).toBe(1)
+    expect(countCapturedQueriesByAnnotation(warm.queries, 'resolveHashtagTopicSearch')).toBe(0)
+  })
+
   it('looks up the tag of a topic page once for signed-out readers', async () => {
     using anonymous = isolateAnonymousCache()
     const { cold, warm } = await anonymous.captureRoutePair('/md/explore/ai')

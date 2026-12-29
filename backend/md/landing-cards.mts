@@ -1,10 +1,7 @@
+import { searchCommunitiesCached } from '@services/entity-fetch/community-search-cache'
 import { getPostElectionByIdCachedBatch, getTopicByAnyCachedBatch } from '@services/entity-fetch'
 import { searchRssFeedsCached } from '@services/entity-fetch/rss-feeds'
-import {
-  getPostIdsCached,
-  getTopicIdsCached,
-  searchCommunitiesCached,
-} from '@services/entity-fetch/search-caches'
+import { getPostIdsCached, getTopicIdsCached } from '@services/entity-fetch/search-caches'
 import { getPaginationLimits } from '@services/pagination'
 import { getAnonymousPostRowsByIdsCached } from '@services/posts/anonymous-snapshot'
 import { preparePostsSearchParams, resolvePostsSearchParams } from '@services/search-params'

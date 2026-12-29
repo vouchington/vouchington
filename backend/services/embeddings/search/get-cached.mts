@@ -2,7 +2,6 @@ import onError from '@modules/on-error'
 import { createHash } from 'node:crypto'
 import { ValkeyCache } from '@data-stores/valkey/cache'
 import { EMBEDDINGS_TABLE } from '../config.mts'
-import { createEmbedding } from '../single/request.mts'
 import { requireDenseEmbedding } from '../single/require-dense-embedding.mts'
 
 const ONE_DAY_SECONDS = 60 * 60 * 24
@@ -22,9 +21,13 @@ const cache = new ValkeyCache({
 })
 
 async function directFetchEmbedding(normalizedQuery: string): Promise<{ embedding: number[] }> {
+  // Facet queries and cache hits don't need the Vertex client. Include the
+  // first load in the same deadline as the request.
+  const abortSignal = AbortSignal.timeout(SEARCH_EMBEDDING_TIMEOUT_MS)
+  const { createEmbedding } = await import('../single/request.mts')
   const result = await createEmbedding(normalizedQuery, {
     entityType: 'search',
-    abortSignal: AbortSignal.timeout(SEARCH_EMBEDDING_TIMEOUT_MS),
+    abortSignal,
   })
   return { embedding: requireDenseEmbedding(result.embedding) }
 }

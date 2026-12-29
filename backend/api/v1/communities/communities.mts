@@ -27,7 +27,7 @@ import {
 } from '@services/content-provenance'
 import { assertWithinContributionActionLimit } from '@services/contribution-gating/limits'
 import { getBookmarksForEntities } from '@services/bookmarks/get'
-import { searchCommunitiesCached } from '@services/entity-fetch/search-caches'
+import { searchCommunitiesCached } from '@services/entity-fetch/community-search-cache'
 import { indexById } from '@modules/utils'
 
 import {

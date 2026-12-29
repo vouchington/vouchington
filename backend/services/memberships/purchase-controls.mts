@@ -38,7 +38,8 @@ export type StoreBillingProvider = Exclude<MembershipPurchaseProvider, 'stripe'>
 
 /**
  * A store's switch stops new purchases: purchase intents, client verification and, for Microsoft,
- * the service-ticket route. Upkeep of purchases already on record runs whatever it says. Store
+ * the service-ticket route. Microsoft renews unexpired Store ID keys for existing purchases
+ * with service credentials even while off. Expired or rejected keys need client verification. Store
  * notification webhooks keep verifying, storing and answering 2xx: stores stop retrying after a
  * bounded time, so a refused refund or renewal would be lost.
  */

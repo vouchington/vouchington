@@ -25,6 +25,8 @@ async function getPublicViewErrors(direct: string): Promise<string[]> {
 
 describe('post-publication public-view validation', () => {
   it.each([
+    'SELECT v.* FROM view_posts v JOIN view_public_post_eligibility e ON true',
+    'SELECT v.* FROM view_posts v JOIN view_public_post_eligibility e ON e.post_id = v.user_id',
     'SELECT p.id FROM posts p WHERE EXISTS (SELECT count(*) FROM view_public_post_eligibility eligibility WHERE eligibility.post_id = p.id)',
     'SELECT p.id FROM posts p JOIN view_public_post_eligibility e ON e.post_id = p.id CROSS JOIN posts other',
     'SELECT * FROM unnest(ARRAY(SELECT id FROM posts)) ids CROSS JOIN view_public_post_eligibility',
@@ -50,6 +52,24 @@ read(sql\`${statement}\`)`
 read(sql\`WITH changed AS (${statement}) SELECT * FROM view_public_post_eligibility\`)`
     const errors = await getPublicViewErrors(source)
     expect(errors).toEqual(allowed ? [] : [publicViewCompositionError])
+  })
+
+  it('accepts the RSS snapshot join on the post key', async () => {
+    const errors = await getPublicViewErrors(`import { read } from '@data-stores/psql'
+read(sql\`SELECT v.* FROM view_posts v JOIN view_public_post_eligibility e ON e.post_id = v.id\`)`)
+    expect(errors).toEqual([])
+  })
+
+  it.each([
+    [
+      'UPDATE posts SET title = NULL',
+      'must use only SELECT statements at the top level of a public-view reader',
+    ],
+    ['SELECT * FROM', 'has SQL that could not be analyzed for public post eligibility'],
+  ])('explains why %s cannot prove eligibility', async (statement, reason) => {
+    const errors = await getPublicViewErrors(`import { read } from '@data-stores/psql'
+read(sql\`${statement}\`)`)
+    expect(errors).toEqual([`${inventoryPath}: implemented backend/direct.mts ${reason}`])
   })
 
   it('accepts a reader sourced directly from the eligibility view', async () => {

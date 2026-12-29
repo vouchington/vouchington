@@ -1,9 +1,7 @@
+import { searchCommunitiesCached } from '@services/entity-fetch/community-search-cache'
+import { searchUrlHostnamesCached } from '@services/entity-fetch/search-url-hostnames'
 import { getBookmarksForEntities } from '@services/bookmarks/get'
 import { searchCommunities } from '@services/communities'
-import {
-  searchCommunitiesCached,
-  searchUrlHostnamesCached,
-} from '@services/entity-fetch/search-caches'
 import { getPaginationLimits } from '@services/pagination'
 import {
   currentUserCanFilterHostnameModeration,

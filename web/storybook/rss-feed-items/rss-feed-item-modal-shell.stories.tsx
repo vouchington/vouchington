@@ -25,7 +25,7 @@ export const OpenItem: Story = {
   render: () => (
     <StoryFrame>
       <RssItemRoute>
-        <RssItemNavigation loadItemAction={async () => null}>
+        <RssItemNavigation closeUrl='/news'>
           <RssFeedItemModalShell
             title={article.title}
             titleUrl='https://fintech.example/guides/transfer-partners'
@@ -50,7 +50,7 @@ export const OnlyItem: Story = {
   render: () => (
     <StoryFrame>
       <RssItemRoute>
-        <RssItemNavigation loadItemAction={async () => null}>
+        <RssItemNavigation closeUrl='/news'>
           <RssFeedItemModalShell
             title={article.title}
             currentItemId='rss-item-transfer-partners'

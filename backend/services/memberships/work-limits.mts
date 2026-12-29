@@ -49,6 +49,12 @@ export const membershipAdditionalWorkMaxValues = {
   refund_reconciliation_alert_attempts: 100,
 }
 
+export const MICROSOFT_STORE_RECOVERY_DAYS = {
+  minimum: 30,
+  default: 90,
+  maximum: 365,
+} as const
+
 export const membershipWorkConfig = new DynamicConfig({
   key: 'memberships-work-config',
   fieldTypes: {
@@ -57,6 +63,7 @@ export const membershipWorkConfig = new DynamicConfig({
     google_acknowledgement_retry_minutes: 'number',
     google_acknowledgement_claim_minutes: 'number',
     renewal_claim_hours: 'number',
+    microsoft_store_recovery_days: 'number',
     batch_size: 'number',
     max_batches_per_run: 'number',
     entitlement_effect_batch_size: 'number',
@@ -76,7 +83,12 @@ export const membershipWorkConfig = new DynamicConfig({
     local_stripe_refund_issuances_per_charge: 'number',
     refund_reconciliation_alert_attempts: 'number',
   },
-  defaultFields: { batch_size: 100, max_batches_per_run: 20, ...membershipAdditionalWorkDefaults },
+  defaultFields: {
+    microsoft_store_recovery_days: MICROSOFT_STORE_RECOVERY_DAYS.default,
+    batch_size: 100,
+    max_batches_per_run: 20,
+    ...membershipAdditionalWorkDefaults,
+  },
 })
 
 export function getMembershipWorkLimits() {
@@ -99,4 +111,15 @@ export function getMembershipWorkLimit(
     defaultValue: membershipAdditionalWorkDefaults[field],
     maxValue: membershipAdditionalWorkMaxValues[field],
   })
+}
+
+// Preserve at least one Store ID key lifetime for late subscription changes.
+export function getMicrosoftStoreRecoveryDays(): number {
+  return Math.max(
+    MICROSOFT_STORE_RECOVERY_DAYS.minimum,
+    getBoundedPositiveIntegerField(membershipWorkConfig, 'microsoft_store_recovery_days', {
+      defaultValue: MICROSOFT_STORE_RECOVERY_DAYS.default,
+      maxValue: MICROSOFT_STORE_RECOVERY_DAYS.maximum,
+    }),
+  )
 }

@@ -112,6 +112,17 @@ describe('DisputeForm', () => {
     expect(screen.queryByRole('button', { name: /submit dispute/i })).not.toBeInTheDocument()
   })
 
+  it('moves the focus to the result that replaces the form', () => {
+    const { rerender } = render(<DisputeForm {...makeProps()} />)
+    screen.getByRole('button', { name: /cancel/i }).focus()
+
+    rerender(<DisputeForm {...makeProps({ submitted: true })} />)
+
+    const result = screen.getByRole('paragraph')
+    expect(result).toHaveTextContent(/dispute has been submitted/i)
+    expect(result).toHaveFocus()
+  })
+
   it('calls onClose when Close button is clicked in submitted state', () => {
     const onClose = vi.fn<() => void>()
     render(<DisputeForm {...makeProps({ submitted: true, onClose })} />)

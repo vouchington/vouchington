@@ -181,7 +181,7 @@ test.describe('Selected post image previews', () => {
     })
 
     await expect(page.getByTestId('post-form-image-caption-input')).toBeVisible()
-    await expect(page.getByRole('status')).toContainText('Preview unavailable')
+    await expect(page.getByRole('status').filter({ hasText: 'Preview unavailable' })).toBeVisible()
     await expect(page.getByTestId('upload-image-preview')).toHaveCount(0)
     expect(uploads.completedIds).toStrictEqual(uploads.imageIds)
     expect(uploads.putIds).toStrictEqual(uploads.imageIds)

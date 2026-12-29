@@ -344,7 +344,7 @@
       - {
           file: backend/services/rss-feeds/categories.mts,
           callee: 'upsertRssFeedCategoriesChunk',
-          line: 41,
+          line: 48,
         }
       # Lease each operation returned by the receipt independently. A failed lease must not
       # prevent the other granted leases from being enqueued together.

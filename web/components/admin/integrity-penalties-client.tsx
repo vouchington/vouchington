@@ -84,13 +84,19 @@ function IntegrityPenaltiesClientInner<P extends IntegrityPenaltyRecord>(
         state={state}
       />
       {!state.scopeAvailable ? (
-        <div className='rounded-lg border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive'>
+        <div
+          role='alert'
+          className='rounded-lg border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive'
+        >
           {t('extracted.flags.integrityPenalties.reportUnavailable_482f0f19')}
         </div>
       ) : null}
       {state.fetchError ? (
         <div className='flex flex-col items-center gap-2 py-4'>
-          <p className='text-sm text-destructive'>
+          <p
+            role='alert'
+            className='text-sm text-destructive'
+          >
             {t('extracted.flags.integrityPenalties.failedToLoadMore_e1499d61')}
           </p>
           <Button

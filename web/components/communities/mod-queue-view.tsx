@@ -15,6 +15,7 @@ import {
 import { MODERATION_QUEUE_SHORTCUTS } from '@/lib/moderation-queue-shortcuts'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { getModQueueBulkToolbarState } from './mod-queue-bulk-eligibility'
+import { ModQueueEmpty } from './mod-queue-empty'
 import { ModQueueTabs } from './mod-queue-tabs'
 import type { ModQueueTab } from './mod-queue-state'
 import { pageHasContinuation } from '@vouchington/api-client'
@@ -65,7 +66,7 @@ export function ModQueueView({
     setSelectedKeys,
   } = selection
 
-  if (
+  const isEmpty =
     queue.posts.length === 0 &&
     queue.reports.length === 0 &&
     !queue.fetchError &&
@@ -75,20 +76,9 @@ export function ModQueueView({
       has_next_page: queue.reportPagination.hasNextPage,
       end_cursor: queue.reportPagination.endCursor,
     })
-  ) {
-    return (
-      <div
-        className='rounded-md border bg-card p-4 text-center'
-        data-pw='mod-queue-empty'
-        data-moderation-queue-end
-        tabIndex={-1}
-      >
-        <p className='text-muted-foreground'>
-          {t('extracted.communities.modQueue.noPostsOrReportsPendingReview_2f0c01ac')}
-        </p>
-      </div>
-    )
-  }
+
+  // A bulk action can empty the queue. The toolbar stays then, to announce the result.
+  if (isEmpty && !bulkMessage && !selection.bulkLoading) return <ModQueueEmpty />
 
   const reportsTab = activeTab === 'reports'
   const reportItemCount = reportsTab
@@ -130,49 +120,55 @@ export function ModQueueView({
           selectedCount={selectedKeys.size}
           showRemoveReason
         />
-        <ModQueueTabs
-          actions={actions}
-          activeKey={activeKey}
-          activeTab={activeTab}
-          canRemoveReportedComments={canRemoveReportedComments}
-          communitySlug={communitySlug}
-          currentUserId={currentUserId}
-          onActiveChange={onActiveChange}
-          onTabChange={onTabChange}
-          queue={queue}
-          selection={selection}
-        />
-        {activeTab !== 'posts' ? (
-          <InfiniteScroll
-            hasNextPage={queue.reportPagination.hasNextPage}
-            endCursor={queue.reportPagination.endCursor}
-            onLoadMore={queue.handleLoadMoreReports}
-            loadingMore={queue.reportPagination.loadingMore}
-            fetchError={queue.reportPagination.fetchError}
-            clearError={queue.reportPagination.clearError}
-            resetKey={queue.reportPagination.resetKey}
-            itemCount={reportItemCount}
-            emptyState={
-              reportsTab ? (
-                <p
-                  className='py-6 text-center text-sm text-muted-foreground'
-                  data-pw='mod-queue-reports-empty'
-                >
-                  {t('extracted.communities.modQueue.noPendingReports_36379210')}
-                </p>
-              ) : (
-                <p
-                  className='py-6 text-center text-sm text-muted-foreground'
-                  data-pw='mod-queue-escalated-empty'
-                >
-                  {t('extracted.communities.modQueue.noEscalatedItems_3305d869')}
-                </p>
-              )
-            }
-          >
-            {null}
-          </InfiniteScroll>
-        ) : null}
+        {isEmpty ? (
+          <ModQueueEmpty />
+        ) : (
+          <>
+            <ModQueueTabs
+              actions={actions}
+              activeKey={activeKey}
+              activeTab={activeTab}
+              canRemoveReportedComments={canRemoveReportedComments}
+              communitySlug={communitySlug}
+              currentUserId={currentUserId}
+              onActiveChange={onActiveChange}
+              onTabChange={onTabChange}
+              queue={queue}
+              selection={selection}
+            />
+            {activeTab !== 'posts' ? (
+              <InfiniteScroll
+                hasNextPage={queue.reportPagination.hasNextPage}
+                endCursor={queue.reportPagination.endCursor}
+                onLoadMore={queue.handleLoadMoreReports}
+                loadingMore={queue.reportPagination.loadingMore}
+                fetchError={queue.reportPagination.fetchError}
+                clearError={queue.reportPagination.clearError}
+                resetKey={queue.reportPagination.resetKey}
+                itemCount={reportItemCount}
+                emptyState={
+                  reportsTab ? (
+                    <p
+                      className='py-6 text-center text-sm text-muted-foreground'
+                      data-pw='mod-queue-reports-empty'
+                    >
+                      {t('extracted.communities.modQueue.noPendingReports_36379210')}
+                    </p>
+                  ) : (
+                    <p
+                      className='py-6 text-center text-sm text-muted-foreground'
+                      data-pw='mod-queue-escalated-empty'
+                    >
+                      {t('extracted.communities.modQueue.noEscalatedItems_3305d869')}
+                    </p>
+                  )
+                }
+              >
+                {null}
+              </InfiniteScroll>
+            ) : null}
+          </>
+        )}
       </div>
       <KeyboardShortcutsDialog
         description={t(

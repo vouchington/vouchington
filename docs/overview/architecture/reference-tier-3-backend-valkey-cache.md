@@ -81,6 +81,12 @@ anonymous or bot TTL. Omnisearch takes only ids and their order from `topic_ids_
 names and slugs from the topic entity cache. The `results` of `GET /api/v1/topics` and
 `GET /api/v1/fediverse/instances` still carry the stored ones.
 
+Signed-out news sidecars (`news_stories_anon`, `news_previews_anon`, `news_embeds_anon` and
+`news_hn_anon`) and topic relation previews (`topic_relation_previews_anon`) keep their content
+for up to 60 seconds. We accept that delay after edits because these supplemental previews do
+not determine which results qualify. Serving them together avoids rebuilding each preview on
+every request. Signed-in readers bypass these entries.
+
 Cached publication state is served without a request-time database recheck, including when
 filtering Hacker News references. The Worker owns edge TTL policy; Cache-Tag purging is
 reserved for legal copyright and user deletion, never freshness.

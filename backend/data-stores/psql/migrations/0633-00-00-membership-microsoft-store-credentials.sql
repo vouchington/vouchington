@@ -7,6 +7,7 @@ CREATE TABLE IF NOT EXISTS membership_microsoft_store_credentials (
   encrypted_collections_key BYTEA NOT NULL,
   purchase_key_lookup_sha256 TEXT NOT NULL CONSTRAINT chk_members_microsof_store_credenti__purchase_key_lookup_sha256 CHECK (purchase_key_lookup_sha256 ~ '^[a-f0-9]{64}$'),
   encrypted_purchase_key BYTEA NOT NULL,
+  rejected_key_lookup_sha256 TEXT,
   collections_issued_at TIMESTAMPTZ NOT NULL, collections_expires_at TIMESTAMPTZ NOT NULL,
   purchase_issued_at TIMESTAMPTZ NOT NULL, purchase_expires_at TIMESTAMPTZ NOT NULL,
   collection_item_id TEXT, last_verified_end_at TIMESTAMPTZ, last_verified_at TIMESTAMPTZ,
@@ -37,10 +38,11 @@ COMMENT ON COLUMN membership_microsoft_store_credentials.user_id IS 'Vouchington
 COMMENT ON COLUMN membership_microsoft_store_credentials.membership_provider_context_id IS 'Microsoft Store provider, environment, and publisher application identity used for Store queries.';
 COMMENT ON COLUMN membership_microsoft_store_credentials.publisher_user_id IS 'Account-bound publisher user identifier in the Store ID ticket.';
 COMMENT ON COLUMN membership_microsoft_store_credentials.collections_key_lookup_sha256 IS 'Digest used to recognize an unchanged Collections ID key without retaining plaintext.';
-COMMENT ON COLUMN membership_microsoft_store_credentials.encrypted_collections_key IS 'Encrypted Collections ID key used only for authoritative Store API queries.';
+COMMENT ON COLUMN membership_microsoft_store_credentials.encrypted_collections_key IS 'Encrypted Collections ID key used for authoritative Store API queries and key renewal.';
 COMMENT ON COLUMN membership_microsoft_store_credentials.collections_issued_at IS 'Issued-at claim of the last authoritatively validated Collections ID key.';
 COMMENT ON COLUMN membership_microsoft_store_credentials.purchase_key_lookup_sha256 IS 'Digest used to recognize an unchanged Purchase ID key without retaining plaintext.';
-COMMENT ON COLUMN membership_microsoft_store_credentials.encrypted_purchase_key IS 'Encrypted Purchase ID key used only for authoritative Store API queries.';
+COMMENT ON COLUMN membership_microsoft_store_credentials.encrypted_purchase_key IS 'Encrypted Purchase ID key used for authoritative Store API queries and key renewal.';
+COMMENT ON COLUMN membership_microsoft_store_credentials.rejected_key_lookup_sha256 IS 'Digest rejected by Microsoft during renewal. Recovery stops while it matches either current Store ID key.';
 COMMENT ON COLUMN membership_microsoft_store_credentials.purchase_issued_at IS 'Issued-at claim of the last authoritatively validated Purchase ID key.';
 COMMENT ON COLUMN membership_microsoft_store_credentials.collections_expires_at IS 'Expiration of the refreshable Collections ID key.';
 COMMENT ON COLUMN membership_microsoft_store_credentials.purchase_expires_at IS 'Expiration of the refreshable Purchase ID key.';

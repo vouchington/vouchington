@@ -12,7 +12,7 @@ import {
   upsertUrlHostnames,
 } from '@services/urls-hostnames'
 import { getTopUrlsByHostnameIdsCached } from '@services/entity-fetch/hostname-search-caches'
-import { searchUrlHostnamesCached } from '@services/entity-fetch/search-caches'
+import { searchUrlHostnamesCached } from '@services/entity-fetch/search-url-hostnames'
 import { parseHostnamesSearchParams, prepareHostnamesSearchParams } from '@services/search-params'
 import {
   EMPTY_PAGE_INFO,

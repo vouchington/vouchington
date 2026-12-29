@@ -61,6 +61,8 @@ export async function runFlatReportsBulk({
     pendingRerunEntities,
   })
 
+  // Emptied first, so that a retry that ends with the same counts is announced again.
+  setBulkMessage(null)
   setBulkLoading(true)
   try {
     const failedIds = await runModerationBulkOperations(operations)

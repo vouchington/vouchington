@@ -1,3 +1,4 @@
+import type { ViewHostname } from '@services/urls-hostnames/types'
 import { withFeedTitle } from '@ts-shared/utils/source-topic-name'
 import { read } from '@data-stores/psql'
 import type { QueryOptions } from '@data-stores/psql/types'
@@ -34,7 +35,10 @@ export async function filterRssFeedIdsByFeedType(
 export const getRssFeedsByIdBatch = async (
   ids: string[],
   options: QueryOptions = {},
-  { excludeDeleted = false }: { excludeDeleted?: boolean } = {},
+  {
+    excludeDeleted = false,
+    hosts,
+  }: { excludeDeleted?: boolean; hosts?: Map<string, ViewHostname> } = {},
 ): Promise<Array<ViewRssFeed | null | undefined>> => {
   if (ids.length === 0) {
     return []
@@ -49,9 +53,11 @@ export const getRssFeedsByIdBatch = async (
 
   const uniqueIds = [...new Set(ids)]
 
-  const { rows } = await read<RssFeedRow>(
+  const { rows } = await read<
+    RssFeedRow & { feed_host: ViewHostname; site_host: ViewHostname | null }
+  >(
     `/* getRssFeedsByIdBatch */
-    SELECT vrf.*
+    SELECT vrf.*, row_to_json(h) AS feed_host, row_to_json(site) AS site_host
     FROM unnest($1::uuid[]) AS requested(id)
     ${excludeDeleted ? 'JOIN rss_feeds rf ON rf.id = requested.id AND rf.deleted_at IS NULL' : ''}
     JOIN LATERAL (
@@ -60,13 +66,17 @@ export const getRssFeedsByIdBatch = async (
       WHERE vrf.id = requested.id
       LIMIT 1
     ) vrf ON true
+    JOIN view_url_hostnames h ON h.id = (vrf.rss_feed_url->'hostname'->>'id')::uuid
+    LEFT JOIN view_url_hostnames site ON site.id = (vrf.hostname->>'id')::uuid
   `,
     [uniqueIds],
     options,
   )
 
   const rowMap = new Map<string, ViewRssFeed>()
-  for (const row of rows) {
+  for (const { feed_host, site_host, ...row } of rows) {
+    hosts?.set(feed_host.id, feed_host)
+    if (site_host) hosts?.set(site_host.id, site_host)
     rowMap.set(row.id, withFeedTitle(row))
   }
 

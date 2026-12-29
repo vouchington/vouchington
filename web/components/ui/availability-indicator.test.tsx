@@ -4,14 +4,23 @@ import Link from 'next/link'
 import { AvailabilityIndicator } from './availability-indicator'
 
 describe('AvailabilityIndicator', () => {
-  it('renders nothing when idle', () => {
-    const { container } = render(<AvailabilityIndicator status='idle' />)
-    expect(container).toBeEmptyDOMElement()
+  it.each(['idle', 'checking'] as const)('shows nothing while %s', status => {
+    render(<AvailabilityIndicator status={status} />)
+    expect(screen.getByRole('status')).toBeEmptyDOMElement()
   })
 
-  it('renders nothing while checking', () => {
-    const { container } = render(<AvailabilityIndicator status='checking' />)
-    expect(container).toBeEmptyDOMElement()
+  it.each([
+    ['available', 'slug available'],
+    ['taken', 'slug is already taken'],
+    ['error', 'Could not verify slug availability'],
+  ] as const)('announces the %s result in the region that was there', (status, message) => {
+    const { rerender } = render(<AvailabilityIndicator status='checking' />)
+    const region = screen.getByRole('status')
+
+    rerender(<AvailabilityIndicator status={status} />)
+
+    expect(screen.getByRole('status')).toBe(region)
+    expect(region).toHaveTextContent(message)
   })
 
   it('shows the available message with the label', () => {

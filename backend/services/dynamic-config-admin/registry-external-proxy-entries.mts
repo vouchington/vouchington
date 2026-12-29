@@ -1,5 +1,5 @@
 import { apiEgressProxyConfig } from '@services/api-egress-proxy'
-import { oauthAuthorizationBrokerConfig } from '@services/oauth'
+import { oauthAuthorizationBrokerConfig } from '@services/oauth/broker-config'
 import { defineDynamicConfigNamespace } from 'valkyries/dynamic-config'
 
 // Per-service direct/proxied routing flags for external API calls. Kept in its own file so future flags
