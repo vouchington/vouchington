@@ -18,6 +18,14 @@ export function RssItemRoute({ children }: { children: ReactNode }) {
   return params?.has(RSS_ITEM_PARAM) ? children : null
 }
 
+// Mounted after the article so its controls and window listeners are ready first.
+function ArticleAddress({ url }: { url: string }) {
+  useEffect(() => {
+    window.history.replaceState(null, '', url)
+  }, [url])
+  return null
+}
+
 export function RssItemNavigation({
   children,
   initialResponse,
@@ -30,7 +38,7 @@ export function RssItemNavigation({
   communityDiscussionTarget?: NewsCommunityDiscussionTarget
 }) {
   const t = useTranslations()
-  const [item, setItem] = useState<RssFeedItemResponseBody>()
+  const [item, setItem] = useState<{ response: RssFeedItemResponseBody; url: string }>()
   const [error, setError] = useState<string>()
   const [closed, setClosed] = useState(false)
   const request = useRef<AbortController | null>(null)
@@ -58,8 +66,7 @@ export function RssItemNavigation({
         try {
           const response = await fetchRssFeedItem(itemId, signal)
           signal.throwIfAborted()
-          window.history.replaceState(null, '', url)
-          setItem(response)
+          setItem({ response, url })
         } catch (err) {
           if (controller.signal.aborted) return
           setError(
@@ -78,7 +85,7 @@ export function RssItemNavigation({
 
   const value = useMemo(() => ({ push, error }), [push, error])
   if (closed) return null
-  const response = item ?? initialResponse
+  const response = item?.response ?? initialResponse
   return (
     <Navigation value={value}>
       {response ? (
@@ -91,6 +98,7 @@ export function RssItemNavigation({
       ) : (
         children
       )}
+      {item && <ArticleAddress url={item.url} />}
     </Navigation>
   )
 }
