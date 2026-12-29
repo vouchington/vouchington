@@ -17,6 +17,14 @@ import type {
 import { MembershipRefundPanel } from '../membership-refund-panel'
 import { MembershipRefundForm } from '../membership-refund-form'
 
+const stopped = {
+  id: 'other',
+  amount: fakeCharge.amount,
+  requested_at: fakeCharge.created_at,
+  cancellation_pending: false,
+  stopped: true,
+}
+
 const otherCharge = {
   ...fakeCharge,
   charge_id: 'ch_other',
@@ -81,61 +89,84 @@ describe('MembershipRefundPanel reloads', () => {
     expect(screen.getByLabelText(/Note/)).toHaveValue('')
   })
 
-  it.each(['failed then retried', 'missing', 'different invoice', 'unchanged'])(
-    'binds a rejected replay to its own charge when the list is %s',
-    async scenario => {
-      const replay = Promise.withResolvers<MembershipRefundResponseBody>()
-      mockCreateMembershipRefund
-        .mockResolvedValueOnce({ outcome: 'reconciling', retry_after_seconds: 1 })
-        .mockReturnValueOnce(replay.promise)
-      const first = renderMembershipRefundForm()
-      await submitCustomRefund()
-      first.unmount()
-      if (scenario === 'failed then retried') {
-        vi.mocked(fetchRefundableCharges).mockResolvedValueOnce({
-          charges: [],
-          operations: [],
-          charges_error_code: 'REFUND_CHARGES_UNAVAILABLE',
-        })
-      }
+  it.each([
+    'failed then retried',
+    'missing',
+    'different invoice',
+    'unchanged',
+    'reloading',
+    'reloading changed',
+  ])('binds a rejected replay to its own charge when the list is %s', async scenario => {
+    const reload = Promise.withResolvers<RefundableChargesResponseBody>()
+    const reloading = scenario.startsWith('reloading')
+    const keep = scenario === 'unchanged' || scenario === 'reloading'
+    const replay = Promise.withResolvers<MembershipRefundResponseBody>()
+    mockCreateMembershipRefund
+      .mockResolvedValueOnce({ outcome: 'reconciling', retry_after_seconds: 1 })
+      .mockReturnValueOnce(replay.promise)
+    const first = renderMembershipRefundForm()
+    await submitCustomRefund()
+    first.unmount()
+    if (scenario === 'failed then retried') {
       vi.mocked(fetchRefundableCharges).mockResolvedValueOnce({
-        charges:
-          scenario === 'missing'
-            ? [otherCharge]
-            : [
-                otherCharge,
-                scenario === 'different invoice'
-                  ? { ...fakeCharge, invoice_id: 'in_changed' }
-                  : fakeCharge,
-              ],
+        charges: [],
         operations: [],
+        charges_error_code: 'REFUND_CHARGES_UNAVAILABLE',
       })
+    }
+    vi.mocked(fetchRefundableCharges).mockResolvedValueOnce({
+      charges:
+        scenario === 'missing'
+          ? [otherCharge]
+          : [
+              otherCharge,
+              scenario === 'different invoice'
+                ? { ...fakeCharge, invoice_id: 'in_changed' }
+                : fakeCharge,
+            ],
+      operations: reloading ? [stopped] : [],
+    })
+    await act(async () => {
+      render(
+        <MembershipRefundPanel
+          actorUserId='admin-1'
+          userId='user-1'
+        />,
+      )
+    })
+    await act(() => vi.advanceTimersByTimeAsync(1000))
+    if (scenario === 'failed then retried') {
       await act(async () => {
-        render(
-          <MembershipRefundPanel
-            actorUserId='admin-1'
-            userId='user-1'
-          />,
-        )
+        fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
       })
-      await act(() => vi.advanceTimersByTimeAsync(1000))
-      if (scenario === 'failed then retried') {
-        await act(async () => {
-          fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
+    }
+    expect(mockCreateMembershipRefund).toHaveBeenCalledTimes(2)
+    if (reloading) {
+      vi.mocked(fetchRefundableCharges).mockReturnValueOnce(reload.promise)
+      fireEvent.keyDown(screen.getAllByRole('combobox')[0]!, { key: 'ArrowDown' })
+      fireEvent.click(screen.getByRole('option', { name: 'Lost dispute' }))
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: 'Close refund' }))
+      })
+    }
+    expectDraft(true)
+    await act(async () => {
+      replay.reject(new ApiError('Closed', 409, { code: 'MEMBERSHIP_REFUND_CLOSED' }))
+    })
+    if (reloading) {
+      await act(async () => {
+        reload.resolve({
+          charges: keep ? [otherCharge, fakeCharge] : [otherCharge],
+          operations: [],
         })
-      }
-      expect(mockCreateMembershipRefund).toHaveBeenCalledTimes(2)
-      expectDraft(true)
-      await act(async () => {
-        replay.reject(new ApiError('Closed', 409, { code: 'MEMBERSHIP_REFUND_CLOSED' }))
       })
-      expect(screen.getByRole('checkbox')).toBeEnabled()
-      expectDraft(scenario === 'unchanged')
-      expect(screen.getAllByRole('radio')[scenario === 'unchanged' ? 1 : 0]).toBeChecked()
-      fireEvent.click(screen.getByText(/Monthly plan/))
-      expectDraft(false)
-    },
-  )
+    }
+    expect(screen.getByRole('checkbox')).toBeEnabled()
+    expectDraft(keep)
+    expect(screen.getAllByRole('radio')[keep ? 1 : 0]).toBeChecked()
+    fireEvent.click(screen.getByText(/Monthly plan/))
+    expectDraft(false)
+  })
 
   it.each(['changed', 'reordered'])(
     'keeps a rejected first submission on its charge when the list is %s',
@@ -187,18 +218,7 @@ describe('MembershipRefundPanel reloads', () => {
         .mockResolvedValueOnce({
           charges: trigger === 'Retry' ? [] : [fakeCharge],
           charges_error_code: trigger === 'Retry' ? 'REFUND_CHARGES_UNAVAILABLE' : undefined,
-          operations:
-            trigger === 'Retry'
-              ? []
-              : [
-                  {
-                    id: 'other',
-                    amount: { amount: 1200, currency: 'usd' },
-                    requested_at: '2026-07-01T12:00:00.000Z',
-                    cancellation_pending: false,
-                    stopped: true,
-                  },
-                ],
+          operations: trigger === 'Retry' ? [] : [stopped],
         })
         .mockReturnValueOnce(reload.promise)
         .mockResolvedValue({ charges: [fakeCharge], operations: [] })

@@ -136,9 +136,7 @@ export function MembershipRefundPanel({ actorUserId, userId }: MembershipRefundP
         )}
         {currentState.status !== 'loading' && (
           <MembershipRefundForm
-            chargesUnavailable={
-              currentState.status === 'reloading' || !!currentState.charges_error_code
-            }
+            chargeStatus={currentState.charges_error_code ? 'unavailable' : currentState.status}
             key={`${actorUserId}:${userId}`}
             actorUserId={actorUserId}
             userId={userId}

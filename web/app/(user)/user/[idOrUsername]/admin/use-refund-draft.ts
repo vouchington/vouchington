@@ -9,6 +9,7 @@ import type { MembershipRefundFormState } from './membership-refund-form.types.t
 
 export function useRefundDraft(
   charges: RefundableCharge[],
+  reloading: boolean,
   restored?: { attempt: MembershipRefundAttempt; formState: MembershipRefundFormState } | null,
 ) {
   const chargeSet = charges.map(chargeKey).toSorted().join(',')
@@ -35,7 +36,11 @@ export function useRefundDraft(
   }
   // Compare with the last editable list. A restored payment can also be missing
   // from the very first list, without any change to the set of charges.
-  if (!pendingAttempt && (chargeSet !== previousCharges || (submitted && !selectedCharge))) {
+  if (
+    !reloading &&
+    !pendingAttempt &&
+    (chargeSet !== previousCharges || (submitted && !selectedCharge))
+  ) {
     setPreviousCharges(chargeSet)
     resetForm()
   }
