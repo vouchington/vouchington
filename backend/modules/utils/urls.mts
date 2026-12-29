@@ -1,10 +1,17 @@
-import _validator from 'validator'
+import fqdnValidator from 'validator/lib/isFQDN.js'
+import urlValidator from 'validator/lib/isURL.js'
 import { isPrivateIp } from 'ssrf-guard'
 import net from 'node:net'
 import createHttpError from 'http-errors'
 import { canonicalizeUrl } from '@vouchington/utils/urls'
 
-const isFQDN = _validator.isFQDN
+// NodeNext sees the CommonJS default wrapper. Bundler resolution sees the function.
+function validatorFunction<T extends (...args: never[]) => boolean>(entry: T | { default: T }): T {
+  return typeof entry === 'function' ? entry : entry.default
+}
+
+const isFQDN = validatorFunction(fqdnValidator)
+const isURL = validatorFunction(urlValidator)
 
 export const isPublicHostname = (rawHostname: string): boolean => {
   const hostname = rawHostname.replace(/(?<!\.)\.+$/, '').replace(/^\[(.+)\]$/, '$1')
@@ -16,7 +23,7 @@ export const isPublicHostname = (rawHostname: string): boolean => {
 }
 
 export const validateHttpUrl = (url: string) =>
-  _validator.isURL(url, {
+  isURL(url, {
     require_protocol: true,
     require_valid_protocol: true,
     protocols: ['http', 'https'],
@@ -26,7 +33,7 @@ export const validateHttpUrl = (url: string) =>
   })
 
 const validateHttpUrlWithoutFragment = (url: string) =>
-  _validator.isURL(url, {
+  isURL(url, {
     require_protocol: true,
     require_valid_protocol: true,
     protocols: ['http', 'https'],
