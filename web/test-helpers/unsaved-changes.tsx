@@ -22,7 +22,7 @@ export function renderWithSiteLink(form: ReactNode) {
 /** Clicks the link and says whether the page asked before leaving. */
 export function askedBeforeLeaving() {
   fireEvent.click(screen.getByText('Topics link'))
-  return screen.queryByRole('alertdialog', { name: 'Leave this page?' }) !== null
+  return screen.queryByRole('alertdialog', { name: 'Discard your changes?' }) !== null
 }
 
 /** Says whether the page asks before leaving, and answers "Keep editing" if it does. */

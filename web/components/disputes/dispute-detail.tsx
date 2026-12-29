@@ -77,7 +77,7 @@ export function DisputeDetail({
       </div>
       {isPending ? (
         <>
-          <Textarea // ast-grep-ignore: web-textarea-form-needs-unsaved-guard -- DisputeDetailDialog shows it in a dialog
+          <Textarea // ast-grep-ignore: web-textarea-form-needs-unsaved-guard -- DisputesClient guards all response drafts even while closed
             value={dispute.public_response ?? ''}
             onChange={e => onEdit(dispute.id, e.target.value)}
             placeholder={t('extracted.disputes.disputeRow.editThePublicResponse_3f07d3cb')}

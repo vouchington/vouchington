@@ -58,7 +58,7 @@ export function CustomCandidates({
           {grader !== 'topics' && (
             <Label>
               {t('evals.candidateText')}
-              <Textarea // ast-grep-ignore: web-textarea-form-needs-unsaved-guard -- Cases shows these fields in a dialog
+              <Textarea // ast-grep-ignore: web-textarea-form-needs-unsaved-guard -- AddCase guards the candidate fields even while closed
                 name={`body${i}`}
                 required
                 maxLength={10000}

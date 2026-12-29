@@ -1,3 +1,4 @@
+import '@/test-helpers/next-navigation.mock-support'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 
@@ -9,8 +10,22 @@ const { mockCreateReviewDispute } = vi.hoisted(() => ({
 vi.mock(import('@/components/ui/dialog'), () => {
   const content = ({ children }: { children: React.ReactNode }) => children
   return {
-    Dialog: ({ open, children }: { open?: boolean; children?: React.ReactNode }) =>
-      open ? children : null,
+    Dialog: ({
+      open,
+      children,
+      onOpenChange,
+    }: React.ComponentProps<typeof import('@/components/ui/dialog').Dialog>) =>
+      open ? (
+        <>
+          <button
+            type='button'
+            onClick={() => onOpenChange?.(false)}
+          >
+            Dismiss
+          </button>
+          {children}
+        </>
+      ) : null,
     DialogContent: content,
     DialogHeader: content,
     DialogTitle: content,
@@ -75,13 +90,18 @@ vi.mock(
 import { DisputeReviewDialog } from '../dispute-review-dialog'
 
 describe('DisputeReviewDialog while a dispute is sending', () => {
-  async function reopenClaim(settle?: (send: PromiseWithResolvers<void>) => void) {
+  async function reopenClaim(
+    settle?: (send: PromiseWithResolvers<void>) => void,
+    guarded = false,
+    closeWith = 'Dismiss',
+  ) {
     const send = Promise.withResolvers<void>()
     mockCreateReviewDispute.mockReturnValueOnce(send.promise)
+    const change = vi.fn<(open: boolean) => void>()
     const dialog = (open: boolean) => (
       <DisputeReviewDialog
         open={open}
-        onOpenChange={vi.fn<() => void>()}
+        onOpenChange={change}
         postId='post-1'
         topicId='topic-1'
       />
@@ -93,15 +113,21 @@ describe('DisputeReviewDialog while a dispute is sending', () => {
     })
     fireEvent.click(screen.getByRole('button', { name: /submit dispute/i }))
     await waitFor(() => expect(screen.getByLabelText(/your claim/i)).toBeDisabled())
+    fireEvent.click(screen.getByRole('button', { name: closeWith }))
+    expect(change).toHaveBeenCalledExactlyOnceWith(false)
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
     vi.useFakeTimers()
     try {
+      const canLeave = () => window.dispatchEvent(new Event('beforeunload', { cancelable: true }))
       rerender(dialog(false))
+      expect(canLeave()).toBe(true)
       await act(async () => {
         settle?.(send)
       })
       await act(async () => {
         await vi.advanceTimersByTimeAsync(500)
       })
+      expect(canLeave()).toBe(!guarded)
       rerender(dialog(true))
     } finally {
       vi.useRealTimers()
@@ -135,9 +161,11 @@ describe('DisputeReviewDialog while a dispute is sending', () => {
     expect(screen.getByRole('link')).toHaveAttribute('href', '/my/disputes')
   })
 
-  it('shows the failure and editable original claim when a hidden filing fails', async () => {
-    await reopenClaim(send => send.reject(new Error('Send failed')))
+  it.each(['Dismiss', 'Cancel'])('keeps a failed claim after %s', async closeWith => {
+    await reopenClaim(send => send.reject(new Error('Send failed')), true, closeWith)
     expect(screen.getByRole('alert')).toBeVisible()
+    fireEvent.click(screen.getByRole('button', { name: 'Dismiss' }))
+    expect(screen.getByRole('alertdialog')).toBeVisible()
     expect(screen.getByLabelText(/your claim/i)).toBeEnabled()
     expect(screen.getByLabelText(/your claim/i)).toHaveValue('Incorrect dates')
   })

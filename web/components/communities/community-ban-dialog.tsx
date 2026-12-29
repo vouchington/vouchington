@@ -1,5 +1,7 @@
 'use client'
 
+import { useGuardedDismissal } from '@/hooks/use-guarded-dismissal'
+import { UnsavedChangesGuard } from '@/components/shared/unsaved-changes-guard'
 import { useState } from 'react'
 import * as Sentry from '@sentry/nextjs'
 import { Button } from '@/components/ui/button'
@@ -41,17 +43,21 @@ export function BanDialog({ banLoading, community, member, state, username }: Pr
   const [reason, setReason] = useState('')
   const [duration, setDuration] = useState<string>('permanent')
 
+  function change(open: boolean) {
+    if (!open && banLoading) return
+    state.setBanDialogUserId(open ? member.user_id : null)
+    if (!open) {
+      setReason('')
+      setDuration('permanent')
+    }
+  }
+  const dismiss = useGuardedDismissal(change)
+  const open = state.banDialogUserId === member.user_id
+  const dirty = open && !banLoading && reason !== ''
   return (
     <AlertDialog
-      open={state.banDialogUserId === member.user_id}
-      onOpenChange={(open: boolean) => {
-        if (!open && banLoading) return
-        state.setBanDialogUserId(open ? member.user_id : null)
-        if (!open) {
-          setReason('')
-          setDuration('permanent')
-        }
-      }}
+      open={open}
+      onOpenChange={dismiss.handleOpenChange}
     >
       <AlertDialogTrigger asChild>
         <Button
@@ -62,7 +68,16 @@ export function BanDialog({ banLoading, community, member, state, username }: Pr
           {t('extracted.communities.communityBanDialog.ban_520ed297')}
         </Button>
       </AlertDialogTrigger>
-      <AlertDialogContent>
+      <AlertDialogContent
+        onFocusCapture={dismiss.handleFocusCapture}
+        onOverlayPointerDown={event => {
+          if (dirty && event.target === event.currentTarget) dismiss.handleOpenChange(false)
+        }}
+      >
+        <UnsavedChangesGuard
+          dismissal={dismiss.guard}
+          dirty={dirty}
+        />
         <AlertDialogHeader>
           <AlertDialogTitle>
             {t('extracted.communities.communityBanDialog.banUsername_04e31eee', {
@@ -92,7 +107,7 @@ export function BanDialog({ banLoading, community, member, state, username }: Pr
                 'extracted.communities.communityBanDialog.enterAReasonVisibleToModerators_12946daf',
               )}
             </p>
-            <Textarea // ast-grep-ignore: web-textarea-form-needs-unsaved-guard -- CommunityBanDialog is an AlertDialog
+            <Textarea
               id={`ban-reason-${member.user_id}`}
               aria-describedby={`ban-reason-audience-${member.user_id}`}
               value={reason}
@@ -142,7 +157,13 @@ export function BanDialog({ banLoading, community, member, state, username }: Pr
           </p>
         )}
         <AlertDialogFooter>
-          <AlertDialogCancel disabled={banLoading}>
+          <AlertDialogCancel
+            disabled={banLoading}
+            onClick={event => {
+              event.preventDefault()
+              change(false)
+            }}
+          >
             {t('extracted.communities.communityBanDialog.cancel_19766ed6')}
           </AlertDialogCancel>
           <AlertDialogAction

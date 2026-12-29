@@ -1,3 +1,4 @@
+import '@/test-helpers/next-navigation.mock-support'
 import '@/test-helpers/components/shared/markdown-highlighter.mock-support'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
@@ -51,15 +52,16 @@ const post2 = makePendingPost('id-2', 'slug-two')
 const post3 = makePendingPost('id-3', 'slug-three')
 const orderedPostIds = [post1.id, post2.id, post3.id]
 
-function renderDialog(selectedPost: Post, navigateToId = vi.fn<VitestLooseMock>()) {
+function renderDialog(selectedPost: Post, navigateToId = vi.fn<VitestLooseMock>(), dirty = false) {
   const editableState = buildEditableState(selectedPost)
+  if (dirty) editableState.topic_title = 'Unfinished'
   // Dialog renders into a portal on document.body; use baseElement to query portal content
-  const result = render(
+  const dialog = (post: Post) => (
     <TopicRecommendationDialog
-      editableState={editableState}
+      editableState={post === selectedPost ? editableState : buildEditableState(post)}
       isAdmin
       isSaving={false}
-      selected={selectedPost}
+      selected={post}
       selectedHtml=''
       orderedPostIds={orderedPostIds}
       users={undefined}
@@ -69,9 +71,10 @@ function renderDialog(selectedPost: Post, navigateToId = vi.fn<VitestLooseMock>(
       onOpenChange={vi.fn<VitestLooseMock>()}
       onPersistChanges={vi.fn<VitestLooseMock>().mockResolvedValue(undefined)}
       onReject={vi.fn<VitestLooseMock>().mockResolvedValue(undefined)}
-    />,
+    />
   )
-  return { ...result, body: result.baseElement }
+  const { baseElement: body, rerender } = render(dialog(selectedPost))
+  return { body, select: (post: Post) => rerender(dialog(post)) }
 }
 
 function getPrev(body: HTMLElement) {
@@ -87,6 +90,21 @@ function getNext(body: HTMLElement) {
 }
 
 describe('TopicRecommendationDialog — navigation', () => {
+  it.each(['Next', 'ArrowRight'])(
+    'forgets cancelled %s focus on a later record change',
+    async key => {
+      const { body, select } = renderDialog(post1, vi.fn<VitestLooseMock>(), true)
+      if (key === 'Next') fireEvent.click(getNext(body)!)
+      else fireEvent.keyDown(window, { key })
+      fireEvent.click(screen.getByRole('button', { name: 'Keep editing' }))
+      screen.getByLabelText('Topic title').focus()
+      select(post2)
+      await new Promise(requestAnimationFrame)
+      expect(getNext(body)).not.toHaveFocus()
+      expect(getPrev(body)).not.toHaveFocus()
+    },
+  )
+
   it('disables Previous button when on first item', () => {
     const { body } = renderDialog(post1)
     const prev = getPrev(body)
@@ -164,5 +182,15 @@ describe('TopicRecommendationDialog — navigation', () => {
     const prev = getPrev(body)
     expect(prev).not.toBeNull()
     expect(prev!.disabled).toBe(false)
+  })
+
+  it('asks before switching a changed recommendation with the keyboard', () => {
+    const navigate = vi.fn<VitestLooseMock>()
+    renderDialog(post1, navigate, true)
+    fireEvent.keyDown(window, { key: 'ArrowRight' })
+    expect(screen.getByRole('alertdialog')).toBeVisible()
+    expect(navigate).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'Leave' }))
+    expect(navigate).toHaveBeenCalledExactlyOnceWith(post2.id)
   })
 })

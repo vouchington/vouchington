@@ -1,10 +1,12 @@
 'use client'
 
+import type { Dismissal } from '@/hooks/use-guarded-dismissal'
 import { useState, useTransition } from 'react'
 import { ApiError } from '@vouchington/api-client'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
+import { UnsavedChangesGuard } from '@/components/shared/unsaved-changes-guard'
 import { Textarea } from '@/components/ui/textarea'
 import {
   Select,
@@ -28,6 +30,7 @@ import {
 const validationErrorId = 'appeal-form-validation-error'
 
 interface AppealFormProps {
+  dismissal?: React.RefObject<Dismissal | null>
   targetType: 'warning' | 'ban' | 'removal' | 'suspension'
   targetId?: string
   postRemovalKind?: 'platform' | 'community'
@@ -36,6 +39,7 @@ interface AppealFormProps {
 }
 
 export function AppealForm({
+  dismissal,
   targetType,
   targetId,
   postRemovalKind,
@@ -51,7 +55,8 @@ export function AppealForm({
   const [isRefreshing, startRefreshing] = useTransition()
   const turnstile = useTurnstileToken('appeals.create')
 
-  async function handleSubmit() {
+  function handleSubmit(event: React.SubmitEvent<HTMLFormElement>) {
+    event.preventDefault()
     if (isPending || isRefreshing) return
     const trimmedStatement = statement.trim()
     const validation = validateAppeal(reason, trimmedStatement, t)
@@ -103,10 +108,7 @@ export function AppealForm({
 
   return (
     <form
-      onSubmit={e => {
-        e.preventDefault()
-        void handleSubmit()
-      }}
+      onSubmit={handleSubmit}
       data-pw='appeal-form'
       className='space-y-4'
     >
@@ -118,9 +120,7 @@ export function AppealForm({
           value={reason}
           onValueChange={value => {
             setReason(value as AppealReason)
-            if (validationError?.field === 'reason') {
-              setValidationError(null)
-            }
+            if (isReasonInvalid) setValidationError(null)
           }}
           disabled={disabled}
         >
@@ -150,14 +150,16 @@ export function AppealForm({
         <Label htmlFor='appeal-statement'>
           {t('extracted.appeals.appealForm.statement_6171b2a4')}
         </Label>
-        <Textarea // ast-grep-ignore: web-textarea-form-needs-unsaved-guard -- AppealDialog shows it in a dialog
+        <UnsavedChangesGuard
+          dismissal={dismissal}
+          dirty={!disabled && statement !== ''}
+        />
+        <Textarea
           id='appeal-statement'
           value={statement}
           onChange={e => {
             setStatement(e.target.value)
-            if (validationError?.field === 'statement') {
-              setValidationError(null)
-            }
+            if (isStatementInvalid) setValidationError(null)
           }}
           placeholder={t('extracted.appeals.appealForm.explainWhyThisDecisionShouldBe_a49a7667')}
           rows={5}

@@ -1,8 +1,10 @@
 'use client'
 
+import type { Dismissal } from '@/hooks/use-guarded-dismissal'
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
+import { UnsavedChangesGuard } from '@/components/shared/unsaved-changes-guard'
 import { Textarea } from '@/components/ui/textarea'
 import {
   Select,
@@ -19,6 +21,7 @@ import { REVIEW_DISPUTE_REASONS } from '@ts-shared/utils/moderation-catalogs'
 import { DISPUTE_REASON_LABEL_KEYS } from './dispute-reasons'
 
 interface DisputeFormProps {
+  dismissal?: React.RefObject<Dismissal | null>
   submitted: boolean
   reason: string
   claimText: string
@@ -32,6 +35,7 @@ interface DisputeFormProps {
 }
 
 export function DisputeForm({
+  dismissal,
   submitted,
   reason,
   claimText,
@@ -117,7 +121,11 @@ export function DisputeForm({
           <Label htmlFor='claim-text'>
             {t('extracted.disputes.disputeForm.yourClaim_d9122523')}
           </Label>
-          <Textarea // ast-grep-ignore: web-textarea-form-needs-unsaved-guard -- DisputeReviewDialog shows it in a dialog
+          <UnsavedChangesGuard
+            dismissal={dismissal}
+            dirty={!loading && claimText !== ''}
+          />
+          <Textarea
             id='claim-text'
             value={claimText}
             onChange={e => onClaimTextChange(e.target.value)}

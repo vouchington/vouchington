@@ -19,6 +19,7 @@ describe('useTopicRecommendationNavigation', () => {
       isAdmin: true,
       isSaving: false,
       navigateToId,
+      request: (navigate: () => void) => navigate(),
       onApprove: vi.fn<VitestLooseMock>(),
       onReject: vi.fn<VitestLooseMock>(),
       orderedPostIds: ['post-1', 'post-2', 'post-3'],

@@ -33,16 +33,18 @@ function AlertDialogOverlay({
 }
 
 function AlertDialogContent({
+  onOverlayPointerDown,
   className,
   ref,
   ...props
 }: React.ComponentPropsWithoutRef<typeof AlertDialogPrimitive.Content> & {
   ref?: React.Ref<React.ComponentRef<typeof AlertDialogPrimitive.Content>>
+  onOverlayPointerDown?: React.PointerEventHandler<HTMLDivElement>
 }) {
   const returnFocus = useReturnFocus(props)
   return (
     <AlertDialogPortal>
-      <AlertDialogOverlay />
+      <AlertDialogOverlay onPointerDown={onOverlayPointerDown} />
       <AlertDialogPrimitive.Content
         ref={ref}
         className={cn(

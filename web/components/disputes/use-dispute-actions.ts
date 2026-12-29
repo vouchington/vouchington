@@ -105,7 +105,8 @@ export function useDisputeActions(
     const text = state.draftEdits[id]
     if (text !== undefined) {
       try {
-        await updateDisputeDraft(id, { public_response: text })
+        const { dispute } = await updateDisputeDraft(id, { public_response: text })
+        dispatch({ type: 'update_dispute', dispute })
       } catch (err) {
         // Do not approve a stale draft if saving the edits failed.
         onError(err, {

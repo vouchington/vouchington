@@ -1,5 +1,8 @@
 'use client'
 
+import { useGuardedDismissal } from '@/hooks/use-guarded-dismissal'
+import { UnsavedChangesGuard } from '@/components/shared/unsaved-changes-guard'
+import { buildEditableState } from './topic-recommendation-editable-state'
 import {
   Dialog,
   DialogContent,
@@ -31,10 +34,21 @@ export function TopicRecommendationDialog(props: TopicRecommendationDialogProps)
     users,
   } = props
 
+  const dismiss = useGuardedDismissal(onOpenChange)
+  // The save response can arrive before the refreshed table does.
+  const saved = props.baseline ?? (selected && buildEditableState(selected))
+  const dirty = !!(
+    selected &&
+    saved &&
+    editableState &&
+    !isSaving &&
+    Object.entries(saved).some(([key, value]) => editableState[key as keyof typeof saved] !== value)
+  )
   const navigation = useTopicRecommendationNavigation({
     isAdmin,
     isSaving,
     navigateToId,
+    request: dismiss.request,
     onApprove,
     onReject,
     orderedPostIds,
@@ -51,9 +65,16 @@ export function TopicRecommendationDialog(props: TopicRecommendationDialogProps)
   return (
     <Dialog
       open={selected != null}
-      onOpenChange={isSaving ? undefined : onOpenChange}
+      onOpenChange={isSaving ? undefined : dismiss.handleOpenChange}
     >
-      <DialogContent className='grid max-h-[85vh] w-[calc(100vw-1rem)] max-w-3xl min-w-0 grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden p-3 sm:w-[calc(100vw-2rem)] sm:p-4'>
+      <DialogContent
+        onFocusCapture={dismiss.handleFocusCapture}
+        className='grid max-h-[85vh] w-[calc(100vw-1rem)] max-w-3xl min-w-0 grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden p-3 sm:w-[calc(100vw-2rem)] sm:p-4'
+      >
+        <UnsavedChangesGuard
+          dismissal={dismiss.guard}
+          dirty={dirty}
+        />
         {selected && editableState ? (
           <>
             <DialogHeader>

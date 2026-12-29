@@ -1,5 +1,6 @@
 'use client'
 
+import { useGuardedDismissal } from '@/hooks/use-guarded-dismissal'
 import { useId, useState, useTransition } from 'react'
 import { AlertTriangle } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -13,6 +14,7 @@ import {
   DialogTrigger,
 } from '@/components/ui/dialog'
 import { Label } from '@/components/ui/label'
+import { UnsavedChangesGuard } from '@/components/shared/unsaved-changes-guard'
 import { Textarea } from '@/components/ui/textarea'
 import {
   issueAdminUserWarning,
@@ -45,6 +47,7 @@ export function IssueWarningDialog({
   children,
 }: IssueWarningDialogProps) {
   const t = useTranslations()
+  const dismiss = useGuardedDismissal(handleOpenChange)
   const [open, setOpen] = useState(false)
   const [reason, setReason] = useState('')
   const [publicMessage, setPublicMessage] = useState('')
@@ -92,7 +95,7 @@ export function IssueWarningDialog({
   return (
     <Dialog
       open={open}
-      onOpenChange={handleOpenChange}
+      onOpenChange={dismiss.handleOpenChange}
     >
       <DialogTrigger asChild>
         {children !== undefined ? (
@@ -108,7 +111,14 @@ export function IssueWarningDialog({
           </Button>
         )}
       </DialogTrigger>
-      <DialogContent data-pw='issue-warning-dialog'>
+      <DialogContent
+        onFocusCapture={dismiss.handleFocusCapture}
+        data-pw='issue-warning-dialog'
+      >
+        <UnsavedChangesGuard
+          dismissal={dismiss.guard}
+          dirty={open && !isPending && (reason !== '' || publicMessage !== '')}
+        />
         <DialogHeader>
           <DialogTitle>
             {t('extracted.shared.issueWarningDialog.issueWarning_9814467b')}

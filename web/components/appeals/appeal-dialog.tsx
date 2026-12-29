@@ -1,5 +1,6 @@
 'use client'
 
+import { useGuardedDismissal } from '@/hooks/use-guarded-dismissal'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import {
@@ -53,6 +54,7 @@ export function AppealDialog({
 }: AppealDialogProps & { onBanUnavailable?: (statement: string) => void }) {
   const t = useTranslations()
   const [open, setOpen] = useState(false)
+  const dismiss = useGuardedDismissal(setOpen)
 
   let targetType: 'warning' | 'ban' | 'removal' | 'suspension'
   let targetId: string | undefined
@@ -75,7 +77,7 @@ export function AppealDialog({
   return (
     <Dialog
       open={open}
-      onOpenChange={setOpen}
+      onOpenChange={dismiss.handleOpenChange}
     >
       <DialogTrigger asChild>
         <Button
@@ -88,16 +90,9 @@ export function AppealDialog({
         </Button>
       </DialogTrigger>
       <DialogContent
+        onFocusCapture={dismiss.handleFocusCapture}
         className='sm:max-w-lg'
-        onInteractOutside={e => {
-          // Prevent click-outside from closing the dialog while the form is being
-          // filled out. Radix Select (and other Radix popovers) render in a portal
-          // that is outside the dialog DOM tree; without this, clicking a Select
-          // option triggers the Dialog's onInteractOutside and closes the dialog
-          // before the option's onValueChange fires.
-          /* c8 ignore next -- browser-interaction handler; covered by Playwright, not Vitest */
-          e.preventDefault()
-        }}
+        onInteractOutside={dismiss.handleSelectDialogOutside}
       >
         <DialogHeader>
           <DialogTitle>{t('extracted.appeals.appealDialog.fileAnAppeal_0251bf47')}</DialogTitle>
@@ -106,6 +101,7 @@ export function AppealDialog({
           </DialogDescription>
         </DialogHeader>
         <AppealForm
+          dismissal={dismiss.guard}
           targetType={targetType}
           targetId={targetId}
           postRemovalKind={postRemovalKind}

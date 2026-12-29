@@ -1,6 +1,8 @@
 'use client'
 
-import { useEffect, useEffectEvent, useReducer } from 'react'
+import { UnsavedChangesGuard } from '@/components/shared/unsaved-changes-guard'
+import { useGuardedDismissal } from '@/hooks/use-guarded-dismissal'
+import { useEffect, useEffectEvent, useReducer, useState } from 'react'
 import {
   Dialog,
   DialogContent,
@@ -76,6 +78,13 @@ export function DisputeReviewDialog({
   })
   const turnstile = useTurnstileToken('disputes.create')
 
+  const [closedWhileSending, setClosedWhileSending] = useState(false)
+  function changeOpen(next: boolean) {
+    setClosedWhileSending(!next && state.loading)
+    onOpenChange(next)
+  }
+  const dismiss = useGuardedDismissal(changeOpen)
+
   // Only closing starts a reset. Settling while hidden must preserve the result for reopening.
   const isSending = useEffectEvent(() => state.loading)
   useEffect(() => {
@@ -115,47 +124,52 @@ export function DisputeReviewDialog({
   }
 
   function handleClose() {
-    onOpenChange(false)
+    changeOpen(false)
   }
 
   return (
-    <Dialog
-      open={open}
-      onOpenChange={onOpenChange}
-    >
-      <DialogContent
-        data-pw='dispute-review-dialog'
-        onInteractOutside={e => {
-          // Prevent click-outside from closing the dialog while the form is being
-          // filled out. Radix Select (and other Radix popovers) render in a portal
-          // that is outside the dialog DOM tree; without this, clicking a Select
-          // option triggers the Dialog's onInteractOutside and closes the dialog
-          // before the option's onValueChange fires.
-          /* c8 ignore next -- browser-interaction handler; covered by Playwright, not Vitest */
-          e.preventDefault()
-        }}
+    <>
+      <UnsavedChangesGuard
+        dirty={
+          !open &&
+          closedWhileSending &&
+          !state.loading &&
+          !state.submitted &&
+          state.claimText !== ''
+        }
+      />
+      <Dialog
+        open={open}
+        onOpenChange={dismiss.handleOpenChange}
       >
-        <DialogHeader>
-          <DialogTitle>
-            {t('extracted.disputes.disputeReviewDialog.disputeThisReview_a42b99e3')}
-          </DialogTitle>
-          <DialogDescription>
-            {t('extracted.disputes.disputeReviewDialog.fileAFormalDisputeAsThe_6face10d')}
-          </DialogDescription>
-        </DialogHeader>
-        <DisputeForm
-          submitted={state.submitted}
-          reason={state.reason}
-          claimText={state.claimText}
-          loading={state.loading}
-          error={state.error}
-          turnstile={turnstile}
-          onReasonChange={v => dispatch({ type: 'set_reason', value: v })}
-          onClaimTextChange={v => dispatch({ type: 'set_claim_text', value: v })}
-          onSubmit={handleSubmit}
-          onClose={handleClose}
-        />
-      </DialogContent>
-    </Dialog>
+        <DialogContent
+          onFocusCapture={dismiss.handleFocusCapture}
+          data-pw='dispute-review-dialog'
+          onInteractOutside={dismiss.handleSelectDialogOutside}
+        >
+          <DialogHeader>
+            <DialogTitle>
+              {t('extracted.disputes.disputeReviewDialog.disputeThisReview_a42b99e3')}
+            </DialogTitle>
+            <DialogDescription>
+              {t('extracted.disputes.disputeReviewDialog.fileAFormalDisputeAsThe_6face10d')}
+            </DialogDescription>
+          </DialogHeader>
+          <DisputeForm
+            dismissal={dismiss.guard}
+            submitted={state.submitted}
+            reason={state.reason}
+            claimText={state.claimText}
+            loading={state.loading}
+            error={state.error}
+            turnstile={turnstile}
+            onReasonChange={v => dispatch({ type: 'set_reason', value: v })}
+            onClaimTextChange={v => dispatch({ type: 'set_claim_text', value: v })}
+            onSubmit={handleSubmit}
+            onClose={handleClose}
+          />
+        </DialogContent>
+      </Dialog>
+    </>
   )
 }

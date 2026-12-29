@@ -7751,7 +7751,7 @@
 {"id":"copy.shared.landingPageEditor.emptyGroup","value":"Todas tus reseñas y enlaces de referencia de este tema ya están en la página."},
 {"id":"copy.shared.landingPageEditor.leave","value":"Salir"},
 {"id":"copy.shared.landingPageEditor.leaveDescription","value":"Perderás los cambios sin guardar."},
-{"id":"copy.shared.landingPageEditor.leaveTitle","value":"¿Salir de esta página?"},
+{"id":"copy.shared.landingPageEditor.leaveTitle","value":"¿Descartar tus cambios?"},
 {"id":"copy.shared.landingPageEditor.noProfileLinks","value":"No hay enlaces de perfil disponibles. Agrega uno en la configuración del perfil."},
 {"id":"copy.shared.landingPageEditor.noReferralLinks","value":"No hay enlaces de referencia activos disponibles. Activa uno en Referidos."},
 {"id":"copy.shared.landingPageEditor.noReviews","value":"No hay reseñas públicas disponibles. Publica una reseña primero."},

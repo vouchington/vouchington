@@ -14,7 +14,9 @@ export function requestNavigation(href: string, push: (href: string) => void) {
 
 export function useUnsavedChanges(dirty: boolean) {
   const router = useRouter()
-  const [destination, setDestination] = useState<string | { key: string } | null>(null)
+  const [destination, setDestination] = useState<
+    string | { key: string } | { leave: () => void } | null
+  >(null)
 
   // A failed send can restore a draft before passive effects run. Guard it before paint.
   useLayoutEffect(() => {
@@ -78,10 +80,12 @@ export function useUnsavedChanges(dirty: boolean) {
   if (!dirty && destination !== null) setDestination(null)
 
   return {
+    ask: (leave: () => void) => setDestination(current => current ?? { leave }),
     open: dirty && destination !== null,
     cancel: () => setDestination(null),
     handleLeave() {
       if (typeof destination === 'string') router.push(destination)
+      else if (destination && 'leave' in destination) destination.leave()
       else if (destination) leaveForEntry(destination.key)
       setDestination(null)
     },

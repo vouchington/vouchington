@@ -1,5 +1,6 @@
 'use client'
 
+import { useGuardedDismissal } from '@/hooks/use-guarded-dismissal'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import {
@@ -49,6 +50,7 @@ function ViewerReportDialog({
   onOpenChange,
 }: Props & ReturnType<typeof useAvailableReportReasons>) {
   const t = useTranslations()
+  const dismiss = useGuardedDismissal(handleOpenChange)
 
   const [reason, setReason] = useState<ReportReason | null>(null)
   const [note, setNote] = useState('')
@@ -118,9 +120,12 @@ function ViewerReportDialog({
   return (
     <Dialog
       open={open}
-      onOpenChange={handleOpenChange}
+      onOpenChange={dismiss.handleOpenChange}
     >
-      <DialogContent data-pw='report-dialog'>
+      <DialogContent
+        onFocusCapture={dismiss.handleFocusCapture}
+        data-pw='report-dialog'
+      >
         <DialogHeader>
           <DialogTitle>{t('extracted.shared.reportDialog.reportContent_daca1b66')}</DialogTitle>
           <DialogDescription className='sr-only'>
@@ -137,6 +142,7 @@ function ViewerReportDialog({
           </p>
         ) : (
           <ReportDialogForm
+            dismissal={dismiss.guard}
             entityType={entityType}
             reason={visibleReason}
             canReportOrdinary={canReportOrdinary}

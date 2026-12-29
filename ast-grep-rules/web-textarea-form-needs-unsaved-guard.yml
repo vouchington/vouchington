@@ -1,9 +1,9 @@
 id: web-textarea-form-needs-unsaved-guard
 language: Tsx
 severity: error
-# Reads one file at a time, so a text box whose guard or dialog is in another component needs an
+# Reads one file at a time, so a text box whose guard is in another component needs an
 # ignore that names that component.
-message: 'Ask before the reader leaves with typed text. Render UnsavedChangesGuard from @/components/shared/unsaved-changes-guard in the component that renders this box. A box whose guard or dialog is in another component needs an ignore that names it.'
+message: 'Ask before the reader leaves with typed text. Render UnsavedChangesGuard from @/components/shared/unsaved-changes-guard in the component that renders this box. A box whose guard is in another component needs an ignore that names it.'
 files:
   - 'web/app/**/*.tsx'
   - 'web/components/**/*.tsx'
@@ -18,7 +18,7 @@ rule:
     - has:
         field: name
         regex: '^(Textarea|LabeledTextarea)$'
-    # A dialog covers only the boxes inside it.
+    # A sheet covers only the boxes inside it.
     - not:
         inside:
           stopBy: end
@@ -27,7 +27,7 @@ rule:
             field: open_tag
             has:
               field: name
-              regex: '^(DialogContent|SheetContent)$'
+              regex: '^SheetContent$'
     # A guard covers only the boxes of the top-level component that renders it.
     - not:
         inside:
@@ -80,7 +80,7 @@ examples:
     file: 'web/components/a.tsx'
   - code: |
       export function Note() { return <Dialog><DialogContent><div><Textarea /></div></DialogContent></Dialog> }
-    isValid: true
+    isValid: false
     file: 'web/components/a.tsx'
   - code: |
       export function Search() { return <Input type='search' /> }

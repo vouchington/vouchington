@@ -1,3 +1,4 @@
+import '@/test-helpers/next-navigation.mock-support'
 import { fireEvent, render, screen, act, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -186,13 +187,12 @@ describe('IssueWarningDialog', () => {
     expect(screen.getByRole('dialog')).toBeInTheDocument()
   })
 
-  it('resets fields when dialog is closed without submitting', () => {
+  it('resets fields after confirming dismissal', () => {
     render(<IssueWarningDialog userId='user-1' />)
-
     openDialog()
     fillReason('Some reason')
     fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
-
+    fireEvent.click(screen.getByRole('button', { name: 'Leave' }))
     openDialog()
     expect(screen.getByPlaceholderText(/internal reason/i)).toHaveValue('')
   })

@@ -1,4 +1,5 @@
 'use client'
+import { UnsavedChangesGuard } from '@/components/shared/unsaved-changes-guard'
 import { useReducer } from 'react'
 import { InfiniteScroll } from '@/components/shared/infinite-scroll'
 import { usePaginatedList } from '@/hooks/use-paginated-list'
@@ -11,7 +12,11 @@ import {
   withAppealOverrides,
 } from './appeals-client-state'
 import { useAppealActions } from './use-appeal-actions'
-import type { ModerationAppealSummary, ModerationAppealViewerRole } from '@/types/appeals'
+import type {
+  ModerationAppeal,
+  ModerationAppealSummary,
+  ModerationAppealViewerRole,
+} from '@/types/appeals'
 import { useTranslations } from '@/lib/i18n/use-translations'
 interface AppealsData {
   appeals: ModerationAppealSummary[]
@@ -24,6 +29,10 @@ interface AppealsClientProps {
   statusFilter?: string
   mine?: boolean
 }
+function canEditResponse(appeal: ModerationAppeal) {
+  return appeal.status === 'pending' && !appeal.approved_at && !appeal.sent_at
+}
+
 const uniqueAppeals = (appeals: ModerationAppealSummary[]): ModerationAppealSummary[] => [
   ...new Map(appeals.map(appeal => [appeal.id, appeal])).values(),
 ]
@@ -68,6 +77,12 @@ export function AppealsClient({
       className='space-y-4'
       data-pw='appeals-list'
     >
+      <UnsavedChangesGuard
+        dirty={Object.entries(state.draftEdits).some(([id, text]) => {
+          const appeal = state.appealOverrides[id]
+          return appeal && canEditResponse(appeal) && text !== '' && text !== appeal.public_response
+        })}
+      />
       <p className='text-sm text-muted-foreground'>
         {t('shared.countLabel.format', { count: appeals.length, unit: 'appeal' })}
       </p>
@@ -87,7 +102,7 @@ export function AppealsClient({
       {viewerTier === 'staff' ? (
         <AppealDetailDialog
           appeal={
-            open && open.status === 'pending' && !open.approved_at && !open.sent_at
+            open && canEditResponse(open)
               ? { ...open, public_response: state.draftEdits[open.id] ?? open.public_response }
               : (open ?? null)
           }
