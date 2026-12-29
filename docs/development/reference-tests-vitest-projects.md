@@ -2,6 +2,10 @@
 
 [Back to Tests and Checks](tests.md#vitest-projects)
 
+## AWS Emulator on macOS
+
+Local macOS tests reuse the pinned public runtime image. If it is missing, setup pulls it anonymously with a temporary Docker config on the active Docker endpoint (`DOCKER_HOST` takes precedence). This avoids login keychain errors in SSH and background sessions.
+
 ## Timeouts
 
 A test that spawns a child process with its own timeout keeps that timeout strictly below its project's `testTimeout`, and reports the child's signal and timeout state instead of coercing a kill into a generic failure; use `runProcess` from `dev/test-helpers/run-process.mts`.
