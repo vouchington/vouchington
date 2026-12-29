@@ -48,11 +48,20 @@ record. If any check fails, stop the rollout and use the private rollback proced
 
 ## Public cache reuse
 
-The **Public cache reuse** schedule samples signed-out Explore HTML and countries JSON hourly
-in production. Staging is opt-in. Manual dispatch on main runs only the enabled staging job.
+**Public cache reuse** samples signed-out Explore HTML and countries JSON hourly in each
+enabled environment. Production and staging opt in independently. Manual dispatch on main
+can run only the staging job, and only when enabled.
+
+**Production.** Leave the repository variable `PRODUCTION_CACHE_PROBE_ENABLED` unset until
+launch. After deploying production, run
+`node cloudflare-worker/scripts/check-public-cache.mts https://voucha.ai` once. If both
+routes pass, set `PRODUCTION_CACHE_PROBE_ENABLED` to `1` to start hourly checks. Until then,
+the workflow provides no production coverage.
+
+**Staging.**
 
 1. Leave the repository variable `STAGING_CACHE_PROBE_ENABLED` unset during setup. The staging
-   job skips before its environment resolves. Production runs independently.
+   job skips before its environment resolves.
 2. Follow the private operator checklist to create the staging environment, restrict it to main
    and configure the probe credential there. Update the inventory entry to `provisioned: true`
    with `requiredEnvironment: 'staging'` and verify the secret scope and branch policy.
