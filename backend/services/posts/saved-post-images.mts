@@ -73,7 +73,9 @@ export async function readExpectedPostImages(
     ORDER BY order_index
   `)
   if (expected) {
-    const baseline = expected.map(image => ({ ...image, caption: image.caption ?? '' }))
+    const baseline = expected
+      .toSorted((a, b) => a.order_index - b.order_index)
+      .map(image => ({ ...image, caption: image.caption ?? '' }))
     if (!postImagesEqual(rows, baseline)) {
       throw createCodedError(409, 'Post images changed', POST_IMAGES_CHANGED)
     }
