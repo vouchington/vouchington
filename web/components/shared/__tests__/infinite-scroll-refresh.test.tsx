@@ -53,7 +53,8 @@ function List({
 }
 
 describe('InfiniteScroll in-place refresh', () => {
-  const { flushRaf, triggerScroll, triggerIntersection } = setupInfiniteScrollObserverHarness()
+  const { rafCallbacks, flushRaf, triggerScroll, triggerIntersection } =
+    setupInfiniteScrollObserverHarness()
 
   function intersect() {
     flushRaf()
@@ -115,13 +116,14 @@ describe('InfiniteScroll in-place refresh', () => {
   it.each(['button', 'intersection'])(
     'loads by %s after a refresh returns to a previously attempted cursor',
     async trigger => {
+      const replay = Promise.withResolvers<typeof initial>()
       const discarded = Promise.withResolvers<typeof initial>()
       const loadPage = vi
         .fn<(cursor: string) => Promise<typeof initial>>()
         .mockResolvedValueOnce(page('second', 'D'))
         .mockReturnValueOnce(discarded.promise)
         // The refresh replays both loaded pages, ending at C again.
-        .mockResolvedValueOnce(page('replayed', 'C'))
+        .mockReturnValueOnce(replay.promise)
         .mockResolvedValue(page('current', 'C'))
       render(
         <List
@@ -129,16 +131,24 @@ describe('InfiniteScroll in-place refresh', () => {
           refreshCursor='B'
         />,
       )
+      triggerScroll()
       clickLoadMore()
       expect(await screen.findByText('second')).toBeVisible()
       clickLoadMore()
       expect(loadPage.mock.calls).toEqual([['C'], ['D']])
-      fireEvent.click(screen.getByRole('button', { name: 'Refresh' }))
-      expect(await screen.findByText('replayed')).toBeVisible()
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: 'Refresh' }))
+      })
       expect(loadPage.mock.calls).toEqual([['C'], ['D'], ['B']])
 
+      // The replayed text can appear before the replacement observer's effect runs.
+      await act(async () => replay.resolve(page('replayed', 'C')))
+      expect(screen.getByText('replayed')).toBeVisible()
+      expect(rafCallbacks.size).toBe(1)
+      flushRaf()
+      // Already at the bottom: deliver the first measurement without another scroll.
       if (trigger === 'button') clickLoadMore()
-      else intersect()
+      else act(() => triggerIntersection(true))
       expect(loadPage.mock.calls).toEqual([['C'], ['D'], ['B'], ['C']])
       expect(await screen.findByText('current')).toBeVisible()
       await act(async () => discarded.resolve(page('stale', 'E')))
