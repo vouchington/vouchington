@@ -3,7 +3,6 @@
 import { codeLabel } from '@/lib/i18n/code-label'
 import { RefreshCw, Send, X, CheckCircle } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-// ast-grep-ignore: web-textarea-form-needs-unsaved-guard -- AppealDetailDialog shows it in a dialog
 import { Textarea } from '@/components/ui/textarea'
 import {
   canResolveModerationAppealAction,
@@ -88,7 +87,7 @@ export function AppealDetail({
       </div>
       {isPending ? (
         <>
-          <Textarea
+          <Textarea // ast-grep-ignore: web-textarea-form-needs-unsaved-guard -- AppealDetailDialog shows it in a dialog
             value={appeal.public_response ?? ''}
             onChange={e => onEdit(appeal.id, e.target.value)}
             placeholder={t('extracted.appeals.appealRow.editThePublicResponse_3f07d3cb')}

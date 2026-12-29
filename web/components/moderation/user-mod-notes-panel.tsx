@@ -2,7 +2,6 @@
 
 import { useReducer, useEffect, type SubmitEvent } from 'react'
 import { Button } from '@/components/ui/button'
-// ast-grep-ignore: web-textarea-form-needs-unsaved-guard -- UserModNotesControl shows it in a popover, which closes on a click outside before a guard could ask
 import { Textarea } from '@/components/ui/textarea'
 import { TimeAgo } from '@/components/shared/time-ago'
 import onError, { onSuccess } from '@/lib/on-error'
@@ -157,7 +156,7 @@ export function UserModNotesPanel({ targetUserId, communityId }: UserModNotesPan
             onSubmit={handleSubmit}
             className='space-y-2'
           >
-            <Textarea
+            <Textarea // ast-grep-ignore: web-textarea-form-needs-unsaved-guard -- UserModNotesControl shows it in a popover, which closes on a click outside before a guard could ask
               data-pw='mod-note-body'
               value={body}
               onChange={e => setBody(e.target.value)}

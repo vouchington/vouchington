@@ -4,7 +4,6 @@ import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-// ast-grep-ignore: web-textarea-form-needs-unsaved-guard -- CardsManager holds the guard for every row draft
 import { Textarea } from '@/components/ui/textarea'
 import type { IndividualCard } from '@/types/my'
 import type { CardEditForm } from './types'
@@ -137,7 +136,7 @@ export function CardEditFormView({
           <Label htmlFor={`note-${card.id}`}>
             {t('extracted.cardsManager.cardEditForm.note_d8da2c49')}
           </Label>
-          <Textarea
+          <Textarea // ast-grep-ignore: web-textarea-form-needs-unsaved-guard -- CardsManager holds the guard for every row draft
             id={`note-${card.id}`}
             value={editForm.note}
             onChange={e => setEditForm(f => ({ ...f, note: e.target.value }))}

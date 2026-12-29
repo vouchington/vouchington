@@ -1,7 +1,6 @@
 import { getFormText } from '@/lib/form-data'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { Button } from '@/components/ui/button'
-// ast-grep-ignore: web-textarea-form-needs-unsaved-guard -- Cases shows these fields in a dialog
 import { Textarea } from '@/components/ui/textarea'
 import { Label } from '@/components/ui/label'
 import { Input } from '@/components/ui/input'
@@ -59,7 +58,7 @@ export function CustomCandidates({
           {grader !== 'topics' && (
             <Label>
               {t('evals.candidateText')}
-              <Textarea
+              <Textarea // ast-grep-ignore: web-textarea-form-needs-unsaved-guard -- Cases shows these fields in a dialog
                 name={`body${i}`}
                 required
                 maxLength={10000}

@@ -2,7 +2,6 @@
 
 import { MessageSquarePlus, RefreshCw, Send, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-// ast-grep-ignore: web-textarea-form-needs-unsaved-guard -- DisputeDetailDialog shows it in a dialog
 import { Textarea } from '@/components/ui/textarea'
 import { PostContentText } from '@/components/posts/post-content-text'
 import type { ReviewDispute } from '@/types/review-disputes'
@@ -78,7 +77,7 @@ export function DisputeDetail({
       </div>
       {isPending ? (
         <>
-          <Textarea
+          <Textarea // ast-grep-ignore: web-textarea-form-needs-unsaved-guard -- DisputeDetailDialog shows it in a dialog
             value={dispute.public_response ?? ''}
             onChange={e => onEdit(dispute.id, e.target.value)}
             placeholder={t('extracted.disputes.disputeRow.editThePublicResponse_3f07d3cb')}

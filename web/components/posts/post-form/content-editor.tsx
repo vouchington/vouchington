@@ -1,7 +1,6 @@
 'use client'
 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-// ast-grep-ignore: web-textarea-form-needs-unsaved-guard -- PostForm holds the guard
 import { Textarea } from '@/components/ui/textarea'
 import { Label } from '@/components/ui/label'
 import { MARKDOWN_CONTENT_FEATURES_RICH } from '@/components/shared/markdown-content-features'
@@ -59,7 +58,7 @@ export function ContentEditor({
           </TabsTrigger>
         </TabsList>
         <TabsContent value='write'>
-          <Textarea
+          <Textarea // ast-grep-ignore: web-textarea-form-needs-unsaved-guard -- PostForm holds the guard
             ref={textareaRef}
             id='markdown'
             value={markdown}

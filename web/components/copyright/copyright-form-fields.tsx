@@ -1,7 +1,6 @@
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-// ast-grep-ignore: web-textarea-form-needs-unsaved-guard -- each form that imports LabeledTextarea is checked by this rule
 import { Textarea } from '@/components/ui/textarea'
 
 export function DeclarationCheckbox({
@@ -44,7 +43,7 @@ export function LabeledTextarea(props: React.ComponentProps<typeof Textarea> & {
   return (
     <div className='space-y-1'>
       <Label htmlFor={id}>{label}</Label>
-      <Textarea
+      <Textarea // ast-grep-ignore: web-textarea-form-needs-unsaved-guard -- this rule checks each LabeledTextarea where a form renders it
         id={id}
         {...input}
       />

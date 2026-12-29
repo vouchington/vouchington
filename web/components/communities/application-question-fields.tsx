@@ -10,7 +10,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-// ast-grep-ignore: web-textarea-form-needs-unsaved-guard -- ApplicationForm holds the guard
 import { Textarea } from '@/components/ui/textarea'
 import type { CommunityApplicationQuestion } from '@/types/api-responses'
 import { useTranslations } from '@/lib/i18n/use-translations'
@@ -54,7 +53,7 @@ export function ApplicationQuestionFields({
           )}
 
           {question.field_type === 'long_text' && (
-            <Textarea
+            <Textarea // ast-grep-ignore: web-textarea-form-needs-unsaved-guard -- ApplicationForm holds the guard
               id={question.id}
               value={(answers[question.id] as string) ?? ''}
               onChange={e => setAnswer(question.id, e.target.value)}

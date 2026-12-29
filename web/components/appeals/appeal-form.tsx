@@ -5,7 +5,6 @@ import { ApiError } from '@vouchington/api-client'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
-// ast-grep-ignore: web-textarea-form-needs-unsaved-guard -- AppealDialog shows it in a dialog
 import { Textarea } from '@/components/ui/textarea'
 import {
   Select,
@@ -151,7 +150,7 @@ export function AppealForm({
         <Label htmlFor='appeal-statement'>
           {t('extracted.appeals.appealForm.statement_6171b2a4')}
         </Label>
-        <Textarea
+        <Textarea // ast-grep-ignore: web-textarea-form-needs-unsaved-guard -- AppealDialog shows it in a dialog
           id='appeal-statement'
           value={statement}
           onChange={e => {

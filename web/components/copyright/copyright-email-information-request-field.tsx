@@ -1,5 +1,4 @@
 import { useId } from 'react'
-// ast-grep-ignore: web-textarea-form-needs-unsaved-guard -- CopyrightEmailReviewDetail holds the guard
 import { Textarea } from '@/components/ui/textarea'
 import {
   COPYRIGHT_EMAIL_INFORMATION_MESSAGE_MAX_LENGTH as maxLength,
@@ -20,7 +19,7 @@ export function CopyrightEmailInformationRequestField({
   const tooLong = length > maxLength
   return (
     <div className='space-y-1'>
-      <Textarea
+      <Textarea // ast-grep-ignore: web-textarea-form-needs-unsaved-guard -- CopyrightEmailReviewDetail holds the guard
         aria-describedby={countId}
         aria-invalid={tooLong}
         aria-label='Information request message'

@@ -32,6 +32,8 @@ describe('BasicInfoSection with unsaved text', () => {
     expect(asksThenStays()).toBe(true)
     typeInto('Markdown', 'Old')
     expect(asksThenStays()).toBe(false)
+    typeInto('Markdown', 'Old ')
+    expect(asksThenStays()).toBe(true)
     typeInto('Markdown', 'New')
     fireEvent.click(screen.getByRole('button', { name: 'Save Basic Info' }))
     expect(asksThenStays()).toBe(false)

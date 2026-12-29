@@ -2,7 +2,6 @@
 
 import { communityAutomodActionLabel } from './community-automod-action-options'
 import { CommunityRuleAction } from './community-rule-action'
-// ast-grep-ignore: web-textarea-form-needs-unsaved-guard -- CommunityAgentPromptItemActions holds the guard
 import { Textarea } from '@/components/ui/textarea'
 import {
   updateCommunityAgentPrompt,
@@ -140,7 +139,7 @@ export function CommunityAgentPromptItem({ prompt, communitySlug, onPromptUpdate
       >
         <div className='min-w-0 space-y-1 text-sm'>
           {isEditing && prompt.can_edit_text ? (
-            <Textarea
+            <Textarea // ast-grep-ignore: web-textarea-form-needs-unsaved-guard -- CommunityAgentPromptItemActions holds the guard
               value={editText}
               onChange={e => setEditText(e.target.value)}
               rows={4}

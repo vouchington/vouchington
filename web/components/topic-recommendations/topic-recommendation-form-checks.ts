@@ -26,15 +26,22 @@ export function getTopicRecommendationValidationError(
   return null
 }
 
-/** True while a field on screen differs from the recommendation being edited, or from blank. */
+/**
+ * True while a field on screen differs from the recommendation being edited, or from blank.
+ * A slug nobody typed follows the title, and the form reads it before React redraws it, so it
+ * counts only once `slugTyped`.
+ */
 export function isTopicRecommendationEdited(
   form: HTMLFormElement,
   defaults: ReturnType<typeof getRecommendationFormDefaults>,
+  slugTyped: boolean,
 ) {
   const formData = new FormData(form)
   const values = readTopicRecommendationFormValues(formData)
   return Object.entries(values).some(
     ([name, value]) =>
-      formData.has(name) && value.trim() !== defaults[name as keyof typeof values].trim(),
+      (name !== 'topic_slug' || slugTyped) &&
+      formData.has(name) &&
+      value.trim() !== defaults[name as keyof typeof values].trim(),
   )
 }

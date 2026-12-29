@@ -119,7 +119,7 @@ function CrawlerBasicFields({
         <Label htmlFor='description'>
           {t('extracted.edit.crawlerEditForm.description_526e0087')}
         </Label>
-        <Textarea
+        <Textarea // ast-grep-ignore: web-textarea-form-needs-unsaved-guard -- CrawlerEditForm holds the guard
           id='description'
           name='description'
           data-pw='crawler-description-input'

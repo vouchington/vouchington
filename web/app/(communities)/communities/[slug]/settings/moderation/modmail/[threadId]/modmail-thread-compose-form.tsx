@@ -2,7 +2,6 @@
 
 import { useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
-// ast-grep-ignore: web-textarea-form-needs-unsaved-guard -- left to the open modmail reply change, #10785
 import { Textarea } from '@/components/ui/textarea'
 import { ApiError } from '@vouchington/api-client'
 import {
@@ -84,7 +83,7 @@ export function ModmailThreadComposeForm({
         void handleSend()
       }}
     >
-      <Textarea
+      <Textarea // ast-grep-ignore: web-textarea-form-needs-unsaved-guard -- left to the open modmail reply change, #10785
         ref={inputRef}
         placeholder={t('extracted.threadid.modmailThreadClient.writeAReply_182fe0aa')}
         value={text}

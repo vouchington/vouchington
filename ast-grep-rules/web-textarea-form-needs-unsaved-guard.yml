@@ -1,26 +1,44 @@
 id: web-textarea-form-needs-unsaved-guard
 language: Tsx
 severity: error
-# Reads one file at a time, so a component whose text box has its guard in another file needs an
-# ignore that names that component. Reports the import: one ignore covers every box in the file.
-message: 'Ask before the reader leaves with typed text. Render UnsavedChangesGuard from @/components/shared/unsaved-changes-guard. A field whose form holds the guard, or text in a dialog, needs an ignore that names that component.'
+# Reads one file at a time, so a text box whose guard or dialog is in another component needs an
+# ignore that names that component.
+message: 'Ask before the reader leaves with typed text. Render UnsavedChangesGuard from @/components/shared/unsaved-changes-guard in the component that renders this box. A box whose guard or dialog is in another component needs an ignore that names it.'
 files:
   - 'web/app/**/*.tsx'
   - 'web/components/**/*.tsx'
 ignores:
   - 'web/**/*.test.tsx'
 rule:
-  kind: import_statement
+  any:
+    - kind: jsx_self_closing_element
+    - kind: jsx_opening_element
   all:
     # LabeledTextarea is the copyright forms' Textarea with its label.
     - has:
-        stopBy: end
-        kind: import_specifier
+        field: name
         regex: '^(Textarea|LabeledTextarea)$'
+    # A dialog covers only the boxes inside it.
     - not:
         inside:
           stopBy: end
-          kind: program
+          kind: jsx_element
+          has:
+            field: open_tag
+            has:
+              field: name
+              regex: '^(DialogContent|SheetContent)$'
+    # A guard covers only the boxes of the top-level component that renders it.
+    - not:
+        inside:
+          stopBy: end
+          any:
+            - kind: function_declaration
+            - kind: lexical_declaration
+          inside:
+            any:
+              - kind: program
+              - kind: export_statement
           has:
             stopBy: end
             any:
@@ -28,36 +46,43 @@ rule:
               - kind: jsx_self_closing_element
             has:
               field: name
-              regex: '^(UnsavedChangesGuard|DialogContent|SheetContent)$'
+              regex: '^UnsavedChangesGuard$'
 examples:
   - code: |
-      import { Textarea } from '@/components/ui/textarea'
       export function Note() { return <form><Textarea /></form> }
     isValid: false
     file: 'web/components/a.tsx'
   - code: |
-      import { LabeledInput, LabeledTextarea } from './copyright-form-fields'
       export function Note() { return <form><LabeledTextarea label='Work' /></form> }
     isValid: false
     file: 'web/components/a.tsx'
   # A dialog that only confirms something else does not cover the box.
   - code: |
-      import { Textarea } from '@/components/ui/textarea'
       export function Note() { return <><Textarea /><AlertDialogContent /></> }
     isValid: false
     file: 'web/components/a.tsx'
   - code: |
-      import { Textarea } from '@/components/ui/textarea'
+      export function Note() { return <><Textarea /><Dialog><DialogContent>Sure?</DialogContent></Dialog></> }
+    isValid: false
+    file: 'web/components/a.tsx'
+  - code: |
+      export function Note() { return <form><Textarea /><UnsavedChangesGuard dirty={dirty} /></form> }
+      export function Reply() { return <form><Textarea /></form> }
+    isValid: false
+    file: 'web/components/a.tsx'
+  - code: |
       export function Note() { return <form><Textarea /><UnsavedChangesGuard dirty={dirty} /></form> }
     isValid: true
     file: 'web/components/a.tsx'
   - code: |
-      import { Textarea } from '@/components/ui/textarea'
-      export function Note() { return <Dialog><DialogContent><Textarea /></DialogContent></Dialog> }
+      export const Notes = () => <form>{rows.map(row => <Textarea key={row} />)}<UnsavedChangesGuard dirty={dirty} /></form>
     isValid: true
     file: 'web/components/a.tsx'
   - code: |
-      import { Input } from '@/components/ui/input'
+      export function Note() { return <Dialog><DialogContent><div><Textarea /></div></DialogContent></Dialog> }
+    isValid: true
+    file: 'web/components/a.tsx'
+  - code: |
       export function Search() { return <Input type='search' /> }
     isValid: true
     file: 'web/components/a.tsx'

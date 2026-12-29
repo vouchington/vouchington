@@ -3,7 +3,6 @@
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-// ast-grep-ignore: web-textarea-form-needs-unsaved-guard -- SpendingCategoriesManager holds the guard for every row draft
 import { Textarea } from '@/components/ui/textarea'
 import type { SpendingCategory } from '@/types/my'
 import { CategorySummary } from './category-summary'
@@ -160,7 +159,7 @@ function CategoryEditForm({
           <Label htmlFor={`note-${category.id}`}>
             {t('extracted.spendingCategoriesManager.categoryList.note_d8da2c49')}
           </Label>
-          <Textarea
+          <Textarea // ast-grep-ignore: web-textarea-form-needs-unsaved-guard -- SpendingCategoriesManager holds the guard for every row draft
             id={`note-${category.id}`}
             value={editForm.note}
             onChange={e => setEditForm(f => ({ ...f, note: e.target.value }))}

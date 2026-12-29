@@ -47,6 +47,7 @@ export function TopicRecommendationForm({ recommendation, initialType }: Props) 
   const [duplicateTitle, setDuplicateTitle] = useState('')
   const [duplicateSlug, setDuplicateSlug] = useState('')
   const pendingPayloadRef = useRef<TopicRecommendationMutationInput | null>(null)
+  const slugTypedRef = useRef(false)
   const turnstile = useTurnstileToken('posts.create')
 
   const isEdit = !!recommendation
@@ -120,7 +121,11 @@ export function TopicRecommendationForm({ recommendation, initialType }: Props) 
   return (
     <form
       onSubmit={onSubmit}
-      onChange={event => setDirty(isTopicRecommendationEdited(event.currentTarget, defaults))}
+      onChange={event => {
+        const field: EventTarget = event.target
+        slugTypedRef.current ||= field instanceof HTMLInputElement && field.name === 'topic_slug'
+        setDirty(isTopicRecommendationEdited(event.currentTarget, defaults, slugTypedRef.current))
+      }}
       className='space-y-6'
     >
       <TopicRecommendationFormFields

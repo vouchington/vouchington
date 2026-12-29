@@ -2,7 +2,6 @@
 
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-// ast-grep-ignore: web-textarea-form-needs-unsaved-guard -- TopicRecommendationDialog shows these fields in a dialog
 import { Textarea } from '@/components/ui/textarea'
 import type { EditableState } from '../topic-recommendation-editable-state'
 import type { TopicRecommendationDialogProps } from '../topic-recommendation-dialog-types'
@@ -40,7 +39,7 @@ export function TopicRecommendationField({
         }
       />
     ) : (
-      <Textarea
+      <Textarea // ast-grep-ignore: web-textarea-form-needs-unsaved-guard -- TopicRecommendationDialog shows these fields in a dialog
         id={id}
         rows={fieldKey === 'topic_markdown' ? 6 : fieldKey === 'topic_hostnames' ? 4 : 3}
         value={editableState[fieldKey]}

@@ -9,7 +9,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-// ast-grep-ignore: web-textarea-form-needs-unsaved-guard -- CreateTopicPageContent holds the guard
 import { Textarea } from '@/components/ui/textarea'
 import { NON_SOURCE_TOPIC_TYPE_OPTIONS, type TopicTypes } from '@/types/topics'
 import { useTranslations } from '@/lib/i18n/use-translations'
@@ -84,7 +83,7 @@ export function CreateTopicFormFields({
         <Label htmlFor='markdown'>
           {t('extracted.create.createTopicClient.descriptionMarkdown_9a318581')}
         </Label>
-        <Textarea
+        <Textarea // ast-grep-ignore: web-textarea-form-needs-unsaved-guard -- CreateTopicPageContent holds the guard
           id='markdown'
           name='markdown'
           data-pw='create-topic-markdown-input'

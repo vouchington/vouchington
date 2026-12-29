@@ -27,8 +27,8 @@ export function BasicInfoSection({
   const savedMarkdown = topic.markdown ?? ''
   const name = typedName ?? topic.name
   const markdown = typedMarkdown ?? savedMarkdown
-  // Trimmed, so that a save which trims the text does not leave the form looking unsaved.
-  const dirty = name.trim() !== topic.name.trim() || markdown.trim() !== savedMarkdown.trim()
+  // Compared as typed, because the save stores both as typed.
+  const dirty = name !== topic.name || markdown !== savedMarkdown
 
   return (
     <section className='bg-card p-6 shadow-sm dark:shadow-none sm:rounded-lg'>

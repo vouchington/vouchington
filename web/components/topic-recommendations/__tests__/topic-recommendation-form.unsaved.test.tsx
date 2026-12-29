@@ -31,4 +31,17 @@ describe('TopicRecommendationForm with unsent text', () => {
     await waitFor(() => expect(mockRouterPush).toHaveBeenCalled())
     expect(asksThenStays()).toBe(false)
   })
+
+  it('does not ask once a typed title is erased along with the slug made from it', () => {
+    renderWithSiteLink(<TopicRecommendationForm />)
+    typeInto('Proposed Topic Title', 'Test Topic')
+    expect(asksThenStays()).toBe(true)
+    typeInto('Proposed Topic Title', '')
+    expect(screen.getByRole('textbox', { name: 'Proposed Topic Slug' })).toHaveValue('')
+    expect(asksThenStays()).toBe(false)
+    typeInto('Proposed Topic Slug', 'my-slug')
+    expect(asksThenStays()).toBe(true)
+    typeInto('Proposed Topic Slug', '')
+    expect(asksThenStays()).toBe(false)
+  })
 })

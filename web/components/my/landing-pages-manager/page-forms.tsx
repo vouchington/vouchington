@@ -2,7 +2,6 @@
 
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
-// ast-grep-ignore: web-textarea-form-needs-unsaved-guard -- LandingPageEditor holds the guard
 import { Textarea } from '@/components/ui/textarea'
 import type { LandingPageWithItems } from '@/types/landing-pages'
 import { useTranslations } from '@/lib/i18n/use-translations'
@@ -153,7 +152,7 @@ export function PageDetailsForm({
         <Label htmlFor='landing-page-subtitle'>
           {t('extracted.landingPagesManager.pageForms.subtitle_383cd6c0')}
         </Label>
-        <Textarea
+        <Textarea // ast-grep-ignore: web-textarea-form-needs-unsaved-guard -- LandingPageEditor holds the guard
           id='landing-page-subtitle'
           maxLength={LANDING_PAGE_SUBTITLE_MAX_LENGTH}
           value={subtitle}
