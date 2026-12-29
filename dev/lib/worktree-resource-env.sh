@@ -89,6 +89,14 @@ worktree_resource_report_lock_holder() {
     holder_pid=$(cat "$WORKTREE_RESOURCE_OPERATION_LOCK_ROOT/$token" 2>/dev/null || true)
     holder_pid=${holder_pid:-unknown}
   fi
+  if [ ! -L "$lock_path" ] && [ ! -e "$lock_path" ]; then
+    echo "The worktree resource lock $lock_path has disappeared. No .initialized marker was written. Retry ./dev/initialize." >&2
+    return
+  fi
+  if ! [[ "$holder_pid" =~ ^[1-9][0-9]*$ ]]; then
+    echo "Could not identify the holder of $lock_path. No .initialized marker was written. Wait for other worktree operations to finish before retrying ./dev/initialize." >&2
+    return
+  fi
   echo "Error: worktree resource lock $lock_path is held by PID $holder_pid; no .initialized marker was written." >&2
   echo "Check the holder with ps -p $holder_pid. Wait for it to finish. If the process is gone and the lock remains, run ./dev/unstick-locks before retrying ./dev/initialize." >&2
 }
