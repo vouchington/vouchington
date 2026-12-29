@@ -1,4 +1,4 @@
-import { test, protectPlaywrightHookTimeouts, type Page } from '../test.mts'
+import type { Page } from '../test.mts'
 import { createSiteModeratorUser, loginAsUser } from '../auth.mts'
 import { randomSuffix, requireTestValue } from '@vouchington/playwright'
 import {
@@ -72,7 +72,6 @@ export async function assertPersonaBatch(
 }
 
 export async function seedSweep(): Promise<void> {
-  protectPlaywrightHookTimeouts(test.info())
   const suffix = randomSuffix()
 
   const memberUsername = `pw-sweep-member-${suffix}`

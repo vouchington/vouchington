@@ -1,7 +1,10 @@
 import { assertPersonaBatch, seedSweep, sweepBatches } from '../../helpers/route-sweep/define.mts'
-import { test } from '../../helpers/test.mts'
+import { protectPlaywrightHookTimeouts, test } from '../../helpers/test.mts'
 
-test.beforeAll(seedSweep)
+test.beforeAll(async () => {
+  protectPlaywrightHookTimeouts(test.info())
+  await seedSweep()
+})
 
 for (const { title, persona, batch } of sweepBatches(4)) {
   test(title, async ({ page }) => {
