@@ -57,7 +57,7 @@ describe('member GET statement budgets', () => {
     const checkBucket =
       template === '/api/v1/moderation-transparency' ? await seedGlobalTransparency() : undefined
     const url = paths[template] ?? template
-    await checkBudget(user.id, route, budget, async id =>
+    await checkBudget({ id: user.id, agent }, route, budget, async id =>
       agent
         .get(url)
         .set('x-test-profile', id)
