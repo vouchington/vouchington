@@ -37,6 +37,15 @@ test('a failed offline reply survives a link and can be sent after reconnecting'
     markdown: 'Reply to this discussion.',
     postType: 'discussion',
   })
+  // Register before navigation so a chunk already loading when we disconnect
+  // is also served from the real build. Keep the route for this page's lifetime.
+  // API calls still use Chromium's offline network.
+  await page.route(
+    url => url.pathname.startsWith('/_next/static/chunks/') && url.pathname.endsWith('.js'),
+    async route => {
+      await route.fulfill({ response: await route.fetch() })
+    },
+  )
   await navigateTo(page, `/discussion/${postId}`)
   await waitForCommentTree(page.getByTestId('comment-tree'))
   const draft = `My reply ${suffix}`
@@ -54,12 +63,6 @@ test('a failed offline reply survives a link and can be sent after reconnecting'
       if (navigator.onLine) reset(id)
     }
   })
-  // Signed-in pages preload dialogs (including email verification) when idle.
-  // Let only the static chunks reach the real server during the disconnect.
-  const chunks = '**/_next/static/chunks/*.js*'
-  await page.route(chunks, async route => {
-    await route.fulfill({ response: await route.fetch() })
-  })
   await context.setOffline(true)
   try {
     await submit.click()
@@ -70,7 +73,6 @@ test('a failed offline reply survives a link and can be sent after reconnecting'
     await page.getByRole('button', { name: 'Keep editing', exact: true }).click()
   } finally {
     await context.setOffline(false)
-    await page.unroute(chunks)
   }
   await expect(submit).toBeEnabled()
   await expect(textarea).toHaveValue(draft)
