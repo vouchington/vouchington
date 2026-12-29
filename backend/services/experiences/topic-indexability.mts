@@ -7,14 +7,11 @@ import {
 /** Candidate select correlated to the outer topic row. Callers bound it by the indexing minimum. */
 export const topicPublicExperienceCandidates = `SELECT 1
   FROM post_experience_topics mapping
-  JOIN posts candidate ON candidate.id = mapping.post_id
   WHERE mapping.topic_id = topics.id
-    AND candidate.post_type = 'experience'
-    AND EXISTS (
-      SELECT 1
-      FROM view_public_post_eligibility eligibility
-      WHERE eligibility.post_id = mapping.post_id
-    )`
+    AND (
+      SELECT post_type FROM view_public_post_eligibility
+      WHERE post_id = mapping.post_id
+    ) = 'experience'`
 
 /**
  * The topic page's answer from its cached metrics, which count the same public experiences and are

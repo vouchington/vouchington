@@ -1,12 +1,8 @@
-function eligibleExists(postIdSql: string, postType: string): string {
-  return `EXISTS (
-        SELECT 1
-        FROM posts candidate_post
-        JOIN view_public_post_eligibility eligibility ON eligibility.post_id = candidate_post.id
-        WHERE candidate_post.id = ${postIdSql}
-          AND candidate_post.deleted_at IS NULL
-          AND candidate_post.post_type = '${postType}'
-      )`
+function eligiblePostTypeMatches(postIdSql: string, postType: string): string {
+  return `(
+        SELECT post_type FROM view_public_post_eligibility
+        WHERE post_id = ${postIdSql}
+      ) = '${postType}'`
 }
 
 /** Each count is one index walk for that topic and stops after the probe. UNION keeps one row per post. */
@@ -21,7 +17,7 @@ export function topicCountLaterals(probeParam: string): string {
           WHERE (CASE WHEN relation.deleted_at IS NULL AND relation.votes_score_net > 0 THEN relation.object_id END) = combined_ids.id
             AND relation.deleted_at IS NULL
             AND relation.votes_score_net > 0
-            AND ${eligibleExists('relation.subject_id', 'discussion')}
+            AND ${eligiblePostTypeMatches('relation.subject_id', 'discussion')}
           ORDER BY relation.subject_id
           LIMIT ${probeParam}
         )
@@ -35,7 +31,7 @@ export function topicCountLaterals(probeParam: string): string {
             WHERE (CASE WHEN alias_relation.deleted_at IS NULL AND alias_relation.votes_score_net > 0 THEN alias_relation.object_id END) = alias.id
               AND alias_relation.deleted_at IS NULL
               AND alias_relation.votes_score_net > 0
-              AND ${eligibleExists('alias_relation.subject_id', 'discussion')}
+              AND ${eligiblePostTypeMatches('alias_relation.subject_id', 'discussion')}
             ORDER BY alias_relation.subject_id
             LIMIT ${probeParam}
           ) page ON TRUE
@@ -50,7 +46,7 @@ export function topicCountLaterals(probeParam: string): string {
         SELECT rating.post_id
         FROM post_review_topic_ratings rating
         WHERE rating.topic_id = combined_ids.id
-          AND ${eligibleExists('rating.post_id', 'review')}
+          AND ${eligiblePostTypeMatches('rating.post_id', 'review')}
         ORDER BY rating.post_id
         LIMIT ${probeParam}
       ) review_posts
@@ -61,7 +57,7 @@ export function topicCountLaterals(probeParam: string): string {
         SELECT mapping.post_id
         FROM post_experience_topics mapping
         WHERE mapping.topic_id = combined_ids.id
-          AND ${eligibleExists('mapping.post_id', 'experience')}
+          AND ${eligiblePostTypeMatches('mapping.post_id', 'experience')}
         ORDER BY mapping.post_id
         LIMIT ${probeParam}
       ) experience_posts
