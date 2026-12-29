@@ -127603,6 +127603,7 @@
       "migratedFrom": ["backend/api/v1/posts/post-images.mts"],
       "path": "/api/v1/posts/00000000-0000-7000-8000-000000000801/images",
       "requestBody": {
+        "expected_images": [],
         "images": [
           {
             "caption": "",
