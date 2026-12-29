@@ -109,6 +109,8 @@ Pass a throwing `QueryExecutor` (`rejectQuery`) through the production query opt
 
 ## AWS calls reach the AWS Emulator
 
+[Runtime image pulls on macOS](reference-tests-vitest-projects.md#aws-emulator-on-macos)
+
 Test projects that are not credentialed point every AWS SDK client at one local [AWS Emulator](https://github.com/aws/aws-emulator) per Vitest process, so a test exercises real requests, signatures, presigned URLs, and stored state instead of a stubbed `send`. Credentials, endpoint, and the emulator's per-run certificate come from the environment; the only module override is the shared dual-stack client setting, because the SDK refuses a custom endpoint with dual-stack enabled. The emulator is in memory, shared by every fork, and never reset, so a test owns its objects through a unique key prefix or its own bucket and asserts on that state. Failures come from real conditions (a missing key or bucket) wherever the emulator produces them. The emulator does not run model inference, so Vertex AI calls use recorded HTTP fixtures. It enforces same-account pass-role and bucket policies, but authorization against real AWS policies and accounts stays in the non-gating credentialed projects.
 
 ## Stuck statements and Valkey budgets

@@ -8,6 +8,7 @@ import {
 } from '@vouchington/aws/testing'
 import { assertPinnedBinary, discardMismatchedBinary } from './aws-emulator-cache.mts'
 import { forwardClockEnv, startForwardClockAwsEmulator } from './aws-emulator-forward-clock.mts'
+import { ensureAwsEmulatorImage } from './aws-emulator-image.mts'
 import { AWS_EMULATOR_PACKAGE_PIN, pinnedBinarySha256 } from './aws-emulator-pin.mts'
 
 // macOS cannot run the Linux binary, so it runs inside the mirrored Debian Node image.
@@ -78,6 +79,9 @@ export async function startVouchaAwsEmulator(cancel?: AbortSignal): Promise<Runn
     // A forward-clock run starts the emulator on the same shifted clock as the test process.
     const shift = forwardClockEnv()
     if (shift) return await startForwardClockAwsEmulator(join(packageDir, 'aws-emulator'), shift)
+    if (process.platform === 'darwin' && !process.env.CI) {
+      await ensureAwsEmulatorImage(LINUX_RUNTIME_IMAGE, cancel)
+    }
     // The dispatcher stays alive through the start: the package downloads again if the binary
     // has vanished since the check above.
     return await startAwsEmulator({
