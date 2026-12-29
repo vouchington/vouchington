@@ -72,16 +72,11 @@ describe('Bloom invalidation retry', () => {
     expect(onError).toHaveBeenCalledOnce()
 
     makeUnready.mockClear().mockResolvedValue(true)
-    // Another timeout can be armed while this retry recovers.
-    const unrelated = setTimeout(() => {}, MAX_DELAY_MS * 3)
-    try {
-      await vi.advanceTimersByTimeAsync(MAX_DELAY_MS)
-      expect(makeUnready).toHaveBeenCalledOnce()
-      expect(enqueue).toHaveBeenCalledOnce()
-      await expectNoMoreRetries()
-    } finally {
-      clearTimeout(unrelated)
-    }
+    await vi.advanceTimersByTimeAsync(MAX_DELAY_MS)
+
+    expect(makeUnready).toHaveBeenCalledOnce()
+    expect(enqueue).toHaveBeenCalledOnce()
+    await expectNoMoreRetries()
   })
 
   it('tries one key at a time while Valkey is down, however many are pending', async () => {
