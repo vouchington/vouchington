@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import * as Sentry from '@sentry/nextjs'
 import { MoreHorizontal } from 'lucide-react'
+import { AddToListMenuItem } from '@/components/lists/add-to-list-menu-item'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -42,6 +43,7 @@ export function PostDetailOverflowMenu({
   const isOwner = currentUserId != null && currentUserId === post.created_by_id
   const isAdmin = auth.currentUser?.roles.includes('administrator') ?? false
   const {
+    canAddToList,
     canShare: showShare,
     canSharePublicly,
     canReport: showReport,
@@ -54,7 +56,7 @@ export function PostDetailOverflowMenu({
   const showBluesky = canSharePublicly && featureFlags.fediverse === true
   const showPin = !!(isCommunityMod && communitySlug && post.can_unpublish_from_community)
 
-  const hasGroup1 = showShare || showBluesky
+  const hasGroup1 = canAddToList || showShare || showBluesky
   const hasGroup2 = showReport || canEdit
   const hasGroup3 = showDelete || showLock || showUnpublish || showPin
 
@@ -85,6 +87,12 @@ export function PostDetailOverflowMenu({
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align='end'>
+          {canAddToList && (
+            <AddToListMenuItem
+              itemType='post'
+              entityId={post.id}
+            />
+          )}
           {showShare && (
             <FollowerShareMenuItems
               isSharePending={actions.isSharePending}
