@@ -12,6 +12,7 @@ import {
 import {
   getSourceContext,
   recoveryEvidence,
+  recoveryWindow,
   type MicrosoftStoreSourceRecoveryContext,
 } from './source-recovery-context.mts'
 
@@ -146,13 +147,19 @@ async function findSourcesAfterCursor(
   RECOVERY_BATCH_SIZE: number,
 ): Promise<string[]> {
   const { rows } = await write<{ sourceId: string }>(
-    sql`/* findRecoverableMicrosoftStoreSourceJobs.sources */ SELECT source.id AS "sourceId" FROM membership_sources source INNER JOIN membership_source_states state ON state.membership_source_id = source.id INNER JOIN membership_provider_lineages lineage ON lineage.id = source.membership_provider_lineage_id INNER JOIN membership_provider_contexts context ON context.id = lineage.membership_provider_context_id INNER JOIN membership_microsoft_store_credentials credential ON credential.user_id = source.user_id AND credential.membership_provider_context_id = lineage.membership_provider_context_id WHERE source.source_kind = 'direct' AND source.user_id IS NOT NULL AND context.provider = 'microsoft_store' AND credential.rejected_key_lookup_sha256 IS DISTINCT FROM credential.collections_key_lookup_sha256 AND credential.rejected_key_lookup_sha256 IS DISTINCT FROM credential.purchase_key_lookup_sha256 AND credential.collections_expires_at > CURRENT_TIMESTAMP AND credential.purchase_expires_at > CURRENT_TIMESTAMP AND (${cursor}::UUID IS NULL OR source.id > ${cursor}::UUID) AND (${upperBound}::UUID IS NULL OR source.id <= ${upperBound}::UUID) ORDER BY source.id LIMIT ${RECOVERY_BATCH_SIZE + 1}`,
+    sql`/* findRecoverableMicrosoftStoreSourceJobs.sources */ SELECT source.id AS "sourceId" FROM membership_sources source INNER JOIN membership_source_states state ON state.membership_source_id = source.id INNER JOIN membership_provider_lineages lineage ON lineage.id = source.membership_provider_lineage_id INNER JOIN membership_provider_contexts context ON context.id = lineage.membership_provider_context_id INNER JOIN membership_microsoft_store_credentials credential ON credential.user_id = source.user_id AND credential.membership_provider_context_id = lineage.membership_provider_context_id WHERE source.source_kind = 'direct' AND source.user_id IS NOT NULL AND context.provider = 'microsoft_store' AND credential.rejected_key_lookup_sha256 IS DISTINCT FROM credential.collections_key_lookup_sha256 AND credential.rejected_key_lookup_sha256 IS DISTINCT FROM credential.purchase_key_lookup_sha256 AND credential.collections_expires_at > CURRENT_TIMESTAMP AND credential.purchase_expires_at > CURRENT_TIMESTAMP`
+      .append(recoveryWindow())
+      .append(
+        sql` AND (${cursor}::UUID IS NULL OR source.id > ${cursor}::UUID) AND (${upperBound}::UUID IS NULL OR source.id <= ${upperBound}::UUID) ORDER BY source.id LIMIT ${RECOVERY_BATCH_SIZE + 1}`,
+      ),
   )
   return rows.map(row => row.sourceId)
 }
 async function findSourceSweepUpperBound(): Promise<string | null> {
   const { rows } = await write<{ sourceId: string }>(
-    sql`/* findMicrosoftStoreSourceRecoverySweepUpperBound */ SELECT source.id AS "sourceId" FROM membership_sources source INNER JOIN membership_source_states state ON state.membership_source_id = source.id INNER JOIN membership_provider_lineages lineage ON lineage.id = source.membership_provider_lineage_id INNER JOIN membership_provider_contexts context ON context.id = lineage.membership_provider_context_id INNER JOIN membership_microsoft_store_credentials credential ON credential.user_id = source.user_id AND credential.membership_provider_context_id = lineage.membership_provider_context_id WHERE source.source_kind = 'direct' AND source.user_id IS NOT NULL AND context.provider = 'microsoft_store' AND credential.rejected_key_lookup_sha256 IS DISTINCT FROM credential.collections_key_lookup_sha256 AND credential.rejected_key_lookup_sha256 IS DISTINCT FROM credential.purchase_key_lookup_sha256 AND credential.collections_expires_at > CURRENT_TIMESTAMP AND credential.purchase_expires_at > CURRENT_TIMESTAMP ORDER BY source.id DESC LIMIT 1`,
+    sql`/* findMicrosoftStoreSourceRecoverySweepUpperBound */ SELECT source.id AS "sourceId" FROM membership_sources source INNER JOIN membership_source_states state ON state.membership_source_id = source.id INNER JOIN membership_provider_lineages lineage ON lineage.id = source.membership_provider_lineage_id INNER JOIN membership_provider_contexts context ON context.id = lineage.membership_provider_context_id INNER JOIN membership_microsoft_store_credentials credential ON credential.user_id = source.user_id AND credential.membership_provider_context_id = lineage.membership_provider_context_id WHERE source.source_kind = 'direct' AND source.user_id IS NOT NULL AND context.provider = 'microsoft_store' AND credential.rejected_key_lookup_sha256 IS DISTINCT FROM credential.collections_key_lookup_sha256 AND credential.rejected_key_lookup_sha256 IS DISTINCT FROM credential.purchase_key_lookup_sha256 AND credential.collections_expires_at > CURRENT_TIMESTAMP AND credential.purchase_expires_at > CURRENT_TIMESTAMP`
+      .append(recoveryWindow())
+      .append(sql` ORDER BY source.id DESC LIMIT 1`),
   )
   return rows[0]?.sourceId ?? null
 }

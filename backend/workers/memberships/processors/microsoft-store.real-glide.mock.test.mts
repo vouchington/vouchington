@@ -11,6 +11,7 @@ import { uuidBefore } from '@voucha/test-helpers/uuid-before'
 import { getEnqueuedJobId, isDeduplicatedEnqueue } from '@voucha/test-helpers/queue-jobs'
 import {
   getTestMicrosoftStoreRecoveryCursor,
+  setMicrosoftSourcePaidThrough,
   getTestPendingMicrosoftStoreVerification,
   setTestMicrosoftStoreRecoveryCursor,
   type TestMicrosoftStoreRecoveryCursor,
@@ -155,6 +156,18 @@ describe('Microsoft Store source recovery with real GlideMQ', () => {
           upperBound: second,
         })
         expect(await jobs.continuationCount()).toBe(1)
+      })
+    })
+
+    it('skips an aged-out source without using up the recovery page', async () => {
+      await withRecoveryPage(async ({ first, second, jobs }) => {
+        await setMicrosoftSourcePaidThrough(first, new Date(Date.now() - 91 * 86_400_000))
+        await setTestMicrosoftStoreRecoveryCursor({ cursor: uuidBefore(first), upperBound: second })
+        await recoverMicrosoftStoreSources()
+        await expect(jobs.reconcileJob(first)).resolves.toBeNull()
+        await expect(jobs.reconcileJob(second)).resolves.toMatchObject({
+          data: { sourceId: second },
+        })
       })
     })
 

@@ -14,7 +14,7 @@ import {
 } from '@voucha/test-helpers'
 import { createTestMicrosoftStoreIdKey } from '@voucha/test-helpers/microsoft-store-id-key'
 
-export async function createActiveMicrosoftStoreFixture(): Promise<{
+export async function createActiveMicrosoftStoreFixture(keyLifetimeDays = 25): Promise<{
   verificationId: string
   sourceId: string
   userId: string
@@ -46,13 +46,13 @@ export async function createActiveMicrosoftStoreFixture(): Promise<{
     evidence: {
       collections_store_id_key: createTestMicrosoftStoreIdKey({
         kind: 'collections',
-        expiresAt: new Date(Date.now() + 25 * 86_400_000),
+        expiresAt: new Date(Date.now() + keyLifetimeDays * 86_400_000),
         clientId,
         userId: user.id,
       }),
       purchase_store_id_key: createTestMicrosoftStoreIdKey({
         kind: 'purchase',
-        expiresAt: new Date(Date.now() + 25 * 86_400_000),
+        expiresAt: new Date(Date.now() + keyLifetimeDays * 86_400_000),
         clientId,
         userId: user.id,
       }),

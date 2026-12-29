@@ -194,6 +194,16 @@ describe('Microsoft Store source recovery', () => {
         }),
       }),
     )
+    expect(fetch).toHaveBeenCalledWith(
+      'https://purchase.mp.microsoft.com/v6.0/b2b/keys/renew',
+      expect.objectContaining({
+        method: 'POST',
+        body: JSON.stringify({
+          serviceTicket: 'ticket',
+          key: fixture.evidence.purchase_store_id_key,
+        }),
+      }),
+    )
     expect(queryCollections).toHaveBeenCalledWith(expect.objectContaining({ key: collections }))
     expect(queryRecurrences).toHaveBeenCalledWith(expect.objectContaining({ key: purchase }))
     expect(queryCollections).toHaveBeenCalledOnce()

@@ -26,7 +26,16 @@ refreshed, since its webhook needs them. Microsoft Store source recovery and Goo
 active-source and acknowledgement recovery run too, in a deployment that holds that store's service
 credentials. Without them those sweeps do nothing.
 
-The hourly Microsoft sweep renews both Store ID keys when either has ten days or less
+The hourly Microsoft sweep stops both key renewal and source verification as soon as
+an account is soft-deleted. For other accounts it follows each purchase through its
+paid-through date and for 90 days afterward. Operators can set
+`memberships-work-config.microsoft_store_recovery_days` from 30 to 365 days. The minimum
+allows one full key lifetime for late changes. An active purchase with no paid-through
+date stays eligible. For an ended purchase missing that date, the window starts at
+expiration or cancellation. Queued work checks eligibility again before renewal and
+before admitting verification.
+
+The sweep renews both Store ID keys when either has ten days or less
 left. It stores the pair together only after checking both keys. A failed request leaves
 the previous keys in place for refund and renewal checks. A confirmed key rejection
 stops the sweep for that pair. Operators can find affected rows in

@@ -4,7 +4,10 @@ import { decryptSecret, encryptSecret } from '@modules/token-secrets'
 import sql from 'sql-template-strings'
 import { renewStoreKey } from './configured-client.mts'
 import { MicrosoftStoreResponseError } from './response-error.mts'
-import type { MicrosoftStoreSourceRecoveryContext as Context } from './source-recovery-context.mts'
+import {
+  recoveryWindow,
+  type MicrosoftStoreSourceRecoveryContext as Context,
+} from './source-recovery-context.mts'
 import {
   validateMicrosoftStoreIdKeyClaims,
   type MicrosoftStoreIdKeyKind,
@@ -22,7 +25,8 @@ export async function renewSourceKeys(context: Context): Promise<void> {
   if (!collections) return
   const purchase = await renew(context, 'purchase')
   if (!purchase) return
-  await write(sql`/* replaceMicrosoftStoreKeys */
+  await write(
+    sql`/* replaceMicrosoftStoreKeys */
     UPDATE membership_microsoft_store_credentials
     SET collections_key_lookup_sha256 = ${collections.digest}, encrypted_collections_key = ${collections.encrypted},
         collections_issued_at = ${collections.issuedAt}, collections_expires_at = ${collections.expiresAt},
@@ -35,7 +39,14 @@ export async function renewSourceKeys(context: Context): Promise<void> {
       AND rejected_key_lookup_sha256 IS DISTINCT FROM collections_key_lookup_sha256
       AND rejected_key_lookup_sha256 IS DISTINCT FROM purchase_key_lookup_sha256
       AND collections_issued_at <= ${collections.issuedAt} AND purchase_issued_at <= ${purchase.issuedAt}
-      AND collections_expires_at < ${collections.expiresAt} AND purchase_expires_at < ${purchase.expiresAt}`)
+      AND collections_expires_at < ${collections.expiresAt} AND purchase_expires_at < ${purchase.expiresAt}
+      AND EXISTS (
+        SELECT 1 FROM membership_sources source
+        JOIN membership_source_states state ON state.membership_source_id = source.id
+        WHERE source.id = ${context.sourceId} AND source.user_id = ${context.userId}`
+      .append(recoveryWindow())
+      .append(sql`)`),
+  )
 }
 
 async function renew(context: Context, kind: MicrosoftStoreIdKeyKind) {
