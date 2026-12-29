@@ -55270,7 +55270,7 @@
             "type": "array"
           }
         },
-        "required": ["images"],
+        "required": ["expected_images", "images"],
         "type": "object"
       },
       "path": {

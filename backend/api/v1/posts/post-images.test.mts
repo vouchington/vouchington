@@ -129,6 +129,7 @@ describe('post-images', () => {
         const response = await request
           .put(`/api/v1/posts/${putPostIds[0]}/images`)
           .send({
+            expected_images: [],
             images: [
               { image_id: creatorImageIds[1], order_index: 1 },
               { image_id: creatorImageIds[0], order_index: 0 },
@@ -147,14 +148,18 @@ describe('post-images', () => {
         const request = createRequest()
         await request.authenticateAs(creator)
 
+        const original = [{ image_id: creatorImageIds[0], order_index: 0 }]
         await request
           .put(`/api/v1/posts/${putPostIds[1]}/images`)
-          .send({ images: [{ image_id: creatorImageIds[0], order_index: 0 }] })
+          .send({ images: original, expected_images: [] })
           .expect(200)
 
         const response = await request
           .put(`/api/v1/posts/${putPostIds[1]}/images`)
-          .send({ images: [{ image_id: creatorImageIds[1], order_index: 0 }] })
+          .send({
+            images: [{ image_id: creatorImageIds[1], order_index: 0 }],
+            expected_images: original,
+          })
           .expect(200)
 
         expect(response.body.images).toHaveLength(1)
@@ -168,6 +173,7 @@ describe('post-images', () => {
         const response = await request
           .put(`/api/v1/posts/${putPostIds[2]}/images`)
           .send({
+            expected_images: [],
             images: [{ image_id: creatorImageIds[0], order_index: 0, caption: 'A nice caption ' }],
           })
           .expect(200)
@@ -179,14 +185,15 @@ describe('post-images', () => {
         const request = createRequest()
         await request.authenticateAs(creator)
 
+        const original = [{ image_id: creatorImageIds[0], order_index: 0 }]
         await request
           .put(`/api/v1/posts/${putPostIds[3]}/images`)
-          .send({ images: [{ image_id: creatorImageIds[0], order_index: 0 }] })
+          .send({ images: original, expected_images: [] })
           .expect(200)
 
         const response = await request
           .put(`/api/v1/posts/${putPostIds[3]}/images`)
-          .send({ images: [] })
+          .send({ images: [], expected_images: original })
           .expect(200)
 
         expect(response.body.images).toEqual([])
@@ -199,6 +206,7 @@ describe('post-images', () => {
         await request
           .put(`/api/v1/posts/${putPostIds[4]}/images`)
           .send({
+            expected_images: [],
             images: [
               { image_id: creatorImageIds[0], order_index: 0 },
               { image_id: creatorImageIds[0], order_index: 1 },
@@ -213,7 +221,7 @@ describe('post-images', () => {
 
         await request
           .put(`/api/v1/posts/${putPostIds[4]}/images`)
-          .send({ images: [{ image_id: 'not-a-uuid', order_index: 0 }] })
+          .send({ images: [{ image_id: 'not-a-uuid', order_index: 0 }], expected_images: [] })
           .expect(422)
       })
 
@@ -223,7 +231,10 @@ describe('post-images', () => {
 
         await request
           .put(`/api/v1/posts/${putPostIds[5]}/images`)
-          .send({ images: [{ image_id: '00000000-0000-0000-0000-000000000000', order_index: 0 }] })
+          .send({
+            images: [{ image_id: '00000000-0000-0000-0000-000000000000', order_index: 0 }],
+            expected_images: [],
+          })
           .expect(400)
       })
 
@@ -233,7 +244,7 @@ describe('post-images', () => {
 
         await request
           .put(`/api/v1/posts/${putPostIds[5]}/images`)
-          .send({ images: [{ image_id: otherUserImageId, order_index: 0 }] })
+          .send({ images: [{ image_id: otherUserImageId, order_index: 0 }], expected_images: [] })
           .expect(400)
       })
 
@@ -243,7 +254,7 @@ describe('post-images', () => {
 
         await request
           .put(`/api/v1/posts/${putPostIds[6]}/images`)
-          .send({ images: [{ image_id: otherUserImageId, order_index: 0 }] })
+          .send({ images: [{ image_id: otherUserImageId, order_index: 0 }], expected_images: [] })
           .expect(403)
       })
 
@@ -253,7 +264,7 @@ describe('post-images', () => {
 
         const response = await request
           .put(`/api/v1/posts/${putPostIds[7]}/images`)
-          .send({ images: [{ image_id: creatorImageIds[0], order_index: 0 }] })
+          .send({ images: [{ image_id: creatorImageIds[0], order_index: 0 }], expected_images: [] })
           .expect(200)
 
         expect(response.body.images).toHaveLength(1)

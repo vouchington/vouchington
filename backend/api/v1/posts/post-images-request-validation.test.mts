@@ -15,14 +15,18 @@ describe('PUT /api/v1/posts/:idOrSlug/images request validation', () => {
     const imageId = await insertTestImage(creator.id)
     const ownerRequest = createRequest()
     await ownerRequest.authenticateAs(creator)
+    const images = [{ image_id: imageId, order_index: 0 }]
     await ownerRequest
       .put(`/api/v1/posts/${postId}/images`)
-      .send({ images: [{ image_id: imageId, order_index: 0 }] })
+      .send({ images, expected_images: [] })
       .expect(200)
 
     const nonOwnerRequest = createRequest()
     await nonOwnerRequest.authenticateAs(nonOwner)
-    await nonOwnerRequest.put(`/api/v1/posts/${postId}/images`).send({ images: null }).expect(403)
+    await nonOwnerRequest
+      .put(`/api/v1/posts/${postId}/images`)
+      .send({ images: null, expected_images: images })
+      .expect(403)
 
     expect(
       (await ownerRequest.get(`/api/v1/posts/${postId}/images`).expect(200)).body.images,
@@ -40,9 +44,10 @@ describe('PUT /api/v1/posts/:idOrSlug/images request validation', () => {
     const imageId = await insertTestImage(creator.id)
     const request = createRequest()
     await request.authenticateAs(creator)
+    const images = [{ image_id: imageId, order_index: 0 }]
     await request
       .put(`/api/v1/posts/${postId}/images`)
-      .send({ images: [{ image_id: imageId, order_index: 0 }] })
+      .send({ images, expected_images: [] })
       .expect(200)
 
     const imagesBefore = (await request.get(`/api/v1/posts/${postId}/images`).expect(200)).body
@@ -50,10 +55,13 @@ describe('PUT /api/v1/posts/:idOrSlug/images request validation', () => {
     const clearanceBefore = (await request.get(`/api/v1/posts/${postId}`).expect(200)).body.post
       .clearance_status
 
-    await request.put(`/api/v1/posts/${postId}/images`).send({ images: 'invalid' }).expect(422)
     await request
       .put(`/api/v1/posts/${postId}/images`)
-      .send({ images: [], unexpected: true })
+      .send({ images: 'invalid', expected_images: images })
+      .expect(422)
+    await request
+      .put(`/api/v1/posts/${postId}/images`)
+      .send({ images: [], expected_images: images, unexpected: true })
       .expect(422)
 
     expect((await request.get(`/api/v1/posts/${postId}/images`).expect(200)).body.images).toEqual(

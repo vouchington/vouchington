@@ -3,8 +3,8 @@ import { getMediaDeliveryEdgeEnforcementMode } from '@modules/aws/media-delivery
 import sql from 'sql-template-strings'
 import type { PostImagePlacement } from './image-placements.mts'
 
-export async function getPostImages(postId: string): Promise<PostImagePlacement[]> {
-  const { rows } = await read<PostImagePlacement>(sql`/* getPostImages */
+export function readablePostImages(postId: string) {
+  return sql`
     SELECT pi.image_id, pi.order_index, pi.caption,
       placement.id AS placement_id, placement.revision AS placement_revision
     FROM post_images pi
@@ -22,6 +22,13 @@ export async function getPostImages(postId: string): Promise<PostImagePlacement[
       AND images.openai_omni_moderation_results IS NOT NULL
       AND images.openai_omni_moderation_created_at IS NOT NULL
     WHERE pi.post_id = ${postId}
+  `
+}
+
+export async function getPostImages(postId: string): Promise<PostImagePlacement[]> {
+  const statement = sql`/* getPostImages */`
+  statement.append(readablePostImages(postId))
+  statement.append(sql`
       AND (
         ${getMediaDeliveryEdgeEnforcementMode() === 'enforce'} = false
         OR EXISTS (
@@ -34,5 +41,6 @@ export async function getPostImages(postId: string): Promise<PostImagePlacement[
       )
     ORDER BY pi.order_index
   `)
+  const { rows } = await read<PostImagePlacement>(statement)
   return rows
 }

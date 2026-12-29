@@ -84,7 +84,12 @@ describe('setPostImages clearance rollback', () => {
     interceptNextEntityListenerAdd(() => Promise.reject(enqueueError))
 
     await expect(
-      setPostImages(creator, post, [{ image_id: replacementImageId, order_index: 0 }]),
+      setPostImages(
+        creator,
+        post,
+        [{ image_id: replacementImageId, order_index: 0 }],
+        [{ image_id: originalImageId, order_index: 0 }],
+      ),
     ).rejects.toThrow(enqueueError)
 
     const restoredDecision = await getLatestPostClearanceDecision(postId)
@@ -124,7 +129,12 @@ describe('setPostImages clearance rollback', () => {
     })
 
     await expect(
-      setPostImages(creator, post, [{ image_id: replacementImageId, order_index: 0 }]),
+      setPostImages(
+        creator,
+        post,
+        [{ image_id: replacementImageId, order_index: 0 }],
+        [{ image_id: originalImageId, order_index: 0 }],
+      ),
     ).rejects.toThrow(enqueueError)
 
     await expect(getPostImages(postId)).resolves.toMatchObject([
@@ -185,7 +195,12 @@ describe('setPostImages clearance rollback', () => {
     interceptNextEntityListenerAdd(() => Promise.reject(enqueueError))
 
     await expect(
-      setPostImages(creator, rejectedPost, [{ image_id: replacementImageId, order_index: 0 }]),
+      setPostImages(
+        creator,
+        rejectedPost,
+        [{ image_id: replacementImageId, order_index: 0 }],
+        [{ image_id: originalImageId, order_index: 0 }],
+      ),
     ).rejects.toThrow(enqueueError)
 
     const restoredPost = (await getPostByAny(postId, { readOnly: false })) as Post

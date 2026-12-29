@@ -44,7 +44,7 @@ app.route('/api/v1/posts/:idOrSlug/images').put(async (ctx: Context) => {
 
   const body = (await parseJsonBody(ctx, '1mb')) as {
     images: PostImageInput[]
-    expected_images?: PostImageInput[]
+    expected_images: PostImageInput[]
   }
   validateRequestContract(ctx, 'PUT:/api/v1/posts/:idOrSlug/images', {
     body,

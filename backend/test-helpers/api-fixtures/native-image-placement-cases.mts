@@ -13,7 +13,10 @@ export const nativeImagePlacementApiFixtureCases: ApiFixtureCase[] = [
       routeTemplate: '/api/v1/posts/:idOrSlug/images',
       pathParams: { idOrSlug: postId },
     },
-    requestBody: { images: [{ image_id: imageId, order_index: 0, caption: '' }] },
+    requestBody: {
+      images: [{ image_id: imageId, order_index: 0, caption: '' }],
+      expected_images: [],
+    },
     auth: 'fixture-user',
     status: 400,
     backendResponseContractKey: 'PUT:/api/v1/posts/:idOrSlug/images#placement-limit',

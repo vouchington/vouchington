@@ -1,3 +1,5 @@
+import { getMediaDeliveryEdgeEnforcementMode } from '@modules/aws/media-delivery-registry'
+import { readablePostImages } from './post-image-read.mts'
 import { POST_IMAGES_CHANGED } from '@modules/on-error/error-codes'
 import { createCodedError } from '@vouchington/sentry'
 import type { TransactionQuery } from '@data-stores/psql/types'
@@ -62,23 +64,48 @@ export async function findResentPostImages(
 export async function readExpectedPostImages(
   query: TransactionQuery,
   postId: string,
-  expected?: PostImageInput[],
+  expected: PostImageInput[],
 ) {
-  const { rows } = await query<
-    Pick<PostImagePlacement, 'image_id' | 'order_index' | 'caption'>
-  >(sql`/* setPostImages:previousImages */
-    SELECT image_id, order_index, caption
-    FROM post_images
-    WHERE post_id = ${postId}
-    ORDER BY order_index
+  // Retain every stored row for rollback. The editor sees the public projection,
+  // while the images endpoint can also return eligible rows before edge delivery.
+  const statement = sql`/* setPostImages:previousImages */ WITH readable AS (`
+  statement.append(readablePostImages(postId))
+  statement.append(sql`)
+    SELECT pi.image_id, pi.order_index, pi.caption,
+      readable.image_id IS NOT NULL AS eligible,
+      EXISTS (
+        SELECT 1 FROM view_publicly_projected_image_placements delivery
+        WHERE delivery.placement_id = readable.placement_id
+          AND delivery.placement_revision = readable.placement_revision
+          AND delivery.image_id = pi.image_id
+      ) AS projected
+    FROM post_images pi
+    LEFT JOIN readable ON readable.image_id = pi.image_id
+    WHERE pi.post_id = ${postId}
+    ORDER BY pi.order_index
   `)
-  if (expected) {
-    const baseline = expected
-      .toSorted((a, b) => a.order_index - b.order_index)
-      .map(image => ({ ...image, caption: image.caption ?? '' }))
-    if (!postImagesEqual(rows, baseline)) {
-      throw createCodedError(409, 'Post images changed', POST_IMAGES_CHANGED)
+  const { rows } = await query<
+    Pick<PostImagePlacement, 'image_id' | 'order_index' | 'caption'> & {
+      eligible: boolean
+      projected: boolean
     }
+  >(statement)
+  const baseline = expected
+    .toSorted((a, b) => a.order_index - b.order_index)
+    .map(image => ({ ...image, caption: image.caption ?? '' }))
+  if (
+    !postImagesEqual(rows, baseline) &&
+    !postImagesEqual(
+      rows.filter(row => row.projected),
+      baseline,
+    ) &&
+    (getMediaDeliveryEdgeEnforcementMode() === 'enforce' ||
+      !postImagesEqual(
+        rows.filter(row => row.eligible),
+        baseline,
+      ))
+  ) {
+    throw createCodedError(409, 'Post images changed', POST_IMAGES_CHANGED)
   }
   return rows
 }

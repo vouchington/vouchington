@@ -36,7 +36,7 @@ export async function setPostImages(
   currentUser: PrivateUser,
   post: Post,
   images: PostImageInput[],
-  expectedImages?: PostImageInput[],
+  expectedImages: PostImageInput[],
 ): Promise<PostImage[]> {
   await assertPostImagesCanBeUpdated(currentUser, post, images)
   let deliveryPrepared = false

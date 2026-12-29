@@ -109,7 +109,7 @@ describe('image quarantine', () => {
     await expect(getPostByAny(postId)).resolves.toMatchObject({ images: [] })
     await expect(getPostImages(postId)).resolves.toEqual([])
     await expect(
-      setPostImages(user, post, [{ image_id: image.id, order_index: 0 }]),
+      setPostImages(user, post, [{ image_id: image.id, order_index: 0 }], []),
     ).rejects.toMatchObject({ status: 400 })
   })
 
