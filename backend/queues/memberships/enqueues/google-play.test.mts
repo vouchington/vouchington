@@ -1,3 +1,4 @@
+import { readAllQueueJobs } from '@voucha/test-helpers/queue-jobs'
 import { createHash, randomUUID } from 'node:crypto'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { memberships } from '../queues.mts'
@@ -15,10 +16,6 @@ import {
   enqueueBulkReconcileGooglePlayActiveSources,
 } from './google-play-jobs.mts'
 
-const queueStates = ['waiting', 'active', 'completed', 'failed', 'delayed'] as const
-const queuedJobs = async () =>
-  (await Promise.all(queueStates.map(state => memberships.getJobs(state)))).flat()
-
 describe('Google Play membership enqueues', () => {
   afterEach(() => memberships.obliterate({ force: true }))
 
@@ -28,7 +25,8 @@ describe('Google Play membership enqueues', () => {
     const purchaseTokenLookupSha256 = createHash('sha256').update(purchaseToken).digest('hex')
     await enqueueProcessGooglePlayNotification({ evidenceId, purchaseToken, environment: 'test' })
     const jobId = `google-play-notification__${evidenceId}`
-    expect((await queuedJobs()).find(job => job.id === jobId)).toMatchObject({
+    const jobs = await readAllQueueJobs(memberships)
+    expect(jobs.find(job => job.id === jobId)).toMatchObject({
       data: { evidenceId, purchaseTokenLookupSha256, environment: 'test' },
       opts: {
         deduplication: { id: jobId, mode: 'simple' },
@@ -36,7 +34,7 @@ describe('Google Play membership enqueues', () => {
       },
     })
     // Serialize the payloads only: a live test job references its queue, which references the job.
-    const payloads = (await queuedJobs()).map(job => ({ data: job.data, opts: job.opts }))
+    const payloads = jobs.map(job => ({ data: job.data, opts: job.opts }))
     expect(JSON.stringify(payloads)).not.toContain(purchaseToken)
   })
 
@@ -45,7 +43,7 @@ describe('Google Play membership enqueues', () => {
     const sourceId = randomUUID()
     await enqueueAcknowledgeGooglePlayPurchase({ acknowledgementId })
     await enqueueBulkReconcileGooglePlayActiveSources([{ sourceId }])
-    const jobs = await queuedJobs()
+    const jobs = await readAllQueueJobs(memberships)
     expect(
       jobs.find(job => job.id === `google-play-acknowledgement__${acknowledgementId}`),
     ).toMatchObject({
@@ -82,7 +80,7 @@ describe('Google Play membership enqueues', () => {
     } finally {
       dateNow.mockRestore()
     }
-    const jobs = await queuedJobs()
+    const jobs = await readAllQueueJobs(memberships)
 
     for (const notification of notifications) {
       const jobId = `google-play-notification__${notification.evidenceId}`
@@ -136,7 +134,7 @@ describe('Google Play membership enqueues', () => {
       await enqueueRecoverGooglePlayAcknowledgements()
       await enqueueRecoverGooglePlayActiveSources()
       await enqueueRefreshGooglePlayOidcTrust()
-      const jobs = await queuedJobs()
+      const jobs = await readAllQueueJobs(memberships)
       for (const [prefix, intervalMs] of [
         ['google-play-notification-recovery', 300_000],
         ['google-play-acknowledgement-recovery', 300_000],
