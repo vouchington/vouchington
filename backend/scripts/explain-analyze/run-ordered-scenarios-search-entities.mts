@@ -1,3 +1,4 @@
+import { runSignedOutSearch } from './run-scenarios/signed-out-search.mts'
 import { runSearchAndFacetScenarios } from './run-scenarios/search-and-facets.mts'
 import { runSpamSignalScenarios } from './run-scenarios/spam-signals.mts'
 import { runOAuthClientVerificationScenarios } from './run-scenarios/oauth-client-verification.mts'
@@ -41,4 +42,5 @@ export const SEARCH_ENTITIES_RUNNERS: readonly (() => Promise<unknown>)[] = [
   runEntityAndCommunityScenarios,
   runQueryShapeNoOpScenarios,
   runViewDrivenReadScenarios,
+  runSignedOutSearch,
 ]
