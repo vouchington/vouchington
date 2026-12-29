@@ -1,3 +1,4 @@
+import { findPrimaryNewsCard } from '../../helpers/search-news.mts'
 import { navigateTo } from '../../helpers/hydration.mts'
 import { test, expect, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
 
@@ -29,7 +30,8 @@ test.describe('Vote sync between card and modal', () => {
   test('Vouch on card propagates to modal; Dislike in modal propagates back', async ({ page }) => {
     await navigateTo(page, '/news')
 
-    const cardTrigger = voteTrigger(page, 'news-item-vote').first()
+    const card = await findPrimaryNewsCard(page)
+    const cardTrigger = voteTrigger(card, 'news-item-vote')
     await expect(cardTrigger).toBeVisible()
 
     const vouchRequest = page.waitForResponse(
@@ -42,7 +44,7 @@ test.describe('Vote sync between card and modal', () => {
     await expect(cardTrigger).toContainText('Vouch')
 
     // Step 2: open the modal via the cluster's "Show more" link.
-    await page.getByTestId('news-item-show-more-link').first().click()
+    await card.getByTestId('news-item-show-more-link').click()
     const modal = page.getByRole('dialog')
     await expect(modal).toBeVisible()
     const modalTrigger = voteTrigger(modal, 'news-item-modal-vote')
