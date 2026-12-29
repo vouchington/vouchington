@@ -112,6 +112,9 @@ describe('backend uncredentialed Docker test workflow', () => {
           [
             '-c',
             `
+        # A native-only run must replace any coverage left from a previous invocation.
+        mkdir coverage
+        printf 'SF:stale\nend_of_record\n' > coverage/lcov.info
         node() {
           case "$1" in
             --input-type=module) echo 3 ;;
@@ -123,7 +126,6 @@ describe('backend uncredentialed Docker test workflow', () => {
         pnpm() {
           printf '%s' '<testsuites><testsuite name="vitest" tests="1" time="1"/></testsuites>' > report.xml
           printf '%s' '{"modules":[{"moduleId":"vitest","milliseconds":1000}]}' > timings.json
-          mkdir coverage
           printf 'SF:vitest\nend_of_record' > coverage/lcov.info
         }
         bun() {
@@ -131,7 +133,7 @@ describe('backend uncredentialed Docker test workflow', () => {
           if [ "$MISSING" = true ]; then return 1; fi
           printf '<testsuites><testsuite file="%s" tests="1" time="2"><testsuite time="1"/></testsuite></testsuites>' "$8" > "$5"
           mkdir -p "$7"
-          printf 'SF:%s\nend_of_record\n' "$3" > "$7/lcov.info"
+          printf 'SF:%s\nend_of_record' "$3" > "$7/lcov.info"
         }
         ${runBackendTestsScript}
       `,
