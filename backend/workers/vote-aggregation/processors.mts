@@ -1,4 +1,4 @@
-import { updateTopicRatingStats } from '@services/topics'
+import { updateTopicRatingStats } from '@services/topics/ratings'
 import { refresh } from '@services/entity-fetch/refresh'
 import { refreshUserMetricsCache } from '@services/entity-fetch/metrics'
 
