@@ -8,7 +8,7 @@ import { runWebChild } from './web-child.mts'
 // Fresh worker processes bound accumulated memory. The parent retains the same
 // database and emulators across batches. Never give Bun an empty selection.
 export async function runStoreBatches(reports: string, files: string[], run = runWebChild) {
-  const size = 16
+  const size = process.env.MEASUREMENT === 'bun24' ? 24 : process.env.MEASUREMENT === 'bun18' ? 18 : 16
   // Bun executes preload afterAll hooks in reverse. Keep the setup graph alive
   // for the attachment check and the shared queues' final drain.
   const setup = [...backendDataStoreTestDefaults.setupFiles]
@@ -26,7 +26,7 @@ export async function runStoreBatches(reports: string, files: string[], run = ru
         '--no-env-file',
         'test',
         '--isolate',
-        process.env.MEASUREMENT === 'bun3' ? '--parallel=3' : '--parallel=2',
+        process.env.MEASUREMENT?.startsWith('bun') ? '--parallel=3' : '--parallel=2',
         '--timeout=5000',
         '--preload',
         './test-helpers/bun-test/resettable-workers.mts',
