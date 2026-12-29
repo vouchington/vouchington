@@ -123,6 +123,7 @@ vitest:
           - test-helpers/bun-test/run-with-aws-emulator.mts
           - test-helpers/bun-test/web-child.mts
         targets:
+          - backend-platform-stats-cache
           - backend-no-data-mocks
           - backend-real-glide-mq
           - backend/analytics-integration
@@ -138,6 +139,7 @@ vitest:
             web-api,
             web-integration,
             backend-aws,
+            backend-platform-stats-cache,
             backend/analytics-integration,
             backend-mocks,
             backend-migration-initializers,
@@ -163,6 +165,9 @@ vitest:
         targets: [backend-data-stores]
       - name: platform-stats-cache-runner
         paths:
+          - test-helpers/bun-test/platform-stats.mts
+          - test-helpers/bun-test/platform-stats-setup.mts
+          - test-helpers/bun-test/preload.mts
           - test-helpers/vitest.runner.platform-stats-cache.mts
           - test-helpers/vitest.platform-stats-cache-container.mts
         targets: [backend-platform-stats-cache]

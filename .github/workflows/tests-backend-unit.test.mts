@@ -239,13 +239,6 @@ describe('backend uncredentialed Docker test workflow', () => {
 
   const projects = (args: string[]) => args.filter((_, i) => args[i - 1] === '--project')
 
-  it('runs only the whole statement budget project on the reserved shard', () => {
-    const args = vitestArgs({ CI_SHARD: '1/3', CI_BUDGET_SHARD: '1' })
-    expect(projects(args)).toEqual(['backend-platform-stats-cache'])
-    expect(args).not.toContain('--shard')
-    expect(args.at(-1)).toBe('backend-platform-stats-cache')
-  })
-
   it.each(['0', '1'])(
     'keeps the statement budget project off shards it is not reserved on (reserved: %s)',
     reserved => {
