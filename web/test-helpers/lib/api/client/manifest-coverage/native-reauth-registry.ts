@@ -1,6 +1,38 @@
+import { nativeRequestHeaders } from './non-web-auth-and-fediverse-registry'
 import { endpoint, type ManifestEndpoint } from './endpoint-registry'
 
+const syntheticAssertion = {
+  clientExtensionResults: {},
+  id: 'dm91Y2hhLXN5bnRoZXRpYy1wYXNza2V5LWNyZWRlbnRpYWw',
+  rawId: 'dm91Y2hhLXN5bnRoZXRpYy1wYXNza2V5LWNyZWRlbnRpYWw',
+  response: {
+    authenticatorData: 'AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQ',
+    clientDataJSON:
+      'eyJ0eXBlIjoid2ViYXV0aG4uZ2V0IiwiY2hhbGxlbmdlIjoiUWtKQ1FrSkNRa0pDUWtKQ1FrSkNRa0pDUWtKQ1FrSkNRa0pDUWtKQ1FrSSIsIm9yaWdpbiI6Imh0dHBzOi8vdm91Y2hhLmFpIn0',
+    signature:
+      'AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAg',
+  },
+  type: 'public-key',
+}
+
+const attempt = { login_attempt_id: '00000000-0000-7000-8000-000000000731' }
+const mfaVerification = {
+  method: 'POST',
+  path: '/api/v1/auth/mfa/passkeys/authentication/verification',
+  requestHeaders: nativeRequestHeaders,
+  requestBody: { ...attempt, response: syntheticAssertion },
+}
+
 export const nativeReAuthEndpointRegistry = {
+  'native.auth.mfa.passkeys.options': {
+    method: 'POST',
+    path: '/api/v1/auth/mfa/passkeys/authentication/options',
+    requestHeaders: nativeRequestHeaders,
+    requestBody: attempt,
+  },
+  'native.auth.mfa.passkeys.verified': mfaVerification,
+  'native.auth.mfa.passkeys.rejected': mfaVerification,
+  'native.auth.mfa.passkeys.expired': mfaVerification,
   'native.auth.totp.list': { method: 'GET', path: '/api/v1/auth/totp' },
   'native.auth.passkeys.list': { method: 'GET', path: '/api/v1/auth/passkeys' },
   'native.auth.passkeys.registration.options': {
@@ -92,19 +124,7 @@ export const nativeReAuthEndpointRegistry = {
     requestBody: {
       flow_id: '00000000-0000-7000-8000-000000000742',
       passkey_id: '00000000-0000-7000-8000-000000000741',
-      response: {
-        clientExtensionResults: {},
-        id: 'dm91Y2hhLXN5bnRoZXRpYy1wYXNza2V5LWNyZWRlbnRpYWw',
-        rawId: 'dm91Y2hhLXN5bnRoZXRpYy1wYXNza2V5LWNyZWRlbnRpYWw',
-        response: {
-          authenticatorData: 'AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQ',
-          clientDataJSON:
-            'eyJ0eXBlIjoid2ViYXV0aG4uZ2V0IiwiY2hhbGxlbmdlIjoiUWtKQ1FrSkNRa0pDUWtKQ1FrSkNRa0pDUWtKQ1FrSkNRa0pDUWtKQ1FrSSIsIm9yaWdpbiI6Imh0dHBzOi8vdm91Y2hhLmFpIn0',
-          signature:
-            'AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAg',
-        },
-        type: 'public-key',
-      },
+      response: syntheticAssertion,
     },
   },
   'native.auth.re-auth.providers.challenge.google': {

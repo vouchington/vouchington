@@ -96886,6 +96886,342 @@
       "statusCodes": [204],
       "statusKnowledge": "explicit"
     },
+    "POST:/api/v1/auth/mfa/passkeys/authentication/options": {
+      "bodyKind": "content",
+      "hash": "48664bf895cd971cd6869c1be68c2429e9ea87c8680b092fb3f0e6c695d3189b",
+      "mediaType": "application/json",
+      "mediaTypeKnowledge": "known",
+      "method": "POST",
+      "routeTemplate": "/api/v1/auth/mfa/passkeys/authentication/options",
+      "schema": {
+        "definitions": {},
+        "root": {
+          "additionalProperties": false,
+          "properties": {
+            "options": {
+              "required": true,
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "allowCredentials": {
+                    "required": false,
+                    "schema": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "id": {
+                            "required": true,
+                            "schema": {
+                              "type": "string"
+                            }
+                          },
+                          "transports": {
+                            "required": false,
+                            "schema": {
+                              "items": {
+                                "type": "string"
+                              },
+                              "type": "array"
+                            }
+                          },
+                          "type": {
+                            "required": true,
+                            "schema": {
+                              "type": "literal",
+                              "value": "public-key"
+                            }
+                          }
+                        },
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "challenge": {
+                    "required": true,
+                    "schema": {
+                      "type": "string"
+                    }
+                  },
+                  "extensions": {
+                    "required": false,
+                    "schema": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "appid": {
+                          "required": false,
+                          "schema": {
+                            "type": "string"
+                          }
+                        },
+                        "credProps": {
+                          "required": false,
+                          "schema": {
+                            "type": "boolean"
+                          }
+                        },
+                        "hmacCreateSecret": {
+                          "required": false,
+                          "schema": {
+                            "type": "boolean"
+                          }
+                        },
+                        "minPinLength": {
+                          "required": false,
+                          "schema": {
+                            "type": "boolean"
+                          }
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "hints": {
+                    "required": false,
+                    "schema": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "rpId": {
+                    "required": false,
+                    "schema": {
+                      "type": "string"
+                    }
+                  },
+                  "timeout": {
+                    "required": false,
+                    "schema": {
+                      "type": "number"
+                    }
+                  },
+                  "userVerification": {
+                    "required": false,
+                    "schema": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "type": "object"
+        }
+      },
+      "source": "backend/api/v1/sessions-authentication/auth-mfa-routes/auth-mfa-passkeys-authentication-options-post.mts",
+      "statusCodes": [200],
+      "statusKnowledge": "explicit"
+    },
+    "POST:/api/v1/auth/mfa/passkeys/authentication/verification": {
+      "bodyKind": "content",
+      "hash": "024d9959151a1f4eb630287b1f67a81e2dabfc3ab3e9d73304b02290f11f5a68",
+      "mediaType": "application/json",
+      "mediaTypeKnowledge": "known",
+      "method": "POST",
+      "routeTemplate": "/api/v1/auth/mfa/passkeys/authentication/verification",
+      "schema": {
+        "definitions": {},
+        "root": {
+          "additionalProperties": false,
+          "properties": {
+            "dt": {
+              "required": true,
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "payload": {
+                    "required": true,
+                    "schema": {
+                      "additionalProperties": {
+                        "type": "unknown"
+                      },
+                      "properties": {
+                        "did": {
+                          "required": true,
+                          "schema": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "token": {
+                    "required": true,
+                    "schema": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "type": "object"
+              }
+            },
+            "session": {
+              "required": true,
+              "schema": {
+                "additionalProperties": {
+                  "type": "unknown"
+                },
+                "properties": {
+                  "did": {
+                    "required": true,
+                    "schema": {
+                      "type": "string"
+                    }
+                  },
+                  "sid": {
+                    "required": true,
+                    "schema": {
+                      "type": "string"
+                    }
+                  },
+                  "uid": {
+                    "required": true,
+                    "schema": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "type": "object"
+              }
+            },
+            "st": {
+              "required": true,
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "payload": {
+                    "required": true,
+                    "schema": {
+                      "additionalProperties": {
+                        "type": "unknown"
+                      },
+                      "properties": {
+                        "did": {
+                          "required": true,
+                          "schema": {
+                            "type": "string"
+                          }
+                        },
+                        "sid": {
+                          "required": true,
+                          "schema": {
+                            "type": "string"
+                          }
+                        },
+                        "uid": {
+                          "required": true,
+                          "schema": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "token": {
+                    "required": true,
+                    "schema": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "type": "object"
+              }
+            },
+            "user": {
+              "required": true,
+              "schema": {
+                "additionalProperties": {
+                  "type": "unknown"
+                },
+                "properties": {
+                  "id": {
+                    "required": true,
+                    "schema": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "type": "object"
+        }
+      },
+      "source": "backend/api/v1/sessions-authentication/auth-mfa-routes/auth-mfa-passkeys-authentication-verification-post.mts",
+      "statusKnowledge": "default"
+    },
+    "POST:/api/v1/auth/mfa/passkeys/authentication/verification#expired": {
+      "bodyKind": "content",
+      "hash": "2d2d0afe92a29c61a5140c9cd31cf56feb6bde60a264b52cf77357dabf502062",
+      "mediaType": "application/json",
+      "mediaTypeKnowledge": "known",
+      "method": "POST",
+      "routeTemplate": "/api/v1/auth/mfa/passkeys/authentication/verification",
+      "schema": {
+        "definitions": {},
+        "root": {
+          "additionalProperties": false,
+          "properties": {
+            "code": {
+              "required": true,
+              "schema": {
+                "type": "literal",
+                "value": "LOGIN_ATTEMPT_EXPIRED"
+              }
+            },
+            "message": {
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            }
+          },
+          "type": "object"
+        }
+      },
+      "source": "backend/api/v1/sessions-authentication/auth-mfa-routes/auth-mfa-passkeys-authentication-verification-post.mts",
+      "statusCodes": [401],
+      "statusKnowledge": "explicit"
+    },
+    "POST:/api/v1/auth/mfa/passkeys/authentication/verification#rejected": {
+      "bodyKind": "content",
+      "hash": "eeca19f3ac3b3ee97812c036901724602a85988180ae766107e4c6b7d7c47e5e",
+      "mediaType": "application/json",
+      "mediaTypeKnowledge": "known",
+      "method": "POST",
+      "routeTemplate": "/api/v1/auth/mfa/passkeys/authentication/verification",
+      "schema": {
+        "definitions": {},
+        "root": {
+          "additionalProperties": false,
+          "properties": {
+            "code": {
+              "required": true,
+              "schema": {
+                "type": "literal",
+                "value": "PASSKEY_VERIFICATION_FAILED"
+              }
+            },
+            "message": {
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            }
+          },
+          "type": "object"
+        }
+      },
+      "source": "backend/api/v1/sessions-authentication/auth-mfa-routes/auth-mfa-passkeys-authentication-verification-post.mts",
+      "statusCodes": [401],
+      "statusKnowledge": "explicit"
+    },
     "POST:/api/v1/auth/mfa/re-auth/email/tokens": {
       "bodyKind": "content",
       "hash": "9aaa9d22fd9abdb3770ed0ce46ccdc8592d23c2e22237fcf783baf12a861ac73",
@@ -115716,6 +116052,171 @@
         "caseFile": "backend/test-helpers/api-fixtures/native-session-mcp-cases.mts"
       },
       "status": 200
+    },
+    {
+      "auth": "none",
+      "backendResponseContractKey": "POST:/api/v1/auth/mfa/passkeys/authentication/options",
+      "bodyFile": "responses/native.auth.mfa.passkeys.options.json",
+      "consumers": ["swift-core", "swift-ui", "dotnet-core"],
+      "id": "native.auth.mfa.passkeys.options",
+      "method": "POST",
+      "migratedFrom": [
+        "backend/api/v1/sessions-authentication/__tests__/auth-mfa.passkeys-reauth.test.mts"
+      ],
+      "path": "/api/v1/auth/mfa/passkeys/authentication/options",
+      "pending": true,
+      "requestBody": {
+        "login_attempt_id": "00000000-0000-7000-8000-000000000731"
+      },
+      "requestHeaders": {
+        "Content-Type": "application/json",
+        "x-voucha-app-version": "test",
+        "x-voucha-client": "dotnet",
+        "x-voucha-platform": "windows"
+      },
+      "responseSchema": {
+        "hash": "da663e9e6911c4f9fd618451ba967ddc01321e8b1497b67c05e9d0db1602c0f4",
+        "key": "native.auth.mfa.passkeys.options"
+      },
+      "route": {
+        "routeTemplate": "/api/v1/auth/mfa/passkeys/authentication/options"
+      },
+      "source": {
+        "caseFile": "backend/test-helpers/api-fixtures/native-mfa-passkey-cases.mts"
+      },
+      "status": 200
+    },
+    {
+      "auth": "none",
+      "backendResponseContractKey": "POST:/api/v1/auth/mfa/passkeys/authentication/verification",
+      "bodyFile": "responses/native.auth.mfa.passkeys.verified.json",
+      "consumers": ["swift-core", "swift-ui", "dotnet-core"],
+      "id": "native.auth.mfa.passkeys.verified",
+      "method": "POST",
+      "migratedFrom": [
+        "backend/api/v1/sessions-authentication/__tests__/auth-mfa.passkeys-reauth.test.mts"
+      ],
+      "path": "/api/v1/auth/mfa/passkeys/authentication/verification",
+      "pending": true,
+      "requestBody": {
+        "login_attempt_id": "00000000-0000-7000-8000-000000000731",
+        "response": {
+          "clientExtensionResults": {},
+          "id": "dm91Y2hhLXN5bnRoZXRpYy1wYXNza2V5LWNyZWRlbnRpYWw",
+          "rawId": "dm91Y2hhLXN5bnRoZXRpYy1wYXNza2V5LWNyZWRlbnRpYWw",
+          "response": {
+            "authenticatorData": "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQ",
+            "clientDataJSON": "eyJ0eXBlIjoid2ViYXV0aG4uZ2V0IiwiY2hhbGxlbmdlIjoiUWtKQ1FrSkNRa0pDUWtKQ1FrSkNRa0pDUWtKQ1FrSkNRa0pDUWtKQ1FrSSIsIm9yaWdpbiI6Imh0dHBzOi8vdm91Y2hhLmFpIn0",
+            "signature": "AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAg"
+          },
+          "type": "public-key"
+        }
+      },
+      "requestHeaders": {
+        "Content-Type": "application/json",
+        "x-voucha-app-version": "test",
+        "x-voucha-client": "dotnet",
+        "x-voucha-platform": "windows"
+      },
+      "responseSchema": {
+        "hash": "9e0d8c6d3b7b36b5167f94cbae8231925da7361bd948969cab3c0d886adb0b3a",
+        "key": "native.auth.mfa.passkeys.verified"
+      },
+      "route": {
+        "routeTemplate": "/api/v1/auth/mfa/passkeys/authentication/verification"
+      },
+      "source": {
+        "caseFile": "backend/test-helpers/api-fixtures/native-mfa-passkey-cases.mts"
+      },
+      "status": 200
+    },
+    {
+      "auth": "none",
+      "backendResponseContractKey": "POST:/api/v1/auth/mfa/passkeys/authentication/verification#rejected",
+      "bodyFile": "responses/native.auth.mfa.passkeys.rejected.json",
+      "consumers": ["swift-core", "swift-ui", "dotnet-core"],
+      "id": "native.auth.mfa.passkeys.rejected",
+      "method": "POST",
+      "migratedFrom": [
+        "backend/api/v1/sessions-authentication/__tests__/auth-mfa.passkeys-reauth.test.mts"
+      ],
+      "path": "/api/v1/auth/mfa/passkeys/authentication/verification",
+      "pending": true,
+      "requestBody": {
+        "login_attempt_id": "00000000-0000-7000-8000-000000000731",
+        "response": {
+          "clientExtensionResults": {},
+          "id": "dm91Y2hhLXN5bnRoZXRpYy1wYXNza2V5LWNyZWRlbnRpYWw",
+          "rawId": "dm91Y2hhLXN5bnRoZXRpYy1wYXNza2V5LWNyZWRlbnRpYWw",
+          "response": {
+            "authenticatorData": "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQ",
+            "clientDataJSON": "eyJ0eXBlIjoid2ViYXV0aG4uZ2V0IiwiY2hhbGxlbmdlIjoiUWtKQ1FrSkNRa0pDUWtKQ1FrSkNRa0pDUWtKQ1FrSkNRa0pDUWtKQ1FrSSIsIm9yaWdpbiI6Imh0dHBzOi8vdm91Y2hhLmFpIn0",
+            "signature": "AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAg"
+          },
+          "type": "public-key"
+        }
+      },
+      "requestHeaders": {
+        "Content-Type": "application/json",
+        "x-voucha-app-version": "test",
+        "x-voucha-client": "dotnet",
+        "x-voucha-platform": "windows"
+      },
+      "responseSchema": {
+        "hash": "99bf708cb0cedd797029293ae07734fc205fce184be19bae21179cf98d8ece1f",
+        "key": "native.auth.mfa.passkeys.rejected"
+      },
+      "route": {
+        "routeTemplate": "/api/v1/auth/mfa/passkeys/authentication/verification"
+      },
+      "source": {
+        "caseFile": "backend/test-helpers/api-fixtures/native-mfa-passkey-cases.mts"
+      },
+      "status": 401
+    },
+    {
+      "auth": "none",
+      "backendResponseContractKey": "POST:/api/v1/auth/mfa/passkeys/authentication/verification#expired",
+      "bodyFile": "responses/native.auth.mfa.passkeys.expired.json",
+      "consumers": ["swift-core", "swift-ui", "dotnet-core"],
+      "id": "native.auth.mfa.passkeys.expired",
+      "method": "POST",
+      "migratedFrom": [
+        "backend/api/v1/sessions-authentication/__tests__/auth-mfa.passkeys-reauth.test.mts"
+      ],
+      "path": "/api/v1/auth/mfa/passkeys/authentication/verification",
+      "pending": true,
+      "requestBody": {
+        "login_attempt_id": "00000000-0000-7000-8000-000000000731",
+        "response": {
+          "clientExtensionResults": {},
+          "id": "dm91Y2hhLXN5bnRoZXRpYy1wYXNza2V5LWNyZWRlbnRpYWw",
+          "rawId": "dm91Y2hhLXN5bnRoZXRpYy1wYXNza2V5LWNyZWRlbnRpYWw",
+          "response": {
+            "authenticatorData": "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQ",
+            "clientDataJSON": "eyJ0eXBlIjoid2ViYXV0aG4uZ2V0IiwiY2hhbGxlbmdlIjoiUWtKQ1FrSkNRa0pDUWtKQ1FrSkNRa0pDUWtKQ1FrSkNRa0pDUWtKQ1FrSSIsIm9yaWdpbiI6Imh0dHBzOi8vdm91Y2hhLmFpIn0",
+            "signature": "AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAg"
+          },
+          "type": "public-key"
+        }
+      },
+      "requestHeaders": {
+        "Content-Type": "application/json",
+        "x-voucha-app-version": "test",
+        "x-voucha-client": "dotnet",
+        "x-voucha-platform": "windows"
+      },
+      "responseSchema": {
+        "hash": "99bf708cb0cedd797029293ae07734fc205fce184be19bae21179cf98d8ece1f",
+        "key": "native.auth.mfa.passkeys.expired"
+      },
+      "route": {
+        "routeTemplate": "/api/v1/auth/mfa/passkeys/authentication/verification"
+      },
+      "source": {
+        "caseFile": "backend/test-helpers/api-fixtures/native-mfa-passkey-cases.mts"
+      },
+      "status": 401
     },
     {
       "auth": "fixture-user",

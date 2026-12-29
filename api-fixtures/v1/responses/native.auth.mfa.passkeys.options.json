@@ -1,0 +1,15 @@
+{
+  "options": {
+    "allowCredentials": [
+      {
+        "id": "dm91Y2hhLXN5bnRoZXRpYy1wYXNza2V5LWNyZWRlbnRpYWw",
+        "transports": ["internal"],
+        "type": "public-key"
+      }
+    ],
+    "challenge": "QkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkI",
+    "rpId": "voucha.ai",
+    "timeout": 60000,
+    "userVerification": "preferred"
+  }
+}
