@@ -77,14 +77,8 @@ export function useTopicDetailActions(
       dispatch(s =>
         s.topic?.id === id
           ? {
-              isForeignTransaction:
-                s.isForeignTransaction === state.isForeignTransaction
-                  ? spending.is_foreign_transaction
-                  : s.isForeignTransaction,
-              spendingFrequency:
-                s.spendingFrequency === state.spendingFrequency
-                  ? (spending.default_spending_frequency ?? '')
-                  : s.spendingFrequency,
+              isForeignTransaction: spending.is_foreign_transaction,
+              spendingFrequency: spending.default_spending_frequency ?? '',
             }
           : {},
       )
@@ -112,11 +106,7 @@ export function useTopicDetailActions(
         should_allow_reviews: updated.should_allow_reviews,
       }
       saved.flags = flags
-      dispatch(s =>
-        s.topic?.id === id
-          ? { topic: { ...s.topic, ...flags, ...changedFields(draft, editSnapshot(s).flags) } }
-          : {},
-      )
+      dispatch(s => (s.topic?.id === id ? { topic: { ...s.topic, ...flags } } : {}))
       onSuccess('Visibility settings updated')
     } catch (err) {
       onError(err, {
