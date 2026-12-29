@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import createHttpError from 'http-errors'
 import { read } from '@data-stores/psql'
 import { decryptSecret } from '@modules/token-secrets'
@@ -9,6 +10,9 @@ import { githubFollowingHasNextPage } from './friends-pagination.mts'
 import type { FriendSyncResume } from '@queues/find-your-friends/types'
 import { finalizeGithubFriendSync, persistGithubFriendPage } from './friends-persistence.mts'
 import { getOauthGithubWorkLimit } from './work-limits.mts'
+
+const syncAccountSql = readFileSync(new URL('./sync-account.sql', import.meta.url), 'utf8')
+const syncStartTimeSql = readFileSync(new URL('./sync-start-time.sql', import.meta.url), 'utf8')
 
 /** Requested provider page size; a longer response is rejected so one page bounds its persist chunks. */
 const GITHUB_FOLLOWING_PAGE_SIZE = 100
@@ -43,10 +47,7 @@ async function fetchGithubFollowing(
 }
 
 async function getGithubSyncAccount(githubUserId: string) {
-  const { rows } = await read(
-    `/* getGithubSyncAccount */ SELECT id, user_id, access_token_ciphertext FROM github_accounts WHERE github_user_id = $1 AND access_token_ciphertext IS NOT NULL`,
-    [githubUserId],
-  )
+  const { rows } = await read(syncAccountSql, [githubUserId])
 
   return rows[0] as
     | { id: string; user_id?: string | null; access_token_ciphertext?: string }
@@ -60,7 +61,7 @@ async function getGithubSyncAccount(githubUserId: string) {
 async function getSyncStartTime(): Promise<string> {
   const {
     rows: [{ now }],
-  } = await read(`/* getSyncStartTime */ SELECT CURRENT_TIMESTAMP::text AS now`, [])
+  } = await read(syncStartTimeSql, [])
 
   return now as string
 }

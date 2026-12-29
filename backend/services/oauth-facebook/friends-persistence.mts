@@ -1,5 +1,20 @@
+import { readFileSync } from 'node:fs'
 import { getOauthFacebookWorkLimit } from './work-limits.mts'
 import { write, type QueryExecutor } from '@data-stores/psql'
+
+const persistFriendBatchSql = readFileSync(
+  new URL('./persist-friend-batch.sql', import.meta.url),
+  'utf8',
+)
+const staleFriendIdsSql = readFileSync(new URL('./stale-friend-ids.sql', import.meta.url), 'utf8')
+const deleteFriendBatchSql = readFileSync(
+  new URL('./delete-friend-batch.sql', import.meta.url),
+  'utf8',
+)
+const completeFriendSyncSql = readFileSync(
+  new URL('./complete-friend-sync.sql', import.meta.url),
+  'utf8',
+)
 
 export async function persistFacebookFriendPage(
   facebookAccountId: string,
@@ -76,19 +91,7 @@ async function persistFacebookFriendBatch(
   options?: { query?: QueryExecutor },
 ): Promise<boolean> {
   const { rowCount } = await write(
-    `/* persistFacebookFriendBatch */ INSERT INTO facebook_friends (facebook_account_id, facebook_friend_id, friend_facebook_account_id, last_observed_at)
-     SELECT $1::uuid, friend_id,
-       (SELECT CASE WHEN user_id IS NOT NULL THEN id END FROM facebook_accounts
-        WHERE facebook_user_id = friend_id), $3::timestamptz
-     FROM UNNEST($2::text[]) AS friend_id
-     WHERE EXISTS (SELECT 1 FROM facebook_accounts owner JOIN users ON users.id = owner.user_id
-       WHERE owner.id = $1::uuid AND owner.user_id = $4::uuid AND users.deleted_at IS NULL
-         AND (owner.friend_edges_invalidated_at IS NULL OR owner.friend_edges_invalidated_at < $3::timestamptz))
-     ORDER BY $1, friend_id
-     ON CONFLICT (facebook_account_id, facebook_friend_id) DO UPDATE SET
-       friend_facebook_account_id = EXCLUDED.friend_facebook_account_id,
-       last_observed_at = EXCLUDED.last_observed_at
-     WHERE facebook_friends.last_observed_at <= EXCLUDED.last_observed_at`,
+    persistFriendBatchSql,
     [facebookAccountId, friendIds, syncStartTime, userId],
     options,
   )
@@ -103,11 +106,7 @@ async function getStaleFacebookFriendIds(
   options?: { query?: QueryExecutor },
 ): Promise<{ ids: string[]; nextCursor: string }> {
   const { rows } = await write(
-    `/* getStaleFacebookFriendIds */ SELECT facebook_friend_id
-     FROM facebook_friends
-     WHERE facebook_account_id = $1 AND last_observed_at < $2::timestamptz AND facebook_friend_id > $4
-     ORDER BY facebook_friend_id
-     LIMIT $3`,
+    staleFriendIdsSql,
     [facebookAccountId, syncStartTime, batchSize, after],
     options,
   )
@@ -123,13 +122,7 @@ async function deleteFacebookFriendBatch(
   options?: { query?: QueryExecutor },
 ): Promise<boolean> {
   const { rowCount } = await write(
-    `/* deleteFacebookFriendBatch */ DELETE FROM facebook_friends
-     WHERE facebook_account_id = $1
-       AND facebook_friend_id = ANY($2::text[])
-       AND last_observed_at < $3::timestamptz
-       AND EXISTS (SELECT 1 FROM facebook_accounts owner JOIN users ON users.id = owner.user_id
-         WHERE owner.id = $1::uuid AND owner.user_id = $4::uuid AND users.deleted_at IS NULL
-           AND (owner.friend_edges_invalidated_at IS NULL OR owner.friend_edges_invalidated_at < $3::timestamptz))`,
+    deleteFriendBatchSql,
     [facebookAccountId, friendIds, syncStartTime, userId],
     options,
   )
@@ -143,11 +136,7 @@ async function markFacebookFriendSyncComplete(
   options?: { query?: QueryExecutor },
 ): Promise<boolean> {
   const { rowCount } = await write(
-    `/* markFacebookFriendSyncComplete */ UPDATE facebook_accounts
-     SET friends_synced_at = CURRENT_TIMESTAMP
-     WHERE id = $1 AND user_id = $2
-       AND (friend_edges_invalidated_at IS NULL OR friend_edges_invalidated_at < $3::timestamptz)
-       AND EXISTS (SELECT 1 FROM users WHERE id = $2::uuid AND deleted_at IS NULL)`,
+    completeFriendSyncSql,
     [facebookAccountId, userId, syncStartTime],
     options,
   )

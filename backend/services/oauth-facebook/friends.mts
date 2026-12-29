@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import createHttpError from 'http-errors'
 import { FACEBOOK_GRAPHQL_VERSION } from '@voucha/config'
 import { read } from '@data-stores/psql'
@@ -9,6 +10,9 @@ import { getExternalRequestDispatcher } from '@modules/utils/http'
 import type { FriendSyncResume } from '@queues/find-your-friends/types'
 import { finalizeFacebookFriendSync, persistFacebookFriendPage } from './friends-persistence.mts'
 import { getOauthFacebookWorkLimit } from './work-limits.mts'
+
+const syncAccountSql = readFileSync(new URL('./sync-account.sql', import.meta.url), 'utf8')
+const syncStartTimeSql = readFileSync(new URL('./sync-start-time.sql', import.meta.url), 'utf8')
 
 /** Requested provider page size; a longer response is rejected so one page bounds its persist chunks. */
 const FACEBOOK_FRIENDS_PAGE_LIMIT = 200
@@ -46,10 +50,7 @@ async function fetchFacebookFriends(
 }
 
 async function getFacebookSyncAccount(facebookUserId: string) {
-  const { rows } = await read(
-    `/* getFacebookSyncAccount */ SELECT id, user_id, access_token_ciphertext FROM facebook_accounts WHERE facebook_user_id = $1 AND access_token_ciphertext IS NOT NULL`,
-    [facebookUserId],
-  )
+  const { rows } = await read(syncAccountSql, [facebookUserId])
 
   return rows[0] as
     | { id: string; user_id?: string | null; access_token_ciphertext?: string }
@@ -63,7 +64,7 @@ async function getFacebookSyncAccount(facebookUserId: string) {
 async function getSyncStartTime(): Promise<string> {
   const {
     rows: [{ now }],
-  } = await read(`/* getSyncStartTime */ SELECT CURRENT_TIMESTAMP::text AS now`, [])
+  } = await read(syncStartTimeSql, [])
 
   return now as string
 }
