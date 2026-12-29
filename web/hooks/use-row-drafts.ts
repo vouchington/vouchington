@@ -2,6 +2,8 @@
 
 import { useState, type SetStateAction } from 'react'
 
+export type SomeDraft<T> = (test: (id: string, draft: T) => boolean) => boolean
+
 /**
  * The edit drafts of a list that opens one row at a time. A row's draft is kept until it is
  * saved or cancelled, so opening another row does not lose it, even when its save then fails.
@@ -38,7 +40,11 @@ export function useRowDrafts<T extends object>(emptyDraft: T) {
     setDrafts(previous => new Map([...previous].map(([id, draft]) => [id, update(draft)])))
   }
 
+  /** Whether any kept draft, open or not, passes the test. */
+  const some: SomeDraft<T> = test => [...drafts].some(([id, draft]) => test(id, draft))
+
   return {
+    some,
     editingId,
     draft: (editingId === null ? undefined : drafts.get(editingId)) ?? emptyDraft,
     open,

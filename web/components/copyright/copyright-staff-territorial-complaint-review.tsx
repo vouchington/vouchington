@@ -1,5 +1,6 @@
 'use client'
 
+import { UnsavedChangesGuard } from '@/components/shared/unsaved-changes-guard'
 import { useUiLocale } from '@/lib/i18n/ui-locale-context'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { formatUtcDateTime } from '@ts-shared/utils/format'
@@ -99,6 +100,7 @@ export function CopyrightStaffTerritorialComplaintReview({
               value={rationale}
             />
           </div>
+          <UnsavedChangesGuard dirty={rationale !== ''} />
           <ButtonGroup>
             <Button
               data-pw='copyright-staff-territorial-complaint-review-submit'

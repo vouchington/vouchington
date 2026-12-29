@@ -2,6 +2,7 @@
 'use client'
 
 import { useRef, useState } from 'react'
+import { UnsavedChangesGuard } from '@/components/shared/unsaved-changes-guard'
 import { useRowDrafts } from '@/hooks/use-row-drafts'
 import { useLoadingIds } from '@/hooks/use-loading-ids'
 import { useRowFocus } from '@vouchington/react-focus'
@@ -18,6 +19,7 @@ import { AddValuationForm } from './point-valuations-manager/add-valuation-form'
 import { deletePointValuationWithMutationGuard } from './point-valuations-manager/delete-point-valuation'
 import {
   emptyPointValuationEditForm,
+  hasTypedValuationDraft,
   pointValuationEditForm,
   pointValuationUpdatePayload,
   parsePointValuationInput,
@@ -96,9 +98,6 @@ export function PointValuationsManager({
       activeMutationsRef.current.delete('add')
     }
   }
-  function startEdit(valuation: PointValuation) {
-    edits.open(valuation.id, pointValuationEditForm(valuation, uiLocale))
-  }
   async function handleSave(id: string) {
     if (activeMutationsRef.current.has(id)) return
     let valuePerPoint: ScaledMoney
@@ -116,8 +115,7 @@ export function PointValuationsManager({
       return
     }
     const original = valuations.find(v => v.id === id)
-    const note = edits.draft.note || null
-    const payload = pointValuationUpdatePayload(original, valuePerPoint, note)
+    const payload = pointValuationUpdatePayload(original, valuePerPoint, edits.draft.note || null)
     if (Object.keys(payload).length === 0) {
       edits.discard(id)
       return
@@ -175,12 +173,13 @@ export function PointValuationsManager({
           valuations={valuations}
           onDelete={handleDelete}
           onSave={handleSave}
-          onStartEdit={startEdit}
+          onStartEdit={row => edits.open(row.id, pointValuationEditForm(row, uiLocale))}
           setConfirmingDeleteId={setConfirmingDeleteId}
           setEditForm={edits.setDraft}
           onCancelEdit={handleCancelEdit}
         />
       </InfiniteScroll>
+      <UnsavedChangesGuard dirty={hasTypedValuationDraft(edits.some, valuations, uiLocale)} />
       <AddValuationForm
         loading={loadingIds.has('add')}
         newValuePerPoint={newValuePerPoint}

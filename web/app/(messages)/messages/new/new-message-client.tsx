@@ -1,5 +1,6 @@
 'use client'
 
+import { UnsavedChangesGuard } from '@/components/shared/unsaved-changes-guard'
 import { useRef, useState } from 'react'
 import { ApiError } from '@vouchington/api-client'
 import { useRouter } from 'next/navigation'
@@ -44,6 +45,7 @@ export function NewMessageClient({ currentUserId }: Props) {
   const [recipients, setRecipients] = useState<UserSearchResult[]>([])
   const [body, setBody] = useState('')
   const [submitting, setSubmitting] = useState(false)
+  const [isSent, setIsSent] = useState(false)
   const sendMessageOnce = useAddOnce(
     ({ conversationId, text }: { conversationId: string; text: string }, key) =>
       sendDirectMessage(
@@ -102,6 +104,7 @@ export function NewMessageClient({ currentUserId }: Props) {
       const conversationId = conversation.id
       const text = body.trim()
       await sendMessageOnce({ conversationId, text })
+      setIsSent(true)
       sidebar?.prependConversation(conversation)
       router.push(`/messages/${conversation.id}`)
     } catch (err) {
@@ -159,6 +162,7 @@ export function NewMessageClient({ currentUserId }: Props) {
               data-pw='new-message-body-input'
             />
           </div>
+          <UnsavedChangesGuard dirty={(body !== '' || recipients.length > 0) && !isSent} />
           <Button
             type='submit'
             disabled={submitting || recipients.length === 0 || !body.trim()}

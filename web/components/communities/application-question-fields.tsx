@@ -53,7 +53,7 @@ export function ApplicationQuestionFields({
           )}
 
           {question.field_type === 'long_text' && (
-            <Textarea
+            <Textarea // ast-grep-ignore: web-textarea-form-needs-unsaved-guard -- ApplicationForm holds the guard
               id={question.id}
               value={(answers[question.id] as string) ?? ''}
               onChange={e => setAnswer(question.id, e.target.value)}

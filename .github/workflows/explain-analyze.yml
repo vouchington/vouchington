@@ -29,6 +29,10 @@ permissions:
   contents: read
   actions: read
 
+env:
+  GIT_HTTP_LOW_SPEED_LIMIT: '1'
+  GIT_HTTP_LOW_SPEED_TIME: '15'
+
 jobs:
   prepare-postgres:
     if: ${{ !inputs.skip_explain && !inputs.prepared_database }}

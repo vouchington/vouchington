@@ -13,11 +13,9 @@ describe('turnstile-config', () => {
     deleteDynamicConfigFieldsForTest(turnstileConfig, Object.keys(turnstileConfig.fieldTypes))
   })
 
-  it('defaults always_approve to false', () => {
-    expect(isTurnstileAlwaysApprove({ ENVIRONMENT: 'staging' })).toBe(false)
-    expect(isTurnstileAlwaysApprove({ ENVIRONMENT: 'production' })).toBe(false)
-    overrideDynamicConfigFieldsForTest(turnstileConfig, { always_approve: true })
+  it('defaults to approval on staging after a flush', () => {
     expect(isTurnstileAlwaysApprove({ ENVIRONMENT: 'staging' })).toBe(true)
+    expect(isTurnstileAlwaysApprove({ ENVIRONMENT: 'production' })).toBe(false)
   })
 
   it('honors boolean true only on staging', () => {
@@ -27,7 +25,7 @@ describe('turnstile-config', () => {
     expect(isTurnstileAlwaysApprove({ ENVIRONMENT: 'development' })).toBe(false)
   })
 
-  it('fails closed for missing, false, and non-boolean values', () => {
+  it('rejects false and non-boolean overrides and restores the default on deletion', () => {
     expect(isTurnstileAlwaysApprove({ ENVIRONMENT: 'staging' }, { always_approve: false })).toBe(
       false,
     )
@@ -40,10 +38,10 @@ describe('turnstile-config', () => {
       ),
     ).toBe(false)
     deleteDynamicConfigFieldsForTest(turnstileConfig, ['always_approve'])
-    expect(isTurnstileAlwaysApprove({ ENVIRONMENT: 'staging' })).toBe(false)
+    expect(isTurnstileAlwaysApprove({ ENVIRONMENT: 'staging' })).toBe(true)
   })
 
-  it('treats an invalid stored field as the default and reports it', () => {
+  it('rejects an invalid stored field and reports it', () => {
     overrideUncheckedDynamicConfigFieldsForTest(turnstileConfig, { always_approve: 'TRUE' })
     expect(isTurnstileAlwaysApprove({ ENVIRONMENT: 'staging' })).toBe(false)
     expect(sentryCaptureExceptionMock).toHaveBeenCalledOnce()

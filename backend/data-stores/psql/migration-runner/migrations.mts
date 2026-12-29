@@ -5,7 +5,8 @@ import {
   type RunConfigDrivenOptions as PlatformRunConfigDrivenOptions,
 } from '@vouchington/postgres'
 import onError from '@modules/on-error'
-import { beginTransaction } from '../setup.mts'
+import { seedStagingAdminTotp } from './staging-admin.mts'
+import { beginTransaction, write } from '../setup.mts'
 import type { QueryExecutor } from '../types.mts'
 import { readCanonicalConfigDrivenGenerator } from './config-driven-generators.mts'
 
@@ -28,4 +29,6 @@ export async function runConfigDriven(rootDir: string, options: RunConfigDrivenO
         : readMigrationFile(readFolder, file),
     ...(options.logger && { logger: options.logger }),
   })
+  // The admin ID used as encryption context exists only after the SQL seeds run.
+  if (isCanonicalFolder) await seedStagingAdminTotp(options.writer ?? write)
 }

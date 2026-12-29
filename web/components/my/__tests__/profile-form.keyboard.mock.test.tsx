@@ -1,3 +1,4 @@
+import '@/test-helpers/next-navigation.mock-support'
 import { describe, it, vi, beforeEach } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import { expectTextareaCmdEnterSubmits } from '@/test-helpers/form-keyboard'

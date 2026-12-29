@@ -1,5 +1,10 @@
 'use client'
 
+import { UnsavedChangesGuard } from '@/components/shared/unsaved-changes-guard'
+import {
+  getTopicRecommendationValidationError,
+  isTopicRecommendationEdited,
+} from './topic-recommendation-form-checks'
 import { useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
@@ -35,11 +40,14 @@ export function TopicRecommendationForm({ recommendation, initialType }: Props) 
   const uiLocale = useUiLocale()
   const { push, refresh } = useRouter()
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [dirty, setDirty] = useState(false)
+  const [isSaved, setIsSaved] = useState(false)
   const [usernameDialogOpen, setUsernameDialogOpen] = useState(false)
   const [quotaError, setQuotaError] = useState<ContributionQuotaError | null>(null)
   const [duplicateTitle, setDuplicateTitle] = useState('')
   const [duplicateSlug, setDuplicateSlug] = useState('')
   const pendingPayloadRef = useRef<TopicRecommendationMutationInput | null>(null)
+  const slugTypedRef = useRef(false)
   const turnstile = useTurnstileToken('posts.create')
 
   const isEdit = !!recommendation
@@ -65,6 +73,7 @@ export function TopicRecommendationForm({ recommendation, initialType }: Props) 
       onTurnstileReset: turnstile.reset,
       onIdentityRequired: () => setUsernameDialogOpen(true),
       onNavigate: () => {
+        setIsSaved(true)
         push('/topic-recommendations')
         refresh()
       },
@@ -88,35 +97,9 @@ export function TopicRecommendationForm({ recommendation, initialType }: Props) 
     const formData = new FormData(event.currentTarget)
     const values = readTopicRecommendationFormValues(formData)
 
-    if (!values.topic_title || !values.topic_slug || !values.markdown) {
-      onError(new Error('Validation failed'), {
-        fallback: t(
-          'extracted.topicRecommendations.topicRecommendationForm.topicTitleSlugAndRecommendationBody_4bcc3eb8',
-        ),
-        skipSentry: true,
-      })
-      setIsSubmitting(false)
-      return
-    }
-
-    if (values.topic_type === 'referral_program' && !values.example_referral_link) {
-      onError(new Error('Validation failed'), {
-        fallback: t(
-          'extracted.topicRecommendations.topicRecommendationForm.anExampleReferralLinkIsRequired_4b219499',
-        ),
-        skipSentry: true,
-      })
-      setIsSubmitting(false)
-      return
-    }
-
-    if (values.topic_type === 'card' && !values.landing_page_urls) {
-      onError(new Error('Validation failed'), {
-        fallback: t(
-          'extracted.topicRecommendations.topicRecommendationForm.atLeastOneLandingPageUrl_6b275758',
-        ),
-        skipSentry: true,
-      })
+    const invalid = getTopicRecommendationValidationError(t, values)
+    if (invalid) {
+      onError(new Error('Validation failed'), { fallback: invalid, skipSentry: true })
       setIsSubmitting(false)
       return
     }
@@ -138,6 +121,11 @@ export function TopicRecommendationForm({ recommendation, initialType }: Props) 
   return (
     <form
       onSubmit={onSubmit}
+      onChange={event => {
+        const field: EventTarget = event.target
+        slugTypedRef.current ||= field instanceof HTMLInputElement && field.name === 'topic_slug'
+        setDirty(isTopicRecommendationEdited(event.currentTarget, defaults, slugTypedRef.current))
+      }}
       className='space-y-6'
     >
       <TopicRecommendationFormFields
@@ -154,6 +142,7 @@ export function TopicRecommendationForm({ recommendation, initialType }: Props) 
         />
       )}
 
+      <UnsavedChangesGuard dirty={dirty && !isSaved} />
       {!isEdit && <TurnstileField turnstile={turnstile} />}
 
       {quotaError && <ContributionQuotaAlert quotaError={quotaError} />}

@@ -54,7 +54,6 @@ export function BankAccountMoneyInput({ id, label, disabled, money, currency, on
           aria-describedby={currencyDescriptionId}
           type='text'
           inputMode={currency === 'jpy' ? 'numeric' : 'decimal'}
-          pattern={currency === 'jpy' ? '[0-9]*' : '[0-9]*([.,][0-9]*)?'}
           disabled={disabled}
           className='pl-14'
           value={currentInputState.draft}

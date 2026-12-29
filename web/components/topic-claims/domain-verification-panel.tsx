@@ -1,6 +1,7 @@
 'use client'
 
-import { useReducer } from 'react'
+import { UnsavedChangesGuard } from '@/components/shared/unsaved-changes-guard'
+import { useReducer, useState } from 'react'
 import onError from '@/lib/on-error/on-error'
 import {
   issueVerificationToken,
@@ -76,6 +77,8 @@ export function DomainVerificationPanel({
     copied: false,
   })
 
+  const [sentEvidence, setSentEvidence] = useState('')
+
   async function handleIssueToken() {
     dispatch({ type: 'set_loading', key: 'issue' })
     dispatch({ type: 'set_error', message: null })
@@ -122,6 +125,7 @@ export function DomainVerificationPanel({
     dispatch({ type: 'set_error', message: null })
     try {
       const result = await submitForManualReview(topicIdOrSlug, claim.id, state.evidence)
+      setSentEvidence(state.evidence)
       onVerified(result.claim)
     } catch (err) {
       dispatch({
@@ -152,6 +156,7 @@ export function DomainVerificationPanel({
       tabIndex={-1}
       data-pw='domain-verification-panel'
     >
+      <UnsavedChangesGuard dirty={state.evidence !== '' && state.evidence !== sentEvidence} />
       <DomainTabs
         key={String(Boolean(claim.submitted_at))}
         submitted={Boolean(claim.submitted_at)}

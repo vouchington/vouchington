@@ -7,7 +7,7 @@ export type TurnstileConfig = {
 }
 
 const DEFAULTS: TurnstileConfig = {
-  always_approve: false,
+  always_approve: getDeployEnvironment(process.env) !== 'production',
 }
 
 export const TURNSTILE_CONFIG_KEY = 'turnstile-config'
@@ -31,6 +31,7 @@ function getTurnstileConfig(): TurnstileConfig {
     if (typeof value === typeof DEFAULTS[key]) {
       result[key] = value as boolean
     } else {
+      result[key] = false
       onError(new Error(`Invalid turnstile config field ${key}: ${JSON.stringify(value)}`))
     }
   }

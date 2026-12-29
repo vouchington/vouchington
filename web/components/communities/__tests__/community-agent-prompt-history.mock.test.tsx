@@ -241,8 +241,10 @@ describe('CommunityAgentPromptHistory', () => {
         before: 'cursor-abc',
       })
     })
-    expect(
-      document.querySelectorAll('[data-pw="community-agent-prompt-history-entry"]'),
-    ).toHaveLength(2)
+    await waitFor(() => {
+      expect(
+        document.querySelectorAll('[data-pw="community-agent-prompt-history-entry"]'),
+      ).toHaveLength(2)
+    })
   })
 })

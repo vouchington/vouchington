@@ -100,7 +100,7 @@ export function CommunityRaidModeForm({
             <Label htmlFor='raid-mode-reason'>
               {t('extracted.communities.communityRaidModeForm.reason_f81ab834')}
             </Label>
-            <Textarea
+            <Textarea // ast-grep-ignore: web-textarea-form-needs-unsaved-guard -- CommunityRaidModePanel holds the guard
               id='raid-mode-reason'
               data-pw='community-raid-mode-reason'
               value={state.reason}

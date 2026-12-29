@@ -1,5 +1,6 @@
 'use client'
 
+import { UnsavedChangesGuard } from '@/components/shared/unsaved-changes-guard'
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
@@ -35,6 +36,7 @@ export function ValidationForm({
   const [slug, setSlug] = useState(existing?.slug ?? '')
   const [userHelpText, setUserHelpText] = useState(existing?.user_help_text ?? '')
   const [isPending, startTransition] = useTransition()
+  const [saved, setSaved] = useState({ slug, userHelpText })
 
   function handleSubmit(e: { preventDefault(): void }) {
     e.preventDefault()
@@ -47,6 +49,7 @@ export function ValidationForm({
             slug: slug.trim(),
             user_help_text: userHelpText.trim(),
           })
+          setSaved({ slug, userHelpText })
           onSuccess(
             t('extracted.referralLinkValidations.validationForm.validationUpdated_81a195cb'),
           )
@@ -67,6 +70,7 @@ export function ValidationForm({
             })
             validation = result.validation
           }
+          setSaved({ slug, userHelpText })
           onSuccess(
             t('extracted.referralLinkValidations.validationForm.validationCreated_30231380'),
           )
@@ -128,6 +132,7 @@ export function ValidationForm({
           />
         </div>
       </fieldset>
+      <UnsavedChangesGuard dirty={slug !== saved.slug || userHelpText !== saved.userHelpText} />
       <Button
         type='submit'
         loading={isPending}

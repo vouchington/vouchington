@@ -1,6 +1,8 @@
 'use client'
 
-import type { SubmitEvent } from 'react'
+import { UnsavedChangesGuard } from '@/components/shared/unsaved-changes-guard'
+import { hasEditedText } from '@/lib/forms/has-edited-text'
+import { useState, type SubmitEvent } from 'react'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
@@ -16,6 +18,7 @@ export function AddAliasesForm({
   mounted: boolean
 }) {
   const t = useTranslations()
+  const [dirty, setDirty] = useState(false)
   return (
     <section className='bg-card p-6 shadow-sm dark:shadow-none sm:rounded-lg'>
       <h2
@@ -26,6 +29,9 @@ export function AddAliasesForm({
       </h2>
       <form
         onSubmit={onSubmit}
+        onChange={event => setDirty(hasEditedText(event.currentTarget))}
+        // The page resets the form once the aliases are added.
+        onReset={() => setDirty(false)}
         className='space-y-4'
       >
         <fieldset
@@ -49,6 +55,7 @@ export function AddAliasesForm({
             />
           </div>
         </fieldset>
+        <UnsavedChangesGuard dirty={dirty} />
         <Button
           type='submit'
           data-pw='add-aliases-submit'

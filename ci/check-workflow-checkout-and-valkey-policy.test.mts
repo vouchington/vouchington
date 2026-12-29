@@ -19,6 +19,10 @@ async function writeFixture(files: Record<string, string>) {
   return { root, paths: Object.keys(files).filter(path => path.startsWith('.github/')) }
 }
 
+const checkoutEnv = `env:
+  GIT_HTTP_LOW_SPEED_LIMIT: '1'
+  GIT_HTTP_LOW_SPEED_TIME: '15'
+`
 const checkoutPath = '.github/workflows/checks.yml'
 const checkoutAction = `actions/checkout@${'a'.repeat(40)}`
 const initialCheckout = `      - uses: ${checkoutAction}
@@ -37,16 +41,16 @@ const retryCheckout = `      - uses: ${checkoutAction}
 
 async function checkoutViolations(steps: string) {
   const { root, paths } = await writeFixture({
-    [checkoutPath]: `jobs:
+    [checkoutPath]: `${checkoutEnv}jobs:
   tests:
     steps:
 ${steps}`,
-    '.github/workflows/publish-backend-images.yml': `jobs:
+    '.github/workflows/publish-backend-images.yml': `${checkoutEnv}jobs:
   publish:
     steps:
       - uses: ${checkoutAction}
 `,
-    '.github/workflows/ghcr-cleanup.yml': `jobs:
+    '.github/workflows/ghcr-cleanup.yml': `${checkoutEnv}jobs:
   cleanup:
     steps:
       - uses: ${checkoutAction}
@@ -94,6 +98,7 @@ describe('checkout workflow policy', () => {
     await writeFile(join(root, checkoutPath), '[')
     expect(checkWorkflowCheckoutPolicy(root, inventory, [action])).toEqual([
       `${action} must use a shallow checkout`,
+      `${checkoutPath} must set GIT_HTTP_LOW_SPEED_LIMIT=1 and GIT_HTTP_LOW_SPEED_TIME=15`,
       `${checkoutPath} must use a shallow checkout`,
       `${checkoutPath}#test must retry checkout step 1 once on failure`,
       `${nested} must use a shallow checkout`,
@@ -105,6 +110,14 @@ describe('checkout workflow policy', () => {
 
   it('accepts a matching retry and a checkout in an exempt workflow', async () => {
     expect(await checkoutViolations(initialCheckout + retryCheckout)).toEqual([])
+  })
+
+  it('rejects a retry that disables the workflow transfer limit', async () => {
+    const steps = `${initialCheckout}${retryCheckout}        env: { GIT_HTTP_LOW_SPEED_LIMIT: '0' }
+`
+    expect(await checkoutViolations(steps)).toEqual([
+      `${checkoutPath} must set GIT_HTTP_LOW_SPEED_LIMIT=1 and GIT_HTTP_LOW_SPEED_TIME=15`,
+    ])
   })
 
   it('rejects a checkout with its retry removed', async () => {

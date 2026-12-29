@@ -42,7 +42,7 @@ export function OAuthAppDetailsFields({
         <Label htmlFor={`${idPrefix}-redirect-uris`}>
           {t('extracted.oauthAppsManager.oauthAppDetailsFields.redirectUris_721353f1')}
         </Label>
-        <Textarea
+        <Textarea // ast-grep-ignore: web-textarea-form-needs-unsaved-guard -- RegisterOAuthAppForm and EditOAuthAppForm hold the guard
           id={`${idPrefix}-redirect-uris`}
           value={redirectUris}
           rows={3}

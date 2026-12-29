@@ -1,5 +1,6 @@
 'use client'
 
+import { UnsavedChangesGuard } from '@/components/shared/unsaved-changes-guard'
 import { useRef, useState, type Dispatch, type SetStateAction } from 'react'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
@@ -114,6 +115,7 @@ export function DirectMessageComposeForm({
         readOnly={sending}
         data-pw='dm-compose-input'
       />
+      <UnsavedChangesGuard dirty={text.trim() !== ''} />
       <Button
         type='submit'
         disabled={sending || !text.trim()}

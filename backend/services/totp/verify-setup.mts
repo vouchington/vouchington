@@ -3,7 +3,7 @@ import { decryptSecret } from '@modules/token-secrets'
 import sql from 'sql-template-strings'
 import assert from 'http-assert'
 import type { PublicTotpAuthenticator } from './types.mts'
-import { getTotpSecretPurpose } from './create.mts'
+import { getTotpSecretPurpose } from '@modules/token-secrets/totp'
 import { matchTotpTimeStep } from './codes.mts'
 
 export async function verifyTotpSetup(

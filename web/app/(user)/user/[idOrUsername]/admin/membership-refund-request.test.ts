@@ -38,15 +38,29 @@ describe('createRefundRequest', () => {
     ).toThrow(/^Refund amount must be greater than zero$/)
   })
 
-  it('rejects grouping separators instead of stripping them', () => {
+  it('converts a grouped Portuguese refund with a decimal comma to cents', () => {
+    expect(
+      createRefundRequest(
+        'user-1',
+        { ...charge, amount: { amount: 2_000_000, currency: 'usd' } },
+        { reason: 'requested', cancel: false, amountStr: '12.345,67', note: '' },
+        'pt',
+      ),
+    ).toMatchObject({ amount: { amount: 1_234_567, currency: 'usd' } })
+  })
+
+  it.each([
+    ['pt', '12.345'],
+    ['en', '1,234'],
+  ])('rejects an ambiguous %s refund of %s', (locale, amountStr) => {
     expect(() =>
       createRefundRequest(
         'user-1',
         charge,
-        { reason: 'requested', cancel: false, amountStr: '12.345,67', note: '' },
-        'pt',
+        { reason: 'requested', cancel: false, amountStr, note: '' },
+        locale,
       ),
-    ).toThrow(/^Money must be a non-negative plain decimal string$/)
+    ).toThrow(TypeError)
   })
 })
 

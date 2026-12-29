@@ -1,5 +1,7 @@
 'use client'
 
+import { UnsavedChangesGuard } from '@/components/shared/unsaved-changes-guard'
+import { getMissingCopyrightNoticeReasons } from './copyright-notice-missing'
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
@@ -39,11 +41,12 @@ export function CopyrightNoticeForm() {
   })
   const [targets, setTargets] = useState<CopyrightNoticeResolvedTarget[]>([])
   const [guestReceipt, setGuestReceipt] = useState<{ id: string; duplicate: boolean } | null>(null)
+  const [isSent, setIsSent] = useState(false)
+  const dirty = (Object.values(values).some(Boolean) || targets.length > 0) && !isSent
   const set =
     (key: keyof typeof values) =>
     (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
       setValues(current => ({ ...current, [key]: event.target.value }))
-
   function submit() {
     if (!turnstile.token || pending) return
     startTransition(async () => {
@@ -67,6 +70,7 @@ export function CopyrightNoticeForm() {
           setGuestReceipt({ id: result.copyright_notice.id, duplicate: result.is_duplicate })
           return
         }
+        setIsSent(true)
         onSuccess(
           result.is_duplicate
             ? t('extracted.actions.thisNoticeWasAlreadyReceived_eec69af2')
@@ -86,14 +90,11 @@ export function CopyrightNoticeForm() {
       }
     })
   }
-
-  const missing = [
-    targets.length === 0 && t('copyright.noticeForm.missingTarget'),
-    !values.goodFaithBelief && t('copyright.noticeForm.missingGoodFaith'),
-    !values.authorityDeclaration && t('copyright.noticeForm.missingAccuracy'),
-    !turnstile.token && t('copyright.noticeForm.missingSecurity'),
-  ].filter((reason): reason is string => reason !== false)
-
+  const missing = getMissingCopyrightNoticeReasons(t, {
+    values,
+    targetCount: targets.length,
+    hasToken: Boolean(turnstile.token),
+  })
   if (guestReceipt)
     return (
       <CopyrightGuestReceipt
@@ -184,6 +185,7 @@ export function CopyrightNoticeForm() {
         />
       </fieldset>
       <CopyrightMisrepresentationWarning kind='notice' />
+      <UnsavedChangesGuard dirty={dirty} />
       <TurnstileField turnstile={turnstile} />
       <Button
         data-pw='copyright-notice-form-submit'

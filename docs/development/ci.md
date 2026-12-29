@@ -68,6 +68,21 @@ two one-second shutdown intervals and a one-second backoff.
   and record the observation in the PR. Disabling an expensive feature such as TurboSnap or
   `onlyChanged` is a cost, coverage, and runtime tradeoff that the PR must state.
 
+## Diagnosing a stalled checkout
+
+Look at the last `git fetch` in the checkout log. If Git reports `Operation too slow`, the
+HTTP transfer fell below `GIT_HTTP_LOW_SPEED_LIMIT` (1 byte per second) for
+`GIT_HTTP_LOW_SPEED_TIME` (15 seconds). Git averages the speed, so a stall partway through
+a pack can take longer to detect. Checkout waits 10–20 seconds before retrying if the step
+still has time. Silence until the one-minute timeout is consistent with a connection or TLS
+hang. The log alone cannot distinguish those two phases.
+
+Each workflow that uses checkout sets both variables because reusable workflows do not
+inherit the caller's environment. The range fetches in `main-tests-compute-plans.sh` and
+`test-plan-prepare-range.sh` inherit the same limits without checkout's retry. If a slow
+fetch repeatedly fails, check for long pack preparation. Even five-byte keepalives every
+five seconds can fall below the threshold as Git samples the transfer.
+
 ## Pull request and merge queue test selection
 
 [Backend and Web CI](../../.github/workflows/backend-web.yml) computes one Vitest plan and one

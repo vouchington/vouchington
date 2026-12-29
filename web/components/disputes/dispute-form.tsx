@@ -112,7 +112,7 @@ export function DisputeForm({
           <Label htmlFor='claim-text'>
             {t('extracted.disputes.disputeForm.yourClaim_d9122523')}
           </Label>
-          <Textarea
+          <Textarea // ast-grep-ignore: web-textarea-form-needs-unsaved-guard -- DisputeReviewDialog shows it in a dialog
             id='claim-text'
             value={claimText}
             onChange={e => onClaimTextChange(e.target.value)}
