@@ -4,7 +4,7 @@ Moderation analytics gives site admins and community moderation teams a read-onl
 health, automod quality, human workload, appeal outcomes, and first-post friction. Because it is
 read-only, native rendering of the same metrics is full parity; it says nothing about action
 parity for reports, appeals, or review queues (see the
-[Client Parity Matrix](./../CLIENT-PARITY-MATRIX.md)).
+[client parity contract](../client-feature-parity.json)).
 
 ## Why paid transparency is a separate projection
 
