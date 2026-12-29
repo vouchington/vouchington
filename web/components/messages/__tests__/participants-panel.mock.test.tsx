@@ -33,13 +33,7 @@ vi.mock(
   import('@/components/shared/user-avatar'),
   () =>
     ({
-      UserAvatar: ({
-        username,
-      }: {
-        username: string
-        profileImageId: string | null
-        size?: string
-      }) => <span>{username}</span>,
+      UserAvatar: ({ username }: { username: string }) => <span>{username}</span>,
     }) as unknown as typeof import('@/components/shared/user-avatar'),
 )
 vi.mock(
@@ -184,24 +178,31 @@ describe('ParticipantsPanel', () => {
     expect(container.querySelector('[data-pw="add-participant-button"]')).not.toBeNull()
   })
 
-  it.each([
-    [403, 'CONVERSATION_MESSAGES_REFUSED', 'This person does not accept messages from you.'],
-    [
-      403,
-      'CONVERSATION_PARTICIPANT_BLOCKED',
-      'A block or mute prevents this person from joining the group.',
-    ],
-    [400, 'CONVERSATION_PARTICIPANT_LIMIT', 'This group has reached its participant limit.'],
-  ] as const)('refreshes the roster and explains %s %s', async (status, code, message) => {
-    const roster = [OWNER, MEMBER, makeParticipant('p-last', 'last', 'lastuser')]
-    mockGetActiveParticipants.mockResolvedValueOnce(roster)
-    mockAddParticipant.mockRejectedValueOnce(new ApiError('server message', status, { code }))
-    const onParticipantsChange = vi.fn<(participants: DirectMessageParticipant[]) => void>()
-    const { container } = renderPanel({ onParticipantsChange })
-    fireEvent.click(container.querySelector('[data-pw="add-participant-button"]')!)
-    fireEvent.click(container.querySelector('[data-pw="add-participant-item"]')!)
-    await waitFor(() => expect(toast.error).toHaveBeenCalledWith(message))
-    expect(onParticipantsChange).toHaveBeenCalledWith(roster)
+  describe.each([true, false])('when the roster refresh succeeds: %s', refreshed => {
+    it.each([
+      [403, 'CONVERSATION_MESSAGES_REFUSED', 'This person does not accept messages from you.'],
+      [
+        403,
+        'CONVERSATION_PARTICIPANT_BLOCKED',
+        'A block or mute prevents this person from joining the group.',
+      ],
+      [400, 'CONVERSATION_PARTICIPANT_LIMIT', 'This group has reached its participant limit.'],
+    ] as const)('refreshes the roster and explains %s %s', async (status, code, message) => {
+      const roster = [OWNER, MEMBER, makeParticipant('p-last', 'last', 'lastuser')]
+      if (refreshed) mockGetActiveParticipants.mockResolvedValueOnce(roster)
+      else mockGetActiveParticipants.mockRejectedValueOnce(new Error('offline'))
+      mockAddParticipant.mockRejectedValueOnce(new ApiError('server message', status, { code }))
+      const onParticipantsChange = vi.fn<(participants: DirectMessageParticipant[]) => void>()
+      const { container } = renderPanel({ onParticipantsChange })
+      fireEvent.click(container.querySelector('[data-pw="add-participant-button"]')!)
+      fireEvent.click(container.querySelector('[data-pw="add-participant-item"]')!)
+      await waitFor(() => expect(toast.error).toHaveBeenCalledWith(message))
+      expect(onParticipantsChange.mock.calls).toEqual(refreshed ? [[roster]] : [])
+      const warning = 'Could not refresh the participant list. Reload before sending a message.'
+      expect(vi.mocked(toast.error).mock.calls).toEqual(
+        refreshed ? [[message]] : [[warning], [message]],
+      )
+    })
   })
 
   it('does not refresh for other bad requests even if the text mentions the limit', async () => {

@@ -23,6 +23,7 @@ export function CommentNode(props: CommentNodeProps) {
   const t = useTranslations()
   const { children, post } = node
   const [isEditing, setIsEditing] = useState(false)
+  const [replyPosting, setReplyPosting] = useState(false)
   const isReplying = replyToId === post.id
   const rowFocus = useRowFocus({
     editingId: isEditing ? post.id : null,
@@ -128,7 +129,7 @@ export function CommentNode(props: CommentNodeProps) {
                       hideDownCount={hideDownCount}
                       isAdmin={props.isAdmin}
                       node={node}
-                      onQuote={props.onQuote}
+                      onQuote={replyPosting ? null : props.onQuote}
                       onToggleReply={props.onToggleReply}
                       onStartEdit={() => setIsEditing(true)}
                       onDeleted={() => onCommentChanged(post.id, { kind: 'deleted' })}
@@ -147,6 +148,7 @@ export function CommentNode(props: CommentNodeProps) {
 
             {!fold && !isReplyLocked && isReplying && (
               <CommentNodeReplyForm
+                onPostingChange={setReplyPosting}
                 key={props.quoteMarkdown}
                 parentUnavailable={isPlaceholder}
                 onCommentAdded={props.onCommentAdded}

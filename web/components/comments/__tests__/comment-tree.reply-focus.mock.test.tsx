@@ -52,6 +52,25 @@ describe('CommentTree reply focus', () => {
     expect(form.getByRole('checkbox')).toBeChecked()
   })
 
+  it.each([false, true])(
+    'keeps one quotation and focuses the draft on repeat Quote (preview %s)',
+    preview => {
+      const { form } = openReply()
+      const quote = screen.getAllByTestId('comment-node-actions-quote')[0]!
+      fireEvent.click(quote)
+      const editor = form.getByTestId('comment-reply-textarea') as HTMLTextAreaElement
+      expect(editor.value).toContain('[→ view comment]')
+      const draft = `${editor.value}Keep this`
+      fireEvent.change(editor, { target: { value: draft } })
+      if (preview) fireEvent.click(form.getByRole('button', { name: 'Preview' }))
+      quote.focus()
+      fireEvent.click(quote)
+      const focused = form.getByTestId('comment-reply-textarea')
+      expect(focused).toHaveValue(draft)
+      expect(focused).toHaveFocus()
+    },
+  )
+
   it('focuses only on Quote and leaves focus on the toggle after re-expansion', () => {
     const { opener } = openReply()
     fireEvent.click(opener)
@@ -106,6 +125,19 @@ describe('CommentTree reply focus', () => {
     })
     return { opener, preview }
   }
+
+  it('keeps Quote focusable but unavailable only on the comment being replied to', async () => {
+    const { preview } = await submitPendingReply()
+    const [quote, other] = screen.getAllByRole('button', { name: 'Quote' })
+    expect(quote).toHaveAttribute('aria-disabled', 'true')
+    expect(other).not.toHaveAttribute('aria-disabled', 'true')
+    quote!.focus()
+    fireEvent.click(quote!)
+    expect(quote).toHaveFocus()
+    expect(screen.getByTestId('comment-reply-textarea')).toHaveValue('First')
+    await act(async () => preview.resolve({ html: 'First' }))
+    expect(quote).not.toHaveAttribute('aria-disabled', 'true')
+  })
 
   it('closes the submitted reply even if the thread is collapsed when it finishes', async () => {
     const { preview } = await submitPendingReply()

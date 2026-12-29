@@ -76,22 +76,22 @@ export function useParticipantRoster({
       const result = await addConversationParticipant(conversationId, user.id)
       updateRoster(result.participants)
     } catch (err) {
-      if (
-        err instanceof ApiError &&
-        (err.status === 403 || err.status === 409 || err.code === 'CONVERSATION_PARTICIPANT_LIMIT')
-      ) {
-        if (!(await refreshRoster())) return
-      }
       const messages: Record<string, string> = {
         CONVERSATION_MESSAGES_REFUSED: t('shared.requestError.participantRefused'),
         CONVERSATION_PARTICIPANT_BLOCKED: t('shared.requestError.participantBlocked'),
         CONVERSATION_PARTICIPANT_LIMIT: t('shared.requestError.participantLimit'),
       }
+      const explanation = err instanceof ApiError && err.code ? messages[err.code] : undefined
+      if (
+        err instanceof ApiError &&
+        (err.status === 403 || err.status === 409 || err.code === 'CONVERSATION_PARTICIPANT_LIMIT')
+      ) {
+        if (!(await refreshRoster()) && !explanation) return
+      }
       onError(err, {
         useServerMessage: isSignedOutError(err),
         fallback:
-          (err instanceof ApiError && err.code ? messages[err.code] : undefined) ??
-          t('extracted.messages.participantsPanel.failedToAddParticipant_a1104c84'),
+          explanation ?? t('extracted.messages.participantsPanel.failedToAddParticipant_a1104c84'),
       })
     } finally {
       setUpdating(false)
