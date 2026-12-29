@@ -1,5 +1,4 @@
 import type { Translator } from '@ts-shared/ui-messages'
-import { toast } from 'sonner'
 import {
   createCommunityPost,
   createPost,
@@ -18,7 +17,6 @@ import { syncReviewRatings } from './rating-sync'
 import { getPostStructuredData, hasExperienceSubmissionChanged } from './structured-data'
 import type { RelatedUrl } from './types'
 import type { FinancialProfile } from '@/types/my'
-import { getPostImageUpdateFailureMessage } from '@/lib/api/image-placement-limit'
 
 export interface SubmitPostInput {
   addApprovedCard?: boolean
@@ -128,9 +126,7 @@ async function updateExistingPost(
       throw new PostSavedWithRatingError(saved, err)
     }
   }
-  await syncImages(saved, post, uploadedImages).catch((err: unknown) => {
-    toast.error(getPostImageUpdateFailureMessage(err, t, t('shared.postImageUpdateLimit')))
-  })
+  await syncImages(saved, post, uploadedImages, t)
   return { post: saved }
 }
 

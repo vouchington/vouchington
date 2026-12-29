@@ -56,6 +56,7 @@ export const COMPOSITION_CLAIMS = [
   { key: 'native.swift.postTypeSpecificFields.topicId', consumers: ['swift'] },
   // Both apps map POST_CATEGORY_LIMIT_REACHED to this message.
   { key: 'shared.postCategoryLimit', consumers: ['dotnet', 'swift'] },
+  { key: 'shared.postImageConflict', consumers: ['dotnet', 'swift'], pending: true },
   { key: 'shared.postImageLimit', consumers: ['dotnet', 'swift'] },
   { key: 'shared.postImageLimitMax', consumers: ['dotnet', 'swift'] },
 ] as const satisfies readonly NativeConsumerManifestEntry[]

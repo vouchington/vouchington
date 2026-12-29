@@ -1,3 +1,7 @@
+import { hasErrorCode } from '@vouchington/api-client'
+import { toast } from 'sonner'
+import { getPostImageUpdateFailureMessage } from '@/lib/api/image-placement-limit'
+import type { Translator } from '@ts-shared/ui-messages'
 import { useState } from 'react'
 import { setPostImages } from '@/lib/api/client/post-mutations'
 import type { Post } from '@/types/posts'
@@ -64,6 +68,7 @@ export async function syncImages(
   saved: Post,
   post: Post,
   uploadedImages: Parameters<typeof setPostImages>[1],
+  t: Translator,
 ): Promise<void> {
   const originalImages = post.images ?? []
   const originalById = new Map(originalImages.map(img => [img.image_id, img]))
@@ -73,5 +78,19 @@ export async function syncImages(
       const orig = originalById.get(img.image_id)
       return !orig || img.order_index !== orig.order_index || img.caption !== orig.caption
     })
-  if (imagesChanged) await setPostImages(saved.id, uploadedImages)
+  if (!imagesChanged) return
+  try {
+    await setPostImages(
+      saved.id,
+      uploadedImages,
+      originalImages.map(({ image_id, order_index, caption }) => ({
+        image_id,
+        order_index,
+        caption: caption ?? '',
+      })),
+    )
+  } catch (err) {
+    if (hasErrorCode(err, 'POST_IMAGES_CHANGED')) throw err
+    toast.error(getPostImageUpdateFailureMessage(err, t, t('shared.postImageUpdateLimit')))
+  }
 }

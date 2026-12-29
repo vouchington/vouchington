@@ -55257,6 +55257,12 @@
       "body": {
         "additionalProperties": false,
         "properties": {
+          "expected_images": {
+            "items": {
+              "$ref": "#/components/schemas/PostImageInput"
+            },
+            "type": "array"
+          },
           "images": {
             "items": {
               "$ref": "#/components/schemas/PostImageInput"

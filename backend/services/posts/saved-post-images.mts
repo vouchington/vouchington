@@ -1,3 +1,5 @@
+import { POST_IMAGES_CHANGED } from '@modules/on-error/error-codes'
+import { createCodedError } from '@vouchington/sentry'
 import type { TransactionQuery } from '@data-stores/psql/types'
 import sql from 'sql-template-strings'
 import type { PostImagePlacement } from './image-placements.mts'
@@ -54,4 +56,27 @@ export async function findResentPostImages(
   if (!input.savedContentSha.equals(input.requestedContentSha)) return null
   const placed = await readPlacedPostImages(query, input.postId)
   return placed.length === input.savedImages.length ? placed : null
+}
+
+// Compare under the post lock, before replacing rows or reactivating placements.
+export async function readExpectedPostImages(
+  query: TransactionQuery,
+  postId: string,
+  expected?: PostImageInput[],
+) {
+  const { rows } = await query<
+    Pick<PostImagePlacement, 'image_id' | 'order_index' | 'caption'>
+  >(sql`/* setPostImages:previousImages */
+    SELECT image_id, order_index, caption
+    FROM post_images
+    WHERE post_id = ${postId}
+    ORDER BY order_index
+  `)
+  if (expected) {
+    const baseline = expected.map(image => ({ ...image, caption: image.caption ?? '' }))
+    if (!postImagesEqual(rows, baseline)) {
+      throw createCodedError(409, 'Post images changed', POST_IMAGES_CHANGED)
+    }
+  }
+  return rows
 }

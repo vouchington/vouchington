@@ -17,7 +17,11 @@ import { repairFailedImageDeliveryMutation } from '@services/media-delivery-safe
 import onError from '@modules/on-error'
 import { assertPostImagesCanBeUpdated } from './images-update-authorization.mts'
 import { completePostImageUpdate } from './complete-post-image-update.mts'
-import { findResentPostImages, readPlacedPostImages } from './saved-post-images.mts'
+import {
+  readExpectedPostImages,
+  findResentPostImages,
+  readPlacedPostImages,
+} from './saved-post-images.mts'
 import { runSequentially } from '@modules/utils/run-sequentially'
 import {
   prepareLockedPostImageUpdate,
@@ -28,11 +32,11 @@ export type { PostImageInput } from './images-types.mts'
 
 export { getPostImages } from './post-image-read.mts'
 type PostImage = PostImagePlacement
-type PersistedPostImage = Pick<PostImage, 'image_id' | 'order_index' | 'caption'>
 export async function setPostImages(
   currentUser: PrivateUser,
   post: Post,
   images: PostImageInput[],
+  expectedImages?: PostImageInput[],
 ): Promise<PostImage[]> {
   await assertPostImagesCanBeUpdated(currentUser, post, images)
   let deliveryPrepared = false
@@ -66,14 +70,7 @@ export async function setPostImages(
         clearance_private_note,
         clearance_platform_override,
       } = postState
-      const { rows: previousImages } =
-        await query<PersistedPostImage>(sql`/* setPostImages:previousImages */
-      SELECT image_id, order_index, caption
-      FROM post_images
-      WHERE post_id = ${post.id}
-      ORDER BY order_index
-    `)
-
+      const previousImages = await readExpectedPostImages(query, post.id, expectedImages)
       const { content_sha256: moderationSha } = createPostModerationContent({
         title,
         markdown,
