@@ -189,6 +189,6 @@ describe.each([
         close?.()
       }
     }
-    await checkBudget(actorId, route, budget, get)
+    await checkBudget({ id: actorId, agent }, route, budget, get)
   })
 })
