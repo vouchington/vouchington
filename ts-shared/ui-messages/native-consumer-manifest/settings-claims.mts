@@ -41,6 +41,18 @@ export const SETTINGS_CLAIMS = [
   { key: 'settings.householdInvitations.sentFor', consumers: ['dotnet', 'swift'] },
   { key: 'settings.householdInvitations.sentTitle', consumers: ['dotnet', 'swift'] },
   { key: 'settings.householdInvitations.username', consumers: ['dotnet', 'swift'] },
+  { key: 'settings.householdLimits.createLimit', consumers: ['dotnet', 'swift'], pending: true },
+  {
+    key: 'settings.householdLimits.individualCreateLimit',
+    consumers: ['dotnet', 'swift'],
+    pending: true,
+  },
+  {
+    key: 'settings.householdLimits.individualJoinLimit',
+    consumers: ['dotnet', 'swift'],
+    pending: true,
+  },
+  { key: 'settings.householdLimits.memberLimit', consumers: ['dotnet', 'swift'], pending: true },
   { key: 'settings.language.countryLabel', consumers: ['dotnet', 'swift'] },
   { key: 'settings.language.interfaceLabel', consumers: ['swift'] },
   { key: 'settings.language.noCountryPreference', consumers: ['dotnet', 'swift'] },
