@@ -1,4 +1,9 @@
-import { runWithTransaction, type TransactionQuery } from '@data-stores/psql'
+import {
+  registerPostCommitAction,
+  runWithTransaction,
+  type TransactionQuery,
+} from '@data-stores/psql'
+import { invalidate } from '@services/entity-cache/invalidate'
 
 import createHttpError from 'http-errors'
 
@@ -73,6 +78,9 @@ export async function backfillLinkedAliasFeedPage(
     )
     if (rowCount !== candidates.length)
       throw createHttpError(409, 'RSS feed category mapping changed before backfill')
+    registerPostCommitAction(transaction, () =>
+      invalidate.rss_feeds(candidates.map(row => row.rss_feed_id)),
+    )
     return rowCount ?? 0
   })
 }

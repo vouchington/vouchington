@@ -20,8 +20,10 @@ caching policy rather than assume the edge lifetime.
 
 - **Entity cache**: Invalidated on mutations via job queue (`invalidate.*` from `@services/entity-cache`). Lookup caches and entity caches are invalidated separately when identifiers change (username, slug, aliases, URL).
 - **Search cache**: Natural expiry under its own Valkey TTL, independent of HTTP caching. No explicit invalidation.
-- **Anonymous origin snapshots and search caches**: Natural TTL expiry. Content and eligibility
-  belong to the same snapshot, so a cached public identity cannot authorize a newly private body.
+- **Anonymous origin snapshots and search caches**: RSS post snapshots bind eligibility and content
+  in one read. Feed, community, hostname, hostname URL and web searches cache result IDs and order.
+  The origin loads current rows by ID when serving the page. Membership and ranking can lag until
+  expiry even when an edit is already visible.
 - **CF Worker edge cache**: Freshness comes from the Worker's audience and route TTL policy.
   Anonymous readers may observe a cached response until it expires, including after a public post
   changes visibility. Requests must not query the origin merely to re-check whether cached posts
@@ -49,7 +51,7 @@ Eligible anonymous SSR HTML is cached — see
 despite the per-request CSP nonce. What's still excluded from the edge cache:
 
 - **Authenticated responses**: CF Worker bypasses its cache for authenticated users, except on fully
-  cached static routes and for bot-classified requests
+  cached static routes. The Worker checks the session before applying the bot tier.
 - **RSC fetches** bypass shared caching even when signed out. See the
   [Flight navigation trace](#flight-navigation-trace) for the router state and nonce constraints.
 - **Login page**: `/login` and `/login/` bypass the edge cache so Cloudflare Turnstile renders on

@@ -1,3 +1,4 @@
+import { invalidate } from '@services/entity-cache/invalidate'
 import { beginTransaction } from '@data-stores/psql'
 import { backfillCategoriesForTopicAliases } from '@services/rss-feed-items/backfill-categories-for-topic-aliases'
 import { getRssFeedItemsWorkLimit } from '@services/rss-feed-items/work-limits'
@@ -81,5 +82,6 @@ export async function backfillTopicTextFeedPage(
     ],
   )
   await transaction.commit()
+  if (rowCount) await invalidate.rss_feeds(page.rows.map(row => row.content_id))
   return { updated: rowCount ?? 0, hasMore: page.hasMore, cursor: page.cursor }
 }

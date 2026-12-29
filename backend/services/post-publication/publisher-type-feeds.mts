@@ -1,3 +1,4 @@
+import { invalidate } from '@services/entity-cache/invalidate'
 import { randomUUID } from 'node:crypto'
 import { registerPostCommitAction, write, type TransactionQuery } from '@data-stores/psql'
 import { enqueuePublisherTypeFeedPublication } from '@queues/post-publication/enqueues'
@@ -13,7 +14,7 @@ export function recordPublisherTypeFeedPublicationWork(
   if (ids.length === 0) return
   const data = { changeId: randomUUID(), topicIds: ids, afterTopicId: null }
   registerPostCommitAction(query, async () => {
-    await enqueuePublisherTypeFeedPublication(data)
+    await Promise.all([invalidate.rssFeedsByTopic(ids), enqueuePublisherTypeFeedPublication(data)])
   })
 }
 

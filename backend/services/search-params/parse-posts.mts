@@ -181,8 +181,11 @@ export async function resolvePostsSearchParams(
   }
 }
 export const parsePostsSearchParams = withQueryContract(
-  async (query: Record<string, unknown>, runtimeLimits?: PaginationRuntimeLimitBounds) =>
-    resolvePostsSearchParams(preparePostsSearchParams(query, runtimeLimits)),
+  async (
+    query: Record<string, unknown>,
+    runtimeLimits?: PaginationRuntimeLimitBounds,
+    options?: { anonymous?: boolean },
+  ) => resolvePostsSearchParams(preparePostsSearchParams(query, runtimeLimits), options),
   postsParser,
   postsQueryContract,
 )
