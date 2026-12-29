@@ -21,6 +21,7 @@ export type CommunityOwner = {
 
 export type SearchCommunitiesResult = {
   results: Community[]
+  active_ban_community_ids?: string[]
   users: Record<string, CommunityOwner>
   page_info: ReturnType<typeof buildPageInfo>
   community_metrics: Record<string, CommunityMetrics>

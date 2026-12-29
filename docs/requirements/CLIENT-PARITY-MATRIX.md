@@ -129,7 +129,8 @@ the clients repository yet.
   `COMMUNITY_APPLICATION_RECIPIENT_CHANGED`.
 - Explain the application question and option limits, and the community list feed limit.
 - Offer the `discovery` sort for communities.
-- When a community's `has_active_ban` is true, show a link to the person's bans in place of Join.
+- Show a link to the person's bans in place of Join when the community's `has_active_ban` is true
+  or its ID appears in the directory response's `active_ban_community_ids`.
 - Manage a community's classifier slot, moderator eval runs, and personal eval keys. Mark a saved
   case that a run leaves out, with its `skip_reason`. Read `classifier_slot` after a community is
   archived or a moderator loses access; do not assume the slot is gone.

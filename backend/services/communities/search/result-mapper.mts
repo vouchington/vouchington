@@ -21,6 +21,7 @@ export type CommunitySearchRef = {
 
 export type CommunitySearchRow = CommunitySearchRef &
   Community & {
+    has_active_ban?: boolean
     owner_id: string | null
     owner_username: string | null
     owner_account_type: CommunityOwner['account_type']
@@ -98,8 +99,10 @@ export function mapCommunitySearchResult(
   sort: CommunitySortMode,
 ): SearchCommunitiesResult {
   const { results, page_info, community_metrics } = communitySearchPage(rows, limit, sort)
+  const activeBans: string[] = []
   const users: Record<string, CommunityOwner> = {}
   for (const row of results) {
+    if (row.has_active_ban) activeBans.push(row.id)
     if (row.owner_id && !users[row.owner_id]) {
       users[row.owner_id] = {
         id: row.owner_id,
@@ -108,5 +111,11 @@ export function mapCommunitySearchResult(
       }
     }
   }
-  return { results: results.map(toSearchCommunity), users, page_info, community_metrics }
+  return {
+    results: results.map(toSearchCommunity),
+    users,
+    page_info,
+    community_metrics,
+    ...(activeBans.length ? { active_ban_community_ids: activeBans } : {}),
+  }
 }

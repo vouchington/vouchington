@@ -142,6 +142,7 @@ app
     }
 
     if (currentUser) {
+      output.active_ban_community_ids = result.active_ban_community_ids ?? []
       output.community_memberships = communityMemberships
       output.pending_application_community_ids = [...(pendingApplicationCommunityIds ?? new Set())]
       output.bookmarks = getBookmarksForEntities(currentUser, 'community', communityIds)

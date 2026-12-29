@@ -154,7 +154,9 @@ function buildCommunitySearch(options: CommunitySearchOptions, projection: 'full
   }
 
   if (listedVirtual && !search) candidates.append(sql` ) picked`)
-  candidates.append(sql`)`).append(selectCommunityPage(projection, sort, !!search))
+  candidates
+    .append(sql`)`)
+    .append(selectCommunityPage(projection, sort, !!search, options.currentUser?.id))
   const searchQuery = sql`/* searchCommunities */`.append(candidates)
   return { searchQuery, sort, limit }
 }

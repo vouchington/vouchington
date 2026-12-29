@@ -34,6 +34,7 @@ interface CommunityCardProps {
   metrics?: Pick<CommunityMetrics, 'member_count' | 'post_count' | 'list_item_count'>
   membership?: CommunityMember | null
   hasPendingApplication?: boolean
+  hasActiveBan?: boolean
   hideJoinButton?: boolean
 }
 
@@ -42,6 +43,7 @@ export function CommunityCard({
   metrics,
   membership,
   hasPendingApplication,
+  hasActiveBan,
   hideJoinButton = false,
 }: CommunityCardProps) {
   const t = useTranslations()
@@ -137,6 +139,7 @@ export function CommunityCard({
               visibility={community.visibility}
               membership={membership}
               hasPendingApplication={hasPendingApplication}
+              hasActiveBan={hasActiveBan}
             />
           )}
         </div>

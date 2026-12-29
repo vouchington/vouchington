@@ -52,6 +52,7 @@ const communitySearch = (staff: boolean) => ({
   community_metrics: {},
   community_memberships: {},
   pending_application_community_ids: [],
+  active_ban_community_ids: [],
   bookmarks: {},
 })
 
