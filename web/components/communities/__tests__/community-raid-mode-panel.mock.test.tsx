@@ -1,3 +1,4 @@
+import { ApiError } from '@vouchington/api-client'
 import { createNavMock, navMockModule } from '@/test-helpers/next-navigation-mock'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -155,6 +156,7 @@ describe('CommunityRaidModePanel', () => {
         initialData={initial}
       />,
     )
+    expect(screen.queryByRole('button', { name: 'Lift all' })).not.toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Load more' }))
     await waitFor(() => expect(screen.getByRole('button', { name: 'Load more' })).toBeDisabled())
     // The rows already shown stay valid, so the panel is not marked busy.
@@ -167,20 +169,58 @@ describe('CommunityRaidModePanel', () => {
     })
   })
 
-  it('lifts an active restriction', async () => {
-    mockLift.mockResolvedValueOnce(undefined)
-    render(
-      <CommunityRaidModePanel
-        community={makeCommunity()}
-        initialData={makeData([makeRestriction()])}
-      />,
-    )
+  it.each([
+    { initial: [], name: 'empty' },
+    { initial: [makeRestriction({ id: 'old' })], name: 'nonempty' },
+  ])(
+    'lifts the refreshed active list after switching tabs from a $name list',
+    async ({ initial }) => {
+      mockGetRestrictions.mockResolvedValueOnce(makeData([]))
+      mockGetRestrictions.mockResolvedValueOnce(
+        makeData([
+          makeRestriction({ id: 'new' }),
+          makeRestriction({ id: 'another', restriction_type: 'no_new_member_posts' }),
+        ]),
+      )
+      render(
+        <CommunityRaidModePanel
+          community={makeCommunity()}
+          initialData={makeData(initial)}
+        />,
+      )
+      fireEvent.mouseDown(screen.getByRole('tab', { name: 'Past' }))
+      await screen.findByRole('tabpanel', { name: 'Past' })
+      expect(screen.queryByRole('button', { name: 'Lift all' })).not.toBeInTheDocument()
+      fireEvent.mouseDown(screen.getByRole('tab', { name: 'Active' }))
+      fireEvent.click(await screen.findByRole('button', { name: 'Lift all' }))
+      await waitFor(() => expect(mockRefresh).toHaveBeenCalled())
+      expect(mockLift.mock.calls).toEqual([
+        ['test-community', 'new'],
+        ['test-community', 'another'],
+      ])
+    },
+  )
 
-    fireEvent.click(screen.getByRole('button', { name: 'Lift' }))
+  it.each([undefined, new ApiError('No active restriction found', 404)])(
+    'refreshes when lifting an active or already lifted restriction (%s)',
+    async error => {
+      if (error) mockLift.mockRejectedValueOnce(error)
+      else mockLift.mockResolvedValueOnce(undefined)
+      render(
+        <CommunityRaidModePanel
+          community={makeCommunity()}
+          initialData={makeData([makeRestriction()])}
+        />,
+      )
 
-    await waitFor(() => expect(mockLift).toHaveBeenCalledWith('test-community', 'restriction-1'))
-    await waitFor(() => expect(mockRefresh).toHaveBeenCalled())
-  })
+      fireEvent.click(screen.getByRole('button', { name: 'Lift' }))
+
+      await waitFor(() => expect(mockLift).toHaveBeenCalledWith('test-community', 'restriction-1'))
+      await waitFor(() => expect(mockRefresh).toHaveBeenCalled())
+      expect(mockOnError).not.toHaveBeenCalled()
+      expect(mockOnSuccess).toHaveBeenCalledWith('Restriction lifted')
+    },
+  )
 
   it('refreshes after partial lift-all failures', async () => {
     mockLift.mockResolvedValueOnce(undefined)

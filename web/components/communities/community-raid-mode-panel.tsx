@@ -2,6 +2,7 @@
 
 import { UnsavedChangesGuard } from '@/components/shared/unsaved-changes-guard'
 import { useMemo, useReducer, useState, useTransition } from 'react'
+import { ApiError } from '@vouchington/api-client'
 import { useRouter } from 'next/navigation'
 import { ShieldOff } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -41,7 +42,14 @@ export function CommunityRaidModePanel({ community, initialData }: Props) {
   // The reason stays in the field after raid mode starts.
   const [sentReason, setSentReason] = useState('')
   const restrictionPages = useCommunityRestrictionPages(community.slug, initialData)
-  const activeRestrictions = useMemo(() => getActiveRestrictions(initialData), [initialData])
+  const { visibleData, status, isLoading } = restrictionPages
+  const activeRestrictions = useMemo(
+    () =>
+      status === 'active' && !visibleData.page_info.has_next_page
+        ? getActiveRestrictions(visibleData)
+        : [],
+    [visibleData, status],
+  )
   const isBusy = state.isSaving || isNavigating
 
   async function handleSubmit(event: React.SubmitEvent<HTMLFormElement>) {
@@ -71,11 +79,20 @@ export function CommunityRaidModePanel({ community, initialData }: Props) {
     }
   }
 
+  async function liftIfActive(restrictionId: string) {
+    try {
+      await liftCommunityRestriction(community.slug, restrictionId)
+    } catch (err) {
+      // A restriction lifted elsewhere or already expired is no longer active.
+      if (!(err instanceof ApiError && err.status === 404)) throw err
+    }
+  }
+
   async function handleLift(restrictionId: string) {
     if (isBusy || state.liftingId) return
     dispatch({ type: 'lifting', liftingId: restrictionId })
     try {
-      await liftCommunityRestriction(community.slug, restrictionId)
+      await liftIfActive(restrictionId)
       onSuccess(t('extracted.communities.communityRaidModePanel.restrictionLifted_032247f0'))
       restrictionPages.resetRestrictions()
       startNavigation(() => router.refresh())
@@ -92,12 +109,10 @@ export function CommunityRaidModePanel({ community, initialData }: Props) {
   }
 
   async function handleLiftAll() {
-    if (isBusy || state.liftingId || activeRestrictions.length === 0) return
+    if (isBusy || state.liftingId || isLoading || activeRestrictions.length === 0) return
     dispatch({ type: 'lifting', liftingId: 'all' })
     const results = await Promise.allSettled(
-      activeRestrictions.map(restriction =>
-        liftCommunityRestriction(community.slug, restriction.id),
-      ),
+      activeRestrictions.map(restriction => liftIfActive(restriction.id)),
     )
     const failures = results.filter(result => result.status === 'rejected')
     if (failures.length === 0) {
@@ -135,7 +150,7 @@ export function CommunityRaidModePanel({ community, initialData }: Props) {
               variant='outline'
               size='sm'
               loading={state.liftingId === 'all'}
-              disabled={isBusy}
+              disabled={isBusy || isLoading || state.liftingId !== null}
               onClick={handleLiftAll}
               data-pw='community-raid-mode-lift-all'
             >
