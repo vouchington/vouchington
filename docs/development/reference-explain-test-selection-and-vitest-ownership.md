@@ -11,7 +11,7 @@ Use the `no-mistakes tests` planner (`plan vitest`, `why`, `targets`) before cho
 To check one source change from the repository root, inspect the plan and then run its paired test through the web project's launcher.
 
 ```sh
-pnpm exec no-mistakes --profile ci tests plan vitest --environment pullRequest \
+pnpm exec no-mistakes --timeout 300 tests plan vitest --environment pullRequest \
   --changed-file web/.storybook/post-detail-aside-aliases.ts --format json |
   jq '.selected_tests[] | select(.test_file == "web/.storybook/post-detail-aside-aliases.test.ts")'
 
