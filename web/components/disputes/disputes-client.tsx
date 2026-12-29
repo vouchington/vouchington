@@ -1,6 +1,7 @@
 'use client'
 
 import { useTranslations } from '@/lib/i18n/use-translations'
+import { UnsavedChangesGuard } from '@/components/shared/unsaved-changes-guard'
 import { useReducer } from 'react'
 import { InfiniteScroll } from '@/components/shared/infinite-scroll'
 import { usePaginatedList } from '@/hooks/use-paginated-list'
@@ -70,6 +71,11 @@ export function DisputesClient({
       className='space-y-4'
       data-pw='disputes-list'
     >
+      <UnsavedChangesGuard
+        dirty={Object.entries(state.draftEdits).some(
+          ([id, text]) => text !== '' && text !== state.disputeOverrides[id]?.public_response,
+        )}
+      />
       <p className='text-sm text-muted-foreground'>
         {t('shared.countLabel.format', { count: disputes.length, unit: 'dispute' })}
       </p>

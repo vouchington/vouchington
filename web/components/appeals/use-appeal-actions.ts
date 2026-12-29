@@ -151,7 +151,8 @@ export function useAppealActions(state: State, dispatch: Dispatch<Action>) {
     const text = state.draftEdits[id]
     if (text !== undefined) {
       try {
-        await updateAppealDraft(id, { public_response: text })
+        const { appeal } = await updateAppealDraft(id, { public_response: text })
+        dispatch({ type: 'update_appeal', appeal })
       } catch (err) {
         onError(err, {
           fallback: t('extracted.appeals.appealsClient.failedToSaveDraft_350705d0'),

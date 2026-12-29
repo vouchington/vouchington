@@ -47,7 +47,8 @@ export function TopicRecommendationDialog(props: TopicRecommendationDialogProps)
   const navigation = useTopicRecommendationNavigation({
     isAdmin,
     isSaving,
-    navigateToId: id => dismiss.request(() => navigateToId(id)),
+    navigateToId,
+    request: dismiss.request,
     onApprove,
     onReject,
     orderedPostIds,

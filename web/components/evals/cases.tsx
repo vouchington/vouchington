@@ -1,3 +1,4 @@
+import { UnsavedChangesGuard } from '@/components/shared/unsaved-changes-guard'
 import { CustomCandidates } from './custom-candidates'
 import { Priority } from './priority'
 import { getFormText } from '@/lib/form-data'
@@ -35,11 +36,14 @@ export function AddCase({
   const custom = draftText(draft, 'kind') === 'custom'
   const [count, setCount] = useState(1)
   const [open, setOpen] = useState(false)
+  const fields = ['source', 'expected', 'rules', 'second', 'publishedAt']
+  for (let i = 0; i < count; i++) fields.push(`title${i}`, `body${i}`, `key${i}`)
   return (
     <Dialog
       open={open}
       onOpenChange={setOpen}
     >
+      <UnsavedChangesGuard dirty={fields.some(name => Boolean(draftText(draft, name)))} />
       <DialogTrigger asChild>
         <Button type='button'>{t('evals.addCase')}</Button>
       </DialogTrigger>
@@ -75,7 +79,7 @@ export function AddCase({
               {custom && grader === 'story_post'
                 ? t('evals.storyTitle')
                 : t('evals.sourceIdOrText')}
-              <Textarea // ast-grep-ignore: web-textarea-form-needs-unsaved-guard -- Cases restores FormData on reopen
+              <Textarea
                 className='block w-full'
                 name='source'
                 defaultValue={draftText(draft, 'source')}

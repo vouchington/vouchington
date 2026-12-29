@@ -1,3 +1,4 @@
+import '@/test-helpers/next-navigation.mock-support'
 import { post } from '@/test-helpers/lib/api/eval-requests'
 import { describe, it, expect } from 'vitest'
 import { render, screen, fireEvent, within } from '@testing-library/react'
@@ -21,6 +22,39 @@ async function openForm(grader: 'story_post' | 'story_choice' | 'topics') {
 }
 
 describe('administrator case forms', () => {
+  it.each(['source', 'candidate'])('protects a closed case with typed %s text', async kind => {
+    const dialog = await openForm('story_post')
+    const mayLeave = () => fireEvent(window, new Event('beforeunload', { cancelable: true }))
+    fireEvent.change(dialog.getByLabelText(/^Source$/), { target: { value: 'custom' } })
+    expect(mayLeave()).toBe(true)
+    const label = kind === 'source' ? /Story title/ : /Article text/
+    const field = dialog.getByLabelText(label)
+    fireEvent.change(field, { target: { value: 'Unfinished' } })
+    fireEvent.keyDown(field, { key: 'Escape' })
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(mayLeave()).toBe(false)
+    fireEvent.click(screen.getByRole('button', { name: 'Add case' }))
+    fireEvent.change(screen.getByLabelText(label), { target: { value: '' } })
+    expect(mayLeave()).toBe(true)
+  })
+
+  it('stops guarding a saved case', () => {
+    render(
+      <AddCase
+        grader='topics'
+        pending={false}
+        pilot={false}
+        add={(_, close) => close()}
+      />,
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Add case' }))
+    const dialog = within(screen.getByRole('dialog'))
+    fireEvent.change(dialog.getByLabelText(/Source ID/), { target: { value: 'example' } })
+    expect(fireEvent(window, new Event('beforeunload', { cancelable: true }))).toBe(false)
+    fireEvent.click(dialog.getByRole('button', { name: 'Add case' }))
+    expect(fireEvent(window, new Event('beforeunload', { cancelable: true }))).toBe(true)
+  })
+
   it.each([
     ['story_choice', 'rss', '', undefined],
     ['story_choice', 'rss', 'none', ['none']],

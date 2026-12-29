@@ -1,4 +1,5 @@
 'use client'
+import { UnsavedChangesGuard } from '@/components/shared/unsaved-changes-guard'
 import { useReducer } from 'react'
 import { InfiniteScroll } from '@/components/shared/infinite-scroll'
 import { usePaginatedList } from '@/hooks/use-paginated-list'
@@ -68,6 +69,11 @@ export function AppealsClient({
       className='space-y-4'
       data-pw='appeals-list'
     >
+      <UnsavedChangesGuard
+        dirty={Object.entries(state.draftEdits).some(
+          ([id, text]) => text !== '' && text !== state.appealOverrides[id]?.public_response,
+        )}
+      />
       <p className='text-sm text-muted-foreground'>
         {t('shared.countLabel.format', { count: appeals.length, unit: 'appeal' })}
       </p>

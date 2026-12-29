@@ -7,12 +7,13 @@ import type { TopicRecommendationDialogProps } from './topic-recommendation-dial
 type NavigationProps = Pick<
   TopicRecommendationDialogProps,
   'isAdmin' | 'isSaving' | 'navigateToId' | 'onApprove' | 'onReject' | 'orderedPostIds' | 'selected'
->
+> & { request: (navigate: () => void) => void }
 
 export function useTopicRecommendationNavigation({
   isAdmin,
   isSaving,
   navigateToId,
+  request,
   onApprove,
   onReject,
   orderedPostIds,
@@ -37,15 +38,19 @@ export function useTopicRecommendationNavigation({
 
   const navigatePrevious = useCallback(() => {
     if (!prevId) return
-    pendingFocusDirectionRef.current = 'previous'
-    navigateToId(prevId)
-  }, [prevId, navigateToId])
+    request(() => {
+      pendingFocusDirectionRef.current = 'previous'
+      navigateToId(prevId)
+    })
+  }, [prevId, navigateToId, request])
 
   const navigateNext = useCallback(() => {
     if (!nextId) return
-    pendingFocusDirectionRef.current = 'next'
-    navigateToId(nextId)
-  }, [nextId, navigateToId])
+    request(() => {
+      pendingFocusDirectionRef.current = 'next'
+      navigateToId(nextId)
+    })
+  }, [nextId, navigateToId, request])
 
   const handleKeyDown = useEffectEvent((event: KeyboardEvent) => {
     if (
