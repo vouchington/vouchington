@@ -3,7 +3,7 @@
 
 import { useTranslations } from '@/lib/i18n/use-translations'
 import onError from '@/lib/on-error'
-import { useEffect, useState } from 'react'
+import { useEffect, useEffectEvent, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { createMembershipPurchaseIntent } from '@/lib/api/client'
 
@@ -26,16 +26,19 @@ export function CheckoutButton({
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
+  const onRestore = useEffectEvent(() => {
+    setLoading(false)
+    onCheckoutPending?.(false)
+  })
+
   useEffect(() => {
     if (!loading) return
     function restore(event: PageTransitionEvent) {
-      if (!event.persisted) return
-      setLoading(false)
-      onCheckoutPending?.(false)
+      if (event.persisted) onRestore()
     }
     window.addEventListener('pageshow', restore)
     return () => window.removeEventListener('pageshow', restore)
-  }, [loading, onCheckoutPending])
+  }, [loading])
 
   async function startCheckout() {
     setLoading(true)

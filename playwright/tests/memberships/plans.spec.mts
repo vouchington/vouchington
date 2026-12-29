@@ -139,10 +139,9 @@ test.describe('Plans Page', () => {
     const url = 'https://checkout.stripe.test/c/pay/cs_pw_pending'
     await stubStripePurchaseIntent(page, url)
     const release = Promise.withResolvers<void>()
-    await page.route('**/api/v1/membership-purchase-intents', async route => {
-      await release.promise
-      await route.fallback()
-    })
+    await page.route('**/api/v1/membership-purchase-intents', route =>
+      release.promise.then(() => route.fallback()),
+    )
     await navigateTo(page, '/plans')
     const plus = page.getByTestId('subscribe-to-plus-button')
     try {
