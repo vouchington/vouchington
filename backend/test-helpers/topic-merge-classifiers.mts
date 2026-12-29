@@ -1,3 +1,4 @@
+import { invalidateTestTopics } from './entities/topics/invalidate.mts'
 import { write } from '@data-stores/psql'
 
 export async function getTopicMergeClassifierConfiguration(candidateIds: readonly string[]) {
@@ -66,4 +67,5 @@ export async function restoreTopicAfterClassifierDecision(topicId: string) {
     `/* restoreTopicAfterClassifierDecision */ UPDATE topics SET deleted_at = NULL, deleted_by_id = NULL WHERE id = $1::uuid`,
     [topicId],
   )
+  await invalidateTestTopics(topicId)
 }

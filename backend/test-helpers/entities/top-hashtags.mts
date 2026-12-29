@@ -1,3 +1,4 @@
+import { invalidateTestTopics } from './topics/invalidate.mts'
 import { read, write } from '@data-stores/psql'
 import { searchTopHashtags } from '../../services/topics/top-hashtags.mts'
 import { registerTestRssCategoryIdentity } from './rss-category-identities.mts'
@@ -36,6 +37,7 @@ export async function createTopHashtagAliasForTest(
       RETURNING id`,
     [topicId, alias],
   )
+  await invalidateTestTopics(topicId, alias)
   return rows[0]!.id
 }
 

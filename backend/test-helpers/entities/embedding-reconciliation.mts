@@ -1,3 +1,4 @@
+import { invalidateTestTopics } from './topics/invalidate.mts'
 import { beginTransaction, write } from '@data-stores/psql'
 
 export async function setTopicDeletedForEmbeddingTest(topicId: string): Promise<void> {
@@ -5,6 +6,7 @@ export async function setTopicDeletedForEmbeddingTest(topicId: string): Promise<
     `/* setTopicDeletedForEmbeddingTest */ UPDATE topics SET deleted_at = NOW() WHERE id = $1`,
     [topicId],
   )
+  await invalidateTestTopics(topicId)
 }
 
 export async function lockTopicEmbeddingRowForTest(

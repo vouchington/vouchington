@@ -1,3 +1,4 @@
+import { invalidateTestTopics } from './topics/invalidate.mts'
 import { beginTransaction, read, write } from '@data-stores/psql'
 import type { TransactionQuery } from '@data-stores/psql/types'
 import type { TopicAliasUnlinkPage } from '../../queues/rss-feed-maintenance/types.mts'
@@ -69,6 +70,7 @@ export async function markTopicAliasPendingUnlinkForTest(
       WHERE alias = $1`,
     [alias, topicId],
   )
+  await invalidateTestTopics(topicId, alias)
 }
 
 /** Returns the pending-unlink alias row, or null when the alias is not pending. */

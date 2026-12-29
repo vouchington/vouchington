@@ -1,6 +1,10 @@
+import { invalidateTestTopics } from './invalidate.mts'
+import { getTopicCacheKeys } from '../../../services/entity-cache/keys.mts'
+import { invalidateResolvedTopicKeysStrict } from '../../../services/entity-cache/invalidate-strict.mts'
 import { read, write } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 
+/** Cache invalidation tests need a stale topic after this raw delete. */
 export async function softDeleteTopic(topicId: string, deletedById: string): Promise<void> {
   await write(
     sql`/* softDeleteTopic */
@@ -12,7 +16,9 @@ export async function softDeleteTopic(topicId: string, deletedById: string): Pro
 }
 
 export async function hardDeleteTestTopic(topicId: string): Promise<void> {
+  const previousKeys = await getTopicCacheKeys(topicId)
   await write(sql`/* hardDeleteTestTopic */ DELETE FROM topics WHERE id = ${topicId}`)
+  await invalidateResolvedTopicKeysStrict(previousKeys)
 }
 
 export async function reviewSuccessionTopicDeleteErrorCode(topicId: string): Promise<string> {
@@ -49,6 +55,7 @@ export async function mergeTopicForTest(
     WHERE id = ${topicId}
   `,
   )
+  await invalidateTestTopics(topicId, intoTopicId)
 }
 
 export async function getTopicDeletedById(topicId: string): Promise<{

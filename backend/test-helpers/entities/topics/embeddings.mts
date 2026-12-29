@@ -1,3 +1,5 @@
+import { getTopicCacheKeys } from '../../../services/entity-cache/keys.mts'
+import { invalidateResolvedTopicKeysStrict } from '../../../services/entity-cache/invalidate-strict.mts'
 import { read, write } from '@data-stores/psql'
 import { insertTestCentralizedEmbeddingsBulk } from '../_gemini-embeddings-support.mts'
 import sql from 'sql-template-strings'
@@ -43,6 +45,8 @@ export async function updateTopicEmbeddingData(data: {
 }
 
 export async function editTestTopicContent(id: string, name: string, hash: Buffer) {
+  const previousKeys = await getTopicCacheKeys(id)
   await write(sql`/* editTestTopicContent */
   UPDATE topics SET name=${name}, gemini_embedding_2_content_sha256=${hash} WHERE id=${id}`)
+  await invalidateResolvedTopicKeysStrict([...previousKeys, ...(await getTopicCacheKeys(id))])
 }
