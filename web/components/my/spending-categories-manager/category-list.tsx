@@ -159,7 +159,7 @@ function CategoryEditForm({
           <Label htmlFor={`note-${category.id}`}>
             {t('extracted.spendingCategoriesManager.categoryList.note_d8da2c49')}
           </Label>
-          <Textarea
+          <Textarea // ast-grep-ignore: web-textarea-form-needs-unsaved-guard -- SpendingCategoriesManager holds the guard for every row draft
             id={`note-${category.id}`}
             value={editForm.note}
             onChange={e => setEditForm(f => ({ ...f, note: e.target.value }))}

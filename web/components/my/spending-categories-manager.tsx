@@ -1,10 +1,13 @@
 'use client'
 
 import { useState } from 'react'
+import { UnsavedChangesGuard } from '@/components/shared/unsaved-changes-guard'
 import { useRowFocus } from '@vouchington/react-focus'
+import { useUiLocale } from '@/lib/i18n/ui-locale-context'
 import { AddCategoryForm } from './spending-categories-manager/add-category-form'
 import { CategoryListPagination } from './spending-categories-manager/category-list-pagination'
 import {
+  hasTypedCategoryDraft,
   mergeSpendingCategoryPages,
   type SpendingCategoriesManagerProps,
 } from './spending-categories-manager/categories-state'
@@ -13,6 +16,7 @@ import { useSpendingCategoryPagination } from './spending-categories-manager/use
 import type { SpendingCategory } from '@/types/my'
 
 export function SpendingCategoriesManager({ initialData }: SpendingCategoriesManagerProps) {
+  const uiLocale = useUiLocale()
   const pagination = useSpendingCategoryPagination(initialData)
   const [upserts, setUpserts] = useState(new Map<string, SpendingCategory>())
   const [deletedIds, setDeletedIds] = useState(new Set<string>())
@@ -47,6 +51,9 @@ export function SpendingCategoriesManager({ initialData }: SpendingCategoriesMan
         setConfirmingDeleteId={management.setConfirmingDeleteId}
         setEditForm={management.setEditForm}
         onCancelEdit={handleCancelEdit}
+      />
+      <UnsavedChangesGuard
+        dirty={hasTypedCategoryDraft(management.someDraft, categories, uiLocale)}
       />
       <AddCategoryForm
         loading={management.loadingIds.has('add')}

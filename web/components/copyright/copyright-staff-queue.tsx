@@ -1,5 +1,6 @@
 'use client'
 
+import { UnsavedChangesGuard } from '@/components/shared/unsaved-changes-guard'
 import { pageHasContinuation } from '@vouchington/api-client'
 import { useRef, useState, useTransition } from 'react'
 import { Textarea } from '@/components/ui/textarea'
@@ -117,6 +118,7 @@ export function CopyrightStaffQueue({
               The AI guidance is taking longer than expected. Refresh this page to check again.
             </output>
           )}
+          <UnsavedChangesGuard dirty={rationale !== ''} />
           <Textarea
             aria-label='Review rationale'
             placeholder='State the basis for this decision.'

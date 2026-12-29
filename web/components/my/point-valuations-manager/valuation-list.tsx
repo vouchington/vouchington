@@ -131,7 +131,7 @@ function ValuationEditForm({
           <Label htmlFor={`note-${valuation.id}`}>
             {t('extracted.pointValuationsManager.valuationList.note_d8da2c49')}
           </Label>
-          <Textarea
+          <Textarea // ast-grep-ignore: web-textarea-form-needs-unsaved-guard -- PointValuationsManager holds the guard for every row draft
             id={`note-${valuation.id}`}
             value={editForm.note}
             onChange={e => setEditForm(f => ({ ...f, note: e.target.value }))}

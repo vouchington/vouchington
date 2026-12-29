@@ -1,5 +1,6 @@
 'use client'
 
+import { UnsavedChangesGuard } from '@/components/shared/unsaved-changes-guard'
 import { useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
@@ -91,6 +92,7 @@ export function ModmailThreadComposeForm({
         readOnly={sending || resolved}
         data-pw='modmail-compose-input'
       />
+      <UnsavedChangesGuard dirty={text.trim() !== ''} />
       {rejectedAfterResolution && <p role='alert'>{t('shared.modmail.replyRejected')}</p>}
       {!resolved && (
         <Button

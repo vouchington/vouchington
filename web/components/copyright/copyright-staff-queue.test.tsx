@@ -1,3 +1,4 @@
+import '@/test-helpers/next-navigation.mock-support'
 import { makeCopyrightStaffQueueItem } from '@/test-helpers/api-responses/copyright'
 import { makeBusyUsStaffCase } from '@/test-helpers/api-responses/copyright-staff-case'
 import { fireEvent, render, screen, within } from '@testing-library/react'

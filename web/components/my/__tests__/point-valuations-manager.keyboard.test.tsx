@@ -1,3 +1,4 @@
+import '@/test-helpers/next-navigation.mock-support'
 import { describe } from 'vitest'
 import { render } from '@testing-library/react'
 import { registerManagerKeyboardTests } from '@/test-helpers/components/my/manager-keyboard-submit'

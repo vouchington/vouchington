@@ -1,3 +1,5 @@
+import { UnsavedChangesGuard } from '@/components/shared/unsaved-changes-guard'
+import { hasUnsavedEmailReview } from './copyright-email-review-unsaved'
 import { useState, type Dispatch, type SetStateAction } from 'react'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
@@ -121,6 +123,14 @@ export function CopyrightEmailReviewDetail({
           value={replyEmail}
         />
       )}
+      <UnsavedChangesGuard
+        dirty={hasUnsavedEmailReview(detail, draft, correspondenceDraft, [
+          rationale,
+          manualFallbackReason,
+          replyEmail,
+          informationMessage,
+        ])}
+      />
       <div className='flex flex-wrap gap-2'>
         {separateCase ? (
           <>

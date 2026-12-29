@@ -1,5 +1,6 @@
 'use client'
 
+import { UnsavedChangesGuard } from '@/components/shared/unsaved-changes-guard'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -40,6 +41,8 @@ export function ValidationRuleForm({
     (existing?.example_urls ?? []).join('\n'),
   )
   const [saving, setSaving] = useState(false)
+  const typed = JSON.stringify([hostname, pathname, userErrorText, exampleUrlsText])
+  const [savedText, setSavedText] = useState(typed)
 
   function parseExampleUrls(text: string): string[] | null {
     const urls = text.split('\n').flatMap(s => (s.trim() ? [s.trim()] : []))
@@ -71,6 +74,7 @@ export function ValidationRuleForm({
         onSuccess(t('extracted.referralLinkValidations.validationRuleForm.ruleCreated_1d0e14f1'))
       }
       setSaving(false)
+      setSavedText(typed)
       onSaved?.(result.validation_rule)
     } catch (err) {
       onError(err, {
@@ -153,6 +157,7 @@ export function ValidationRuleForm({
           data-pw='rule-form-example-urls'
         />
       </div>
+      <UnsavedChangesGuard dirty={typed !== savedText} />
       <div className='flex gap-2'>
         <Button
           type='submit'

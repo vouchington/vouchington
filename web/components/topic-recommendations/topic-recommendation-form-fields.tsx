@@ -96,7 +96,7 @@ export function TopicRecommendationFormFields({
             'extracted.topicRecommendations.topicRecommendationFormFields.topicDescriptionMarkdown_44e56897',
           )}
         </Label>
-        <Textarea
+        <Textarea // ast-grep-ignore: web-textarea-form-needs-unsaved-guard -- TopicRecommendationForm holds the guard
           id='topic_markdown'
           name='topic_markdown'
           rows={6}
@@ -147,7 +147,7 @@ export function TopicRecommendationFormFields({
             'extracted.topicRecommendations.topicRecommendationFormFields.relatedHostnames_44fc9371',
           )}
         </Label>
-        <Textarea
+        <Textarea // ast-grep-ignore: web-textarea-form-needs-unsaved-guard -- TopicRecommendationForm holds the guard
           id='topic_hostnames'
           name='topic_hostnames'
           rows={4}
@@ -170,7 +170,7 @@ export function TopicRecommendationFormFields({
             'extracted.topicRecommendations.topicRecommendationFormFields.whyShouldThisTopicExist_0eb5cbaf',
           )}
         </Label>
-        <Textarea
+        <Textarea // ast-grep-ignore: web-textarea-form-needs-unsaved-guard -- TopicRecommendationForm holds the guard
           id='markdown'
           name='markdown'
           rows={10}

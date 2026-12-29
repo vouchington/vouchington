@@ -1,5 +1,6 @@
 'use client'
 
+import { UnsavedChangesGuard } from '@/components/shared/unsaved-changes-guard'
 import onError from '@/lib/on-error'
 import { useId, useState, useTransition, type ChangeEvent, type SubmitEvent } from 'react'
 import { useRouter } from 'next/navigation'
@@ -167,6 +168,9 @@ export function UserAdminPanel({ user }: UserAdminPanelProps) {
                   disabled={isBusy}
                 />
               </div>
+              <UnsavedChangesGuard
+                dirty={formState.reason !== (displayedUser.suspended_reason ?? '')}
+              />
               <Button
                 data-pw='user-admin-panel-suspend'
                 type='submit'

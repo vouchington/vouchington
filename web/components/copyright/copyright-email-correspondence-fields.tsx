@@ -55,7 +55,7 @@ export function CopyrightEmailCorrespondenceFields({
         </Select>
       </div>
       {draft.kind === 'appeal' ? (
-        <Textarea
+        <Textarea // ast-grep-ignore: web-textarea-form-needs-unsaved-guard -- CopyrightEmailReviewDetail holds the guard
           aria-label='Appeal reason'
           onChange={event => set('appeal_reason', event.target.value)}
           placeholder='Verified appeal reason'
@@ -69,7 +69,7 @@ export function CopyrightEmailCorrespondenceFields({
             placeholder='Name'
             value={draft.name}
           />
-          <Textarea
+          <Textarea // ast-grep-ignore: web-textarea-form-needs-unsaved-guard -- CopyrightEmailReviewDetail holds the guard
             aria-label='Counter-notice address'
             onChange={event => set('address', event.target.value)}
             placeholder='Address'
@@ -107,7 +107,7 @@ export function CopyrightEmailCorrespondenceFields({
           />
         </>
       ) : (
-        <Textarea
+        <Textarea // ast-grep-ignore: web-textarea-form-needs-unsaved-guard -- CopyrightEmailReviewDetail holds the guard
           aria-label='Correspondence summary'
           onChange={event => set('submission_summary', event.target.value)}
           placeholder='Verified summary of the matched email'

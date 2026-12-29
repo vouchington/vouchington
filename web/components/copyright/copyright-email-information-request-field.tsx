@@ -19,7 +19,7 @@ export function CopyrightEmailInformationRequestField({
   const tooLong = length > maxLength
   return (
     <div className='space-y-1'>
-      <Textarea
+      <Textarea // ast-grep-ignore: web-textarea-form-needs-unsaved-guard -- CopyrightEmailReviewDetail holds the guard
         aria-describedby={countId}
         aria-invalid={tooLong}
         aria-label='Information request message'

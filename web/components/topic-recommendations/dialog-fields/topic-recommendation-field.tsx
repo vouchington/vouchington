@@ -39,7 +39,7 @@ export function TopicRecommendationField({
         }
       />
     ) : (
-      <Textarea
+      <Textarea // ast-grep-ignore: web-textarea-form-needs-unsaved-guard -- TopicRecommendationDialog shows these fields in a dialog
         id={id}
         rows={fieldKey === 'topic_markdown' ? 6 : fieldKey === 'topic_hostnames' ? 4 : 3}
         value={editableState[fieldKey]}

@@ -1,5 +1,6 @@
 'use client'
 
+import { UnsavedChangesGuard } from '@/components/shared/unsaved-changes-guard'
 import onError from '@/lib/on-error'
 import { useId, useState, type SubmitEvent } from 'react'
 import { toast } from 'sonner'
@@ -62,6 +63,7 @@ export function IdentityVerificationAttemptGrant({ userId }: { userId: string })
               disabled={isGranting}
             />
           </div>
+          <UnsavedChangesGuard dirty={note !== ''} />
           <Button
             type='submit'
             className='self-start'

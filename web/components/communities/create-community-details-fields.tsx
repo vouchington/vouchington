@@ -105,7 +105,7 @@ export function CreateCommunityDetailsFields({
         <Label htmlFor='markdown'>
           {t('extracted.communities.createCommunityForm.description_526e0087')}
         </Label>
-        <Textarea
+        <Textarea // ast-grep-ignore: web-textarea-form-needs-unsaved-guard -- CreateCommunityForm holds the guard
           id='markdown'
           value={markdown}
           onChange={e => setMarkdown(e.target.value)}

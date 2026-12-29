@@ -1,5 +1,6 @@
 'use client'
 
+import { UnsavedChangesGuard } from '@/components/shared/unsaved-changes-guard'
 import { useRef, useState, Suspense } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useDidHydrate } from '@/hooks/use-did-hydrate'
@@ -38,6 +39,9 @@ function CreateTopicPageContent() {
   const slugManuallyEditedRef = useRef(initialSlug !== '')
   const [markdown, setMarkdown] = useState('')
   const [topicType, setTopicType] = useState<TopicTypes>('topic')
+  const [hostname, setHostname] = useState('')
+  const [isCreated, setIsCreated] = useState(false)
+  const typed = name !== initialName || slug !== initialSlug || markdown !== '' || hostname !== ''
   const slugAvailability = useAvailabilityCheck('topic-slug')
   const nameAvailability = useAvailabilityCheck('topic-name')
 
@@ -62,17 +66,15 @@ function CreateTopicPageContent() {
     setSaving(true)
 
     try {
-      const formData = new FormData(e.currentTarget)
-      const hostname = (formData.get('hostname') as string)?.trim() || null
-
       const { topic } = await createTopic({
         name,
         slug,
         topic_type: topicType,
         markdown,
-        hostname,
+        hostname: hostname.trim() || null,
         source_topic_alias_id: sourceTopicAliasId,
       })
+      setIsCreated(true)
       push(topicManagementHref(topic))
     } catch (err) {
       onError(err, {
@@ -117,7 +119,10 @@ function CreateTopicPageContent() {
             onTopicTypeChange={setTopicType}
             markdown={markdown}
             onMarkdownChange={setMarkdown}
+            hostname={hostname}
+            onHostnameChange={setHostname}
           />
+          <UnsavedChangesGuard dirty={(typed || topicType !== 'topic') && !isCreated} />
 
           <div>
             <Button

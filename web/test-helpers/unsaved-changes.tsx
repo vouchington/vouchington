@@ -24,3 +24,14 @@ export function askedBeforeLeaving() {
   fireEvent.click(screen.getByText('Topics link'))
   return screen.queryByRole('alertdialog', { name: 'Leave this page?' }) !== null
 }
+
+/** Says whether the page asks before leaving, and answers "Keep editing" if it does. */
+export function asksThenStays() {
+  const asked = askedBeforeLeaving()
+  if (asked) fireEvent.click(screen.getByRole('button', { name: 'Keep editing' }))
+  return asked
+}
+
+export function typeInto(label: string | RegExp, value: string) {
+  fireEvent.change(screen.getByLabelText(label), { target: { value } })
+}

@@ -58,7 +58,7 @@ export function ContentEditor({
           </TabsTrigger>
         </TabsList>
         <TabsContent value='write'>
-          <Textarea
+          <Textarea // ast-grep-ignore: web-textarea-form-needs-unsaved-guard -- PostForm holds the guard
             ref={textareaRef}
             id='markdown'
             value={markdown}

@@ -1,5 +1,6 @@
 'use client'
 
+import { UnsavedChangesGuard } from '@/components/shared/unsaved-changes-guard'
 import { useUiLocale } from '@/lib/i18n/ui-locale-context'
 import { formatUtcDate } from '@ts-shared/utils/format'
 import { Badge } from '@/components/ui/badge'
@@ -128,6 +129,7 @@ export function ApplicationReviewCard({
                 {t('shared.characterLimit', { max: MAX_REJECTION_REASON_LENGTH })}
               </p>
             )}
+            <UnsavedChangesGuard dirty={rejectionReason !== ''} />
             <div className='flex gap-2'>
               <Button
                 data-focus-opener

@@ -1,5 +1,6 @@
 'use client'
 
+import { UnsavedChangesGuard } from '@/components/shared/unsaved-changes-guard'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { useState, useTransition } from 'react'
 import { Button } from '@/components/ui/button'
@@ -101,6 +102,7 @@ export function CopyrightGuestFilingForm({ noticeId }: { noticeId: string }) {
           onChange={event => setStatement(event.target.value)}
         />
       </fieldset>
+      <UnsavedChangesGuard dirty={statement !== ''} />
       <TurnstileField turnstile={turnstile} />
       <Button
         data-pw='copyright-guest-filing-form-submit'

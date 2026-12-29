@@ -1,5 +1,7 @@
 'use client'
 
+import { UnsavedChangesGuard } from '@/components/shared/unsaved-changes-guard'
+import { hasEditedText } from '@/lib/forms/has-edited-text'
 import { CRAWLER_PRIORITY_MIN, CRAWLER_PRIORITY_MAX } from '@ts-shared/utils/validation-core'
 import { useState } from 'react'
 import Link from 'next/link'
@@ -36,6 +38,9 @@ export function CrawlerEditForm({ crawler, crawlerId }: CrawlerEditFormProps) {
   // eslint-disable-next-line react-doctor/no-derived-useState -- intentional initial value; crawlerType diverges after user edits
   const [crawlerType, setCrawlerType] = useState<string>(crawler.crawler_type)
   const [saving, setSaving] = useState(false)
+  const [textChanged, setTextChanged] = useState(false)
+  const [isSaved, setIsSaved] = useState(false)
+  const dirty = (textChanged || crawlerType !== crawler.crawler_type) && !isSaved
 
   async function handleSubmit(e: React.SubmitEvent<HTMLFormElement>) {
     e.preventDefault()
@@ -48,6 +53,7 @@ export function CrawlerEditForm({ crawler, crawlerId }: CrawlerEditFormProps) {
       )
 
       onSuccess(t('extracted.edit.crawlerEditForm.crawlerUpdated_26524a0e'))
+      setIsSaved(true)
       push(createCrawlerPathname({ id: crawlerId }))
     } catch (err) {
       onError(err, {
@@ -61,6 +67,7 @@ export function CrawlerEditForm({ crawler, crawlerId }: CrawlerEditFormProps) {
   return (
     <form
       onSubmit={handleSubmit}
+      onChange={event => setTextChanged(hasEditedText(event.currentTarget))}
       data-hydrated={mounted ? 'true' : 'false'}
       className='max-w-2xl space-y-6'
     >
@@ -70,6 +77,7 @@ export function CrawlerEditForm({ crawler, crawlerId }: CrawlerEditFormProps) {
         onCrawlerTypeChange={setCrawlerType}
       />
       <CrawlerRemovalFields crawler={crawler} />
+      <UnsavedChangesGuard dirty={dirty} />
       <div className='flex gap-4'>
         <Button
           type='submit'
@@ -85,6 +93,7 @@ export function CrawlerEditForm({ crawler, crawlerId }: CrawlerEditFormProps) {
           prefetch={false}
           href={createCrawlerPathname({ id: crawlerId })}
           data-pw='crawler-cancel-link'
+          data-discards-changes
           className='rounded-md bg-secondary px-4 py-2 text-secondary-foreground hover:bg-secondary/80'
         >
           {t('extracted.edit.crawlerEditForm.cancel_19766ed6')}
@@ -110,7 +119,7 @@ function CrawlerBasicFields({
         <Label htmlFor='description'>
           {t('extracted.edit.crawlerEditForm.description_526e0087')}
         </Label>
-        <Textarea
+        <Textarea // ast-grep-ignore: web-textarea-form-needs-unsaved-guard -- CrawlerEditForm holds the guard
           id='description'
           name='description'
           data-pw='crawler-description-input'

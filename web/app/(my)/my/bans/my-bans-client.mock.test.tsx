@@ -1,6 +1,7 @@
 import { ApiError } from '@vouchington/api-client'
 import { nativeSelectMock } from '@/test-helpers/native-select-mock'
 import { navMockModule } from '@/test-helpers/next-navigation-mock'
+import { asksThenStays, renderWithSiteLink } from '@/test-helpers/unsaved-changes'
 import { createModerationAppeal } from '@/lib/api/client/appeals'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
@@ -62,7 +63,7 @@ describe('MyBansClient', () => {
     vi.mocked(createModerationAppeal).mockRejectedValueOnce(
       new ApiError('Ban no longer active', 404),
     )
-    render(<MyBansClient initialData={dataWithBan} />)
+    renderWithSiteLink(<MyBansClient initialData={dataWithBan} />)
     fireEvent.click(screen.getByRole('button', { name: 'File an appeal' }))
     fireEvent.change(await screen.findByRole('combobox', { name: 'Reason' }), {
       target: { value: 'incorrect_facts' },
@@ -77,6 +78,7 @@ describe('MyBansClient', () => {
     const copy = screen.getByRole('textbox', { name: 'Statement' })
     expect(copy).toHaveValue(draft)
     expect(copy).toHaveAttribute('readonly')
+    expect(asksThenStays()).toBe(true)
     const close = screen.getByRole('button', { name: 'Close' })
     close.focus()
     fireEvent.click(close)
@@ -84,6 +86,7 @@ describe('MyBansClient', () => {
       expect(screen.getByText('You have no active community bans.')).toHaveFocus(),
     )
     expect(copy).not.toBeInTheDocument()
+    expect(asksThenStays()).toBe(false)
     expect(screen.queryByRole('list')).not.toBeInTheDocument()
   })
 
