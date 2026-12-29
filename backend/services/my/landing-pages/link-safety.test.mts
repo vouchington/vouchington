@@ -1,10 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
-import {
-  createTestLandingPageLinkItem,
-  createTestUser,
-  insertTestUrlHostname,
-} from '@voucha/test-helpers'
+import { createTestUser, insertTestUrlHostname } from '@voucha/test-helpers'
 import { raceLandingPageReplacements } from '@voucha/test-helpers/entities/landing-pages'
 import { createMyLandingPage } from './create.mts'
 import { getMyLandingPage } from './get.mts'
@@ -33,23 +29,6 @@ describe('landing page link safety', () => {
       code: 'LANDING_PAGE_ITEMS_CHANGED',
     })
     expect((await getMyLandingPage(user.id, page.id)).items).toEqual(successes[0]!.value.items)
-  })
-
-  it('accepts a fresh editor when a blocked link is absent from its visible list', async () => {
-    const user = await createTestUser()
-    const page = await createMyLandingPage(user.id, { title: 'Resources', slug: 'resources' })
-    const hostname = `blocked-${randomUUID()}.example.com`
-    await insertTestUrlHostname({ hostname, is_blocked: true })
-    await createTestLandingPageLinkItem(page.id, 'Unavailable', `https://${hostname}/page`)
-    expect((await getMyLandingPage(user.id, page.id)).items).toEqual([])
-
-    const saved = await replaceMyLandingPageItems(
-      user.id,
-      page.id,
-      [],
-      [{ type: 'link', label: 'Current', url: 'https://example.com/current' }],
-    )
-    expect(saved.items).toEqual([expect.objectContaining({ label: 'Current' })])
   })
 
   it('rejects a blocked hostname without replacing existing items', async () => {

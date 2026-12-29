@@ -1,11 +1,15 @@
+import { randomUUID } from 'node:crypto'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { createRequest } from '@voucha/test-helpers/api/server'
 import {
+  createTestLandingPageLinkItem,
+  insertTestUrlHostname,
   enableReferralProgramByTopicId,
   createTestReferralProgramLink,
   createTestUser,
 } from '@voucha/test-helpers'
 import { createProfileLink } from '@services/my/profile-links'
+import { createMyLandingPage } from '@services/my/landing-pages/create'
 import { insertTestReview, insertTestTopic } from '@voucha/test-helpers/entities/topics'
 import type { PrivateUser } from '@services/users/types'
 
@@ -92,6 +96,27 @@ describe('Landing pages API', () => {
 
     expect(updated.body.landing_page.title).toBe('Updated links')
     expect(updated.body.landing_page.slug).toBe('updated-links')
+  })
+
+  it('saves the list a fresh editor sees when a stored link is blocked', async () => {
+    const owner = await createTestUser()
+    const page = await createMyLandingPage(owner.id, { title: 'Resources', slug: 'resources' })
+    const hostname = `blocked-${randomUUID()}.example.com`
+    await insertTestUrlHostname({ hostname, is_blocked: true })
+    await createTestLandingPageLinkItem(page.id, 'Unavailable', `https://${hostname}/page`)
+
+    const request = createRequest()
+    await request.authenticateAs(owner)
+    const path = `/api/v1/my/landing-pages/${page.id}`
+    const fresh = await request.get(path).expect(200)
+    expect(fresh.body.landing_page.items).toEqual([])
+
+    const current = { type: 'link', label: 'Current', url: 'https://example.com/current' }
+    const saved = await request
+      .put(`${path}/items`)
+      .send({ expected_item_ids: [], items: [current] })
+      .expect(200)
+    expect(saved.body.landing_page.items).toMatchObject([{ ...current, id: expect.any(String) }])
   })
 
   it('refuses to republish a removed link from an older editor and accepts a deliberate re-add', async () => {
