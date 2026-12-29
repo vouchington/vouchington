@@ -1,4 +1,13 @@
-import { parsePostgresSql, type PostgresSqlQuery, type PostgresSqlQueryRelation } from 'no-mistakes'
+import {
+  extractExecutedPostgresSql,
+  parsePostgresSql,
+  type PostgresSqlQuery,
+  type PostgresSqlQueryRelation,
+} from 'no-mistakes'
+import {
+  POST_RELATION_OPTIONS,
+  readerExecutors,
+} from './post-publication-reader-inventory-config.mts'
 import { extractStaticSqlTemplateQuasis } from './post-publication-reader-inventory-source.mts'
 import {
   eligibilityView,
@@ -8,13 +17,36 @@ import {
 const missingEligibility = 'must compose view_public_post_eligibility'
 const unreadableSql = 'has SQL that could not be analyzed for public post eligibility'
 
-export async function publicViewError(content: string): Promise<string | undefined> {
+export async function publicViewError(
+  fileName: string,
+  content: string,
+): Promise<string | undefined> {
   let inputs
   try {
     inputs = extractStaticSqlTemplateQuasis(content).map(sql => ({ sql }))
   } catch {
     return unreadableSql
   }
+  // Keep the source check for returned and exported templates. It can miss fragments
+  // appended through variables, so also check the SQL that reaches the executor.
+  const calls = await extractExecutedPostgresSql({
+    sources: [{ fileName, source: content }],
+    importSpecifier: POST_RELATION_OPTIONS.importSpecifier,
+    executorNames: readerExecutors,
+    trustedSqlTags: POST_RELATION_OPTIONS.sqlTags,
+  })
+  const sourceCount = inputs.length
+  for (const call of calls) {
+    if (!call.sqlText || (!call.complete && !call.onlyValuePlaceholders)) return unreadableSql
+    inputs.push({ sql: call.sqlText })
+  }
+  // getReviewsByIds has one owner-only branch and one public branch at the same call.
+  // Validate both. Only the owner branch may have a single unfiltered posts alias.
+  const reviews = calls.filter(call => call.annotation === 'getReviewsByIds')
+  let ownerReadAvailable =
+    fileName === 'backend/services/my/landing-pages/item-lookups.mts' &&
+    reviews.length === 2 &&
+    reviews[0]!.line === reviews[1]!.line
   if (!inputs.length) return missingEligibility
 
   const reports = await parsePostgresSql(inputs)
@@ -34,7 +66,13 @@ export async function publicViewError(content: string): Promise<string | undefin
         const name = relation.name?.parts.at(-1)?.identity
         if (name === eligibilityView) found = true
         if (name !== 'posts' && name !== 'view_posts') continue
-        if (!protectedReader(query, relation, sql)) return missingEligibility
+        if (!protectedReader(query, relation, sql)) {
+          const call = calls[index - sourceCount]
+          if (!ownerReadAvailable || name !== 'posts' || call?.annotation !== 'getReviewsByIds')
+            return missingEligibility
+          ownerReadAvailable = false
+          continue
+        }
         found = true
       }
     }

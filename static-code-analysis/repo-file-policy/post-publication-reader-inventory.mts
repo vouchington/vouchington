@@ -128,7 +128,7 @@ async function validateImplementedComposition(
     'viewer-discovery-sql': ['buildViewerPostDiscoveryEligibilityFilter'],
   }[row.classification]
   if (row.classification === 'public-view') {
-    const error = await publicViewError(content)
+    const error = await publicViewError(row.path, content)
     if (error) errors.push(`${INVENTORY_PATH}: implemented ${row.path} ${error}`)
     return errors
   }

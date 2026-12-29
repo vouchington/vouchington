@@ -16,13 +16,13 @@ const cases = [
     title: 'rejects a public-view reader that only names the view in a comment',
     classification: 'public-view',
     direct:
-      "import { read } from '@data-stores/psql'\nread(sql`-- view_public_post_eligibility\nSELECT COUNT(*) FROM posts`)",
+      "import sql from 'sql-template-strings'; import { read } from '@data-stores/psql'\nread(sql`-- view_public_post_eligibility\nSELECT COUNT(*) FROM posts`)",
     expected: view,
   },
   {
     title: 'rejects a public-view reader with a complete fake JOIN in a SQL comment',
     classification: 'public-view',
-    direct: `import { read } from '@data-stores/psql'
+    direct: `import sql from 'sql-template-strings'; import { read } from '@data-stores/psql'
 const query = sql\`
             /* JOIN view_public_post_eligibility eligibility
               ON eligibility.post_id = posts.id */
@@ -33,7 +33,7 @@ const query = sql\`
   {
     title: 'rejects a public-view reader whose eligibility join is isolated in an unused CTE',
     classification: 'public-view',
-    direct: `import { read } from '@data-stores/psql'
+    direct: `import sql from 'sql-template-strings'; import { read } from '@data-stores/psql'
 const query = sql\`
             WITH eligible_posts AS (
               SELECT posts.id
@@ -69,7 +69,7 @@ const query = sql\`SELECT COUNT(*) FROM posts\``,
   {
     title: 'accepts a static SQL select that joins eligibility to its posts alias',
     classification: 'public-view',
-    direct: `import { read } from '@data-stores/psql'
+    direct: `import sql from 'sql-template-strings'; import { read } from '@data-stores/psql'
 const query = sql\`
             SELECT posts.id
             FROM posts
@@ -81,7 +81,7 @@ read(query)`,
   {
     title: 'rejects a decoy eligibility SQL statement that is never executed',
     classification: 'public-view',
-    direct: `import { read } from '@data-stores/psql'
+    direct: `import sql from 'sql-template-strings'; import { read } from '@data-stores/psql'
 const decoyQuery = sql\`
             SELECT posts.id
             FROM posts
@@ -95,7 +95,7 @@ read(readerQuery)`,
   {
     title: 'accepts a manually declared, untagged static SQL template',
     classification: 'public-view',
-    direct: `import { read } from '@data-stores/psql'
+    direct: `import sql from 'sql-template-strings'; import { read } from '@data-stores/psql'
 const query = \`
             SELECT posts.id
             FROM posts
@@ -107,7 +107,7 @@ read(query)`,
   {
     title: 'accepts eligibility joined within a consumed nested select scope',
     classification: 'public-view',
-    direct: `import { read } from '@data-stores/psql'
+    direct: `import sql from 'sql-template-strings'; import { read } from '@data-stores/psql'
 const query = sql\`
             SELECT visible.id
             FROM (

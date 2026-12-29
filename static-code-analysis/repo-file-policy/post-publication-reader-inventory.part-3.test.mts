@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { publicViewError } from './post-publication-reader-inventory-public-view.mts'
 import { checkPostPublicationReaderInventory } from './post-publication-reader-inventory.mts'
 import {
   canonicalBuilder,
@@ -8,7 +9,7 @@ import {
 
 describe('post-publication reader inventory', () => {
   it('accepts a correlated eligibility EXISTS clause appended to its reader query', async () => {
-    const direct = `import { read } from '@data-stores/psql'
+    const direct = `import sql from 'sql-template-strings'; import { read } from '@data-stores/psql'
 const query = sql\`
             SELECT p.id
             FROM posts p
@@ -34,6 +35,23 @@ read(query)`
       ),
     )
     expect(errors).toEqual([])
+  })
+
+  it('checks both forms of the landing-page reader and confines private access to its owner call', async () => {
+    const path = 'backend/services/my/landing-pages/item-lookups.mts'
+    const source = `import sql from 'sql-template-strings'
+import { read } from '@data-stores/psql'
+const query = sql\`/* getReviewsByIds */ SELECT p.id FROM posts p WHERE p.created_by_id = $1\`
+if (publicOnly) query.append(sql\` AND EXISTS (
+  SELECT 1 FROM view_public_post_eligibility eligibility WHERE eligibility.post_id = p.id
+)\`)
+const fragment = sql\` UNION ALL SELECT id FROM posts\`
+read(query)`
+    expect(await publicViewError(path, source)).toBeUndefined()
+    const error = 'must compose view_public_post_eligibility'
+    expect(await publicViewError('backend/other.mts', source)).toBe(error)
+    const unsafe = source.replace('read(query)', 'query.append(fragment); read(query)')
+    expect(await publicViewError(path, unsafe)).toBe(error)
   })
 
   it('rejects duplicate and untracked migration paths', async () => {

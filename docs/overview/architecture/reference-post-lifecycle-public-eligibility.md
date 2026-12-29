@@ -56,8 +56,13 @@ Adding a public service namespace therefore also requires registering its scope.
 A fragment that only names `posts` columns counts as a reader. SQL whose table name is built at run time
 is not found, so classify such a reader by hand.
 
-For a `public-view` reader, the inventory checks each live `posts` alias against
-`view_public_post_eligibility.post_id` using the query facts from no-mistakes.
+For a `public-view` reader, the inventory checks that each live `posts` or
+`view_posts` alias matches `view_public_post_eligibility.post_id` on its own
+`id`. A join on `true` cannot prove that the returned post is public.
+The inventory checks both source templates and SQL recovered at execution
+sites. An unresolved appended fragment fails the check. The landing-page
+lookup has two variants at the same call. Only its private owner lookup can
+read one `posts` alias without public eligibility.
 Use an inner join or a mandatory equality in the same query. The landing-page
 reader also uses a correlated `EXISTS`. Only its complete `SELECT 1` predicate
 is accepted, ignoring indentation, because an aggregate can produce a row for
