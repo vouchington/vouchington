@@ -166,6 +166,7 @@ vitest:
       - name: platform-stats-cache-runner
         paths:
           - test-helpers/bun-test/platform-stats.mts
+          - test-helpers/bun-test/platform-stats-job-cache.mts
           - test-helpers/bun-test/platform-stats-setup.mts
           - test-helpers/bun-test/preload.mts
           - test-helpers/vitest.runner.platform-stats-cache.mts

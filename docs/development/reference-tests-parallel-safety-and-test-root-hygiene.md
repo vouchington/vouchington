@@ -59,6 +59,8 @@ Pass a new directory to `--batch`. Each file gets a subdirectory with JUnit XML 
 
 When a backend-unit selection includes any budget file, CI reserves the first shard for the entire Bun batch with one worker. The manual `bun_budget_trial` dispatch runs just this shard with diagnostics and coverage. Run `pnpm exec vitest run --project backend-platform-stats-cache` for comparison.
 
+On that shard the private cache is the `platform-stats-valkey` job service, which the runner creates before the tests (`PLATFORM_STATS_VALKEY_URL`). Each file starts from a flushed server with zeroed command counts, so the batch takes one worker. A slow Docker daemon then delays job setup instead of failing a `docker create` deadline (#11184). Without the variable, each file creates and removes its own container.
+
 ## Fixtures
 
 - Persisted usernames use `safeUsername()` and persisted emails use `createUniqueTestEmail()`. A bare `Math.random()` suffix can be all-numeric, which collides with phone-number route matching, or exceed the length limit.

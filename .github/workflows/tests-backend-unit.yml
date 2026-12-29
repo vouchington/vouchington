@@ -163,6 +163,24 @@ jobs:
           --health-start-period 30s
           --health-start-interval 1s
           --tmpfs /data:rw,size=64m
+      # The private cache for the platform-stats files, whose tests count cache commands. Only the
+      # reserved budget shard starts it (an empty image skips a service). The runner creates it, so no
+      # test waits on `docker create` under a command deadline (#11184).
+      # `docker-image-mirror` cannot read a conditional image, so `lint:docker-images` in package.json
+      # allows this exact expression.
+      platform-stats-valkey:
+        image: ${{ needs.prep.outputs.budget-shard == matrix.shard && 'ghcr.io/vouchington/dependency-valkey:9.1.0@sha256:16004aceeb7a1246e2d1bb85d353e38120eb440951cb7d0c971b6d63fda5b3d7' || '' }}
+        ports:
+          - 6379
+        options: >-
+          --log-driver none
+          --health-cmd "valkey-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+          --health-start-period 30s
+          --health-start-interval 1s
+          --tmpfs /data:rw,size=64m
       postgres:
         image: ghcr.io/vouchington/dependency-pgvector:pg18@sha256:38681dc6eaf55308e2a4c6de392d131652dcfac70e1263e35cd9b5ea3fe39782
         env:
@@ -288,6 +306,7 @@ jobs:
           # The shard that runs only the statement budget project, or 0 when no budget file runs.
           BUN_BUDGET_TRIAL: ${{ github.event_name == 'workflow_dispatch' && inputs.bun_budget_trial }}
           CI_BUDGET_SHARD: ${{ needs.prep.outputs.budget-shard }}
+          PLATFORM_STATS_VALKEY_URL: ${{ job.services.platform-stats-valkey.ports['6379'] && format('redis://127.0.0.1:{0}', job.services.platform-stats-valkey.ports['6379']) || '' }}
           VITEST_TIMINGS_REPORT_FILE: backend-unit-timings-report-${{ matrix.shard }}.json
           CI_PROJECT: backend-unit
           VITEST_CI_REPORTERS: run

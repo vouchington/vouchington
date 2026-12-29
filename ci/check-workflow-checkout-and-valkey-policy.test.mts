@@ -197,6 +197,24 @@ describe('Valkey workflow policy', () => {
     ])
   })
 
+  const onBudgetShard = (image: string) =>
+    `\${{ needs.prep.outputs.budget-shard == matrix.shard && '${image}' || '' }}`
+
+  it.each([
+    ['the shared pin', onBudgetShard(sharedImage), []],
+    [
+      'a different digest',
+      onBudgetShard(`${valkeyRepository}:9.1.0@sha256:${'c'.repeat(64)}`),
+      [`${candidatePath}#tests must use the shared digest-pinned Valkey image on the budget shard`],
+    ],
+  ])('checks the private platform-stats service against %s', async (_name, image, expected) => {
+    const candidate = valkeyWorkflow(`image: ${sharedImage}`).replace(
+      '      valkey:\n',
+      `      platform-stats-valkey:\n        image: "${image}"\n      valkey:\n`,
+    )
+    expect(await valkeyViolations(candidate)).toEqual(expected)
+  })
+
   it('rejects a service with a fixed host port', async () => {
     expect(
       await valkeyViolations(valkeyWorkflow(`image: ${sharedImage}`, '["6379:6379"]')),

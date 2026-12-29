@@ -5,6 +5,7 @@ import { isDeepStrictEqual, parseArgs } from 'node:util'
 import { runWebChild } from './web-child.mts'
 import { runPlatformStats } from './platform-stats-setup.mts'
 import createPlatformStatsCache from '../vitest.platform-stats-cache-container.mts'
+import { jobPlatformStatsCache } from './platform-stats-job-cache.mts'
 import { backendBudgetTestFiles } from '../vitest-config/backend-data-projects.mts'
 
 const root = resolve(import.meta.dirname, '../..')
@@ -30,6 +31,8 @@ const reports = values.batch && resolve(values.batch)
 const workers = Number(values.workers ?? 1)
 if (!Number.isInteger(workers) || workers < 1 || workers > 3)
   throw new Error('Expected 1–3 platform-stats workers')
+const jobCacheUrl = process.env.PLATFORM_STATS_VALKEY_URL
+if (jobCacheUrl && workers !== 1) throw new Error('The job cache serves one worker')
 if (reports) {
   if (positionals.length || values.junit !== undefined)
     throw new Error('Batch mode runs every budget file and writes per-file JUnit reports')
@@ -89,7 +92,7 @@ process.exitCode = await runPlatformStats(
   workers,
   stores,
   () => setupServices('aws-gcs'),
-  createPlatformStatsCache,
+  jobCacheUrl ? jobPlatformStatsCache(jobCacheUrl) : createPlatformStatsCache,
   async (path, env) => {
     const directory = reports && resolve(reports, basename(path))
     if (directory) mkdirSync(directory)
