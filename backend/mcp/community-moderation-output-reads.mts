@@ -66,26 +66,6 @@ const pendingReport = () => {
   }
 }
 
-const pendingPost = () => {
-  const basicUser = component('BasicUser')
-  const createdBy = {
-    ...basicUser,
-    properties: {
-      ...(basicUser['properties'] as Record<string, Schema>),
-      display_account: nullOr(component('PublicDisplayAccount')),
-    },
-  }
-  return changeComponent('Post', {
-    claim: nullOr(component('ModerationQueueClaim')),
-    escalated_at: nullOr(text),
-    automod_hold: nullOr(object({ rule_id: nullOr(text), rule_text: nullOr(text) })),
-    review_version: text,
-    is_flagged_by_openai_omni_moderation: nullOr(boolean),
-    created_by: nullOr(createdBy),
-    updated_by: nullOr(createdBy),
-  })
-}
-
 const automodActions = () =>
   object({
     automod_actions: array(component('RecentAutomodAction')),
@@ -121,17 +101,6 @@ export function communityModerationReadOutput(option: string): ToolOutputSchema 
       })
     case 'read_modlog':
       return modlog()
-    case 'list_pending_posts':
-      return object(
-        {
-          results: array(reference('post')),
-          page_info: pageInfo(),
-          posts: map(pendingPost()),
-          posts_metrics: map(component('PostMetrics')),
-          post_link_embeds: map(component('ResolvedEmbed')),
-        },
-        ['results', 'page_info', 'posts', 'posts_metrics', 'post_link_embeds'],
-      )
     case 'list_pending_reports':
       return object({
         reports: array(pendingReport()),

@@ -15576,9 +15576,6 @@
     "CommunityMember": {
       "additionalProperties": false,
       "properties": {
-        "__entity_type": {
-          "const": "community_member"
-        },
         "approved_by_id": {
           "anyOf": [
             {
@@ -15629,7 +15626,6 @@
         }
       },
       "required": [
-        "__entity_type",
         "approved_by_id",
         "community_id",
         "created_at",
@@ -30995,7 +30991,7 @@
         "created_by": {
           "anyOf": [
             {
-              "$ref": "#/components/schemas/BasicUser"
+              "$ref": "#/components/schemas/PublicUser"
             },
             {
               "type": "null"
@@ -31029,25 +31025,7 @@
           "maxItems": 5
         },
         "experience_series_neighbors": {
-          "additionalProperties": false,
-          "properties": {
-            "previous": {
-              "type": "array",
-              "items": {
-                "$ref": "#/components/schemas/ExperienceSeriesMember"
-              },
-              "maxItems": 5
-            },
-            "next": {
-              "type": "array",
-              "items": {
-                "$ref": "#/components/schemas/ExperienceSeriesMember"
-              },
-              "maxItems": 5
-            }
-          },
-          "required": ["previous", "next"],
-          "type": "object"
+          "$ref": "#/components/schemas/PostExperienceSeriesNeighbors"
         },
         "experience_template_key": {
           "anyOf": [
@@ -31096,35 +31074,7 @@
           "type": "string"
         },
         "images": {
-          "items": {
-            "additionalProperties": false,
-            "properties": {
-              "caption": {
-                "type": "string"
-              },
-              "image_id": {
-                "type": "string"
-              },
-              "order_index": {
-                "type": "number"
-              },
-              "placement_id": {
-                "type": "string"
-              },
-              "placement_revision": {
-                "type": "number"
-              }
-            },
-            "required": [
-              "caption",
-              "image_id",
-              "order_index",
-              "placement_id",
-              "placement_revision"
-            ],
-            "type": "object"
-          },
-          "type": "array"
+          "$ref": "#/components/schemas/PostImages"
         },
         "in_review_at": {
           "anyOf": [
@@ -31187,94 +31137,13 @@
           "type": "string"
         },
         "post_explicit_categories": {
-          "items": {
-            "anyOf": [
-              {
-                "additionalProperties": false,
-                "properties": {
-                  "hashtag": {
-                    "type": "string"
-                  },
-                  "type": {
-                    "const": "hashtag"
-                  }
-                },
-                "required": ["hashtag", "type"],
-                "type": "object"
-              },
-              {
-                "additionalProperties": false,
-                "properties": {
-                  "topic_id": {
-                    "type": "string"
-                  },
-                  "topic_name": {
-                    "type": "string"
-                  },
-                  "type": {
-                    "const": "topic"
-                  }
-                },
-                "required": ["topic_id", "topic_name", "type"],
-                "type": "object"
-              }
-            ]
-          },
-          "type": "array"
+          "$ref": "#/components/schemas/PostExplicitCategories"
         },
         "post_hashtags": {
-          "items": {
-            "additionalProperties": false,
-            "properties": {
-              "display_token": {
-                "type": "string"
-              },
-              "id": {
-                "type": "string"
-              },
-              "key": {
-                "type": "string"
-              },
-              "topic_id": {
-                "anyOf": [
-                  {
-                    "type": "null"
-                  },
-                  {
-                    "type": "string"
-                  }
-                ]
-              }
-            },
-            "required": ["display_token", "id", "key", "topic_id"],
-            "type": "object"
-          },
-          "type": "array"
+          "$ref": "#/components/schemas/PostHashtags"
         },
         "post_related_topics": {
-          "items": {
-            "additionalProperties": false,
-            "properties": {
-              "__entity_type": {
-                "const": "topic"
-              },
-              "id": {
-                "type": "string"
-              },
-              "name": {
-                "type": "string"
-              },
-              "slug": {
-                "type": "string"
-              },
-              "topic_type": {
-                "type": "string"
-              }
-            },
-            "required": ["__entity_type", "id", "name", "slug", "topic_type"],
-            "type": "object"
-          },
-          "type": "array"
+          "$ref": "#/components/schemas/PostRelatedTopics"
         },
         "post_type": {
           "$ref": "#/components/schemas/PostType"
@@ -31296,79 +31165,7 @@
           ]
         },
         "review_topic_ratings": {
-          "anyOf": [
-            {
-              "items": {
-                "additionalProperties": false,
-                "properties": {
-                  "category_slug": {
-                    "anyOf": [
-                      {
-                        "type": "null"
-                      },
-                      {
-                        "type": "string"
-                      }
-                    ]
-                  },
-                  "order_index": {
-                    "type": "number"
-                  },
-                  "rating": {
-                    "type": "number"
-                  },
-                  "topic": {
-                    "additionalProperties": false,
-                    "properties": {
-                      "__entity_type": {
-                        "const": "topic"
-                      },
-                      "created_at": {
-                        "type": "string"
-                      },
-                      "id": {
-                        "type": "string"
-                      },
-                      "markdown": {
-                        "type": "string"
-                      },
-                      "name": {
-                        "type": "string"
-                      },
-                      "slug": {
-                        "type": "string"
-                      },
-                      "topic_type": {
-                        "type": "string"
-                      }
-                    },
-                    "required": [
-                      "__entity_type",
-                      "created_at",
-                      "id",
-                      "markdown",
-                      "name",
-                      "slug",
-                      "topic_type"
-                    ],
-                    "type": "object"
-                  },
-                  "topic_id": {
-                    "type": "string"
-                  },
-                  "updated_at": {
-                    "type": "string"
-                  }
-                },
-                "required": ["order_index", "rating", "topic_id", "updated_at"],
-                "type": "object"
-              },
-              "type": "array"
-            },
-            {
-              "type": "null"
-            }
-          ]
+          "$ref": "#/components/schemas/PostReviewTopicRatings"
         },
         "root_post_id": {
           "anyOf": [
@@ -31398,196 +31195,7 @@
           "type": "string"
         },
         "topic_recommendation": {
-          "anyOf": [
-            {
-              "additionalProperties": false,
-              "properties": {
-                "aliases": {
-                  "items": {
-                    "type": "string"
-                  },
-                  "type": "array"
-                },
-                "approval_error_message": {
-                  "anyOf": [
-                    {
-                      "type": "null"
-                    },
-                    {
-                      "type": "string"
-                    }
-                  ]
-                },
-                "created_topic_id": {
-                  "anyOf": [
-                    {
-                      "type": "null"
-                    },
-                    {
-                      "type": "string"
-                    }
-                  ]
-                },
-                "created_topic_slug": {
-                  "anyOf": [
-                    {
-                      "type": "null"
-                    },
-                    {
-                      "type": "string"
-                    }
-                  ]
-                },
-                "example_referral_link": {
-                  "anyOf": [
-                    {
-                      "type": "null"
-                    },
-                    {
-                      "type": "string"
-                    }
-                  ]
-                },
-                "hostname": {
-                  "anyOf": [
-                    {
-                      "additionalProperties": false,
-                      "properties": {
-                        "__entity_type": {
-                          "const": "hostname"
-                        },
-                        "hostname": {
-                          "type": "string"
-                        },
-                        "id": {
-                          "type": "string"
-                        }
-                      },
-                      "required": ["__entity_type", "hostname", "id"],
-                      "type": "object"
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ]
-                },
-                "hostname_id": {
-                  "anyOf": [
-                    {
-                      "type": "null"
-                    },
-                    {
-                      "type": "string"
-                    }
-                  ]
-                },
-                "hostnames": {
-                  "items": {
-                    "additionalProperties": false,
-                    "properties": {
-                      "__entity_type": {
-                        "const": "hostname"
-                      },
-                      "hostname": {
-                        "type": "string"
-                      },
-                      "id": {
-                        "type": "string"
-                      }
-                    },
-                    "required": ["__entity_type", "hostname", "id"],
-                    "type": "object"
-                  },
-                  "type": "array"
-                },
-                "landing_page_urls": {
-                  "items": {
-                    "type": "string"
-                  },
-                  "type": "array"
-                },
-                "post_id": {
-                  "type": "string"
-                },
-                "rejection_reason": {
-                  "anyOf": [
-                    {
-                      "type": "null"
-                    },
-                    {
-                      "type": "string"
-                    }
-                  ]
-                },
-                "reviewed_at": {
-                  "anyOf": [
-                    {
-                      "type": "null"
-                    },
-                    {
-                      "type": "string"
-                    }
-                  ]
-                },
-                "reviewed_by_id": {
-                  "anyOf": [
-                    {
-                      "type": "null"
-                    },
-                    {
-                      "type": "string"
-                    }
-                  ]
-                },
-                "status": {
-                  "$ref": "#/components/schemas/RecommendationStatus"
-                },
-                "topic_markdown": {
-                  "anyOf": [
-                    {
-                      "type": "null"
-                    },
-                    {
-                      "type": "string"
-                    }
-                  ]
-                },
-                "topic_slug": {
-                  "type": "string"
-                },
-                "topic_title": {
-                  "type": "string"
-                },
-                "topic_type": {
-                  "enum": ["card", "referral_program", "topic"],
-                  "type": "string"
-                }
-              },
-              "required": [
-                "aliases",
-                "approval_error_message",
-                "created_topic_id",
-                "example_referral_link",
-                "hostname",
-                "hostname_id",
-                "hostnames",
-                "landing_page_urls",
-                "post_id",
-                "rejection_reason",
-                "reviewed_at",
-                "reviewed_by_id",
-                "status",
-                "topic_markdown",
-                "topic_slug",
-                "topic_title",
-                "topic_type"
-              ],
-              "type": "object"
-            },
-            {
-              "type": "null"
-            }
-          ]
+          "$ref": "#/components/schemas/PostTopicRecommendation"
         },
         "updated_at": {
           "type": "string"
@@ -31595,7 +31203,7 @@
         "updated_by": {
           "anyOf": [
             {
-              "$ref": "#/components/schemas/BasicUser"
+              "$ref": "#/components/schemas/PublicUser"
             },
             {
               "type": "null"
@@ -33538,184 +33146,7 @@
     },
     "Record_string_PublicUser": {
       "additionalProperties": {
-        "additionalProperties": false,
-        "properties": {
-          "__entity_type": {
-            "const": "user"
-          },
-          "account_type": {
-            "$ref": "#/components/schemas/AccountType"
-          },
-          "display_account": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/PublicDisplayAccount"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "id": {
-            "type": "string"
-          },
-          "is_verified_badge_visible": {
-            "anyOf": [
-              {
-                "const": false
-              },
-              {
-                "const": true
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "lingua_rs_detected_language": {
-            "anyOf": [
-              {
-                "type": "null"
-              },
-              {
-                "type": "string"
-              }
-            ]
-          },
-          "markdown": {
-            "anyOf": [
-              {
-                "type": "null"
-              },
-              {
-                "type": "string"
-              }
-            ]
-          },
-          "profile_image_id": {
-            "anyOf": [
-              {
-                "type": "null"
-              },
-              {
-                "type": "string"
-              }
-            ]
-          },
-          "profile_image_placement": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/ImagePlacementTuple"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "public_verified_name_display": {
-            "anyOf": [
-              {
-                "const": "first_name_last_initial"
-              },
-              {
-                "const": "first_name"
-              },
-              {
-                "const": "full_name"
-              },
-              {
-                "const": "hidden"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "roles": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array"
-          },
-          "use_display_name_from": {
-            "anyOf": [
-              {
-                "const": "apple"
-              },
-              {
-                "const": "facebook"
-              },
-              {
-                "const": "github"
-              },
-              {
-                "const": "google"
-              },
-              {
-                "const": "linkedin"
-              },
-              {
-                "const": "microsoft"
-              },
-              {
-                "const": "username"
-              },
-              {
-                "const": "x"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "username": {
-            "anyOf": [
-              {
-                "type": "null"
-              },
-              {
-                "type": "string"
-              }
-            ]
-          },
-          "verification_status": {
-            "anyOf": [
-              {
-                "const": "duplicate_id"
-              },
-              {
-                "const": "failed"
-              },
-              {
-                "const": "identity_pending"
-              },
-              {
-                "const": "payment_pending"
-              },
-              {
-                "const": "unverified"
-              },
-              {
-                "const": "verified"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "verified_display_name": {
-            "anyOf": [
-              {
-                "type": "null"
-              },
-              {
-                "type": "string"
-              }
-            ]
-          }
-        },
-        "required": ["__entity_type", "account_type", "id", "roles"],
-        "type": "object"
+        "$ref": "#/components/schemas/PublicUser"
       },
       "properties": {},
       "type": "object"
@@ -33774,7 +33205,7 @@
           "created_by": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/BasicUser"
+                "$ref": "#/components/schemas/PublicUser"
               },
               {
                 "type": "null"
@@ -33934,12 +33365,25 @@
           "updated_by": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/BasicUser"
+                "$ref": "#/components/schemas/PublicUser"
               },
               {
                 "type": "null"
               }
             ]
+          },
+          "experience_template_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "default_subpage": {
+            "enum": ["experiences", "latest", "posts", "referral-links", "news"]
           }
         },
         "required": [
@@ -33960,7 +33404,9 @@
           "should_allow_reviews",
           "slug",
           "topic_type",
-          "updated_by"
+          "updated_by",
+          "experience_template_key",
+          "default_subpage"
         ],
         "type": "object"
       },
@@ -38515,6 +37961,28 @@
               "type": "string"
             }
           ]
+        },
+        "count_capped": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "experiences": {
+              "type": "boolean"
+            },
+            "discussions": {
+              "type": "boolean"
+            },
+            "latest": {
+              "type": "boolean"
+            },
+            "news": {
+              "type": "boolean"
+            },
+            "reviews": {
+              "type": "boolean"
+            }
+          },
+          "required": ["experiences", "discussions", "latest", "news", "reviews"]
         }
       },
       "required": [
@@ -38524,7 +37992,8 @@
         "count",
         "id",
         "ratings",
-        "ratings__updated_at"
+        "ratings__updated_at",
+        "count_capped"
       ],
       "type": "object"
     },
@@ -41720,212 +41189,7 @@
           "type": "string"
         },
         "topic": {
-          "additionalProperties": false,
-          "properties": {
-            "__entity_type": {
-              "const": "topic"
-            },
-            "aliases": {
-              "items": {
-                "type": "string"
-              },
-              "type": "array"
-            },
-            "created_at": {
-              "type": "string"
-            },
-            "created_by": {
-              "anyOf": [
-                {
-                  "$ref": "#/components/schemas/BasicUser"
-                },
-                {
-                  "type": "null"
-                }
-              ]
-            },
-            "hero_image_id": {
-              "anyOf": [
-                {
-                  "type": "null"
-                },
-                {
-                  "type": "string"
-                }
-              ]
-            },
-            "hero_image_placement": {
-              "anyOf": [
-                {
-                  "$ref": "#/components/schemas/ImagePlacementTuple"
-                },
-                {
-                  "type": "null"
-                }
-              ]
-            },
-            "homepage_url_id": {
-              "anyOf": [
-                {
-                  "type": "null"
-                },
-                {
-                  "type": "string"
-                }
-              ]
-            },
-            "hostname": {
-              "anyOf": [
-                {
-                  "$ref": "#/components/schemas/PublicViewHostname"
-                },
-                {
-                  "type": "null"
-                }
-              ]
-            },
-            "hostname_id": {
-              "anyOf": [
-                {
-                  "type": "null"
-                },
-                {
-                  "type": "string"
-                }
-              ]
-            },
-            "html": {
-              "type": "string"
-            },
-            "id": {
-              "type": "string"
-            },
-            "is_noindexed": {
-              "type": "boolean"
-            },
-            "lingua_rs_detected_language": {
-              "anyOf": [
-                {
-                  "type": "null"
-                },
-                {
-                  "type": "string"
-                }
-              ]
-            },
-            "logo_image_id": {
-              "anyOf": [
-                {
-                  "type": "null"
-                },
-                {
-                  "type": "string"
-                }
-              ]
-            },
-            "logo_image_placement": {
-              "anyOf": [
-                {
-                  "$ref": "#/components/schemas/ImagePlacementTuple"
-                },
-                {
-                  "type": "null"
-                }
-              ]
-            },
-            "markdown": {
-              "type": "string"
-            },
-            "name": {
-              "type": "string"
-            },
-            "provenance": {
-              "$ref": "#/components/schemas/PublicContentProvenance"
-            },
-            "referral_program_id": {
-              "anyOf": [
-                {
-                  "type": "null"
-                },
-                {
-                  "type": "string"
-                }
-              ]
-            },
-            "referral_program_slug": {
-              "anyOf": [
-                {
-                  "type": "null"
-                },
-                {
-                  "type": "string"
-                }
-              ]
-            },
-            "rewards_program_id": {
-              "anyOf": [
-                {
-                  "type": "null"
-                },
-                {
-                  "type": "string"
-                }
-              ]
-            },
-            "should_allow_reviews": {
-              "type": "boolean"
-            },
-            "slug": {
-              "type": "string"
-            },
-            "staff_provenance": {
-              "$ref": "#/components/schemas/StaffContentProvenance"
-            },
-            "topic_type": {
-              "enum": [
-                "bank_account",
-                "card",
-                "fediverse_instance",
-                "referral_program",
-                "rewards_program_status",
-                "rewards_program",
-                "rss_feed",
-                "topic"
-              ],
-              "type": "string"
-            },
-            "updated_by": {
-              "anyOf": [
-                {
-                  "$ref": "#/components/schemas/BasicUser"
-                },
-                {
-                  "type": "null"
-                }
-              ]
-            }
-          },
-          "required": [
-            "__entity_type",
-            "aliases",
-            "created_at",
-            "created_by",
-            "hero_image_id",
-            "homepage_url_id",
-            "hostname_id",
-            "id",
-            "is_noindexed",
-            "logo_image_id",
-            "markdown",
-            "name",
-            "referral_program_id",
-            "rewards_program_id",
-            "should_allow_reviews",
-            "slug",
-            "topic_type",
-            "updated_by"
-          ],
-          "type": "object"
+          "$ref": "#/components/schemas/EmbeddedTopic"
         }
       },
       "required": [
@@ -41942,7 +41206,9 @@
         "publisher_type",
         "rss_feed_url",
         "title",
-        "topic"
+        "topic",
+        "categories",
+        "podcast_show"
       ],
       "type": "object"
     },
@@ -43307,6 +42573,1216 @@
         "$ref": "#/components/schemas/NotificationCopyrightNotice"
       },
       "properties": {},
+      "type": "object"
+    },
+    "CommunityListItemResults": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "__entity_type": {
+            "const": "community_list_item"
+          },
+          "id": {
+            "type": "string"
+          }
+        },
+        "required": ["__entity_type", "id"],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "CommunityListItemsById": {
+      "additionalProperties": {
+        "$ref": "#/components/schemas/CommunityListItem"
+      },
+      "type": "object"
+    },
+    "CommunityListUrl": {
+      "additionalProperties": false,
+      "properties": {
+        "__entity_type": {
+          "const": "url"
+        },
+        "canonical_url_id": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string"
+            }
+          ]
+        },
+        "hostname": {
+          "$ref": "#/components/schemas/ViewHostnameWithoutElection"
+        },
+        "id": {
+          "type": "string"
+        },
+        "pathname": {
+          "type": "string"
+        },
+        "search_params": {
+          "$ref": "#/components/schemas/Record_string_string"
+        },
+        "url": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "__entity_type",
+        "canonical_url_id",
+        "hostname",
+        "id",
+        "pathname",
+        "search_params",
+        "url"
+      ],
+      "type": "object"
+    },
+    "PostExperienceSeriesNeighbors": {
+      "additionalProperties": false,
+      "properties": {
+        "previous": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/ExperienceSeriesMember"
+          },
+          "maxItems": 5
+        },
+        "next": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/ExperienceSeriesMember"
+          },
+          "maxItems": 5
+        }
+      },
+      "required": ["previous", "next"],
+      "type": "object"
+    },
+    "PostImages": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "caption": {
+            "type": "string"
+          },
+          "image_id": {
+            "type": "string"
+          },
+          "order_index": {
+            "type": "number"
+          },
+          "placement_id": {
+            "type": "string"
+          },
+          "placement_revision": {
+            "type": "number"
+          }
+        },
+        "required": ["caption", "image_id", "order_index", "placement_id", "placement_revision"],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "PostExplicitCategories": {
+      "items": {
+        "anyOf": [
+          {
+            "additionalProperties": false,
+            "properties": {
+              "hashtag": {
+                "type": "string"
+              },
+              "type": {
+                "const": "hashtag"
+              }
+            },
+            "required": ["hashtag", "type"],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "topic_id": {
+                "type": "string"
+              },
+              "topic_name": {
+                "type": "string"
+              },
+              "type": {
+                "const": "topic"
+              }
+            },
+            "required": ["topic_id", "topic_name", "type"],
+            "type": "object"
+          }
+        ]
+      },
+      "type": "array"
+    },
+    "PostHashtags": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "display_token": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "key": {
+            "type": "string"
+          },
+          "topic_id": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "string"
+              }
+            ]
+          }
+        },
+        "required": ["display_token", "id", "key", "topic_id"],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "PostRelatedTopics": {
+      "items": {
+        "$ref": "#/components/schemas/EmbeddedTopic"
+      },
+      "type": "array"
+    },
+    "PostReviewTopicRatings": {
+      "anyOf": [
+        {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "category_slug": {
+                "anyOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "type": "string"
+                  }
+                ]
+              },
+              "order_index": {
+                "type": "number"
+              },
+              "rating": {
+                "type": "number"
+              },
+              "topic": {
+                "$ref": "#/components/schemas/EmbeddedTopic"
+              },
+              "topic_id": {
+                "type": "string"
+              },
+              "updated_at": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "order_index",
+              "rating",
+              "topic_id",
+              "updated_at",
+              "topic",
+              "category_slug"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "PostTopicRecommendation": {
+      "anyOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "aliases": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "approval_error_message": {
+              "anyOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            },
+            "created_topic_id": {
+              "anyOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            },
+            "created_topic_slug": {
+              "anyOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            },
+            "example_referral_link": {
+              "anyOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            },
+            "hostname": {
+              "anyOf": [
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "__entity_type": {
+                      "const": "hostname"
+                    },
+                    "hostname": {
+                      "type": "string"
+                    },
+                    "id": {
+                      "type": "string"
+                    }
+                  },
+                  "required": ["__entity_type", "hostname", "id"],
+                  "type": "object"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "hostname_id": {
+              "anyOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            },
+            "hostnames": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "__entity_type": {
+                    "const": "hostname"
+                  },
+                  "hostname": {
+                    "type": "string"
+                  },
+                  "id": {
+                    "type": "string"
+                  }
+                },
+                "required": ["__entity_type", "hostname", "id"],
+                "type": "object"
+              },
+              "type": "array"
+            },
+            "landing_page_urls": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "post_id": {
+              "type": "string"
+            },
+            "rejection_reason": {
+              "anyOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            },
+            "reviewed_at": {
+              "anyOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            },
+            "reviewed_by_id": {
+              "anyOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            },
+            "status": {
+              "$ref": "#/components/schemas/RecommendationStatus"
+            },
+            "topic_markdown": {
+              "anyOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            },
+            "topic_slug": {
+              "type": "string"
+            },
+            "topic_title": {
+              "type": "string"
+            },
+            "topic_type": {
+              "enum": ["card", "referral_program", "topic"],
+              "type": "string"
+            }
+          },
+          "required": [
+            "aliases",
+            "approval_error_message",
+            "created_topic_id",
+            "example_referral_link",
+            "hostname",
+            "hostname_id",
+            "hostnames",
+            "landing_page_urls",
+            "post_id",
+            "rejection_reason",
+            "reviewed_at",
+            "reviewed_by_id",
+            "status",
+            "topic_markdown",
+            "topic_slug",
+            "topic_title",
+            "topic_type"
+          ],
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "PublicUser": {
+      "additionalProperties": false,
+      "properties": {
+        "__entity_type": {
+          "const": "user"
+        },
+        "account_type": {
+          "$ref": "#/components/schemas/AccountType"
+        },
+        "display_account": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/PublicDisplayAccount"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "id": {
+          "type": "string"
+        },
+        "is_verified_badge_visible": {
+          "anyOf": [
+            {
+              "const": false
+            },
+            {
+              "const": true
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "lingua_rs_detected_language": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string"
+            }
+          ]
+        },
+        "markdown": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string"
+            }
+          ]
+        },
+        "profile_image_id": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string"
+            }
+          ]
+        },
+        "profile_image_placement": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/ImagePlacementTuple"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "public_verified_name_display": {
+          "anyOf": [
+            {
+              "const": "first_name_last_initial"
+            },
+            {
+              "const": "first_name"
+            },
+            {
+              "const": "full_name"
+            },
+            {
+              "const": "hidden"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "roles": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "use_display_name_from": {
+          "anyOf": [
+            {
+              "const": "apple"
+            },
+            {
+              "const": "facebook"
+            },
+            {
+              "const": "github"
+            },
+            {
+              "const": "google"
+            },
+            {
+              "const": "linkedin"
+            },
+            {
+              "const": "microsoft"
+            },
+            {
+              "const": "username"
+            },
+            {
+              "const": "x"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "username": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string"
+            }
+          ]
+        },
+        "verification_status": {
+          "anyOf": [
+            {
+              "const": "duplicate_id"
+            },
+            {
+              "const": "failed"
+            },
+            {
+              "const": "identity_pending"
+            },
+            {
+              "const": "payment_pending"
+            },
+            {
+              "const": "unverified"
+            },
+            {
+              "const": "verified"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "verified_display_name": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "required": ["__entity_type", "account_type", "id", "roles"],
+      "type": "object"
+    },
+    "PendingCommunityPost": {
+      "additionalProperties": false,
+      "properties": {
+        "__entity_type": {
+          "const": "post"
+        },
+        "ai_summary_markdown": {
+          "type": "string"
+        },
+        "approved_at": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string"
+            }
+          ]
+        },
+        "archived_at": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string"
+            }
+          ]
+        },
+        "archived_by_id": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string"
+            }
+          ]
+        },
+        "broadcast": {
+          "$ref": "#/components/schemas/PostBroadcast"
+        },
+        "can_edit_content": {
+          "type": "boolean"
+        },
+        "clearance_reason": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string"
+            }
+          ]
+        },
+        "clearance_status": {
+          "$ref": "#/components/schemas/ClearanceStatus"
+        },
+        "clearance_updated_at": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string"
+            }
+          ]
+        },
+        "community_id": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string"
+            }
+          ]
+        },
+        "created_at": {
+          "type": "string"
+        },
+        "created_by": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/PublicUser"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "created_by_id": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string"
+            }
+          ]
+        },
+        "can_add_experience_follow_up": {
+          "type": "boolean"
+        },
+        "experience_series_anonymity_locked": {
+          "type": "boolean"
+        },
+        "can_follow_experience_series": {
+          "type": "boolean"
+        },
+        "experience_series_preview": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/ExperienceSeriesMember"
+          },
+          "maxItems": 5
+        },
+        "experience_series_neighbors": {
+          "$ref": "#/components/schemas/PostExperienceSeriesNeighbors"
+        },
+        "experience_template_key": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string"
+            }
+          ]
+        },
+        "declared_language": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string"
+            }
+          ]
+        },
+        "deleted_at": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string"
+            }
+          ]
+        },
+        "deleted_by_id": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string"
+            }
+          ]
+        },
+        "html": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "images": {
+          "$ref": "#/components/schemas/PostImages"
+        },
+        "in_review_at": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string"
+            }
+          ]
+        },
+        "is_anonymous": {
+          "type": "boolean"
+        },
+        "lingua_rs_detected_language": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string"
+            }
+          ]
+        },
+        "locked_at": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string"
+            }
+          ]
+        },
+        "locked_by_id": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string"
+            }
+          ]
+        },
+        "markdown": {
+          "type": "string"
+        },
+        "parent_post_id": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string"
+            }
+          ]
+        },
+        "placeholder_state": {
+          "enum": ["deleted", "unmoderated"],
+          "type": "string"
+        },
+        "post_explicit_categories": {
+          "$ref": "#/components/schemas/PostExplicitCategories"
+        },
+        "post_hashtags": {
+          "$ref": "#/components/schemas/PostHashtags"
+        },
+        "post_related_topics": {
+          "$ref": "#/components/schemas/PostRelatedTopics"
+        },
+        "post_type": {
+          "$ref": "#/components/schemas/PostType"
+        },
+        "privacy": {
+          "$ref": "#/components/schemas/PostPrivacy"
+        },
+        "provenance": {
+          "$ref": "#/components/schemas/PublicContentProvenance"
+        },
+        "rejected_at": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string"
+            }
+          ]
+        },
+        "review_topic_ratings": {
+          "$ref": "#/components/schemas/PostReviewTopicRatings"
+        },
+        "root_post_id": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string"
+            }
+          ]
+        },
+        "slug": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string"
+            }
+          ]
+        },
+        "staff_provenance": {
+          "$ref": "#/components/schemas/StaffContentProvenance"
+        },
+        "structured_data": {},
+        "title": {
+          "type": "string"
+        },
+        "topic_recommendation": {
+          "$ref": "#/components/schemas/PostTopicRecommendation"
+        },
+        "updated_at": {
+          "type": "string"
+        },
+        "updated_by": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/PublicUser"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "updated_by_id": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string"
+            }
+          ]
+        },
+        "url_id": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string"
+            }
+          ]
+        },
+        "proof_verified": {
+          "type": "boolean"
+        },
+        "claim": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/ModerationQueueClaim"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "escalated_at": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "automod_hold": {
+          "anyOf": [
+            {
+              "additionalProperties": false,
+              "properties": {
+                "rule_id": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "rule_text": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": ["rule_id", "rule_text"],
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "review_version": {
+          "type": "string"
+        },
+        "is_flagged_by_openai_omni_moderation": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "__entity_type",
+        "ai_summary_markdown",
+        "approved_at",
+        "archived_at",
+        "archived_by_id",
+        "broadcast",
+        "clearance_reason",
+        "clearance_status",
+        "clearance_updated_at",
+        "community_id",
+        "created_at",
+        "created_by_id",
+        "deleted_at",
+        "deleted_by_id",
+        "id",
+        "in_review_at",
+        "is_anonymous",
+        "locked_at",
+        "locked_by_id",
+        "markdown",
+        "post_type",
+        "privacy",
+        "rejected_at",
+        "root_post_id",
+        "title",
+        "updated_at",
+        "updated_by_id",
+        "claim",
+        "escalated_at",
+        "automod_hold",
+        "review_version",
+        "is_flagged_by_openai_omni_moderation",
+        "created_by",
+        "updated_by"
+      ],
+      "type": "object"
+    },
+    "EmbeddedTopic": {
+      "additionalProperties": false,
+      "properties": {
+        "__entity_type": {
+          "const": "topic"
+        },
+        "created_at": {
+          "type": "string"
+        },
+        "hero_image_id": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string"
+            }
+          ]
+        },
+        "hero_image_placement": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/ImagePlacementTuple"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "homepage_url_id": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string"
+            }
+          ]
+        },
+        "hostname_id": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string"
+            }
+          ]
+        },
+        "id": {
+          "type": "string"
+        },
+        "is_noindexed": {
+          "type": "boolean"
+        },
+        "lingua_rs_detected_language": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string"
+            }
+          ]
+        },
+        "logo_image_id": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string"
+            }
+          ]
+        },
+        "logo_image_placement": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/ImagePlacementTuple"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "markdown": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "referral_program_id": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string"
+            }
+          ]
+        },
+        "referral_program_slug": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string"
+            }
+          ]
+        },
+        "rewards_program_id": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string"
+            }
+          ]
+        },
+        "should_allow_reviews": {
+          "type": "boolean"
+        },
+        "slug": {
+          "type": "string"
+        },
+        "topic_type": {
+          "enum": [
+            "bank_account",
+            "card",
+            "fediverse_instance",
+            "referral_program",
+            "rewards_program_status",
+            "rewards_program",
+            "rss_feed",
+            "topic"
+          ],
+          "type": "string"
+        },
+        "experience_template_key": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "__entity_type",
+        "created_at",
+        "hero_image_id",
+        "hero_image_placement",
+        "homepage_url_id",
+        "hostname_id",
+        "id",
+        "is_noindexed",
+        "lingua_rs_detected_language",
+        "logo_image_id",
+        "logo_image_placement",
+        "markdown",
+        "name",
+        "referral_program_id",
+        "referral_program_slug",
+        "rewards_program_id",
+        "should_allow_reviews",
+        "slug",
+        "topic_type",
+        "experience_template_key"
+      ],
       "type": "object"
     }
   },
@@ -55876,7 +56352,69 @@
       "$ref": "#/components/schemas/CaptchaConfigResponse"
     },
     "GET:/api/v1/communities": {
-      "$ref": "#/components/schemas/Record_string_unknown"
+      "additionalProperties": false,
+      "properties": {
+        "results": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "__entity_type": {
+                "const": "community"
+              },
+              "id": {
+                "type": "string"
+              }
+            },
+            "required": ["__entity_type", "id"],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "page_info": {
+          "$ref": "#/components/schemas/PageInfo"
+        },
+        "communities": {
+          "additionalProperties": {
+            "$ref": "#/components/schemas/Community"
+          },
+          "type": "object"
+        },
+        "users": {
+          "additionalProperties": {
+            "$ref": "#/components/schemas/CommunityOwner"
+          },
+          "type": "object"
+        },
+        "community_metrics": {
+          "additionalProperties": {
+            "$ref": "#/components/schemas/CommunityMetrics"
+          },
+          "type": "object"
+        },
+        "active_ban_community_ids": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "community_memberships": {
+          "additionalProperties": {
+            "$ref": "#/components/schemas/CommunityMember"
+          },
+          "type": "object"
+        },
+        "pending_application_community_ids": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "bookmarks": {
+          "$ref": "#/components/schemas/Record_string_Record_string_boolean"
+        }
+      },
+      "required": ["results", "page_info", "communities", "users", "community_metrics"],
+      "type": "object"
     },
     "GET:/api/v1/communities/:idOrSlug/agent-prompts": {
       "$ref": "#/components/schemas/CommunityAgentPromptsPage"
@@ -55888,28 +56426,224 @@
       "$ref": "#/components/schemas/CommunityApplicationsResponseBody"
     },
     "GET:/api/v1/communities/:idOrSlug/invites": {
-      "$ref": "#/components/schemas/Record_string_unknown"
+      "additionalProperties": false,
+      "properties": {
+        "results": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "__entity_type": {
+                "const": "community_invite"
+              },
+              "id": {
+                "type": "string"
+              }
+            },
+            "required": ["__entity_type", "id"],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "page_info": {
+          "$ref": "#/components/schemas/PageInfo"
+        },
+        "community_invites": {
+          "additionalProperties": {
+            "$ref": "#/components/schemas/CommunityInvite"
+          },
+          "type": "object"
+        },
+        "users": {
+          "type": "object",
+          "additionalProperties": {
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "username": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": ["id", "username"],
+            "type": "object"
+          }
+        }
+      },
+      "required": ["results", "page_info", "community_invites", "users"],
+      "type": "object"
     },
     "GET:/api/v1/communities/:idOrSlug/list-items/counts": {
       "$ref": "#/components/schemas/CommunityListItemCounts"
     },
     "GET:/api/v1/communities/:idOrSlug/list-items/domains": {
-      "$ref": "#/components/schemas/Record_string_unknown"
+      "additionalProperties": false,
+      "properties": {
+        "results": {
+          "$ref": "#/components/schemas/CommunityListItemResults"
+        },
+        "page_info": {
+          "$ref": "#/components/schemas/PageInfo"
+        },
+        "community_list_items": {
+          "$ref": "#/components/schemas/CommunityListItemsById"
+        },
+        "url_hostnames": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/Record_string_PublicViewHostname"
+            },
+            {
+              "additionalProperties": {
+                "$ref": "#/components/schemas/ViewHostnameWithoutElection"
+              },
+              "type": "object"
+            }
+          ]
+        }
+      },
+      "required": ["results", "page_info", "community_list_items", "url_hostnames"],
+      "type": "object"
     },
     "GET:/api/v1/communities/:idOrSlug/list-items/posts": {
-      "$ref": "#/components/schemas/Record_string_unknown"
+      "additionalProperties": false,
+      "properties": {
+        "results": {
+          "$ref": "#/components/schemas/CommunityListItemResults"
+        },
+        "page_info": {
+          "$ref": "#/components/schemas/PageInfo"
+        },
+        "community_list_items": {
+          "$ref": "#/components/schemas/CommunityListItemsById"
+        },
+        "posts": {
+          "$ref": "#/components/schemas/Record_string_Post"
+        },
+        "posts_metrics": {
+          "$ref": "#/components/schemas/Record_string_PostMetrics"
+        }
+      },
+      "required": ["results", "page_info", "community_list_items", "posts", "posts_metrics"],
+      "type": "object"
     },
     "GET:/api/v1/communities/:idOrSlug/list-items/rss-feeds": {
-      "$ref": "#/components/schemas/Record_string_unknown"
+      "additionalProperties": false,
+      "properties": {
+        "results": {
+          "$ref": "#/components/schemas/CommunityListItemResults"
+        },
+        "page_info": {
+          "$ref": "#/components/schemas/PageInfo"
+        },
+        "community_list_items": {
+          "$ref": "#/components/schemas/CommunityListItemsById"
+        },
+        "rss_feeds": {
+          "additionalProperties": {
+            "$ref": "#/components/schemas/ViewRssFeed"
+          },
+          "type": "object"
+        }
+      },
+      "required": ["results", "page_info", "community_list_items", "rss_feeds"],
+      "type": "object"
     },
     "GET:/api/v1/communities/:idOrSlug/list-items/topics": {
-      "$ref": "#/components/schemas/Record_string_unknown"
+      "additionalProperties": false,
+      "properties": {
+        "results": {
+          "$ref": "#/components/schemas/CommunityListItemResults"
+        },
+        "page_info": {
+          "$ref": "#/components/schemas/PageInfo"
+        },
+        "community_list_items": {
+          "$ref": "#/components/schemas/CommunityListItemsById"
+        },
+        "topics": {
+          "$ref": "#/components/schemas/Record_string_Topic"
+        },
+        "topics_metrics": {
+          "$ref": "#/components/schemas/Record_string_TopicMetrics"
+        }
+      },
+      "required": ["results", "page_info", "community_list_items", "topics", "topics_metrics"],
+      "type": "object"
     },
     "GET:/api/v1/communities/:idOrSlug/list-items/urls": {
-      "$ref": "#/components/schemas/Record_string_unknown"
+      "additionalProperties": false,
+      "properties": {
+        "results": {
+          "$ref": "#/components/schemas/CommunityListItemResults"
+        },
+        "page_info": {
+          "$ref": "#/components/schemas/PageInfo"
+        },
+        "community_list_items": {
+          "$ref": "#/components/schemas/CommunityListItemsById"
+        },
+        "urls": {
+          "anyOf": [
+            {
+              "additionalProperties": {
+                "$ref": "#/components/schemas/ViewUrl"
+              },
+              "type": "object"
+            },
+            {
+              "additionalProperties": {
+                "$ref": "#/components/schemas/CommunityListUrl"
+              },
+              "type": "object"
+            }
+          ]
+        }
+      },
+      "required": ["results", "page_info", "community_list_items", "urls"],
+      "type": "object"
     },
     "GET:/api/v1/communities/:idOrSlug/members": {
-      "$ref": "#/components/schemas/Record_string_unknown"
+      "additionalProperties": false,
+      "properties": {
+        "results": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "__entity_type": {
+                "const": "community_member"
+              },
+              "id": {
+                "type": "string"
+              }
+            },
+            "required": ["__entity_type", "id"],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "page_info": {
+          "$ref": "#/components/schemas/PageInfo"
+        },
+        "community_members": {
+          "additionalProperties": {
+            "$ref": "#/components/schemas/CommunityMember"
+          },
+          "type": "object"
+        },
+        "users": {
+          "$ref": "#/components/schemas/Record_string_PublicUser"
+        }
+      },
+      "required": ["results", "page_info", "community_members", "users"],
+      "type": "object"
     },
     "GET:/api/v1/communities/:idOrSlug/moderation-analytics": {
       "$ref": "#/components/schemas/ModerationAnalytics"
@@ -55924,13 +56658,103 @@
       "$ref": "#/components/schemas/Record_string_unknown"
     },
     "GET:/api/v1/communities/:idOrSlug/posts": {
-      "$ref": "#/components/schemas/Record_string_unknown"
+      "additionalProperties": false,
+      "properties": {
+        "results": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "__entity_type": {
+                "const": "post"
+              },
+              "id": {
+                "type": "string"
+              }
+            },
+            "required": ["__entity_type", "id"],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "page_info": {
+          "$ref": "#/components/schemas/PageInfo"
+        },
+        "posts": {
+          "$ref": "#/components/schemas/Record_string_Post"
+        },
+        "posts_metrics": {
+          "$ref": "#/components/schemas/Record_string_PostMetrics"
+        },
+        "post_link_embeds": {
+          "$ref": "#/components/schemas/Record_string_UrlEmbed"
+        },
+        "pinned_post_ids": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "communities": {
+          "$ref": "#/components/schemas/Record_string___id__string__name__string__slug__string___"
+        },
+        "post_hacker_news_references": {
+          "$ref": "#/components/schemas/Record_string_HackerNewsReferenceCounts"
+        },
+        "bookmarks": {
+          "$ref": "#/components/schemas/Record_string_Record_string_boolean"
+        }
+      },
+      "required": [
+        "results",
+        "page_info",
+        "posts",
+        "posts_metrics",
+        "pinned_post_ids",
+        "communities",
+        "post_hacker_news_references"
+      ],
+      "type": "object"
     },
     "GET:/api/v1/communities/:idOrSlug/posts/:postId/moderation-results": {
       "$ref": "#/components/schemas/ModerationResultsResponse"
     },
     "GET:/api/v1/communities/:idOrSlug/posts/pending": {
-      "$ref": "#/components/schemas/Record_string_unknown"
+      "additionalProperties": false,
+      "properties": {
+        "results": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "__entity_type": {
+                "const": "post"
+              },
+              "id": {
+                "type": "string"
+              }
+            },
+            "required": ["__entity_type", "id"],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "page_info": {
+          "$ref": "#/components/schemas/PageInfo"
+        },
+        "posts": {
+          "additionalProperties": {
+            "$ref": "#/components/schemas/PendingCommunityPost"
+          },
+          "type": "object"
+        },
+        "posts_metrics": {
+          "$ref": "#/components/schemas/Record_string_PostMetrics"
+        },
+        "post_link_embeds": {
+          "$ref": "#/components/schemas/Record_string_UrlEmbed"
+        }
+      },
+      "required": ["results", "page_info", "posts", "posts_metrics"],
+      "type": "object"
     },
     "GET:/api/v1/currencies": {
       "$ref": "#/components/schemas/CurrencyPage"

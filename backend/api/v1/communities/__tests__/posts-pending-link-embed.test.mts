@@ -4,16 +4,24 @@ import { createRequest } from '@voucha/test-helpers/api/server'
 import {
   createRandomString,
   createTestUser,
+  softDeleteUser,
   insertTestCommunity,
   insertTestCommunityMember,
   insertTestPendingCommunityPostReview,
 } from '@voucha/test-helpers'
 import { insertTestPost } from '@voucha/test-helpers/entities/posts'
+import { createTestPlusMcpCaller } from '@voucha/test-helpers/mcp-plus-caller'
+import { callStructuredMcpTool, optionArgs } from '@voucha/test-helpers/mcp-tool-contract'
+import { insertTestModerationQueueClaim } from '@voucha/test-helpers/entities/moderation-queue-claims'
+import { useFeatureFlags } from '@voucha/test-helpers/feature-flags'
 import { addUrl } from '@services/urls/upsert'
 
 describe('GET /api/v1/communities/:slug/posts/pending post_link_embeds sidecar', () => {
-  it('includes post_link_embeds keyed by post id for a pending link post', async () => {
-    const user = await createTestUser()
+  useFeatureFlags('moderationQueueClaims')
+
+  it('returns the embed and claim for a pending link after its author is deleted', async () => {
+    const user = await createTestPlusMcpCaller()
+    const author = await createTestUser()
     const random = createRandomString(8)
     const community = await insertTestCommunity({
       createdById: user.id,
@@ -29,7 +37,7 @@ describe('GET /api/v1/communities/:slug/posts/pending post_link_embeds sidecar',
     const postId = await insertTestPost({
       title: `Pending Link Post ${random}`,
       slug: `pending-link-post-${random}`,
-      createdById: user.id,
+      createdById: author.id,
       markdown: '',
       postType: 'link',
       urlId,
@@ -39,9 +47,15 @@ describe('GET /api/v1/communities/:slug/posts/pending post_link_embeds sidecar',
     await insertTestPendingCommunityPostReview({
       communityId: community.id,
       postId,
-      submittedById: user.id,
+      submittedById: author.id,
+    })
+    await insertTestModerationQueueClaim({
+      communityId: community.id,
+      postId,
+      claimedById: user.id,
     })
 
+    await softDeleteUser(author.id)
     const request = createRequest()
     await request.authenticateAs(user)
 
@@ -52,6 +66,19 @@ describe('GET /api/v1/communities/:slug/posts/pending post_link_embeds sidecar',
     const resultIds = response.body.results.map((r: { id: string }) => r.id)
     expect(resultIds).toContain(postId)
     expect(response.body.post_link_embeds).toBeDefined()
-    expect(response.body.post_link_embeds[postId]).toBeDefined()
+    expect(response.body.post_link_embeds[postId].source_url).toBe(href)
+    expect(response.body.posts[postId].created_by).toBeNull()
+    expect(response.body.posts[postId].claim.claimed_by_id).toBe(user.id)
+
+    const page = await callStructuredMcpTool(
+      user,
+      'read_community_moderation',
+      optionArgs('list_pending_posts', { community: community.id }),
+      ['community-moderation:read'],
+    )
+    expect(page).toMatchObject({
+      posts: { [postId]: { created_by: null, claim: { claimed_by_id: user.id } } },
+      post_link_embeds: { [postId]: { source_url: href } },
+    })
   })
 })

@@ -12,10 +12,6 @@ import {
   communityModerationWriteOutput,
 } from './community-moderation-output-writes.mts'
 
-// These checked-in response entries are open Record<string, unknown> placeholders, so use the
-// current route's concrete REST shape below. All other named responses use the canonical schema.
-const openNamedResponses = new Set(['list_invites', 'list_pending_posts'])
-
 export function communityModerationOutputSchema(endpoint: ToolApiEndpoint): ToolOutputSchema {
   const route = communityModerationRoutes.find(
     entry => entry.method === endpoint.method && entry.path === endpoint.path,
@@ -23,9 +19,12 @@ export function communityModerationOutputSchema(endpoint: ToolApiEndpoint): Tool
   if (!route)
     throw new Error(`Unapproved community moderation route ${endpoint.method}:${endpoint.path}`)
   if (communityModerationIsNoContent(route.option)) return COMMUNITY_MODERATION_NO_CONTENT_SCHEMA
-  const named = openNamedResponses.has(route.option)
-    ? null
-    : communityModerationNamedOutput(endpoint)
+  // The invite tool omits REST's recipient profiles.
+  const named = route.option === 'list_invites' ? null : communityModerationNamedOutput(endpoint)
+  if (named && route.option === 'list_pending_posts') {
+    // The tool returns an empty map when REST would omit the field.
+    return { ...named, required: [...(named['required'] as string[]), 'post_link_embeds'] }
+  }
   if (named) return named
   const schema =
     communityModerationReadOutput(route.option) ?? communityModerationWriteOutput(route.option)
