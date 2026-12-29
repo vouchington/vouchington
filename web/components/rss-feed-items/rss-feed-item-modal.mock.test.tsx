@@ -10,6 +10,7 @@ import {
   NewsHistorySlot,
   PublishNewsHistory,
 } from '@/components/news/news-history-slot'
+import { RssArticle } from './stepped-rss-article'
 import { RssFeedItemModal } from './rss-feed-item-modal'
 import { ITEM_ID, rssFeedItem, videoEmbed } from '@/test-helpers/rss-feed-item-modal'
 import type { RssFeedItemResponseBody } from '@/types/api-responses'
@@ -70,11 +71,17 @@ vi.mock(import('@/components/feed/podcast-episode-player'), () => ({
   ),
 }))
 
-async function renderArticle(element: ReactNode) {
-  const result = render(element)
-  await screen.findByRole('heading')
-  return result
-}
+vi.mock(import('./rss-item-navigation'), () => ({
+  RssItemRoute: ({ children }) => children,
+  RssItemNavigation: ({ initialResponse, children, ...props }) =>
+    initialResponse ? (
+      <RssArticle
+        {...props}
+        response={initialResponse}
+        initialFollowContext={children}
+      />
+    ) : null,
+}))
 
 describe('RssFeedItemModal', () => {
   it.each(['article', 'audio', 'video'] as const)(
@@ -87,7 +94,7 @@ describe('RssFeedItemModal', () => {
         content_html: null,
         bookmarks: {},
       })
-      await renderArticle(
+      render(
         <NewsHistoryProvider>
           <PublishNewsHistory items={[]} />
           <NewsHistorySlot />
@@ -107,7 +114,7 @@ describe('RssFeedItemModal', () => {
       bookmarks: {},
     } satisfies RssFeedItemResponseBody)
 
-    await renderArticle(
+    render(
       await RssFeedItemModal({
         pathname: '/news',
         searchParams: { rss_item: ITEM_ID },
@@ -133,7 +140,7 @@ describe('RssFeedItemModal', () => {
       bookmarks: {},
     } satisfies RssFeedItemResponseBody)
 
-    await renderArticle(
+    render(
       await RssFeedItemModal({
         pathname: '/news',
         searchParams: { rss_item: ITEM_ID },
@@ -169,7 +176,7 @@ describe('RssFeedItemModal', () => {
       bookmarks: {},
     } satisfies RssFeedItemResponseBody)
 
-    await renderArticle(
+    render(
       await RssFeedItemModal({
         pathname: '/news',
         searchParams: { rss_item: ITEM_ID },
@@ -199,7 +206,7 @@ describe('RssFeedItemModal', () => {
       bookmarks: {},
     } satisfies RssFeedItemResponseBody)
 
-    const { container } = await renderArticle(
+    const { container } = render(
       await RssFeedItemModal({
         pathname: '/news',
         searchParams: { rss_item: ITEM_ID },
@@ -240,7 +247,7 @@ describe('RssFeedItemModal', () => {
       bookmarks: {},
     } satisfies RssFeedItemResponseBody)
 
-    const { container } = await renderArticle(
+    const { container } = render(
       await RssFeedItemModal({
         pathname: '/news',
         searchParams: { rss_item: ITEM_ID },
