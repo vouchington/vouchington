@@ -6,7 +6,6 @@ export const COMMUNITY_ACTIONS_CLAIMS = [
     consumers: ['dotnet', 'swift'],
     pending: true,
   },
-  { key: 'shared.membership.joinApprovedOnly', consumers: ['dotnet', 'swift'], pending: true },
   { key: 'native.dotnet.community.communityNameLength', consumers: ['dotnet'] },
   { key: 'native.dotnet.community.communityNameWords', consumers: ['dotnet'] },
   { key: 'native.dotnet.community.communitySlugInvalid', consumers: ['dotnet'] },
@@ -88,4 +87,5 @@ export const COMMUNITY_ACTIONS_CLAIMS = [
   { key: 'native.swift.communityStatus.updatedMember', consumers: ['swift'] },
   { key: 'native.swift.communityStatus.updatedPinnedPosts', consumers: ['swift'] },
   { key: 'native.swift.communityStatus.updatedVacation', consumers: ['swift'] },
+  { key: 'shared.membership.joinApprovedOnly', consumers: ['dotnet', 'swift'], pending: true },
 ] as const satisfies readonly NativeConsumerManifestEntry[]
