@@ -16,11 +16,30 @@ export type AnalyticsEvent =
       utm_campaign?: string
       utm_content?: string
     }
+  | ({ type: 'click' } & ClickFields)
+
+export type ClickFields =
   | {
-      type: 'click'
       page_kind: 'landing_page'
       page_id: string
       target_kind: 'item'
       target_id: string
       group_member_id?: string
+    }
+  | {
+      page_kind: 'rss_feed_item'
+      page_id: string
+      target_kind: 'article_url'
+    }
+  | {
+      page_kind: 'post'
+      page_id: string
+      target_kind: 'rss_feed_item'
+      target_id: string
+    }
+  | {
+      page_kind: 'rss_feed_item' | 'post'
+      page_id: string
+      target_kind: 'hacker_news'
+      target_id: string
     }

@@ -1,4 +1,4 @@
-import { recordLandingPageItemClick, recordPageView } from '@services/analytics'
+import { recordWebClick, recordPageView } from '@services/analytics'
 import { resolveUtmSource } from '@ts-shared/utm'
 import type { AnalyticsEvent } from '@ts-shared/utils/analytics-event'
 import { addRecentlyViewed } from './add.mts'
@@ -34,14 +34,7 @@ export async function ingestEvents(
         break
       }
       case 'click':
-        recordLandingPageItemClick({
-          ...viewer,
-          pageKind: event.page_kind,
-          pageId: event.page_id,
-          targetKind: event.target_kind,
-          targetId: event.target_id,
-          groupMemberId: event.group_member_id,
-        })
+        recordWebClick(event, viewer)
         break
     }
   }

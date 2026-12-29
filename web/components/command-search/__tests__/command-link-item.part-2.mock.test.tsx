@@ -67,6 +67,7 @@ describe('CommandLinkItem authored language', () => {
             external
             label={{
               kind: 'rss-item-title',
+              itemId: 'item-1',
               title: 'عنوان',
               detectedLanguage: 'ar',
               fallback: 'Untitled',
@@ -90,6 +91,7 @@ describe('CommandLinkItem authored language', () => {
             external
             label={{
               kind: 'rss-item-title',
+              itemId: 'item-1',
               title: null,
               detectedLanguage: 'ar',
               fallback: 'Untitled',

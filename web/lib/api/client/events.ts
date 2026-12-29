@@ -90,6 +90,10 @@ async function sendBatch(body: string, bytes: number): Promise<void> {
   }
 }
 
+function onAuxClick(event: MouseEvent): void {
+  if (event.button === 1) flush()
+}
+
 function onVisibilityChange(): void {
   if (document.visibilityState !== 'hidden') return
   pending.requestFlush()
@@ -105,6 +109,7 @@ export function queueEvent(event: AnalyticsEvent): void {
   pending.enqueue(serialized, bytes)
   // Bubble after the page's click handler so its event joins the same batch.
   document.addEventListener('click', flush)
+  document.addEventListener('auxclick', onAuxClick)
   // ast-grep-ignore: web-page-wide-keydown-uses-shared-check -- not a shortcut: sends queued events before the page changes
   document.addEventListener('keydown', flush)
   document.addEventListener('visibilitychange', onVisibilityChange)

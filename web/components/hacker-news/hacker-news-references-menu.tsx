@@ -1,5 +1,7 @@
 'use client'
 
+import { ExternalLink } from '@/components/ui/external-link'
+import { hackerNewsLink } from '@/lib/api/client/reader-click'
 import { ChevronDown } from 'lucide-react'
 import { useHackerNewsConfig } from './hacker-news-config-context'
 
@@ -16,15 +18,15 @@ import { useUiLocale } from '@/lib/i18n/ui-locale-context'
 import { formatNumber, formatUtcDate } from '@ts-shared/utils/format'
 import type { HackerNewsReferenceDetail } from '@/types/hacker-news'
 
-const itemHref = (id: number) => `https://news.ycombinator.com/item?id=${id}`
-
 /**
  * Compact dropdown of the stored Hacker News stories and comments for an RSS item, meant for the
  * item's metadata row. Renders nothing (no reserved space) when there is nothing to list.
  */
 export function HackerNewsReferencesMenu({
+  itemId,
   references,
 }: {
+  itemId: string
   references: HackerNewsReferenceDetail | undefined
 }) {
   const { references_visible } = useHackerNewsConfig()
@@ -70,8 +72,8 @@ export function HackerNewsReferencesMenu({
                 key={story.hacker_news_item_id}
                 asChild
               >
-                <a
-                  href={itemHref(story.hacker_news_item_id)}
+                <ExternalLink
+                  {...hackerNewsLink('rss_feed_item', itemId, story.hacker_news_item_id)}
                   rel='nofollow noopener noreferrer'
                   target='_blank'
                   className='flex-col items-start gap-0'
@@ -89,7 +91,7 @@ export function HackerNewsReferencesMenu({
                   >
                     {formatUtcDate(story.posted_at, uiLocale)}
                   </time>
-                </a>
+                </ExternalLink>
               </DropdownMenuItem>
             ))}
           </>
@@ -103,8 +105,8 @@ export function HackerNewsReferencesMenu({
                 key={comment.hacker_news_item_id}
                 asChild
               >
-                <a
-                  href={itemHref(comment.hacker_news_item_id)}
+                <ExternalLink
+                  {...hackerNewsLink('rss_feed_item', itemId, comment.hacker_news_item_id)}
                   rel='nofollow noopener noreferrer'
                   target='_blank'
                   data-pw='hacker-news-comment-link'
@@ -112,7 +114,7 @@ export function HackerNewsReferencesMenu({
                   {t('shared.hackerNews.commentOn', {
                     date: formatUtcDate(comment.posted_at, uiLocale),
                   })}
-                </a>
+                </ExternalLink>
               </DropdownMenuItem>
             ))}
           </>

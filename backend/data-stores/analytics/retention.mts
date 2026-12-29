@@ -17,7 +17,7 @@ export const WHOLE_FILE_RETENTION_DAYS = {
   rss_feed_processing: 90,
   ai_calls: 90,
   web_page_view: { landing: 365, other: 30 },
-  web_click: 365,
+  web_click: { landing: 365, other: 30 },
   auth_sessions: 365,
   contribution_admission: 90,
   api_usage: 90,
@@ -46,10 +46,11 @@ export async function cleanupLocalAnalyticsRetention(options?: {
   for (const table of ANALYTICS_TABLES) {
     const tableDir = path.join(localDir, table)
     if (!(await pathExists(tableDir))) continue
+    const days = WHOLE_FILE_RETENTION_DAYS[table]
     const tableResult =
-      table === 'web_page_view'
-        ? await cleanupWebPageView(tableDir, now)
-        : await cleanupWholeFiles(tableDir, now, WHOLE_FILE_RETENTION_DAYS[table])
+      typeof days === 'number'
+        ? await cleanupWholeFiles(tableDir, now, days)
+        : await cleanupByPageKind(tableDir, now, days)
     result = mergeResults([result, tableResult])
   }
 
@@ -73,8 +74,11 @@ async function cleanupWholeFiles(tableDir: string, now: Date, retentionDays: num
   return { deletedFiles: deletedFiles.length, compactedFiles: 0, removedRows: 0 }
 }
 
-async function cleanupWebPageView(tableDir: string, now: Date) {
-  const { landing, other } = WHOLE_FILE_RETENTION_DAYS.web_page_view
+async function cleanupByPageKind(
+  tableDir: string,
+  now: Date,
+  { landing, other }: { landing: number; other: number },
+) {
   const otherCutoff = getCutoffDate(now, other)
   const landingCutoff = getCutoffDate(now, landing)
   const entries = await fs.promises.readdir(tableDir, { withFileTypes: true })
@@ -91,7 +95,7 @@ async function cleanupWebPageView(tableDir: string, now: Date) {
         ? (await fs.promises.unlink(filePath),
           { deletedFiles: 1, compactedFiles: 0, removedRows: 0 })
         : fileDate < otherCutoff
-          ? await compactWebPageViewFile(filePath)
+          ? await compactToLandingPages(filePath)
           : emptyResult()
     result = mergeResults([result, fileResult])
   }
@@ -99,7 +103,7 @@ async function cleanupWebPageView(tableDir: string, now: Date) {
   return result
 }
 
-async function compactWebPageViewFile(filePath: string): Promise<AnalyticsRetentionResult> {
+async function compactToLandingPages(filePath: string): Promise<AnalyticsRetentionResult> {
   await using tempDir = await fs.promises.mkdtempDisposable(`${filePath}.retention-`)
   const tempPath = path.join(tempDir.path, 'compacted.jsonl')
   const output = fs.createWriteStream(tempPath, { encoding: 'utf8', mode: 0o600 })

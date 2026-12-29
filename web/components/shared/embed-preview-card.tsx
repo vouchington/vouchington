@@ -1,5 +1,6 @@
 'use client'
 
+import type { postArticleLink } from '@/lib/api/client/reader-click'
 import { ProxiedImage as Image } from '@/components/shared/proxied-image'
 import { VideoEmbed } from '@/components/feed/video-embed'
 import { Button } from '@/components/ui/button'
@@ -12,6 +13,7 @@ import {
 } from '@ts-shared/languages/content-languages'
 
 interface EmbedPreviewCardProps {
+  sourceClick?: ReturnType<typeof postArticleLink>
   preview: EmbedPreview
   /** Video playback remains restricted to the existing final iframe-boundary allowlist. */
   showPlayer?: boolean
@@ -41,6 +43,7 @@ function isHttpsUrl(url: string | null): url is string {
 
 export function EmbedPreviewCard({
   preview,
+  sourceClick,
   showPlayer = false,
   layout = 'compact',
   className,
@@ -137,6 +140,7 @@ export function EmbedPreviewCard({
           >
             <ExternalLink
               data-pw='embed-preview-card-open-source'
+              {...sourceClick}
               href={preview.sourceUrl}
               ugc
             >

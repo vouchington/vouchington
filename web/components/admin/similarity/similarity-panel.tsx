@@ -1,5 +1,6 @@
 'use client'
 
+import { articleLink } from '@/lib/api/client/reader-click'
 import Link from 'next/link'
 import { Card } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -78,6 +79,7 @@ export function SimilarityPanel({ title, isLoading, items, emptyHint }: Similari
                   <Link
                     prefetch={false}
                     href={item.href}
+                    {...articleLink(item.id)}
                     target='_blank'
                     rel='noopener noreferrer'
                     className='block text-sm text-foreground hover:underline'

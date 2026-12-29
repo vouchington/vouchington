@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen, waitFor } from '@testing-library/react'
+import * as events from '@/lib/api/client/events'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { navMockModule, createNavMock } from '@/test-helpers/next-navigation-mock'
 import { RssFeedItemModalShell } from '../../rss-feed-item-modal-shell'
 
@@ -78,7 +79,14 @@ describe('RssFeedItemModalShell rendering', () => {
     )
 
     const titleLink = screen.getByRole('link', { name: 'Article Title' })
-    expect(titleLink).toBeInTheDocument()
+    using queue = vi.spyOn(events, 'queueEvent').mockImplementation(() => {})
+    expect(fireEvent.click(titleLink, { detail: 0 })).toBe(true)
+    expect(queue).toHaveBeenCalledExactlyOnceWith({
+      type: 'click',
+      page_kind: 'rss_feed_item',
+      page_id: 'item-1',
+      target_kind: 'article_url',
+    })
     expect(titleLink.getAttribute('href')).toBe('https://example.com/article')
     expect(titleLink.getAttribute('target')).toBe('_blank')
     expect(titleLink.getAttribute('rel')).toContain('noopener')

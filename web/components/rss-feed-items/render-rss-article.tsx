@@ -89,6 +89,7 @@ export function renderRssArticle({
           item={item}
           trailing={
             <HackerNewsReferencesMenu
+              itemId={item.id}
               references={response.rss_feed_item_hacker_news_references?.[item.id]}
             />
           }

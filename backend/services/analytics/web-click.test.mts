@@ -4,7 +4,7 @@ import os from 'node:os'
 import fs from 'node:fs'
 import { flush } from '@data-stores/analytics/backend-local'
 import { queryTestAnalyticsWebClicks } from '@voucha/test-helpers/data-stores/analytics/queries'
-import { recordLandingPageItemClick } from './web-click.mts'
+import { recordWebClick } from './web-click.mts'
 
 describe('web-click', () => {
   let testDir: string
@@ -19,18 +19,21 @@ describe('web-click', () => {
     await fs.promises.rm(testDir, { recursive: true })
   })
 
-  describe('recordLandingPageItemClick', () => {
+  describe('recordWebClick', () => {
     it('records a landing page item click', async () => {
       const pageId = crypto.randomUUID()
       const targetId = crypto.randomUUID()
       const sessionId = crypto.randomUUID()
-      recordLandingPageItemClick({
-        pageKind: 'landing_page',
-        pageId,
-        targetKind: 'item',
-        targetId,
-        sessionId,
-      })
+      recordWebClick(
+        {
+          type: 'click',
+          page_kind: 'landing_page',
+          page_id: pageId,
+          target_kind: 'item',
+          target_id: targetId,
+        },
+        { sessionId },
+      )
       await flush()
 
       const rows = await queryTestAnalyticsWebClicks('landing_page', targetId)

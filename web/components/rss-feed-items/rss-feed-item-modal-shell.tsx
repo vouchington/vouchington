@@ -160,6 +160,7 @@ export function RssFeedItemModalShell({
           title={title}
           titleFallback={titleFallback}
           titleUrl={titleUrl}
+          itemId={currentItemId}
         />
         <ScrollArea
           className='min-h-0 min-w-0'
