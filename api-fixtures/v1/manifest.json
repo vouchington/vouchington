@@ -127214,7 +127214,7 @@
       "migratedFrom": ["backend/api/v1/disputes/disputes.mts"],
       "path": "/api/v1/disputes/00000000-0000-7000-8000-000000000201/approval",
       "responseSchema": {
-        "hash": "294c9652699884f3cee4d970fb0d92cea0567740fc1963f1c9dd152b6cc7de5b",
+        "hash": "c4672e174af83894d6df136690107b39577b396acda1f561ff090a4854885382",
         "key": "native.moderation.disputes.approval.default"
       },
       "route": {
@@ -127238,7 +127238,7 @@
       "migratedFrom": ["backend/api/v1/disputes/disputes.mts"],
       "path": "/api/v1/disputes/00000000-0000-7000-8000-000000000201/delivery",
       "responseSchema": {
-        "hash": "4a56204fd80b72a9c8aea47144b7bf1379444a6b24d312373c8f9637b1a2b67b",
+        "hash": "120517a021534469e93918aad564ef186a86347d1e8f110eb1c789503d4c0766",
         "key": "native.moderation.disputes.delivery.default"
       },
       "route": {
@@ -127265,7 +127265,7 @@
         "action": "remove"
       },
       "responseSchema": {
-        "hash": "250199756ab1eff6c3d152a9c07b522fa7bb901c8c189f6079311869313ac1ce",
+        "hash": "01d88163c1791ad45cb69ef6b1cd40c6efe7863e154826c65f850cf67d276554",
         "key": "native.moderation.disputes.resolution.remove"
       },
       "route": {
@@ -127292,7 +127292,7 @@
         "action": "annotate"
       },
       "responseSchema": {
-        "hash": "250199756ab1eff6c3d152a9c07b522fa7bb901c8c189f6079311869313ac1ce",
+        "hash": "01d88163c1791ad45cb69ef6b1cd40c6efe7863e154826c65f850cf67d276554",
         "key": "native.moderation.disputes.resolution.annotate"
       },
       "route": {
@@ -127319,7 +127319,7 @@
         "action": "dismiss"
       },
       "responseSchema": {
-        "hash": "250199756ab1eff6c3d152a9c07b522fa7bb901c8c189f6079311869313ac1ce",
+        "hash": "01d88163c1791ad45cb69ef6b1cd40c6efe7863e154826c65f850cf67d276554",
         "key": "native.moderation.disputes.resolution.dismiss"
       },
       "route": {

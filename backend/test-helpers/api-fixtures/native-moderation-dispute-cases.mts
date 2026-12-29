@@ -12,6 +12,19 @@ function disputeBody(overrides: Record<string, unknown> = {}) {
   return { dispute: { ...pendingDispute, ...overrides } }
 }
 
+const draft = {
+  internal_notes: 'Reviewed against the content policy.',
+  public_response: 'We reviewed your dispute.',
+}
+const edited = {
+  ...draft,
+  drafted_at: '2026-06-01T12:05:00.000Z',
+  edited_at: '2026-06-01T12:05:00.000Z',
+  edited_by_id: 'staff-1',
+}
+const approved = { ...edited, approved_at: '2026-06-01T12:10:00.000Z', approved_by_id: 'staff-1' }
+const delivered = { ...approved, sent_at: '2026-06-01T12:15:00.000Z' }
+
 const disputeRoute = {
   routeTemplate: '/api/v1/disputes/:id',
   pathParams: { id: disputeId },
@@ -60,18 +73,9 @@ export const nativeModerationDisputeApiFixtureCases = [
     backendResponseContractKey: 'PATCH:/api/v1/disputes/:id#staff',
     method: 'PATCH',
     path: `/api/v1/disputes/${disputeId}`,
-    requestBody: {
-      internal_notes: 'Reviewed against the content policy.',
-      public_response: 'We reviewed your dispute.',
-    },
+    requestBody: draft,
     route: disputeRoute,
-    body: disputeBody({
-      drafted_at: '2026-06-01T12:05:00.000Z',
-      edited_at: '2026-06-01T12:05:00.000Z',
-      edited_by_id: 'staff-1',
-      internal_notes: 'Reviewed against the content policy.',
-      public_response: 'We reviewed your dispute.',
-    }),
+    body: disputeBody(edited),
     migratedFrom: ['backend/api/v1/disputes/disputes.mts'],
   }),
   fixtureCase({
@@ -83,10 +87,7 @@ export const nativeModerationDisputeApiFixtureCases = [
       routeTemplate: '/api/v1/disputes/:id/approval',
       pathParams: { id: disputeId },
     },
-    body: disputeBody({
-      approved_at: '2026-06-01T12:10:00.000Z',
-      approved_by_id: 'staff-1',
-    }),
+    body: disputeBody(approved),
     migratedFrom: ['backend/api/v1/disputes/disputes.mts'],
   }),
   fixtureCase({
@@ -98,9 +99,7 @@ export const nativeModerationDisputeApiFixtureCases = [
       routeTemplate: '/api/v1/disputes/:id/delivery',
       pathParams: { id: disputeId },
     },
-    body: disputeBody({
-      sent_at: '2026-06-01T12:15:00.000Z',
-    }),
+    body: disputeBody(delivered),
     migratedFrom: ['backend/api/v1/disputes/disputes.mts'],
   }),
   ...(['remove', 'annotate', 'dismiss'] as const).map(action =>
@@ -115,6 +114,7 @@ export const nativeModerationDisputeApiFixtureCases = [
         pathParams: { id: disputeId },
       },
       body: disputeBody({
+        ...delivered,
         resolution_action: action,
         resolved_at: '2026-06-01T12:20:00.000Z',
         resolved_by_id: 'staff-1',
