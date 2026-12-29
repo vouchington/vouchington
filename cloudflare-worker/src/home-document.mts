@@ -74,6 +74,10 @@ export async function holdHomeDocument(response: Response, signal?: AbortSignal)
     return {
       body: new ReadableStream<Uint8Array>({
         start(controller) {
+          if (offset) controller.enqueue(buffer.subarray(0, offset))
+        },
+        // Erroring in start would discard the queued prefix before it can be read.
+        pull(controller) {
           controller.error(err)
         },
       }),

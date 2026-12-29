@@ -177,16 +177,29 @@ describe('complete home documents', () => {
     abort.abort()
     expect((await pending).headers.get('cache-control')).toBe('private, no-store')
   })
-  it('does not convert a broken connection into a cacheable EOF', async () => {
-    const { readable, writable } = new TransformStream<Uint8Array, Uint8Array>()
-    const writer = writable.getWriter()
-    const pending = finalizeCachedOriginResponse(homeResponse({}, readable), home)
-    await writer.write(encode(complete))
-    await writer.abort(new TypeError('disconnected'))
-    const response = await pending
+  it('errors on the first read when the origin fails before sending any bytes', async () => {
+    const err = new TypeError('disconnected')
+    const stream = new ReadableStream<Uint8Array>({ start: controller => controller.error(err) })
+    const response = await finalizeCachedOriginResponse(homeResponse({}, stream), home)
     expect(response.headers.get('cache-control')).toBe('private, no-store')
-    await expect(response.text()).rejects.toBeInstanceOf(TypeError)
+    await expect(response.body!.getReader().read()).rejects.toBe(err)
   })
+  it.each([ready, complete])(
+    'replays held bytes before propagating a broken connection and stays private (%#)',
+    async prefix => {
+      const { readable, writable } = new TransformStream<Uint8Array, Uint8Array>()
+      const writer = writable.getWriter()
+      const pending = finalizeCachedOriginResponse(homeResponse({}, readable), home)
+      await writer.write(encode(prefix))
+      const err = new TypeError('disconnected')
+      await writer.abort(err)
+      const response = await pending
+      expect(response.headers.get('cache-control')).toBe('private, no-store')
+      const reader = response.body!.getReader()
+      expect(await reader.read()).toEqual({ done: false, value: encode(prefix) })
+      await expect(reader.read()).rejects.toBe(err)
+    },
+  )
 
   it('requires positive acknowledgement even on an otherwise public home response', async () => {
     const origin = homeResponse({ 'cache-control': 'public' }, complete)
