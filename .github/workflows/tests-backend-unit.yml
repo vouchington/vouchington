@@ -137,8 +137,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: ${{ fromJSON(github.event_name == 'workflow_dispatch' && '[5,10]' || needs.prep.outputs.shard-matrix) }}
-        measurement: ${{ fromJSON(github.event_name == 'workflow_dispatch' && '["bun24","vitest"]' || '["normal"]') }}
+        shard: ${{ fromJSON(github.event_name == 'workflow_dispatch' && '[5]' || needs.prep.outputs.shard-matrix) }}
+        measurement: ${{ fromJSON(github.event_name == 'workflow_dispatch' && '["bun24"]' || '["normal"]') }}
 
     services:
       valkey:

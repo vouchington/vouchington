@@ -93,7 +93,8 @@ stop_samplers() {
 trap stop_samplers EXIT
 start_deadline_dump
 if [[ ${MEASUREMENT:-normal} != normal ]]; then
-  [[ -n "$CI_SHARD_FILES" ]] || exit 1
+  CI_SHARD_FILES=$(paste -sd" " .github/workflows/backend-unit/assignment.txt) || exit 1
+  [[ $(echo "$CI_SHARD_FILES" | sha256sum) == "b00c99b357e37b7c8a85d4e9d6a9690ea49b8e7e9106622505af8968e5c4d8ad  -" ]] || exit 1
   echo "Measuring $MEASUREMENT $CI_SHARD"
   echo "$CI_SHARD_FILES" | sha256sum
   python3 ci/shard-sample.py "$$" &
