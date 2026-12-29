@@ -1,8 +1,8 @@
-import { changedFields } from '@/lib/changed-fields'
 import type { Post } from '@/types/posts'
 import {
   buildTopicRecommendationFieldsPayload,
   getRecommendationFormDefaults,
+  recommendationPatch,
 } from './topic-recommendation-form-codecs'
 
 export interface EditableState {
@@ -63,7 +63,7 @@ export function buildTopicRecommendationUpdatePayload(editableState: EditableSta
 }
 
 export function recommendationChanges(saved: EditableState, draft: EditableState) {
-  return changedFields(
+  return recommendationPatch(
     buildTopicRecommendationUpdatePayload(saved),
     buildTopicRecommendationUpdatePayload(draft),
   )

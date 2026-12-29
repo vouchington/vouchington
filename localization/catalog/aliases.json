@@ -10563,6 +10563,7 @@
 {"alias":"settings.topics.merge.queued","consumer":"web","copyId":"copy.topics.merge.queued"},
 {"alias":"settings.topics.merge.selectTemplate","consumer":"web","copyId":"copy.topics.merge.selectTemplate"},
 {"alias":"settings.topics.merge.statusFailed","consumer":"web","copyId":"copy.topics.merge.statusFailed"},
+{"alias":"settings.topics.programSaved","consumer":"web","copyId":"copy.topics.programSaved"},
 {"alias":"settings.usernameReserved","consumer":"web","copyId":"copy.settings.usernameReserved"},
 {"alias":"shared.accountType.aiAgent","consumer":"web","copyId":"copy.shared.accountType.aiAgent"},
 {"alias":"shared.accountType.official","consumer":"web","copyId":"copy.shared.accountType.official"},

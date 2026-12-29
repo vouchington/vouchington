@@ -1,3 +1,4 @@
+import { changedFields } from '@/lib/changed-fields'
 import type { TopicRecommendationMutationInput } from '@/lib/api/client/topic-recommendations'
 import type { Post } from '@/types/posts'
 import { getFormText } from '@/lib/form-data'
@@ -83,6 +84,18 @@ export function buildTopicRecommendationFieldsPayload(input: {
     example_referral_link: input.example_referral_link.trim() || undefined,
     landing_page_urls: parseLandingPageUrls(input.landing_page_urls),
   }
+}
+
+// JSON drops undefined, so represent intentional text clears only in PATCH.
+export function recommendationPatch(
+  saved: Partial<TopicRecommendationMutationInput>,
+  draft: Partial<TopicRecommendationMutationInput>,
+) {
+  const changes = changedFields(saved, draft)
+  for (const key of ['topic_markdown', 'topic_hostname', 'example_referral_link'] as const) {
+    if (Object.hasOwn(changes, key) && changes[key] === undefined) changes[key] = ''
+  }
+  return changes
 }
 
 export function recommendationSnapshot(

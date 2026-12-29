@@ -1,6 +1,6 @@
 'use client'
 
-import { changedFields } from '@/lib/changed-fields'
+import { reportMissingExample } from './topic-recommendation-form-checks'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
@@ -79,17 +79,11 @@ export function useTopicRecommendationActions(orderedPostIds: string[]) {
     if (saved.current !== original || selectedIdRef.current !== id) return
     const updated = buildEditableState(post)
     saved.current = updated
-    setEditableState(
-      current =>
-        current && {
-          ...updated,
-          ...changedFields(state, current),
-          rejection_reason: current.rejection_reason,
-        },
-    )
+    setEditableState({ ...updated, rejection_reason: state.rejection_reason })
   }
 
   async function persistChanges(post: TopicRecommendationEditablePostWithId, state: EditableState) {
+    if (reportMissingExample(t, state)) return
     setIsSaving(true)
     try {
       await saveChanges(post.id, state, 'save')
@@ -103,6 +97,7 @@ export function useTopicRecommendationActions(orderedPostIds: string[]) {
   }
 
   async function handleApprove(post: TopicRecommendationEditablePostWithId, state: EditableState) {
+    if (reportMissingExample(t, state)) return
     setIsSaving(true)
     try {
       await saveChanges(post.id, state, 'approve')

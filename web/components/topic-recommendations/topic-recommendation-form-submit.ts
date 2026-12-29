@@ -1,6 +1,6 @@
 'use client'
 
-import { changedFields } from '@/lib/changed-fields'
+import { recommendationPatch } from './topic-recommendation-form-codecs'
 import {
   createTopicRecommendation,
   updateTopicRecommendation,
@@ -51,7 +51,10 @@ export async function submitTopicRecommendation(
   try {
     if (isEdit) {
       if (!recommendationId) throw new Error('Cannot update a recommendation without an id')
-      updated = await updateTopicRecommendation(recommendationId, changedFields(saved, payload))
+      updated = await updateTopicRecommendation(
+        recommendationId,
+        recommendationPatch(saved, payload),
+      )
       onSuccess(t('extracted.actions.recommendationUpdated_6c93879a'))
     } else {
       await createTopicRecommendation({

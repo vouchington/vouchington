@@ -7995,5 +7995,6 @@
 {"id":"copy.topics.merge.noTemplate","value":"No template"},
 {"id":"copy.topics.merge.queued","value":"Merge queued. Check its status for completion."},
 {"id":"copy.topics.merge.selectTemplate","value":"Choose a template"},
-{"id":"copy.topics.merge.statusFailed","value":"Could not load merge status."}
+{"id":"copy.topics.merge.statusFailed","value":"Could not load merge status."},
+{"id":"copy.topics.programSaved","value":"Program link saved. Retry saving the other attributes."}
 ]

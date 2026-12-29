@@ -18,6 +18,7 @@ export async function saveTopicAttributes(
   currentType: string,
   saved: TypeAttributes | null,
   data: TypeAttributes,
+  partialSaveMessage: string,
 ) {
   const { rewards_program_id, referral_program_id, ...attributes } = data
   let programs: ReturnType<typeof programReferences> | undefined
@@ -41,7 +42,8 @@ export async function saveTopicAttributes(
     }
   } catch (err) {
     onError(err, {
-      fallback: 'Failed to update type attributes',
+      fallback: programs ? partialSaveMessage : 'Failed to update type attributes',
+      useServerMessage: !programs,
       tags: { form: 'admin-topic-attrs' },
     })
     if (!programs) return

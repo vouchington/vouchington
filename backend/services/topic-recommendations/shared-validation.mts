@@ -7,16 +7,17 @@ import { normalizeHostnames } from './shared-normalize.mts'
 
 export function assertValidTopicRecommendationInput(
   input: CreateTopicRecommendationInput | UpdateTopicRecommendationInput,
+  mode: 'create' | 'patch' = 'create',
 ): void {
   assertOptionalString(input, 'title', 'Title must be a string')
   assertRequiredTrimmedString(input, 'markdown', 'Markdown is required')
   assertRequiredTrimmedString(input, 'topic_title', 'Topic title is required')
   assertTopicSlug(input)
   assertOptionalString(input, 'topic_markdown', 'Topic markdown must be a string')
-  assertTopicHostname(input)
+  if (mode !== 'patch' || input.topic_hostname !== '') assertTopicHostname(input)
   assertTopicHostnames(input)
   assertTopicAliases(input)
-  assertValidTypedTopicFields(input)
+  assertValidTypedTopicFields(input, mode)
 }
 
 function assertOptionalString(

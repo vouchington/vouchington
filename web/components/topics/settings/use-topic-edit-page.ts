@@ -104,6 +104,7 @@ export function useTopicEditPage(
         currentType,
         state.typeAttributes,
         data,
+        t('settings.topics.programSaved'),
       )
       if (!result) return
       const { typeAttributes, typeAttributeNames, programsOnly, programs } = result

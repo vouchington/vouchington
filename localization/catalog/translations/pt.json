@@ -7989,5 +7989,6 @@
 {"id":"copy.topics.merge.noTemplate","value":"Sem modelo"},
 {"id":"copy.topics.merge.queued","value":"Mesclagem na fila. Consulte o status para saber quando terminar."},
 {"id":"copy.topics.merge.selectTemplate","value":"Escolha um modelo"},
-{"id":"copy.topics.merge.statusFailed","value":"Não foi possível carregar o status da mesclagem."}
+{"id":"copy.topics.merge.statusFailed","value":"Não foi possível carregar o status da mesclagem."},
+{"id":"copy.topics.programSaved","value":"O vínculo com o programa foi salvo. Tente salvar os outros atributos novamente."}
 ]

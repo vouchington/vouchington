@@ -189,6 +189,16 @@ describe('buildTopicRecommendationUpdatePayload', () => {
     expect(payload.topic_hostname).toBe('example.com')
   })
 
+  it.each(['topic_markdown', 'topic_hostname', 'example_referral_link'] as const)(
+    'serializes a cleared %s in PATCH',
+    field => {
+      const saved = makeEditableState({ [field]: 'example.com' })
+      expect(
+        JSON.parse(JSON.stringify(recommendationChanges(saved, { ...saved, [field]: '' }))),
+      ).toEqual({ [field]: '' })
+    },
+  )
+
   it('converts empty topic_markdown to undefined', () => {
     const state = makeEditableState({ topic_markdown: '' })
     const payload = buildTopicRecommendationUpdatePayload(state)

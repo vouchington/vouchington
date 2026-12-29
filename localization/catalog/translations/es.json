@@ -7989,5 +7989,6 @@
 {"id":"copy.topics.merge.noTemplate","value":"Sin plantilla"},
 {"id":"copy.topics.merge.queued","value":"Fusión en cola. Consulta su estado para ver cuándo termina."},
 {"id":"copy.topics.merge.selectTemplate","value":"Elige una plantilla"},
-{"id":"copy.topics.merge.statusFailed","value":"No se pudo cargar el estado de la fusión."}
+{"id":"copy.topics.merge.statusFailed","value":"No se pudo cargar el estado de la fusión."},
+{"id":"copy.topics.programSaved","value":"Se guardó el enlace al programa. Vuelve a intentar guardar los demás atributos."}
 ]
