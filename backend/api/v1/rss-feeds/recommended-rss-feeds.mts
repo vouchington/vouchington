@@ -6,7 +6,7 @@ import { getRecommendedRssFeeds } from '@services/recommended-rss-feeds/get-reco
 import type { RecommendationSource } from '@services/recommended-rss-feeds/types'
 import { attachRssFeedProvenance } from '@services/content-provenance'
 import { getRssFeedByIdCachedBatch } from '@services/entity-fetch'
-import { proxyRssFeedCoverArt } from '@services/rss-feeds/proxy-cover-art'
+import { rssFeedResponse } from '@voucha/api/rss-response'
 import { defineQueryContract, queryString } from '@vouchington/pagination'
 import { createPaginationParser } from '@modules/pagination'
 import { indexById } from '@modules/utils'
@@ -63,7 +63,7 @@ app.route('/api/v1/rss-feeds/recommended').get(async (ctx: Context) => {
     rss_feeds: getRssFeedByIdCachedBatch(feedIds)
       .then(feeds =>
         attachRssFeedProvenance(
-          feeds.filter((f): f is NonNullable<typeof f> => f != null).map(proxyRssFeedCoverArt),
+          feeds.filter((f): f is NonNullable<typeof f> => f != null).map(rssFeedResponse),
           currentUser,
         ),
       )

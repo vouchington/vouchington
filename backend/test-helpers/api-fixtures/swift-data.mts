@@ -10,6 +10,7 @@ import {
   notification,
 } from './data.mts'
 import { electionVotes, swiftRssFeedItemElection } from './election-data.mts'
+import { emptyFeedSidecars } from './rss-feed-items-data.mts'
 import { storyId, swiftStoryClusterSidecars } from './story-cluster-data.mts'
 
 export const swiftPost = {
@@ -141,7 +142,19 @@ const swiftRssFeedItem = {
 }
 
 export const swiftRssFeedItemsFeedBody = {
-  results: [{ id: swiftRssFeedItem.id, story_id: storyId }],
+  ...emptyFeedSidecars,
+  rss_feed_item_thumbnail_url: {},
+  rss_feed_item_embeds: {},
+  results: [
+    {
+      __entity_type: 'rss_feed_item',
+      id: swiftRssFeedItem.id,
+      entity_id: swiftRssFeedItem.id,
+      published_at: timestamp,
+      story_id: storyId,
+      delivery_type: 'direct',
+    },
+  ],
   page_info: pageInfo,
   ...swiftStoryClusterSidecars(swiftRssFeedItem),
   rss_feed_item_elections: { [swiftRssFeedItem.id]: swiftRssFeedItemElection },

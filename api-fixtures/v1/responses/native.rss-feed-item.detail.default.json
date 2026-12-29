@@ -137,6 +137,7 @@
       "video_platform": "youtube"
     }
   },
+  "rss_feed_item_hacker_news_references": {},
   "rss_feed_item_thumbnail_url": {
     "00000000-0000-7000-8000-000000007886": "https://images.example.test/rss-feed-item-detail.jpg"
   }

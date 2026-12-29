@@ -13,7 +13,7 @@ import {
   getRssFeedItemElectionByIdCachedBatch,
 } from '@services/entity-fetch'
 import { getRssFeedItemEmbedsByItems } from '@services/rss-feed-items/get-rss-feed-item-embeds'
-import { proxyRssFeedItemCoverArt } from '@services/rss-feed-items/proxy-cover-art'
+import { rssItemResponse } from '@voucha/api/rss-response'
 import { proxyThumbnailUrls } from '@services/rss-feed-items'
 import { renderRssFeedItemContentHtml } from '@services/markdown/rss-feed-items'
 import { getRssFeedItemHackerNewsDetails } from '@services/urls/hacker-news-sidecars'
@@ -45,7 +45,7 @@ app.route('/api/v1/rss-feed-items/:id').get(async (ctx: Context) => {
   ctx.assert(item, 404, 'RSS feed item not found')
 
   const output: Record<string, unknown> = {
-    rss_feed_item: proxyRssFeedItemCoverArt(item),
+    rss_feed_item: rssItemResponse(item),
     rss_feed_item_election: getRssFeedItemElectionByIdCachedBatch([item.id]).then(
       elections => elections[0] ?? null,
     ),

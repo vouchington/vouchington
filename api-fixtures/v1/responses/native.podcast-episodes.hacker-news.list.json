@@ -19,6 +19,7 @@
   "results": [
     {
       "__entity_type": "rss_feed_item",
+      "delivery_type": "direct",
       "entity_id": "episode-1",
       "id": "episode-1",
       "published_at": "2026-01-01T00:00:00Z",
@@ -179,6 +180,7 @@
     }
   },
   "stories": {},
+  "story_expansions": {},
   "story_member_pages": {},
   "story_post_ids": {},
   "users": {}

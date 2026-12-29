@@ -31232,6 +31232,15 @@
         },
         "proof_verified": {
           "type": "boolean"
+        },
+        "can_delete": {
+          "type": "boolean"
+        },
+        "can_lock": {
+          "type": "boolean"
+        },
+        "comment_fold_reason": {
+          "enum": ["blocked", "muted"]
         }
       },
       "required": [
@@ -41276,24 +41285,8 @@
                       "__entity_type": {
                         "const": "topic"
                       },
-                      "aliases": {
-                        "items": {
-                          "type": "string"
-                        },
-                        "type": "array"
-                      },
                       "created_at": {
                         "type": "string"
-                      },
-                      "created_by": {
-                        "anyOf": [
-                          {
-                            "$ref": "#/components/schemas/BasicUser"
-                          },
-                          {
-                            "type": "null"
-                          }
-                        ]
                       },
                       "homepage_url_id": {
                         "anyOf": [
@@ -41302,16 +41295,6 @@
                           },
                           {
                             "type": "string"
-                          }
-                        ]
-                      },
-                      "hostname": {
-                        "anyOf": [
-                          {
-                            "$ref": "#/components/schemas/PublicViewHostname"
-                          },
-                          {
-                            "type": "null"
                           }
                         ]
                       },
@@ -41324,9 +41307,6 @@
                             "type": "string"
                           }
                         ]
-                      },
-                      "html": {
-                        "type": "string"
                       },
                       "id": {
                         "type": "string"
@@ -41349,9 +41329,6 @@
                       },
                       "name": {
                         "type": "string"
-                      },
-                      "provenance": {
-                        "$ref": "#/components/schemas/PublicContentProvenance"
                       },
                       "referral_program_id": {
                         "anyOf": [
@@ -41389,9 +41366,6 @@
                       "slug": {
                         "type": "string"
                       },
-                      "staff_provenance": {
-                        "$ref": "#/components/schemas/StaffContentProvenance"
-                      },
                       "topic_type": {
                         "enum": [
                           "bank_account",
@@ -41405,10 +41379,10 @@
                         ],
                         "type": "string"
                       },
-                      "updated_by": {
+                      "experience_template_key": {
                         "anyOf": [
                           {
-                            "$ref": "#/components/schemas/BasicUser"
+                            "type": "string"
                           },
                           {
                             "type": "null"
@@ -41418,21 +41392,21 @@
                     },
                     "required": [
                       "__entity_type",
-                      "aliases",
                       "created_at",
-                      "created_by",
                       "homepage_url_id",
                       "hostname_id",
                       "id",
                       "is_noindexed",
+                      "lingua_rs_detected_language",
                       "markdown",
                       "name",
                       "referral_program_id",
+                      "referral_program_slug",
                       "rewards_program_id",
                       "should_allow_reviews",
                       "slug",
                       "topic_type",
-                      "updated_by"
+                      "experience_template_key"
                     ],
                     "type": "object"
                   },
@@ -41452,7 +41426,7 @@
                 ]
               }
             },
-            "required": ["category_text", "id", "topic", "votes_score_net"],
+            "required": ["category_text", "hashtag", "id", "topic", "votes_score_net"],
             "type": "object"
           },
           "type": "array"
@@ -41483,7 +41457,24 @@
           "type": "array"
         },
         "url": {
-          "$ref": "#/components/schemas/ViewUrl"
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/ViewUrl"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "lingua_rs_detected_language": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [
@@ -41492,9 +41483,12 @@
         "data",
         "guid",
         "id",
+        "media_type",
         "published_at",
         "rss_feed",
-        "url"
+        "rss_feed_sources",
+        "url",
+        "lingua_rs_detected_language"
       ],
       "type": "object"
     },
@@ -43783,6 +43777,120 @@
         "topic_type",
         "experience_template_key"
       ],
+      "type": "object"
+    },
+    "HackerNewsReferenceDetail": {
+      "additionalProperties": false,
+      "properties": {
+        "story_count": {
+          "type": "number"
+        },
+        "comment_count": {
+          "type": "number"
+        },
+        "stories": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "hacker_news_item_id": {
+                "type": "number"
+              },
+              "points": {
+                "type": "number"
+              },
+              "reply_count": {
+                "type": "number"
+              },
+              "posted_at": {
+                "type": "string"
+              }
+            },
+            "required": ["hacker_news_item_id", "points", "reply_count", "posted_at"],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "comments": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "hacker_news_item_id": {
+                "type": "number"
+              },
+              "parent_story_item_id": {
+                "type": "number"
+              },
+              "posted_at": {
+                "type": "string"
+              }
+            },
+            "required": ["hacker_news_item_id", "parent_story_item_id", "posted_at"],
+            "type": "object"
+          },
+          "type": "array"
+        }
+      },
+      "required": ["story_count", "comment_count", "stories", "comments"],
+      "type": "object"
+    },
+    "RssDeliveryResults": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "__entity_type": {
+            "const": "rss_feed_item"
+          },
+          "id": {
+            "type": "string"
+          },
+          "published_at": {
+            "type": "string"
+          },
+          "story_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "entity_id": {
+            "type": "string"
+          },
+          "delivery_type": {
+            "enum": ["direct", "share"]
+          },
+          "shared_by_id": {
+            "type": "string"
+          },
+          "shared_at": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "__entity_type",
+          "id",
+          "published_at",
+          "story_id",
+          "entity_id",
+          "delivery_type"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "StoriesById": {
+      "additionalProperties": {
+        "$ref": "#/components/schemas/Story"
+      },
+      "type": "object"
+    },
+    "StoryMemberPagesById": {
+      "additionalProperties": {
+        "$ref": "#/components/schemas/StoryMemberPage"
+      },
       "type": "object"
     }
   },
@@ -56842,7 +56950,74 @@
       "$ref": "#/components/schemas/CommunityMemberVacationSettings"
     },
     "GET:/api/v1/communities/:idOrSlug/news": {
-      "$ref": "#/components/schemas/Record_string_unknown"
+      "additionalProperties": false,
+      "properties": {
+        "results": {
+          "$ref": "#/components/schemas/RssDeliveryResults"
+        },
+        "page_info": {
+          "$ref": "#/components/schemas/PageInfo"
+        },
+        "stories": {
+          "$ref": "#/components/schemas/StoriesById"
+        },
+        "story_member_pages": {
+          "$ref": "#/components/schemas/StoryMemberPagesById"
+        },
+        "story_post_ids": {
+          "$ref": "#/components/schemas/Record_string_string"
+        },
+        "rss_feed_items": {
+          "$ref": "#/components/schemas/Record_string_ViewRssFeedItem"
+        },
+        "rss_feed_item_elections": {
+          "$ref": "#/components/schemas/Record_string_ViewRssFeedItemElection"
+        },
+        "rss_feed_item_thumbnail_url": {
+          "$ref": "#/components/schemas/Record_string_string"
+        },
+        "rss_feed_item_embeds": {
+          "$ref": "#/components/schemas/Record_string_UrlEmbed"
+        },
+        "rss_feed_item_hacker_news_references": {
+          "$ref": "#/components/schemas/Record_string_HackerNewsReferenceCounts"
+        },
+        "users": {
+          "$ref": "#/components/schemas/Record_string_PublicUser"
+        },
+        "related_posts_by_url_id": {
+          "$ref": "#/components/schemas/Record_string_Array_string"
+        },
+        "posts": {
+          "$ref": "#/components/schemas/Record_string_Post"
+        },
+        "posts_metrics": {
+          "$ref": "#/components/schemas/Record_string_PostMetrics"
+        },
+        "bookmarks": {
+          "$ref": "#/components/schemas/Record_string_Record_string_boolean"
+        },
+        "election_votes": {
+          "$ref": "#/components/schemas/Record_string_ElectionVote"
+        }
+      },
+      "required": [
+        "results",
+        "page_info",
+        "stories",
+        "story_member_pages",
+        "story_post_ids",
+        "rss_feed_items",
+        "rss_feed_item_elections",
+        "rss_feed_item_thumbnail_url",
+        "rss_feed_item_embeds",
+        "rss_feed_item_hacker_news_references",
+        "users",
+        "related_posts_by_url_id",
+        "posts",
+        "posts_metrics"
+      ],
+      "type": "object"
     },
     "GET:/api/v1/communities/:idOrSlug/posts": {
       "additionalProperties": false,
@@ -56953,10 +57128,172 @@
       "$ref": "#/components/schemas/FediverseSearchResponse"
     },
     "GET:/api/v1/feeds/posts/:feed_type": {
-      "$ref": "#/components/schemas/Record_string_unknown"
+      "additionalProperties": false,
+      "properties": {
+        "results": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "__entity_type": {
+                "const": "post"
+              },
+              "id": {
+                "type": "string"
+              },
+              "post_type": {
+                "type": "string"
+              },
+              "entity_id": {
+                "type": "string"
+              },
+              "delivery_type": {
+                "enum": ["direct", "share"]
+              },
+              "shared_by_id": {
+                "type": "string"
+              },
+              "shared_at": {
+                "type": "string"
+              }
+            },
+            "required": ["__entity_type", "id", "post_type", "entity_id", "delivery_type"],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "page_info": {
+          "$ref": "#/components/schemas/PageInfo"
+        },
+        "posts": {
+          "$ref": "#/components/schemas/Record_string_Post"
+        },
+        "posts_metrics": {
+          "$ref": "#/components/schemas/Record_string_PostMetrics"
+        },
+        "users": {
+          "$ref": "#/components/schemas/Record_string_PublicUser"
+        },
+        "communities": {
+          "$ref": "#/components/schemas/Record_string___id__string__name__string__slug__string___"
+        },
+        "post_hacker_news_references": {
+          "$ref": "#/components/schemas/Record_string_HackerNewsReferenceCounts"
+        },
+        "post_link_embeds": {
+          "$ref": "#/components/schemas/Record_string_UrlEmbed"
+        },
+        "post_elections": {
+          "$ref": "#/components/schemas/Record_string_PostElection"
+        },
+        "bookmarks": {
+          "$ref": "#/components/schemas/Record_string_Record_string_boolean"
+        },
+        "election_votes": {
+          "$ref": "#/components/schemas/Record_string_ElectionVote"
+        }
+      },
+      "required": [
+        "results",
+        "page_info",
+        "posts",
+        "posts_metrics",
+        "users",
+        "communities",
+        "post_hacker_news_references",
+        "post_elections"
+      ],
+      "type": "object"
     },
     "GET:/api/v1/feeds/rss_feed_items/:feed_type": {
-      "$ref": "#/components/schemas/Record_string_unknown"
+      "additionalProperties": false,
+      "properties": {
+        "results": {
+          "$ref": "#/components/schemas/RssDeliveryResults"
+        },
+        "page_info": {
+          "$ref": "#/components/schemas/PageInfo"
+        },
+        "stories": {
+          "$ref": "#/components/schemas/StoriesById"
+        },
+        "story_member_pages": {
+          "$ref": "#/components/schemas/StoryMemberPagesById"
+        },
+        "story_post_ids": {
+          "$ref": "#/components/schemas/Record_string_string"
+        },
+        "rss_feed_items": {
+          "$ref": "#/components/schemas/Record_string_ViewRssFeedItem"
+        },
+        "rss_feed_item_elections": {
+          "$ref": "#/components/schemas/Record_string_ViewRssFeedItemElection"
+        },
+        "rss_feed_item_thumbnail_url": {
+          "$ref": "#/components/schemas/Record_string_string"
+        },
+        "rss_feed_item_embeds": {
+          "$ref": "#/components/schemas/Record_string_UrlEmbed"
+        },
+        "rss_feed_item_hacker_news_references": {
+          "$ref": "#/components/schemas/Record_string_HackerNewsReferenceCounts"
+        },
+        "users": {
+          "$ref": "#/components/schemas/Record_string_PublicUser"
+        },
+        "related_posts_by_url_id": {
+          "$ref": "#/components/schemas/Record_string_Array_string"
+        },
+        "posts": {
+          "$ref": "#/components/schemas/Record_string_Post"
+        },
+        "posts_metrics": {
+          "$ref": "#/components/schemas/Record_string_PostMetrics"
+        },
+        "bookmarks": {
+          "$ref": "#/components/schemas/Record_string_Record_string_boolean"
+        },
+        "election_votes": {
+          "$ref": "#/components/schemas/Record_string_ElectionVote"
+        },
+        "rss_feed_bookmarks": {
+          "$ref": "#/components/schemas/Record_string_Record_string_boolean"
+        },
+        "story_expansions": {
+          "type": "object",
+          "additionalProperties": {
+            "additionalProperties": false,
+            "properties": {
+              "item_ids": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              }
+            },
+            "required": ["item_ids"],
+            "type": "object"
+          }
+        }
+      },
+      "required": [
+        "results",
+        "page_info",
+        "stories",
+        "story_member_pages",
+        "story_post_ids",
+        "rss_feed_items",
+        "rss_feed_item_elections",
+        "rss_feed_item_thumbnail_url",
+        "rss_feed_item_embeds",
+        "rss_feed_item_hacker_news_references",
+        "users",
+        "related_posts_by_url_id",
+        "posts",
+        "posts_metrics",
+        "rss_feed_bookmarks",
+        "story_expansions"
+      ],
+      "type": "object"
     },
     "GET:/api/v1/growth-metrics": {
       "$ref": "#/components/schemas/GrowthMetrics"
@@ -57152,10 +57489,118 @@
       "type": "object"
     },
     "GET:/api/v1/posts/:idOrSlug/ancestors": {
-      "$ref": "#/components/schemas/Record_string_unknown"
+      "additionalProperties": false,
+      "properties": {
+        "results": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "__entity_type": {
+                "const": "post"
+              },
+              "id": {
+                "type": "string"
+              }
+            },
+            "required": ["__entity_type", "id"],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "page_info": {
+          "$ref": "#/components/schemas/PageInfo"
+        },
+        "posts": {
+          "$ref": "#/components/schemas/Record_string_Post"
+        },
+        "posts_metrics": {
+          "$ref": "#/components/schemas/Record_string_PostMetrics"
+        },
+        "markdown_to_html": {
+          "$ref": "#/components/schemas/Record_string_string"
+        },
+        "bookmarks": {
+          "$ref": "#/components/schemas/Record_string_Record_string_boolean"
+        },
+        "election_votes": {
+          "$ref": "#/components/schemas/Record_string_ElectionVote"
+        },
+        "communities": {
+          "$ref": "#/components/schemas/Record_string___id__string__name__string__slug__string___"
+        }
+      },
+      "required": [
+        "results",
+        "page_info",
+        "posts",
+        "posts_metrics",
+        "markdown_to_html",
+        "communities"
+      ],
+      "type": "object"
     },
     "GET:/api/v1/posts/:idOrSlug/descendants": {
-      "$ref": "#/components/schemas/Record_string_unknown"
+      "additionalProperties": false,
+      "properties": {
+        "results": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "__entity_type": {
+                "const": "post"
+              },
+              "id": {
+                "type": "string"
+              },
+              "ranking": {
+                "const": 0
+              },
+              "search_vector_ts": {
+                "type": "null"
+              }
+            },
+            "required": ["__entity_type", "id", "ranking", "search_vector_ts"],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "page_info": {
+          "$ref": "#/components/schemas/PageInfo"
+        },
+        "posts": {
+          "$ref": "#/components/schemas/Record_string_Post"
+        },
+        "posts_metrics": {
+          "$ref": "#/components/schemas/Record_string_PostMetrics"
+        },
+        "markdown_to_html": {
+          "$ref": "#/components/schemas/Record_string_string"
+        },
+        "bookmarks": {
+          "$ref": "#/components/schemas/Record_string_Record_string_boolean"
+        },
+        "election_votes": {
+          "$ref": "#/components/schemas/Record_string_ElectionVote"
+        },
+        "post_elections": {
+          "$ref": "#/components/schemas/Record_string_PostElection"
+        },
+        "post_moderations": {
+          "$ref": "#/components/schemas/Record_string_Array_AgentModerationResult"
+        },
+        "agent_moderation_elections": {
+          "$ref": "#/components/schemas/Record_string_ViewAgentModerationElection"
+        }
+      },
+      "required": [
+        "results",
+        "page_info",
+        "posts",
+        "posts_metrics",
+        "markdown_to_html",
+        "post_elections"
+      ],
+      "type": "object"
     },
     "GET:/api/v1/posts/review-queue": {
       "$ref": "#/components/schemas/SearchReviewQueueResult"
@@ -57189,13 +57634,200 @@
       "type": "object"
     },
     "GET:/api/v1/rss-feed-items": {
-      "$ref": "#/components/schemas/Record_string_unknown"
+      "additionalProperties": false,
+      "properties": {
+        "results": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "__entity_type": {
+                "const": "rss_feed_item"
+              },
+              "id": {
+                "type": "string"
+              },
+              "published_at": {
+                "type": "string"
+              },
+              "story_id": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": ["__entity_type", "id", "published_at", "story_id"],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "page_info": {
+          "$ref": "#/components/schemas/PageInfo"
+        },
+        "stories": {
+          "$ref": "#/components/schemas/StoriesById"
+        },
+        "story_member_pages": {
+          "$ref": "#/components/schemas/StoryMemberPagesById"
+        },
+        "story_post_ids": {
+          "$ref": "#/components/schemas/Record_string_string"
+        },
+        "rss_feed_items": {
+          "$ref": "#/components/schemas/Record_string_ViewRssFeedItem"
+        },
+        "rss_feed_item_elections": {
+          "$ref": "#/components/schemas/Record_string_ViewRssFeedItemElection"
+        },
+        "rss_feed_item_thumbnail_url": {
+          "$ref": "#/components/schemas/Record_string_string"
+        },
+        "rss_feed_item_embeds": {
+          "$ref": "#/components/schemas/Record_string_UrlEmbed"
+        },
+        "rss_feed_item_hacker_news_references": {
+          "$ref": "#/components/schemas/Record_string_HackerNewsReferenceCounts"
+        },
+        "rss_feed_item_content_html": {
+          "$ref": "#/components/schemas/Record_string_string"
+        },
+        "related_posts_by_url_id": {
+          "$ref": "#/components/schemas/Record_string_Array_string"
+        },
+        "posts": {
+          "$ref": "#/components/schemas/Record_string_Post"
+        },
+        "posts_metrics": {
+          "$ref": "#/components/schemas/Record_string_PostMetrics"
+        },
+        "bookmarks": {
+          "$ref": "#/components/schemas/Record_string_Record_string_boolean"
+        },
+        "election_votes": {
+          "$ref": "#/components/schemas/Record_string_ElectionVote"
+        },
+        "rss_feed_bookmarks": {
+          "$ref": "#/components/schemas/Record_string_Record_string_boolean"
+        }
+      },
+      "required": [
+        "results",
+        "page_info",
+        "stories",
+        "story_member_pages",
+        "story_post_ids",
+        "rss_feed_items",
+        "rss_feed_item_elections",
+        "rss_feed_item_thumbnail_url",
+        "rss_feed_item_embeds",
+        "rss_feed_item_hacker_news_references",
+        "rss_feed_item_content_html"
+      ],
+      "type": "object"
     },
     "GET:/api/v1/rss-feed-items/:id": {
-      "$ref": "#/components/schemas/Record_string_unknown"
+      "additionalProperties": false,
+      "properties": {
+        "rss_feed_item": {
+          "$ref": "#/components/schemas/ViewRssFeedItem"
+        },
+        "rss_feed_item_election": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/ViewRssFeedItemElection"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "content_html": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "rss_feed_item_thumbnail_url": {
+          "$ref": "#/components/schemas/Record_string_string"
+        },
+        "rss_feed_item_embeds": {
+          "$ref": "#/components/schemas/Record_string_UrlEmbed"
+        },
+        "rss_feed_item_hacker_news_references": {
+          "additionalProperties": {
+            "$ref": "#/components/schemas/HackerNewsReferenceDetail"
+          },
+          "type": "object"
+        },
+        "bookmarks": {
+          "$ref": "#/components/schemas/Record_string_Record_string_boolean"
+        },
+        "election_vote": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/ElectionVote"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "rss_feed_item",
+        "rss_feed_item_election",
+        "content_html",
+        "rss_feed_item_thumbnail_url",
+        "rss_feed_item_embeds",
+        "rss_feed_item_hacker_news_references"
+      ],
+      "type": "object"
     },
     "GET:/api/v1/rss-feeds/recommended": {
-      "$ref": "#/components/schemas/Record_string_unknown"
+      "additionalProperties": false,
+      "properties": {
+        "results": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "recommendation_score": {
+                "type": "number"
+              },
+              "recommendation_reasons": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              }
+            },
+            "required": ["id", "recommendation_score", "recommendation_reasons"],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "page_info": {
+          "$ref": "#/components/schemas/PageInfo"
+        },
+        "rss_feeds": {
+          "additionalProperties": {
+            "$ref": "#/components/schemas/ViewRssFeed"
+          },
+          "type": "object"
+        }
+      },
+      "required": ["results", "page_info", "rss_feeds"],
+      "type": "object"
     },
     "GET:/api/v1/stories/:id": {
       "$ref": "#/components/schemas/StoryPageResponse"
