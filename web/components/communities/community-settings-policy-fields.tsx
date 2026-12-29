@@ -39,7 +39,10 @@ export function CommunitySettingsPolicyFields(props: CommunitySettingsPolicyFiel
           value={props.visibility}
           onValueChange={v => props.setVisibility(v as 'public' | 'private')}
         >
-          <SelectTrigger id='visibility'>
+          <SelectTrigger
+            id='visibility'
+            data-pw='community-settings-visibility-select'
+          >
             <SelectValue
               placeholder={t(
                 'extracted.communities.communitySettingsFields.selectVisibility_50cfa8c8',
@@ -50,7 +53,10 @@ export function CommunitySettingsPolicyFields(props: CommunitySettingsPolicyFiel
             <SelectItem value='public'>
               {t('extracted.communities.communitySettingsFields.publicAnyoneCanJoin_e148a075')}
             </SelectItem>
-            <SelectItem value='private'>
+            <SelectItem
+              value='private'
+              data-pw='community-settings-visibility-option-private'
+            >
               {t(
                 'extracted.communities.communitySettingsFields.privateInviteOrApprovalRequired_3f4adbfa',
               )}
