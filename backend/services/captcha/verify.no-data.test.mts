@@ -89,6 +89,7 @@ describe('verifyCaptchaToken', () => {
       verifyCaptchaToken('dummy-token', undefined, 'posts.create'),
     ).resolves.toBeUndefined()
     vi.stubEnv('ENVIRONMENT', 'staging')
+    overrideDynamicConfigFieldsForTest(turnstileConfig, { always_approve: false })
     await expect(
       verifyCaptchaToken('dummy-token', undefined, 'posts.create'),
     ).rejects.toMatchObject({ status: 400 })
@@ -105,6 +106,7 @@ describe('verifyCaptchaToken', () => {
       verifyCaptchaToken('dummy-token', undefined, 'posts.create'),
     ).resolves.toBeUndefined()
     vi.stubEnv('ENVIRONMENT', 'staging')
+    overrideDynamicConfigFieldsForTest(turnstileConfig, { always_approve: false })
     await expect(
       verifyCaptchaToken('dummy-token', undefined, 'posts.create'),
     ).rejects.toMatchObject({ status: 400 })

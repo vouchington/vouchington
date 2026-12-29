@@ -1,3 +1,4 @@
+import { getTotpSecretPurpose } from '@modules/token-secrets/totp'
 import * as OTPAuth from 'otpauth'
 import { runWithTransaction, type TransactionQuery } from '@data-stores/psql'
 import { encryptSecret } from '@modules/token-secrets'
@@ -36,8 +37,4 @@ export async function createTotpAuthenticator(
       uri: totp.toString(),
     }
   })
-}
-
-export function getTotpSecretPurpose(userId: string): string {
-  return `totp-secret:${userId}`
 }

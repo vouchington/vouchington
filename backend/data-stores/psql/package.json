@@ -27,6 +27,7 @@
     "@data-stores/graceful-shutdown": "workspace:^",
     "@modules/on-error": "workspace:^",
     "@modules/scopes": "workspace:^",
+    "@modules/token-secrets": "workspace:^",
     "@modules/utils": "workspace:^",
     "@ts-shared/money": "workspace:^",
     "@ts-shared/utils": "workspace:^",
