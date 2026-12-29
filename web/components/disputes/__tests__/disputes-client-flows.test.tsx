@@ -33,7 +33,7 @@ describe('DisputesClient — error handling, member tier, pagination, reducer', 
     expect(canLeave()).toBe(false)
     fireEvent.click(screen.getByRole('button', { name: 'Approve' }))
     expect(response).toBeDisabled()
-    expect(canLeave()).toBe(true)
+    expect(canLeave()).toBe(false)
     return { save, response }
   }
 
@@ -47,6 +47,7 @@ describe('DisputesClient — error handling, member tier, pagination, reducer', 
     )
     expect(response).toBeDisabled()
     expect(h.mockApproveDispute).toHaveBeenCalledWith('dispute-1')
+    expect(canLeave()).toBe(true)
     await act(async () => approval.resolve({ dispute: approved }))
     expect(response).toHaveValue('Recorded response')
     expect(response).toBeDisabled()

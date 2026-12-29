@@ -83,6 +83,12 @@ describe('DisputeDetail', () => {
     },
   )
 
+  it('counts an emoji as one character', () => {
+    renderDetail(makeDispute({ public_response: '😀'.repeat(2000) }))
+    expect(screen.getByRole('textbox')).toHaveAccessibleDescription(/2,?000\/2,?000/)
+    expect(screen.getByRole('button', { name: /approve/i })).toBeEnabled()
+  })
+
   it('approve button is enabled when public_response is present and not yet approved', () => {
     renderDetail(makeDispute({ public_response: 'Response text', approved_at: null }))
     expect(screen.getByRole('button', { name: /approve/i })).not.toBeDisabled()

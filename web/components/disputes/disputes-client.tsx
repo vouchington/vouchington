@@ -76,11 +76,7 @@ export function DisputesClient({
         dirty={Object.entries(state.draftEdits).some(([id, text]) => {
           const dispute = state.disputeOverrides[id]
           return (
-            dispute &&
-            canEditResponse(dispute) &&
-            actions.approvingId !== id &&
-            text !== '' &&
-            text !== dispute.public_response
+            dispute && canEditResponse(dispute) && text !== '' && text !== dispute.public_response
           )
         })}
       />

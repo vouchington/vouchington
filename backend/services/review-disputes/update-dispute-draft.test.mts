@@ -62,7 +62,7 @@ describe('updateReviewDisputeDraft', () => {
 
   it('locks a maximum-length response at approval while allowing private notes', async () => {
     const { dispute } = await makeDisputeFixture(staff.id)
-    const publicResponse = 'a'.repeat(2000)
+    const publicResponse = '😀'.repeat(2000)
     await updateReviewDisputeDraft(staff.id, dispute.id, { publicResponse })
     const approved = await approveReviewDispute(staff.id, dispute.id)
     expect(approved.approved_at).not.toBeNull()

@@ -2,6 +2,7 @@
 
 import { useId } from 'react'
 import { DISPUTE_RESPONSE_LIMIT } from '@ts-shared/utils/moderation-catalogs'
+import { codePointLength } from '@ts-shared/utils/validation-core'
 import { canEditResponse } from './disputes-client-state'
 import { MessageSquarePlus, RefreshCw, Send, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -61,10 +62,11 @@ export function DisputeDetail({
   const t = useTranslations()
   const descriptionId = useId()
   const response = dispute.public_response ?? ''
+  const responseLength = codePointLength(response)
   const editable = canEditResponse(dispute)
   const error = !response.trim()
     ? t('moderation.disputeResponseRequired')
-    : response.length > DISPUTE_RESPONSE_LIMIT
+    : responseLength > DISPUTE_RESPONSE_LIMIT
       ? t('shared.characterLimit', { max: DISPUTE_RESPONSE_LIMIT })
       : null
   const canAnnotate = Boolean(dispute.sent_at)
@@ -106,7 +108,7 @@ export function DisputeDetail({
             {editable ? (
               <p>
                 {t('extracted.disputes.disputeForm.countMax_8596086d', {
-                  count: response.length,
+                  count: responseLength,
                   max: DISPUTE_RESPONSE_LIMIT,
                 })}
                 {error ? (
