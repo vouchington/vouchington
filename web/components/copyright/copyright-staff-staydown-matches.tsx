@@ -16,14 +16,14 @@ type Match = CopyrightStaffQueueItem['staydown_matches'][number]
 function describeMatch(match: Match): string {
   const registered = 'an image this case confirmed'
   return match.match_kind === 'exact'
-    ? `Identical re-upload of ${registered}.`
+    ? `Exact copy of ${registered}.`
     : `Near-duplicate (${match.hamming_distance} of 64 bits differ) of ${registered}.`
 }
 
 /**
- * Uploads that look like an image this case confirmed as infringing. They were published as
- * usual; staff compare the upload with the case and mark the match reviewed. A match is a prompt
- * to look, never a finding.
+ * Copies that match an image this case confirmed as infringing. They stay published as usual;
+ * staff compare the copy with the case and mark the match reviewed. A match is a prompt to look,
+ * never a finding.
  */
 export function CopyrightStaffStaydownMatches({
   notice,
@@ -38,7 +38,7 @@ export function CopyrightStaffStaydownMatches({
   if (notice.staydown_matches.length === 0) return null
   return (
     <section className='space-y-2'>
-      <h3 className='font-medium'>Possible re-uploads</h3>
+      <h3 className='font-medium'>Matching images</h3>
       {notice.staydown_matches.map(match => {
         const target = notice.targets.find(candidate => candidate.id === match.target_id)
         const uploaderLabel = getUserLabel(
@@ -80,7 +80,7 @@ export function CopyrightStaffStaydownMatches({
               ) : (
                 uploaderLabel
               )}{' '}
-              uploaded this image <TimeAgo date={match.matched_at} />.{' '}
+              matched <TimeAgo date={match.matched_at} />.{' '}
               {match.image_placement ? (
                 <a
                   href={getPlacementImageUrl(
@@ -107,7 +107,7 @@ export function CopyrightStaffStaydownMatches({
               onClick={() =>
                 submitRecovery(
                   () => reviewCopyrightStaydownMatch(notice.id, match.id),
-                  'Possible re-upload marked reviewed.',
+                  'Match marked reviewed.',
                 )
               }
             >

@@ -2,7 +2,7 @@
 
 import { clientApi } from './instance'
 
-/** Marks a possible re-upload reviewed so it leaves the staff queue. */
+/** Marks a matching image alert reviewed so it leaves the staff queue. */
 export function reviewCopyrightStaydownMatch(
   noticeId: string,
   matchId: string,

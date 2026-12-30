@@ -170,13 +170,24 @@ cannot be backdated into a published period; it counts in the period it was reco
 
 ## Staydown matching
 
-DSM Directive Article 17(4)(b)-(c) obliges only an online content-sharing service provider to keep
-confirmed-infringing works down. Whether Vouchington is one is a legal question the owner decides, so
-the capability ships switched off. It never blocks, hides, or delays an upload, because
+Exact copies of an image under a moderator-confirmed restriction still in force always alert staff
+in that case, regardless of `copyright.staydownMatching`. This covers copies uploaded before
+confirmation (via bounded post-commit backfill) and copies uploaded or attached after confirmation.
+At most one alert is created per confirmed image, image record, and uploader: a reviewed alert is
+never reopened by a retry, and a later post reusing the same image after staff reviewed the alert
+does not raise another. An automated provisional withholding never registers an entry.
+
+Similar-looking (perceptual) matching stays behind `copyright.staydownMatching`, which ships
+switched off. DSM Directive Article 17(4)(b)-(c) obliges only an online content-sharing service
+provider to keep confirmed-infringing works down, and whether Vouchington is one is a legal
+question the owner decides.
+
+Neither exact nor perceptual matching ever blocks, hides, or delays an upload or post, because
 Article 17(7) and CJEU C-401/19 forbid preventing lawful uses such as quotation, criticism, review,
 caricature, parody, and pastiche, and an image match cannot tell those from infringement. A match
 only creates a staff review item. The registry holds only images a moderator confirmed; lifting the
-restriction removes the entry. National variants such as the German UrhDaG are out of scope.
+restriction removes the entry and its alerts. National variants such as the German UrhDaG are out
+of scope.
 
 ## Repeat-infringer incidents
 
