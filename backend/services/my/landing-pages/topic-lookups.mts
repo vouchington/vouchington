@@ -1,4 +1,4 @@
-import { read, type QueryOptions } from '@data-stores/psql'
+import { read, type QueryOptions, type QueryExecutor } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import type { LandingPageCandidateReferralLink, LandingPageTopic } from './types.mts'
 
@@ -6,6 +6,7 @@ export async function getLandingPageReferralLinksByIds(
   userId: string,
   ids: string[],
   publicOnly: boolean,
+  executor?: QueryExecutor,
 ): Promise<Map<string, LandingPageCandidateReferralLink>> {
   if (ids.length === 0) return new Map()
   const query = sql`/* getLandingPageReferralLinksByIds */
@@ -28,7 +29,7 @@ export async function getLandingPageReferralLinksByIds(
   if (publicOnly) {
     query.append(sql` AND urpl.activated_at IS NOT NULL AND urpl.deactivated_at IS NULL`)
   }
-  const { rows } = await read(query)
+  const { rows } = await read(query, { query: executor })
   return new Map((rows as LandingPageCandidateReferralLink[]).map(link => [link.id, link]))
 }
 

@@ -55,6 +55,7 @@ export const CONTENT_REFERRALS_DECLARATIONS = [
     landingPageItemsMutationFixture,
     context =>
       context.client.my.replaceMyLandingPageItems('landing-page-1', {
+        expected_item_ids: [],
         items: [
           { type: 'profile_link', profile_link_id: 'profile-link-1' },
           { type: 'review', review_post_id: 'review-1' },

@@ -95,6 +95,7 @@ describe('native landing-page API fixture cases', () => {
       path: '/api/v1/my/landing-pages/landing-page-1/items',
       consumers: ['web', 'swift-core', 'swift-ui', 'dotnet-core'],
       requestBody: {
+        expected_item_ids: [],
         items: [
           { type: 'profile_link', profile_link_id: 'profile-link-1' },
           { type: 'review', review_post_id: 'review-1' },

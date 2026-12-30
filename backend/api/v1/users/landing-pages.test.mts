@@ -26,9 +26,12 @@ describe('Public landing pages API', () => {
       subtitle: 'Public subtitle',
     })
 
-    await replaceMyLandingPageItems(user.id, landingPage.id, [
-      { type: 'profile_link', profile_link_id: profileLink.id },
-    ])
+    await replaceMyLandingPageItems(
+      user.id,
+      landingPage.id,
+      [],
+      [{ type: 'profile_link', profile_link_id: profileLink.id }],
+    )
   })
   it('returns the default public landing page by username', async () => {
     const request = createRequest()
@@ -103,9 +106,12 @@ describe('Public landing pages API', () => {
   it('reports the page of a suspended owner as not search indexable', async () => {
     const owner = await createTestUser()
     const page = await createMyLandingPage(owner.id, { title: 'Suspended', slug: 'suspended' })
-    await replaceMyLandingPageItems(owner.id, page.id, [
-      { type: 'link', label: 'Newsletter', url: 'https://example.com/newsletter' },
-    ])
+    await replaceMyLandingPageItems(
+      owner.id,
+      page.id,
+      [],
+      [{ type: 'link', label: 'Newsletter', url: 'https://example.com/newsletter' }],
+    )
     const before = await settleCacheFills(async () =>
       createRequest().get(`/api/v1/users/${owner.username}/landing-page`).expect(200),
     )

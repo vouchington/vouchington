@@ -3,6 +3,7 @@ import type { NativeConsumerManifestEntry } from './types.mts'
 export const SETTINGS_CLAIMS = [
   // Creating and rotating an API key share the same fresh confirmation prompt.
   { key: 'settings.apiKeys.reauthDescription', consumers: ['dotnet', 'swift'] },
+  { key: 'settings.contentChanged', consumers: ['dotnet', 'swift'], pending: true },
   // Both native apps use the same account deletion confirmation prompt as the web dialog.
   { key: 'settings.deleteAccount.reauthDescription', consumers: ['dotnet', 'swift'] },
   { key: 'settings.emailLimit', consumers: ['dotnet', 'swift'] },

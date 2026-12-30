@@ -149,46 +149,61 @@ describe('landing page services', () => {
     expect(candidates.referral_links.some(link => link.id === fixtures.referralLinkId)).toBe(true)
 
     await expect(
-      replaceMyLandingPageItems(user.id, page.id, [
-        { type: 'review', review_post_id: fixtures.reviewId },
-        {
-          type: 'topic_group',
-          topic_id: fixtures.topicId,
-          entries: [{ type: 'review', review_post_id: fixtures.reviewId }],
-        },
-      ]),
-    ).rejects.toMatchObject({ status: 400 })
-
-    await expect(
-      replaceMyLandingPageItems(user.id, page.id, [
-        {
-          type: 'topic_group',
-          topic_id: fixtures.topicId,
-          entries: [{ type: 'review', review_post_id: fixtures.reviewId }],
-        },
-        {
-          type: 'topic_group',
-          topic_id: fixtures.topicId,
-          entries: [{ type: 'referral_link', referral_link_id: fixtures.referralLinkId }],
-        },
-      ]),
-    ).rejects.toMatchObject({ status: 400 })
-
-    await expect(
-      replaceMyLandingPageItems(user.id, page.id, [{ type: 'evil' } as never]),
-    ).rejects.toMatchObject({ status: 400 })
-
-    await replaceMyLandingPageItems(user.id, page.id, [
-      { type: 'profile_link', profile_link_id: fixtures.profileLinkId },
-      {
-        type: 'topic_group',
-        topic_id: fixtures.topicId,
-        entries: [
+      replaceMyLandingPageItems(
+        user.id,
+        page.id,
+        [],
+        [
           { type: 'review', review_post_id: fixtures.reviewId },
-          { type: 'referral_link', referral_link_id: fixtures.referralLinkId },
+          {
+            type: 'topic_group',
+            topic_id: fixtures.topicId,
+            entries: [{ type: 'review', review_post_id: fixtures.reviewId }],
+          },
         ],
-      },
-    ])
+      ),
+    ).rejects.toMatchObject({ status: 400 })
+
+    await expect(
+      replaceMyLandingPageItems(
+        user.id,
+        page.id,
+        [],
+        [
+          {
+            type: 'topic_group',
+            topic_id: fixtures.topicId,
+            entries: [{ type: 'review', review_post_id: fixtures.reviewId }],
+          },
+          {
+            type: 'topic_group',
+            topic_id: fixtures.topicId,
+            entries: [{ type: 'referral_link', referral_link_id: fixtures.referralLinkId }],
+          },
+        ],
+      ),
+    ).rejects.toMatchObject({ status: 400 })
+
+    await expect(
+      replaceMyLandingPageItems(user.id, page.id, [], [{ type: 'evil' } as never]),
+    ).rejects.toMatchObject({ status: 400 })
+
+    await replaceMyLandingPageItems(
+      user.id,
+      page.id,
+      [],
+      [
+        { type: 'profile_link', profile_link_id: fixtures.profileLinkId },
+        {
+          type: 'topic_group',
+          topic_id: fixtures.topicId,
+          entries: [
+            { type: 'review', review_post_id: fixtures.reviewId },
+            { type: 'referral_link', referral_link_id: fixtures.referralLinkId },
+          ],
+        },
+      ],
+    )
 
     const landingPage = await getMyLandingPage(user.id, page.id)
     expect(landingPage.items).toHaveLength(2)
@@ -203,9 +218,12 @@ describe('landing page services', () => {
     const user = await createTestUser()
     const page = await createMyLandingPage(user.id, { title: 'Link page', slug: 'link-page' })
 
-    await replaceMyLandingPageItems(user.id, page.id, [
-      { type: 'link', label: '  My Website  ', url: '  https://example.com/test  ' },
-    ])
+    await replaceMyLandingPageItems(
+      user.id,
+      page.id,
+      [],
+      [{ type: 'link', label: '  My Website  ', url: '  https://example.com/test  ' }],
+    )
 
     const resolved = await getMyLandingPage(user.id, page.id)
     expect(resolved.items).toHaveLength(1)
@@ -224,32 +242,16 @@ describe('landing page services', () => {
     expect(candidates.can_create_landing_pages).toBe(false)
   })
 
-  it('rejects link items with invalid URLs', async () => {
+  it.each([
+    ['Evil', 'javascript:alert(1)'],
+    ['Empty', ''],
+    ['', 'https://example.com'],
+    ['Long', `https://example.com/${'a'.repeat(2048)}`],
+  ])('rejects invalid link input %s', async (label, url) => {
     const user = await createTestUser()
     const page = await createMyLandingPage(user.id, { title: 'Bad link', slug: 'bad-link-page' })
-
-    const scriptUrl = 'javascript:alert(1)'
     await expect(
-      replaceMyLandingPageItems(user.id, page.id, [
-        { type: 'link', label: 'Evil', url: scriptUrl },
-      ]),
-    ).rejects.toMatchObject({ status: 400 })
-
-    await expect(
-      replaceMyLandingPageItems(user.id, page.id, [{ type: 'link', label: 'Empty', url: '' }]),
-    ).rejects.toMatchObject({ status: 400 })
-
-    await expect(
-      replaceMyLandingPageItems(user.id, page.id, [
-        { type: 'link', label: '', url: 'https://example.com' },
-      ]),
-    ).rejects.toMatchObject({ status: 400 })
-
-    const tooLongUrl = `https://example.com/${'a'.repeat(2048)}`
-    await expect(
-      replaceMyLandingPageItems(user.id, page.id, [
-        { type: 'link', label: 'Long', url: tooLongUrl },
-      ]),
+      replaceMyLandingPageItems(user.id, page.id, [], [{ type: 'link', label, url }]),
     ).rejects.toMatchObject({ status: 400 })
   })
 
@@ -270,12 +272,18 @@ describe('landing page services', () => {
       slug: 'bonus-links',
     })
 
-    await replaceMyLandingPageItems(user.id, defaultPage.id, [
-      { type: 'profile_link', profile_link_id: profileLink.id },
-    ])
-    await replaceMyLandingPageItems(user.id, bonusPage.id, [
-      { type: 'profile_link', profile_link_id: profileLink.id },
-    ])
+    await replaceMyLandingPageItems(
+      user.id,
+      defaultPage.id,
+      [],
+      [{ type: 'profile_link', profile_link_id: profileLink.id }],
+    )
+    await replaceMyLandingPageItems(
+      user.id,
+      bonusPage.id,
+      [],
+      [{ type: 'profile_link', profile_link_id: profileLink.id }],
+    )
 
     const defaultPublicPage = await getPublicLandingPage(user.username!)
     const slugPublicPage = await getPublicLandingPage(user.username!, 'bonus-links')

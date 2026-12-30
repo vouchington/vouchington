@@ -1,6 +1,6 @@
-import { read } from '@data-stores/psql'
+import { read, type QueryExecutor } from '@data-stores/psql'
 import sql from 'sql-template-strings'
-import { listProfileLinks } from '../profile-links-list.mts'
+import { listProfileLinksByUserIds } from '../profile-links-list.mts'
 import type { ProfileLink } from '../profile-links-types.mts'
 import { buildReviewMap } from './shared.mts'
 import type { LandingPageCandidateReview } from './types.mts'
@@ -8,17 +8,19 @@ import type { LandingPageCandidateReview } from './types.mts'
 export async function getLandingPageProfileLinksByIds(
   userId: string,
   ids: string[],
+  query?: QueryExecutor,
 ): Promise<Map<string, ProfileLink>> {
   if (ids.length === 0) return new Map()
   // A user's links are capped, so read them all and keep the image rule in one place.
   const wanted = new Set(ids)
-  const links = await listProfileLinks(userId)
+  const links = await listProfileLinksByUserIds([userId], query)
   return new Map(links.flatMap(link => (wanted.has(link.id) ? [[link.id, link]] : [])))
 }
 export async function getLandingPageReviewsByIds(
   userId: string,
   ids: string[],
   publicOnly: boolean,
+  executor?: QueryExecutor,
 ): Promise<Map<string, LandingPageCandidateReview>> {
   if (ids.length === 0) return new Map()
   // Choose the submitted ids before owner filtering so generic plans cannot scan an author's history.
@@ -65,6 +67,6 @@ export async function getLandingPageReviewsByIds(
       AND p.post_type = 'review'
       AND p.deleted_at IS NULL
     ORDER BY p.id DESC, prtr.order_index ASC`)
-  const { rows } = await read(query)
+  const { rows } = await read(query, { query: executor })
   return buildReviewMap(rows)
 }

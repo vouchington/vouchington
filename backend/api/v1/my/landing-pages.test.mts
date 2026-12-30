@@ -1,11 +1,15 @@
+import { randomUUID } from 'node:crypto'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { createRequest } from '@voucha/test-helpers/api/server'
 import {
+  createTestLandingPageLinkItem,
+  insertTestUrlHostname,
   enableReferralProgramByTopicId,
   createTestReferralProgramLink,
   createTestUser,
 } from '@voucha/test-helpers'
 import { createProfileLink } from '@services/my/profile-links'
+import { createMyLandingPage } from '@services/my/landing-pages/create'
 import { insertTestReview, insertTestTopic } from '@voucha/test-helpers/entities/topics'
 import type { PrivateUser } from '@services/users/types'
 
@@ -67,6 +71,7 @@ describe('Landing pages API', () => {
     const saved = await request
       .put(`/api/v1/my/landing-pages/${pageId}/items`)
       .send({
+        expected_item_ids: [],
         items: [
           { type: 'profile_link', profile_link_id: profileLinkId },
           {
@@ -91,6 +96,75 @@ describe('Landing pages API', () => {
 
     expect(updated.body.landing_page.title).toBe('Updated links')
     expect(updated.body.landing_page.slug).toBe('updated-links')
+  })
+
+  it('saves the list a fresh editor sees when a stored link is blocked', async () => {
+    const owner = await createTestUser()
+    const page = await createMyLandingPage(owner.id, { title: 'Resources', slug: 'resources' })
+    const hostname = `blocked-${randomUUID()}.example.com`
+    await insertTestUrlHostname({ hostname, is_blocked: true })
+    const blocked = { type: 'link', label: 'Unavailable', url: `https://${hostname}/page` }
+    const { landingPageItemId } = await createTestLandingPageLinkItem(
+      page.id,
+      blocked.label,
+      blocked.url,
+    )
+
+    const request = createRequest()
+    await request.authenticateAs(owner)
+    const path = `/api/v1/my/landing-pages/${page.id}`
+    const fresh = await request.get(path).expect(200)
+    expect(fresh.body.landing_page.items).toEqual([])
+
+    const current = { type: 'link', label: 'Current', url: 'https://example.com/current' }
+    const saved = await request
+      .put(`${path}/items`)
+      .send({ expected_item_ids: [], items: [current] })
+      .expect(200)
+    expect(saved.body.landing_page.items).toMatchObject([{ ...current, id: expect.any(String) }])
+
+    // A tab opened before the block still submits the removed item.
+    const stale = await request
+      .put(`${path}/items`)
+      .send({ expected_item_ids: [landingPageItemId], items: [blocked] })
+      .expect(409)
+    expect(stale.body.code).toBe('LANDING_PAGE_ITEMS_CHANGED')
+  })
+
+  it('refuses to republish a removed link from an older editor and accepts a deliberate re-add', async () => {
+    const owner = await createTestUser()
+    const request = createRequest()
+    await request.authenticateAs(owner)
+    const created = await request
+      .post('/api/v1/my/landing-pages')
+      .send({ title: 'Trip', slug: 'trip' })
+      .expect(201)
+    const path = `/api/v1/my/landing-pages/${created.body.landing_page.id}`
+    const flight = { type: 'link', label: 'Old flight', url: 'https://example.com/flight' }
+    const hotel = { type: 'link', label: 'New hotel', url: 'https://example.com/hotel' }
+    await request
+      .put(`${path}/items`)
+      .send({ items: [flight] })
+      .expect(422)
+    const saved = await request
+      .put(`${path}/items`)
+      .send({ expected_item_ids: [], items: [flight] })
+      .expect(200)
+    // UUID case does not change the list the owner saw.
+    const expected_item_ids = [saved.body.landing_page.items[0].id.toUpperCase()]
+    await request.put(`${path}/items`).send({ expected_item_ids, items: [] }).expect(200)
+    const stale = await request
+      .put(`${path}/items`)
+      .send({ expected_item_ids, items: [flight, hotel] })
+      .expect(409)
+    expect(stale.body.code).toBe('LANDING_PAGE_ITEMS_CHANGED')
+    const fresh = await request.get(path).expect(200)
+    expect(fresh.body.landing_page.items).toEqual([])
+    const restored = await request
+      .put(`${path}/items`)
+      .send({ expected_item_ids: [], items: [flight] })
+      .expect(200)
+    expect(restored.body.landing_page.items).toMatchObject([flight])
   })
 
   it('lists landing pages for the current user without page_info', async () => {

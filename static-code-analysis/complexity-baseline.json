@@ -57,11 +57,6 @@
       "max": 43
     },
     {
-      "file": "backend/services/my/landing-pages/resolve-items.mts",
-      "symbol": "resolveLandingPageWithItems",
-      "max": 31
-    },
-    {
       "file": "backend/services/posts/content.mts",
       "symbol": "createTopicRecommendationEmbeddingContent",
       "max": 34

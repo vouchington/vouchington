@@ -34037,6 +34037,15 @@
     "ReplaceLandingPageItemsRequest": {
       "additionalProperties": false,
       "properties": {
+        "expected_item_ids": {
+          "items": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "maxItems": 1000,
+          "type": "array",
+          "uniqueItems": true
+        },
         "items": {
           "items": {
             "$ref": "#/components/schemas/LandingPageItemRequest"
@@ -34044,7 +34053,7 @@
           "type": "array"
         }
       },
-      "required": ["items"],
+      "required": ["expected_item_ids", "items"],
       "type": "object"
     },
     "ReportAbusePenalty": {

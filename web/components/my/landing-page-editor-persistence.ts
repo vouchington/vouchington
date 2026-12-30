@@ -1,3 +1,4 @@
+import { reportMissingEntry } from './report-missing-entry'
 import { changedFields } from '@/lib/changed-fields'
 import type { Translator } from '@ts-shared/ui-messages'
 import type { Dispatch, SetStateAction } from 'react'
@@ -45,7 +46,7 @@ export async function persistLandingPageDetails({
       window.history.replaceState(null, '', myLandingPageHref(landing_page))
     }
   } catch (err) {
-    /* c8 ignore next -- error path requires injecting a save page details failure */
+    if (reportMissingEntry(err, t)) return
     onError(err, {
       fallback: t('extracted.actions.failedToSavePageDetails_7ee9ddf1'),
       displayMessageByCode: landingPageDisplayMessages(t),
@@ -55,21 +56,22 @@ export async function persistLandingPageDetails({
 
 export async function persistLandingPageItems({
   t,
-  pageId,
+  page,
   draftItems,
   setPage,
   setDraftItems,
   setItemLimit,
 }: {
   t: Translator
-  pageId: string
+  page: LandingPageWithItems
   draftItems: LandingPageItem[]
   setPage: (page: LandingPageWithItems) => void
   setDraftItems: (items: LandingPageItem[]) => void
   setItemLimit: (itemLimit: number) => void
 }) {
   try {
-    const { landing_page, item_limit } = await replaceMyLandingPageItems(pageId, {
+    const { landing_page, item_limit } = await replaceMyLandingPageItems(page.id, {
+      expected_item_ids: page.items.map(item => item.id),
       items: draftItems.map(toLandingPageItemInput),
     })
     setItemLimit(item_limit)
@@ -77,8 +79,14 @@ export async function persistLandingPageItems({
     setDraftItems(landing_page.items)
     onSuccess(t('extracted.actions.landingPageContentSaved_6cc4e84c'))
   } catch (err) {
-    /* c8 ignore next -- error path requires injecting a save landing page content failure */
-    onError(err, { fallback: t('extracted.actions.failedToSaveLandingPageContent_924131a2') })
+    if (reportMissingEntry(err, t)) return
+    onError(err, {
+      fallback: t('extracted.actions.failedToSaveLandingPageContent_924131a2'),
+      displayMessageByCode: {
+        LANDING_PAGE_ITEMS_CHANGED: t('settings.contentChanged'),
+        LANDING_PAGE_SELECTION_UNAVAILABLE: t('settings.entryUnavailable'),
+      },
+    })
   }
 }
 

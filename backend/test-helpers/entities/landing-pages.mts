@@ -1,7 +1,28 @@
-import { write } from '@data-stores/psql'
+import { beginTransaction, write } from '@data-stores/psql'
+import { waitForBlockedTestWriters } from '../postgres-lock-wait.mts'
 import sql from 'sql-template-strings'
 import { v7 } from 'uuid'
 import { insertTestUrlDirect } from './urls.mts'
+
+/** A competing update holds back both editors after they read the initial list. */
+export async function raceLandingPageReplacements<T>(
+  pageId: string,
+  first: () => Promise<T>,
+  second: () => Promise<T>,
+) {
+  await using holder = await beginTransaction()
+  await holder(sql`/* raceLandingPageReplacements */
+    UPDATE user_landing_pages SET title = 'Concurrent title edit' WHERE id = ${pageId}
+  `)
+  const results = Promise.allSettled([first(), second()])
+  try {
+    await waitForBlockedTestWriters(holder, 'recordLandingPageContentEdit', 2)
+  } finally {
+    await holder.commit()
+    await results
+  }
+  return await results
+}
 
 export async function createTestLandingPage(
   userId: string,

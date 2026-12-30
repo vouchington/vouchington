@@ -10528,6 +10528,7 @@
 {"alias":"settings.connections.connecting","consumer":"web","copyId":"copy.settings.connections.connecting"},
 {"alias":"settings.connections.disconnect","consumer":"web","copyId":"copy.settings.connections.disconnect"},
 {"alias":"settings.connections.disconnecting","consumer":"web","copyId":"copy.settings.connections.disconnecting"},
+{"alias":"settings.contentChanged","consumer":"web","copyId":"copy.settings.contentChanged"},
 {"alias":"settings.deleteAccount.reauthDescription","consumer":"web","copyId":"copy.settings.deleteAccount.reauthDescription"},
 {"alias":"settings.emailLimit","consumer":"web","copyId":"copy.settings.emailLimit"},
 {"alias":"settings.entryUnavailable","consumer":"web","copyId":"copy.settings.entryUnavailable"},

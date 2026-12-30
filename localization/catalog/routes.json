@@ -43349,6 +43349,8 @@
 {"alias":"extracted.ui.availabilityIndicator.labelIsAlreadyTaken_8502b7f5","consumer":"web","pattern":"/my/landing-page/[slug]"},
 {"alias":"extracted.ui.availabilityIndicator.labelUsed_2719ee64","consumer":"web","pattern":"/my/landing-page/[slug]"},
 {"alias":"extracted.ui.availabilityIndicator.slug_cd03861f","consumer":"web","pattern":"/my/landing-page/[slug]"},
+{"alias":"settings.contentChanged","consumer":"web","pattern":"/my/landing-page/[slug]"},
+{"alias":"settings.entryUnavailable","consumer":"web","pattern":"/my/landing-page/[slug]"},
 {"alias":"settings.usernameReserved","consumer":"web","pattern":"/my/landing-page/[slug]"},
 {"alias":"shared.landingPageEditor.deleteCancel","consumer":"web","pattern":"/my/landing-page/[slug]"},
 {"alias":"shared.landingPageEditor.deleteDescription","consumer":"web","pattern":"/my/landing-page/[slug]"},
