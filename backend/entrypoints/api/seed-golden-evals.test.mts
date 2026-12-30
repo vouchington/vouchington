@@ -28,7 +28,11 @@ describe('golden eval load after a schema reset', () => {
   it('reports a failed load with its error and does not throw', async () => {
     using errors = vi.spyOn(console, 'error').mockReturnValue()
     const failure = new Error('Missing classifier')
-    await expect(loadGoldenEvalsAfterReset(() => Promise.reject(failure))).resolves.toBeUndefined()
+    const report = vi.fn<(err: Error) => void>()
+    await expect(
+      loadGoldenEvalsAfterReset(() => Promise.reject(failure), report),
+    ).resolves.toBeUndefined()
+    expect(report).toHaveBeenCalledWith(failure)
     expect(errors).toHaveBeenCalledWith(
       expect.stringContaining('Golden eval sets were NOT loaded'),
       failure,

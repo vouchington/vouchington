@@ -1,4 +1,5 @@
 import { close } from '@data-stores/psql'
+import onError, { flushSentry } from '@modules/on-error'
 import { seedGoldenEvals } from '@services/evals/seed-golden-evals'
 
 async function insertGoldenEvals(seed: () => Promise<number | null>) {
@@ -21,6 +22,7 @@ export async function runGoldenEvalSeed(
 // not worth that, so a failed load is reported and the reset carries on.
 export async function loadGoldenEvalsAfterReset(
   seed: () => Promise<number | null> = seedGoldenEvals,
+  report: (err: Error) => void = onError,
 ) {
   try {
     await insertGoldenEvals(seed)
@@ -29,5 +31,8 @@ export async function loadGoldenEvalsAfterReset(
       'Golden eval sets were NOT loaded. The schema reset continues; run the seed-golden-evals.mts task once the cause is fixed.',
       err,
     )
+    report(err instanceof Error ? err : new Error(String(err)))
+    // The task exits as soon as the reset finishes, so send the report first.
+    await flushSentry()
   }
 }
