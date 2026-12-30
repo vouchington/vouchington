@@ -11,7 +11,7 @@ import { listCopyrightReviewQueue } from '@/lib/api/client/copyright-notices'
 import onError, { onSuccess } from '@/lib/on-error'
 import type { CopyrightStaffQueueItem, CopyrightStaffQueuePage } from '@/types/copyright-notices'
 import { useOptionalAuth } from '@/lib/auth/context'
-import { Drafts, useDraftMap } from './use-copyright-staff-decision-draft'
+import { Drafts, hasDecisionEdits, useDraftMap } from './use-copyright-staff-decision-draft'
 import { CopyrightStaffCase } from './copyright-staff-case'
 
 export function CopyrightStaffQueue({
@@ -174,7 +174,8 @@ function CopyrightStaffDecisionDrafts({
   canContinue: boolean
 }) {
   const state = useDraftMap()
-  const hasOffPageDraft = canContinue && [...state[0].keys()].some(id => !loaded.has(id))
+  const hasOffPageDraft =
+    canContinue && [...state[0]].some(([id, draft]) => !loaded.has(id) && hasDecisionEdits(draft))
   return (
     <Drafts.Provider value={state}>
       <UnsavedChangesGuard dirty={hasOffPageDraft} />

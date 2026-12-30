@@ -9,8 +9,19 @@ type DecisionDraft = {
   outcome: 'restrict' | 'no_action'
   rationale: string
   publicExplanation: string
+  initialUrl: string
   targetUrl: string
   targets: CopyrightNoticeResolvedTarget[]
+}
+
+// Selecting Restrict alone opens the image picker but does not warrant a navigation warning.
+export function hasDecisionEdits(value: DecisionDraft) {
+  return (
+    value.rationale !== '' ||
+    value.publicExplanation !== '' ||
+    value.targetUrl !== value.initialUrl ||
+    value.targets.length > 0
+  )
 }
 
 export function useDraftMap() {
@@ -23,36 +34,30 @@ export function useDecisionDraft(item: CopyrightStaffQueueItem) {
   const local = useDraftMap()
   const [drafts, setDrafts] = useContext(Drafts) ?? local
   const reopenedAt = item.territorial?.reopened_at ?? null
+  const initialUrl = item.territorial?.hosted_use_url ?? ''
   const initial: DecisionDraft = {
     reopenedAt,
     outcome: reopenedAt ? 'restrict' : 'no_action',
     rationale: '',
     publicExplanation: '',
-    targetUrl: item.territorial?.hosted_use_url ?? '',
+    initialUrl,
+    targetUrl: initialUrl,
     targets: [],
   }
   function read(map: Map<string, DecisionDraft>) {
     const saved = map.get(item.id)
     return saved?.reopenedAt === reopenedAt ? saved : initial
   }
-  function dirty(value: DecisionDraft) {
-    return (
-      value.outcome !== initial.outcome ||
-      value.rationale !== '' ||
-      value.publicExplanation !== '' ||
-      value.targetUrl !== initial.targetUrl ||
-      value.targets.length > 0
-    )
-  }
   function update(change: Partial<DecisionDraft> | null) {
     setDrafts(previous => {
       const next = new Map(previous)
       const value = change && { ...read(previous), ...change }
-      if (value && dirty(value)) next.set(item.id, value)
+      if (value && (value.outcome !== initial.outcome || hasDecisionEdits(value)))
+        next.set(item.id, value)
       else next.delete(item.id)
       return next
     })
   }
   const draft = read(drafts)
-  return { draft, update, dirty: dirty(draft), initialUrl: initial.targetUrl }
+  return { draft, update, dirty: hasDecisionEdits(draft), initialUrl: draft.initialUrl }
 }
