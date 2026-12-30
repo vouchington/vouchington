@@ -73,7 +73,7 @@ async function createMatchedCase() {
   const sha = await readImageSha256ForStaydownTest(imageId)
   const uploader = await createTestUser()
   const copyImageId = await insertTestImageForStaydownSha256(uploader.id, sha)
-  await recordCopyrightStaydownExactMatch({ imageId: copyImageId, uploadedById: uploader.id })
+  await recordCopyrightStaydownExactMatch({ imageId: copyImageId })
   const [match] = await readCopyrightStaydownMatches(noticeId)
   return {
     noticeId,
@@ -238,7 +238,7 @@ describe('copyright staydown staff review', () => {
     for (let index = 0; index < 25; index++) {
       const uploader = await createTestUser()
       const copyId = await insertTestImageForStaydownSha256(uploader.id, matched.sha)
-      await recordCopyrightStaydownExactMatch({ imageId: copyId, uploadedById: uploader.id })
+      await recordCopyrightStaydownExactMatch({ imageId: copyId })
     }
 
     const queued = await readQueuedCase(matched.staff, matched.noticeId)

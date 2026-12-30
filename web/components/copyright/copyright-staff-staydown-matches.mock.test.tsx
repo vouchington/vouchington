@@ -46,6 +46,8 @@ describe('CopyrightStaffQueue matching images', () => {
       'href',
       '/images/placements/placement-1/2/upload-1?w=1200',
     )
+    expect(screen.getAllByText(/Uploaded by/).length).toBeGreaterThanOrEqual(2)
+    expect(screen.getAllByText(/Found/).length).toBeGreaterThanOrEqual(2)
     expect(screen.getAllByRole('link', { name: '@photographer' })[0]).toHaveAttribute(
       'href',
       '/user/photographer',
@@ -94,7 +96,8 @@ describe('CopyrightStaffQueue matching images', () => {
       />,
     )
 
-    expect(screen.getByText(/Deleted user/)).toBeInTheDocument()
+    expect(screen.getByText(/Uploaded by Deleted user\./)).toBeInTheDocument()
+    expect(screen.getByText(/Found/)).toBeInTheDocument()
     expect(screen.getByText(/Original hosted use unavailable/)).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'Inspect matching image' })).toBeNull()
     expect(screen.queryByText('user-2')).toBeNull()

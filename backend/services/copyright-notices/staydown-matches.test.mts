@@ -75,12 +75,7 @@ describe('copyright staydown matching', () => {
       const copyId = await insertTestImageForStaydownSha256(uploader.id, sha)
       const uploadId = await insertTestImage(uploader.id)
 
-      await expect(
-        recordCopyrightStaydownExactMatch({
-          imageId: copyId,
-          uploadedById: uploader.id,
-        }),
-      ).resolves.toBe(1)
+      await expect(recordCopyrightStaydownExactMatch({ imageId: copyId })).resolves.toBe(1)
       // Replaying on the confirmed image with no other live placement must not self-alert.
       await expect(
         recordCopyrightStaydownExactMatch({
@@ -121,24 +116,9 @@ describe('copyright staydown matching', () => {
         insertTestImageForStaydownSha256(second.id, sha),
       ])
 
-      await expect(
-        recordCopyrightStaydownExactMatch({
-          imageId: firstCopyId,
-          uploadedById: first.id,
-        }),
-      ).resolves.toBe(1)
-      await expect(
-        recordCopyrightStaydownExactMatch({
-          imageId: firstCopyId,
-          uploadedById: first.id,
-        }),
-      ).resolves.toBe(0)
-      await expect(
-        recordCopyrightStaydownExactMatch({
-          imageId: secondCopyId,
-          uploadedById: second.id,
-        }),
-      ).resolves.toBe(1)
+      await expect(recordCopyrightStaydownExactMatch({ imageId: firstCopyId })).resolves.toBe(1)
+      await expect(recordCopyrightStaydownExactMatch({ imageId: firstCopyId })).resolves.toBe(0)
+      await expect(recordCopyrightStaydownExactMatch({ imageId: secondCopyId })).resolves.toBe(1)
 
       const matches = await readCopyrightStaydownMatches(staydownCase.noticeId)
       expect(matches).toHaveLength(2)
@@ -161,9 +141,7 @@ describe('copyright staydown matching', () => {
       const uploader = await createTestUser()
       const unrelatedId = await insertTestImage(uploader.id)
 
-      await expect(
-        recordCopyrightStaydownExactMatch({ imageId: unrelatedId, uploadedById: uploader.id }),
-      ).resolves.toBe(0)
+      await expect(recordCopyrightStaydownExactMatch({ imageId: unrelatedId })).resolves.toBe(0)
       expect(await readCopyrightStaydownMatchesForImage(unrelatedId)).toEqual([])
     })
 

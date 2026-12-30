@@ -1,5 +1,6 @@
-import { read, write } from '@data-stores/psql'
+import { beginTransaction, read, write } from '@data-stores/psql'
 import sql from 'sql-template-strings'
+import { selectStaffStaydownMatches } from '../../../services/copyright-notices/read-models-staff-staydown.mts'
 
 export type TestStaydownEntry = {
   id: string
@@ -123,5 +124,38 @@ export async function insertCopyrightNoticeTargetForTest(input: {
       ${input.noticeId}::uuid, ${input.placementId}::uuid, ${input.placementRevision}::int,
       'https://example.test/staydown-second-target'
     )
+  `)
+}
+
+/** Hard-purges a user row while preserving retained_user_identities in staydown tests. */
+export async function hardPurgeUserForStaydownTest(userId: string): Promise<void> {
+  await write(sql`/* hardPurgeUserForStaydownTest:delete */
+    DELETE FROM users WHERE id = ${userId}::uuid
+  `)
+  await write(sql`/* hardPurgeUserForStaydownTest:mark */
+    UPDATE retained_user_identities
+    SET purged_at = CURRENT_TIMESTAMP
+    WHERE id = ${userId}::uuid AND purged_at IS NULL
+  `)
+}
+
+/** Reads staff-projected staydown matches for a notice directly in tests. */
+export async function readStaffStaydownMatchesForTest(noticeId: string) {
+  await using transaction = await beginTransaction()
+  const result = await selectStaffStaydownMatches([noticeId], transaction)
+  await transaction.commit()
+  return result.get(noticeId)?.matches ?? []
+}
+export async function setStaydownEntrySha256ForTest(
+  noticeId: string,
+  sha256: Buffer,
+): Promise<void> {
+  await write(sql`/* setStaydownEntrySha256ForTest */
+    UPDATE copyright_staydown_entries entry
+    SET sha_256 = ${sha256}
+    FROM copyright_restrictions restriction
+    JOIN copyright_notice_targets target ON target.id = restriction.copyright_notice_target_id
+    WHERE entry.copyright_restriction_id = restriction.id
+      AND target.copyright_notice_id = ${noticeId}::uuid
   `)
 }

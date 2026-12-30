@@ -8,10 +8,12 @@ import {
 } from '@voucha/test-helpers'
 import { softDeleteTestImage } from '@voucha/test-helpers/entities/image-storage-fixtures'
 import {
+  hardPurgeUserForStaydownTest,
   insertTestImageForStaydownSha256,
   readCopyrightStaydownEntries,
   readCopyrightStaydownMatches,
   readImageSha256ForStaydownTest,
+  readStaffStaydownMatchesForTest,
   setCopyrightStaydownBackfillStateForTest,
 } from '@voucha/test-helpers/data-stores/psql/copyright-staydown'
 import { createRestrictedStaydownCase } from '@voucha/test-helpers/services/copyright-notices/staydown-fixture'
@@ -124,5 +126,31 @@ describe('copyright staydown exact-copy backfill', () => {
     const matchesB = await readCopyrightStaydownMatches(caseB.noticeId)
     expect(matchesA.some(m => m.image_id === copy && m.uploaded_by_id === uploader.id)).toBe(true)
     expect(matchesB.some(m => m.image_id === copy)).toBe(false)
+  })
+
+  it('keeps the alert and renders Deleted user after the uploader is hard-purged', async () => {
+    const staydownCase = await createRestrictedStaydownCase()
+    const [entry] = await readCopyrightStaydownEntries(staydownCase.noticeId)
+    const sha = await readImageSha256ForStaydownTest(staydownCase.imageIds[0]!)
+    const uploader = await createTestUser()
+    const copy = await insertTestImageForStaydownSha256(uploader.id, sha)
+
+    await backfillCopyrightStaydownExactMatchesPage(entry!.id, 20)
+    await softDeleteUser(uploader.id)
+    await hardPurgeUserForStaydownTest(uploader.id)
+
+    const matches = await readCopyrightStaydownMatches(staydownCase.noticeId)
+    expect(matches).toEqual([
+      expect.objectContaining({ image_id: copy, uploaded_by_id: uploader.id, match_kind: 'exact' }),
+    ])
+    const staffMatches = await readStaffStaydownMatchesForTest(staydownCase.noticeId)
+    expect(staffMatches).toEqual([
+      expect.objectContaining({
+        image_id: copy,
+        uploaded_by_id: uploader.id,
+        uploaded_by_username: null,
+        uploaded_by_is_deleted: true,
+      }),
+    ])
   })
 })
