@@ -23,10 +23,14 @@ vi.mock(
   () => navMockModule as unknown as typeof import('next/navigation'),
 )
 const mockNav = createNavMock()
+const mockGetSlug = vi.hoisted(() =>
+  vi.fn<(id: string) => Promise<string>>().mockResolvedValue('test-community'),
+)
 const mockRefresh = mockNav.refresh
 
 vi.mock(import('@/lib/api/client/community-restrictions'), () => ({
   activateCommunityRestrictions: mockActivate,
+  getRestrictionCommunitySlug: mockGetSlug,
   liftCommunityRestriction: mockLift,
   getCommunityRestrictionPage: mockGetRestrictions,
 }))
@@ -58,19 +62,14 @@ describe('CommunityRaidModePanel', () => {
 
   it('renders empty state and activates default restrictions', async () => {
     mockActivate.mockResolvedValueOnce({ community_restrictions: {} })
-    render(
-      <CommunityRaidModePanel
-        community={makeCommunity()}
-        initialData={makeData([])}
-      />,
-    )
+    renderRestrictions([])
 
     expect(screen.getByText('No active restrictions.')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Activate' })).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Activate' }))
 
     await waitFor(() => expect(mockActivate).toHaveBeenCalled())
-    expect(mockActivate.mock.calls[0]?.[0]).toBe('test-community')
+    expect(mockActivate.mock.calls[0]?.[0]).toBe(makeCommunity().id)
     expect(mockActivate.mock.calls[0]?.[1]).toMatchObject({
       restrictionTypes: ['require_post_approval', 'no_new_member_posts'],
       reason: undefined,
@@ -88,22 +87,17 @@ describe('CommunityRaidModePanel', () => {
     mockGetRestrictions.mockResolvedValueOnce(
       makeData([makeRestriction({ id: 'past-2', lifted_at: '2026-01-02T00:00:00.000Z' })]),
     )
-    render(
-      <CommunityRaidModePanel
-        community={makeCommunity()}
-        initialData={makeData([])}
-      />,
-    )
+    renderRestrictions([])
     fireEvent.mouseDown(screen.getByRole('tab', { name: 'Past' }))
     await screen.findByRole('button', { name: 'Load more' })
-    expect(mockGetRestrictions).toHaveBeenLastCalledWith('test-community', {
+    expect(mockGetRestrictions).toHaveBeenLastCalledWith(makeCommunity().id, {
       status: 'past',
       after: undefined,
     })
     expect(screen.queryByRole('button', { name: 'Lift' })).not.toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Load more' }))
     await waitFor(() =>
-      expect(mockGetRestrictions).toHaveBeenLastCalledWith('test-community', {
+      expect(mockGetRestrictions).toHaveBeenLastCalledWith(makeCommunity().id, {
         status: 'past',
         after: 'past-cursor',
       }),
@@ -117,12 +111,7 @@ describe('CommunityRaidModePanel', () => {
   it('moves between the tabs with the arrow keys and loads one only on Enter', async () => {
     const request = Promise.withResolvers<ReturnType<typeof makeData>>()
     mockGetRestrictions.mockReturnValueOnce(request.promise)
-    render(
-      <CommunityRaidModePanel
-        community={makeCommunity()}
-        initialData={makeData([])}
-      />,
-    )
+    renderRestrictions([])
     const active = screen.getByRole('tab', { name: 'Active' })
     const past = screen.getByRole('tab', { name: 'Past' })
     act(() => active.focus())
@@ -163,7 +152,7 @@ describe('CommunityRaidModePanel', () => {
     expect(screen.getByRole('tabpanel', { name: 'Active' })).toHaveAttribute('aria-busy', 'false')
     request.resolve(makeData([makeRestriction({ id: 'active-2' })]))
     await waitFor(() => expect(screen.getAllByRole('button', { name: 'Lift' })).toHaveLength(2))
-    expect(mockGetRestrictions).toHaveBeenLastCalledWith('test-community', {
+    expect(mockGetRestrictions).toHaveBeenLastCalledWith(makeCommunity().id, {
       status: 'active',
       after: 'active-cursor',
     })
@@ -202,29 +191,38 @@ describe('CommunityRaidModePanel', () => {
   )
 
   it.each([undefined, new ApiError('No active restriction found', 404)])(
-    'refreshes when lifting an active or already lifted restriction (%s)',
+    'follows a rename after lifting an active or already lifted restriction (%s)',
     async error => {
+      mockGetSlug.mockResolvedValueOnce('renamed')
       if (error) mockLift.mockRejectedValueOnce(error)
       else mockLift.mockResolvedValueOnce(undefined)
-      render(
-        <CommunityRaidModePanel
-          community={makeCommunity()}
-          initialData={makeData([makeRestriction()])}
-        />,
-      )
+      renderRestrictions([makeRestriction()])
 
       fireEvent.click(screen.getByRole('button', { name: 'Lift' }))
 
       await waitFor(() =>
-        expect(mockLift).toHaveBeenCalledWith(makeCommunity().id, 'restriction-1'),
+        expect(mockNav.replace).toHaveBeenCalledWith('/communities/renamed/settings/moderation', {
+          scroll: false,
+        }),
       )
-      await waitFor(() => expect(mockRefresh).toHaveBeenCalled())
+      expect(mockGetSlug).toHaveBeenCalledWith(makeCommunity().id)
+      expect(mockLift.mock.calls).toEqual([[makeCommunity().id, 'restriction-1']])
+      expect(mockRefresh).not.toHaveBeenCalled()
       expect(mockOnError).not.toHaveBeenCalled()
       expect(mockOnSuccess).toHaveBeenCalledWith(
         error ? 'This restriction was already lifted or expired.' : 'Restriction lifted',
       )
     },
   )
+
+  it('uses the ID route to recheck a missing community instead of refreshing the old slug', async () => {
+    mockGetSlug.mockRejectedValueOnce(new ApiError('Community not found', 404))
+    const community = renderRestrictions([makeRestriction()])
+    fireEvent.click(screen.getByRole('button', { name: 'Lift all' }))
+    const path = `/communities/${community.id}/settings/moderation`
+    await waitFor(() => expect(mockNav.replace).toHaveBeenCalledWith(path, { scroll: false }))
+    expect(mockRefresh).not.toHaveBeenCalled()
+  })
 
   it('refreshes after partial lift-all failures', async () => {
     mockLift.mockResolvedValueOnce(undefined)
@@ -246,6 +244,17 @@ describe('CommunityRaidModePanel', () => {
     await waitFor(() => expect(mockRefresh).toHaveBeenCalled())
   })
 })
+
+function renderRestrictions(restrictions: CommunityRestriction[]) {
+  const community = makeCommunity()
+  render(
+    <CommunityRaidModePanel
+      community={community}
+      initialData={makeData(restrictions)}
+    />,
+  )
+  return community
+}
 
 function makeRestriction(overrides: Partial<CommunityRestriction> = {}): CommunityRestriction {
   return {
