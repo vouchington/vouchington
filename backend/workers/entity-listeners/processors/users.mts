@@ -10,16 +10,20 @@ import { enqueueLanguageDetection } from '@queues/content-analysis/enqueues'
 
 export const processUserCreated = async ({ id }: { id: string }) => {
   await repairEntityBloomKeys('users', id)
-  await invalidate.users(id)
-  await recordCopyrightStaydownExactMatchesForSurfaceOwner({ surface: 'user', ownerId: id })
+  await Promise.all([
+    invalidate.users(id),
+    recordCopyrightStaydownExactMatchesForSurfaceOwner({ surface: 'user', ownerId: id }),
+  ])
   void enqueueRecalculateUserVoteWeight(id)
   void enqueueLanguageDetection('user', id)
 }
 
 export const processUserUpdated = async ({ id }: { id: string }) => {
   await repairEntityBloomKeys('users', id)
-  await invalidate.users(id)
-  await recordCopyrightStaydownExactMatchesForSurfaceOwner({ surface: 'user', ownerId: id })
+  await Promise.all([
+    invalidate.users(id),
+    recordCopyrightStaydownExactMatchesForSurfaceOwner({ surface: 'user', ownerId: id }),
+  ])
   void enqueueLanguageDetection('user', id)
 }
 
