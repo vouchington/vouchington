@@ -2,6 +2,11 @@ import type { NativeConsumerManifestEntry } from './types.mts'
 
 export const COMMUNITY_ACTIONS_CLAIMS = [
   {
+    key: 'extracted.communities.addCommunityListItemForm.feedLimitReached_f93c20b1',
+    consumers: ['dotnet', 'swift'],
+    pending: true,
+  },
+  {
     key: 'extracted.communities.applicationForm.recipientChanged',
     consumers: ['dotnet', 'swift'],
     pending: true,
