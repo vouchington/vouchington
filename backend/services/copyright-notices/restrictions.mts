@@ -10,7 +10,7 @@ import { createCopyrightRestrictionDecisionNoticesInTransaction } from './restri
 import { enqueueApplyCopyrightAction } from '@queues/notifications/enqueues'
 import {
   applyCopyrightConfirmationConsequencesInTransaction,
-  enqueueCopyrightStaydownHashes,
+  enqueueCopyrightStaydownMatching,
 } from './staydown-registration.mts'
 import { territorialAssessmentRevokedSql } from './restriction-reversal-sources-sql.mts'
 
@@ -160,6 +160,6 @@ export async function acceptCopyrightNoticeAndImposeRestriction(input: {
   `)
   await transaction.commit()
   void enqueueApplyCopyrightAction(actionIntent.id)
-  enqueueCopyrightStaydownHashes(staydownImageIds)
+  enqueueCopyrightStaydownMatching(staydownImageIds)
   return restriction
 }

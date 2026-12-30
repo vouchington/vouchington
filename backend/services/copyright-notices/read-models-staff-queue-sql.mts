@@ -129,7 +129,8 @@ export function copyrightStaffQueueKeysSql({
       FROM copyright_staydown_matches staydown_match
       JOIN copyright_staydown_entries entry ON entry.id = staydown_match.copyright_staydown_entry_id
       JOIN copyright_restrictions restriction ON restriction.id = entry.copyright_restriction_id
-      WHERE staydown_match.reviewed_at IS NULL AND ${staydownMatching}::boolean
+      WHERE staydown_match.reviewed_at IS NULL
+        AND (${staydownMatching}::boolean OR staydown_match.match_kind = 'exact')
       UNION ALL
       SELECT deadline.copyright_notice_id,
         CASE WHEN deadline.restoration_deadline_at <= (SELECT now FROM deadline_clock)

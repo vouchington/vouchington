@@ -9,6 +9,7 @@ import {
 } from '@services/media-delivery-safety'
 import { admitImagePlacements } from '@services/media-delivery-safety/placement-capacity'
 import { enqueueReconcileMediaDeliveryRegistry } from '@queues/notifications/enqueues'
+import { enqueueOnImageCreated } from '@queues/entity-listeners/enqueues'
 import { runSequentially } from '@modules/utils/run-sequentially'
 import { getUserProfileLinksMax } from '@services/user-product-limits'
 import {
@@ -97,6 +98,7 @@ export async function createProfileLink(
   await transaction.commit()
   await invalidate.profile_links(userId)
   void enqueueReconcileMediaDeliveryRegistry()
+  if (row.image_id) void enqueueOnImageCreated(row.image_id)
   // Registry projection is asynchronous. Do not advertise a placement route until listProfileLinks
   // can prove its allow record completed.
   return { ...row, url: input.url ?? null, image_placement: null }
@@ -116,15 +118,17 @@ export async function updateProfileLink(
   const urlId = input.url !== undefined ? await resolveUrlId(userId, input.url) : undefined
   // CASE WHEN preserves existing column values for fields not included in input
   await using transaction = await beginTransaction()
+  let priorImageId: string | null | undefined
   if (input.image_id !== undefined) {
     // lock-reason: prevents: updating placement authority for a link concurrently removed or attached to another image; writer: profile-link image update and deletion.
-    const { rows } = await transaction(sql`
+    const { rows } = await transaction<{ id: string; image_id: string | null }>(sql`
       /* updateProfileLink:lockImageSurface */
-      SELECT id FROM user_profile_links
+      SELECT id, image_id FROM user_profile_links
       WHERE id = ${linkId} AND user_id = ${userId}
       FOR UPDATE
     `)
     assert(rows.length === 1, 404, 'Profile link not found')
+    priorImageId = rows[0]!.image_id
     await syncImageSurfacePlacement(
       { surfaceKind: 'user-profile-link-image', userProfileLinkId: linkId },
       input.image_id,
@@ -150,6 +154,9 @@ export async function updateProfileLink(
   await transaction.commit()
   await invalidate.profile_links(userId)
   void enqueueReconcileMediaDeliveryRegistry()
+  if (input.image_id !== undefined && row.image_id && row.image_id !== priorImageId) {
+    void enqueueOnImageCreated(row.image_id)
+  }
   // For partial updates without url field, fetch the existing url from the primary: a lagging
   // replica may not have a url that was only just added.
   if (input.url === undefined) {

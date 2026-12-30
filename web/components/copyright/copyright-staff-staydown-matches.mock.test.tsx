@@ -19,7 +19,7 @@ vi.mock(import('@/lib/api/client/copyright-staydown'), () => ({
 const mockList = vi.mocked(listCopyrightReviewQueue)
 const mockReview = vi.mocked(reviewCopyrightStaydownMatch)
 
-describe('CopyrightStaffQueue possible re-uploads', () => {
+describe('CopyrightStaffQueue matching images', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     mockReview.mockResolvedValue({ reviewed: true })
@@ -39,15 +39,15 @@ describe('CopyrightStaffQueue possible re-uploads', () => {
       />,
     )
 
-    expect(screen.getByText('Possible re-upload')).toBeInTheDocument()
-    expect(
-      screen.getByText(/Identical re-upload of an image this case confirmed/),
-    ).toBeInTheDocument()
+    expect(screen.getByText('Matching image')).toBeInTheDocument()
+    expect(screen.getByText(/Exact copy of an image this case confirmed/)).toBeInTheDocument()
     expect(screen.getByText(/Near-duplicate \(5 of 64 bits differ\)/)).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Inspect matching image' })).toHaveAttribute(
       'href',
       '/images/placements/placement-1/2/upload-1?w=1200',
     )
+    expect(screen.getAllByText(/Uploaded by/).length).toBeGreaterThanOrEqual(2)
+    expect(screen.getAllByText(/Found/).length).toBeGreaterThanOrEqual(2)
     expect(screen.getAllByRole('link', { name: '@photographer' })[0]).toHaveAttribute(
       'href',
       '/user/photographer',
@@ -96,7 +96,8 @@ describe('CopyrightStaffQueue possible re-uploads', () => {
       />,
     )
 
-    expect(screen.getByText(/Deleted user/)).toBeInTheDocument()
+    expect(screen.getByText(/Uploaded by Deleted user\./)).toBeInTheDocument()
+    expect(screen.getByText(/Found/)).toBeInTheDocument()
     expect(screen.getByText(/Original hosted use unavailable/)).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'Inspect matching image' })).toBeNull()
     expect(screen.queryByText('user-2')).toBeNull()
@@ -113,7 +114,7 @@ describe('CopyrightStaffQueue possible re-uploads', () => {
       />,
     )
 
-    expect(screen.queryByText('Possible re-uploads')).toBeNull()
+    expect(screen.queryByText('Matching images')).toBeNull()
   })
 })
 

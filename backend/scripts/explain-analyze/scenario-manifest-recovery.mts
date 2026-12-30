@@ -40,5 +40,7 @@ export const RECOVERY_SCENARIO_IDS: readonly string[] = [
   'copyright-dsa-recovery-first-page',
   'copyright-dsa-recovery-continuation',
   'copyright-staff-case-queue-first',
+  'copyright-staydown-backfill-pending',
+  'copyright-staydown-backfill-scan',
   'copyright-staff-case-queue-continuation',
 ]

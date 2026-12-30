@@ -3,9 +3,11 @@ import { describe, expect, it } from 'vitest'
 import { backgroundCpu } from '@queues/background-cpu/queues'
 import { createTestUser, insertTestImage } from '@voucha/test-helpers'
 import {
+  insertTestImageForStaydownSha256,
   readCopyrightStaydownEntries,
   readCopyrightStaydownMatches,
   readCopyrightStaydownMatchesForImage,
+  readImageSha256ForStaydownTest,
 } from '@voucha/test-helpers/data-stores/psql/copyright-staydown'
 import { createRestrictedStaydownCase } from '@voucha/test-helpers/services/copyright-notices/staydown-fixture'
 import {
@@ -59,7 +61,7 @@ async function createRegisteredCase() {
 
 describe('copyright staydown matching', () => {
   describe('copyright staydown matching with the switch off', () => {
-    it('records no match, fills no hash, and queues no hashing', async () => {
+    it('records exact matches, skips perceptual matches, fills no hash, and queues no hashing', async () => {
       const registeredHash = randomHash()
       const staydownCase = await createRegisteredCase()
       await expect(
@@ -69,12 +71,15 @@ describe('copyright staydown matching', () => {
         }),
       ).resolves.toBe(false)
       const uploader = await createTestUser()
+      const sha = await readImageSha256ForStaydownTest(staydownCase.imageId)
+      const copyId = await insertTestImageForStaydownSha256(uploader.id, sha)
       const uploadId = await insertTestImage(uploader.id)
 
+      await expect(recordCopyrightStaydownExactMatch({ imageId: copyId })).resolves.toBe(1)
+      // Replaying on the confirmed image with no other live placement must not self-alert.
       await expect(
         recordCopyrightStaydownExactMatch({
           imageId: staydownCase.imageId,
-          uploadedById: uploader.id,
         }),
       ).resolves.toBe(0)
       await expect(
@@ -85,7 +90,14 @@ describe('copyright staydown matching', () => {
       ).resolves.toBe(0)
       await enqueueCopyrightStaydownUploadMatch(uploadId)
 
-      expect(await readCopyrightStaydownMatches(staydownCase.noticeId)).toEqual([])
+      expect(await readCopyrightStaydownMatches(staydownCase.noticeId)).toEqual([
+        expect.objectContaining({
+          image_id: copyId,
+          uploaded_by_id: uploader.id,
+          match_kind: 'exact',
+          hamming_distance: 0,
+        }),
+      ])
       // Registering the case queued a registration hash job; only upload matching counts here.
       expect(await uploadHashJobs(uploadId)).toEqual([])
       expect(await uploadHashJobs(staydownCase.imageId)).toEqual([])
@@ -97,26 +109,16 @@ describe('copyright staydown matching', () => {
 
     it('records a re-upload of confirmed bytes once per uploader', async () => {
       const staydownCase = await createRegisteredCase()
+      const sha = await readImageSha256ForStaydownTest(staydownCase.imageId)
       const [first, second] = await Promise.all([createTestUser(), createTestUser()])
+      const [firstCopyId, secondCopyId] = await Promise.all([
+        insertTestImageForStaydownSha256(first.id, sha),
+        insertTestImageForStaydownSha256(second.id, sha),
+      ])
 
-      await expect(
-        recordCopyrightStaydownExactMatch({
-          imageId: staydownCase.imageId,
-          uploadedById: first.id,
-        }),
-      ).resolves.toBe(1)
-      await expect(
-        recordCopyrightStaydownExactMatch({
-          imageId: staydownCase.imageId,
-          uploadedById: first.id,
-        }),
-      ).resolves.toBe(0)
-      await expect(
-        recordCopyrightStaydownExactMatch({
-          imageId: staydownCase.imageId,
-          uploadedById: second.id,
-        }),
-      ).resolves.toBe(1)
+      await expect(recordCopyrightStaydownExactMatch({ imageId: firstCopyId })).resolves.toBe(1)
+      await expect(recordCopyrightStaydownExactMatch({ imageId: firstCopyId })).resolves.toBe(0)
+      await expect(recordCopyrightStaydownExactMatch({ imageId: secondCopyId })).resolves.toBe(1)
 
       const matches = await readCopyrightStaydownMatches(staydownCase.noticeId)
       expect(matches).toHaveLength(2)
@@ -126,7 +128,7 @@ describe('copyright staydown matching', () => {
       expect(matches).toEqual(
         expect.arrayContaining([
           expect.objectContaining({
-            image_id: staydownCase.imageId,
+            image_id: firstCopyId,
             match_kind: 'exact',
             hamming_distance: 0,
             reviewed_at: null,
@@ -139,9 +141,7 @@ describe('copyright staydown matching', () => {
       const uploader = await createTestUser()
       const unrelatedId = await insertTestImage(uploader.id)
 
-      await expect(
-        recordCopyrightStaydownExactMatch({ imageId: unrelatedId, uploadedById: uploader.id }),
-      ).resolves.toBe(0)
+      await expect(recordCopyrightStaydownExactMatch({ imageId: unrelatedId })).resolves.toBe(0)
       expect(await readCopyrightStaydownMatchesForImage(unrelatedId)).toEqual([])
     })
 

@@ -6,6 +6,10 @@ import { useCopyrightIntakeEnvironment } from '@voucha/test-helpers/services/cop
 import { getCopyrightNoticePrivateAggregate } from '@voucha/test-helpers/services/copyright-notices/private-aggregate'
 import { useStaydownMatching } from '@voucha/test-helpers/services/copyright-notices/staydown-matching'
 import { readCopyrightStaffQueueCursorBefore } from '@voucha/test-helpers/data-stores/psql/copyright-notice-reads'
+import {
+  insertTestImageForStaydownSha256,
+  readImageSha256ForStaydownTest,
+} from '@voucha/test-helpers/data-stores/psql/copyright-staydown'
 import { recordCopyrightStaydownExactMatch } from '@services/copyright-notices/staydown-matches'
 import { listCopyrightRepeatInfringerAccountsForNotice } from '../repeat-infringer-accounts.mts'
 import { ALL_TOOLS } from '../../../mcp/registry/index.mts'
@@ -99,7 +103,8 @@ describe('copyright actor deletion status', () => {
     const namedUploader = await createTestUser()
     const unnamedUploader = await createTestUser({ noUsername: true })
     const deletedUploader = await createTestUser()
-    const { notice } = await createClearScreenedForm(1, { poster: namedUploader })
+    const poster = await createTestUser()
+    const { notice } = await createClearScreenedForm(1, { poster })
     const noticeId = notice.intake.copyright_notice_id
 
     const adminReq = createRequest()
@@ -109,10 +114,15 @@ describe('copyright actor deletion status', () => {
       .send({ is_accepted: true, rationale: 'The signed notice is complete.' })
       .expect(200)
     const aggregate = await getCopyrightNoticePrivateAggregate(noticeId)
-    const imageId = aggregate!.targets[0]!.image_id
-    await recordCopyrightStaydownExactMatch({ imageId, uploadedById: namedUploader.id })
-    await recordCopyrightStaydownExactMatch({ imageId, uploadedById: unnamedUploader.id })
-    await recordCopyrightStaydownExactMatch({ imageId, uploadedById: deletedUploader.id })
+    const sha = await readImageSha256ForStaydownTest(aggregate!.targets[0]!.image_id)
+    const [namedCopy, unnamedCopy, deletedCopy] = await Promise.all([
+      insertTestImageForStaydownSha256(namedUploader.id, sha),
+      insertTestImageForStaydownSha256(unnamedUploader.id, sha),
+      insertTestImageForStaydownSha256(deletedUploader.id, sha),
+    ])
+    await recordCopyrightStaydownExactMatch({ imageId: namedCopy })
+    await recordCopyrightStaydownExactMatch({ imageId: unnamedCopy })
+    await recordCopyrightStaydownExactMatch({ imageId: deletedCopy })
     await softDeleteUser(deletedUploader.id)
 
     const memberReq = createRequest()

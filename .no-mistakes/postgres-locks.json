@@ -308,6 +308,7 @@
 {"key":"78ef698171dde959d3f73e239035a747#1","file":"backend/services/oauth-authorization-server/authorization-code-tokens.mts","category":"for-update"}
 {"file":"backend/services/comments/descendant-probe.mts","key":"792c4a7071f17bb0f6fbc323f0948f28#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/comments/descendant-probe.mts","key":"792c4a7071f17bb0f6fbc323f0948f28#2","reason":"executor SQL could not be resolved","count":1}
+{"key":"7932d4da44d689c206696527dd49bbbb#1","file":"backend/services/my/profile-links.mts","category":"for-update"}
 {"file":"backend/services/topics/merge-priority-preflight.mts","key":"7a132676bcfb3d58b8df5f828f568dcd#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/users/profile-collection-relation-rows.mts","key":"7ab34a1608ce56196bd277c30ea0083b#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/moderation-reports/post-moderation-context.mts","key":"7b1caaee969f96b5f396cdd8556f8fe4#1","reason":"executor SQL could not be resolved","count":1}
@@ -685,7 +686,6 @@
 {"file":"backend/services/data-retention/cleanup-batches.mts","key":"f71a00c6344d2aec17769a20d0ad114f#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/urls-domains-blacklist-sync/reader-membership-copy.mts","key":"f71db11eb25d9a9916b5ce29c52a27b4#1","reason":"executor SQL could not be resolved","count":1}
 {"key":"f754d932c657069d2f834a0f1dda785e#1","file":"backend/services/my/profile-links.mts","category":"for-update"}
-{"key":"f754d932c657069d2f834a0f1dda785e#2","file":"backend/services/my/profile-links.mts","category":"for-update"}
 {"file":"backend/services/copyright-notices/form-reviews-recovery.mts","key":"f7a6085eab567f744d96ec8d0ffad576#1","reason":"executor SQL could not be resolved","count":1}
 {"key":"f7dcf327c29acc32179511fbb6dc81f7#1","file":"backend/services/data-retention/cleanup-deleted-conversation-cursor.mts","category":"for-update"}
 {"file":"backend/services/elections-votes/shared/cached-groups.mts","key":"f7f4931ca5ec8883901678a26dde1e4f#1","reason":"executor SQL could not be resolved","count":1}

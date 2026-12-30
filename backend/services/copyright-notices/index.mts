@@ -24,6 +24,10 @@ export {
 export { getCopyrightParticipantNoticeDetail } from './read-models-participant.mts'
 export { getCopyrightStaffEmailIntake } from './read-models-staff-email-intake.mts'
 export { completeCopyrightMandatoryHumanReview } from './human-review.mts'
+export {
+  backfillCopyrightStaydownExactMatchesPage,
+  searchPendingStaydownBackfillEntryIds,
+} from './staydown-backfill.mts'
 export { reviewCopyrightStaydownMatch } from './staydown-review.mts'
 export {
   recordCopyrightRepeatInfringerReinstatement,

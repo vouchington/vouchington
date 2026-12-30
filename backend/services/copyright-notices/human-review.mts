@@ -16,7 +16,7 @@ import { enqueueApplyCopyrightAction } from '@queues/notifications/enqueues'
 import { createCopyrightRestoreIntentForReversalInTransaction } from './restoration-reversal.mts'
 import {
   applyCopyrightConfirmationConsequencesInTransaction,
-  enqueueCopyrightStaydownHashes,
+  enqueueCopyrightStaydownMatching,
 } from './staydown-registration.mts'
 
 export async function completeCopyrightMandatoryHumanReview(
@@ -86,6 +86,6 @@ export async function completeCopyrightMandatoryHumanReview(
   await advanceCopyrightLastLegalActivityAt(transaction, lockedNotice)
   await transaction.commit()
   if (restoreIntentId) void enqueueApplyCopyrightAction(restoreIntentId)
-  enqueueCopyrightStaydownHashes(staydownImageIds)
+  enqueueCopyrightStaydownMatching(staydownImageIds)
   return restriction
 }

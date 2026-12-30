@@ -9,6 +9,10 @@ import { useCopyrightIntakeEnvironment } from '@voucha/test-helpers/services/cop
 import { getCopyrightNoticePrivateAggregate } from '@voucha/test-helpers/services/copyright-notices/private-aggregate'
 import { useStaydownMatching } from '@voucha/test-helpers/services/copyright-notices/staydown-matching'
 import { readCopyrightStaffQueueCursorBefore } from '@voucha/test-helpers/data-stores/psql/copyright-notice-reads'
+import {
+  insertTestImageForStaydownSha256,
+  readImageSha256ForStaydownTest,
+} from '@voucha/test-helpers/data-stores/psql/copyright-staydown'
 import { recordCopyrightStaydownExactMatch } from '@services/copyright-notices/staydown-matches'
 import { encodeScopedUuidCursor } from '@modules/pagination'
 import { createTestUuidWindow } from '@voucha/test-helpers/uuid-window'
@@ -116,8 +120,9 @@ describe('copyright username aliases at the MCP boundary', () => {
       .send({ is_accepted: true, rationale: 'The signed notice is complete.' })
       .expect(200)
     const aggregate = await getCopyrightNoticePrivateAggregate(noticeId)
-    const imageId = aggregate!.targets[0]!.image_id
-    await recordCopyrightStaydownExactMatch({ imageId, uploadedById: uploader.id })
+    const sha = await readImageSha256ForStaydownTest(aggregate!.targets[0]!.image_id)
+    const imageId = await insertTestImageForStaydownSha256(uploader.id, sha)
+    await recordCopyrightStaydownExactMatch({ imageId })
 
     const accountsResponse = await request
       .get(`/api/v1/copyright-notices/${noticeId}/repeat-infringer-accounts`)

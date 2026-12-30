@@ -8,6 +8,7 @@ import { normalizeContentLanguageTag } from '@ts-shared/languages/content-langua
 import type { CommunityWithOwner } from './get.mts'
 import { validateCreateCommunityInput } from './create-validation.mts'
 import { insertCommunity } from './create-insert.mts'
+import { enqueueCommunityImageListener } from './image-listener.mts'
 import type { CreateCommunityInput } from './create-types.mts'
 export type { CreateCommunityInput } from './create-types.mts'
 
@@ -32,11 +33,19 @@ export async function createCommunity(
   const insert = { id, slug, defaultLanguage, currentUserId, provenance, input }
 
   try {
-    if (queryOptions?.query)
-      return await withTransactionOptions(queryOptions, query => insertCommunity(query, insert))
+    if (queryOptions?.query) {
+      return await withTransactionOptions(queryOptions, async query => {
+        const community = await insertCommunity(query, insert)
+        enqueueCommunityImageListener(community.profile_image_id, query)
+        enqueueCommunityImageListener(community.banner_image_id, query)
+        return community
+      })
+    }
     await using query = await beginTransaction()
     const community = await insertCommunity(query, insert)
     await query.commit()
+    enqueueCommunityImageListener(community.profile_image_id)
+    enqueueCommunityImageListener(community.banner_image_id)
     return community
   } catch (err) {
     if (isUniqueViolation(err)) {

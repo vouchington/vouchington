@@ -87,6 +87,7 @@ const enqueueReconcileCopyrightActionStageJobs = {
   restorations: createBackgroundEnqueue(NOTIFICATIONS_RECONCILE_COPYRIGHT_ACTION_JOBS.restorations),
   actions: createBackgroundEnqueue(NOTIFICATIONS_RECONCILE_COPYRIGHT_ACTION_JOBS.actions),
   purges: createBackgroundEnqueue(NOTIFICATIONS_RECONCILE_COPYRIGHT_ACTION_JOBS.purges),
+  staydown: createBackgroundEnqueue(NOTIFICATIONS_RECONCILE_COPYRIGHT_ACTION_JOBS.staydown),
 } as const satisfies Record<CopyrightActionReconcileStage, unknown>
 
 /** One batched add of `enqueueDeliverCopyrightNotice` jobs, each with its own dedup id. */
@@ -180,7 +181,7 @@ export function enqueueApplyCopyrightAction(intentId: string): EnqueueReturnType
   return enqueueApplyCopyrightActionJob({ intentId }, copyrightActionJobOptions(intentId))
 }
 
-/** Enqueues one stage's job; a continuation's dedup id carries its stage, tick and cursor. */
+/** Enqueues one stage's job; a continuation's dedup id carries its stage, tick, cursor and pass. */
 export function enqueueReconcileCopyrightActionStage(
   stage: CopyrightActionReconcileStage,
   data: CopyrightActionReconcileData = {},

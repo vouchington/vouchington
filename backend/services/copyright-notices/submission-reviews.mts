@@ -9,7 +9,7 @@ import { selectSubmissionTargetIds } from './bounded-reads.mts'
 import { enqueueBulkApplyCopyrightActions } from '@queues/notifications/enqueues'
 import { recordCopyrightAppealReviewEffects } from './submission-review-appeal-effects.mts'
 import { assertBoundedRationale } from './submission-review-email-outcome.mts'
-import { enqueueCopyrightStaydownHashes } from './staydown-registration.mts'
+import { enqueueCopyrightStaydownMatching } from './staydown-registration.mts'
 import type { CopyrightHumanReviewAction } from './types.mts'
 import { getCopyrightSweepLimits } from './work-limits.mts'
 
@@ -143,6 +143,6 @@ export async function reviewCopyrightAppeal(
     )
   await transaction.commit()
   void enqueueBulkApplyCopyrightActions(reversalIntentIds)
-  enqueueCopyrightStaydownHashes(staydownImageIds)
+  enqueueCopyrightStaydownMatching(staydownImageIds)
   return { noticeId: appeal.copyright_notice_id, reviewIds }
 }

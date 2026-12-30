@@ -15,4 +15,8 @@ export const COPYRIGHT_RETENTION_UUID_COLUMNS_WITHOUT_KEYS: Array<[string, strin
     'copyright_notice_operational_retention_cursors.cursor_child_id',
     'Bounded thread case-link traversal position may outlive its deleted source row.',
   ],
+  [
+    'copyright_staydown_entries.exact_backfill_image_cursor',
+    'Keyset position of the exact-copy search over images. The image it names may be deleted later.',
+  ],
 ]

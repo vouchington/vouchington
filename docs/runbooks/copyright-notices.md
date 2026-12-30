@@ -281,26 +281,36 @@ pending requests stay unenforced in the queue and existing restrictions stay in 
 
 ## Staydown matching
 
-`staydownMatching` stays `false`. Staydown binds only an online content-sharing service provider under
-DSM Directive Article 17(4)(b)-(c), so **the owner must decide whether Vouchington is one before anyone
-enables the switch.** See [Staydown matching](../requirements/moderation/COPYRIGHT-NOTICES.md#staydown-matching).
+Exact copies of a moderator-confirmed image always enter the registry and create a "Matching image"
+item in the case queue, regardless of `staydownMatching`. This covers earlier copies (found by a
+bounded post-commit backfill) and later uploads or placements. One alert is kept per confirmed
+image, image record, and uploader; reusing the same image in another post after staff reviewed the
+alert does not raise another.
 
-When on, a moderator-confirmed image enters a registry and an identical or near-duplicate upload
-creates a "Possible re-upload" item in the case queue. The upload still publishes; the feature never
-blocks, hides, or delays one. To triage:
+`staydownMatching` stays `false` and controls only similar-looking (perceptual) matching: its
+hashing, recording, display, queue items, review-target breaches, and review action. Staydown binds
+only an online content-sharing service provider under DSM Directive Article 17(4)(b)-(c), so **the
+owner must decide whether Vouchington is one before anyone enables the switch.** See
+[Staydown matching](../requirements/moderation/COPYRIGHT-NOTICES.md#staydown-matching).
 
-1. Open the case and compare the upload with the confirmed image. A near-duplicate can be lawful use
-   (quotation, criticism, review, parody, pastiche); Article 17(7) forbids treating a match as a finding.
-2. If the upload infringes, handle it through the normal notice workflow.
-3. Select **Mark reviewed** so the item leaves the queue. A stale unreviewed item keeps the case in the
-   queue and counts toward the review target.
+Copies stay published; the feature never blocks, hides, or delays an upload or post. To triage:
 
-While the switch is off the review route answers 404 and unreviewed matches leave the queue and
-case; they return when it is turned on again.
+1. Open the case and compare the copy with the confirmed image. A match (especially a
+   near-duplicate) can be lawful use (quotation, criticism, review, parody, pastiche); Article 17(7)
+   forbids treating a match as a finding.
+2. If the copy infringes, handle it through the normal notice workflow.
+3. Select **Mark reviewed** so the item leaves the queue. A stale unreviewed item keeps the case in
+   the queue and counts toward the review target.
 
-Uploads made while the switch was off are not matched afterwards, and lifting a restriction removes its
-entry and matches. A near-duplicate that uploads before the confirmed image's perceptual hash exists is
-matched only when its `staydown-hash` job is replayed.
+While `staydownMatching` is off, unreviewed perceptual matches leave the queue and case and their
+review route answers 404; they return when it is turned on again. Exact matches remain visible and
+reviewable whether the switch is on or off.
+
+Lifting a restriction removes its entry and matches. Near-duplicate uploads made while the switch
+was off are not matched afterwards. An image confirmed while the switch was off has no perceptual
+hash, so turning the switch on later does not match near-duplicates of it, whenever they were
+uploaded; exact copies still match. A near-duplicate that uploads before the confirmed image's
+perceptual hash exists is matched only when its `staydown-hash` job is replayed.
 
 ## Counter-notice and hold handling
 

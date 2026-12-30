@@ -102,6 +102,7 @@ const EXPECTED_SCHEDULED_JOBS = [
   'background/copyright-action-reconciliation-restorations',
   'background/copyright-action-reconciliation-actions',
   'background/copyright-action-reconciliation-purges',
+  'background/copyright-action-reconciliation-staydown',
   'background/copyright-delivery-reconciliation',
   'background/copyright-dsa-statement-reconciliation',
   'background/copyright-case-purge-admission',
@@ -290,11 +291,9 @@ function resolveTemplateData(
   const data = template.dataFactory === undefined ? template.data : template.dataFactory()
   return data === undefined ? {} : { data: normalizeData(data) }
 }
-
 function normalizeData(data: unknown): unknown {
   if (typeof data !== 'object' || data === null) return data
-  if ('scheduled_at' in data && typeof data.scheduled_at === 'string') {
+  if ('scheduled_at' in data && typeof data.scheduled_at === 'string')
     return { ...data, scheduled_at: '[runtime ISO timestamp]' }
-  }
   return data
 }

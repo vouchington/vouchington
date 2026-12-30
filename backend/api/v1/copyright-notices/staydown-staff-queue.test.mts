@@ -19,8 +19,10 @@ import { createRequest } from '@voucha/test-helpers/api/server'
 import { deliverInitialCopyrightWithhold } from '@voucha/test-helpers/copyright-restoration-hold-fixtures'
 import { readCopyrightStaffQueueCursorBefore } from '@voucha/test-helpers/data-stores/psql/copyright-notice-reads'
 import {
+  insertTestImageForStaydownSha256,
   readCopyrightStaydownEntries,
   readCopyrightStaydownMatches,
+  readImageSha256ForStaydownTest,
 } from '@voucha/test-helpers/data-stores/psql/copyright-staydown'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { readTestCopyrightStaffCase } from '@voucha/test-helpers/services/copyright-notices/launch-switches'
@@ -68,14 +70,18 @@ async function createMatchedCase() {
   await deliverInitialCopyrightWithhold(noticeId)
   const aggregate = await getCopyrightNoticePrivateAggregate(noticeId)
   const imageId = aggregate!.targets[0]!.image_id
+  const sha = await readImageSha256ForStaydownTest(imageId)
   const uploader = await createTestUser()
-  await recordCopyrightStaydownExactMatch({ imageId, uploadedById: uploader.id })
+  const copyImageId = await insertTestImageForStaydownSha256(uploader.id, sha)
+  await recordCopyrightStaydownExactMatch({ imageId: copyImageId })
   const [match] = await readCopyrightStaydownMatches(noticeId)
   return {
     noticeId,
     moderator,
     staff,
     imageId,
+    copyImageId,
+    sha,
     uploader,
     targetId: aggregate!.targets[0]!.id,
     matchId: match!.id,
@@ -118,7 +124,7 @@ describe('copyright staydown staff review', () => {
       staydown_matches: [
         {
           id: matched.matchId,
-          image_id: matched.imageId,
+          image_id: matched.copyImageId,
           registered_image_id: matched.imageId,
           target_id: matched.targetId,
           uploaded_by_id: matched.uploader.id,
@@ -132,29 +138,45 @@ describe('copyright staydown staff review', () => {
     expect(Date.parse(queued!.waiting_since)).toBeLessThanOrEqual(Date.now())
   })
 
-  it('hides an unreviewed match while staydown matching is off and returns it when on', async () => {
+  it('hides an unreviewed perceptual match while staydown matching is off while keeping exact matches visible and reviewable', async () => {
     const matched = await createMatchedCase()
+    const perceptualImageId = await insertTestImage(matched.uploader.id)
+    const hash = '01'.repeat(32)
+    await fillCopyrightStaydownEntryHash({ imageId: matched.imageId, perceptualHash: hash })
+    await recordCopyrightStaydownPerceptualMatches({
+      imageId: perceptualImageId,
+      perceptualHash: hash,
+    })
+    const perceptualMatch = (await readCopyrightStaydownMatches(matched.noticeId)).find(
+      m => m.match_kind === 'perceptual',
+    )!
     const now = new Date(Date.now() + 60 * 60_000)
     const readOffered = async () => {
-      const queue = await listCopyrightStaffQueue(matched.moderator, {
-        limit: 1,
-        noticeIds: [matched.noticeId],
-      })
-      const breaches = await readCopyrightReviewTargetBreaches({
-        now,
-        reviewTargetMinutes: 1,
-        noticeIds: [matched.noticeId],
-      })
-      const staffCase = await readTestCopyrightStaffCase(matched.noticeId)
+      const [queue, breaches, staffCase] = await Promise.all([
+        listCopyrightStaffQueue(matched.moderator, { limit: 1, noticeIds: [matched.noticeId] }),
+        readCopyrightReviewTargetBreaches({
+          now,
+          reviewTargetMinutes: 1,
+          noticeIds: [matched.noticeId],
+        }),
+        readTestCopyrightStaffCase(matched.noticeId),
+      ])
       return {
         queuedForStaydown: queue.cases.some(queued => queued.reasons.includes('staydown_review')),
         pastTarget: breaches.waitingPastTarget.noticeIds,
         caseMatchIds: staffCase?.staydown_matches.map(match => match.id) ?? [],
       }
     }
-
+    const base = `/api/v1/copyright-notices/${matched.noticeId}/staydown-matches`
     const restore = overrideDynamicConfigFieldsForTest(copyrightConfig, { staydownMatching: false })
     try {
+      await expect(readOffered()).resolves.toEqual({
+        queuedForStaydown: true,
+        pastTarget: [matched.noticeId],
+        caseMatchIds: [matched.matchId],
+      })
+      await matched.staff.post(`${base}/${perceptualMatch.id}/reviews`).expect(404)
+      await matched.staff.post(`${base}/${matched.matchId}/reviews`).expect(200)
       await expect(readOffered()).resolves.toEqual({
         queuedForStaydown: false,
         pastTarget: [],
@@ -166,7 +188,7 @@ describe('copyright staydown staff review', () => {
     await expect(readOffered()).resolves.toEqual({
       queuedForStaydown: true,
       pastTarget: [matched.noticeId],
-      caseMatchIds: [matched.matchId],
+      caseMatchIds: [perceptualMatch.id],
     })
   })
 
@@ -188,9 +210,10 @@ describe('copyright staydown staff review', () => {
         placement_revision: placement!.placement_revision,
       },
     })
-    // The original placement is withheld by the accepted case, so no preview may bypass it.
+    // The copy has no published placement, so no preview is offered.
     expect(
-      queued?.staydown_matches.find(match => match.image_id === matched.imageId)?.image_placement,
+      queued?.staydown_matches.find(match => match.image_id === matched.copyImageId)
+        ?.image_placement,
     ).toBeNull()
 
     await setTestUserProfileImage(matched.uploader.id, await insertTestImage(matched.uploader.id))
@@ -214,10 +237,8 @@ describe('copyright staydown staff review', () => {
     const matched = await createMatchedCase()
     for (let index = 0; index < 25; index++) {
       const uploader = await createTestUser()
-      await recordCopyrightStaydownExactMatch({
-        imageId: matched.imageId,
-        uploadedById: uploader.id,
-      })
+      const copyId = await insertTestImageForStaydownSha256(uploader.id, matched.sha)
+      await recordCopyrightStaydownExactMatch({ imageId: copyId })
     }
 
     const queued = await readQueuedCase(matched.staff, matched.noticeId)

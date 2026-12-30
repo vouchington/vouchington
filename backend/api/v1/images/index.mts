@@ -12,8 +12,6 @@ import { createImageUploadUrl } from '@services/images/create-upload-url'
 import { completeImageUpload } from '@services/images/complete-upload'
 import { getImageUploadState, deriveUploadStatus } from '@services/images/get-upload-state'
 import { assertNotSuspended } from '@services/users'
-import { recordCopyrightStaydownExactMatch } from '@services/copyright-notices/staydown-matches'
-import onError from '@modules/on-error'
 
 type CreateImageUploadUrlRequest = { content_type: string; content_length: number }
 
@@ -42,12 +40,6 @@ app.route('/api/v1/images/:id/completions').post(async (ctx: Context) => {
   validateRequestContract(ctx, 'POST:/api/v1/images/:id/completions', { path: ctx.params })
 
   const image = await completeImageUpload(currentUser, id)
-  // Exact copies of a moderator-confirmed image are sent to staff review without holding back or
-  // failing the upload.
-  await recordCopyrightStaydownExactMatch({
-    imageId: image.id,
-    uploadedById: currentUser.id,
-  }).catch((err: unknown) => onError(err instanceof Error ? err : new Error(String(err))))
 
   ctx.json({ image: toCompleteImageUploadResponse(image) })
 })

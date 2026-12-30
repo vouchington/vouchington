@@ -7,12 +7,16 @@ import type { CopyrightStaffCase } from './read-models-staff-types.mts'
 
 const MATCHES_PER_CASE = 25
 
-/** Unreviewed uploads that matched an image each case confirmed as infringing, oldest first. */
+/**
+ * Unreviewed copies that matched an image each case confirmed as infringing, oldest first.
+ * Exact-copy matches always appear; perceptual matches appear only while
+ * `copyright.staydownMatching` is on.
+ */
 export async function selectStaffStaydownMatches(
   noticeIds: readonly string[],
   query: TransactionQuery,
 ) {
-  if (!(await isCopyrightStaydownMatchingEnabled())) return new Map<string, never>()
+  const staydownMatching = await isCopyrightStaydownMatchingEnabled()
   const { rows } = await query<
     Omit<CopyrightStaffCase['staydown_matches'][number], 'image_placement'> & {
       copyright_notice_id: string
@@ -37,6 +41,7 @@ export async function selectStaffStaydownMatches(
       JOIN copyright_notice_targets target ON target.id = restriction.copyright_notice_target_id
       WHERE target.copyright_notice_id = requested.notice_id
         AND staydown_match.reviewed_at IS NULL
+        AND (${staydownMatching}::boolean OR staydown_match.match_kind = 'exact')
       ORDER BY staydown_match.id
       LIMIT ${MATCHES_PER_CASE + 1}
     ) AS match
@@ -46,12 +51,18 @@ export async function selectStaffStaydownMatches(
     -- A denied candidate gives no preview rather than scanning every placement of reused bytes.
     LEFT JOIN LATERAL (
       SELECT binding.placement_id FROM image_placements binding
+      JOIN media_placements mp ON mp.id = binding.placement_id
       WHERE binding.image_id = match.image_id
+        AND mp.retired_at IS NULL
+        AND mp.copyright_withheld_at IS NULL
       LIMIT 1
     ) post_candidate ON uploaded_image.upload_completed_at IS NOT NULL
     LEFT JOIN LATERAL (
       SELECT surface.placement_id FROM image_surface_placements surface
+      JOIN media_placements mp ON mp.id = surface.placement_id
       WHERE surface.image_id = match.image_id
+        AND mp.retired_at IS NULL
+        AND mp.copyright_withheld_at IS NULL
       LIMIT 1
     ) surface_candidate ON uploaded_image.upload_completed_at IS NOT NULL
   `)

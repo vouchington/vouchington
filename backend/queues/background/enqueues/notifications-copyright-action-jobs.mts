@@ -30,4 +30,5 @@ export const NOTIFICATIONS_RECONCILE_COPYRIGHT_ACTION_JOBS = {
   restorations: stageJob('processReconcileCopyrightStatutoryRestorations'),
   actions: stageJob('processReconcileCopyrightRecoverableActionIntents'),
   purges: stageJob('processReconcileCopyrightCachePurges'),
+  staydown: stageJob('processReconcileCopyrightStaydownExactMatches'),
 } as const satisfies Record<CopyrightActionReconcileStage, ReturnType<typeof stageJob>>

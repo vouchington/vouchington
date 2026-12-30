@@ -94,11 +94,17 @@ export const COPYRIGHT_ACTION_RECONCILE_STAGES = [
   'restorations',
   'actions',
   'purges',
+  'staydown',
 ] as const
 export type CopyrightActionReconcileStage = (typeof COPYRIGHT_ACTION_RECONCILE_STAGES)[number]
 
 /** One stage's fixed evaluation time and the id cursor where its walk continues. */
-export type CopyrightActionReconcileData = { evaluatedAt?: string; after?: string }
+export type CopyrightActionReconcileData = {
+  evaluatedAt?: string
+  after?: string
+  /** Continuations so far, for a stage that saves its progress in the database, not in `after`. */
+  pass?: number
+}
 
 export type CommunityActivityDigestDispatchData = {
   windowStart: string

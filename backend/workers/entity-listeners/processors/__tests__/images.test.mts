@@ -7,10 +7,13 @@ describe('image entity listener processor', () => {
     vi.restoreAllMocks()
   })
 
-  it('enqueues image moderation and staydown matching for created images', async () => {
+  it('enqueues image moderation, records exact staydown matches, and enqueues perceptual matching', async () => {
     const enqueueCreateImageModeration = vi
       .spyOn(enqueueModule, 'enqueueCreateImageModeration')
       .mockResolvedValue(undefined as never)
+    const recordExactMatch = vi
+      .spyOn(staydownMatches, 'recordCopyrightStaydownExactMatch')
+      .mockResolvedValue(0)
     const enqueueStaydownMatch = vi
       .spyOn(staydownMatches, 'enqueueCopyrightStaydownUploadMatch')
       .mockResolvedValue(undefined)
@@ -19,6 +22,7 @@ describe('image entity listener processor', () => {
     await processImageCreated({ id: 'image-1' })
 
     expect(enqueueCreateImageModeration).toHaveBeenCalledWith('image-1')
+    expect(recordExactMatch).toHaveBeenCalledWith({ imageId: 'image-1' })
     expect(enqueueStaydownMatch).toHaveBeenCalledWith('image-1')
   })
 })

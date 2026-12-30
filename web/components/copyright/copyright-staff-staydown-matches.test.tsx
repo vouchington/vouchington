@@ -48,6 +48,8 @@ describe('CopyrightStaffStaydownMatches', () => {
     expect(
       screen.getByRole('link', { name: `Original hosted use: ${LONG_HOSTED_URL}` }),
     ).toBeVisible()
+    expect(screen.getByText(/Uploaded by/)).toBeVisible()
+    expect(screen.getByText(/Found/)).toBeVisible()
     expect(screen.getByRole('link', { name: '@poster' })).toBeVisible()
   })
 
@@ -109,7 +111,8 @@ describe('CopyrightStaffStaydownMatches', () => {
       />,
     )
 
-    expect(screen.getByText(/Deleted user/)).toBeVisible()
+    expect(screen.getByText(/Uploaded by Deleted user\./)).toBeVisible()
+    expect(screen.getByText(/Found/)).toBeVisible()
     expect(screen.queryByText(/Unnamed user/)).not.toBeInTheDocument()
   })
 })

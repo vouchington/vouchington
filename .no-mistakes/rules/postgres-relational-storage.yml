@@ -508,6 +508,8 @@
         reason: Sampling snapshot of a polymorphic source item, retained with the input hash.
       - object: column:eval_cases.calibration_target
         reason: Sampling snapshot of a polymorphic source item, retained with the input hash.
+      - object: column:copyright_staydown_entries.exact_backfill_image_cursor
+        reason: Opaque images.id keyset position committed atomically with exact-copy backfill pages; never joined.
       - object: column:images.deletion_post_cursor
         reason: Opaque post-id keyset position committed atomically with image deletion post resets; never joined.
       - object: column:individual_cards.idempotency_key

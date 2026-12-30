@@ -27,7 +27,7 @@ import {
 } from './statement-delivery.mts'
 import {
   applyCopyrightConfirmationConsequencesInTransaction,
-  enqueueCopyrightStaydownHashes,
+  enqueueCopyrightStaydownMatching,
 } from './staydown-registration.mts'
 import {
   insertTerritorialRedressDecision,
@@ -139,6 +139,6 @@ export async function recordTerritorialCopyrightRedressDecision(
   await advanceCopyrightLastLegalActivityAt(transaction, lockedNotice)
   await transaction.commit()
   void enqueueBulkApplyCopyrightActions(restoreIntentIds)
-  enqueueCopyrightStaydownHashes(staydownImageIds)
+  enqueueCopyrightStaydownMatching(staydownImageIds)
   return created
 }

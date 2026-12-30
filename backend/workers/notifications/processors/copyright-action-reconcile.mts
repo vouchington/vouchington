@@ -7,6 +7,7 @@ import {
   enqueueReconcileCopyrightActionStage,
 } from '@queues/notifications/enqueues'
 import {
+  backfillCopyrightStaydownExactMatchesPage,
   createDueStatutoryCopyrightRestoreIntentsForDeadline,
   enforceCopyrightAssessment,
   liftSuspendedClaimantAutomaticRestrictions,
@@ -18,6 +19,7 @@ import {
   searchDueCopyrightCachePurgeIds,
   searchDueStatutoryCopyrightRestorationDeadlineIds,
   searchPendingCopyrightEnforcementAssessmentIds,
+  searchPendingStaydownBackfillEntryIds,
   searchRecoverableCopyrightActionIntentIds,
   searchRecoverableCopyrightFormReviewIntakeIds,
   searchSuspendedClaimantAutomaticRestrictionNoticeIds,
@@ -99,6 +101,32 @@ const stageWalks: Record<CopyrightActionReconcileStage, StageWalk> = {
         settleCopyrightSweepSequentially(pageIds, id => runCopyrightCachePurge(id, evaluatedAt)),
       options,
     ),
+  staydown: (_evaluatedAt, ids, options) =>
+    walkCopyrightSweep(
+      page => searchPendingStaydownBackfillEntryIds({ ...page, ids }),
+      async pageIds => {
+        const settleAt = async (
+          index: number,
+          errors: readonly unknown[],
+          anyMore: boolean,
+        ): Promise<{ errors: readonly unknown[]; enqueued: number }> => {
+          if (index >= pageIds.length) return { errors, enqueued: anyMore ? 1 : 0 }
+          const outcome = await backfillCopyrightStaydownExactMatchesPage(
+            pageIds[index]!,
+            options.limits.batchSize,
+          )
+            .then(result => ({ error: undefined as unknown, hasMore: result.hasMore }))
+            .catch((err: unknown) => ({ error: err, hasMore: false }))
+          return settleAt(
+            index + 1,
+            outcome.error === undefined ? errors : [...errors, outcome.error],
+            anyMore || outcome.hasMore,
+          )
+        }
+        return settleAt(0, [], false)
+      },
+      options,
+    ),
 }
 
 /**
@@ -116,15 +144,18 @@ function createStageProcessor(stage: CopyrightActionReconcileStage) {
       after: data.after,
       limits: getCopyrightSweepLimits(stage),
     })
-    if (walked.after !== undefined)
+    const hasMore = walked.after !== undefined || (stage === 'staydown' && walked.enqueued > 0)
+    if (hasMore)
       await enqueueReconcileCopyrightActionStage(stage, {
         evaluatedAt: evaluatedAt.toISOString(),
-        after: walked.after,
+        ...(walked.after !== undefined ? { after: walked.after } : {}),
+        // Without a new pass, the next continuation repeats this one's dedup id and is dropped.
+        ...(stage === 'staydown' ? { pass: (data.pass ?? 0) + 1 } : {}),
       })
     if (walked.errors.length > 0) {
       throw new AggregateError(walked.errors, `Copyright ${stage} reconciliation failed`)
     }
-    return { enqueued: walked.enqueued, hasMore: walked.after !== undefined }
+    return { enqueued: stage === 'staydown' ? 0 : walked.enqueued, hasMore }
   }
 }
 
@@ -137,4 +168,5 @@ export const copyrightActionReconcileProcessors = {
   restorations: createStageProcessor('restorations'),
   actions: createStageProcessor('actions'),
   purges: createStageProcessor('purges'),
+  staydown: createStageProcessor('staydown'),
 } as const satisfies Record<CopyrightActionReconcileStage, unknown>
