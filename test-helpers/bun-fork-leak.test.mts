@@ -209,13 +209,35 @@ describe('Bun pool socket attribution', () => {
     history.checkpoint()
     expect(history.describe()).toContain(`${'1/2 -> '.repeat(7)}unknown`)
     expect(history.describe().split(' -> ')).toHaveLength(8)
+    expect(history.describe().split(' | ')).toHaveLength(8)
     expect(read).toHaveBeenCalledTimes(16)
+  })
+
+  it('distinguishes replacement at equal counts from late pool ownership and resets on gaps', () => {
+    const [pool, other] = [{}, {}] as const
+    const [newPool, replacement] = [{}, {}] as const
+    const snapshots = [
+      { active: new Set([pool, other]), owned: new Set([pool]) },
+      { active: new Set([newPool, replacement]), owned: new Set([newPool]) },
+      { active: new Set([newPool, replacement]), owned: new Set([replacement]) },
+      null,
+      { active: new Set([pool, other]), owned: new Set([pool]) },
+    ]
+    const history = trackBunSocketOwnership(() => snapshots.shift() ?? null)
+    while (snapshots.length) {
+      history.sample()
+      history.checkpoint()
+    }
+    const report = history.describe()
+    expect(report).toContain('1/2 -> 1/2 -> 1/2 -> unknown -> 1/2')
+    expect(report).toMatch(/\d+ms pg \+1\/-1 other \+1\/-1 reclassified \+0\/-0/)
+    expect(report).toContain('pg +0/-0 other +0/-0 reclassified +1/-1 | n/a | n/a')
   })
 
   it.each([false, true])('coalesces only registered socket growth (mixed: %s)', async mixed => {
     const expected =
       process.platform === 'linux'
-        ? { growth: 2, coalesced: !mixed, rawGrowth: 2, remaining: 0 }
+        ? { growth: 2, coalesced: !mixed, rawGrowth: 2, remaining: 0, retainedIdentities: 2 }
         : { message: 'Bun fork leak checks require Linux procfs' }
     expect(await samplePoolRamp(mixed).catch((err: unknown) => err)).toMatchObject(expected)
   })
@@ -227,6 +249,7 @@ async function samplePoolRamp(mixed: boolean) {
   const server = createServer()
   const sockets: Socket[] = []
   let result
+  let beforeRegistration = new Set<object>()
   try {
     server.listen(0, '127.0.0.1')
     await once(server, 'listening')
@@ -251,6 +274,7 @@ async function samplePoolRamp(mixed: boolean) {
           await once(client, 'connect')
           const [peer] = await accepted
           sockets.push(peer)
+          beforeRegistration = readBunPoolSocketHandles().active
           pool.emit('connect', { connection: { stream: client } })
           if (!mixed) pool.emit('connect', { connection: { stream: peer } })
         }
@@ -263,11 +287,13 @@ async function samplePoolRamp(mixed: boolean) {
       server.close(() => resolve())
     })
   }
-  const initial = result.observations[0]!.tcpSockets
+  const initial = result.observations[0]!
+  const opened = beforeRegistration.difference(initial.tcpSocketHandles)
   return {
-    growth: result.snapshot.tcpSockets - initial,
+    growth: result.snapshot.tcpSockets - initial.tcpSockets,
     coalesced: result.coalesced,
-    rawGrowth: result.detectorSnapshot.tcpSockets - initial,
+    rawGrowth: result.detectorSnapshot.tcpSockets - initial.tcpSockets,
+    retainedIdentities: opened.intersection(result.snapshot.tcpSocketHandles).size,
     remaining: readBunPoolSocketHandles().owned.size,
   }
 }
