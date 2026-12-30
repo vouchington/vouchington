@@ -74,18 +74,36 @@ export async function runStoreBatches(
     checkBunSkips(junit)
     return 0
   }
-  const width = shared ? count : 1
-  for (let offset = 0; offset < files.length; offset += size * width) {
-    const length = Math.min(width, Math.ceil((files.length - offset) / size))
-    const results = await Promise.allSettled(
-      Array.from({ length }, (_, i) => batch(offset + i * size)),
-    )
-    for (const result of results) {
-      if (result.status === 'rejected') throw result.reason
-      if (result.value) return result.value
+  // Claim a fixed slice before awaiting. Slow batches need not stall their
+  // siblings, but a failure stops new claims while active children drain.
+  let next = 0
+  let stopped = false
+  async function runNextBatches() {
+    while (!stopped && next < files.length) {
+      const offset = next
+      next += size
+      try {
+        const status = await batch(offset)
+        if (status !== 0) {
+          stopped = true
+          return status
+        }
+      } catch (err) {
+        stopped = true
+        throw err
+      }
     }
+    return 0
   }
-  return 0
+  const results = await Promise.allSettled(
+    Array.from({ length: shared ? count : 1 }, runNextBatches),
+  )
+  let status = 0
+  for (const result of results) {
+    if (result.status === 'rejected') throw result.reason
+    status ||= result.value
+  }
+  return status
 }
 
 if (import.meta.main) {
