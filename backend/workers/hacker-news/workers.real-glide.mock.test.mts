@@ -27,6 +27,16 @@ import { hackerNews } from './workers.mts'
 // Use the actual GlideMQ provider instead of the default in-memory test adapter.
 vi.mock<typeof import('glide-mq')>(import('glide-mq'), async importOriginal => importOriginal())
 
+// This file's live workers consume the Hacker News and heartbeat queues, so it takes a private
+// prefix that the other files of these queues cannot see.
+vi.hoisted(() => {
+  const url = new URL(
+    process.env.VALKEY_WORKER_QUEUE_URL || process.env.VALKEY_URL || 'redis://localhost:6379',
+  )
+  url.pathname = `/${BigInt(`0x${crypto.randomUUID().replaceAll('-', '')}`)}`
+  vi.stubEnv('VALKEY_WORKER_QUEUE_URL', url.toString())
+})
+
 describe('Hacker News lookup worker', () => {
   afterAll(async () => {
     await Promise.all([

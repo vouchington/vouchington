@@ -8,8 +8,17 @@ import { QUEUE_NAME } from '../config.mts'
 import { rssFeedMaintenance } from '../queues.mts'
 import { enqueueContinueInvalidatingPostsForTopicAliases } from './topic-aliases.mts'
 
-// The dedicated real-glide project isolates the key prefix, so this queue cannot reach the fleet.
 vi.mock<typeof import('glide-mq')>(import('glide-mq'), importOriginal => importOriginal())
+
+// This file obliterates the RSS maintenance queue and consumes its jobs, so it takes a private
+// prefix that the other files of this queue cannot see.
+vi.hoisted(() => {
+  const url = new URL(
+    process.env.VALKEY_WORKER_QUEUE_URL || process.env.VALKEY_URL || 'redis://localhost:6379',
+  )
+  url.pathname = `/${BigInt(`0x${crypto.randomUUID().replaceAll('-', '')}`)}`
+  vi.stubEnv('VALKEY_WORKER_QUEUE_URL', url.toString())
+})
 
 // Both waits share one budget under this test's timeout. Reactivation measured about 10s,
 // and worker close still needs the reserve after the second wait.

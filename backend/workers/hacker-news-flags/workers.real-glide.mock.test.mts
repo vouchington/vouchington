@@ -37,6 +37,16 @@ let hackerNewsFlags: Worker
 
 vi.mock<typeof import('glide-mq')>(import('glide-mq'), async original => original())
 
+// This file's worker consumes the background queue and fails jobs it does not know, so it takes a
+// private prefix that the other files of this queue cannot see.
+vi.hoisted(() => {
+  const url = new URL(
+    process.env.VALKEY_WORKER_QUEUE_URL || process.env.VALKEY_URL || 'redis://localhost:6379',
+  )
+  url.pathname = `/${BigInt(`0x${crypto.randomUUID().replaceAll('-', '')}`)}`
+  vi.stubEnv('VALKEY_WORKER_QUEUE_URL', url.toString())
+})
+
 describe('Hacker News flag queue', () => {
   beforeAll(async () => {
     hackerNewsFlags = startBackgroundSweepWorker(hackerNewsFlagsHandlers)
