@@ -297,8 +297,8 @@
       # run at the same time as the delete of its staged source.
       - {
           file: backend/services/images/cleanup-abandoned-uploads.mts,
-          callee: 'deleteAbandonedStorage',
-          line: 73,
+          callee: 'settleInChunks',
+          line: 61,
         }
       # Clean one bounded page of staged sources (cleanup_batch_size, max 1000). Each terminal row
       # needs its own FOR NO KEY UPDATE retirement transaction after its staged source S3 delete.
@@ -321,18 +321,13 @@
           callee: 'recordAutoRemovalSafely',
           line: 124,
         }
-      # Reconcile one bounded page of unfinished flagged-hash deletions sequentially (image_quarantine_batch_size,
-      # default 25, max 1000), deduped by SHA-256 hex. Each hash needs its own page deletion transaction.
+      # Finish one bounded page of pending quarantine copies and one of unfinished flagged-hash
+      # deletions sequentially (image_quarantine_batch_size each, default 25, max 1000). Each image or
+      # hash needs its own S3 transfer, deletion transactions and audit decision.
       - {
-          file: backend/services/openai-moderation/delete-flagged.mts,
+          file: backend/services/openai-moderation/quarantine-reconciliation.mts,
           callee: 'deleteFlaggedImage',
-          line: 151,
-        }
-      # Retry one pending quarantine page sequentially (default 25 images, maximum 1000). Each image needs its own S3 transfer, deletion and audit decision.
-      - {
-          file: backend/services/openai-moderation/delete-flagged.mts,
-          callee: 'deleteFlaggedImage',
-          line: 165,
+          line: 29,
         }
       # Insert in item ID order to limit lock contention. Chunk size is at most the larger of
       # category_sql_batch_size (max 10,000) and the largest single item group.

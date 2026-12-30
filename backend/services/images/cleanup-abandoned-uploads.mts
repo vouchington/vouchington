@@ -21,7 +21,7 @@ import {
 import { UPLOAD_CLEANUP_PHASES, uploadCleanupCutoff } from './cleanup-upload-sweep.mts'
 
 const ABANDONED_UPLOAD_ERROR = 'Upload abandoned before completion'
-const ABANDONED_STORAGE_CLEANUP_CONCURRENCY = 4
+const STORAGE_CLEANUP_CONCURRENCY = 4
 
 /** One bounded pass; the caller persists each completed phase before another phase starts. */
 export async function cleanupAbandonedUploads(
@@ -34,14 +34,10 @@ export async function cleanupAbandonedUploads(
   if (!state.windows.staged.done) await runPhase('staged')
   if (!state.windows.recovery.done) await runPhase('recovery')
   if (!state.windows.abandonment.done) await runPhase('abandonment')
-  if (state.windows.retiredStorage && !state.windows.retiredStorage.done) {
-    await runPhase('retiredStorage')
-  }
+  if (!state.windows.retiredStorage.done) await runPhase('retiredStorage')
   return {
     ...counts,
-    hasMore: UPLOAD_CLEANUP_PHASES.some(
-      phase => state.windows[phase] && !state.windows[phase].done,
-    ),
+    hasMore: UPLOAD_CLEANUP_PHASES.some(phase => !state.windows[phase].done),
   }
 
   async function runPhase(phase: UploadCleanupPhase) {
@@ -54,7 +50,7 @@ export async function cleanupAbandonedUploads(
       await enqueueBulkExtractImageMetadata(rows.map(image => image.id))
       counts.recovered += rows.length
     } else if (phase === 'retiredStorage') {
-      const deletions = await Promise.allSettled(retired.map(deleteRetiredStorage))
+      const deletions = await settleInChunks(retired, deleteRetiredStorage)
       rejectFailedPageEffects(deletions)
       const deletedIds = deletions.flatMap(result =>
         result.status === 'fulfilled' && result.value ? [result.value] : [],
@@ -62,16 +58,7 @@ export async function cleanupAbandonedUploads(
       await removeRetiredImageStorageObjectRows(deletedIds)
       counts.retiredStorageDeleted += deletedIds.length
     } else {
-      const deletions: PromiseSettledResult<string | undefined>[] = []
-      for (
-        let offset = 0;
-        offset < abandoned.length;
-        offset += ABANDONED_STORAGE_CLEANUP_CONCURRENCY
-      ) {
-        const chunk = abandoned.slice(offset, offset + ABANDONED_STORAGE_CLEANUP_CONCURRENCY)
-        // oxlint-disable-next-line no-await-in-loop -- cap concurrent retirement transactions and S3 deletions per sweep
-        deletions.push(...(await Promise.allSettled(chunk.map(deleteAbandonedStorage))))
-      }
+      const deletions = await settleInChunks(abandoned, deleteAbandonedStorage)
       rejectFailedPageEffects(deletions)
       const deletedIds = deletions.flatMap(result =>
         result.status === 'fulfilled' && result.value ? [result.value] : [],
@@ -170,6 +157,19 @@ async function deleteRetiredStorage(row: RetiredImageStorageRow): Promise<string
     onError(err as Error)
     return undefined
   }
+}
+
+async function settleInChunks<Row>(
+  rows: readonly Row[],
+  cleanup: (row: Row) => Promise<string | undefined>,
+): Promise<PromiseSettledResult<string | undefined>[]> {
+  const results: PromiseSettledResult<string | undefined>[] = []
+  for (let offset = 0; offset < rows.length; offset += STORAGE_CLEANUP_CONCURRENCY) {
+    const chunk = rows.slice(offset, offset + STORAGE_CLEANUP_CONCURRENCY)
+    // oxlint-disable-next-line no-await-in-loop -- cap concurrent retirement transactions and S3 deletions per sweep
+    results.push(...(await Promise.allSettled(chunk.map(cleanup))))
+  }
+  return results
 }
 
 function rejectFailedPageEffects(results: readonly PromiseSettledResult<unknown>[]): void {

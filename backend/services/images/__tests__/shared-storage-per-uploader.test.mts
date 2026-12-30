@@ -5,6 +5,7 @@ import {
   imageStorageObjectExists,
   insertTestImageStorageObject,
   softDeleteTestImage,
+  getRetiredStorageWindowForIds,
 } from '@voucha/test-helpers/entities/image-storage-fixtures'
 import { S3Buckets } from '@modules/aws'
 import * as imageUploadsEnqueues from '@queues/image-uploads/enqueues'
@@ -138,8 +139,9 @@ describe('per-uploader images with shared content-addressed storage', () => {
     sweep.windows.staged.done = true
     sweep.windows.recovery.done = true
     sweep.windows.abandonment.done = true
+    sweep.windows.retiredStorage = await getRetiredStorageWindowForIds([target.id])
     const result = await cleanupAbandonedUploads(sweep, async () => {})
-    expect(result.retiredStorageDeleted).toBeGreaterThanOrEqual(1)
+    expect(result.retiredStorageDeleted).toBe(1)
     await expect(s3ObjectExists(S3Buckets.images, target.s3_key)).resolves.toBe(false)
     await expect(imageStorageObjectExists({ id: target.id })).resolves.toBe(false)
   })

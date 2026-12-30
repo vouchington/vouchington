@@ -155,4 +155,42 @@ describe('shared image moderation recovery', () => {
     await reconcilePendingImageQuarantines()
     expect(await countMarked()).toBe(3)
   })
+
+  it('finishes later hashes when an earlier one fails, then reports the failure', async context => {
+    context.onTestFinished(
+      overrideDynamicConfigFieldsForTest(openaiModerationWorkConfig, {
+        flagged_image_hash_batch_size: 1,
+        image_quarantine_batch_size: 1000,
+      }),
+    )
+    const seedFlagged = async (sha256: Buffer, copies: number) => {
+      const { s3Key } = await registerTestImageStorageObject(sha256)
+      const ids: string[] = []
+      for (let i = 0; i < copies; i++) {
+        const user = await createTestUser()
+        const id = await insertSharedImage(user.id, sha256, s3Key)
+        await setTestImageModerationRow(id, {
+          results: [{ flagged: true, categories: { harassment: true } }],
+          flagged: true,
+        })
+        ids.push(id)
+      }
+      return ids
+    }
+    const failingHash = randomBytes(32)
+    await seedFlagged(failingHash, 2)
+    const [laterId] = await seedFlagged(randomBytes(32), 1)
+    const failure = new Error('queue unavailable')
+
+    await expect(
+      reconcilePendingImageQuarantines({
+        enqueueContinuation: async ({ sha256Hex }) => {
+          if (sha256Hex === failingHash.toString('hex')) throw failure
+        },
+      }),
+    ).rejects.toMatchObject({ errors: expect.arrayContaining([failure]) })
+
+    expect((await getImageByIdFromPrimary(laterId!, true))?.deleted_at).toBeInstanceOf(Date)
+    expect(await getImageFlaggedHashDeletionCompletedAt(laterId!)).toBeInstanceOf(Date)
+  })
 })

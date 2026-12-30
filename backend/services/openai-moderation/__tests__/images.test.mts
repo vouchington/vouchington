@@ -178,11 +178,8 @@ describe('images', () => {
 
   it('upsertImageOpenAIModeration - skips re-moderation for already-moderated image', async () => {
     vi.stubEnv('IMAGE_ORIGIN', 'https://images.example.com')
-    // The sha_256 column has a UNIQUE constraint, so two image rows can never
-    // share a hash. The cross-image reuse branch is structurally unreachable in
-    // production. The reachable skip path is "this exact image was already
-    // moderated" — calling upsertImageOpenAIModeration twice should short-circuit
-    // on the second call.
+    // Covers the same image moderated twice. Reuse between two people's copies of one file is in
+    // shared-image-moderation.test.mts.
     const image = await createCompletedModerationImage(user)
 
     requestOpenAIModeration.mockResolvedValueOnce(createOpenAIModerationResponse())

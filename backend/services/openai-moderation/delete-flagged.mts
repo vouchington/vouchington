@@ -135,38 +135,6 @@ export async function processFlaggedImageHashPage(input: {
   return true
 }
 
-export async function processPendingFlaggedHashDeletionPage(
-  rows: readonly { id: string; sha_256: Buffer }[],
-  options?: {
-    enqueueContinuation?: (data: { sha256Hex: string; afterId: string }) => Promise<unknown>
-  },
-): Promise<{ reconciled: number }> {
-  const seen = new Set<string>()
-  let reconciled = 0
-  for (const row of rows) {
-    const hex = row.sha_256.toString('hex')
-    if (seen.has(hex)) continue
-    seen.add(hex)
-    // oxlint-disable-next-line no-await-in-loop -- bounded page; reconcile one unfinished hash at a time
-    if (await deleteFlaggedImage(row.id, options)) reconciled++
-  }
-  return { reconciled }
-}
-
-export async function processPendingImageQuarantinePage(
-  rows: readonly { id: string }[],
-  options?: {
-    enqueueContinuation?: (data: { sha256Hex: string; afterId: string }) => Promise<unknown>
-  },
-): Promise<{ reconciled: number }> {
-  let reconciled = 0
-  for (const { id } of rows) {
-    // oxlint-disable-next-line no-await-in-loop -- bounded retries avoid concurrent duplicate quarantine transfers for the same source image
-    if (await deleteFlaggedImage(id, options)) reconciled++
-  }
-  return { reconciled }
-}
-
 async function loadFlaggedResultsForHash(sha256: Buffer): Promise<unknown> {
   const { rows } = await write<{ openai_omni_moderation_results: unknown }>(sql`
     /* loadFlaggedResultsForHash */
