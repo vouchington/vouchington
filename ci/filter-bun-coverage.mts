@@ -53,7 +53,8 @@ export async function executableLines(include: string[]): Promise<Lines> {
       enabled: true,
       provider: 'v8',
       reporter: ['lcovonly'],
-      include,
+      // Vitest takes globs. A changed path like [id].mts must not select i.mts.
+      include: include.map(path => path.replace(/[\\?*{}()[\]!+@]/g, '\\$&')),
       reportsDirectory: reports.path,
       clean: false,
     },

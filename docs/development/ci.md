@@ -330,8 +330,9 @@ observed hits and counts a missing executable line as uncovered unless another s
 The map supplies no branch results and cannot replace a missing coverage report.
 
 Mapping requires the requested commit checked out and a clean copy of each selected file.
-The gate keeps the original Bun counts for paths containing glob syntax, nonregular files
-and files that V8 omits entirely. An explicit V8 report with zero executable lines
+Git and Vitest treat selected names such as `[id].mts` as literal paths. The gate keeps
+the original Bun counts for nonregular files and files that V8 omits entirely.
+An explicit V8 report with zero executable lines
 is a usable map. For example, a file containing only re-exports contributes no lines
 to patch coverage even when Bun reports hits for those exports.
 
