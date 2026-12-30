@@ -1,3 +1,4 @@
+import { apiRequest } from '../../helpers/api-request.mts'
 import { navigateTo } from '../../helpers/hydration.mts'
 import { test, expect, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
 import { loginAsUser } from '../../helpers/auth.mts'
@@ -72,7 +73,27 @@ test.describe('community raid mode', () => {
     )
     await expect(page.getByTestId('community-raid-mode-lift-all')).not.toBeAttached()
     await page.getByRole('tab', { name: 'Active', exact: true }).click()
+    await expect(page.getByTestId('community-raid-mode-lift-all')).toBeEnabled()
+    const renamed = `renamed-${randomSuffix()}`
+    await withMonitoredPage(async other => {
+      await loginAsUser(other, ownerUserId)
+      const response = await apiRequest(other, 'PATCH', `/api/v1/communities/${communityId}`, {
+        slug: renamed,
+      })
+      expect(response.ok()).toBe(true)
+    })
+    const lifts: string[] = []
+    page.on('request', request => {
+      if (request.method() === 'DELETE' && request.url().includes('/restrictions/'))
+        lifts.push(request.url())
+    })
     await page.getByTestId('community-raid-mode-lift-all').click()
+    await expect(page).toHaveURL(`/communities/${renamed}/settings/moderation`)
     await expect(page.getByTestId('community-raid-mode-empty')).toBeVisible()
+    await page.getByRole('tab', { name: 'Past', exact: true }).click()
+    await expect(page.getByTestId('community-raid-mode-active-row')).toHaveCount(2)
+    await page.getByRole('tab', { name: 'Active', exact: true }).click()
+    await expect(page.getByTestId('community-raid-mode-empty')).toBeVisible()
+    expect(lifts).toHaveLength(1)
   })
 })

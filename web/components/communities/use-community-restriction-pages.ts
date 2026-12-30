@@ -7,18 +7,18 @@ import onError from '@/lib/on-error'
 import type { CommunityRestrictionsResponseBody } from '@/types/api-responses'
 
 export function useCommunityRestrictionPages(
-  slug: string,
+  communityId: string,
   initialData: CommunityRestrictionsResponseBody,
 ) {
   const t = useTranslations()
   const [page, setPage] = useState<{
-    slug: string
+    communityId: string
     initialData: CommunityRestrictionsResponseBody
     status: 'active' | 'past'
     data: CommunityRestrictionsResponseBody
   } | null>(null)
   const [loadingPage, setLoadingPage] = useState<{
-    slug: string
+    communityId: string
     initialData: CommunityRestrictionsResponseBody
     replacesList: boolean
   } | null>(null)
@@ -30,9 +30,11 @@ export function useCommunityRestrictionPages(
     return () => {
       generationRef.current += 1
     }
-  }, [slug, initialData])
-  const currentPage = page?.slug === slug && page.initialData === initialData ? page : null
-  const isLoading = loadingPage?.slug === slug && loadingPage.initialData === initialData
+  }, [communityId, initialData])
+  const currentPage =
+    page?.communityId === communityId && page.initialData === initialData ? page : null
+  const isLoading =
+    loadingPage?.communityId === communityId && loadingPage.initialData === initialData
   const visibleData = currentPage?.data ?? initialData
   const restrictions = visibleData.results.flatMap(ref => {
     const restriction = visibleData.community_restrictions[ref.id]
@@ -42,18 +44,18 @@ export function useCommunityRestrictionPages(
     if (loadingRef.current) return
     const generation = generationRef.current
     loadingRef.current = true
-    setLoadingPage({ slug, initialData, replacesList: !after })
+    setLoadingPage({ communityId, initialData, replacesList: !after })
     try {
-      const data = await getCommunityRestrictionPage(slug, { status, after })
+      const data = await getCommunityRestrictionPage(communityId, { status, after })
       if (generation !== generationRef.current) return
       setPage(previous => {
         if (generation !== generationRef.current) return previous
         const previousData =
-          previous?.slug === slug && previous.initialData === initialData
+          previous?.communityId === communityId && previous.initialData === initialData
             ? previous.data
             : initialData
         return {
-          slug,
+          communityId,
           initialData,
           status,
           data: after

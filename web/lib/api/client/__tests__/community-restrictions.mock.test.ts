@@ -19,6 +19,7 @@ import {
   activateCommunityRestrictions,
   liftCommunityRestriction,
   getCommunityRestrictionPage,
+  getRestrictionCommunitySlug,
 } from '../community-restrictions'
 
 const mockDelete = vi.mocked(clientApi.delete)
@@ -27,6 +28,17 @@ const mockPost = vi.mocked(clientApi.post)
 describe('community-restrictions client', () => {
   afterEach(() => {
     vi.clearAllMocks()
+  })
+
+  it('resolves the current slug by community ID after a rename', async () => {
+    vi.mocked(clientApi.get).mockResolvedValueOnce({ community: { slug: 'new-name' } })
+    expect(await getRestrictionCommunitySlug('community-1')).toBe('new-name')
+    expect(clientApi.get).toHaveBeenCalledWith('/api/v1/communities/community-1')
+  })
+
+  it('returns no slug if the viewer only receives an application', async () => {
+    vi.mocked(clientApi.get).mockResolvedValueOnce({ application: { id: 'application-1' } })
+    expect(await getRestrictionCommunitySlug('community-1')).toBeNull()
   })
 
   it('passes the restriction status and continuation cursor', async () => {

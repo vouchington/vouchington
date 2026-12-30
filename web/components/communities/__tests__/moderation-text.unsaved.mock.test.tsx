@@ -18,6 +18,7 @@ vi.mock(import('@/lib/api/client/community-automod'), () => ({
 vi.mock(import('@/lib/api/client/community-restrictions'), () => ({
   activateCommunityRestrictions: vi.fn<VitestLooseMock>(),
   liftCommunityRestriction: vi.fn<VitestLooseMock>(),
+  getRestrictionCommunitySlug: async () => 'test-community',
   getCommunityRestrictionPage: vi.fn<VitestLooseMock>(),
 }))
 

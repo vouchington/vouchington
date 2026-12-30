@@ -1,9 +1,9 @@
 'use client'
 
 import { UnsavedChangesGuard } from '@/components/shared/unsaved-changes-guard'
-import { useMemo, useReducer, useState, useTransition } from 'react'
+import { useMemo, useReducer, useState } from 'react'
 import { ApiError } from '@vouchington/api-client'
-import { useRouter } from 'next/navigation'
+import { useRefreshRaidMode } from './use-refresh-raid-mode'
 import { ShieldOff } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -36,12 +36,11 @@ interface Props {
 
 export function CommunityRaidModePanel({ community, initialData }: Props) {
   const t = useTranslations()
-  const router = useRouter()
   const [state, dispatch] = useReducer(raidModeReducer, initialRaidModeState)
-  const [isNavigating, startNavigation] = useTransition()
+  const { isNavigating, refreshRaidMode } = useRefreshRaidMode(community)
   // The reason stays in the field after raid mode starts.
   const [sentReason, setSentReason] = useState('')
-  const restrictionPages = useCommunityRestrictionPages(community.slug, initialData)
+  const restrictionPages = useCommunityRestrictionPages(community.id, initialData)
   const { visibleData, status, isLoading } = restrictionPages
   const activeRestrictions = useMemo(
     () =>
@@ -58,7 +57,7 @@ export function CommunityRaidModePanel({ community, initialData }: Props) {
 
     dispatch({ type: 'saving' })
     try {
-      await activateCommunityRestrictions(community.slug, {
+      await activateCommunityRestrictions(community.id, {
         restrictionTypes: [...state.selectedTypes],
         expiresAt: getExpiresAt(state.duration),
         reason: state.reason.trim() || undefined,
@@ -66,7 +65,7 @@ export function CommunityRaidModePanel({ community, initialData }: Props) {
       setSentReason(state.reason)
       onSuccess(t('extracted.communities.communityRaidModePanel.raidModeActivated_acf3cc24'))
       restrictionPages.resetRestrictions()
-      startNavigation(() => router.refresh())
+      refreshRaidMode()
       dispatch({ type: 'resetBusy' })
     } catch (err) {
       onError(err, {
@@ -101,7 +100,7 @@ export function CommunityRaidModePanel({ community, initialData }: Props) {
           : t('moderation.restrictions.alreadyInactive'),
       )
       restrictionPages.resetRestrictions()
-      startNavigation(() => router.refresh())
+      refreshRaidMode()
       dispatch({ type: 'resetBusy' })
     } catch (err) {
       onError(err, {
@@ -132,7 +131,7 @@ export function CommunityRaidModePanel({ community, initialData }: Props) {
       })
     }
     restrictionPages.resetRestrictions()
-    startNavigation(() => router.refresh())
+    refreshRaidMode()
     dispatch({ type: 'resetBusy' })
   }
 

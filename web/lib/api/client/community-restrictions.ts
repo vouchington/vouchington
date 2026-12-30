@@ -40,3 +40,11 @@ export function getCommunityRestrictionPage(
     { searchParams: options },
   )
 }
+
+export async function getRestrictionCommunitySlug(communityId: string): Promise<string | null> {
+  // A viewer who lost access may see only an application form.
+  const detail = await clientApi.get<{ community: { slug: string } } | { application: unknown }>(
+    `/api/v1/communities/${communityId}`,
+  )
+  return 'community' in detail ? detail.community.slug : null
+}
