@@ -5,16 +5,25 @@ import { Input } from '@/components/ui/input'
 import { getFormText } from '@/lib/form-data'
 import type { Curve, Point } from '@/types/evals'
 
-function Plot({ points, name }: { points: Point[]; name: string }) {
+function Plot({ points, bound }: { points: Point[]; bound: 'lower' | 'upper' }) {
+  const t = useTranslations()
   if (!points.length) return null
+  const title =
+    bound === 'lower' ? t('evals.calibration.lowerPlot') : t('evals.calibration.upperPlot')
+  const counts = (p: Point) =>
+    t('evals.calibration.counts', {
+      threshold: String(p.threshold),
+      precision: `${p.correct}/${p.predicted}`,
+      recall: p.relevant ? `${p.correct}/${p.relevant}` : t('evals.calibration.notAvailable'),
+    })
   return (
     <figure>
-      <figcaption>{name} bound · precision by recall</figcaption>
+      <figcaption>{title}</figcaption>
       <svg
         viewBox='-8 -8 116 116'
         className='w-48'
         role='img'
-        aria-label={`${name} precision and recall`}
+        aria-label={title}
       >
         <path
           d='M0 0V100H100'
@@ -35,21 +44,15 @@ function Plot({ points, name }: { points: Point[]; name: string }) {
             r='2'
             fill='currentColor'
           >
-            <title>
-              Threshold {p.threshold} · precision {p.correct}/{p.predicted} · recall {p.correct}/
-              {p.relevant}
-            </title>
+            <title>{counts(p)}</title>
           </circle>
         ))}
       </svg>
       <details>
-        <summary>View counts</summary>
+        <summary>{t('evals.calibration.viewCounts')}</summary>
         <div className='max-h-48 overflow-auto'>
           {points.map(p => (
-            <p key={p.threshold}>
-              {p.threshold} · precision {p.correct}/{p.predicted} · recall{' '}
-              {p.relevant ? `${p.correct}/${p.relevant}` : 'unavailable'}
-            </p>
+            <p key={p.threshold}>{counts(p)}</p>
           ))}
         </div>
       </details>
@@ -64,19 +67,20 @@ export function Calibration({
   apply?: (candidate: string) => void
 }) {
   const t = useTranslations()
-  if (curve.reason === 'incomplete_sample')
-    return <p>Some cases are missing from this run. Run the suite again to calibrate thresholds.</p>
+  if (curve.reason === 'incomplete_sample') return <p>{t('evals.calibration.missingCases')}</p>
   return (
     <section className='space-y-3'>
-      <h3 className='font-semibold'>Thresholds · minimum precision {curve.precisionFloor}</h3>
+      <h3 className='font-semibold'>
+        {t('evals.calibration.thresholdsTitle', { value: String(curve.precisionFloor) })}
+      </h3>
       <div className='flex flex-wrap gap-8'>
         <Plot
           points={curve.lower}
-          name='Lower'
+          bound='lower'
         />
         <Plot
           points={curve.upper}
-          name='Upper'
+          bound='upper'
         />
       </div>
       {curve.suggestion ? (
@@ -88,7 +92,10 @@ export function Calibration({
               </>
             ) : (
               <>
-                Suggested bounds · {curve.suggestion.lower} to {curve.suggestion.upper}
+                {t('evals.calibration.bounds', {
+                  lower: String(curve.suggestion.lower),
+                  upper: String(curve.suggestion.upper),
+                })}
               </>
             )}
           </p>
@@ -102,21 +109,21 @@ export function Calibration({
               }}
             >
               <Label>
-                Candidate ID{' '}
+                {t('evals.calibration.candidateId')}{' '}
                 <Input
                   name='candidate'
                   required
                 />
               </Label>
-              <Button type='submit'>Apply suggested threshold</Button>
+              <Button type='submit'>{t('evals.calibration.applyBounds')}</Button>
             </form>
           )}
         </>
       ) : (
         <p>
           {curve.reason === 'bounds_cross'
-            ? 'The bounds overlap at this precision.'
-            : 'More graded production-equivalent examples are needed.'}
+            ? t('evals.calibration.boundsCross')
+            : t('evals.calibration.moreExamples')}
         </p>
       )}
     </section>

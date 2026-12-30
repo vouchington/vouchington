@@ -37,6 +37,7 @@ const savedCase = {
   priority: 'high',
   required: true,
   expected_labels: ['a'],
+  candidate_snapshot: [{ key: 'a', title: 'a', body: 'Sports?' }],
 }
 const responses: Record<string, unknown> = {
   '/api/v1/evals': workspace,
@@ -107,7 +108,7 @@ describe('evaluation forms after a failed request', () => {
   it('keeps a typed candidate ID', async () => {
     await open('Runs')
     await click(/Full run · Completed/)
-    await click(/Thresholds · m/)
+    await click(/Thresholds · m$/)
     await fill(/Candidate ID/, 'candidate')
     await failSubmit(post, /Apply suggested/)
     expect(screen.getByLabelText(/Candidate ID/)).toHaveValue('candidate')

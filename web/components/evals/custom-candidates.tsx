@@ -22,7 +22,7 @@ export function CustomCandidates({
   return (
     <>
       {grader === 'story_post' && (
-        <Label className='grid gap-1'>
+        <Label className='grid gap-1.5'>
           {t('evals.publishedAt')}
           <Input
             name='publishedAt'
@@ -30,13 +30,18 @@ export function CustomCandidates({
           />
         </Label>
       )}
+      <p className='text-sm text-muted-foreground'>
+        {grader === 'story_post' ? t('evals.articlesHelp') : t('evals.candidatesHelp')}
+      </p>
       {Array.from({ length: count }, (_, i) => (
         <fieldset
           key={i}
-          className='grid gap-2'
+          aria-label={t('evals.candidateNumber', { number: i + 1 })}
+          className='grid min-w-0 gap-3 rounded-md border p-3'
         >
+          <p className='text-sm font-semibold'>{t('evals.candidateNumber', { number: i + 1 })}</p>
           {grader !== 'story_post' && (
-            <Label>
+            <Label className='grid gap-1.5'>
               {t('evals.candidateKey')}
               <Input
                 name={`key${i}`}
@@ -46,7 +51,7 @@ export function CustomCandidates({
               />
             </Label>
           )}
-          <Label>
+          <Label className='grid gap-1.5'>
             {t('evals.candidateTitle')}
             <Input
               name={`title${i}`}
@@ -56,7 +61,7 @@ export function CustomCandidates({
             />
           </Label>
           {grader !== 'topics' && (
-            <Label>
+            <Label className='grid gap-1.5'>
               {t('evals.candidateText')}
               <Textarea // ast-grep-ignore: web-textarea-form-needs-unsaved-guard -- AddCase guards the candidate fields even while closed
                 name={`body${i}`}
@@ -68,21 +73,25 @@ export function CustomCandidates({
           )}
         </fieldset>
       ))}
-      <Button
-        type='button'
-        disabled={count >= (grader === 'story_post' ? 50 : 100)}
-        onClick={() => setCount(count + 1)}
-      >
-        {t('evals.addCandidate')}
-      </Button>
-      {count > 1 && (
+      <div className='flex flex-wrap gap-2'>
         <Button
+          variant='outline'
           type='button'
-          onClick={() => setCount(count - 1)}
+          disabled={count >= (grader === 'story_post' ? 50 : 100)}
+          onClick={() => setCount(count + 1)}
         >
-          {t('evals.removeCandidate')}
+          {t('evals.addCandidate')}
         </Button>
-      )}
+        {count > 1 && (
+          <Button
+            variant='ghost'
+            type='button'
+            onClick={() => setCount(count - 1)}
+          >
+            {t('evals.removeCandidate')}
+          </Button>
+        )}
+      </div>
     </>
   )
 }

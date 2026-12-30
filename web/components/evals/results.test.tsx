@@ -125,7 +125,7 @@ describe('Evaluation results', () => {
       </UiLocaleProvider>,
     )
     expect(screen.getByText(/^Obligatoria.*1/)).toBeVisible()
-    expect(screen.getByRole('cell', { name: 'Obligatoria' })).toBeVisible()
+    expect(screen.getByText('Obligatoria')).toBeVisible()
   })
   it('explains why a partial sample cannot be applied', () => {
     render(

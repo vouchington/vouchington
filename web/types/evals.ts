@@ -46,6 +46,8 @@ export type Example = {
   required: boolean
   input_snapshot: { title: string; body: string }
   expected_labels: string[]
+  /** The choices saved with the case. `expected_labels` holds keys into this list. */
+  candidate_snapshot: { key: string; title: string; body: string }[]
 }
 export type HistoryItem = {
   id: string

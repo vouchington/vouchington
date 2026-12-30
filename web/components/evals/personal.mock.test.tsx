@@ -99,7 +99,7 @@ describe('moderator evaluations', () => {
     expect(screen.getByText('Start full run')).toBeEnabled()
     await tab('Cases')
     fireEvent.click(screen.getByText('Add case'))
-    fill(/Source ID or text/, 'Unsaved case')
+    fill(/Post ID/, 'Unsaved case')
     fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
     await tab('Runs')
     expect(screen.getByText(/Run with openai/)).toBeEnabled()
@@ -150,7 +150,7 @@ describe('moderator evaluations', () => {
     fill(/^Prompt/, 'active')
     await tab('Cases')
     fireEvent.click(screen.getByText('Add case'))
-    expect(screen.getByLabelText(/Source ID or text/)).toHaveValue('Unsaved case')
+    expect(screen.getByLabelText(/Post ID/)).toHaveValue('Unsaved case')
     fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
     await tab('Runs')
     fill(/^Prompt/, 'older')
@@ -169,7 +169,6 @@ describe('moderator evaluations', () => {
       .mockResolvedValueOnce(older)
     fireEvent.click(screen.getByText('Add case and run pilot'))
     await waitFor(() => expect(mockOnSuccess).toHaveBeenCalledWith('Case added and pilot queued.'))
-    await tab('Runs')
     await ready()
     expect(screen.getByLabelText(/^Prompt/)).toHaveValue('older')
     fill(/^Prompt/, 'active')
@@ -243,6 +242,7 @@ describe('moderator evaluations', () => {
               priority: 'medium',
               required: true,
               expected_labels: [],
+              candidate_snapshot: [{ key: 'a', title: 'a', body: 'Relevant?' }],
             },
           ],
         }

@@ -71,7 +71,7 @@ test('a moderator runs a pilot and full suite, then switches to a personal key a
     await expect(page.getByRole('heading', { name: 'Classifier evaluations' })).toBeVisible()
     await expect(page.getByText('No evaluation sets yet.')).toBeVisible()
     await page.getByRole('button', { name: 'Create set' }).click()
-    await expect(page.getByRole('heading', { name: 'community-moderation' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Community rules' })).toBeVisible()
     await page.getByRole('tab', { name: 'Runs' }).click()
     const picker = page.getByRole('combobox', { name: 'Prompt' })
     await expect(picker).toBeEnabled()
@@ -82,7 +82,7 @@ test('a moderator runs a pilot and full suite, then switches to a personal key a
     await page.getByRole('tab', { name: 'Cases' }).click()
     await page.getByRole('button', { name: 'Add case' }).click()
     await page.getByRole('combobox', { name: /^Source/ }).selectOption('custom')
-    await page.getByLabel('Source ID or text').fill('A dog in the park')
+    await page.getByRole('textbox', { name: 'Text', exact: true }).fill('A dog in the park')
     await page.getByLabel('Classifier question').fill('Does this mention a dog?')
     await page.getByLabel('Expected match', { exact: true }).check()
     const added = page.waitForResponse(
@@ -97,12 +97,16 @@ test('a moderator runs a pilot and full suite, then switches to a personal key a
     )
     const pilot = requireTestValue(await findEvalJobIdForSet(setId), 'Missing pilot')
     await finishJob(pilot, false)
-    await expect(page.getByRole('cell', { name: 'a', exact: true })).toBeVisible()
-    await page.getByRole('tab', { name: 'Runs' }).click()
+    // Starting the pilot moved to the Runs tab. The case shows its question, never its key.
+    const runs = page.getByRole('tab', { name: 'Runs' })
+    await expect(runs).toHaveAttribute('aria-selected', 'true')
+    await page.getByRole('tab', { name: 'Cases' }).click()
+    await expect(page.getByText('Does this mention a dog?')).toBeVisible()
+    await runs.click()
     const refresh = page.getByRole('button', { name: 'Refresh results' })
     await refresh.click()
     await page.getByRole('button', { name: /Pilot · Completed/ }).click()
-    await expect(page.getByRole('heading', { name: 'Pilot · Met' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Every case met its target' })).toBeVisible()
 
     const submitRun = async (name: string, personal: boolean) => {
       const submitted = page.waitForResponse(
@@ -121,13 +125,14 @@ test('a moderator runs a pilot and full suite, then switches to a personal key a
       const completed = page.getByRole('button', { name: /Full run · Completed/ })
       await expect(completed).toHaveCount(personal ? 2 : 1)
       await page
-        .getByRole('row')
-        .filter({ has: page.getByRole('cell', { name: personal ? 'Missed' : 'Met', exact: true }) })
+        .getByRole('list', { name: 'Run history' })
+        .getByRole('listitem')
+        .filter({ hasText: personal ? 'Verdict: Missed' : 'Verdict: Met' })
         .getByRole('button', { name: /Full run · Completed/ })
         .click()
       await expect(
         page.getByRole('heading', {
-          name: personal ? 'Full run · Missed' : 'Full run · Met',
+          name: personal ? 'At least one case missed its target' : 'Every case met its target',
           exact: true,
         }),
       ).toBeVisible()

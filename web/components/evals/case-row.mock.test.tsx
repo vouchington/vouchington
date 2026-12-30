@@ -36,6 +36,7 @@ const savedCase = {
   priority: 'high',
   required: true,
   expected_labels: ['a'],
+  candidate_snapshot: [{ key: 'a', title: 'a', body: 'Sports?' }],
   skip_reason: null as string | null,
 }
 
@@ -68,7 +69,7 @@ describe('eval cases a run leaves out', () => {
     expect(screen.getByRole('heading', { name: 'Cases · 0 · 1 not running' })).toBeVisible()
     fireEvent.keyDown(screen.getByRole('button', { name: 'Case actions' }), { key: 'Enter' })
     expect(await screen.findByRole('menuitem', { name: 'Archive case' })).toBeVisible()
-    expect(screen.queryByRole('menuitem', { name: 'Run pilot' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Run pilot' })).toBeNull()
     fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' })
     await openRuns()
     expect(screen.getByText(/No saved case can run/)).toBeVisible()
@@ -77,7 +78,7 @@ describe('eval cases a run leaves out', () => {
   it('counts the left out cases beside the running ones in the set list', async () => {
     get.mockResolvedValue({ page_info, results: [{ ...suite, skipped_case_count: 2 }], ...flags })
     render(await AdminEvalsPage())
-    expect(screen.getByRole('cell', { name: /2 not running/ })).toBeVisible()
+    expect(screen.getByText('2 not running')).toBeVisible()
   })
   it('explains a run refused because the rule action changed', async () => {
     await openSet(suite, null)
@@ -102,8 +103,7 @@ describe('eval cases a run leaves out', () => {
     post.mockRejectedValueOnce(
       Object.assign(new Error(), { code: 'EVAL_CASE_RULE_ACTION_CHANGED' }),
     )
-    fireEvent.keyDown(screen.getByRole('button', { name: 'Case actions' }), { key: 'Enter' })
-    fireEvent.click(await screen.findByRole('menuitem', { name: 'Run pilot' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Run pilot' }))
     const message = expect.stringMatching(/after this case was saved/)
     await waitFor(() =>
       expect(mockOnError).toHaveBeenCalledWith(
