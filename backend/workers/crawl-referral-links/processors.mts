@@ -34,7 +34,7 @@ export async function processCrawlReferralLinksJob(rawJob: Job<unknown>): Promis
         throw new Error('Crawl referral link job .referralProgramId is required')
 
       const url = await getUrlById(urlId)
-      if (!url) throw new Error(`URL not found: ${urlId}`)
+      if (!url) throw new Error('Referral crawl URL not found')
 
       const crawler = await getCrawlerForReferralProgram(url.hostname.id, referralProgramId)
 

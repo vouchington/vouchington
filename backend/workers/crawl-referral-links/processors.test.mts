@@ -30,6 +30,18 @@ import type { CrawlBasic } from '@services/crawls/types'
 import { suppressedError } from '@voucha/test-helpers/suppressed-error'
 
 describe('crawl referral links processor', () => {
+  it('reports a missing referral crawl URL without including its ID', async () => {
+    await expect(
+      processCrawlReferralLinksJob(
+        makeJob('crawl.crawl_referral_link', {
+          linkId: randomUUID(),
+          urlId: randomUUID(),
+          referralProgramId: randomUUID(),
+        }),
+      ),
+    ).rejects.toThrow(/^Referral crawl URL not found$/)
+  })
+
   it('enqueues crawl_browser for referral links with automation crawlers', async () => {
     const user = await createTestUser()
     expect(user).toBeTruthy()
