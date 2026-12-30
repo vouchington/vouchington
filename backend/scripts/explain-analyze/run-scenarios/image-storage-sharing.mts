@@ -157,6 +157,15 @@ export async function runImageStorageSharingScenarios(): Promise<void> {
       'loadHashQuarantineState',
     )
 
+    // Committed, like the other fixture rows, so the plan replay sees it.
+    await write(
+      `/* seedPendingFlaggedHashDeletionExplain */
+      UPDATE images
+      SET is_flagged_by_openai_omni_moderation = TRUE,
+          openai_omni_moderation_created_at = NOW()
+      WHERE id = $1`,
+      [imgRows[0]!.id],
+    )
     registerScenarioContract('flagged-hash-deletion-pending-page', {
       expectations: [
         { kind: 'usesIndexes', indexes: ['idx_images__flagged_hash_deletion_pending'] },
@@ -166,15 +175,6 @@ export async function runImageStorageSharingScenarios(): Promise<void> {
       'flagged-hash-deletion-pending-page',
       async () => {
         await using transaction = await beginTransaction()
-        await transaction(
-          `/* seedPendingFlaggedHashDeletionExplain */
-          UPDATE images
-          SET is_flagged_by_openai_omni_moderation = TRUE,
-              openai_omni_moderation_created_at = NOW(),
-              flagged_hash_deletion_completed_at = NULL
-          WHERE id = $1`,
-          [imgRows[0]!.id],
-        )
         const pending = await listPendingFlaggedHashDeletionPage({ query: transaction })
         assert.ok(pending.some(row => row.id === imgRows[0]!.id))
         await transaction.rollback()
