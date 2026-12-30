@@ -1,6 +1,6 @@
 'use client'
 
-import { useRef } from 'react'
+import { useRef, type RefObject } from 'react'
 import { loginWithEmailAddress, sendEmailLoginToken } from '@/lib/api/client'
 import { ApiError } from '@vouchington/api-client'
 import { toast } from 'sonner'
@@ -12,10 +12,12 @@ import { useTranslations } from '@/lib/i18n/use-translations'
 interface UseLoginCodeActionsParams {
   capturedHpPhone: string
   capturedHpWebsite: string
+  codeInputRef: RefObject<HTMLInputElement | null>
   cooldown: ReturnType<typeof useResendCooldown>
   email: string
   handleLoginSuccess: () => void
   handleTurnstileReset: () => void
+  setCode: (code: string) => void
   setLoginAttemptId: (id: string) => void
   setLoading: (loading: boolean) => void
   setStep: (step: 'email' | 'code' | 'mfa') => void
@@ -26,10 +28,12 @@ interface UseLoginCodeActionsParams {
 export function useLoginCodeActions({
   capturedHpPhone,
   capturedHpWebsite,
+  codeInputRef,
   cooldown,
   email,
   handleLoginSuccess,
   handleTurnstileReset,
+  setCode,
   setLoginAttemptId,
   setLoading,
   setStep,
@@ -65,6 +69,10 @@ export function useLoginCodeActions({
         onError(err, {
           fallback: t('extracted.my.emailManager.invalidOrExpiredVerificationCode_9b5b98fe'),
         })
+        // A full field only takes the first character of the next pasted code.
+        setCode('')
+        // The submit button is disabled without a code, so it cannot keep the focus.
+        codeInputRef.current?.focus({ preventScroll: true })
       } else {
         onError(err, {
           fallback: t('extracted.auth.loginForm.unableToConnectPleaseTryAgain_a2f03233'),

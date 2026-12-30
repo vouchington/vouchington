@@ -13,6 +13,7 @@ import { useEmailAddressActions } from './email-manager/use-email-address-action
 import { useEmailAddressPagination } from './email-manager/use-email-address-pagination'
 import { AddEmailForm } from './email-manager/add-email-form'
 import { EmailList } from './email-manager/email-list'
+import { isRejectedVerificationCode } from './email-manager/is-rejected-code'
 import { VerifyEmailForm } from './email-manager/verify-email-form'
 import { useRemovalFocus, useRowFocus } from '@vouchington/react-focus'
 import { useTranslations } from '@/lib/i18n/use-translations'
@@ -35,6 +36,7 @@ export function EmailManager({ initialData }: Props) {
   const [token, setToken] = useState('')
   const [loading, setLoading] = useState(false)
   const submitting = useRef(false)
+  const codeInputRef = useRef<HTMLInputElement>(null)
   const { actingOn, handleRemove, handleSetPrimary } = useEmailAddressActions({
     requestAuthentication: authentication.requestAuthentication,
     resetToFirstPage,
@@ -84,6 +86,11 @@ export function EmailManager({ initialData }: Props) {
         displayMessageByCode: { EMAIL_ADDRESS_LIMIT_REACHED: t('settings.emailLimit') },
         tags: { form: 'my-email-verify' },
       })
+      if (isRejectedVerificationCode(err)) {
+        setToken('')
+        // The submit button is disabled without a code, so it cannot keep the focus.
+        codeInputRef.current?.focus({ preventScroll: true })
+      }
     } finally {
       submitting.current = false
       setLoading(false)
@@ -141,6 +148,7 @@ export function EmailManager({ initialData }: Props) {
 
           {step === 'verify' && (
             <VerifyEmailForm
+              inputRef={codeInputRef}
               loading={loading}
               disabled={actingOn !== null}
               pendingEmail={pendingEmail}

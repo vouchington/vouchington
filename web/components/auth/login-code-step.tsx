@@ -1,6 +1,6 @@
 'use client'
 
-import { useRef, useEffect, type SyntheticEvent } from 'react'
+import { useRef, useEffect, type RefObject, type SyntheticEvent } from 'react'
 import {
   LOGIN_CODE_LENGTH,
   LOGIN_CODE_INPUT_PATTERN,
@@ -15,6 +15,7 @@ interface LoginCodeStepProps {
   active: boolean
   code: string
   email: string
+  inputRef?: RefObject<HTMLInputElement | null>
   loading: boolean
   onBack: () => void
   onCodeChange: (value: string) => void
@@ -28,6 +29,7 @@ export function LoginCodeStep({
   active,
   code,
   email,
+  inputRef,
   loading,
   onBack,
   onCodeChange,
@@ -37,14 +39,15 @@ export function LoginCodeStep({
   turnstileReady,
 }: LoginCodeStepProps) {
   const t = useTranslations()
-  const otpInputRef = useRef<HTMLInputElement>(null)
+  const ownInputRef = useRef<HTMLInputElement>(null)
+  const otpInputRef = inputRef ?? ownInputRef
 
   useEffect(() => {
     // oxlint-disable-next-line react-you-might-not-need-an-effect/no-event-handler -- focuses the OTP input after the step renders; the input does not exist until then, so the parent's handler cannot focus it
     if (active) {
       otpInputRef.current?.focus({ preventScroll: true })
     }
-  }, [active])
+  }, [active, otpInputRef])
 
   if (!active) return null
 

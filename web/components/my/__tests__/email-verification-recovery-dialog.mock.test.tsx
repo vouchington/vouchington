@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import type { SubmitEvent } from 'react'
+import type { RefObject, SubmitEvent } from 'react'
+import { ApiError } from '@vouchington/api-client'
 import { EmailVerificationRecoveryDialog } from '../email-verification-recovery-dialog'
 import { useFreshAuthenticationMock } from '@/test-helpers/components/my/mfa-reauth-dialog.mock-support'
 
@@ -12,6 +13,9 @@ type AddEmailFormMockProps = {
 }
 
 type VerifyEmailFormMockProps = {
+  inputRef?: RefObject<HTMLInputElement | null>
+  token: string
+  setToken: (token: string) => void
   onCancel: () => void
   submitVerify: (token: string) => void
 }
@@ -62,11 +66,25 @@ vi.mock(import('../email-manager/add-email-form'), () => ({
   ),
 }))
 vi.mock(import('../email-manager/verify-email-form'), () => ({
-  VerifyEmailForm: ({ onCancel, submitVerify }: VerifyEmailFormMockProps) => (
+  VerifyEmailForm: ({
+    inputRef,
+    onCancel,
+    setToken,
+    submitVerify,
+    token,
+  }: VerifyEmailFormMockProps) => (
     <div>
+      <output>{token}</output>
+      <input
+        ref={inputRef}
+        aria-label='Code'
+      />
       <button
         type='button'
-        onClick={() => submitVerify('ABCDEFG234')}
+        onClick={() => {
+          setToken('ABCDEFG234')
+          submitVerify('ABCDEFG234')
+        }}
       >
         Verify
       </button>
@@ -152,6 +170,13 @@ describe('EmailVerificationRecoveryDialog', () => {
     verifyMock.mockRejectedValueOnce(new Error('invalid'))
     fireEvent.click(screen.getByRole('button', { name: 'Verify' }))
     await waitFor(() => expect(onErrorMock).toHaveBeenCalledTimes(2))
+    expect(screen.getByRole('status')).toHaveTextContent('ABCDEFG234')
+
+    verifyMock.mockRejectedValueOnce(new ApiError('invalid', 400))
+    fireEvent.click(screen.getByRole('button', { name: 'Verify' }))
+    await waitFor(() => expect(onErrorMock).toHaveBeenCalledTimes(3))
+    expect(screen.getByRole('status')).toBeEmptyDOMElement()
+    expect(screen.getByLabelText('Code')).toHaveFocus()
     fireEvent.click(screen.getByRole('button', { name: 'Cancel verification' }))
     expect(onOpenChange).toHaveBeenCalledWith(false)
   })

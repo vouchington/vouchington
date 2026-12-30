@@ -48,6 +48,7 @@ vi.mock(import('@/lib/on-error'), () => ({
   },
 }))
 
+import { ApiError } from '@vouchington/api-client'
 import { EmailManager } from '../email-manager'
 import {
   deleteMyEmailAddress,
@@ -133,6 +134,56 @@ describe('EmailManager error handling', () => {
     await waitFor(() => {
       expect(toastMock.error).toHaveBeenCalledWith('Invalid or expired verification code')
     })
+  })
+
+  it.each([
+    { name: 'clears a rejected code', error: new ApiError('Invalid code', 400), value: '' },
+    {
+      name: 'keeps a valid code when the address limit is reached',
+      error: new ApiError('Limit', 400, { code: 'EMAIL_ADDRESS_LIMIT_REACHED' }),
+      value: 'ABCDEFG234',
+    },
+    {
+      name: 'keeps the code after a server error',
+      error: new ApiError('Unavailable', 503),
+      value: 'ABCDEFG234',
+    },
+  ])('$name', async ({ error, value }) => {
+    mockRequest.mockResolvedValueOnce({ email_address: 'tests+normalized@voucha.ai' })
+    mockVerify.mockRejectedValueOnce(error)
+
+    render(<EmailManager initialData={makeEmailPage([])} />)
+    fireEvent.change(screen.getByLabelText('New email address'), {
+      target: { value: 'tests+new@voucha.ai' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: /send verification code/i }))
+    const otpInput = await screen.findByLabelText(/verification code/i)
+    fireEvent.input(otpInput, { target: { value: 'ABCDEFG234' } })
+
+    await waitFor(() => expect(toastMock.error).toHaveBeenCalledOnce())
+    await waitFor(() => expect(otpInput).not.toHaveAttribute('readonly'))
+    expect(otpInput).toHaveValue(value)
+  })
+
+  it('moves the focus to the field when a code submitted with the button is rejected', async () => {
+    mockRequest.mockResolvedValueOnce({ email_address: 'tests+normalized@voucha.ai' })
+    mockVerify.mockRejectedValueOnce(new ApiError('Unavailable', 503))
+    mockVerify.mockRejectedValueOnce(new ApiError('Invalid code', 400))
+
+    render(<EmailManager initialData={makeEmailPage([])} />)
+    fireEvent.change(screen.getByLabelText('New email address'), {
+      target: { value: 'tests+new@voucha.ai' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: /send verification code/i }))
+    const otpInput = await screen.findByLabelText(/verification code/i)
+    fireEvent.input(otpInput, { target: { value: 'ABCDEFG234' } })
+    const verifyButton = await screen.findByRole('button', { name: 'Verify' })
+    await waitFor(() => expect(verifyButton).toBeEnabled())
+    verifyButton.focus()
+    fireEvent.click(verifyButton)
+
+    await waitFor(() => expect(otpInput).toHaveValue(''))
+    expect(otpInput).toHaveFocus()
   })
 
   it('reports set-primary failures via onError fallback', async () => {

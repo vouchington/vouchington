@@ -10,6 +10,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { AddEmailForm } from './email-manager/add-email-form'
+import { isRejectedVerificationCode } from './email-manager/is-rejected-code'
 import { VerifyEmailForm } from './email-manager/verify-email-form'
 import { requestMyEmailAddressVerification, verifyMyEmailAddress } from '@/lib/api/client'
 import onError from '@/lib/on-error'
@@ -32,6 +33,7 @@ export function EmailVerificationRecoveryDialog({
   const [token, setToken] = useState('')
   const [loading, setLoading] = useState(false)
   const submitting = useRef(false)
+  const codeInputRef = useRef<HTMLInputElement>(null)
   const authentication = useFreshAuthentication()
 
   function close() {
@@ -71,6 +73,11 @@ export function EmailVerificationRecoveryDialog({
         fallback: t('extracted.my.emailManager.invalidOrExpiredVerificationCode_9b5b98fe'),
         tags: { form: 'email-recovery-verify' },
       })
+      if (isRejectedVerificationCode(err)) {
+        setToken('')
+        // The submit button is disabled without a code, so it cannot keep the focus.
+        codeInputRef.current?.focus({ preventScroll: true })
+      }
     } finally {
       submitting.current = false
       setLoading(false)
@@ -98,6 +105,7 @@ export function EmailVerificationRecoveryDialog({
             />
           ) : (
             <VerifyEmailForm
+              inputRef={codeInputRef}
               loading={loading}
               pendingEmail={pendingEmail}
               submitting={submitting}
