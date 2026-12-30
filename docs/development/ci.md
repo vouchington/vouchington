@@ -331,7 +331,9 @@ The map supplies no branch results and cannot replace a missing coverage report.
 
 Mapping requires the requested commit checked out and a clean copy of each selected file.
 The gate keeps the original Bun counts for paths containing glob syntax, nonregular files
-and files without a usable map. V8 ignore directives apply when a map is available.
+and files that V8 omits entirely. An explicit V8 report with zero executable lines
+is a usable map. For example, a file containing only re-exports contributes no lines
+to patch coverage even when Bun reports hits for those exports.
 
 Compare the same patch against fresh copies of the mixed and Bun-only reports with
 `COVERAGE_AREA=backend COVERAGE_BASE=HEAD^ COVERAGE_HEAD=HEAD ./ci/coverage-artifacts.sh area-check`.

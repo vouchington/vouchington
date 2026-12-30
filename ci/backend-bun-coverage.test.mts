@@ -40,6 +40,8 @@ function fixture() {
   git('add', 'backend')
   git('commit', '-qm', 'base')
   write('backend/classify.mts', source)
+  write('backend/barrel.mts', "export * from './classify.mts'\n")
+  write('backend/broken.mts', 'export const broken = )\n')
   write('backend/ignored.mts', `/* v8 ignore file */\n${source}`)
   write('backend/absent.mts', source)
   write('backend/scripts/excluded.mts', source)
@@ -56,6 +58,22 @@ function fixture() {
 }
 
 describe('backend Bun coverage without a Vitest producer', () => {
+  it('matches a mixed report for an empty line map and keeps evidence when V8 omits a file', () => {
+    const { file, report, run } = fixture()
+    const barrel = 'SF:backend/barrel.mts\nDA:1,1\nLF:1\nLH:1\nend_of_record\n'
+    const empty = 'SF:backend/barrel.mts\nLF:0\nLH:0\nend_of_record\n'
+    const vitest = 'SF:backend/barrel.mts\nLF:0\nLH:0\nBRF:0\nBRH:0\nend_of_record\n'
+    const omitted = report.replace('classify', 'ignored') + report.replace('classify', 'broken')
+
+    writeFileSync(file, barrel + vitest)
+    expect(run().status).toBe(0)
+    expect(readFileSync(file, 'utf8')).toBe(empty + vitest)
+
+    writeFileSync(file, barrel + omitted)
+    expect(run().status).toBe(0)
+    expect(readFileSync(file, 'utf8')).toBe(empty + omitted)
+  })
+
   it('keeps only executable lines, fills a missing return and preserves real hits', () => {
     const { cwd, file, report, run } = fixture()
     const late = join(cwd, 'coverage-artifacts/second/lcov.info')
