@@ -55,9 +55,9 @@ export function MyWarningsClient({ warnings }: MyWarningsClientProps) {
                 </p>
               )}
             </div>
-            <div className='flex items-center gap-3'>
+            <div className='flex flex-wrap items-center gap-3'>
               <time
-                className='text-xs tabular-nums text-muted-foreground'
+                className='w-28 shrink-0 truncate text-xs tabular-nums text-muted-foreground'
                 data-pw='my-warning-date'
               >
                 <TimeAgo date={warning.createdAt} />

@@ -124,7 +124,7 @@ export function MessagesInboxClient({
                 conversation.title ||
                 t('extracted.messages.messagesInboxClient.directMessage_2b3c4d5e')}
             </span>
-            <span className='shrink-0 text-sm text-muted-foreground'>
+            <span className='w-32 max-w-[40%] shrink-0 truncate text-right text-sm text-muted-foreground'>
               <TimeAgo date={conversation.updated_at} />
             </span>
           </Link>

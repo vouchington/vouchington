@@ -115,7 +115,9 @@ export function ReportClusterCard({
                   </span>
                   <span>
                     {t('extracted.admin.reportClusterCard.lastReport_d676b8c1')}{' '}
-                    <TimeAgo date={cluster.last_reported_at} />
+                    <span className='inline-block w-32 max-w-full truncate align-bottom'>
+                      <TimeAgo date={cluster.last_reported_at} />
+                    </span>
                   </span>
                 </span>
                 <span className='flex flex-wrap items-center gap-2'>
