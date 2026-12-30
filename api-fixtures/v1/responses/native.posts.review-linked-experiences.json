@@ -48,6 +48,7 @@
     "parent_post_id": null,
     "post_type": "review",
     "privacy": "public",
+    "proof_verified": true,
     "rejected_at": null,
     "root_post_id": null,
     "slug": "review-with-linked-experiences",

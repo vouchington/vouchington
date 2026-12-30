@@ -128470,7 +128470,7 @@
       "migratedFrom": ["backend/api/v1/posts/__tests__/posts.review-experience-links.test.mts"],
       "path": "/api/v1/posts/review-with-linked-experiences",
       "responseSchema": {
-        "hash": "1322991a5e93b91af47acb6d475df622e3a55b94cc6adb4dc455e41ed6635d7b",
+        "hash": "f72aa1e4b2a752a1400cb6889df7699f547434602c89b0fe8795379c80ec81c9",
         "key": "native.posts.review-linked-experiences"
       },
       "route": {
@@ -128494,7 +128494,7 @@
       "migratedFrom": ["backend/api/v1/posts/__tests__/posts.review-experience-links.test.mts"],
       "path": "/api/v1/posts/70000000-0000-7000-8000-000000005605",
       "responseSchema": {
-        "hash": "7bc4736a93fa5bf9a5ff87bbbe896c1a0921f665ecb38cbd1f52158273ed5866",
+        "hash": "13dffa8569ec1f1795f36df43e11d4d884c0d2a3bb85ae8a9964e1b826965e08",
         "key": "native.posts.review-editable-experiences"
       },
       "route": {

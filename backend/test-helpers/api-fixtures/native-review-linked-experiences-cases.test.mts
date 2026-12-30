@@ -10,7 +10,7 @@ describe('native review detail fixture', () => {
       expect.arrayContaining(['swift-core', 'swift-ui', 'dotnet-core']),
     )
     expect(validateApiResponseContract('GET:/api/v1/posts/:idOrSlug', fixture.body)).toBeNull()
-    expect(fixture.body).toMatchObject({ post: { post_type: 'review' } })
+    expect(fixture.body).toMatchObject({ post: { post_type: 'review', proof_verified: true } })
     const { review_linked_experiences: links } = fixture.body as {
       review_linked_experiences: ReviewLinkedExperience[]
     }
@@ -34,7 +34,12 @@ describe('native review detail fixture', () => {
     expect(validateApiResponseContract('GET:/api/v1/posts/:idOrSlug', detail.body)).toBeNull()
     expect(update.body).toMatchObject({ post: { post_type: 'review', is_anonymous: false } })
     expect(detail.body).toMatchObject({
-      post: { post_type: 'review', can_edit_content: true, is_anonymous: false },
+      post: {
+        post_type: 'review',
+        can_edit_content: true,
+        is_anonymous: false,
+        proof_verified: false,
+      },
       review_editable_linked_experiences: [{ title: 'Applied' }],
       review_other_anonymity_experiences: [{ title: '' }],
       review_saved_experience_link_count: 2,
