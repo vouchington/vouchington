@@ -12,10 +12,18 @@ mixed = sys.argv[1] == "1"
 project = sys.argv[2]
 report = Path(os.environ["VITEST_JUNIT_OUTPUT_FILE"])
 budget = project == "backend-platform-stats-cache"
+stores = project == "backend-data-stores"
+batched = budget or stores
+label = "budget" if budget else "store"
 directory = Path("coverage-bun") / project
 if budget:
     folders = [directory / Path(file).name for file in sys.argv[3:]]
     reports = [folder / "report.junit.xml" for folder in folders]
+elif stores:
+    # Each shared process writes a numbered directory, including the last
+    # partial batch. Validate the combined outer suites against the full plan.
+    folders = sorted(directory.iterdir(), key=lambda path: int(path.name))
+    reports = [folder / "junit.xml" for folder in folders]
 else:
     folders = [directory]
     reports = [Path(project.replace("/", "-") + ".junit.xml")]
@@ -23,12 +31,12 @@ else:
 native = ElementTree.Element("testsuites")
 incomplete = []
 for path in reports:
-    if not budget and not path.is_file():
+    if not batched and not path.is_file():
         raise SystemExit(f"Missing {project} Bun JUnit report")
     try:
         suites = ElementTree.parse(path).getroot()
     except (FileNotFoundError, ElementTree.ParseError) as error:
-        if not budget:
+        if not batched:
             raise
         # A stopped batch can leave the last file absent or truncated. Publish
         # completed suites before failing the shard, even outside manual trials.
@@ -44,7 +52,7 @@ ElementTree.ElementTree(merged).write(report, encoding="utf-8", xml_declaration=
 
 # Failed runs still publish JUnit but have no coverage or timing upload.
 if incomplete:
-    raise SystemExit("Incomplete budget JUnit reports: " + ", ".join(incomplete))
+    raise SystemExit(f"Incomplete {label} JUnit reports: " + ", ".join(incomplete))
 if int(merged.get("failures")) or int(merged.get("errors")):
     sys.exit(1)
 
@@ -52,10 +60,10 @@ if int(merged.get("failures")) or int(merged.get("errors")):
 # multiplicity so a repeated file cannot hide a missing one.
 expected = Counter(Path(file).resolve() for file in sys.argv[3:])
 reported = Counter(Path(suite.attrib["file"]).resolve() for suite in native)
-if budget and any(
+if batched and any(
     int(suite.get("tests", "0")) <= 0 or suite.get("skipped") != "0" for suite in native
 ):
-    raise SystemExit("Expected nonempty budget suites without skipped tests")
+    raise SystemExit(f"Expected nonempty {label} suites without skipped tests")
 if not expected or reported != expected:
     missing = sorted(map(str, (expected - reported).elements()))
     extra = sorted(map(str, (reported - expected).elements()))

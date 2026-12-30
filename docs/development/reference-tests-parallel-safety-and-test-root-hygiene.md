@@ -103,6 +103,8 @@ The shared diagnostic checks worker attachments, drains queues and restores dyna
 
 Each batch starts with fresh leak history. Use the normal Vitest job for CI, including its shard-wide SQL checks and coverage gates. The diagnostic does not publish CI artifacts.
 
+For a hosted comparison, dispatch **Backend Uncredentialed Docker Tests** with only `bun_store_trial` enabled. The normal shard planner assigns the full suite. The budget project keeps its reserved shard. Each ordinary shard runs its store files in three shared Bun processes alongside the existing native projects, then checks the database for leaks. Download `bun-store-trial-<shard>` for the merged timing, JUnit and LCOV reports and individual store batch JUnit files. Compare file and full test names before using the measurements. Trial results stay out of main timing history and the patch coverage gate.
+
 ### Checking TCP growth in isolated Bun workers
 
 On Linux, run `bun --no-env-file test-helpers/bun-test/run.mts ci-tools test-helpers/bun-fork-leak.test.mts` for retained and promptly closed loopback controls. The Bun fork leak guard intersects open descriptors with the worker's network namespace in procfs. Unsupported platforms and unreadable tables fail the check. The IPv6 table may be absent on kernels without IPv6.
