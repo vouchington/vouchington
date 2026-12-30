@@ -49,6 +49,9 @@ test('a post title click survives the switch from a date to relative time', asyn
   async function pressBeforeHydration() {
     try {
       await expect(cards).toHaveCount(3)
+      // Streamed cards sit in a hidden container until React's inline script reveals them. Count
+      // and text assertions pass there, but every width measures 0.
+      await Promise.all([0, 1, 2].map(index => expect(cards.nth(index)).toBeVisible()))
       await expect(cards.locator('time')).toHaveText([/, \d{4}$/, /, \d{4}$/, /, \d{4}$/])
       await page.evaluate(async () => {
         await document.fonts.ready
