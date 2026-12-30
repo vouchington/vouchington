@@ -310,7 +310,7 @@ jobs:
           CI_SHARD_FILES: ${{ fromJSON(needs.prep.outputs.shard-files)[format('{0}', matrix.shard)] }}
           # The shard that runs only the statement budget project, or 0 when no budget file runs.
           BUN_BUDGET_TRIAL: ${{ github.event_name == 'workflow_dispatch' && inputs.bun_budget_trial }}
-          BUN_STORE_TRIAL: ${{ github.event_name == 'workflow_dispatch' && inputs.bun_store_trial }}
+          BUN_STORE_TRIAL: 'false'
           CI_BUDGET_SHARD: ${{ needs.prep.outputs.budget-shard }}
           PLATFORM_STATS_VALKEY_URL: ${{ job.services.platform-stats-valkey.ports['6379'] && format('redis://127.0.0.1:{0}', job.services.platform-stats-valkey.ports['6379']) || '' }}
           VITEST_TIMINGS_REPORT_FILE: backend-unit-timings-report-${{ matrix.shard }}.json
