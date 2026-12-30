@@ -17,7 +17,7 @@ import {
  * (accepting the notice, completing mandatory review, or confirming on appeal) and nobody
  * reversed it; an automated provisional withholding is never registered. Runs regardless of
  * `copyright.staydownMatching` so exact-copy alerts always fire; perceptual hashing stays behind
- * that switch. The caller triggers `enqueueCopyrightStaydownHashes` after its commit.
+ * that switch. The caller triggers `enqueueCopyrightStaydownMatching` after its commit.
  */
 async function registerCopyrightStaydownEntriesInTransaction(
   noticeId: string,
@@ -70,7 +70,7 @@ export async function applyCopyrightConfirmationConsequencesInTransaction(
  * Triggers post-commit work for newly registered staydown entries: always queues the exact-copy
  * backfill stage, and queues perceptual-hash fills only while `copyright.staydownMatching` is on.
  */
-export function enqueueCopyrightStaydownHashes(imageIds: string[]): void {
+export function enqueueCopyrightStaydownMatching(imageIds: string[]): void {
   if (imageIds.length === 0) return
   void enqueueReconcileCopyrightActionStage('staydown')
   void enqueuePerceptualHashesIfEnabled(imageIds).catch((err: unknown) =>

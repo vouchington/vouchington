@@ -125,18 +125,12 @@ export function copyrightStaffQueueKeysSql({
       FROM copyright_notice_delivery_work_items intent
       WHERE intent.state IN ('failed', 'bounced') AND intent.copyright_notice_id IS NOT NULL
       UNION ALL
-      SELECT restriction.copyright_notice_id, 'staydown_review', oldest.created_at
-      FROM copyright_staydown_entries entry
+      SELECT restriction.copyright_notice_id, 'staydown_review', staydown_match.created_at
+      FROM copyright_staydown_matches staydown_match
+      JOIN copyright_staydown_entries entry ON entry.id = staydown_match.copyright_staydown_entry_id
       JOIN copyright_restrictions restriction ON restriction.id = entry.copyright_restriction_id
-      JOIN LATERAL (
-        SELECT staydown_match.created_at
-        FROM copyright_staydown_matches staydown_match
-        WHERE staydown_match.copyright_staydown_entry_id = entry.id
-          AND staydown_match.reviewed_at IS NULL
-          AND (${staydownMatching}::boolean OR staydown_match.match_kind = 'exact')
-        ORDER BY staydown_match.id ASC
-        LIMIT 1
-      ) oldest ON true
+      WHERE staydown_match.reviewed_at IS NULL
+        AND (${staydownMatching}::boolean OR staydown_match.match_kind = 'exact')
       UNION ALL
       SELECT deadline.copyright_notice_id,
         CASE WHEN deadline.restoration_deadline_at <= (SELECT now FROM deadline_clock)

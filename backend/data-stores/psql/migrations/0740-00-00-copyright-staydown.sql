@@ -47,9 +47,6 @@ CREATE INDEX idx_copyright_staydown_matches__reviewed_by ON copyright_staydown_m
 CREATE INDEX idx_copyright_staydown_matches__open
   ON copyright_staydown_matches (copyright_staydown_entry_id, id)
   WHERE reviewed_at IS NULL;
-CREATE INDEX idx_copyright_staydown_matches__open_exact
-  ON copyright_staydown_matches (copyright_staydown_entry_id, id)
-  WHERE reviewed_at IS NULL AND match_kind = 'exact';
 
 CREATE TRIGGER trigger_copyright_staydown_matches_updated_at
   BEFORE UPDATE ON copyright_staydown_matches

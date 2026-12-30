@@ -68,6 +68,7 @@ export function CopyrightStaffStaydownMatches({
               ) : (
                 'Original hosted use unavailable.'
               )}{' '}
+              Uploaded by{' '}
               {match.uploaded_by_username ? (
                 <Link
                   href={userHref({
@@ -79,8 +80,8 @@ export function CopyrightStaffStaydownMatches({
                 </Link>
               ) : (
                 uploaderLabel
-              )}{' '}
-              matched <TimeAgo date={match.matched_at} />.{' '}
+              )}
+              . Found <TimeAgo date={match.matched_at} />.{' '}
               {match.image_placement ? (
                 <a
                   href={getPlacementImageUrl(

@@ -11,6 +11,7 @@ import createHttpError from 'http-errors'
 import { normalizeKey } from '@ts-shared/utils/strings'
 import type { PrivateUser } from '@services/users/types'
 import { enqueueLanguageDetection } from '@queues/content-analysis/enqueues'
+import { enqueueOnImageCreated } from '@queues/entity-listeners/enqueues'
 import onError from '@modules/on-error'
 import { getCommunity, type CommunityWithOwner } from './get.mts'
 import { currentUserCanUpdateCommunity } from './authorization.mts'
@@ -80,8 +81,26 @@ export async function updateCommunity(
   const addBloomKeys = async () => {
     void addEntityBloomKeys('communities', [normalizeKey(updated.id), normalizeKey(updated.slug)])
   }
-  if (options?.query) registerPostCommitAction(options.query, addBloomKeys)
-  else await addBloomKeys()
+  const changedImageIds = [
+    ...(updated.profile_image_id && updated.profile_image_id !== community.profile_image_id
+      ? [updated.profile_image_id]
+      : []),
+    ...(updated.banner_image_id && updated.banner_image_id !== community.banner_image_id
+      ? [updated.banner_image_id]
+      : []),
+  ]
+  const uniqueChangedImageIds = [...new Set(changedImageIds)]
+  const enqueueChangedImages = async () => {
+    await Promise.all(uniqueChangedImageIds.map(id => enqueueOnImageCreated(id)))
+  }
+  if (options?.query) {
+    registerPostCommitAction(options.query, addBloomKeys)
+    if (uniqueChangedImageIds.length > 0)
+      registerPostCommitAction(options.query, enqueueChangedImages)
+  } else {
+    await addBloomKeys()
+    for (const id of uniqueChangedImageIds) void enqueueOnImageCreated(id)
+  }
   if (!options?.query && !options?.client) {
     if (invalidatesMemberMetrics)
       await enqueueCommunityMemberMetricInvalidationBestEffort(communityId)

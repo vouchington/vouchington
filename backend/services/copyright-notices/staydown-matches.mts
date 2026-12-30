@@ -26,13 +26,12 @@ export async function enqueueCopyrightStaydownUploadMatch(imageId: string): Prom
  */
 export async function recordCopyrightStaydownExactMatch(input: {
   imageId: string
-  uploadedById?: string
 }): Promise<number> {
   const query = sql`/* recordCopyrightStaydownExactMatch */
     INSERT INTO copyright_staydown_matches (
       copyright_staydown_entry_id, image_id, uploaded_by_id, match_kind, hamming_distance
     )
-    SELECT entry.id, image.id, COALESCE(${input.uploadedById ?? null}::uuid, image.created_by_id) AS uploaded_by_id, 'exact', 0
+    SELECT entry.id, image.id, image.created_by_id AS uploaded_by_id, 'exact', 0
     FROM images image
     JOIN copyright_staydown_entries entry ON entry.sha_256 = image.sha_256
     JOIN copyright_restrictions restriction ON restriction.id = entry.copyright_restriction_id
