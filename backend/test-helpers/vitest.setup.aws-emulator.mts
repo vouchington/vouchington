@@ -34,10 +34,22 @@ for (const prefix of ['', 'ATHENA_', 'S3_', 'SES_', 'SQS_', 'FIREHOSE_']) {
 // into dual-stack through these shared constants; tests address the emulator's single endpoint.
 // The package resolves only from its owning workspace, so the override names that exact file.
 const awsPackage = createRequire(new URL('../modules/aws/package.json', import.meta.url))
-vi.doMock(awsPackage.resolve('@vouchington/aws/request-handler'), async importOriginal => ({
-  ...(await importOriginal<object>()),
-  AWS_DUALSTACK_CLIENT_CONFIG: { useDualstackEndpoint: false },
-}))
+vi.doMock(awsPackage.resolve('@vouchington/aws/request-handler'), async importOriginal => {
+  const actual = await importOriginal<typeof import('@vouchington/aws/request-handler')>()
+  // Match the S3 fixture client. Keep sequential requests warm without retaining
+  // a whole burst of idle connections in each application client between tests.
+  const createAwsRequestHandler: typeof actual.createAwsRequestHandler = overrides =>
+    actual.createAwsRequestHandler({
+      httpAgent: { maxFreeSockets: 1 },
+      httpsAgent: { maxFreeSockets: 1 },
+      ...overrides,
+    })
+  return {
+    ...actual,
+    createAwsRequestHandler,
+    AWS_DUALSTACK_CLIENT_CONFIG: { useDualstackEndpoint: false },
+  }
+})
 // Service presets spread the dual-stack constant internally, so each one is overridden too.
 for (const [subpath, presetName] of [
   ['sqs', 'SQS_CLIENT_CONFIG'],
