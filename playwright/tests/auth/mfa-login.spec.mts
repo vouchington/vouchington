@@ -107,11 +107,7 @@ test.describe('MFA login step', () => {
     const otpInput = page.getByTestId('mfa-totp-input')
     await otpInput.pressSequentially('000000')
 
-    // Hold the answer while the field is locked: the browser needs a frame to drop a lost focus.
-    await expect(otpInput).not.toBeEditable()
-    await page.evaluate(
-      () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))),
-    )
+    await expectLockedWithFocus(otpInput)
     rejection.resolve()
 
     await expect(

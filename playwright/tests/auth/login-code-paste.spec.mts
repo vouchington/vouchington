@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { insertEmailAddressLoginToken } from '../../../backend/test-helpers/entities/email-addresses.mts'
 import { createLoginToken } from '../../../backend/services/users/login-token.mts'
 import { navigateTo } from '../../helpers/hydration.mts'
+import { expectLockedWithFocus } from '../../helpers/locked-field.mts'
 import { test, expect } from '../../helpers/test.mts'
 
 test.describe('Emailed sign-in code', () => {
@@ -21,9 +22,11 @@ test.describe('Emailed sign-in code', () => {
       route.fulfill({ status: 200, body: '{}' }),
     )
     let submittedTokens: string[] = []
-    page.on('request', request => {
-      if (new URL(request.url()).pathname !== '/api/v1/auth/email-address/login') return
-      submittedTokens = [...submittedTokens, request.postDataJSON().token]
+    const focusChecked = Promise.withResolvers<void>()
+    await page.route('**/api/v1/auth/email-address/login', async route => {
+      submittedTokens = [...submittedTokens, route.request().postDataJSON().token]
+      await focusChecked.promise
+      await route.continue()
     })
 
     await navigateTo(page, '/login')
@@ -38,6 +41,8 @@ test.describe('Emailed sign-in code', () => {
     // Only the keyboard is used from here on, so each step needs the field to have the focus.
     await page.evaluate(text => navigator.clipboard.writeText(text), wrongToken)
     await page.keyboard.press('ControlOrMeta+V')
+    await expectLockedWithFocus(otpInput)
+    focusChecked.resolve()
 
     await expect(page.locator('[data-sonner-toast][data-type="error"]')).toBeVisible()
     await expect(otpInput).toBeEditable()
