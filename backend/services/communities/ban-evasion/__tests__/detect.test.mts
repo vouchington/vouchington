@@ -14,11 +14,16 @@ import {
   insertTestUserReferralProgramLink,
   getTestBanEvasionFlagState,
   getTestModerationReportTransparencyCommunityId,
+  listTestPendingUserReportCommunityIds,
   readTestReportProvenanceForUser,
 } from '@voucha/test-helpers'
+import { runBeforePostgresStatementForTest } from '@voucha/test-helpers/injected-failures'
+import { findOpenCaseForEntity } from '@services/moderation-cases'
 import type { PrivateUser } from '@services/users/types'
 import type { Community } from '@services/communities/types'
 import { BAN_EVASION_SYSTEM_USERNAME } from '@services/users/constants'
+import { loadCommunityWithViewer } from '../../load-with-viewer.mts'
+import { leaveCommunity } from '../../members/leave.mts'
 import { detectBanEvasionForMember } from '../detect.mts'
 
 describe('detectBanEvasionForMember', () => {
@@ -203,5 +208,88 @@ describe('detectBanEvasionForMember', () => {
     if ('continuation' in result) throw new Error('Expected the fixture to finish in one run')
 
     expect(result.flagged).toBe(false)
+  })
+
+  it('does not open a moderation case or report flagged=true when the member leaves before flagging', async ({
+    onTestFinished,
+  }) => {
+    const bannedUser = await createTestUser()
+    const member = await createTestUser()
+    const random = createRandomString(8)
+
+    await Promise.all([
+      insertTestCommunityMember({ communityId: community.id, userId: bannedUser.id }),
+      insertTestCommunityMember({ communityId: community.id, userId: member.id }),
+    ])
+
+    const { referralProgramId } = await createReferralProgramFixture({ createdById: owner.id })
+    const sharedUrlId = await createTestUrlWithHostname()
+
+    await Promise.all([
+      insertTestUserReferralProgramLink({
+        userId: bannedUser.id,
+        referralProgramId,
+        urlId: sharedUrlId,
+      }),
+      insertTestUserReferralProgramLink({
+        userId: member.id,
+        referralProgramId,
+        urlId: sharedUrlId,
+      }),
+    ])
+
+    const [bannedPostId, memberPostId] = await Promise.all([
+      insertTestPost({
+        title: `Banned user race post ${random}`,
+        slug: `banned-race-post-${random}`,
+        markdown: 'Flagged content',
+        createdById: bannedUser.id,
+        communityId: community.id,
+        postType: 'article',
+      }),
+      insertTestPost({
+        title: `Member race post ${random}`,
+        slug: `member-race-post-${random}`,
+        markdown: 'Flagged content copy',
+        createdById: member.id,
+        communityId: community.id,
+        postType: 'article',
+      }),
+    ])
+
+    const sharedSha = Buffer.from('e'.repeat(32))
+    await setTestPostContentSha([bannedPostId, memberPostId], sharedSha)
+
+    await insertTestCommunityBan({
+      communityId: community.id,
+      userId: bannedUser.id,
+      bannedById: owner.id,
+    })
+
+    const loaded = await loadCommunityWithViewer(community.id, member.id)
+    const restore = runBeforePostgresStatementForTest(
+      '/* detectBanEvasionForMember:flag-member */',
+      async () => {
+        restore()
+        await leaveCommunity(member.id, loaded)
+      },
+    )
+    onTestFinished(restore)
+
+    const result = await detectBanEvasionForMember(community.id, member.id)
+    if ('continuation' in result) throw new Error('Expected the fixture to finish in one run')
+
+    expect(result).toEqual({
+      flagged: false,
+      combinedScore: 0,
+      sourceUserId: null,
+    })
+    await expect(
+      findOpenCaseForEntity({ entityType: 'user', entityId: member.id }),
+    ).resolves.toBeNull()
+    await expect(listTestPendingUserReportCommunityIds(member.id)).resolves.toEqual([])
+    expect(await getTestBanEvasionFlagState(community.id, member.id)).toMatchObject({
+      suspected_ban_evader_at: null,
+    })
   })
 })

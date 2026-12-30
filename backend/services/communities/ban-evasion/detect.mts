@@ -94,8 +94,6 @@ export async function detectBanEvasionForMember(
     await using query = await beginTransaction()
 
     const options = { query }
-    const caseId = await openOrGetOpenCase({ entityType: 'user', entityId: userId }, options)
-
     const { rowCount } = await writeCommunityMembershipMutation(
       sql`/* detectBanEvasionForMember:flag-member */
         UPDATE community_members
@@ -112,11 +110,16 @@ export async function detectBanEvasionForMember(
       options,
     )
 
-    // Member left or was removed between signal checks and the write. The detector, not the
-    // member whose post triggered detection, files this report.
-    if (rowCount) {
-      await write(
-        sql`/* detectBanEvasionForMember:create-report */
+    // Member left, was removed, or was already flagged/dismissed between signal checks and the write.
+    if (!rowCount) {
+      return { flagged: false, combinedScore: 0, sourceUserId: null }
+    }
+
+    const caseId = await openOrGetOpenCase({ entityType: 'user', entityId: userId }, options)
+
+    // The detector, not the member whose post triggered detection, files this report.
+    await write(
+      sql`/* detectBanEvasionForMember:create-report */
         INSERT INTO moderation_reports (
           reporter_user_id,
           reported_user_id,
@@ -146,9 +149,8 @@ export async function detectBanEvasionForMember(
           AND community_id IS NOT NULL
         DO NOTHING
         `,
-        options,
-      )
-    }
+      options,
+    )
 
     await query.commit()
 
