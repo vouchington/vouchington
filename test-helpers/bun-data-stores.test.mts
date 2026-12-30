@@ -184,6 +184,14 @@ describe('Bun data-store diagnostic', () => {
     expect(existsSync(join(root.path, '3'))).toBe(false)
   })
 
+  it('reports a missing sibling report even when the first child exits nonzero', async () => {
+    using root = mkdtempDisposableSync(join(tmpdir(), 'shared-errors-'))
+    const exits = [7, 0]
+    const run = async () => ({ status: exits.shift()! })
+    await expect(runStoreBatches(root.path, selected, run, 2, true)).rejects.toThrow('junit.xml')
+    expect(existsSync(join(root.path, '3'))).toBe(false)
+  })
+
   it('waits for both shared processes on failure and stops taking new batches', async () => {
     using root = mkdtempDisposableSync(join(tmpdir(), 'shared-stores-'))
     const batches: string[][] = []
