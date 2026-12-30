@@ -146,11 +146,11 @@ regexes = [
 description = "Property reads of the s3_key column are DB/object-key references, not API keys"
 targetRules = ["generic-api-key"]
 condition = "AND"
-regexTarget = "line"
+regexTarget = "secret"
 paths = [
   '''^backend/services/images/storage-objects\.mts$''',
   '''^backend/services/images/__tests__/complete-upload\.races\.test\.mts$''',
   '''^backend/services/images/__tests__/shared-storage-per-uploader\.test\.mts$''',
   '''^lambdas/image-resize/delivery-registry\.mts$''',
 ]
-regexes = ['''\b[A-Za-z_][A-Za-z0-9_]*\.s3_key\b''']
+regexes = ['''^[A-Za-z_][A-Za-z0-9_.]*\.s3_key(?:\.S)?$''']

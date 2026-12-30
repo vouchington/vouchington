@@ -5,10 +5,10 @@ import { repairFailedImageDeliveryMutation } from '@services/media-delivery-safe
 import { processImageDeletionPage, type ImageDeletionOptions } from './delete-page.mts'
 
 export async function deleteImageById(
-  imageId: string | Buffer,
+  imageId: string | undefined,
   options: ImageDeletionOptions & { includeQuarantinePending?: boolean } = {},
 ) {
-  if (typeof imageId !== 'string' || !isUUID(imageId)) return
+  if (!imageId || !isUUID(imageId)) return
   const { rows } = await write<{ id: string }>(
     `/* deleteImageById:resolve */
     SELECT id FROM images WHERE id = $1

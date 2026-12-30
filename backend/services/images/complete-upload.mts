@@ -2,13 +2,13 @@ import type { MediaBody } from '@vouchington/media'
 import { isUniqueViolation } from '@vouchington/postgres'
 import { enqueueExtractImageMetadata } from '@queues/image-uploads/enqueues'
 import onError from '@modules/on-error'
-import createHttpError from 'http-errors'
 import {
   getImageByIdFromPrimary,
   getImageByUploaderAndHash,
   hasFlaggedOrDeletedImageByHash,
 } from './get.mts'
 import {
+  FlaggedImageUploadError,
   deletePendingImage,
   persistImageHashWhileProcessing,
   replaceFailedImage,
@@ -29,8 +29,6 @@ import {
 import { cleanupRejectedPromotionObject } from './storage-objects.mts'
 import { markImageUploadFailed } from './upload-state.mts'
 
-const FLAGGED_IMAGE_MESSAGE = 'Image was previously flagged and deleted'
-
 export async function completeImageUpload(user: { id: string }, imageId: string) {
   const claim = await claimImageUpload(user.id, imageId)
   if (!claim.claimed) return claim.image
@@ -44,13 +42,13 @@ export async function completeImageUpload(user: { id: string }, imageId: string)
 
     if (await hasFlaggedOrDeletedImageByHash(frozen.sha256)) {
       await deleteDuplicateUpload(image, imageId)
-      throw createHttpError(400, FLAGGED_IMAGE_MESSAGE)
+      throw new FlaggedImageUploadError()
     }
 
     const existingImage = await getImageByUploaderAndHash(user.id, frozen.sha256, true)
     if (existingImage?.deleted_at) {
       await deleteDuplicateUpload(image, imageId)
-      throw createHttpError(400, FLAGGED_IMAGE_MESSAGE)
+      throw new FlaggedImageUploadError()
     }
 
     let processingImage
@@ -72,13 +70,13 @@ export async function completeImageUpload(user: { id: string }, imageId: string)
           if (!isUniqueViolation(err)) throw err
           await deleteDuplicateUpload(image, imageId)
           const winner = await getImageByUploaderAndHash(user.id, frozen.sha256, true)
-          if (winner?.deleted_at) throw createHttpError(400, FLAGGED_IMAGE_MESSAGE)
+          if (winner?.deleted_at) throw new FlaggedImageUploadError()
           if (winner) return winner
           throw err
         }
       }
     } catch (err) {
-      if (isFlaggedImageError(err)) {
+      if (err instanceof FlaggedImageUploadError) {
         await deleteDuplicateUpload(image, imageId)
       }
       throw err
@@ -141,13 +139,4 @@ async function deleteDuplicateUpload(
 ): Promise<void> {
   await deleteImageUploadSourceFromS3(image)
   await deletePendingImage(imageId).catch(onError)
-}
-
-function isFlaggedImageError(err: unknown): boolean {
-  return (
-    err instanceof Error &&
-    'status' in err &&
-    err.status === 400 &&
-    err.message === FLAGGED_IMAGE_MESSAGE
-  )
 }

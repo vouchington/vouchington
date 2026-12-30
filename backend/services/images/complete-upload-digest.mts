@@ -19,7 +19,16 @@ type ImageCompletionRecord = Pick<
   | 'upload_failed_at'
 >
 
-const FLAGGED_IMAGE_MESSAGE = 'Image was previously flagged and deleted'
+export class FlaggedImageUploadError extends Error {
+  readonly status = 400
+  readonly statusCode = 400
+  readonly expose = true
+
+  constructor() {
+    super('Image was previously flagged and deleted')
+    this.name = 'FlaggedImageUploadError'
+  }
+}
 
 export async function deletePendingImage(imageId: string): Promise<void> {
   await write(
@@ -37,7 +46,7 @@ export async function persistImageHashWhileProcessing(
   await using transaction = await beginTransaction()
   const storageObject = await attachActiveImageStorageObject(transaction, hash)
   if (await hasFlaggedOrDeletedImageByHash(hash, transaction)) {
-    throw createHttpError(400, FLAGGED_IMAGE_MESSAGE)
+    throw new FlaggedImageUploadError()
   }
   const { rows } = await transaction<ImageCompletionRecord>(
     `/* persistHashWhileProcessing */
@@ -71,12 +80,7 @@ export async function replaceFailedImage(
   try {
     return await replaceFailedImageInTransaction(existing.id, incoming.id, hash)
   } catch (err) {
-    if (
-      err instanceof Error &&
-      'status' in err &&
-      err.status === 400 &&
-      err.message === FLAGGED_IMAGE_MESSAGE
-    ) {
+    if (err instanceof FlaggedImageUploadError) {
       await deleteImageUploadSourceFromS3(incoming)
       await deletePendingImage(incoming.id).catch(onError)
       throw err
@@ -89,7 +93,7 @@ export async function replaceFailedImage(
     await deleteImageUploadSourceFromS3(incoming)
     await deletePendingImage(incoming.id).catch(onError)
     if (winner.deleted_at) {
-      throw createHttpError(400, FLAGGED_IMAGE_MESSAGE)
+      throw new FlaggedImageUploadError()
     }
     return winner
   }
@@ -103,7 +107,7 @@ async function replaceFailedImageInTransaction(
   await using transaction = await beginTransaction()
   const storageObject = await attachActiveImageStorageObject(transaction, hash)
   if (await hasFlaggedOrDeletedImageByHash(hash, transaction)) {
-    throw createHttpError(400, FLAGGED_IMAGE_MESSAGE)
+    throw new FlaggedImageUploadError()
   }
   await transaction(
     `/* replaceFailedImage:delete */
