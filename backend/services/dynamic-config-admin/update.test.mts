@@ -52,6 +52,8 @@ describe('saving dynamic config', () => {
 
   it('sends the newer value when another save commits while an older one is copied', async () => {
     await withIsolatedDynamicConfigForTest(entry, async config => {
+      // Observe the publisher's writes without its first pub/sub echo racing the correction.
+      config.unsubscribe()
       const previous = config.getFields().memberships!
       await seedSavedDynamicConfigFields(config.key, { memberships: !previous })
       const { prototype } = DynamicConfig
@@ -63,6 +65,7 @@ describe('saving dynamic config', () => {
       })
       try {
         await publishSavedFields(entry, { memberships: !previous })
+        expect(spy.mock.calls.map(([fields]) => fields.memberships)).toEqual([!previous, previous])
       } finally {
         spy.mockRestore()
       }
