@@ -1,4 +1,4 @@
-import { navigateTo, waitForHydrated } from '../helpers/hydration.mts'
+import { navigateTo, reloadPage, waitForHydrated } from '../helpers/hydration.mts'
 import { expect, test, type Page } from '../helpers/test.mts'
 import { withCleanUser } from '../helpers/auth.mts'
 import {
@@ -12,29 +12,75 @@ import { createFollowNotification } from '../../backend/services/notifications/c
 import { createModmailNotifications } from '../../backend/services/notifications/create-modmail-notification.mts'
 import { randomSuffix, requireTestValue } from '@vouchington/playwright'
 
-async function openUnreadFollow(page: Page) {
-  const viewer = await withCleanUser(page)
+async function addFollow(viewerId: string) {
   const follower = requireTestValue(
     await createTestUser({ username: `follower-${randomSuffix()}` }),
     'Expected a follower',
   )
-  await createFollowNotification(viewer.id, follower.id)
+  await createFollowNotification(viewerId, follower.id)
+  return requireTestValue(follower.username, 'Follower username missing')
+}
+
+async function openUnreadFollow(page: Page) {
+  const viewer = await withCleanUser(page)
+  await addFollow(viewer.id)
   await navigateTo(page, '/my/notifications')
   await expect(page.getByTestId('notification-unread-indicator')).toBeVisible()
   await expect(page.getByTestId('inbox-open-button')).toHaveAccessibleName('Open inbox, 1 unread')
+  return viewer.id
 }
 
 test.describe('/my/notifications page', () => {
-  async function submitOnce(
-    page: Page,
-    control: ReturnType<Page['getByTestId']>,
-    method: 'POST' | 'DELETE',
-  ) {
+  test('a follow arriving after Mark all as read commits stays unread on repeat activation', async ({
+    page,
+  }) => {
+    const viewerId = await openUnreadFollow(page)
+    const control = page.getByTestId('notifications-header-mark-all-as-read')
+    const committed = Promise.withResolvers<boolean>()
+    const release = Promise.withResolvers<void>()
+    let requests = 0
+    await page.route('**/api/v1/my/notifications/read-all', async route => {
+      if (route.request().method() !== 'POST') return route.continue()
+      requests++
+      const response = await route.fetch()
+      committed.resolve(response.ok())
+      await release.promise
+      await route.fulfill({ response })
+    })
+
+    let follower: string
+    try {
+      await control.click()
+      expect(await committed.promise).toBe(true)
+      follower = await addFollow(viewerId)
+      await expect(control).toBeDisabled()
+      await expect(control).toHaveAttribute('aria-busy', 'true')
+      // Deliver a second pointer press even though the native button is disabled.
+      await control.hover()
+      await page.mouse.down()
+      await page.mouse.up()
+    } finally {
+      release.resolve()
+    }
+
+    await expect(page.getByTestId('notification-unread-indicator')).toHaveCount(0)
+    await reloadPage(page)
+    const follows = page.getByTestId('notification-item-follow')
+    await expect(follows).toHaveCount(2)
+    await expect(page.getByTestId('notification-unread-indicator')).toHaveCount(1)
+    await expect(
+      follows.filter({ hasText: `@${follower}` }).getByTestId('notification-unread-indicator'),
+    ).toBeVisible()
+    expect(requests).toBe(1)
+  })
+
+  test('locks Delete while the notification write is pending', async ({ page }) => {
     await openUnreadFollow(page)
+    const control = page.getByTestId('notification-row-delete-full')
     const release = Promise.withResolvers<void>()
     let requests = 0
     await page.route('**/api/v1/my/notifications/*', async route => {
-      if (route.request().method() !== method) return route.continue()
+      if (route.request().method() !== 'DELETE') return route.continue()
       requests++
       await release.promise
       await route.continue()
@@ -49,15 +95,6 @@ test.describe('/my/notifications page', () => {
     }
     await expect(page.getByTestId('notification-unread-indicator')).toHaveCount(0)
     expect(requests).toBe(1)
-  }
-
-  test('locks Mark all as read while the notification write is pending', async ({ page }) => {
-    await submitOnce(page, page.getByTestId('notifications-header-mark-all-as-read'), 'POST')
-    await expect(page.getByTestId('notification-item-follow')).toHaveCount(1)
-  })
-
-  test('locks Delete while the notification write is pending', async ({ page }) => {
-    await submitOnce(page, page.getByTestId('notification-row-delete-full'), 'DELETE')
     await expect(page.getByTestId('notification-item-follow')).toHaveCount(0)
   })
 
