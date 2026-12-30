@@ -9,6 +9,7 @@ backend:
   - 'ci/vitest/budget-shard.mts'
   - 'ci/vitest/shard-total.mts'
   - '.github/workflows/backend-unit/merge.py'
+  - 'ci/pair51.py'
   - '.github/workflows/tests-backend-unit-run-backend-tests.sh'
   - 'ci/timeout-headroom.mts'
   - 'ci/check-live-mcp-catalog.mjs'

@@ -312,6 +312,7 @@ jobs:
           # The shard that runs only the statement budget project, or 0 when no budget file runs.
           BUN_BUDGET_TRIAL: ${{ github.event_name == 'workflow_dispatch' && inputs.bun_budget_trial }}
           BUN_STORE_TRIAL: ${{ github.event_name == 'workflow_dispatch' && inputs.bun_store_trial && matrix.runner == 'bun' }}
+          PROFILE_PAIR: ${{ github.event_name == 'workflow_dispatch' }}
           CI_BUDGET_SHARD: ${{ needs.prep.outputs.budget-shard }}
           PLATFORM_STATS_VALKEY_URL: ${{ job.services.platform-stats-valkey.ports['6379'] && format('redis://127.0.0.1:{0}', job.services.platform-stats-valkey.ports['6379']) || '' }}
           VITEST_TIMINGS_REPORT_FILE: backend-unit-timings-report-${{ matrix.shard }}.json
@@ -326,7 +327,7 @@ jobs:
           VITEST_FILE_PROGRESS_FILE: ${{ github.workspace }}/backend-unit-file-progress.log
           # The step timeout minus 60 seconds; the workflow test pins the relationship.
           DEADLINE_DUMP_AFTER_SECONDS: '420'
-        run: python3 ci/pair51.py
+        run: source "$GITHUB_WORKSPACE/.github/workflows/tests-backend-unit-run-backend-tests.sh"
         timeout-minutes: 8
       - name: Report Sentry errors
         if: ${{ !cancelled() && steps.sentry-local.outcome != 'skipped' }}
