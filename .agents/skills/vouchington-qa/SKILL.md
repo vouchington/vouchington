@@ -36,10 +36,16 @@ skipped cells, empty data, or 📄 unless the mismatch is itself a docs bug.
 
 For parallel QA across worktrees on one host, stagger
 `./dev/initialize web` runs. They share a resource lock. If setup reports a holder PID and no
-`.initialized` marker, check `ps -p <PID>`. If the summary says `PID unknown`, use the number
-from the earlier `another worktree operation is running (PID …)` line. An unknown PID alone
-does not mean the lock is stale. Wait for a live holder to finish. If the holder
-is gone and the lock remains, run `./dev/unstick-locks` before retrying the initializer.
+`.initialized` marker, check `ps -p <PID>`. Older versions printed `PID unknown` in the
+summary. For that historical message, use the PID from the earlier
+`another worktree operation is running (PID …)` line. An unknown PID alone does not mean the lock is stale.
+
+- Wait for a live holder. If the holder is gone or a valid lock has a missing owner file,
+  first confirm no worktree or Git operation is running on the host. If the lock persists,
+  run `./dev/unstick-locks` and retry initialization.
+- For a malformed symlink target or regular file at the lock path, stop and investigate
+  its origin. The cleanup helper leaves these in place. Never remove a possible live lock.
+
 Once initialized, suites can run concurrently on their own Worker ports and disposable databases.
 
 `.env` sourced and the full stack running.

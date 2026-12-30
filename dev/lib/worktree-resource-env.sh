@@ -84,14 +84,22 @@ worktree_resource_acquire_operation_lock() {
 # writing a .initialized marker, so the next step is clear after a foreign lock.
 worktree_resource_report_lock_holder() {
   local lock_path="$WORKTREE_RESOURCE_OPERATION_LOCK_ROOT/lock" token holder_pid=unknown
-  if [ -L "$lock_path" ]; then
-    token=$(readlink "$lock_path" 2>/dev/null || true)
-    holder_pid=$(cat "$WORKTREE_RESOURCE_OPERATION_LOCK_ROOT/$token" 2>/dev/null || true)
-    holder_pid=${holder_pid:-unknown}
-  fi
+  token=$(readlink "$lock_path" 2>/dev/null || true)
   if [ ! -L "$lock_path" ] && [ ! -e "$lock_path" ]; then
     echo "The worktree resource lock $lock_path has disappeared. No .initialized marker was written. Retry ./dev/initialize." >&2
     return
+  fi
+  if ! [[ "$token" =~ ^owner\.[0-9]+\.[0-9]+$ ]]; then
+    echo "Invalid worktree resource lock at $lock_path. No .initialized marker was written. Investigate the lock type and target before retrying ./dev/initialize. Do not remove it while an operation may be running." >&2
+    return
+  fi
+  local owner="$WORKTREE_RESOURCE_OPERATION_LOCK_ROOT/$token"
+  if [ ! -e "$owner" ] && [ ! -L "$owner" ]; then
+    echo "The owner file for $lock_path is missing. No .initialized marker was written. Wait for all worktree operations to finish. If the lock remains and no operation is running, run ./dev/unstick-locks before retrying ./dev/initialize." >&2
+    return
+  fi
+  if [ -f "$owner" ] && [ ! -L "$owner" ]; then
+    holder_pid=$(cat "$owner" 2>/dev/null || true)
   fi
   if ! [[ "$holder_pid" =~ ^[1-9][0-9]*$ ]]; then
     echo "Could not identify the holder of $lock_path. No .initialized marker was written. Wait for other worktree operations to finish before retrying ./dev/initialize." >&2
