@@ -70,6 +70,8 @@ try {
   await runMigrations()
   await runConfigDriven()
   await runViews()
+  const { loadGoldenEvalsAfterReset } = await import('./seed-golden-evals.mts')
+  await loadGoldenEvalsAfterReset()
   await onGracefulShutdown()
 } finally {
   clearTimeout(deadline)

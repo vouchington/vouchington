@@ -57,6 +57,13 @@ if [ "$MIGRATED" != "t" ]; then
   exit 1
 fi
 echo "✓ schema-reset.mts (twice) and migrate.mts ran on the compiled image and public.users exists"
+# A reset exits 0 even when the example eval sets fail to load, so check the rows.
+SEEDED=$(docker exec "$POSTGRES_CONTAINER" psql -U postgres -d postgres -Atc "SELECT EXISTS (SELECT 1 FROM eval_sets) AND EXISTS (SELECT 1 FROM eval_cases)")
+if [ "$SEEDED" != "t" ]; then
+  echo "✗ eval_sets or eval_cases is empty after schema-reset.mts"
+  exit 1
+fi
+echo "✓ schema-reset.mts loaded the example eval sets on the compiled image"
 
 # The API reads the saved settings from PostgreSQL before it serves when Valkey has none.
 echo "Starting API container on port $PORT..."
