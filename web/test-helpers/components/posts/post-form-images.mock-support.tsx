@@ -41,6 +41,7 @@ vi.mock(import('@/lib/api/client/post-mutations'), () => ({
   updatePostRating: vi.fn<VitestLooseMock>(),
   deletePostRating: vi.fn<VitestLooseMock>(),
   setPostImages: vi.fn<VitestLooseMock>(),
+  replacePostRatings: vi.fn<VitestLooseMock>(),
 }))
 
 vi.mock(import('@/hooks/use-content-limits'), () => ({

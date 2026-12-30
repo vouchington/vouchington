@@ -128,6 +128,8 @@ export function usePostFormSubmit({
         tags: { form: 'post-submit' },
         skipSentry: true,
       })
+      // A concurrent rating change can also leave a caption waiting to be saved.
+      if (err.cause instanceof ApiError && err.cause.status === 409) return true
       setIsSaved(true)
       route.push(getCanonicalPostPath(err.saved))
       return false

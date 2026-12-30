@@ -37,7 +37,7 @@ export function usePostFormProtectedSubmit({
   hpWebsiteRef,
   imageState,
   initialRelatedUrls,
-  initialSlugRef,
+  onContentSaved,
   isAdmin,
   isAnonymous,
   isEdit,
@@ -75,7 +75,7 @@ export function usePostFormProtectedSubmit({
   hpWebsiteRef: RefObject<HTMLInputElement | null>
   imageState: ReturnType<typeof usePostImageState>
   initialRelatedUrls: NonNullable<PostFormProps['initialRelatedUrls']>
-  initialSlugRef: RefObject<string>
+  onContentSaved: (slug?: string) => void
   isAdmin: boolean
   isAnonymous: boolean
   isEdit: boolean
@@ -98,8 +98,6 @@ export function usePostFormProtectedSubmit({
   subjectIndividualId?: string
   profileBlocksSubmit: boolean
 }) {
-  // A server refresh may replace props while the mounted editor keeps its draft.
-  const initialContent = useRef({ title: post?.title ?? '', markdown: post?.markdown ?? '' })
   const t = useTranslations()
   const turnstile = useTurnstileToken(
     effectiveCommunitySlug ? 'communities.create-post' : 'posts.create',
@@ -139,13 +137,14 @@ export function usePostFormProtectedSubmit({
       isEdit,
       language,
       markdown,
-      post: post && { ...post, ...initialContent.current },
+      onContentSaved,
+      post,
       postType,
       privacy,
-      reviewTopics: reviews.reviewTopics,
+      ...reviews.getSubmissionRatings(),
       reviewExperienceIds,
       saveToProfile,
-      ...(slugRef.current !== initialSlugRef.current && { slug: slugRef.current }),
+      ...(slugRef.current !== (post?.slug ?? '') && { slug: slugRef.current }),
       structuredData,
       title,
       userFinancialProfile,
