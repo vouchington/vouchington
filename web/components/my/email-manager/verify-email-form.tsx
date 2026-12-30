@@ -53,7 +53,8 @@ export function VerifyEmailForm({
           name='verification-code'
           maxLength={LOGIN_CODE_LENGTH}
           value={token}
-          disabled={loading || disabled}
+          disabled={disabled}
+          readOnly={loading}
           onChange={(value: string) => {
             const upper = value.toUpperCase()
             setToken(upper)

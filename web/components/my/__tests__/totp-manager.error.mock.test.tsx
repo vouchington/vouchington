@@ -107,6 +107,31 @@ describe('TotpManager error handling', () => {
     await assertions.expect(() => expectToast(toastMock, 'error', 'Failed to verify code'))
   })
 
+  it('keeps the setup code field enabled while a code is checked', async () => {
+    mockSetupTotp.mockResolvedValueOnce({
+      authenticator: makeAuth('totp-new'),
+      secret: 'ABCDEF',
+      uri: 'otpauth://totp/test',
+    } as never)
+    const verify = Promise.withResolvers<never>()
+    mockVerifyTotpSetup.mockReturnValueOnce(verify.promise)
+    render(
+      <TotpManager
+        initialData={page([])}
+        mfaStatus={mfaManagerStatus}
+      />,
+    )
+    clickSubmit(/add authenticator/i)
+    await enterOtp('123456')
+
+    const input = screen.getByLabelText(/enter the 6-digit code/i)
+    await waitFor(() => expect(input).toHaveAttribute('readonly'))
+    // A disabled field would lose the focus, so a rejected code could not be retyped at once.
+    expect(input).toBeEnabled()
+    verify.reject(new Error('Rejected code'))
+    await waitFor(() => expect(input).not.toHaveAttribute('readonly'))
+  })
+
   it('can confirm again after its setup proof expires without losing the authenticator secret', async () => {
     mockSetupTotp.mockResolvedValueOnce({
       authenticator: makeAuth('totp-new'),

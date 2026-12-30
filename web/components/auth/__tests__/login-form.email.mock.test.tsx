@@ -125,6 +125,24 @@ describe('LoginForm', () => {
     })
   })
 
+  it('keeps the focus in the code field while a code is checked and after it is rejected', async () => {
+    const login = Promise.withResolvers<never>()
+    mockLoginWithEmailAddress.mockReturnValueOnce(login.promise)
+    await renderAtCodeStep()
+    const submitButton = screen.getByRole('button', { name: /log in/i })
+
+    const otpInput = document.querySelector('[data-input-otp] input')!
+    fireEvent.change(otpInput, { target: { value: 'abcdefg234' } })
+    await waitFor(() => expect(otpInput).toHaveAttribute('readonly'))
+    // A browser drops the focus from a disabled field; jsdom does not.
+    expect(otpInput).toBeEnabled()
+
+    login.reject(new Error('Rejected code'))
+    await waitFor(() => expect(submitButton).toBeEnabled())
+    expect(otpInput).not.toHaveAttribute('readonly')
+    expect(otpInput).toHaveFocus()
+  })
+
   it('does not submit a prefilled email code on focus or visibility changes', async () => {
     vi.spyOn(document, 'hasFocus').mockReturnValue(false)
 

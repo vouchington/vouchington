@@ -41,6 +41,29 @@ describe('MFA re-authentication verification panes', () => {
     ).toBeInTheDocument()
   })
 
+  it('locks the authenticator code without disabling it, and ignores a code while one is checked', () => {
+    const verify = vi.fn<(code: string) => void>()
+    const pane = (loading: boolean) => (
+      <TotpVerificationPane
+        loading={loading}
+        totpCode=''
+        handleTotpVerify={verify}
+        setTotpCode={vi.fn<(code: string) => void>()}
+      />
+    )
+    const { rerender } = render(pane(true))
+    const input = screen.getByRole('textbox')
+    // A disabled field would lose the focus, so a rejected code could not be retyped at once.
+    expect(input).toBeEnabled()
+    expect(input).toHaveAttribute('readonly')
+    fireEvent.change(input, { target: { value: '123456' } })
+    expect(verify).not.toHaveBeenCalled()
+
+    rerender(pane(false))
+    fireEvent.change(input, { target: { value: '654321' } })
+    expect(verify).toHaveBeenCalledExactlyOnceWith('654321')
+  })
+
   it('accepts a full base32 email code and verifies it with the button', () => {
     const verify = vi.fn<(code: string) => void>()
     render(

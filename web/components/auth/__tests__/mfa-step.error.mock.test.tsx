@@ -84,6 +84,28 @@ describe('MfaStep error handling', () => {
     })
   })
 
+  it('keeps the focus in the code field while a code is checked and after it is rejected', async () => {
+    const verify = Promise.withResolvers<never>()
+    mockVerifyTotp.mockReturnValueOnce(verify.promise)
+    render(
+      <MfaStep
+        loginAttemptId='attempt-1'
+        onSuccess={vi.fn<VitestLooseMock>()}
+        onBack={vi.fn<VitestLooseMock>()}
+      />,
+    )
+    const input = document.querySelector('input') as HTMLInputElement
+    fireEvent.input(input, { target: { value: '123456' } })
+    await waitFor(() => expect(input).toHaveAttribute('readonly'))
+    // A browser drops the focus from a disabled field; jsdom does not.
+    expect(input).toBeEnabled()
+
+    verify.reject(new Error('Rejected code'))
+    await waitFor(() => expect(input).not.toHaveAttribute('readonly'))
+    expect(input).toHaveValue('')
+    expect(input).toHaveFocus()
+  })
+
   it('handles passkey NotAllowedError with skipSentry fallback', async () => {
     mockGetOptions.mockResolvedValueOnce({ options: {} } as never)
     const notAllowed = new Error('cancelled')
