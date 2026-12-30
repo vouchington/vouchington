@@ -65,6 +65,31 @@ describe('shared image moderation recovery', () => {
     expect(onErrorSpy).toHaveBeenCalled()
   })
 
+  it('copies a deleted image to quarantine when only its verdict was saved before a crash', async context => {
+    context.onTestFinished(
+      overrideDynamicConfigFieldsForTest(openaiModerationWorkConfig, {
+        image_quarantine_batch_size: 1000,
+      }),
+    )
+    const user = await createTestUser()
+    const sha256 = randomBytes(32)
+    const { s3Key } = await registerTestImageStorageObject(sha256)
+    const imageId = await insertSharedImage(user.id, sha256, s3Key)
+    await deleteImageById(imageId)
+    await setTestImageModerationRow(imageId, {
+      results: [{ flagged: true, categories: { 'sexual/minors': true } }],
+      flagged: true,
+    })
+    const copySpy = vi.spyOn(imageS3, 'copyImageToQuarantine').mockResolvedValue(undefined as never)
+
+    await reconcilePendingImageQuarantines()
+
+    expect(copySpy).toHaveBeenCalledWith({ s3_key: s3Key })
+    const saved = await getImageByIdFromPrimary(imageId, true, { includeQuarantinePending: true })
+    expect(saved?.quarantined_at).toBeInstanceOf(Date)
+    expect(await getImageFlaggedHashDeletionCompletedAt(imageId)).toBeInstanceOf(Date)
+  })
+
   it('finishes deleting remaining flagged copies after a continuation job fails for good', async context => {
     context.onTestFinished(
       overrideDynamicConfigFieldsForTest(openaiModerationWorkConfig, {

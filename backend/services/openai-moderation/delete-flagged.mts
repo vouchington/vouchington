@@ -4,7 +4,10 @@ import { deleteImageById } from '@services/images/delete'
 import { getImageByIdFromPrimary } from '@services/images/get'
 import sql from 'sql-template-strings'
 import { recordImageAutoRemoval } from './image-auto-removal-audit.mts'
-import { loadHashQuarantineState } from './image-moderation-queries.mts'
+import {
+  loadHashQuarantineState,
+  markFlaggedHashDeletionCompleted,
+} from './image-moderation-queries.mts'
 import { quarantineFlaggedPage, reconcileDeletedPendingQuarantine } from './quarantine-page.mts'
 import { publishTerminalImageState } from './terminal-image-state.mts'
 import { getOpenaiModerationWorkLimit } from './work-limits.mts'
@@ -54,7 +57,11 @@ export async function deleteFlaggedImage(
   if (!image.sha_256) {
     throw new Error(`Flagged image ${imageId} is missing sha_256`)
   }
-  if (image.deleted_at !== null && image.quarantine_pending_at !== null && !image.quarantined_at) {
+  // The verdict commits before the pending marker, so a crash between them leaves only the verdict.
+  const needsQuarantineCopy =
+    image.quarantine_pending_at !== null ||
+    hasSexualMinorsFlag(image.openai_omni_moderation_results as ModerationResults)
+  if (image.deleted_at !== null && needsQuarantineCopy && !image.quarantined_at) {
     const settled = await reconcileDeletedPendingQuarantine(image)
     if (!settled) return false
   }
@@ -126,16 +133,6 @@ export async function processFlaggedImageHashPage(input: {
     await markFlaggedHashDeletionCompleted(sha256)
   }
   return true
-}
-
-async function markFlaggedHashDeletionCompleted(sha256: Buffer): Promise<void> {
-  await write(sql`/* markFlaggedHashDeletionCompleted */
-    UPDATE images
-    SET flagged_hash_deletion_completed_at = CURRENT_TIMESTAMP
-    WHERE sha_256 = ${sha256}
-      AND is_flagged_by_openai_omni_moderation IS TRUE
-      AND flagged_hash_deletion_completed_at IS NULL
-  `)
 }
 
 export async function processPendingFlaggedHashDeletionPage(

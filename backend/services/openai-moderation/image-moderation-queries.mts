@@ -121,3 +121,14 @@ export async function loadHashQuarantineState(
     alreadyQuarantinedForKey: rows[0]?.already_quarantined_for_key ?? false,
   }
 }
+
+/** Records that no live copy of a flagged file is left, so the recovery sweep skips this hash. */
+export async function markFlaggedHashDeletionCompleted(sha256: Buffer): Promise<void> {
+  await write(sql`/* markFlaggedHashDeletionCompleted */
+    UPDATE images
+    SET flagged_hash_deletion_completed_at = CURRENT_TIMESTAMP
+    WHERE sha_256 = ${sha256}
+      AND is_flagged_by_openai_omni_moderation IS TRUE
+      AND flagged_hash_deletion_completed_at IS NULL
+  `)
+}
