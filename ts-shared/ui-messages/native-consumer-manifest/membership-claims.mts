@@ -137,6 +137,7 @@ export const MEMBERSHIP_CLAIMS = [
   { key: 'shared.membershipStripeReview.direct', consumers: ['dotnet', 'swift'], pending: true },
   { key: 'shared.membershipStripeReview.dismiss', consumers: ['dotnet', 'swift'], pending: true },
   { key: 'shared.membershipStripeReview.dismissed', consumers: ['dotnet', 'swift'], pending: true },
+  { key: 'shared.membershipStripeReview.duplicate', consumers: ['dotnet', 'swift'], pending: true },
   { key: 'shared.membershipStripeReview.empty', consumers: ['dotnet', 'swift'], pending: true },
   { key: 'shared.membershipStripeReview.end', consumers: ['dotnet', 'swift'], pending: true },
   { key: 'shared.membershipStripeReview.family', consumers: ['dotnet', 'swift'], pending: true },
@@ -147,5 +148,10 @@ export const MEMBERSHIP_CLAIMS = [
   { key: 'shared.membershipStripeReview.review', consumers: ['dotnet', 'swift'], pending: true },
   { key: 'shared.membershipStripeReview.start', consumers: ['dotnet', 'swift'], pending: true },
   { key: 'shared.membershipStripeReview.title', consumers: ['dotnet', 'swift'], pending: true },
+  {
+    key: 'shared.membershipStripeReview.unavailable',
+    consumers: ['dotnet', 'swift'],
+    pending: true,
+  },
   { key: 'shared.membershipStripeReview.unknown', consumers: ['dotnet', 'swift'], pending: true },
 ] as const satisfies readonly NativeConsumerManifestEntry[]
