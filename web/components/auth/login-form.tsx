@@ -58,6 +58,7 @@ export function LoginForm({
   )
   const [email, setEmail] = useState(prefilledEmailAddress)
   const [code, setCode] = useState(prefilledOtp)
+  const codeInputRef = useRef<HTMLInputElement>(null)
   const [loginAttemptId, setLoginAttemptId] = useState(initialLoginAttemptId)
   const [loading, setLoading] = useState(false)
   const cooldown = useResendCooldown()
@@ -69,6 +70,7 @@ export function LoginForm({
   const { handleResendCode, submitCode, submitting } = useLoginCodeActions({
     capturedHpPhone,
     capturedHpWebsite,
+    codeInputRef,
     cooldown,
     email,
     handleLoginSuccess,
@@ -152,6 +154,7 @@ export function LoginForm({
       <LoginCodePanel
         active={step === 'code'}
         code={code}
+        codeInputRef={codeInputRef}
         email={email}
         loading={loading}
         loginAttemptId={loginAttemptId}

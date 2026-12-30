@@ -23,12 +23,14 @@ function Panel({ initialStep }: { initialStep: 'code' | 'mfa' }) {
   const [step, setStep] = useState<'email' | 'code' | 'mfa'>(initialStep)
   const [loginAttemptId, setLoginAttemptId] = useState('login-attempt-cardholder')
   const submitting = useRef(false)
+  const codeInputRef = useRef<HTMLInputElement>(null)
 
   return (
     <StoryFrame width='max-w-sm'>
       <LoginCodePanel
         active={step !== 'email'}
         code={code}
+        codeInputRef={codeInputRef}
         email='cardholder@voucha.example'
         loading={false}
         loginAttemptId={loginAttemptId}

@@ -11,6 +11,7 @@ const MfaStep = dynamic<Parameters<typeof MfaStepComponent>[0]>(() => import('./
 interface LoginCodePanelProps {
   active: boolean
   code: string
+  codeInputRef: RefObject<HTMLInputElement | null>
   email: string
   loading: boolean
   loginAttemptId: string
@@ -31,6 +32,7 @@ interface LoginCodePanelProps {
 export function LoginCodePanel({
   active,
   code,
+  codeInputRef,
   email,
   loading,
   loginAttemptId,
@@ -80,6 +82,7 @@ export function LoginCodePanel({
         active={active}
         code={code}
         email={email}
+        inputRef={codeInputRef}
         loading={loading}
         onBack={handleBack}
         onCodeChange={handleCodeChange}

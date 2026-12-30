@@ -1,6 +1,6 @@
 'use client'
 
-import { useRef } from 'react'
+import { useRef, type RefObject } from 'react'
 import { loginWithEmailAddress, sendEmailLoginToken } from '@/lib/api/client'
 import { ApiError } from '@vouchington/api-client'
 import { toast } from 'sonner'
@@ -12,6 +12,7 @@ import { useTranslations } from '@/lib/i18n/use-translations'
 interface UseLoginCodeActionsParams {
   capturedHpPhone: string
   capturedHpWebsite: string
+  codeInputRef: RefObject<HTMLInputElement | null>
   cooldown: ReturnType<typeof useResendCooldown>
   email: string
   handleLoginSuccess: () => void
@@ -27,6 +28,7 @@ interface UseLoginCodeActionsParams {
 export function useLoginCodeActions({
   capturedHpPhone,
   capturedHpWebsite,
+  codeInputRef,
   cooldown,
   email,
   handleLoginSuccess,
@@ -69,6 +71,8 @@ export function useLoginCodeActions({
         })
         // A full field only takes the first character of the next pasted code.
         setCode('')
+        // The submit button is disabled without a code, so it cannot keep the focus.
+        codeInputRef.current?.focus({ preventScroll: true })
       } else {
         onError(err, {
           fallback: t('extracted.auth.loginForm.unableToConnectPleaseTryAgain_a2f03233'),

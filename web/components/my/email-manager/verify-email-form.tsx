@@ -13,6 +13,7 @@ import { useTranslations } from '@/lib/i18n/use-translations'
 interface VerifyEmailFormProps {
   /** Another request is running, such as the removal of an address. */
   disabled?: boolean
+  inputRef?: React.RefObject<HTMLInputElement | null>
   loading: boolean
   pendingEmail: string
   submitting: React.RefObject<boolean>
@@ -25,6 +26,7 @@ interface VerifyEmailFormProps {
 
 export function VerifyEmailForm({
   disabled = false,
+  inputRef,
   loading,
   pendingEmail,
   submitting,
@@ -49,6 +51,7 @@ export function VerifyEmailForm({
           {t('extracted.emailManager.verifyEmailForm.verificationCode_3ee75029')}
         </Label>
         <InputOTP
+          ref={inputRef}
           id='verify-token'
           name='verification-code'
           maxLength={LOGIN_CODE_LENGTH}

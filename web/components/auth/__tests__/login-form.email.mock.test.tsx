@@ -157,6 +157,23 @@ describe('LoginForm', () => {
     expect(otpInput).toHaveFocus()
   })
 
+  it('moves the focus to the field when a code submitted with the button is rejected', async () => {
+    mockLoginWithEmailAddress.mockRejectedValueOnce(new ApiError('Rejected code', 401))
+    render(
+      <LoginForm
+        initialEmailAddress='tests+prefill@voucha.ai'
+        initialOtp='abcdefg234'
+      />,
+    )
+    const submitButton = screen.getByRole('button', { name: /log in/i })
+    submitButton.focus()
+    fireEvent.click(submitButton)
+
+    const otpInput = screen.getByLabelText(/verification code/i)
+    await waitFor(() => expect(otpInput).toHaveValue(''))
+    expect(otpInput).toHaveFocus()
+  })
+
   it('does not submit a prefilled email code on focus or visibility changes', async () => {
     vi.spyOn(document, 'hasFocus').mockReturnValue(false)
 

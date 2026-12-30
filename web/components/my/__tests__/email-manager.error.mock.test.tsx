@@ -165,6 +165,27 @@ describe('EmailManager error handling', () => {
     expect(otpInput).toHaveValue(value)
   })
 
+  it('moves the focus to the field when a code submitted with the button is rejected', async () => {
+    mockRequest.mockResolvedValueOnce({ email_address: 'tests+normalized@voucha.ai' })
+    mockVerify.mockRejectedValueOnce(new ApiError('Unavailable', 503))
+    mockVerify.mockRejectedValueOnce(new ApiError('Invalid code', 400))
+
+    render(<EmailManager initialData={makeEmailPage([])} />)
+    fireEvent.change(screen.getByLabelText('New email address'), {
+      target: { value: 'tests+new@voucha.ai' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: /send verification code/i }))
+    const otpInput = await screen.findByLabelText(/verification code/i)
+    fireEvent.input(otpInput, { target: { value: 'ABCDEFG234' } })
+    const verifyButton = await screen.findByRole('button', { name: 'Verify' })
+    await waitFor(() => expect(verifyButton).toBeEnabled())
+    verifyButton.focus()
+    fireEvent.click(verifyButton)
+
+    await waitFor(() => expect(otpInput).toHaveValue(''))
+    expect(otpInput).toHaveFocus()
+  })
+
   it('reports set-primary failures via onError fallback', async () => {
     mockSetPrimary.mockRejectedValueOnce(new Error('Set primary failed'))
 

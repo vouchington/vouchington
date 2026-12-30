@@ -6,7 +6,7 @@ import { expectLockedWithFocus } from '../../helpers/locked-field.mts'
 import { test, expect } from '../../helpers/test.mts'
 
 test.describe('Emailed sign-in code', () => {
-  test.use({ allowErrorToasts: 'The test asserts the wrong-code error toast' })
+  test.use({ allowErrorToasts: 'The tests submit a wrong code, which shows an error toast' })
 
   test('submits a pasted code once and takes the next code without a click after a wrong one', async ({
     page,
@@ -55,5 +55,24 @@ test.describe('Emailed sign-in code', () => {
 
     await expect(page).toHaveURL(/\/feed\/news/)
     expect(submittedTokens).toStrictEqual([wrongToken, token])
+  })
+
+  test('moves the focus to the field when a code submitted with the button is rejected', async ({
+    page,
+  }) => {
+    const query = new URLSearchParams({
+      emailAddress: `tests+paste-${randomUUID()}@voucha.ai`,
+      otp: createLoginToken(),
+    })
+    // ast-grep-ignore: playwright-no-query-string-navigation -- the emailed login link is the only way to a prefilled code
+    await navigateTo(page, `/login?${query}`)
+    const submitButton = page.getByTestId('login-code-submit-button')
+    await expect(submitButton).toBeEnabled()
+    await submitButton.press('Enter')
+
+    const otpInput = page.getByTestId('login-verification-code-input')
+    await expect(otpInput).toHaveValue('')
+    await expect(otpInput).toBeEditable()
+    await expect(otpInput).toBeFocused()
   })
 })
