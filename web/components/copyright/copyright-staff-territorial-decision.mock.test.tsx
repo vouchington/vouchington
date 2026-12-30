@@ -1,5 +1,5 @@
 import '@/test-helpers/next-navigation.mock-support'
-import { configure, fireEvent, render, screen } from '@testing-library/react'
+import { act, configure, fireEvent, render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { decideCopyrightTerritorialNotice } from '@/lib/api/client/copyright-territorial-decisions'
 import {
@@ -142,6 +142,50 @@ describe('territorial staff decision', () => {
         },
       ],
     })
+  })
+
+  it('keeps the selected image when a lookup finishes during a failed decision', async () => {
+    const lookup = Promise.withResolvers<CopyrightNoticeResolvedTarget[]>()
+    const decision = Promise.withResolvers<never>()
+    mockResolve.mockResolvedValueOnce([post]).mockReturnValueOnce(lookup.promise)
+    mockDecision.mockReturnValueOnce(decision.promise)
+    const onReview = vi.fn<SubmitReview>()
+    const review = (pending: boolean) => (
+      <CopyrightStaffTerritorialDecision
+        item={item()}
+        pending={pending}
+        onReview={onReview}
+      />
+    )
+    const { rerender } = render(review(false))
+    fireEvent.click(screen.getByRole('radio', { name: 'Restrict' }))
+    fillText()
+    const find = screen.getByRole('button', { name: 'Find hosted material' })
+    fireEvent.click(find)
+    fireEvent.click(await screen.findByLabelText('Hosted image 1: Photograph'))
+    fireEvent.click(find)
+    expect(mockResolve).toHaveBeenCalledTimes(2)
+    const submit = screen.getByRole('button', { name: 'Record decision' })
+    fireEvent.click(submit)
+    const onFailure = vi.fn<(error: unknown) => void>()
+    const save = onReview.mock.calls[0]![0]().catch(onFailure)
+    rerender(review(true))
+    await act(async () =>
+      lookup.resolve([{ ...post, image_id: 'replacement', caption: 'Replacement' }]),
+    )
+    decision.reject(new Error('Save failed'))
+    await save
+    expect(onFailure).toHaveBeenCalledOnce()
+    rerender(review(false))
+
+    expect(screen.getByRole('checkbox', { name: /Photograph/ })).toBeChecked()
+    expect(submit).toBeEnabled()
+    expect(find).toBeEnabled()
+
+    mockResolve.mockResolvedValueOnce([{ ...post, caption: 'Updated photograph' }])
+    fireEvent.click(find)
+    expect(await screen.findByRole('checkbox', { name: /Updated photograph/ })).not.toBeChecked()
+    expect(submit).toBeDisabled()
   })
 
   it('offers only Restrict after a complaint reopens the notice and posts to UK reviews', async () => {
