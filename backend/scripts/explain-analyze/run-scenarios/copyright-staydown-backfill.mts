@@ -130,7 +130,7 @@ export async function runCopyrightStaydownBackfillScenarios(): Promise<void> {
       seededRows: { images: copyCount },
       expectations: [
         { kind: 'queryBinds', token: 'LIMIT' },
-        { kind: 'maxProcessedRows', relation: 'images', max: pageSize * 2 + 1 },
+        { kind: 'maxProcessedRows', relation: 'images', max: pageSize + 1 },
       ],
     })
     await runAndCapture(

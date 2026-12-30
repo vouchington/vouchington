@@ -90,7 +90,7 @@ export async function backfillCopyrightStaydownExactMatchesPage(
   const cursor = entry.exact_backfill_image_cursor
   const query = sql`/* backfillCopyrightStaydownExactMatchesPage:scan */
     WITH page AS (
-      SELECT image.id, image.created_by_id
+      SELECT image.id, image.created_by_id, image.deleted_at, image.upload_completed_at
       FROM images image
       WHERE image.sha_256 = ${entry.sha_256}
         AND (${cursor}::uuid IS NULL OR image.id > ${cursor}::uuid)
@@ -98,7 +98,7 @@ export async function backfillCopyrightStaydownExactMatchesPage(
       LIMIT ${limit + 1}
     ),
     windowed AS (
-      SELECT id, created_by_id
+      SELECT id, created_by_id, deleted_at, upload_completed_at
       FROM page
       ORDER BY id ASC
       LIMIT ${limit}
@@ -108,10 +108,9 @@ export async function backfillCopyrightStaydownExactMatchesPage(
         copyright_staydown_entry_id, image_id, uploaded_by_id, match_kind, hamming_distance
       )
       SELECT entry.id, image.id, image.created_by_id, 'exact', 0
-      FROM windowed candidate
-      JOIN images image ON image.id = candidate.id
+      FROM windowed image
       JOIN copyright_staydown_entries entry ON entry.id = ${entry.id}::uuid
-      JOIN copyright_restrictions restriction ON restriction.id = entry.copyright_restriction_id
+      CROSS JOIN (SELECT ${entry.copyright_notice_id}::uuid AS copyright_notice_id) restriction
       WHERE `.append(staydownExactMatchCandidateEligibleSql()).append(sql`
       ORDER BY entry.id ASC NULLS LAST, image.id ASC NULLS LAST, image.created_by_id ASC NULLS LAST
       ON CONFLICT (copyright_staydown_entry_id, image_id, uploaded_by_id) DO NOTHING
