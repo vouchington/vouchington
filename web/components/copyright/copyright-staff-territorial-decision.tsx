@@ -1,7 +1,7 @@
 'use client'
 
 import { UnsavedChangesGuard } from '@/components/shared/unsaved-changes-guard'
-import { useState } from 'react'
+import { useDecisionDraft } from './use-copyright-staff-decision-draft'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
@@ -10,7 +10,6 @@ import {
   decideCopyrightTerritorialNotice,
   type CopyrightTerritorialPostTarget,
 } from '@/lib/api/client/copyright-territorial-decisions'
-import type { CopyrightNoticeResolvedTarget } from '@/lib/api/client/copyright-notice-targets'
 import type { CopyrightStaffQueueItem } from '@/types/copyright-notices'
 import { CopyrightNoticeTargetPicker } from './copyright-notice-target-picker'
 import type { SubmitReview } from './copyright-staff-review-buttons'
@@ -29,13 +28,8 @@ export function CopyrightStaffTerritorialDecision({
 }) {
   const territorial = item.territorial
   const reopened = Boolean(territorial?.reopened_at)
-  const [outcome, setOutcome] = useState<'restrict' | 'no_action'>(
-    reopened ? 'restrict' : 'no_action',
-  )
-  const [rationale, setRationale] = useState('')
-  const [publicExplanation, setPublicExplanation] = useState('')
-  const [urlDirty, setUrlDirty] = useState(false)
-  const [targets, setTargets] = useState<CopyrightNoticeResolvedTarget[]>([])
+  const { draft, update, dirty, initialUrl } = useDecisionDraft(item)
+  const { outcome, rationale, publicExplanation, targets, targetUrl } = draft
   if (!territorial || item.jurisdiction === 'us_dmca' || (territorial.decision && !reopened))
     return null
   const jurisdiction = item.jurisdiction
@@ -53,23 +47,21 @@ export function CopyrightStaffTerritorialDecision({
           ]
         : [],
     )
-  const hasSelectedImages = outcome === 'restrict' && postTargets.length > 0
   const canSubmit =
     Boolean(rationale.trim() && publicExplanation.trim()) &&
     (outcome === 'no_action' || postTargets.length > 0)
 
   function submit() {
     if (pending || !canSubmit) return
-    onReview(
-      () =>
-        decideCopyrightTerritorialNotice(jurisdiction, item.id, {
-          text: rationale.trim(),
-          publicExplanation: publicExplanation.trim(),
-          outcome,
-          ...(outcome === 'restrict' ? { targets: postTargets } : {}),
-        }),
-      'Territorial decision recorded.',
-    )
+    onReview(async () => {
+      await decideCopyrightTerritorialNotice(jurisdiction, item.id, {
+        text: rationale.trim(),
+        publicExplanation: publicExplanation.trim(),
+        outcome,
+        ...(outcome === 'restrict' ? { targets: postTargets } : {}),
+      })
+      update(null)
+    }, 'Territorial decision recorded.')
   }
 
   return (
@@ -99,11 +91,11 @@ export function CopyrightStaffTerritorialDecision({
             name={`territorial-outcome-${item.id}`}
             onValueChange={value => {
               if (value === 'restrict' || (!reopened && value === 'no_action')) {
-                setOutcome(value)
-                if (value === 'no_action') {
-                  setUrlDirty(false)
-                  setTargets([])
-                }
+                update(
+                  value === 'no_action'
+                    ? { outcome: value, targetUrl: initialUrl, targets: [] }
+                    : { outcome: value },
+                )
               }
             }}
             value={outcome}
@@ -134,7 +126,7 @@ export function CopyrightStaffTerritorialDecision({
           <Textarea
             id={`territorial-rationale-${item.id}`}
             maxLength={50_000}
-            onChange={event => setRationale(event.target.value)}
+            onChange={event => update({ rationale: event.target.value })}
             required
             value={rationale}
           />
@@ -150,7 +142,7 @@ export function CopyrightStaffTerritorialDecision({
           <Textarea
             id={`territorial-explanation-${item.id}`}
             maxLength={2_000}
-            onChange={event => setPublicExplanation(event.target.value)}
+            onChange={event => update({ publicExplanation: event.target.value })}
             required
             value={publicExplanation}
           />
@@ -160,20 +152,20 @@ export function CopyrightStaffTerritorialDecision({
             <p className='text-sm'>Restrict withholds each selected image for every viewer.</p>
             <CopyrightNoticeTargetPicker
               hint={null}
-              initialUrl={territorial.hosted_use_url}
+              key={territorial.reopened_at}
+              initialUrl={targetUrl}
+              initialResolvedTargets={targets}
               legend='Post images named in the notice'
               maxTargets={TERRITORIAL_DECISION_TARGETS_MAX}
-              onChange={setTargets}
-              onUrlDirtyChange={setUrlDirty}
+              onChange={value => update({ targets: value })}
+              onUrlChange={value => update({ targetUrl: value })}
               postImagesOnly
               targets={targets}
             />
           </div>
         )}
       </fieldset>
-      <UnsavedChangesGuard
-        dirty={urlDirty || hasSelectedImages || rationale !== '' || publicExplanation !== ''}
-      />
+      <UnsavedChangesGuard dirty={dirty} />
       <Button
         data-pw='copyright-staff-territorial-decision-submit'
         disabled={pending || !canSubmit}

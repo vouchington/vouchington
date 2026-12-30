@@ -23,7 +23,9 @@ export function CopyrightNoticeTargetPicker({
   targets,
   onChange,
   onUrlDirtyChange,
+  onUrlChange,
   initialUrl = '',
+  initialResolvedTargets,
   legend,
   hint,
   postImagesOnly = false,
@@ -34,8 +36,10 @@ export function CopyrightNoticeTargetPicker({
   disabled?: boolean
   targets: CopyrightNoticeResolvedTarget[]
   onChange: (targets: CopyrightNoticeResolvedTarget[]) => void
+  onUrlChange?: (value: string) => void
   onUrlDirtyChange?: (dirty: boolean) => void
   initialUrl?: string
+  initialResolvedTargets?: CopyrightNoticeResolvedTarget[]
   legend?: string
   hint?: ReactNode
   postImagesOnly?: boolean
@@ -46,7 +50,9 @@ export function CopyrightNoticeTargetPicker({
 }) {
   const instanceId = useId()
   const [targetUrl, setTargetUrl] = useState(initialUrl)
-  const [resolvedTargets, setResolvedTargets] = useState<CopyrightNoticeResolvedTarget[]>([])
+  const [resolvedTargets, setResolvedTargets] = useState<CopyrightNoticeResolvedTarget[]>(
+    initialResolvedTargets ?? [],
+  )
   const [resolving, setResolving] = useState(false)
   const t = useTranslations()
   const [lookupFailure, setLookupFailure] = useState<CopyrightTargetLookupReason | null>(null)
@@ -100,6 +106,7 @@ export function CopyrightNoticeTargetPicker({
   function updateUrl(value: string) {
     resolutionRequest.current++
     setTargetUrl(value)
+    onUrlChange?.(value)
     onUrlDirtyChange?.(value !== initialUrl)
     setResolvedTargets([])
     setLookupFailure(null)
