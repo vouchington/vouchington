@@ -1,6 +1,7 @@
 import { beginTransaction, write } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import { attachActiveImageStorageObject } from '../../services/images/storage-objects.mts'
+import { waitForBlockedTestWriters } from '../postgres-lock-wait.mts'
 
 export async function markTestImagePromoted(imageId: string): Promise<void> {
   await write(
@@ -98,12 +99,19 @@ export async function getRetiredStorageWindowForIds(ids: readonly string[]) {
 
 /** Hold an upload transaction between attachActiveImageStorageObject and inserting its live row. */
 export function startHeldImageStorageAttach(userId: string, sha256: Buffer) {
-  const attached = Promise.withResolvers<{ s3Key: string }>()
+  const attached = Promise.withResolvers<{
+    s3Key: string
+    waitForBlockedRetirement: () => Promise<void>
+  }>()
   const release = Promise.withResolvers<void>()
   const done = (async () => {
     await using transaction = await beginTransaction()
     const storage = await attachActiveImageStorageObject(transaction, sha256)
-    attached.resolve({ s3Key: storage.s3_key })
+    attached.resolve({
+      s3Key: storage.s3_key,
+      waitForBlockedRetirement: () =>
+        waitForBlockedTestWriters(transaction, 'retireImageStorageObjectIfUnused:lock', 1),
+    })
     await release.promise
     await transaction(
       sql`/* testHelper:heldAttachInsertImage */
@@ -114,27 +122,6 @@ export function startHeldImageStorageAttach(userId: string, sha256: Buffer) {
     return storage.s3_key
   })()
   return { attached: attached.promise, release: release.resolve, done }
-}
-
-/** Wait until retireImageStorageObjectIfUnused is blocked on a Postgres row lock. */
-export async function waitForRetireStorageLockWait(timeoutMs = 2000): Promise<boolean> {
-  const deadline = Date.now() + timeoutMs
-  while (Date.now() < deadline) {
-    // oxlint-disable-next-line no-await-in-loop -- polling pg_stat_activity until Postgres records the row-lock waiter
-    const { rows } = await write<{ waiting: number }>(
-      sql`/* testHelper:waitForRetireStorageLockWait */
-      SELECT 1 AS waiting
-      FROM pg_stat_activity
-      WHERE wait_event_type = 'Lock'
-        AND query LIKE '%retireImageStorageObjectIfUnused:lock%'
-      LIMIT 1`,
-    )
-    if (rows.length > 0) return true
-    await new Promise(resolve => {
-      setTimeout(resolve, 10)
-    })
-  }
-  return false
 }
 
 export async function setTestImageModerationRow(

@@ -5,7 +5,6 @@ import { registerTestImageStorageObject } from '@voucha/test-helpers/entities/im
 import {
   imageStorageObjectExists,
   startHeldImageStorageAttach,
-  waitForRetireStorageLockWait,
 } from '@voucha/test-helpers/entities/image-storage-fixtures'
 import { retireImageStorageObjectIfUnused } from '../storage-objects.mts'
 
@@ -17,7 +16,7 @@ describe('shared image storage lock interleaving', () => {
     await registerTestImageStorageObject(sha256)
 
     const held = startHeldImageStorageAttach(user.id, sha256)
-    const { s3Key } = await held.attached
+    const { s3Key, waitForBlockedRetirement } = await held.attached
 
     let retireSettled = false
     const retirePromise = retireImageStorageObjectIfUnused(s3Key).then(result => {
@@ -25,15 +24,12 @@ describe('shared image storage lock interleaving', () => {
       return result
     })
 
-    // Observe the Postgres lock wait (or early settlement if the lock is missing).
-    const observed = await Promise.race([
-      waitForRetireStorageLockWait().then(waited => ({ waited })),
-      retirePromise.then(() => ({ waited: false })),
-    ])
-    expect(observed.waited).toBe(true)
-    expect(retireSettled).toBe(false)
-
-    held.release()
+    try {
+      await waitForBlockedRetirement()
+      expect(retireSettled).toBe(false)
+    } finally {
+      held.release()
+    }
     await held.done
 
     const retired = await retirePromise
