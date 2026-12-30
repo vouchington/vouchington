@@ -18,9 +18,10 @@ ARCHIVE="trivy_${TRIVY_VERSION}_${os}-${arch}.tar.gz"
 TRIVY_ARCHIVE="${RUNNER_TEMP:-/tmp}/${ARCHIVE}"
 source "$GITHUB_WORKSPACE/ci/curl-to.sh"
 CHECKSUMS="${RUNNER_TEMP:-/tmp}/trivy_${TRIVY_VERSION}_checksums.txt"
-# The action gives this script 30 s, so cap each attempt: one stalled download, the 5 s backoff and
-# a second attempt then still fit. The archive download resumes, so the two attempts together give the
-# 50 MB archive 20 s of transfer: about 2.5 MB/s is the slowest link that still finishes.
+# The action gives this script 30 s, so cap each attempt: one stalled download and a second attempt
+# then still fit, including the 5 s wait before the checksums file's retry. The archive download
+# resumes, so it retries a stall at once and the two attempts together give the 50 MB archive 20 s of
+# transfer: about 2.5 MB/s is the slowest link that still finishes.
 ATTEMPT_SECONDS=10
 ci_download_to "${BASE_URL}/trivy_${TRIVY_VERSION}_checksums.txt" "$CHECKSUMS" --max-time "$ATTEMPT_SECONDS"
 EXPECTED=$(grep "${ARCHIVE}" "$CHECKSUMS" | awk '{print $1}')

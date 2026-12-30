@@ -5,7 +5,8 @@ description: >
   `actions/download-artifact`, whose Node process stays alive after logging success (#4328, #5453).
   There is no forced exit: each request has a finite curl deadline. Listing calls keep curl's own
   bounded retry (`--retry 3 --retry-all-errors`, #5531). An archive download is attempted up to five
-  times through `ci/curl-to.sh`, waiting 5, 10, 15 and 20 s (#7377): a transport failure, 5xx, 408
+  times through `ci/curl-to.sh`, waiting 5, 10, 15 and 20 s (#7377), except that with `resume` a
+  stalled transfer retries at once (#11294): a transport failure, 5xx, 408
   or 429 is fetched again, any other 4xx fails at once, a digest mismatch is fetched once more, and
   a second mismatch fails the step naming the expected digest and both actuals (#6992).
   Any other lasting failure or a missing digest fails the step. Set `name` for one artifact (extracted into
@@ -43,7 +44,8 @@ inputs:
   resume:
     description: >-
       Resume a partial archive on retry. Use for large artifacts on slow links. Allows up to
-      three archive requests of 150 seconds each, with 5 and 10 seconds of backoff.
+      three archive requests of 150 seconds each, with 5 and 10 seconds of backoff. A stalled
+      transfer retries at once.
     required: false
     default: 'false'
   path:

@@ -206,14 +206,18 @@ describe('download-artifact composite action', () => {
     // The defaults are those of the script and ci/curl-to.sh.
     const stall = Number(settings.ARTIFACT_STALL_SECONDS ?? 20)
     const backoff = Number(settings.CI_DOWNLOAD_BACKOFF_SECONDS ?? 5)
-    const stalls = Number(settings.CI_DOWNLOAD_ATTEMPTS) - 1
-    const lostSeconds = stalls * stall + (backoff * stalls * (stalls + 1)) / 2
+    const retries = Number(settings.CI_DOWNLOAD_ATTEMPTS) - 1
+    // A stall retries without a wait; a server error waits backoff x attempt.
+    const lostSeconds = retries * stall
+    const serverErrorWaitSeconds = (backoff * retries * (retries + 1)) / 2
     const limit = 55
     expect(step?.run).toContain(
       `timeout -k 5s ${limit}s bash .github/actions/download-artifact/download-artifact.sh`,
     )
     // At least one more stall window must remain for the last attempt.
     expect(lostSeconds + stall).toBeLessThanOrEqual(limit)
+    // Quick server errors use up only their waits.
+    expect(serverErrorWaitSeconds).toBeLessThan(limit)
 
     const requests = readFileSync(join(root, 'curl.log'), 'utf8')
     expect(requests).toContain('--continue-at -')

@@ -9,12 +9,17 @@ import { onTestFinished, describe, expect, it } from 'vitest'
 const execFileAsync = promisify(execFile)
 
 describe('curl-to ci_download_to retries', () => {
-  // Fake curl that replays `statuses` in order (the last repeats), counting calls.
-  async function run(statuses: string[], expectedSha256?: string) {
+  // Fake curl that replays `statuses` in order (the last repeats), counting calls. `stall` is a 200
+  // cut off with exit 28. Like real curl, `--fail` writes no error body. The fake sleep only records.
+  async function run(statuses: string[], expectedSha256?: string, env: NodeJS.ProcessEnv = {}) {
     const dir = await mkdtemp(join(tmpdir(), 'voucha-curl-to-'))
     onTestFinished(() => rm(dir, { force: true, recursive: true }))
     const counter = join(dir, 'calls')
     await writeFile(counter, '')
+    const sleeps = join(dir, 'sleeps')
+    await writeFile(sleeps, '')
+    await writeFile(join(dir, 'sleep'), `#!/usr/bin/env bash\necho "$1" >> "${sleeps}"\n`)
+    await chmod(join(dir, 'sleep'), 0o755)
     await writeFile(
       join(dir, 'curl'),
       `#!/usr/bin/env bash
@@ -24,10 +29,15 @@ statuses=(${statuses.join(' ')})
 idx=$((n - 1))
 if [ "$idx" -ge "\${#statuses[@]}" ]; then idx=$((\${#statuses[@]} - 1)); fi
 status="\${statuses[$idx]}"
+fail=false
 while [ "$#" -gt 0 ]; do
-  if [ "$1" = "--output" ]; then shift; printf 'partial' > "$1"; fi
+  if [ "$1" = "--fail" ]; then fail=true; fi
+  if [ "$1" = "--output" ]; then shift; output="$1"; fi
   shift
 done
+if [ "$fail" = true ] && [[ "$status" =~ ^[45] ]]; then printf '%s' "$status"; exit 22; fi
+printf 'partial' > "$output"
+if [ "$status" = stall ]; then printf 200; exit 28; fi
 printf '%s' "$status"
 if [ "$status" = 000 ]; then exit 7; fi
 `,
@@ -43,6 +53,7 @@ if [ "$status" = 000 ]; then exit 7; fi
           CI_DOWNLOAD_BACKOFF_SECONDS: '0',
           ...(expectedSha256 === undefined ? {} : { CI_DOWNLOAD_EXPECTED_SHA256: expectedSha256 }),
           PATH: `${dir}:${process.env.PATH ?? ''}`,
+          ...env,
         },
       },
     )
@@ -57,7 +68,8 @@ if [ "$status" = 000 ]; then exit 7; fi
         }
       })
     const calls = (await readFile(counter, 'utf8')).split('\n').filter(Boolean).length
-    return { calls, destination, result }
+    const waits = (await readFile(sleeps, 'utf8')).split('\n').filter(Boolean)
+    return { calls, destination, result, waits }
   }
 
   it('retries a non-2xx status that curl reports with exit 0, then succeeds', async () => {
@@ -83,6 +95,41 @@ if [ "$status" = 000 ]; then exit 7; fi
     expect(result.stdout).toContain('HTTP 618 (curl exit 0, attempt 1/2)')
     expect(result.stdout).toContain('HTTP 503 (curl exit 0, attempt 2/2)')
     await expect(stat(destination)).rejects.toMatchObject({ code: 'ENOENT' })
+  })
+
+  const resumeEnv = {
+    CI_DOWNLOAD_ATTEMPTS: '3',
+    CI_DOWNLOAD_BACKOFF_SECONDS: '2',
+    CI_DOWNLOAD_RESUME: 'true',
+  }
+
+  it('retries a stalled resumable download without a wait', async () => {
+    const { calls, result, waits } = await run(['stall', 'stall', '200'], undefined, resumeEnv)
+    expect(result.ok).toBe(true)
+    if (!result.ok) throw new Error('expected success')
+    expect(calls).toBe(3)
+    expect(waits).toEqual([])
+    expect(result.value.stdout).toContain('(curl exit 28, attempt 1/3), 7 bytes received so far')
+  })
+
+  it('still waits after a 503 in resume mode', async () => {
+    const { calls, result, waits } = await run(['503', '503', '200'], undefined, resumeEnv)
+    expect(result.ok).toBe(true)
+    if (!result.ok) throw new Error('expected success')
+    expect(calls).toBe(3)
+    expect(waits).toEqual(['2', '4'])
+    expect(result.value.stdout).toContain('(curl exit 22, attempt 1/3), 0 bytes received so far')
+  })
+
+  it('waits after a stall outside resume mode and reports no bytes', async () => {
+    const { result, waits } = await run(['stall', '200'], undefined, {
+      CI_DOWNLOAD_BACKOFF_SECONDS: '2',
+    })
+    expect(result.ok).toBe(true)
+    if (!result.ok) throw new Error('expected success')
+    expect(waits).toEqual(['2'])
+    expect(result.value.stdout).toContain('(curl exit 28, attempt 1/2)')
+    expect(result.value.stdout).not.toContain('bytes received')
   })
 
   it.each(['400', '403', '404'])('does not retry a deterministic %s', async status => {

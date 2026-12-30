@@ -13,7 +13,9 @@
 # most, however many attempts remain: a second mismatch fails at once, naming the expected digest
 # and both actuals.
 # CI_DOWNLOAD_RESUME=true keeps partial bytes between attempts. In this mode HTTP error bodies are
-# excluded, and a rejected range clears the partial file before the next bounded attempt.
+# excluded, and a rejected range clears the partial file before the next bounded attempt. A timeout
+# or stall (curl exit 28) has no wait there: the attempt already waited, and the next one only
+# continues the file (#11294).
 ci_download_to() {
   if [ "$#" -lt 2 ]; then
     echo "Error: ci_download_to requires both url and destination arguments" >&2
@@ -31,7 +33,7 @@ ci_download_to() {
   local attempts="${CI_DOWNLOAD_ATTEMPTS:-2}"
   local backoff="${CI_DOWNLOAD_BACKOFF_SECONDS:-5}"
   local resume="${CI_DOWNLOAD_RESUME:-false}"
-  local attempt=1 http_status curl_status actual mismatches=0 resuming
+  local attempt=1 http_status curl_status actual mismatches=0 resuming bytes received
   local -a actuals=() resume_options
   while true; do
     resume_options=(--location)
@@ -83,7 +85,15 @@ ci_download_to() {
       attempt=$((attempt + 1))
       continue
     fi
-    echo "DOWNLOAD FAILED: ${url} → HTTP ${http_status:-000} (curl exit ${curl_status}, attempt ${attempt}/${attempts})"
+    # Only resume mode keeps error bodies out of the file, so only there are its bytes the download.
+    received=''
+    if [ "$resume" = true ]; then
+      bytes=0
+      if [ -f "$destination" ]; then bytes=$(wc -c <"$destination"); fi
+      # The arithmetic strips the padding macOS wc adds.
+      received=", $((bytes)) bytes received so far"
+    fi
+    echo "DOWNLOAD FAILED: ${url} → HTTP ${http_status:-000} (curl exit ${curl_status}, attempt ${attempt}/${attempts})${received}"
     # After a 5xx on a range request, try a full download within the same budget
     # instead of repeating the failing range (#8264). A rejected range also needs
     # a fresh request (curl 33 or HTTP 416). Other 4xx responses
@@ -102,7 +112,9 @@ ci_download_to() {
     if [ "$resume" != true ]; then
       rm -f "$destination"
     fi
-    sleep $((backoff * attempt))
+    if [ "$resume" != true ] || [ "$curl_status" -ne 28 ]; then
+      sleep $((backoff * attempt))
+    fi
     attempt=$((attempt + 1))
   done
 }
