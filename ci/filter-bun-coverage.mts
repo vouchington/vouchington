@@ -64,12 +64,12 @@ export async function executableLines(include: string[]): Promise<Lines> {
     const run = { allTestsRun: true }
     await provider.reportCoverage(await provider.generateCoverage(run), run)
     const { vitestLines } = coverageSources([join(reports.path, 'lcov.info')])
-    // An ignored file or failed transform can leave no usable line map.
-    // Keep the real report intact when we cannot establish a denominator.
+    // An explicit LF:0 (for example, a re-export barrel) is a usable empty map,
+    // just as in a mixed report. Keep Bun evidence if V8 omitted the file entirely.
     const mapped: Lines = new Map()
     for (const path of include) {
       const lines = vitestLines.get(path)
-      if (lines?.size) mapped.set(path, lines)
+      if (lines) mapped.set(path, lines)
     }
     return mapped
   } finally {
