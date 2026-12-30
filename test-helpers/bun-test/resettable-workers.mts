@@ -27,6 +27,7 @@ const { plugin, resolveSync } = (
 ).Bun
 
 const adapter = '@vouchington/worker-runtime/testing'
+const glideTesting = resolveSync('glide-mq/testing', import.meta.dirname)
 const tracked = join(import.meta.dirname, 'worker-modules', 'tracked.mjs')
 const sources = new Map<string, string>()
 const modules = new Map<string, string>()
@@ -55,7 +56,12 @@ plugin({
     )
     build.onResolve({ filter: /^\./ }, ({ path, importer }) => {
       const source = sources.get(importer)
-      return source ? inline(resolveSync(path, dirname(source))) : undefined
+      if (!source) return
+      const resolved = resolveSync(path, dirname(source))
+      // The SDK and @vouchington/queue-errors share these constructors. A
+      // private copy breaks instanceof for terminal failures across the boundary.
+      if (source === glideTesting && path === './errors') return { path: resolved }
+      return inline(resolved)
     })
     build.onLoad({ filter: /\/worker-modules\// }, ({ path }) => {
       if (path === tracked) {

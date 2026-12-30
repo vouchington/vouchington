@@ -23,6 +23,7 @@ const { main, plugin, resolveSync } = (
 ).Bun
 
 const root = resolve(import.meta.dirname, '../..')
+const nativeGlideHelper = join(root, 'backend/test-helpers/native-glide-mq.mts')
 
 // The tooling watchdog reads the same start/finish records with either runner.
 async function createProgressRecorder(progressFile: string) {
@@ -84,9 +85,12 @@ plugin({
     }))
     for (const { find, replacement } of backendAliases()) {
       if (!(find instanceof RegExp) || find.test('undici')) continue
-      build.onResolve({ filter: find }, ({ path, importer }) =>
-        usesAliases(importer) ? { path: path.replace(find, replacement) } : undefined,
-      )
+      build.onResolve({ filter: find }, ({ path, importer }) => {
+        // Bun also routes createRequire().resolve() through plugins. The native
+        // lifecycle harness needs the installed SDK alongside the test adapter.
+        if (path === 'glide-mq' && importer === nativeGlideHelper) return
+        return usesAliases(importer) ? { path: path.replace(find, replacement) } : undefined
+      })
     }
   },
 })

@@ -6,7 +6,7 @@ import {
   PutObjectCommand,
 } from '@aws-sdk/client-s3'
 import { afterEach, beforeEach, vi } from 'vitest'
-import { createTestS3Bucket, emulatorS3 } from '../../aws-emulator-s3.mts'
+import { createEmulatorS3, createTestS3Bucket, emulatorS3 } from '../../aws-emulator-s3.mts'
 
 export type CopyrightEvidenceBucket = {
   /** The emulator bucket `S3_BUCKET_COPYRIGHT_EVIDENCE` names for the current test. */
@@ -70,11 +70,19 @@ export function useCopyrightEvidenceBucket(): CopyrightEvidenceBucket {
     name,
     async put(key, options = {}) {
       const Bucket = name()
-      await Promise.all(
-        Array.from({ length: options.versions ?? 1 }, (_, version) =>
-          emulatorS3().send(new PutObjectCommand({ Bucket, Key: key, Body: `v${version}` })),
-        ),
-      )
+      const versions = options.versions ?? 1
+      // Keep the bulk upload's idle socket pool out of subsequent tests.
+      const bulk = versions > 1 ? createEmulatorS3() : undefined
+      const client = bulk ?? emulatorS3()
+      try {
+        await Promise.all(
+          Array.from({ length: versions }, (_, version) =>
+            client.send(new PutObjectCommand({ Bucket, Key: key, Body: `v${version}` })),
+          ),
+        )
+      } finally {
+        bulk?.destroy()
+      }
       if (options.deleteMarker) {
         await emulatorS3().send(new DeleteObjectCommand({ Bucket, Key: key }))
       }
