@@ -41,11 +41,12 @@ describe('LinkValidationForm', () => {
   })
 
   it('calls linkValidationToReferralProgram directly when input is a UUID', async () => {
-    mockLinkValidationToReferralProgram.mockResolvedValueOnce(undefined)
+    const link = Promise.withResolvers<void>()
+    mockLinkValidationToReferralProgram.mockReturnValueOnce(link.promise)
 
     render(<LinkValidationForm referralProgramId='program-1' />)
 
-    const input = screen.getByLabelText('Validation Slug') as HTMLInputElement
+    const input = screen.getByLabelText('Validation Slug')
     fireEvent.change(input, { target: { value: VALID_UUID } })
     fireEvent.submit(input.closest('form')!)
 
@@ -53,8 +54,11 @@ describe('LinkValidationForm', () => {
       expect(mockLinkValidationToReferralProgram).toHaveBeenCalledWith('program-1', VALID_UUID)
     })
     expect(mockGetReferralLinkValidation).not.toHaveBeenCalled()
+    expect(input).toHaveValue(VALID_UUID)
+    expect(mockOnSuccess).not.toHaveBeenCalled()
+    link.resolve()
+    await waitFor(() => expect(input).toHaveValue(''))
     expect(mockOnSuccess).toHaveBeenCalled()
-    expect(input.value).toBe('')
   })
 
   it('locks the slug while it is being linked', async () => {
