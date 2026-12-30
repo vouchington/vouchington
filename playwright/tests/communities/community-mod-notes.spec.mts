@@ -12,6 +12,7 @@ let ownerUserId = ''
 let moderatorUserId = ''
 let memberUserId = ''
 let communitySlug = ''
+let communityId = ''
 let suffix = ''
 
 test.beforeAll(async () => {
@@ -37,6 +38,7 @@ test.beforeAll(async () => {
     slug: communitySlug,
   })
 
+  communityId = community.id
   await insertTestCommunityMember({ communityId: community.id, userId: owner.id, role: 'owner' })
   await insertTestCommunityMember({
     communityId: community.id,
@@ -46,6 +48,13 @@ test.beforeAll(async () => {
   await insertTestCommunityMember({ communityId: community.id, userId: member.id })
 })
 
+async function createNotesMember() {
+  const member = await createTestUser({ username: `notes-focus-${randomSuffix()}` })
+  if (!member) throw new Error('Failed to create member')
+  await insertTestCommunityMember({ communityId, userId: member.id })
+  return member
+}
+
 test.describe('Community Mod Notes — Community Owner', () => {
   test.use({ locale: 'es' })
 
@@ -53,10 +62,11 @@ test.describe('Community Mod Notes — Community Owner', () => {
     page,
     withMonitoredPage,
   }) => {
+    const member = await createNotesMember()
     await loginAsUser(page, ownerUserId)
     await navigateTo(page, `/communities/${communitySlug}/members`)
 
-    const memberRow = page.locator(`[data-community-member-id="${memberUserId}"]`)
+    const memberRow = page.locator(`[data-community-member-id="${member.id}"]`)
     await expect(memberRow).toBeVisible()
 
     const trigger = memberRow.getByTestId('user-mod-notes-trigger')
@@ -77,18 +87,70 @@ test.describe('Community Mod Notes — Community Owner', () => {
       await loginAsUser(other, moderatorUserId)
       await navigateTo(other, `/communities/${communitySlug}/members`)
       await other
-        .locator(`[data-community-member-id="${memberUserId}"]`)
+        .locator(`[data-community-member-id="${member.id}"]`)
         .getByTestId('user-mod-notes-trigger')
         .click()
       const otherNote = other.getByTestId('mod-note-item').filter({ hasText: noteBody })
       await otherNote.getByTestId('mod-note-delete').click()
       await expect(otherNote).not.toBeAttached()
     })
-    await note.getByTestId('mod-note-delete').click()
+    await note.getByTestId('mod-note-delete').press('Enter')
     await expect(page.getByText('Esta nota ya se eliminó.')).toBeVisible()
     await expect(note).not.toBeAttached()
+    await expect(
+      page.getByTestId('user-mod-notes-panel').getByText('Notas del moderador', { exact: true }),
+    ).toBeFocused()
     await expect(draft).toHaveValue('Follow up tomorrow')
   })
+})
+
+test('keyboard deletion moves to a neighboring note or the title and respects a focused draft', async ({
+  page,
+}) => {
+  const member = await createNotesMember()
+  await loginAsUser(page, ownerUserId)
+  await navigateTo(page, `/communities/${communitySlug}/members`)
+  const trigger = page
+    .locator(`[data-community-member-id="${member.id}"]`)
+    .getByTestId('user-mod-notes-trigger')
+  await expect(trigger).toBeEnabled()
+  await trigger.click()
+  const panel = page.getByTestId('user-mod-notes-panel')
+  const draft = panel.getByTestId('mod-note-body')
+  const notes = panel.getByTestId('mod-note-item')
+  for (const body of ['First note', 'Slow note', 'Last note']) {
+    await draft.pressSequentially(body)
+    await panel.getByTestId('mod-note-submit').press('Enter')
+    await expect(notes.filter({ hasText: body })).toBeVisible()
+    await expect(draft).toHaveValue('')
+  }
+  await notes.filter({ hasText: 'Last note' }).getByTestId('mod-note-delete').press('Enter')
+  const slow = notes.filter({ hasText: 'Slow note' })
+  await expect(slow).toBeFocused()
+  const path = `**/api/v1/users/${member.id}/mod-notes/*`
+  const gate = Promise.withResolvers<void>()
+  await page.route(
+    path,
+    async route => {
+      await gate.promise
+      await route.continue()
+    },
+    { times: 1 },
+  )
+  try {
+    const request = page.waitForRequest(path)
+    await slow.getByTestId('mod-note-delete').press('Enter')
+    await request
+    await draft.pressSequentially('Follow up')
+  } finally {
+    gate.resolve()
+  }
+  await expect(slow).not.toBeAttached()
+  await expect(draft).toBeFocused()
+  await expect(draft).toHaveValue('Follow up')
+  await notes.getByTestId('mod-note-delete').press('Enter')
+  await expect(notes).toHaveCount(0)
+  await expect(panel.getByText('Moderator Notes', { exact: true })).toBeFocused()
 })
 
 test.describe('Community Mod Notes — Community Moderator', () => {
