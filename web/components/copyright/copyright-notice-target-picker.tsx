@@ -19,6 +19,7 @@ import onError from '@/lib/on-error'
 import { copyrightStaffPostImageChoices } from './copyright-notice-target-picker-staff'
 
 export function CopyrightNoticeTargetPicker({
+  disabled,
   targets,
   onChange,
   onUrlDirtyChange,
@@ -30,6 +31,7 @@ export function CopyrightNoticeTargetPicker({
   surface,
   maxTargets,
 }: {
+  disabled?: boolean
   targets: CopyrightNoticeResolvedTarget[]
   onChange: (targets: CopyrightNoticeResolvedTarget[]) => void
   onUrlDirtyChange?: (dirty: boolean) => void
@@ -102,7 +104,10 @@ export function CopyrightNoticeTargetPicker({
   }
 
   return (
-    <fieldset className='space-y-3 rounded border p-3'>
+    <fieldset
+      className='min-w-0 space-y-3 rounded border p-3'
+      disabled={disabled}
+    >
       <legend className='px-1 text-sm font-medium'>
         {legend ?? t('extracted.actions.hostedMaterial_1b4103d8')}
       </legend>
@@ -144,6 +149,7 @@ export function CopyrightNoticeTargetPicker({
       {lookupFailure && <CopyrightTargetLookupFailure reason={lookupFailure} />}
       {hint === undefined ? <CopyrightDesignatedAgentHint /> : hint}
       <CopyrightNoticeTargetResults
+        disabled={disabled}
         instanceId={instanceId}
         resolvedTargets={resolvedTargets}
         targets={targets}

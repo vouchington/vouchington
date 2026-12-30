@@ -106,15 +106,20 @@ export function CopyrightStaffGuestCapability({ noticeId }: { noticeId: string }
         </Link>{' '}
         {t('copyright.staff.guestAccess.instructionsAfter')}
       </p>
-      <LabeledInput
-        id={`guest-expires-${noticeId}`}
-        label='Access expires'
-        type='datetime-local'
-        max={maxExpiry}
-        onFocus={() => setMaxExpiry(latestExpiry())}
-        value={expiresAt}
-        onChange={event => setExpiresAt(event.target.value)}
-      />
+      <fieldset
+        className='min-w-0'
+        disabled={pending}
+      >
+        <LabeledInput
+          id={`guest-expires-${noticeId}`}
+          label='Access expires'
+          type='datetime-local'
+          max={maxExpiry}
+          onFocus={() => setMaxExpiry(latestExpiry())}
+          value={expiresAt}
+          onChange={event => setExpiresAt(event.target.value)}
+        />
+      </fieldset>
       <Button
         data-pw='copyright-staff-guest-capability-issue'
         type='button'
@@ -141,13 +146,17 @@ export function CopyrightStaffGuestCapability({ noticeId }: { noticeId: string }
       {requestFor && (
         <>
           <UnsavedChangesGuard dirty={statement !== ''} />
-          <LabeledTextarea
-            id={`guest-request-${noticeId}`}
-            label='Information request'
-            value={statement}
+          <fieldset
+            className='min-w-0'
             disabled={pending}
-            onChange={event => setStatement(event.target.value)}
-          />
+          >
+            <LabeledTextarea
+              id={`guest-request-${noticeId}`}
+              label='Information request'
+              value={statement}
+              onChange={event => setStatement(event.target.value)}
+            />
+          </fieldset>
           <Button
             data-pw='copyright-staff-guest-capability-request-information'
             type='button'

@@ -7,12 +7,14 @@ import {
 import { useTranslations } from '@/lib/i18n/use-translations'
 
 export function CopyrightNoticeTargetResults({
+  disabled,
   instanceId,
   resolvedTargets,
   targets,
   onChange,
   maxTargets,
 }: {
+  disabled?: boolean
   instanceId: string
   resolvedTargets: CopyrightNoticeResolvedTarget[]
   targets: CopyrightNoticeResolvedTarget[]
@@ -60,8 +62,9 @@ export function CopyrightNoticeTargetResults({
                   id={id}
                   checked={targets.some(selected => copyrightNoticeTargetKey(selected) === key)}
                   disabled={
-                    !targets.some(selected => copyrightNoticeTargetKey(selected) === key) &&
-                    atCap(targets.length)
+                    Boolean(disabled) ||
+                    (!targets.some(selected => copyrightNoticeTargetKey(selected) === key) &&
+                      atCap(targets.length))
                   }
                   onCheckedChange={checked => toggle(target, checked === true)}
                 />

@@ -127,4 +127,27 @@ describe('CopyrightEmailLegalProcessAction', () => {
     expect(onRecorded).not.toHaveBeenCalled()
     expect(mockList).not.toHaveBeenCalled()
   })
+
+  it('locks the reason field while saving and restores it with its value after failure', async () => {
+    const deferred = Promise.withResolvers<{ decision: 'legal_process' }>()
+    mockRecord.mockReturnValueOnce(deferred.promise)
+    renderAction()
+
+    openConfirmation()
+    const reason = screen.getByLabelText('Legal process reason')
+    const confirm = screen.getByRole('button', { name: 'Confirm legal process' })
+    const cancel = screen.getByRole('button', { name: 'Cancel' })
+
+    typeReason('Subpoena for records.')
+    fireEvent.click(confirm)
+
+    await waitFor(() => expect(confirm).toBeDisabled())
+    expect(cancel).toBeDisabled()
+    expect(reason).toBeDisabled()
+
+    deferred.reject(new ApiError('Copyright email intake was already decided', 409))
+
+    await waitFor(() => expect(reason).toBeEnabled())
+    expect(reason).toHaveValue('Subpoena for records.')
+  })
 })

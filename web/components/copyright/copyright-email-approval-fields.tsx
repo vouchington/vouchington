@@ -12,9 +12,11 @@ import {
 import { CopyrightEmailApprovalTargetFields } from './copyright-email-approval-target-fields'
 
 export function CopyrightEmailApprovalFields({
+  disabled,
   draft,
   onChange,
 }: {
+  disabled?: boolean
   draft: CopyrightEmailApprovalDraft
   onChange: Dispatch<SetStateAction<CopyrightEmailApprovalDraft>>
 }) {
@@ -23,7 +25,10 @@ export function CopyrightEmailApprovalFields({
     value: CopyrightEmailApprovalDraft[K],
   ) => onChange({ ...draft, [key]: value })
   return (
-    <fieldset className='space-y-3 rounded border p-3'>
+    <fieldset
+      className='min-w-0 space-y-3 rounded border p-3'
+      disabled={disabled}
+    >
       <legend className='px-1 font-medium'>Verified statutory notice fields</legend>
       <Input
         aria-label='Claimant name'
@@ -57,12 +62,13 @@ export function CopyrightEmailApprovalFields({
         value={draft.electronic_signature}
       />
       <CopyrightEmailApprovalTargetFields
+        disabled={disabled}
         draft={draft}
         onChange={onChange}
       />
       <Button
         data-pw='copyright-email-approval-add-hosted-image'
-        disabled={draft.targets.length >= MAX_EMAIL_APPROVAL_TARGETS}
+        disabled={disabled || draft.targets.length >= MAX_EMAIL_APPROVAL_TARGETS}
         onClick={() => onChange(addCopyrightEmailApprovalTarget(draft))}
         type='button'
         variant='outline'
@@ -73,6 +79,7 @@ export function CopyrightEmailApprovalFields({
         <Checkbox
           id='copyright-email-good-faith'
           checked={draft.has_good_faith_belief}
+          disabled={disabled}
           onCheckedChange={checked => set('has_good_faith_belief', checked === true)}
         />
         <Label htmlFor='copyright-email-good-faith'>
@@ -83,6 +90,7 @@ export function CopyrightEmailApprovalFields({
         <Checkbox
           id='copyright-email-authority'
           checked={draft.has_accuracy_authority_under_penalty_of_perjury}
+          disabled={disabled}
           onCheckedChange={checked =>
             set('has_accuracy_authority_under_penalty_of_perjury', checked === true)
           }

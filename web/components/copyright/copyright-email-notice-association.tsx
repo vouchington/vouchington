@@ -49,51 +49,57 @@ export function CopyrightEmailNoticeAssociation({
 
   return (
     <div className='flex flex-wrap gap-2'>
-      <EntityAutocomplete<CopyrightNoticeAssociationChoice>
-        ariaLabel='Find existing copyright notice'
-        emptyText='No matching notice'
-        getKey={notice => notice.id}
-        minQueryLength={2}
-        onQueryChange={query => {
-          queryRef.current = query.trim()
-          setNoticeId('')
-          setResults([])
-          setAfter(null)
-          setSearchFailed(false)
-        }}
-        onSearchError={() => setSearchFailed(true)}
-        onSelect={(notice, { setQuery }) => {
-          setNoticeId(notice.id)
-          setQuery(label(notice, t))
-        }}
-        placeholder='Search claimant, work or received date'
-        renderItem={notice => <span>{label(notice, t)}</span>}
-        results={results}
-        footer={
-          <ListContinuation isShown={after !== null}>
-            <Button
-              disabled={loadingMore}
-              onClick={loadMore}
-              type='button'
-              variant='ghost'
-            >
-              Load more notices
-            </Button>
-          </ListContinuation>
-        }
-        search={async (query, signal) => {
-          const page = await searchCopyrightNoticeAssociationTargets(
-            query.trim(),
-            undefined,
-            signal,
-          )
-          if (!signal.aborted) {
-            setResults(page.copyright_notices)
-            setAfter(page.page_info.has_next_page ? page.page_info.end_cursor : null)
+      <fieldset
+        className='w-full min-w-0'
+        disabled={loading}
+      >
+        <EntityAutocomplete<CopyrightNoticeAssociationChoice>
+          ariaLabel='Find existing copyright notice'
+          disabled={loading}
+          emptyText='No matching notice'
+          getKey={notice => notice.id}
+          minQueryLength={2}
+          onQueryChange={query => {
+            queryRef.current = query.trim()
+            setNoticeId('')
+            setResults([])
+            setAfter(null)
+            setSearchFailed(false)
+          }}
+          onSearchError={() => setSearchFailed(true)}
+          onSelect={(notice, { setQuery }) => {
+            setNoticeId(notice.id)
+            setQuery(label(notice, t))
+          }}
+          placeholder='Search claimant, work or received date'
+          renderItem={notice => <span>{label(notice, t)}</span>}
+          results={results}
+          footer={
+            <ListContinuation isShown={after !== null}>
+              <Button
+                disabled={loading || loadingMore}
+                onClick={loadMore}
+                type='button'
+                variant='ghost'
+              >
+                Load more notices
+              </Button>
+            </ListContinuation>
           }
-          return page.copyright_notices
-        }}
-      />
+          search={async (query, signal) => {
+            const page = await searchCopyrightNoticeAssociationTargets(
+              query.trim(),
+              undefined,
+              signal,
+            )
+            if (!signal.aborted) {
+              setResults(page.copyright_notices)
+              setAfter(page.page_info.has_next_page ? page.page_info.end_cursor : null)
+            }
+            return page.copyright_notices
+          }}
+        />
+      </fieldset>
       {searchFailed && <p role='alert'>We could not search notices.</p>}
       <Button
         data-pw='copyright-email-notice-association-associate-notice'
