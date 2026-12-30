@@ -135,10 +135,6 @@ describe('story post projection', () => {
         await setTestItemStoryId(itemId, story.id)
       }),
     )
-    const dispatchError = new Error('relation dispatch failed')
-    vi.spyOn(notificationReconcile, 'enqueueNotificationReconcileForRelations').mockRejectedValue(
-      dispatchError,
-    )
     const order: string[] = []
     const admissions: Promise<unknown>[] = []
     const invalidateStories = cacheInvalidation.invalidateStories
@@ -169,6 +165,16 @@ describe('story post projection', () => {
     })
 
     const prepared = await prepareStoryPost(story.id, testUser)
+    const dispatchError = new Error('relation dispatch failed')
+    const enqueue = notificationReconcile.enqueueNotificationReconcileForRelations
+    // Unrelated upserts can fire and forget this helper. Reject only the category
+    // batch owned by this post, even when several posts have empty batches.
+    vi.spyOn(notificationReconcile, 'enqueueNotificationReconcileForRelations').mockImplementation(
+      (relation, rows) => {
+        if (rows === prepared.created.categoryTopicRelations) return Promise.reject(dispatchError)
+        return enqueue(relation, rows)
+      },
+    )
     await prepared.finalize()
     const result = prepared.response
     await Promise.all(admissions)
