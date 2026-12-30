@@ -161,7 +161,7 @@ describe('Bun data-store diagnostic', () => {
       true,
     )
     expect(status).toBe(0)
-    expect(started.map(files => files.length)).toEqual([8, 8, 8, 8, 1])
+    expect(started.map(files => files.length)).toEqual([16, 16, 1])
     expect(started.flat()).toEqual(selected.map(file => `./${file}`))
   })
 
@@ -216,8 +216,8 @@ describe('Bun data-store diagnostic', () => {
     expect(batches).toHaveLength(2)
     sibling.resolve({ status: 1 })
     expect(await result).toBe(7)
-    expect(batches.map(batch => batch.length)).toEqual([8, 8])
-    expect(batches.flat()).toEqual(selected.slice(0, 16).map(file => `./${file}`))
+    expect(batches.map(batch => batch.length)).toEqual([16, 16])
+    expect(batches.flat()).toEqual(selected.slice(0, 32).map(file => `./${file}`))
   })
 
   it('drains the worker queue before closing the original setup stores after a reset', () => {
