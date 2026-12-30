@@ -10,6 +10,7 @@ import { COMMUNITY_ACTIONS_CLAIMS } from './native-consumer-manifest/community-a
 import { COMMUNITY_MANAGEMENT_CLAIMS } from './native-consumer-manifest/community-management-claims.mts'
 import { COMMUNITY_NOTIFICATIONS_CLAIMS } from './native-consumer-manifest/community-notifications-claims.mts'
 import { COMMUNITY_ROWS_CLAIMS } from './native-consumer-manifest/community-rows-claims.mts'
+import { COMMUNITY_SLOT_CLAIMS } from './native-consumer-manifest/community-slot-claims.mts'
 import { COMMUNITY_TOOLS_CLAIMS } from './native-consumer-manifest/community-tools-claims.mts'
 import { COMMUNITY_TRANSPARENCY_CLAIMS } from './native-consumer-manifest/community-transparency-claims.mts'
 import { COMPOSITION_CLAIMS } from './native-consumer-manifest/composition-claims.mts'
@@ -87,6 +88,7 @@ const areas: readonly (readonly NativeConsumerManifestEntry[])[] = [
   COMMUNITY_MANAGEMENT_CLAIMS,
   COMMUNITY_NOTIFICATIONS_CLAIMS,
   COMMUNITY_ROWS_CLAIMS,
+  COMMUNITY_SLOT_CLAIMS,
   COMMUNITY_TOOLS_CLAIMS,
   COMMUNITY_TRANSPARENCY_CLAIMS,
   COMPOSITION_CLAIMS,
