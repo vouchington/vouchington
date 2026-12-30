@@ -15,6 +15,7 @@ import { isFirstCommunityPost } from '@services/communities/ban-evasion/get'
 import { requestCommunityModerationRunForPost } from '@services/communities/publications/moderation-run'
 import onError from '@modules/on-error'
 import { ReplicaRowMissingError } from '@modules/queue-errors/replica-row-missing'
+import { recordCopyrightStaydownExactMatchesForPost } from '@services/copyright-notices/staydown-matches'
 import { enqueueLanguageDetection } from '@queues/content-analysis/enqueues'
 import {
   admitAutomatedPostModeration,
@@ -54,6 +55,7 @@ export const processPostCreated = async ({ id }: { id: string }) => {
     await autoSubscribePostCreator(post, creator)
   }
   await Promise.all([
+    recordCopyrightStaydownExactMatchesForPost(post.id),
     enqueueLanguageDetection('post', post.id),
     enqueueCreatePostEmbedding(post.id),
     enqueuePostMentions(post.id),
@@ -105,6 +107,7 @@ export const processPostUpdated = async ({
   }
 
   await Promise.all([
+    recordCopyrightStaydownExactMatchesForPost(id),
     enqueueLanguageDetection('post', id),
     enqueueCreatePostEmbedding(post.id),
     contentChanged

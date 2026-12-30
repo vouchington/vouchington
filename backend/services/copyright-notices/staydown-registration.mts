@@ -1,6 +1,8 @@
 import type { OwnedTransaction } from '@data-stores/psql'
 import type { TransactionQuery } from '@data-stores/psql/types'
+import onError from '@modules/on-error'
 import { enqueueBulkStaydownHashes } from '@queues/content-analysis/enqueues/image-jobs'
+import { enqueueReconcileCopyrightActionStage } from '@queues/notifications/enqueues'
 import sql from 'sql-template-strings'
 import { isCopyrightStaydownMatchingEnabled } from './config.mts'
 import { syncCopyrightRepeatInfringerIncidents } from './repeat-infringer-incidents.mts'
@@ -13,14 +15,14 @@ import {
  * Registers the images of a case's moderator-confirmed, still-active restrictions for staydown and
  * returns the images newly registered. A restriction counts only when a moderator confirmed it
  * (accepting the notice, completing mandatory review, or confirming on appeal) and nobody
- * reversed it; an automated provisional withholding is never registered. Does nothing while
- * `copyright.staydownMatching` is off. The caller enqueues the hash job after its commit.
+ * reversed it; an automated provisional withholding is never registered. Runs regardless of
+ * `copyright.staydownMatching` so exact-copy alerts always fire; perceptual hashing stays behind
+ * that switch. The caller triggers `enqueueCopyrightStaydownHashes` after its commit.
  */
 async function registerCopyrightStaydownEntriesInTransaction(
   noticeId: string,
   query: TransactionQuery,
 ): Promise<string[]> {
-  if (!(await isCopyrightStaydownMatchingEnabled())) return []
   const { rows } = await query<{ image_id: string }>(
     sql`/* registerCopyrightStaydownEntries */
     INSERT INTO copyright_staydown_entries (copyright_restriction_id, image_id, sha_256)
@@ -64,9 +66,22 @@ export async function applyCopyrightConfirmationConsequencesInTransaction(
   return registerCopyrightStaydownEntriesInTransaction(noticeId, transaction)
 }
 
-/** Queues the perceptual-hash fill for newly registered images; the exact SHA-256 already matches. */
+/**
+ * Triggers post-commit work for newly registered staydown entries: always queues the exact-copy
+ * backfill stage, and queues perceptual-hash fills only while `copyright.staydownMatching` is on.
+ */
 export function enqueueCopyrightStaydownHashes(imageIds: string[]): void {
-  void enqueueBulkStaydownHashes(imageIds, 'registration')
+  if (imageIds.length === 0) return
+  void enqueueReconcileCopyrightActionStage('staydown')
+  void enqueuePerceptualHashesIfEnabled(imageIds).catch((err: unknown) =>
+    onError(err instanceof Error ? err : new Error(String(err))),
+  )
+}
+
+async function enqueuePerceptualHashesIfEnabled(imageIds: string[]): Promise<void> {
+  if (await isCopyrightStaydownMatchingEnabled()) {
+    await enqueueBulkStaydownHashes(imageIds, 'registration')
+  }
 }
 
 /** Lifting a restriction for any reason removes its entry and, by cascade, its pending matches. */

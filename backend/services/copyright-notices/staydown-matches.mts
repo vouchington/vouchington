@@ -3,6 +3,7 @@ import { enqueueStaydownHash } from '@queues/content-analysis/enqueues/image-job
 import sql from 'sql-template-strings'
 import { drainBatchedWrite } from './bounded-reads.mts'
 import { isCopyrightStaydownMatchingEnabled } from './config.mts'
+import { staydownExactMatchCandidateEligibleSql } from './staydown-exact-match-sql.mts'
 import { getCopyrightSweepLimits } from './work-limits.mts'
 
 /**
@@ -19,25 +20,94 @@ export async function enqueueCopyrightStaydownUploadMatch(imageId: string): Prom
 }
 
 /**
- * Records that an upload deduplicated to an image a moderator confirmed as infringing, for staff
- * review. The upload itself is untouched. Returns the number of new matches.
+ * Records exact-copy matches when an image's file hash equals a confirmed staydown entry, for
+ * staff review. Runs regardless of `copyright.staydownMatching`. The upload itself is untouched.
+ * Returns the number of new matches.
  */
 export async function recordCopyrightStaydownExactMatch(input: {
   imageId: string
-  uploadedById: string
+  uploadedById?: string
 }): Promise<number> {
-  if (!(await isCopyrightStaydownMatchingEnabled())) return 0
-  const { rowCount } = await write(sql`/* recordCopyrightStaydownExactMatch */
+  const query = sql`/* recordCopyrightStaydownExactMatch */
     INSERT INTO copyright_staydown_matches (
       copyright_staydown_entry_id, image_id, uploaded_by_id, match_kind, hamming_distance
     )
-    SELECT entry.id, image.id, ${input.uploadedById}::uuid AS uploaded_by_id, 'exact', 0
+    SELECT entry.id, image.id, COALESCE(${input.uploadedById ?? null}::uuid, image.created_by_id) AS uploaded_by_id, 'exact', 0
     FROM images image
     JOIN copyright_staydown_entries entry ON entry.sha_256 = image.sha_256
-    WHERE image.id = ${input.imageId} AND image.deleted_at IS NULL
+    JOIN copyright_restrictions restriction ON restriction.id = entry.copyright_restriction_id
+    WHERE image.id = ${input.imageId}::uuid
+      AND `.append(staydownExactMatchCandidateEligibleSql()).append(sql`
     ORDER BY entry.id ASC NULLS LAST, image.id ASC NULLS LAST, uploaded_by_id ASC NULLS LAST
     ON CONFLICT (copyright_staydown_entry_id, image_id, uploaded_by_id) DO NOTHING
   `)
+  const { rowCount } = await write(query)
+  return rowCount ?? 0
+}
+
+/**
+ * Records exact-copy matches for every live, unwithheld image placement currently attached to a
+ * post whose file hash equals a confirmed staydown entry. Runs regardless of
+ * `copyright.staydownMatching`. Returns the number of new matches.
+ */
+export async function recordCopyrightStaydownExactMatchesForPost(postId: string): Promise<number> {
+  const query = sql`/* recordCopyrightStaydownExactMatchesForPost */
+    INSERT INTO copyright_staydown_matches (
+      copyright_staydown_entry_id, image_id, uploaded_by_id, match_kind, hamming_distance
+    )
+    SELECT DISTINCT entry.id, image.id, image.created_by_id AS uploaded_by_id,
+      'exact'::copyright_staydown_match_kinds, 0
+    FROM image_placements binding
+    JOIN media_placements placement ON placement.id = binding.placement_id
+    JOIN images image ON image.id = binding.image_id
+    JOIN copyright_staydown_entries entry ON entry.sha_256 = image.sha_256
+    JOIN copyright_restrictions restriction ON restriction.id = entry.copyright_restriction_id
+    WHERE binding.post_id = ${postId}::uuid
+      AND placement.retired_at IS NULL
+      AND placement.copyright_withheld_at IS NULL
+      AND `.append(staydownExactMatchCandidateEligibleSql()).append(sql`
+    ORDER BY entry.id ASC NULLS LAST, image.id ASC NULLS LAST, uploaded_by_id ASC NULLS LAST
+    ON CONFLICT (copyright_staydown_entry_id, image_id, uploaded_by_id) DO NOTHING
+  `)
+  const { rowCount } = await write(query)
+  return rowCount ?? 0
+}
+
+/**
+ * Records exact-copy matches for every live, unwithheld surface placement owned by a user or
+ * topic whose file hash equals a confirmed staydown entry. Runs regardless of
+ * `copyright.staydownMatching`. Returns the number of new matches.
+ */
+export async function recordCopyrightStaydownExactMatchesForSurfaceOwner(input: {
+  surface: 'user' | 'topic'
+  ownerId: string
+}): Promise<number> {
+  const ownerFilter =
+    input.surface === 'user'
+      ? sql`surface.user_id = ${input.ownerId}::uuid`
+      : sql`surface.topic_id = ${input.ownerId}::uuid`
+  const query = sql`/* recordCopyrightStaydownExactMatchesForSurfaceOwner */
+    INSERT INTO copyright_staydown_matches (
+      copyright_staydown_entry_id, image_id, uploaded_by_id, match_kind, hamming_distance
+    )
+    SELECT DISTINCT entry.id, image.id, image.created_by_id AS uploaded_by_id,
+      'exact'::copyright_staydown_match_kinds, 0
+    FROM image_surface_placements surface
+    JOIN media_placements placement ON placement.id = surface.placement_id
+    JOIN images image ON image.id = surface.image_id
+    JOIN copyright_staydown_entries entry ON entry.sha_256 = image.sha_256
+    JOIN copyright_restrictions restriction ON restriction.id = entry.copyright_restriction_id
+    WHERE `
+    .append(ownerFilter)
+    .append(sql`
+      AND placement.retired_at IS NULL
+      AND placement.copyright_withheld_at IS NULL
+      AND `)
+    .append(staydownExactMatchCandidateEligibleSql()).append(sql`
+    ORDER BY entry.id ASC NULLS LAST, image.id ASC NULLS LAST, uploaded_by_id ASC NULLS LAST
+    ON CONFLICT (copyright_staydown_entry_id, image_id, uploaded_by_id) DO NOTHING
+  `)
+  const { rowCount } = await write(query)
   return rowCount ?? 0
 }
 

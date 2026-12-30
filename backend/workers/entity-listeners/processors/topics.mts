@@ -5,12 +5,16 @@ import {
   enqueueBackfillCategoriesForTopicAliases,
   enqueueBackfillRssFeedCategoriesForTopicAlias,
 } from '@queues/rss-feed-maintenance/enqueues/item-categories'
+import { recordCopyrightStaydownExactMatchesForSurfaceOwner } from '@services/copyright-notices/staydown-matches'
 import { enqueueLanguageDetection } from '@queues/content-analysis/enqueues'
 import { enqueueRefreshTopHashtags } from '@queues/psql/enqueues'
 
 export const processTopicCreated = async ({ id }: { id: string }) => {
-  await repairEntityBloomKeys('topics', id)
-  await invalidate.topics(id)
+  await Promise.all([
+    repairEntityBloomKeys('topics', id),
+    invalidate.topics(id),
+    recordCopyrightStaydownExactMatchesForSurfaceOwner({ surface: 'topic', ownerId: id }),
+  ])
   void enqueueCreateTopicEmbedding(id)
   void enqueueBackfillCategoriesForTopicAliases(id)
   void enqueueBackfillRssFeedCategoriesForTopicAlias(id)
@@ -20,6 +24,7 @@ export const processTopicCreated = async ({ id }: { id: string }) => {
 
 export const processTopicUpdated = async ({ id }: { id: string; updated_by_id?: string }) => {
   await repairEntityBloomKeys('topics', id)
+  await recordCopyrightStaydownExactMatchesForSurfaceOwner({ surface: 'topic', ownerId: id })
   void enqueueCreateTopicEmbedding(id)
   void enqueueBackfillCategoriesForTopicAliases(id)
   void enqueueBackfillRssFeedCategoriesForTopicAlias(id)

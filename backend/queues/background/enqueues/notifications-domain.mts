@@ -94,6 +94,7 @@ export const COPYRIGHT_ACTION_RECONCILE_STAGES = [
   'restorations',
   'actions',
   'purges',
+  'staydown',
 ] as const
 export type CopyrightActionReconcileStage = (typeof COPYRIGHT_ACTION_RECONCILE_STAGES)[number]
 
