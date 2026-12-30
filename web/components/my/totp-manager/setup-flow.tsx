@@ -130,9 +130,9 @@ export function TotpSetupFlow({
             value={setupCode}
             onChange={(value: string) => {
               setSetupCode(value)
-              if (value.length === 6) onVerifySetup(value)
+              if (value.length === 6 && !loading) onVerifySetup(value)
             }}
-            disabled={loading}
+            readOnly={loading}
             pattern={/^\d*$/}
             inputMode='numeric'
           >

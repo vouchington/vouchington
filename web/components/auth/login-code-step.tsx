@@ -66,7 +66,7 @@ export function LoginCodeStep({
           name='verification-code'
           maxLength={LOGIN_CODE_LENGTH}
           value={code}
-          disabled={loading}
+          readOnly={loading}
           onChange={onCodeChange}
           pattern={LOGIN_CODE_INPUT_PATTERN}
           inputMode='text'

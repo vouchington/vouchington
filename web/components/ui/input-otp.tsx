@@ -6,6 +6,11 @@ import { Minus } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
 
+function blockPaste(event: React.ClipboardEvent) {
+  event.preventDefault()
+  event.stopPropagation()
+}
+
 function InputOTP({
   className,
   containerClassName,
@@ -24,6 +29,8 @@ function InputOTP({
       )}
       className={cn('disabled:cursor-not-allowed', className)}
       {...(props as React.ComponentPropsWithoutRef<typeof OTPInput>)}
+      // On iOS, input-otp handles the paste itself and writes to a read-only field.
+      {...(props.readOnly && { onPasteCapture: blockPaste })}
     />
   )
 }

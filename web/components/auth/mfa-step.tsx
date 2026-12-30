@@ -127,7 +127,7 @@ export default function MfaStep({ loginAttemptId, onSuccess, onBack }: Props) {
             maxLength={6}
             value={totpCode}
             onChange={handleTotpChange}
-            disabled={loading}
+            readOnly={loading}
             pattern={/^\d*$/}
             inputMode='numeric'
             data-pw='mfa-totp-input'

@@ -20,9 +20,9 @@ export function SixDigitOtp({
       aria-labelledby={labelId}
       onChange={(value: string) => {
         setCode(value)
-        if (value.length === 6) onComplete(value)
+        if (value.length === 6 && !loading) onComplete(value)
       }}
-      disabled={loading}
+      readOnly={loading}
       pattern={/^\d*$/}
       inputMode='numeric'
     >

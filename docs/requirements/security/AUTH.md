@@ -90,7 +90,7 @@ first caller's completion credential.
 3. The form transitions to the verification code step — "Check your email for a verification code." toast appears
 4. OAuth buttons are hidden while the verification code step is shown
 5. Click **Back** and verify the email step returns with OAuth buttons visible again
-6. Re-enter the email if needed, enter the code from the email, and click **Log in**
+6. Re-enter the email if needed, then type or paste the code from the email. The full code submits without a click
 7. You are redirected to `/`
 
 ### Email login link deep link
