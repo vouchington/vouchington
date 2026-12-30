@@ -2,6 +2,7 @@ import type { PassThrough } from 'node:stream'
 import type { ApiSseEvent } from '@vouchington/utils/api-response-contract'
 import type { Context } from '@jongleberry/api-server'
 import type { ChannelPubSub } from '@data-stores/valkey-pubsub'
+import { detachedBackgroundWork } from '@modules/utils/detached-background-work'
 import type { PrivateUser } from '@services/users/types'
 import { requireAuthAndRateLimit } from '../../../response-helpers.mts'
 import { pipeChannelToSSE, startSSE } from '../../../sse-helpers.mts'
@@ -30,7 +31,8 @@ export function createAdminSnapshotStream<T>(
 
   function startTicker(): void {
     ticker = setInterval(() => {
-      options.publishTick(publish)
+      // The shared ticker can outlive the first subscriber whose request started it.
+      detachedBackgroundWork.run(() => options.publishTick(publish))
     }, options.tickerIntervalMs)
   }
 
