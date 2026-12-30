@@ -65,16 +65,13 @@ test.describe('Signed-out to signed-in caching', () => {
     await expect(otpInput).toBeVisible()
     await otpInput.scrollIntoViewIfNeeded()
     await waitForBelowFoldHydration(page)
-    await otpInput.pressSequentially(token)
-
-    const codeSubmitButton = page.getByTestId('login-code-submit-button')
-    await expect(codeSubmitButton).toBeEnabled()
     const loginResponsePromise = page.waitForResponse(
       response =>
         response.url().includes('/api/v1/auth/email-address/login') &&
         response.request().method() === 'POST',
     )
-    await codeSubmitButton.click()
+    // A complete code submits itself.
+    await otpInput.pressSequentially(token)
     const loginResponse = await loginResponsePromise
     expect(loginResponse.status()).toBe(200)
 

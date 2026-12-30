@@ -133,7 +133,11 @@ export function EmailVerificationPane({
         maxLength={LOGIN_CODE_LENGTH}
         value={emailCode}
         aria-labelledby={labelId}
-        onChange={(value: string) => setEmailCode(value.toUpperCase())}
+        onChange={(value: string) => {
+          const upper = value.toUpperCase()
+          setEmailCode(upper)
+          if (LOGIN_CODE_PATTERN.test(upper) && !loading) handleEmailVerify(upper)
+        }}
         // A disabled field would lose the focus, so a wrong code could not be typed again.
         readOnly={loading}
         pattern={LOGIN_CODE_INPUT_PATTERN}

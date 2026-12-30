@@ -37,14 +37,13 @@ export async function signInOnLoginPage(page: Page, emailAddress: string): Promi
     await otpInput.waitFor({ state: 'visible' })
     await otpInput.scrollIntoViewIfNeeded()
     await waitForBelowFoldHydration(page)
-    await otpInput.pressSequentially(token)
-
     const loginResponsePromise = page.waitForResponse(
       response =>
         new URL(response.url()).pathname === '/api/v1/auth/email-address/login' &&
         response.request().method() === 'POST',
     )
-    await page.getByTestId('login-code-submit-button').click()
+    // A complete code submits itself.
+    await otpInput.pressSequentially(token)
     const loginResponse = await loginResponsePromise
     if (!loginResponse.ok()) {
       throw new Error(

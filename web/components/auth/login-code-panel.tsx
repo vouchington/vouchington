@@ -2,6 +2,7 @@
 
 import dynamic from 'next/dynamic'
 import type { RefObject, SyntheticEvent } from 'react'
+import { LOGIN_CODE_PATTERN } from '@ts-shared/utils/login-code'
 import { LoginCodeStep } from './login-code-step'
 import type MfaStepComponent from './mfa-step'
 
@@ -56,6 +57,7 @@ export function LoginCodePanel({
   function handleCodeChange(value: string) {
     const upper = value.toUpperCase()
     setCode(upper)
+    if (LOGIN_CODE_PATTERN.test(upper) && !submitting.current) void submitCode(upper)
   }
 
   async function handleCodeSubmit(e: SyntheticEvent) {

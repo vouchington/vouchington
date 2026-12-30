@@ -32,9 +32,8 @@ async function navigateToMfaStep(page: Page) {
 
   await expect(page.getByTestId('login-verification-code-input')).toBeVisible()
 
-  // Code step: enter a complete base32 code — mock validates nothing
+  // Code step: a complete base32 code submits itself — mock validates nothing
   await page.getByTestId('login-verification-code-input').pressSequentially('ABCDEFG234')
-  await page.getByTestId('login-code-submit-button').click()
 
   // MFA step renders after mock returns mfa_required: true
   await expect(page.getByTestId('mfa-step-container')).toBeVisible()
