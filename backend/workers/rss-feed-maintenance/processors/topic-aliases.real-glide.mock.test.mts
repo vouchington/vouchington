@@ -30,37 +30,56 @@ function runJob(name: string, data: Record<string, unknown>): Promise<unknown> {
   )
 }
 
-async function findOwnedJobs(name: string, match: Record<string, unknown>): Promise<Job[]> {
-  return (await rssFeedMaintenance.searchJobs({ name })).filter(job =>
-    Object.entries(match).every(
-      ([key, value]) =>
-        JSON.stringify((job.data as Record<string, unknown>)[key]) === JSON.stringify(value),
-    ),
-  )
-}
+function trackAdmissions() {
+  // A name search stops after 100 jobs, before we can check ownership. Capture
+  // real admissions in this worker and read the persisted payloads by id.
+  const add = vi.spyOn(rssFeedMaintenance, 'add')
+  const bulk = vi.spyOn(rssFeedMaintenance, 'addBulk')
+  const owned = new Map<string, Job>()
+  onTestFinished(async () => {
+    add.mockRestore()
+    bulk.mockRestore()
+    await Promise.all(Array.from(owned.values(), job => job.remove()))
+  })
+  async function findOwnedJobs(name: string, match: Record<string, unknown>): Promise<Job[]> {
+    const admitted = await Promise.all(
+      [...add.mock.results, ...bulk.mock.results].map(result => result.value),
+    )
+    const ids = new Set(
+      admitted.flat().flatMap(job => (job?.name === name && !owned.has(job.id) ? [job.id] : [])),
+    )
+    const jobs = await Promise.all(Array.from(ids, id => rssFeedMaintenance.getJob(id)))
+    return jobs.filter(
+      (job): job is Job =>
+        !!job &&
+        Object.entries(match).every(
+          ([key, value]) =>
+            JSON.stringify((job.data as Record<string, unknown>)[key]) === JSON.stringify(value),
+        ),
+    )
+  }
 
-async function runOwnedContinuation(
-  name: string,
-  match: Record<string, unknown>,
-  ownedJobs: Job[],
-  seenIds: Set<string>,
-): Promise<{ data: Record<string, unknown>; result: unknown }> {
-  const jobs = (await findOwnedJobs(name, match)).filter(job => !seenIds.has(job.id))
-  expect(jobs).toHaveLength(1)
-  const job = jobs[0]!
-  seenIds.add(job.id)
-  ownedJobs.push(job)
-  const data = job.data as Record<string, unknown>
-  return { data, result: await runJob(name, data) }
+  async function rememberExisting(name: string, match: Record<string, unknown>) {
+    for (const job of await findOwnedJobs(name, match)) owned.set(job.id, job)
+  }
+
+  async function runOwnedContinuation(
+    name: string,
+    match: Record<string, unknown>,
+  ): Promise<{ data: Record<string, unknown>; result: unknown }> {
+    const jobs = await findOwnedJobs(name, match)
+    expect(jobs).toHaveLength(1)
+    const job = jobs[0]!
+    owned.set(job.id, job)
+    const data = job.data as Record<string, unknown>
+    return { data, result: await runJob(name, data) }
+  }
+  return { rememberExisting, runOwnedContinuation }
 }
 
 describe('RSS alias continuation jobs with real GlideMQ', () => {
   it('drains feed name and slug pages through admitted queue payloads', async () => {
-    const ownedJobs: Job[] = []
-    const seenIds = new Set<string>()
-    onTestFinished(async () => {
-      await Promise.all(ownedJobs.map(job => job.remove()))
-    })
+    const { rememberExisting, runOwnedContinuation } = trackAdmissions()
     const slug = `feed-${randomUUID()}`
     const feed = await createTestRssFeed({})
     await upsertRssFeedCategories(feed.id, [slug])
@@ -70,21 +89,17 @@ describe('RSS alias continuation jobs with real GlideMQ', () => {
     const topic = await createTestTopic({ slug, name: slug })
 
     const name = 'processBackfillRssFeedCategoriesForTopicAlias'
-    const existing = await findOwnedJobs(name, { topicId: topic.id })
-    ownedJobs.push(...existing)
-    existing.forEach(job => seenIds.add(job.id))
+    await rememberExisting(name, { topicId: topic.id })
     const first = (await runJob(name, { topicId: topic.id })) as {
       updated: number
       hasMore: boolean
       cursor: unknown
     }
     expect(first).toMatchObject({ updated: 1, hasMore: true })
-    const continuation = await runOwnedContinuation(
-      name,
-      { topicId: topic.id, cursor: first.cursor },
-      ownedJobs,
-      seenIds,
-    )
+    const continuation = await runOwnedContinuation(name, {
+      topicId: topic.id,
+      cursor: first.cursor,
+    })
     expect(continuation.data).toEqual({ topicId: topic.id, cursor: first.cursor })
     expect(continuation.result).toMatchObject({ updated: 0, hasMore: false })
     expect(
@@ -93,11 +108,7 @@ describe('RSS alias continuation jobs with real GlideMQ', () => {
   })
 
   it('finishes the dedicated pending unlink before clearing item category ownership', async () => {
-    const ownedJobs: Job[] = []
-    const seenIds = new Set<string>()
-    onTestFinished(async () => {
-      await Promise.all(ownedJobs.map(job => job.remove()))
-    })
+    const { runOwnedContinuation } = trackAdmissions()
     const suffix = randomUUID()
     const topic = await createTestTopic({ name: `Alias ${suffix}`, slug: `alias-${suffix}` })
     const feed = await insertTestRssFeedDirect({ topicId: topic.id })
@@ -119,12 +130,7 @@ describe('RSS alias continuation jobs with real GlideMQ', () => {
     let expected: typeof initial | null = initial
     const advances: { previous: typeof initial; next: typeof initial }[] = []
     for (let page = 0; page < 6 && expected; page += 1) {
-      const queued = await runOwnedContinuation(
-        'processUnlinkTopicAliasPage',
-        expected,
-        ownedJobs,
-        seenIds,
-      )
+      const queued = await runOwnedContinuation('processUnlinkTopicAliasPage', expected)
       const next: typeof initial | null = queued.result as typeof initial | null
       if (next) advances.push({ previous: expected, next })
       expected = next
@@ -142,18 +148,12 @@ describe('RSS alias continuation jobs with real GlideMQ', () => {
   })
 
   it('acknowledges a durable alias generation only after queued raw phases advance', async () => {
-    const ownedJobs: Job[] = []
-    const seenIds = new Set<string>()
-    onTestFinished(async () => {
-      await Promise.all(ownedJobs.map(job => job.remove()))
-    })
+    const { rememberExisting, runOwnedContinuation } = trackAdmissions()
     const topic = await createTestTopic({ slug: `mapping-${randomUUID()}` })
     const [alias] = await createTopicAliases(topic.id, `mapping-tag-${randomUUID()}`)
     const name = 'processReconcileTopicAliasCategoryMappings'
     expect(await getTopicAliasCategoryMappingDirtyRowForTest(alias!.id)).toBeDefined()
-    const existing = await findOwnedJobs(name, { topicAliasIds: [alias!.id] })
-    ownedJobs.push(...existing)
-    existing.forEach(job => seenIds.add(job.id))
+    await rememberExisting(name, { topicAliasIds: [alias!.id] })
     const first = (await runJob(name, { topicAliasIds: [alias!.id] })) as {
       reconciled: number
       hasMore: boolean
@@ -161,12 +161,7 @@ describe('RSS alias continuation jobs with real GlideMQ', () => {
     expect(first).toMatchObject({ reconciled: 0, hasMore: true })
     let result = first
     for (let page = 0; page < 4 && result.hasMore; page += 1) {
-      const queued = await runOwnedContinuation(
-        name,
-        { topicAliasIds: [alias!.id] },
-        ownedJobs,
-        seenIds,
-      )
+      const queued = await runOwnedContinuation(name, { topicAliasIds: [alias!.id] })
       expect(queued.data).toEqual({ topicAliasIds: [alias!.id] })
       result = queued.result as typeof first
     }
