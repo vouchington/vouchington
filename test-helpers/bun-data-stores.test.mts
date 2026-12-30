@@ -141,7 +141,50 @@ describe('Bun data-store diagnostic', () => {
     },
   )
 
-  it('waits for both shared processes on failure and stops before the next wave', async () => {
+  it('starts the next fixed slice while a slower sibling is still running', async () => {
+    using root = mkdtempDisposableSync(join(tmpdir(), 'shared-slices-'))
+    const held = Promise.withResolvers<void>()
+    const started: string[][] = []
+    const status = await runStoreBatches(
+      root.path,
+      selected,
+      async (_, args) => {
+        const index = started.push(args.filter(arg => arg.endsWith('.test.mts')))
+        if (index === 1) await held.promise
+        if (index === 3) held.resolve()
+        const dir = join(root.path, String(index))
+        writeFileSync(join(dir, 'junit.xml'), '<testsuites skipped="0"/>')
+        writeFileSync(join(dir, 'lcov.info'), 'end_of_record')
+        return { status: 0 }
+      },
+      2,
+      true,
+    )
+    expect(status).toBe(0)
+    expect(started.map(files => files.length)).toEqual([8, 8, 8, 8, 1])
+    expect(started.flat()).toEqual(selected.map(file => `./${file}`))
+  })
+
+  it('stops issuing work when one shared child leaves an invalid report', async () => {
+    using root = mkdtempDisposableSync(join(tmpdir(), 'shared-report-'))
+    const result = runStoreBatches(
+      root.path,
+      selected,
+      async (_, args) => {
+        if (args.includes(`./${selected[0]}`)) return { status: 0 }
+        const dir = join(root.path, '2')
+        writeFileSync(join(dir, 'junit.xml'), '<testsuites skipped="0"/>')
+        writeFileSync(join(dir, 'lcov.info'), 'end_of_record')
+        return { status: 0 }
+      },
+      2,
+      true,
+    )
+    await expect(result).rejects.toThrow('junit.xml')
+    expect(existsSync(join(root.path, '3'))).toBe(false)
+  })
+
+  it('waits for both shared processes on failure and stops taking new batches', async () => {
     using root = mkdtempDisposableSync(join(tmpdir(), 'shared-stores-'))
     const batches: string[][] = []
     const sibling = Promise.withResolvers<{ status: number }>()
