@@ -60,6 +60,28 @@ function fixture() {
 }
 
 describe('backend Bun coverage without a Vitest producer', () => {
+  it('adds only zero-line V8 records to an existing trial report', () => {
+    const { cwd, write, report } = fixture()
+    const script = join(import.meta.dirname, 'bun-store-empty-coverage.mts')
+    const run = () => spawnSync('node', [script], { cwd, encoding: 'utf8' })
+    mkdirSync(join(cwd, 'coverage'))
+    const file = 'coverage/lcov.info'
+    write(file, 'TN:no-producers\n')
+    expect(run().status).toBe(1)
+    expect(readFileSync(join(cwd, file), 'utf8')).toBe('TN:no-producers\n')
+
+    write(file, report)
+    expect(run().status).toBe(0)
+    const result = readFileSync(join(cwd, file), 'utf8')
+    expect(result.startsWith(report)).toBe(true)
+    const added = result.slice(report.length)
+    expect(added).toContain('SF:backend/barrel.mts\n')
+    expect(added).toContain('LF:0\n')
+    expect(added).not.toContain('DA:')
+    expect(added).not.toContain('SF:backend/absent.mts')
+    expect(added).not.toContain('SF:backend/broken.mts')
+  })
+
   it('maps a literal bracketed path independently of a dirty glob match', () => {
     const { file, run, write } = fixture()
     write('backend/i.mts', 'export const changed = true\n')
