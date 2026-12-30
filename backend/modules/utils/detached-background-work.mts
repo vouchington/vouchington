@@ -8,9 +8,9 @@ const storageGlobal = globalThis as typeof globalThis & {
 storageGlobal[DETACHED_BACKGROUND_WORK_KEY] ??= new AsyncLocalStorage<true>()
 const detachedBackgroundWorkStorage = storageGlobal[DETACHED_BACKGROUND_WORK_KEY]
 
-/** Mark cache refresh work without replacing any request, trace, or error-reporting context. */
-function runDetachedBackgroundWork(refresh: () => Promise<void>): Promise<void> {
-  return detachedBackgroundWorkStorage.run(true, refresh)
+/** Mark background work without replacing any request, trace, or error-reporting context. */
+function runDetachedBackgroundWork<Result>(work: () => Result): Result {
+  return detachedBackgroundWorkStorage.run(true, work)
 }
 
 function isDetachedBackgroundWork(): boolean {
