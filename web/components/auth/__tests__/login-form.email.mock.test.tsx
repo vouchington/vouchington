@@ -108,19 +108,20 @@ describe('LoginForm', () => {
     expect(submitButton).toBeDisabled()
   })
 
-  it('requires explicit submit after a complete base32 code is entered', async () => {
+  it('submits a typed or pasted code once, as soon as it is complete', async () => {
     await renderAtCodeStep()
 
     const otpInput = document.querySelector('[data-input-otp] input')!
-    fireEvent.change(otpInput, { target: { value: 'ABCDEFG234' } })
+    fireEvent.change(otpInput, { target: { value: 'abcdefg23' } })
     expect(mockLoginWithEmailAddress).not.toHaveBeenCalled()
-    fireEvent.click(screen.getByRole('button', { name: /log in/i }))
+    fireEvent.change(otpInput, { target: { value: 'abcdefg234' } })
 
     await waitFor(() => {
-      expect(mockLoginWithEmailAddress).toHaveBeenCalledWith('tests+test@voucha.ai', 'ABCDEFG234', {
-        hp_website: '',
-        hp_phone: '',
-      })
+      expect(mockLoginWithEmailAddress).toHaveBeenCalledExactlyOnceWith(
+        'tests+test@voucha.ai',
+        'ABCDEFG234',
+        { hp_website: '', hp_phone: '' },
+      )
     })
   })
 

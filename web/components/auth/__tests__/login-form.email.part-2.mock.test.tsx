@@ -102,7 +102,6 @@ describe('LoginForm', () => {
 
     const otpInput = document.querySelector('[data-input-otp] input')!
     fireEvent.change(otpInput, { target: { value: 'ABCDEFG234' } })
-    fireEvent.submit(otpInput.closest('form')!)
 
     await waitFor(() => {
       expect(mockNav.replace).toHaveBeenCalledWith('/')
@@ -118,7 +117,6 @@ describe('LoginForm', () => {
 
     const otpInput = document.querySelector('[data-input-otp] input')!
     fireEvent.change(otpInput, { target: { value: 'ABCDEFG234' } })
-    fireEvent.submit(otpInput.closest('form')!)
 
     await waitFor(() => {
       expect(toast.error).toHaveBeenCalledWith('Invalid or expired verification code')
@@ -131,7 +129,6 @@ describe('LoginForm', () => {
 
     const otpInput = document.querySelector('[data-input-otp] input')!
     fireEvent.change(otpInput, { target: { value: 'ABCDEFG234' } })
-    fireEvent.submit(otpInput.closest('form')!)
 
     await waitFor(() => {
       expect(toast.error).toHaveBeenCalledWith('Unable to connect. Please try again.')
@@ -149,7 +146,6 @@ describe('LoginForm', () => {
 
     const otpInput = document.querySelector('[data-input-otp] input')!
     fireEvent.change(otpInput, { target: { value: 'ABCDEFG234' } })
-    fireEvent.submit(otpInput.closest('form')!)
 
     await waitFor(() => {
       expect(onLoginSuccess).toHaveBeenCalledTimes(1)
@@ -206,8 +202,7 @@ describe('LoginForm', () => {
 
     const otpInput = document.querySelector('[data-input-otp] input')!
     fireEvent.change(otpInput, { target: { value: 'ABCDEFG234' } })
-    fireEvent.submit(otpInput.closest('form')!)
-    // submitting.current is now true (set synchronously before the first await in submitCode)
+    // The complete code submitted itself, so submitting.current is now true (set synchronously before the first await in submitCode)
     // A second submit while the first promise is pending must not issue another request.
     fireEvent.submit(otpInput.closest('form')!)
 

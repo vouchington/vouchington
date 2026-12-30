@@ -119,8 +119,8 @@ test.describe('Login Page', () => {
     await expect(otpInput).toBeVisible()
     await otpInput.scrollIntoViewIfNeeded()
     await waitForBelowFoldHydration(page)
+    // A complete code submits itself.
     await otpInput.pressSequentially(token)
-    await page.getByTestId('login-code-submit-button').click()
 
     await expect(page).toHaveURL(/\/feed\/news/)
 

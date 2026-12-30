@@ -89,7 +89,6 @@ describe('MfaReauthDialog method selector', () => {
     })
     fireEvent.click(await screen.findByRole('button', { name: /send/i }))
     fireEvent.change(await screen.findByRole('textbox'), { target: { value: 'ABCDEFGH23' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Verify' }))
     await waitFor(() => expect(mocks.onVerified).toHaveBeenCalledWith('proof-email', 77))
   })
 })

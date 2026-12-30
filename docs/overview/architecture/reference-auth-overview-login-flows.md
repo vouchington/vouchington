@@ -39,7 +39,8 @@ and verification quotas prevent reauthentication from creating an unrestricted a
 
 A login link prefills the address and code and opens the verification step. The user must
 submit the form deliberately; tab focus and visibility do not establish sign-in intent.
-Manual code entry uses the same submission path. Verification enriches the resulting session
+A code the user types or pastes is submitted as soon as it is complete, because entering it
+shows that intent. Verification enriches the resulting session
 and preserves its existing device chain when available.
 
 ### Verified email resolution

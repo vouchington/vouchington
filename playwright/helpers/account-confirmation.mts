@@ -56,9 +56,8 @@ export async function confirmAccountChangeWithEmail(
     currentUserId: user.id,
     session: { sid: session.id, did: session.device_id },
   })
-  // The field has the focus as soon as the code is sent, and Enter submits it.
+  // The field has the focus as soon as the code is sent, and a complete code submits itself.
   await expect(dialog.getByLabel('Verification code')).toBeFocused()
   await page.keyboard.type(code)
-  await page.keyboard.press('Enter')
   await expect(dialog).toBeHidden()
 }

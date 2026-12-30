@@ -41,7 +41,7 @@ describe('MFA re-authentication verification panes', () => {
     ).toBeInTheDocument()
   })
 
-  it('accepts a full base32 email code and requires deliberate verification', () => {
+  it('accepts a full base32 email code and verifies it with the button', () => {
     const verify = vi.fn<(code: string) => void>()
     render(
       <EmailVerificationPane
@@ -64,6 +64,32 @@ describe('MFA re-authentication verification panes', () => {
     expect(verify).not.toHaveBeenCalled()
     fireEvent.click(screen.getByRole('button', { name: 'Verify' }))
     expect(verify).toHaveBeenCalledWith('ABCDEFG234')
+  })
+
+  it('verifies a typed or pasted email code as soon as it is complete', () => {
+    const verify = vi.fn<(code: string) => void>()
+    const setEmailCode = vi.fn<(code: string) => void>()
+    render(
+      <EmailVerificationPane
+        emailCode=''
+        emailSent
+        loading={false}
+        resendSecondsLeft={0}
+        sentToEmail='tests+mfa-reauth@voucha.ai'
+        handleEmailVerify={verify}
+        handleSendEmail={vi.fn<() => void>()}
+        setEmailCode={setEmailCode}
+      />,
+    )
+    const input = screen.getByRole('textbox', { name: 'Verification code' })
+
+    fireEvent.change(input, { target: { value: 'abcdefg23' } })
+    expect(setEmailCode).toHaveBeenLastCalledWith('ABCDEFG23')
+    expect(verify).not.toHaveBeenCalled()
+
+    fireEvent.change(input, { target: { value: 'abcdefg234' } })
+    expect(setEmailCode).toHaveBeenLastCalledWith('ABCDEFG234')
+    expect(verify).toHaveBeenCalledExactlyOnceWith('ABCDEFG234')
   })
 
   it('focuses the email code field and submits a complete code through its own form', () => {
