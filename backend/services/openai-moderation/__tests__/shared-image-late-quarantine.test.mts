@@ -51,6 +51,7 @@ describe('late quarantine of a deleted shared image', () => {
     const copySpy = vi
       .spyOn(imageS3, 'copyImageToQuarantine')
       .mockRejectedValueOnce(new Error('transient s3 outage'))
+      .mockRejectedValueOnce(new Error('s3 still unavailable'))
       .mockImplementation(realCopy)
 
     vi.spyOn(moderationRequest, 'createOpenAIModeration').mockImplementationOnce(async () => {
@@ -78,9 +79,17 @@ describe('late quarantine of a deleted shared image', () => {
     await expect(s3ObjectExists(process.env.S3_BUCKET_IMAGES!, s3Key)).resolves.toBe(true)
     await expect(imageStorageObjectExists({ s3Key })).resolves.toBe(true)
 
-    const reconciled = await reconcilePendingImageQuarantines({ imageIds: [secondId] })
+    const retry = () => reconcilePendingImageQuarantines({ imageIds: [secondId] })
+    await expect(retry()).resolves.toEqual({ reconciled: 0 })
+    const pending = await getImageByIdFromPrimary(secondId, true, {
+      includeQuarantinePending: true,
+    })
+    expect(pending?.quarantine_pending_at).toBeInstanceOf(Date)
+    expect(pending?.quarantined_at).toBeNull()
+
+    const reconciled = await retry()
     expect(reconciled.reconciled).toBe(1)
-    expect(copySpy.mock.calls.filter(([arg]) => arg.s3_key === s3Key)).toHaveLength(2)
+    expect(copySpy.mock.calls.filter(([arg]) => arg.s3_key === s3Key)).toHaveLength(3)
     await expect(readS3ObjectText(process.env.S3_BUCKET_QUARANTINE!, s3Key)).resolves.toBe(
       'retry bytes',
     )
