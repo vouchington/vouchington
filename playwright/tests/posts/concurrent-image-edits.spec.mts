@@ -96,12 +96,17 @@ test('retrying a conflicting photo edit keeps the saved review rating', async ({
   const older = await context.newPage()
   for (const tab of [older, page]) {
     await navigateTo(tab, `/review/${postId}/edit`)
+    await expect(tab.getByTestId('star-rating-3')).toBeEnabled()
     await expect(tab.getByTestId('star-rating-3')).toBeChecked()
   }
   await older.getByTestId('star-rating-5').check()
   const draft = older.getByTestId('post-form-image-caption-input')
-  await draft.fill('Morning crossing')
-  await page.getByTestId('post-form-image-caption-input').fill('Lake view')
+  await draft.clear()
+  await draft.pressSequentially('Morning crossing')
+  const newerCaption = page.getByTestId('post-form-image-caption-input')
+  await expect(newerCaption).toBeEnabled()
+  await newerCaption.clear()
+  await newerCaption.pressSequentially('Lake view')
   await page.getByTestId('post-form-submit').click()
   await expect(page.getByTestId('post-detail-heading')).toContainText('A day at the lake')
 
