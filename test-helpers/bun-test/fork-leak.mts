@@ -1,5 +1,28 @@
 import { readdirSync, readFileSync, readlinkSync } from 'node:fs'
 
+type Handles = { active: ReadonlySet<object>; owned: ReadonlySet<object> }
+
+// Keep only counts from the last sample of each test. A detector checkpoint
+// can use an earlier sample when a handshake is still in flight.
+export function trackBunSocketOwnership(read: () => Handles | null) {
+  const recent: string[] = []
+  let latest: Handles | null = null
+  return {
+    sample() {
+      latest = read()
+      return latest
+    },
+    checkpoint() {
+      if (recent.length === 8) recent.shift()
+      recent.push(latest ? `${latest.owned.size}/${latest.active.size}` : 'unknown')
+      latest = null
+    },
+    describe() {
+      return `Bun last samples (registered PostgreSQL/active TCP, oldest first): ${recent.join(' -> ')}`
+    },
+  }
+}
+
 function socketInodes(): Set<string> {
   const sockets = new Set<string>()
   for (const fd of readdirSync('/proc/self/fd')) {

@@ -17,7 +17,7 @@ import {
   waitForResourceCloseCallbacks,
 } from '@vouchington/vitest/diagnostics'
 import { createBunForkLeakDetector } from './bun-test/fork-leak-history.mts'
-import { readBunForkResources } from './bun-test/fork-leak.mts'
+import { readBunForkResources, trackBunSocketOwnership } from './bun-test/fork-leak.mts'
 import { settleSharedBackgroundJobs } from './shared-background-job-settlement.mts'
 import { registerCurrentPsqlPoolMetrics } from '../backend/test-helpers/psql-pool-metrics.mts'
 
@@ -25,6 +25,9 @@ import { registerCurrentPsqlPoolMetrics } from '../backend/test-helpers/psql-poo
 const detectionDisabled = process.env.VITEST_FORK_LEAK_DETECTION === 'off'
 const detector =
   process.versions.bun && !detectionDisabled ? createBunForkLeakDetector() : getForkLeakDetector()
+const socketHistory = process.versions.bun
+  ? trackBunSocketOwnership(getRegisteredPoolSocketHandles)
+  : undefined
 
 const MAX_JOB_DATA_CHARS = 300
 
@@ -113,12 +116,13 @@ afterEach(async ({ task }) => {
       ? readBunForkResources
       : () => process.getActiveResourcesInfo(),
     readPoolMetrics: getRegisteredPoolMetrics,
-    readPoolSocketHandles: getRegisteredPoolSocketHandles,
+    readPoolSocketHandles: socketHistory?.sample ?? getRegisteredPoolSocketHandles,
     waitForTurn: waitForResourceCloseCallbacks,
   })
 
   // The detector's evidence windows are test checkpoints. Handshake turns are
   // diagnostic history within this test and must not advance those windows.
+  socketHistory?.checkpoint()
   const checkpoint = settlement.coalesced ? settlement.snapshot : settlement.detectorSnapshot
   const counts = countResourcesByType(checkpoint.resources)
   const findings = detector.record(counts, task.file.filepath).map(verdict => ({
@@ -141,7 +145,7 @@ afterEach(async ({ task }) => {
               )
               .join(' -> ')}`,
         )
-        .join('\n\n'),
+        .join('\n\n') + (socketHistory ? `\n${socketHistory.describe()}` : ''),
     )
   }
 })
