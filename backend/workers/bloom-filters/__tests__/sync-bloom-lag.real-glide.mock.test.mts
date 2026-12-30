@@ -28,6 +28,16 @@ import { processRebuildBloomFilter } from '../processors.mts'
 
 vi.mock<typeof import('glide-mq')>(import('glide-mq'), async importOriginal => importOriginal())
 
+// This file's worker consumes the bloom queue and fails jobs other than rebuilds, so it takes a
+// private prefix that the other files of this queue cannot see.
+vi.hoisted(() => {
+  const url = new URL(
+    process.env.VALKEY_WORKER_QUEUE_URL || process.env.VALKEY_URL || 'redis://localhost:6379',
+  )
+  url.pathname = `/${BigInt(`0x${crypto.randomUUID().replaceAll('-', '')}`)}`
+  vi.stubEnv('VALKEY_WORKER_QUEUE_URL', url.toString())
+})
+
 // One url-blocklist filter and one rebuild job id are shared with the in-memory lag tests.
 const URL_BLOCKLIST_REBUILD_LOCK = { namespace: 0x424c4f4d, key: 3517 } as const
 const URL_BLOCKLIST_REBUILD_JOB_ID = bloomFilterRebuildJobId('url-blocklist')
