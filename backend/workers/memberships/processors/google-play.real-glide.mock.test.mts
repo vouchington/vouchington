@@ -1,3 +1,5 @@
+import { pagedDispatchConfig } from '@data-stores/valkey-glide-mq/paged-dispatcher-config'
+import { createTestAppleRecoveryJob } from '@voucha/test-helpers/apple-recovery-fixtures'
 import { membershipWorkConfig } from '@services/memberships/work-limits'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { setGoogleActiveSourceCursor } from '@voucha/test-helpers/google-play-recovery'
@@ -9,6 +11,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { enqueueProcessGooglePlayNotification } from '@queues/memberships/enqueues'
 import { memberships } from '@queues/memberships/queues'
 import {
+  findRecoverableGooglePlayActiveSourceJobs,
   ingestGooglePlayRtdnPush,
   type GooglePlaySubscriptionsV2Client,
 } from '@services/memberships/google'
@@ -174,6 +177,35 @@ describe('Google Play active-source continuation', () => {
   afterEach(() => {
     vi.restoreAllMocks()
     vi.unstubAllEnvs()
+  })
+
+  it('pauses above the memberships depth limit and resumes at the same purchase', async () => {
+    await Promise.all([createTestAppleRecoveryJob(), createTestAppleRecoveryJob()])
+    await withRecoveryPage(async (query, sourceId) => {
+      const through = uuidAfter(sourceId)
+      const after = uuidBefore(sourceId)
+      await addRecoveryPurchases(sourceId, [through], query)
+      await setGoogleActiveSourceCursor(after, through, query)
+      const add = vi.spyOn(memberships, 'add')
+      const bulk = vi.spyOn(memberships, 'addBulk')
+      const restore = overrideDynamicConfigFieldsForTest(pagedDispatchConfig, {
+        memberships_max_depth: 1,
+      })
+      try {
+        await recoverGooglePlayActiveSources({ continuation: { after, through } }, query)
+        expect(bulk).not.toHaveBeenCalled()
+        expect(add).not.toHaveBeenCalled()
+        await expect(findRecoverableGooglePlayActiveSourceJobs(query)).resolves.toMatchObject({
+          previousCursor: after,
+          previousUpperBound: through,
+        })
+      } finally {
+        restore()
+      }
+      await recoverGooglePlayActiveSources({}, query)
+      expect(bulk.mock.calls[0]?.[0]).toMatchObject([{ data: { sourceId } }])
+      expect(add).toHaveBeenCalledTimes(1)
+    })
   })
 
   it('continues an empty page, stops at the last purchase and ignores a stale retry', async () => {

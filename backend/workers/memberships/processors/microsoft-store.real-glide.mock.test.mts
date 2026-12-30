@@ -1,3 +1,5 @@
+import { pagedDispatchConfig } from '@data-stores/valkey-glide-mq/paged-dispatcher-config'
+import { createTestAppleRecoveryJob } from '@voucha/test-helpers/apple-recovery-fixtures'
 import { randomUUID } from 'node:crypto'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
@@ -141,13 +143,22 @@ describe('Microsoft Store source recovery with real GlideMQ', () => {
   })
 
   describe('recovery cursor page protocol', () => {
-    it('chains a continuation after a full page advances the cursor', async () => {
+    it('pauses above the memberships depth limit and resumes at the same purchase', async () => {
+      await Promise.all([createTestAppleRecoveryJob(), createTestAppleRecoveryJob()])
       await withRecoveryPage(async ({ first, second, jobs }) => {
-        await setTestMicrosoftStoreRecoveryCursor({
-          cursor: uuidBefore(first),
-          upperBound: second,
+        const before = { cursor: uuidBefore(first), upperBound: second }
+        await setTestMicrosoftStoreRecoveryCursor(before)
+        const restore = overrideDynamicConfigFieldsForTest(pagedDispatchConfig, {
+          memberships_max_depth: 1,
         })
-
+        try {
+          await recoverMicrosoftStoreSources()
+          await expect(jobs.reconcileJob(first)).resolves.toBeNull()
+          expect(await jobs.continuationCount()).toBe(0)
+          await expect(getTestMicrosoftStoreRecoveryCursor()).resolves.toEqual(before)
+        } finally {
+          restore()
+        }
         await recoverMicrosoftStoreSources()
 
         await expect(jobs.reconcileJob(first)).resolves.toMatchObject({ data: { sourceId: first } })
