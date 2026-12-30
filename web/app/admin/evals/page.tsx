@@ -41,13 +41,10 @@ export default async function AdminEvalsPage() {
         title={t('evals.title')}
         description={t('evals.description')}
       />
-      <EvalWorkspace initial={initial} />
-      {initial.enabled && (
-        <details className='rounded-md border p-4'>
-          <summary className='cursor-pointer font-medium'>{t('evals.embedding')}</summary>
-          <EmbeddingCalibration />
-        </details>
-      )}
+      <EvalWorkspace
+        initial={initial}
+        calibration={<EmbeddingCalibration />}
+      />
     </div>
   )
 }

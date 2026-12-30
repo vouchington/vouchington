@@ -18,9 +18,32 @@ import { evalConfig } from '../../../backend/services/evals/config.mts'
 import { createEvalSet } from '../../../backend/services/evals/sets.mts'
 import { requestEvalRun, processEvalJob } from '../../../backend/services/eval-runner/index.mts'
 
-// Both scenarios temporarily enable admin evals. Keep their setup and restoration sequential.
+// Every scenario here temporarily enable admin evals. Keep their setup and restoration sequential.
 test.describe.configure({ mode: 'default' })
 test.use({ storageState: ADMIN_AUTH_STATE })
+
+test('creates a set from the dialog without typing a slug', async ({ page }) => {
+  await evalConfig.waitForInitialization()
+  const previous = evalConfig.fields.get('global_enabled') === true
+  let created: string | null = null
+  try {
+    await evalConfig.setFields({ global_enabled: true })
+    await navigateTo(page, '/admin/evals')
+    await page.getByRole('button', { name: 'New set' }).click()
+    const dialog = page.getByRole('dialog', { name: 'New set' })
+    await expect(dialog.getByRole('textbox')).toHaveCount(0)
+    await dialog.getByRole('radio', { name: /^Story writing/ }).check()
+    const submitted = page.waitForResponse(
+      r => r.request().method() === 'POST' && new URL(r.url()).pathname === '/api/v1/evals',
+    )
+    await dialog.getByRole('button', { name: 'Create set' }).click()
+    created = (await (await submitted).json()).id
+    await expect(page.getByRole('heading', { name: 'Story writing', exact: true })).toBeVisible()
+  } finally {
+    await evalConfig.setFields({ global_enabled: previous })
+    await cleanup(created)
+  }
+})
 
 test('calibrate an active classifier from a bound suite', async ({ page }) => {
   await evalConfig.waitForInitialization()
@@ -86,25 +109,27 @@ test('calibrate an active classifier from a bound suite', async ({ page }) => {
     await expect(suite).toBeEnabled()
     await suite.click()
     await page.getByRole('button', { name: 'Add case' }).click()
-    await page.getByLabel('Source ID or text').fill(fixture.postId)
+    await page.getByLabel('Post ID').fill(fixture.postId)
+    await page.getByText('Advanced', { exact: true }).click()
     await page.getByLabel('Candidate key (optional)').fill(fixture.topicCandidateId)
     await page.getByLabel('Classifier question').fill('Does this post discuss the topic?')
     await page.getByLabel('Expected match', { exact: true }).check()
     await page.getByRole('dialog').getByRole('button', { name: 'Add case' }).click()
-    await expect(
-      page.getByRole('cell', { name: fixture.topicCandidateId, exact: true }),
-    ).toBeVisible()
+    // The case shows its question and answer, never the candidate key.
+    await expect(page.getByText('Match', { exact: true })).toBeVisible()
+    await expect(page.getByText(fixture.topicCandidateId)).toHaveCount(0)
     await page.getByRole('button', { name: 'Add case' }).click()
     await page.getByRole('combobox', { name: /^Source/ }).selectOption('custom')
-    await page.getByLabel('Source ID or text').fill('Unrelated announcement')
+    await page.getByRole('textbox', { name: 'Text', exact: true }).fill('Unrelated announcement')
+    await page.getByText('Advanced', { exact: true }).click()
     await page.getByLabel('Candidate key (optional)').fill(fixture.topicCandidateId)
     await page.getByLabel('Classifier question').fill('Does this post discuss the topic?')
     await page.getByRole('dialog').getByRole('button', { name: 'Add case' }).click()
-    await expect(page.getByRole('cell', { name: 'No match' })).toBeVisible()
+    await expect(page.getByText('No match', { exact: true })).toBeVisible()
     await page.getByRole('tab', { name: 'Runs' }).click()
     await page.getByRole('button', { name: 'Start full run' }).click()
     await page.getByRole('button', { name: /Full run · Completed/ }).click()
-    await expect(page.getByRole('heading', { name: 'Full run · Met' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Every case met its target' })).toBeVisible()
     await page.getByRole('button', { name: /Thresholds ·/ }).click()
     await expect(page.getByText('Suggested bounds · 0.1001 to 0.8999')).toBeVisible()
     await page.getByLabel('Candidate ID').fill(fixture.topicCandidateId)
@@ -146,7 +171,7 @@ test('confirm a pair and apply the measured topic cutoff', async ({ page }) => {
       })
     }
     await navigateTo(page, '/admin/evals')
-    await page.getByText('Embedding calibration', { exact: true }).filter({ visible: true }).click()
+    await page.getByRole('tab', { name: 'Embedding calibration' }).click()
     const read = page.waitForResponse(
       r =>
         new URL(r.url()).pathname === '/api/v1/embedding-calibration' &&
@@ -163,7 +188,7 @@ test('confirm a pair and apply the measured topic cutoff', async ({ page }) => {
     await expect(page.getByRole('button', { name: 'Same (S)' })).toBeEnabled()
     await page.keyboard.press('d')
     await page.getByText('Review a label', { exact: true }).click()
-    const review = page.getByRole('button', { name: /^different ·/ })
+    const review = page.getByRole('button', { name: /^Different ·/ })
     await review.click()
     await expect(review).toHaveAttribute('aria-pressed', 'true')
     await page.keyboard.press('s')

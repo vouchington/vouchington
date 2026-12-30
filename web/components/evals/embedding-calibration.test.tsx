@@ -55,20 +55,6 @@ describe('embedding calibration workspace', () => {
     get.mockReset()
     post.mockReset()
   })
-  it('ignores label shortcuts while the panel is collapsed', async () => {
-    get.mockResolvedValueOnce({ ...report, rows: [pair] })
-    render(
-      <details open>
-        <summary>Calibration</summary>
-        <EmbeddingCalibration />
-      </details>,
-    )
-    click('Story clustering')
-    await screen.findByText('River')
-    fireEvent.click(screen.getByText('Calibration'))
-    fireEvent.keyDown(document, { key: 's' })
-    expect(post).not.toHaveBeenCalled()
-  })
   it('confirms a sample by key, inspects both cutoffs and applies the suggestion', async () => {
     get.mockResolvedValueOnce({ ...report, size: 0, rows: [], suggestion: null })
     post
@@ -92,7 +78,7 @@ describe('embedding calibration workspace', () => {
     })
     fireEvent.change(screen.getByRole('combobox'), { target: { value: '0.3' } })
     expect(screen.getByText('Errors (0)')).toBeVisible()
-    fireEvent.click(screen.getByText('recall at 0.1'))
+    fireEvent.click(screen.getByText('Recall · 0.1'))
     expect(screen.getByText('Errors (1)')).toBeVisible()
     click('Apply suggestion')
     await screen.findByText('Threshold saved.')
@@ -113,7 +99,7 @@ describe('embedding calibration workspace', () => {
     fireEvent.click(screen.getByText(/Stale scores/))
     expect(screen.getByText('River · Stream')).toBeVisible()
     fireEvent.click(screen.getByText('Review a label'))
-    click(/same · River/)
+    click(/Same · River/)
     click('Different (D)')
     await screen.findByText(/Unable to update/)
     expect(post).toHaveBeenLastCalledWith(`${path}/labels`, {

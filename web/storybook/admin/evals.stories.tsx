@@ -35,13 +35,12 @@ export const ModeratorWithoutSlot: StoryObj<typeof meta> = {
 
 export const SetTypes: StoryObj<typeof meta> = {
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement)
-    const selector = canvas.getByRole('combobox', { name: /Set type/ })
-    await expect(canvas.getByLabelText(/Classifier slug/)).toBeVisible()
-    await userEvent.selectOptions(selector, 'story_post')
-    await expect(canvas.queryByLabelText(/Classifier slug/)).toBeNull()
-    await userEvent.selectOptions(selector, 'classifier')
-    await expect(canvas.getByLabelText(/Classifier slug/)).toBeVisible()
+    await userEvent.click(within(canvasElement).getByRole('button', { name: 'New set' }))
+    const dialog = within(await within(canvasElement.ownerDocument.body).findByRole('dialog'))
+    await expect(dialog.getAllByRole('radio')).toHaveLength(6)
+    await expect(dialog.queryByRole('textbox')).toBeNull()
+    await userEvent.click(dialog.getByRole('radio', { name: /^Story writing/ }))
+    await expect(dialog.getByRole('radio', { name: /^Story writing/ })).toBeChecked()
   },
 }
 

@@ -2,24 +2,9 @@
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { useState, useTransition } from 'react'
 import onError, { onSuccess } from '@/lib/on-error'
-import { EVAL_ERROR_MESSAGE_KEYS } from '@/lib/i18n/code-labels/eval-run'
+import { reportEvalError } from './report-eval-error'
 import { evals, EvalValidationError } from '@/lib/api/client/evals'
 import type { Workspace, Suite, Example, Page, HistoryItem, Detail, Curve } from '@/types/evals'
-
-function reportEvalError(err: unknown, t: ReturnType<typeof useTranslations>) {
-  const code = err instanceof Error && 'code' in err ? err.code : null
-  const key = EVAL_ERROR_MESSAGE_KEYS.get(code)
-  if (key) {
-    const message = t(key)
-    onError(err, { fallback: message, displayMessageByCode: { [String(code)]: message } })
-    return
-  }
-  if (err instanceof EvalValidationError) {
-    onError(err, { fallback: err.message, skipSentry: true })
-    return
-  }
-  onError(err, { fallback: t('evals.retry') })
-}
 
 type Selection = { suite: Suite; examples: Page<Example>; history: Page<HistoryItem> }
 type Report = { run: HistoryItem; detail: Detail; curve?: Curve; prompt?: string }
@@ -36,6 +21,7 @@ export function useEvalWorkspace({
   const [report, setReport] = useState<Report>()
   const [pending, start] = useTransition()
   const [cursor, setCursor] = useState<string>()
+  const [view, setView] = useState('cases')
   const suite = selection?.suite
   const [chosen, setChosen] = useState<{ suite: string; id: string }>()
   function choose(id: string) {
@@ -82,6 +68,8 @@ export function useEvalWorkspace({
       if (pinned) item = { ...item, versions: [...item.versions, pinned] }
     }
     const [examples, history] = await Promise.all([evals.cases(item.id), evals.history(item.id)])
+    // A saved change reopens the same set and keeps the tab; another set starts at its cases.
+    if (selection?.suite.id !== item.id) setView('cases')
     setSelection({ suite: item, examples, history })
     setReport(undefined)
   }
@@ -143,12 +131,16 @@ export function useEvalWorkspace({
         await evals.add(suite.id, data, communityId ? promptId : undefined, suite.grader_kind)
         form.reset()
         close()
+        // A moderator's new case starts its pilot with it.
+        if (!workspace.administrator) setView('runs')
       },
       workspace.administrator ? t('evals.caseAdded') : t('evals.casePilot'),
     )
   }
   return {
     addCase,
+    view,
+    setView,
     promptId,
     platformEligible: !!platformEligible,
     handleMoreVersions,

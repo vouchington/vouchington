@@ -1,12 +1,10 @@
 import { clientApi } from './instance'
-export const fields = {
-  story_distance: 'Story clustering',
-  topic_distance: 'Topic semantic search',
-  spam_similarity: 'Spam duplicates',
-  ban_evasion_similarity: 'Ban evasion',
-  search_distance: 'Search ranking',
-}
-export type Field = keyof typeof fields
+export type Field =
+  | 'story_distance'
+  | 'topic_distance'
+  | 'spam_similarity'
+  | 'ban_evasion_similarity'
+  | 'search_distance'
 type Rate = { rate: number; confidence95: { low: number; high: number } }
 export type Point = {
   threshold: number

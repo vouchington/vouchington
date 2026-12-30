@@ -32,19 +32,19 @@ describe('admin evaluations', () => {
       path === root ? { ...workspace, results: [topic] } : responses[path],
     )
     render(await AdminEvalsPage())
-    await click(/^autotagger-agent/)
+    await click(/^Autotagger/)
     await tab('Runs')
     expect(await screen.findByRole('button', { name: 'Start full run' })).toBeEnabled()
     expect(screen.queryByLabelText(/Classifier question/)).toBeNull()
     expect(screen.queryByLabelText(/Minimum precision/)).toBeNull()
     await click(/Full run · Completed/)
-    await screen.findByRole('heading', { name: /Full run ·/ })
+    await screen.findByRole('heading', { name: 'Every case met its target' })
     expect(queries.button(/Thresholds/)).toBeNull()
   })
   it('edits examples and resets expected answers only after saving', async () => {
     await open()
     await click(/^Add case$/)
-    await fill(/Source ID/, 'post')
+    await fill(/Post ID/, 'post')
     await fill(/Classifier question/, 'Topic?')
     fireEvent.click(await screen.findByLabelText(/^Expected match$/))
     await click(/^Add case$/)
@@ -66,10 +66,18 @@ describe('admin evaluations', () => {
     await click(/Save minimum/)
     await waitFor(() => expect(patch).toHaveBeenCalledWith(`${root}/s`, { floor: 0.29 }))
     await tab('Cases')
-    await action('Run pilot')
+    await click('Run pilot')
     await waitFor(() =>
       expect(post).toHaveBeenCalledWith(`${root}/s/runs`, match({ pilotCaseId: 'c' })),
     )
+    // Starting a run shows where its result will appear.
+    await waitFor(() =>
+      expect(screen.getByRole('tab', { name: 'Runs' })).toHaveAttribute('aria-selected', 'true'),
+    )
+    // A closing dialog returns focus to the Cases tab, which must not switch the view back.
+    fireEvent.focus(screen.getByRole('tab', { name: 'Cases' }))
+    expect(screen.getByRole('tab', { name: 'Runs' })).toHaveAttribute('aria-selected', 'true')
+    await tab('Cases')
     await action('Archive case')
     await click(/Cancel/)
     await waitFor(() => expect(queries.alert()).toBeNull())
@@ -93,7 +101,7 @@ describe('admin evaluations', () => {
     render(await AdminEvalsPage())
     expect(await screen.findByText('Global evals are turned off.')).toBeVisible()
     expect(screen.queryByText('evals.embedding')).toBeNull()
-    expect(screen.queryByRole('button', { name: 'Create set' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'New set' })).toBeNull()
     expect(screen.queryByText('No evaluation sets yet.')).toBeNull()
   })
   it('compares drafts and calibrates only the active arm', async () => {
@@ -108,7 +116,7 @@ describe('admin evaluations', () => {
     await waitFor(() => expect(get).toHaveBeenCalledWith(`${root}/s/cases`, before))
     await tab('Runs')
     await click(/Full run · Completed/)
-    await click(/Thresholds · active/)
+    await click('Thresholds · Tested prompt · active')
     await fill(/Candidate ID/, 'candidate')
     await click(/Apply suggested/)
     await waitFor(() => {
@@ -154,10 +162,11 @@ describe('admin evaluations', () => {
     await click(/Older sets/)
     await click('Newest sets', { focus: true })
     expect(await screen.findByText('Newest sets', { selector: 'p' })).toHaveFocus()
-    await fill(/Classifier slug/, 'news')
-    await click(/Create set/)
+    await click('New set')
+    fireEvent.click(await screen.findByRole('radio', { name: /^Topic tagging/ }))
+    await click('Create set')
     await waitFor(() => {
-      expect(post).toHaveBeenCalledWith(root, match({ classifier: 'news' }))
+      expect(post).toHaveBeenCalledWith(root, { classifier: 'tagging' })
       expect(notifications.mockOnSuccess).toHaveBeenCalledWith('Set created.')
     })
     await tab('Runs')
@@ -173,7 +182,7 @@ describe('admin evaluations', () => {
   })
   it('rejects incomplete questions and sends custom text with paired answers', async () => {
     const data = new FormData()
-    expect(() => evals.add('s', data)).toThrow(/source/)
+    expect(() => evals.add('s', data)).toThrow(/case input/)
     data.set('kind', 'custom')
     data.set('source', 'Story')
     data.set('rules', 'Sports?')

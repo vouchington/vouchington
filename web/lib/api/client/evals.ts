@@ -2,7 +2,16 @@
 import { getFormText } from '@/lib/form-data'
 import { clientApi } from './instance'
 import type { Workspace, Suite, Example, Page, HistoryItem, Detail, Curve } from '@/types/evals'
-export class EvalValidationError extends Error {}
+type ValidationKey = 'evals.missingCaseInput' | 'evals.missingSecondQuestion'
+
+/** A check the browser fails a form with. `key` names the text to show; else `message` is it. */
+export class EvalValidationError extends Error {
+  key?: ValidationKey
+  constructor(message: string, key?: ValidationKey) {
+    super(message)
+    this.key = key
+  }
+}
 
 const root = '/api/v1/evals'
 export const evals = {
@@ -71,9 +80,12 @@ export const evals = {
     const firstKey = (getFormText(data, 'key0') ?? '').trim() || 'a'
     const first = (getFormText(data, 'rules') ?? '').trim()
     const second = (getFormText(data, 'second') ?? '').trim()
-    if (!first || !value) throw new EvalValidationError('Enter a source and classifier question.')
-    if (!second && data.has('match1'))
-      throw new EvalValidationError('Enter a second question for the second match.')
+    if (!first || !value) {
+      throw new EvalValidationError('missing case input', 'evals.missingCaseInput')
+    }
+    if (!second && data.has('match1')) {
+      throw new EvalValidationError('missing second question', 'evals.missingSecondQuestion')
+    }
     const rules = second
       ? [
           { key: firstKey, body: first },

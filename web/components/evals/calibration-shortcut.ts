@@ -5,7 +5,7 @@ const shortcuts = new Map<string, 'same' | 'different' | 'skip'>([
   ['d', 'different'],
   ['k', 'skip'],
 ])
-export function calibrationShortcut(event: KeyboardEvent, panel: HTMLFieldSetElement | null) {
-  if (panel?.closest('details:not([open])') || event.repeat || !isSingleKeyPress(event)) return
+export function calibrationShortcut(event: KeyboardEvent) {
+  if (event.repeat || !isSingleKeyPress(event)) return
   return shortcuts.get(event.key)
 }

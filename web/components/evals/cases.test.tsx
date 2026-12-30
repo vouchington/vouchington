@@ -49,7 +49,7 @@ describe('administrator case forms', () => {
     )
     fireEvent.click(screen.getByRole('button', { name: 'Add case' }))
     const dialog = within(screen.getByRole('dialog'))
-    fireEvent.change(dialog.getByLabelText(/Source ID/), { target: { value: 'example' } })
+    fireEvent.change(dialog.getByLabelText(/Post ID/), { target: { value: 'example' } })
     expect(fireEvent(window, new Event('beforeunload', { cancelable: true }))).toBe(false)
     fireEvent.click(dialog.getByRole('button', { name: 'Add case' }))
     expect(fireEvent(window, new Event('beforeunload', { cancelable: true }))).toBe(true)
@@ -67,7 +67,8 @@ describe('administrator case forms', () => {
     async (grader, kind, answer, expectedLabels) => {
       const dialog = await openForm(grader)
       expect(dialog.queryByLabelText(/Classifier question/)).toBeNull()
-      fireEvent.change(dialog.getByLabelText(/Source ID/), { target: { value: 'source-id' } })
+      const label = { post: /Post ID/, rss: /Feed item ID/, story: /Story ID/ }[kind]
+      fireEvent.change(dialog.getByLabelText(label), { target: { value: 'source-id' } })
       if (answer)
         fireEvent.change(dialog.getByLabelText(/Expected story ID|Expected topic IDs/), {
           target: { value: answer },
@@ -96,7 +97,7 @@ describe('administrator case forms', () => {
       const fill = (label: RegExp, value: string) =>
         fireEvent.change(dialog.getByLabelText(label), { target: { value } })
       fill(/^Source$/, 'custom')
-      fill(grader === 'story_post' ? /Story title/ : /Source ID/, 'Fixture')
+      fill(grader === 'story_post' ? /Story title/ : /^Text/, 'Fixture')
       if (grader !== 'story_post') {
         fill(/Candidate key/, 'one')
         fill(/Expected story ID|Expected topic IDs/, 'one')

@@ -1,5 +1,8 @@
 import { UnsavedChangesGuard } from '@/components/shared/unsaved-changes-guard'
 import { CustomCandidates } from './custom-candidates'
+import { ClassifierQuestions } from './classifier-questions'
+import { CaseSource } from './case-source'
+import { defaultSourceKind } from './default-source-kind'
 import { Priority } from './priority'
 import { getFormText } from '@/lib/form-data'
 import { useTranslations } from '@/lib/i18n/use-translations'
@@ -12,8 +15,6 @@ import {
   DialogDescription,
 } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
-import { Textarea } from '@/components/ui/textarea'
-import { NativeSelect } from '@/components/ui/select'
 import { Label } from '@/components/ui/label'
 import { Input } from '@/components/ui/input'
 import type { Suite } from '@/types/evals'
@@ -33,7 +34,7 @@ export function AddCase({
 }) {
   const t = useTranslations()
   const [draft, setDraft] = useState<FormData>()
-  const custom = draftText(draft, 'kind') === 'custom'
+  const kind = draftText(draft, 'kind') ?? defaultSourceKind(grader)
   const [count, setCount] = useState(1)
   const [open, setOpen] = useState(false)
   const fields = ['source', 'expected', 'rules', 'second', 'publishedAt']
@@ -50,9 +51,12 @@ export function AddCase({
       <DialogContent className='max-h-[90dvh] overflow-y-auto'>
         <DialogTitle>{t('evals.newCase')}</DialogTitle>
         <DialogDescription>{t('evals.chooseASourceAndDescribeTheExpected')}</DialogDescription>
-        <fieldset disabled={pending}>
+        <fieldset
+          disabled={pending}
+          className='min-w-0'
+        >
           <form
-            className='grid gap-3'
+            className='grid gap-4'
             onChange={event => setDraft(new FormData(event.currentTarget))}
             onSubmit={event => {
               event.preventDefault()
@@ -63,42 +67,25 @@ export function AddCase({
               })
             }}
           >
-            <Label className='grid gap-1'>
-              {t('evals.source')}{' '}
-              <NativeSelect
-                name='kind'
-                defaultValue={draftText(draft, 'kind')}
-              >
-                {grader === 'story_post' && <option value='story'>{t('evals.storyId')}</option>}
-                {grader !== 'story_choice' && <option value='post'>{t('evals.postId')}</option>}
-                {grader !== 'story_post' && <option value='rss'>{t('evals.feedItemId')}</option>}
-                <option value='custom'>{t('evals.customText')}</option>
-              </NativeSelect>
-            </Label>
-            <Label className='grid gap-1'>
-              {custom && grader === 'story_post'
-                ? t('evals.storyTitle')
-                : t('evals.sourceIdOrText')}
-              <Textarea
-                className='block w-full'
-                name='source'
-                defaultValue={draftText(draft, 'source')}
-                required
-                maxLength={custom && grader === 'story_post' ? 500 : 10000}
-              />
-            </Label>
-            {grader === 'story_post' && <p>{t('evals.rubric')}</p>}
+            <CaseSource
+              grader={grader}
+              kind={kind}
+              source={draftText(draft, 'source')}
+            />
+            {grader === 'story_post' && (
+              <p className='text-sm text-muted-foreground'>{t('evals.rubric')}</p>
+            )}
             {(grader === 'story_choice' || grader === 'topics') && (
-              <Label className='grid gap-1'>
+              <Label className='grid gap-1.5'>
                 {grader === 'topics' ? t('evals.expectedTopics') : t('evals.expectedStory')}
                 <Input
                   name='expected'
-                  required={custom && grader === 'story_choice'}
+                  required={kind === 'custom' && grader === 'story_choice'}
                   defaultValue={draftText(draft, 'expected')}
                 />
               </Label>
             )}
-            {custom && grader !== 'classifier' && (
+            {kind === 'custom' && grader !== 'classifier' && (
               <CustomCandidates
                 grader={grader}
                 draft={draft}
@@ -106,59 +93,13 @@ export function AddCase({
                 setCount={setCount}
               />
             )}
-            {grader === 'classifier' && (
-              <>
-                <Label className='grid gap-1.5'>
-                  {t('evals.candidateKeyOptional')}
-                  <Input
-                    className='block w-full'
-                    name='key0'
-                    defaultValue={draftText(draft, 'key0')}
-                    maxLength={128}
-                  />
-                </Label>
-                <Label className='grid gap-1.5'>
-                  {t('evals.classifierQuestion')}
-                  <Input
-                    className='block w-full'
-                    required
-                    name='rules'
-                    defaultValue={draftText(draft, 'rules')}
-                    maxLength={10000}
-                  />
-                </Label>
-                <Label className='flex items-center gap-2'>
-                  <Input
-                    className='size-4'
-                    type='checkbox'
-                    name='match0'
-                    defaultChecked={draft?.has('match0')}
-                  />{' '}
-                  {t('evals.expectedMatch')}
-                </Label>
-                <Label className='grid gap-1.5'>
-                  {t('evals.secondQuestionOptional')}
-                  <Input
-                    name='second'
-                    defaultValue={draftText(draft, 'second')}
-                    className='block w-full'
-                    maxLength={10000}
-                  />
-                </Label>
-                <Label className='flex items-center gap-2'>
-                  <Input
-                    className='size-4'
-                    type='checkbox'
-                    name='match1'
-                    defaultChecked={draft?.has('match1')}
-                  />{' '}
-                  {t('evals.expectedSecondMatch')}
-                </Label>
-              </>
-            )}
-            <div className='flex flex-wrap items-center gap-3'>
+            {grader === 'classifier' && <ClassifierQuestions draft={draft} />}
+            <div className='flex flex-wrap items-end gap-4 border-t pt-4'>
               <Priority draft={draft} />
-              <Button type='submit'>
+              <Button
+                type='submit'
+                className='ml-auto'
+              >
                 {pilot ? t('evals.addCaseAndRunPilot') : t('evals.addCase')}
               </Button>
             </div>

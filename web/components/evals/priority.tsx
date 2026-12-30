@@ -28,7 +28,7 @@ export function Priority({ example, draft }: { example?: Example; draft?: FormDa
           ))}
         </NativeSelect>
       </Label>
-      <Label className='flex items-center gap-2'>
+      <Label className='flex h-8 items-center gap-2'>
         <Input
           className='size-4'
           name='required'

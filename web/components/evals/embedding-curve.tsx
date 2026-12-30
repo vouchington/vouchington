@@ -2,16 +2,19 @@ import { Label } from '@/components/ui/label'
 import { NativeSelect } from '@/components/ui/select'
 import { useState } from 'react'
 import type { Field, Point, Report } from '@/lib/api/client/embedding-calibration'
+import { useTranslations } from '@/lib/i18n/use-translations'
 
-function percent(value: number | null) {
-  return value === null ? 'N/A' : `${(100 * value).toFixed(1)}%`
+function percent(value: number) {
+  return `${(100 * value).toFixed(1)}%`
 }
-function measurement(value: Point['precision']) {
+function measurement(value: Point['precision'], missing: string) {
   return value
     ? `${percent(value.rate)} (${percent(value.confidence95.low)}–${percent(value.confidence95.high)})`
-    : 'N/A'
+    : missing
 }
 export function EmbeddingCurve({ field, data }: { field: Field; data: Report }) {
+  const t = useTranslations()
+  const missing = t('evals.calibration.notAvailable')
   const [selected, setSelected] = useState<number | null>(null)
   const point =
     data.points.find(p => p.threshold === selected) ??
@@ -31,22 +34,19 @@ export function EmbeddingCurve({ field, data }: { field: Field; data: Report }) 
   return (
     <section className='space-y-3'>
       <h3 className='font-semibold'>
-        Sample precision and recall across {similarity ? 'similarity' : 'distance'} thresholds
+        {similarity ? t('evals.calibration.curveSimilarity') : t('evals.calibration.curveDistance')}
       </h3>
+      <p>{t('evals.calibration.sampleScope')}</p>
       <p>
-        Rates and suggestions describe this {data.rateScope} only. Performance across all pairs may
-        differ.
-      </p>
-      <p>
-        <span className='text-blue-600 dark:text-blue-400'>Precision</span> ·{' '}
-        <span className='text-emerald-700 dark:text-emerald-400'>Recall</span> · Solid line marks
-        current · Dashed line marks suggestion
+        <span className='text-blue-600 dark:text-blue-400'>{t('evals.precision')}</span> ·{' '}
+        <span className='text-emerald-700 dark:text-emerald-400'>{t('evals.recall')}</span> ·{' '}
+        {t('evals.calibration.lines')}
       </p>
       <svg
         viewBox='0 0 620 178'
         className='w-full max-w-3xl'
         role='img'
-        aria-label='Choose a threshold'
+        aria-label={t('evals.calibration.chooseThreshold')}
       >
         <path
           d='M10 10 V150 H610'
@@ -116,7 +116,8 @@ export function EmbeddingCurve({ field, data }: { field: Field; data: Report }) 
                     onClick={() => setSelected(p.threshold)}
                   >
                     <title>
-                      {metric} at {p.threshold}
+                      {metric === 'precision' ? t('evals.precision') : t('evals.recall')} ·{' '}
+                      {p.threshold}
                     </title>
                   </circle>
                 ),
@@ -125,7 +126,7 @@ export function EmbeddingCurve({ field, data }: { field: Field; data: Report }) 
         ))}
       </svg>
       <Label>
-        Inspect threshold{' '}
+        {t('evals.calibration.inspect')}{' '}
         <NativeSelect
           value={point.threshold}
           onChange={event => setSelected(Number(event.target.value))}
@@ -136,33 +137,40 @@ export function EmbeddingCurve({ field, data }: { field: Field; data: Report }) 
         </NativeSelect>
       </Label>
       <p>
-        Precision {point.correct}/{point.predicted} · {measurement(point.precision)} · Recall{' '}
-        {point.correct}/{point.relevant} · {measurement(point.recall)} · 95% intervals
+        {t('evals.precision')} {point.correct}/{point.predicted} ·{' '}
+        {measurement(point.precision, missing)} · {t('evals.recall')} {point.correct}/
+        {point.relevant} · {measurement(point.recall, missing)} · {t('evals.calibration.intervals')}
       </p>
       {data.limit && (
         <p>
-          Missed by the limit ({data.limit}) · {point.missedLimit} · Missed by the threshold ·{' '}
-          {point.missedThreshold}
+          {t('evals.calibration.missed', {
+            limit: String(data.limit),
+            byLimit: String(point.missedLimit),
+            byThreshold: String(point.missedThreshold),
+          })}
         </p>
       )}
       {field === 'search_distance' && (
         <p>
-          Expected results in top {data.limit} · {percent(data.topK)} · Results clearing cutoff ·{' '}
-          {percent(point.cleared)}
+          {t('evals.calibration.topResults', {
+            limit: String(data.limit),
+            found: data.topK === null ? missing : percent(data.topK),
+            cleared: point.cleared === null ? missing : percent(point.cleared),
+          })}
         </p>
       )}
-      <h4>Errors ({errors.length})</h4>
+      <h4>{t('evals.calibration.errors', { count: String(errors.length) })}</h4>
       <ul>
         {errors.map(row => (
           <li
             className='break-words border-t py-2'
             key={row.id}
           >
-            {row.label === 'different'
-              ? 'False match'
-              : data.limit && row.rank > data.limit
-                ? 'Missed by limit'
-                : 'Missed by threshold'}{' '}
+            {row.label === 'different' && t('evals.calibration.falseMatch')}
+            {row.label !== 'different' &&
+              (data.limit && row.rank > data.limit
+                ? t('evals.calibration.missedByLimit')
+                : t('evals.calibration.missedByThreshold'))}{' '}
             · {row.left_text} / {row.right_text}
           </li>
         ))}

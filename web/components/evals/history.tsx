@@ -1,19 +1,7 @@
-import { codeLabel } from '@/lib/i18n/code-label'
-import {
-  EVAL_RUN_STATUS_LABEL_KEYS,
-  EVAL_VERDICT_LABEL_KEYS,
-} from '@/lib/i18n/code-labels/eval-run'
 import { useTranslations } from '@/lib/i18n/use-translations'
-import {
-  Table,
-  TableHeader,
-  TableBody,
-  TableRow,
-  TableHead,
-  TableCell,
-} from '@/components/ui/table'
-import { TimeAgo } from '@/components/shared/time-ago'
-import { Status } from './display'
+import { focusIfLost } from '@/lib/focus/focus-if-lost'
+import { armName } from './arm-name'
+import { RunList } from './run-list'
 import { Card } from '@/components/ui/card'
 import { ListContinuation } from '@/components/shared/list-continuation'
 import { Button } from '@/components/ui/button'
@@ -40,7 +28,14 @@ export function History({ model }: { model: Model }) {
   return (
     <Card className='space-y-4 p-4'>
       <div className='flex items-center gap-3'>
-        <h3 className='font-semibold'>{t('evals.runHistory')}</h3>
+        {/* A pilot started from a case lands here, where its button no longer shows. */}
+        <h3
+          ref={focusIfLost}
+          tabIndex={-1}
+          className='font-semibold'
+        >
+          {t('evals.runHistory')}
+        </h3>
         <Button
           variant='outline'
           type='button'
@@ -52,76 +47,35 @@ export function History({ model }: { model: Model }) {
       {selection.history.results.length === 0 ? (
         <p>{t('evals.noRunsYet')}</p>
       ) : (
-        <Table scrollLabel={t('evals.runHistory')}>
-          <TableHeader>
-            <TableRow>
-              <TableHead>{t('evals.run')}</TableHead>
-              <TableHead>{t('evals.status')}</TableHead>
-              <TableHead>{t('evals.model')}</TableHead>
-              <TableHead>{t('evals.verdict')}</TableHead>
-              <TableHead>{t('evals.started')}</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {selection.history.results.map(run => (
-              <TableRow
-                key={run.id}
-                className={report?.run.id === run.id ? 'bg-muted' : ''}
-              >
-                <TableCell>
-                  <Button
-                    type='button'
-                    variant='link'
-                    className='p-0 text-foreground'
-                    aria-label={`${run.attempts_per_arm === 1 ? t('evals.pilot') : t('evals.fullRun')} · ${codeLabel(EVAL_RUN_STATUS_LABEL_KEYS, run.status, t)}`}
-                    onClick={() =>
-                      perform(async () =>
-                        setReport({ run, detail: await evals.detail(suite.id, run.id) }),
-                      )
-                    }
-                  >
-                    {run.attempts_per_arm === 1 ? t('evals.pilot') : t('evals.fullRun')}
-                  </Button>
-                </TableCell>
-                <TableCell>
-                  <Status value={run.status} />
-                </TableCell>
-                <TableCell>
-                  {run.arms.map(arm => arm.model).join(' / ')}
-                  {run.judge_model && (
-                    <p>
-                      {t('evals.judge')} · {run.judge_model}
-                    </p>
-                  )}
-                </TableCell>
-                <TableCell>{codeLabel(EVAL_VERDICT_LABEL_KEYS, run.verdict, t)}</TableCell>
-                <TableCell>
-                  <TimeAgo date={run.created_at} />
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      )}
-      <ListContinuation isShown={Boolean(selection.history.page_info.end_cursor)}>
-        <Button
-          variant='outline'
-          type='button'
-          onClick={() =>
-            perform(async () =>
-              setSelection({
-                ...selection,
-                history: await evals.history(
-                  suite.id,
-                  selection.history.page_info.end_cursor ?? undefined,
-                ),
-              }),
-            )
+        <RunList
+          runs={selection.history.results}
+          selected={report?.run.id}
+          show={run =>
+            perform(async () => setReport({ run, detail: await evals.detail(suite.id, run.id) }))
           }
-        >
-          {t('evals.olderRuns')}
-        </Button>
-      </ListContinuation>
+        />
+      )}
+      <div className='flex justify-center empty:hidden'>
+        <ListContinuation isShown={Boolean(selection.history.page_info.end_cursor)}>
+          <Button
+            variant='outline'
+            type='button'
+            onClick={() =>
+              perform(async () =>
+                setSelection({
+                  ...selection,
+                  history: await evals.history(
+                    suite.id,
+                    selection.history.page_info.end_cursor ?? undefined,
+                  ),
+                }),
+              )
+            }
+          >
+            {t('evals.olderRuns')}
+          </Button>
+        </ListContinuation>
+      </div>
       {report && (
         <>
           <Results
@@ -129,7 +83,10 @@ export function History({ model }: { model: Model }) {
             detail={report.detail}
           />
           {report.run.arms.map((arm, i) => (
-            <div key={arm.prompt_version_id}>
+            <div
+              key={arm.prompt_version_id}
+              className='flex flex-wrap gap-2'
+            >
               {(suite.grader_kind === 'classifier' || suite.grader_kind === 'story_choice') && (
                 <Button
                   variant='outline'
@@ -144,7 +101,7 @@ export function History({ model }: { model: Model }) {
                     )
                   }
                 >
-                  {t('evals.thresholds')} · {arm.model} · {t('evals.arm', { number: i + 1 })}
+                  {t('evals.thresholds')} · {armName(t, i, report.run.arms.length, arm.model)}
                 </Button>
               )}
               {write &&

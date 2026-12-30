@@ -63,6 +63,7 @@ const caseItem = {
   priority: 'high',
   required: true,
   expected_labels: ['a'],
+  candidate_snapshot: [{ key: 'a', title: 'a', body: 'Sports?' }],
 }
 const runItem = { id: 'r', created_at, status: 'completed', attempts_per_arm: 3, arms }
 const runDetail = {
@@ -113,7 +114,7 @@ async function open() {
   get.mockImplementation(async (path: string) => responses[path])
   post.mockResolvedValue({ id: 's' })
   render(await AdminEvalsPage())
-  expect(screen.getByRole('cell', { name: '29%' })).toBeVisible()
+  expect(screen.getByText('29%')).toBeVisible()
   await click(/^news/)
   await screen.findByRole('tab', { name: 'Cases' })
 }
