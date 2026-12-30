@@ -275,11 +275,10 @@
   {
     "annotation": "getPostByAny",
     "maxCount": null,
-    "reason": "Post update re-reads the row after SELECT FOR UPDATE, and delete re-reads after lockDelegatedPostThread's FOR NO KEY UPDATE, so each sees the previous lock holder's commit",
+    "reason": "Delegated post delete re-reads the row after lockDelegatedPostThread's FOR NO KEY UPDATE, so it sees the previous lock holder's commit",
     "permanent": true,
-    "code": "backend/services/posts/update.mts:63",
+    "code": "backend/services/posts/delete.mts:54",
     "routes": [
-      "PATCH /api/v1/posts/:idOrSlug",
       "POST /api/v1/mcp",
       "POST /api/v1/posts",
       "POST /api/v1/posts/:idOrSlug/sends",
