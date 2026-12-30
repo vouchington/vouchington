@@ -5577,6 +5577,7 @@
 {"descriptor":null,"id":"copy.native.dotnet.turnstile.title"},
 {"descriptor":null,"id":"copy.native.dotnet.validation.captchaRequired"},
 {"descriptor":null,"id":"copy.native.landingPages.analyticsStillComputing"},
+{"descriptor":null,"id":"copy.native.landingPages.discardAndReload"},
 {"descriptor":null,"id":"copy.native.language.english"},
 {"descriptor":null,"id":"copy.native.language.french"},
 {"descriptor":null,"id":"copy.native.language.portuguese"},

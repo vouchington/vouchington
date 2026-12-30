@@ -5577,6 +5577,7 @@
 {"id":"copy.native.dotnet.turnstile.title","value":"Verification"},
 {"id":"copy.native.dotnet.validation.captchaRequired","value":"Captcha token is required."},
 {"id":"copy.native.landingPages.analyticsStillComputing","value":"Analytics are still being computed. Refresh in a minute."},
+{"id":"copy.native.landingPages.discardAndReload","value":"Discard item edits and reload"},
 {"id":"copy.native.language.english","value":"English"},
 {"id":"copy.native.language.french","value":"French"},
 {"id":"copy.native.language.portuguese","value":"Portuguese"},
