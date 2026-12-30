@@ -21,9 +21,7 @@ export function MemberReportRow({ report }: MemberReportRowProps) {
   return (
     <tr data-pw='member-report-row'>
       <td className='whitespace-nowrap px-6 py-4 text-sm tabular-nums'>
-        <span className='inline-block w-32 truncate align-bottom'>
-          <TimeAgo date={report.created_at} />
-        </span>
+        <TimeAgo date={report.created_at} />
       </td>
       <td className='px-6 py-4 text-sm'>
         <div className='flex flex-col gap-1'>

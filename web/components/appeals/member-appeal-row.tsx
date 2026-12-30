@@ -28,9 +28,7 @@ export function MemberAppealRow({ appeal }: MemberAppealRowProps) {
   return (
     <tr data-pw='member-appeal-row'>
       <td className='whitespace-nowrap px-4 py-3 text-sm tabular-nums'>
-        <span className='inline-block w-32 truncate align-bottom'>
-          <TimeAgo date={appeal.created_at} />
-        </span>
+        <TimeAgo date={appeal.created_at} />
       </td>
       <td className='px-4 py-3 text-sm'>
         <span className='text-xs'>{targetLabel(appeal, t)}</span>

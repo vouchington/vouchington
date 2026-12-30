@@ -45,9 +45,7 @@ export function ModmailInboxRow({
             data-pw='modmail-inbox-item'
           >
             {t('extracted.communities.modmailInbox.opened_b19fb8d1')}{' '}
-            <span className='inline-block w-28 max-w-full truncate align-bottom'>
-              <TimeAgo date={thread.created_at} />
-            </span>
+            <TimeAgo date={thread.created_at} />
           </Link>{' '}
           {thread.assigned_moderator_user_id && (
             <ModmailProfileLabel

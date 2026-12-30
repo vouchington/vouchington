@@ -117,9 +117,7 @@ export function TopicClaimReview({ claim, onDecision }: TopicClaimReviewProps) {
               },
               t,
             )}{' '}
-            <span className='inline-block w-28 max-w-full truncate align-bottom'>
-              <TimeAgo date={claim.created_at} />
-            </span>
+            <TimeAgo date={claim.created_at} />
           </p>
           <p className='mt-1 text-xs'>
             {t('extracted.admin.topicClaimReview.roleRole_4c7be8b1', { role: claim.claimed_role })}

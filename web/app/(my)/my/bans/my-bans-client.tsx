@@ -126,9 +126,7 @@ export function MyBansClient({ initialData }: MyBansClientProps) {
                       data-pw='my-ban-expires'
                     >
                       {t('extracted.bans.myBansClient.expires_8353d67b')}{' '}
-                      <span className='inline-block w-28 max-w-full truncate align-bottom'>
-                        <TimeAgo date={ban.expires_at} />
-                      </span>
+                      <TimeAgo date={ban.expires_at} />
                     </p>
                   ) : null}
                 </div>

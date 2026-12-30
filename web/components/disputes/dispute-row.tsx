@@ -20,9 +20,7 @@ export function DisputeRow({ dispute, disabled, onOpen }: DisputeRowProps) {
   return (
     <tr data-pw='dispute-row'>
       <td className='whitespace-nowrap px-4 py-3 text-sm tabular-nums'>
-        <span className='inline-block w-32 truncate align-bottom'>
-          <TimeAgo date={dispute.created_at} />
-        </span>
+        <TimeAgo date={dispute.created_at} />
       </td>
       <td className='px-4 py-3 text-sm'>
         <DisputeContext dispute={dispute} />

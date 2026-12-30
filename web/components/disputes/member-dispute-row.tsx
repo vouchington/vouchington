@@ -30,9 +30,7 @@ export function MemberDisputeRow({ dispute }: MemberDisputeRowProps) {
   return (
     <tr data-pw='member-dispute-row'>
       <td className='whitespace-nowrap px-4 py-3 text-sm tabular-nums'>
-        <span className='inline-block w-32 truncate align-bottom'>
-          <TimeAgo date={dispute.created_at} />
-        </span>
+        <TimeAgo date={dispute.created_at} />
       </td>
       <td className='px-4 py-3 text-sm'>
         {dispute.post_content ? (
