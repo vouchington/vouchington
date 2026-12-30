@@ -34,12 +34,7 @@ describe('shared image moderation recovery', () => {
     vi.restoreAllMocks()
   })
 
-  it('clears a deleted pending quarantine row when the source object is gone', async context => {
-    context.onTestFinished(
-      overrideDynamicConfigFieldsForTest(openaiModerationWorkConfig, {
-        image_quarantine_batch_size: 1000,
-      }),
-    )
+  it('clears a deleted pending quarantine row when the source object is gone', async () => {
     const user = await createTestUser()
     const sha256 = randomBytes(32)
     const { s3Key } = await registerTestImageStorageObject(sha256)
@@ -58,19 +53,14 @@ describe('shared image moderation recovery', () => {
     // Next reconcile sees NoSuchKey and clears pending so the row is not retried forever.
     const onErrorModule = await import('@modules/on-error')
     const onErrorSpy = vi.spyOn(onErrorModule, 'default').mockImplementation(() => {})
-    await reconcilePendingImageQuarantines()
+    await reconcilePendingImageQuarantines({ imageIds: [imageId] })
     const cleared = await getImageByIdFromPrimary(imageId, true, { includeQuarantinePending: true })
     expect(cleared?.quarantine_pending_at).toBeNull()
     expect(cleared?.quarantined_at).toBeNull()
     expect(onErrorSpy).toHaveBeenCalled()
   })
 
-  it('copies a deleted image to quarantine when only its verdict was saved before a crash', async context => {
-    context.onTestFinished(
-      overrideDynamicConfigFieldsForTest(openaiModerationWorkConfig, {
-        image_quarantine_batch_size: 1000,
-      }),
-    )
+  it('copies a deleted image to quarantine when only its verdict was saved before a crash', async () => {
     const user = await createTestUser()
     const sha256 = randomBytes(32)
     const { s3Key } = await registerTestImageStorageObject(sha256)
@@ -82,7 +72,7 @@ describe('shared image moderation recovery', () => {
     })
     const copySpy = vi.spyOn(imageS3, 'copyImageToQuarantine').mockResolvedValue(undefined as never)
 
-    await reconcilePendingImageQuarantines()
+    await reconcilePendingImageQuarantines({ imageIds: [imageId] })
 
     expect(copySpy).toHaveBeenCalledWith({ s3_key: s3Key })
     const saved = await getImageByIdFromPrimary(imageId, true, { includeQuarantinePending: true })
@@ -94,7 +84,6 @@ describe('shared image moderation recovery', () => {
     context.onTestFinished(
       overrideDynamicConfigFieldsForTest(openaiModerationWorkConfig, {
         flagged_image_hash_batch_size: 2,
-        image_quarantine_batch_size: 1000,
       }),
     )
     const sha256 = randomBytes(32)
@@ -121,7 +110,7 @@ describe('shared image moderation recovery', () => {
     expect((await getImageByIdFromPrimary(sorted[2]!, true))?.deleted_at).toBeNull()
     expect(await getImageFlaggedHashDeletionCompletedAt(sorted[0]!)).toBeNull()
 
-    await reconcilePendingImageQuarantines()
+    await reconcilePendingImageQuarantines({ imageIds: ids })
 
     expect((await getImageByIdFromPrimary(sorted[2]!, true))?.deleted_at).toBeInstanceOf(Date)
     expect(await getImageFlaggedHashDeletionCompletedAt(sorted[0]!)).toBeInstanceOf(Date)
@@ -131,7 +120,6 @@ describe('shared image moderation recovery', () => {
     context.onTestFinished(
       overrideDynamicConfigFieldsForTest(openaiModerationWorkConfig, {
         flagged_image_hash_batch_size: 2,
-        image_quarantine_batch_size: 1000,
       }),
     )
     const sha256 = randomBytes(32)
@@ -150,9 +138,9 @@ describe('shared image moderation recovery', () => {
     const countMarked = async () =>
       (await Promise.all(ids.map(getImageFlaggedHashDeletionCompletedAt))).filter(Boolean).length
 
-    await reconcilePendingImageQuarantines()
+    await reconcilePendingImageQuarantines({ imageIds: ids })
     expect(await countMarked()).toBe(2)
-    await reconcilePendingImageQuarantines()
+    await reconcilePendingImageQuarantines({ imageIds: ids })
     expect(await countMarked()).toBe(3)
   })
 
@@ -160,7 +148,6 @@ describe('shared image moderation recovery', () => {
     context.onTestFinished(
       overrideDynamicConfigFieldsForTest(openaiModerationWorkConfig, {
         flagged_image_hash_batch_size: 1,
-        image_quarantine_batch_size: 1000,
       }),
     )
     const seedFlagged = async (sha256: Buffer, copies: number) => {
@@ -178,19 +165,22 @@ describe('shared image moderation recovery', () => {
       return ids
     }
     const failingHash = randomBytes(32)
-    await seedFlagged(failingHash, 2)
+    const failingIds = await seedFlagged(failingHash, 2)
     const [laterId] = await seedFlagged(randomBytes(32), 1)
+    const [outsideId] = await seedFlagged(randomBytes(32), 1)
     const failure = new Error('queue unavailable')
 
     await expect(
       reconcilePendingImageQuarantines({
+        imageIds: [...failingIds, laterId!],
         enqueueContinuation: async ({ sha256Hex }) => {
           if (sha256Hex === failingHash.toString('hex')) throw failure
         },
       }),
-    ).rejects.toMatchObject({ errors: expect.arrayContaining([failure]) })
+    ).rejects.toMatchObject({ errors: [failure] })
 
     expect((await getImageByIdFromPrimary(laterId!, true))?.deleted_at).toBeInstanceOf(Date)
     expect(await getImageFlaggedHashDeletionCompletedAt(laterId!)).toBeInstanceOf(Date)
+    expect((await getImageByIdFromPrimary(outsideId!, true))?.deleted_at).toBeNull()
   })
 })

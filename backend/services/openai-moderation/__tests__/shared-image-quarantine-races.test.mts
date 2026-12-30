@@ -1,7 +1,6 @@
 import { randomBytes } from 'node:crypto'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createTestUser } from '@voucha/test-helpers'
-import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { putS3Object, readS3ObjectText } from '@voucha/test-helpers/aws-emulator-s3'
 import {
   insertTestImage,
@@ -19,7 +18,6 @@ import { applyImageOpenAIModerationResults } from '../image-moderation-queries.m
 import { upsertImageOpenAIModeration } from '../images.mts'
 import * as moderationRequest from '../request.mts'
 import * as terminalState from '../terminal-image-state.mts'
-import { openaiModerationWorkConfig } from '../work-limits.mts'
 
 async function insertSharedImage(userId: string, sha256: Buffer, s3Key: string) {
   const id = await insertTestImage(userId)
@@ -128,12 +126,7 @@ describe('shared image quarantine and verdict races', () => {
     expect(publishSpy).not.toHaveBeenCalledWith(imageId, false)
   })
 
-  it('records earlier confirmed quarantine keys and leaves failed copy pending and undeleted', async context => {
-    context.onTestFinished(
-      overrideDynamicConfigFieldsForTest(openaiModerationWorkConfig, {
-        image_quarantine_batch_size: 1000,
-      }),
-    )
+  it('records earlier confirmed quarantine keys and leaves failed copy pending and undeleted', async () => {
     const firstUser = await createTestUser()
     const secondUser = await createTestUser()
     const hashA = randomBytes(32)
@@ -161,7 +154,7 @@ describe('shared image quarantine and verdict races', () => {
     expect(savedB?.quarantined_at).toBeNull()
     expect(savedB?.deleted_at).toBeNull()
 
-    const pending = await listPendingImageQuarantinePage()
-    expect(pending.some(row => row.id === idB)).toBe(true)
+    const pending = await listPendingImageQuarantinePage({ imageIds: [idA, idB] })
+    expect(pending).toEqual([{ id: idB }])
   })
 })

@@ -10,10 +10,13 @@ import {
  */
 export async function reconcilePendingImageQuarantines(options?: {
   enqueueContinuation?: (data: { sha256Hex: string; afterId: string }) => Promise<unknown>
+  /** Limits both pages to these images. */
+  imageIds?: readonly string[]
 }): Promise<{ reconciled: number }> {
+  const scope = options?.imageIds ? { imageIds: options.imageIds } : {}
   const [quarantineRows, flaggedHashRows] = await Promise.all([
-    listPendingImageQuarantinePage(),
-    listPendingFlaggedHashDeletionPage(),
+    listPendingImageQuarantinePage(scope),
+    listPendingFlaggedHashDeletionPage(scope),
   ])
   // One image stands for each unfinished hash: deleting it removes every copy.
   const imageIdByHash = new Map<string, string>()

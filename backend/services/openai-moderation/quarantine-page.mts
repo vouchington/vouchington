@@ -1,4 +1,4 @@
-import { beginTransaction, read, write, type QueryExecutor } from '@data-stores/psql'
+import { beginTransaction, write, type QueryExecutor } from '@data-stores/psql'
 import onError from '@modules/on-error'
 import * as imageS3 from '@services/images/s3'
 import sql from 'sql-template-strings'
@@ -114,31 +114,42 @@ function isMissingS3ObjectError(err: unknown): boolean {
   return err instanceof Error && err.name === 'NoSuchKey'
 }
 
+type PendingPageOptions = {
+  query?: QueryExecutor
+  /** Limits the page to these images. */
+  imageIds?: readonly string[]
+}
+
 export async function listPendingImageQuarantinePage({
-  query = read,
-}: { query?: QueryExecutor } = {}): Promise<Array<{ id: string }>> {
+  query = write,
+  imageIds,
+}: PendingPageOptions = {}): Promise<Array<{ id: string }>> {
   const batchSize = getOpenaiModerationWorkLimit('image_quarantine_batch_size')
-  const { rows } = await query<{ id: string }>(sql`/* reconcilePendingImageQuarantines */
+  const statement = sql`/* reconcilePendingImageQuarantines */
     SELECT id FROM images
-    WHERE quarantine_pending_at IS NOT NULL AND quarantined_at IS NULL
+    WHERE quarantine_pending_at IS NOT NULL AND quarantined_at IS NULL`
+  if (imageIds) statement.append(sql` AND id = ANY(${imageIds}::uuid[])`)
+  statement.append(sql`
     ORDER BY quarantine_pending_at, id
-    LIMIT ${batchSize}
-  `)
+    LIMIT ${batchSize}`)
+  const { rows } = await query<{ id: string }>(statement)
   return rows
 }
 
 export async function listPendingFlaggedHashDeletionPage({
-  query = read,
-}: { query?: QueryExecutor } = {}): Promise<Array<{ id: string; sha_256: Buffer }>> {
+  query = write,
+  imageIds,
+}: PendingPageOptions = {}): Promise<Array<{ id: string; sha_256: Buffer }>> {
   const batchSize = getOpenaiModerationWorkLimit('image_quarantine_batch_size')
-  const { rows } = await query<{ id: string; sha_256: Buffer }>(sql`
-    /* listPendingFlaggedHashDeletionPage */
+  const statement = sql`/* listPendingFlaggedHashDeletionPage */
     SELECT id, sha_256 FROM images
     WHERE is_flagged_by_openai_omni_moderation IS TRUE
       AND flagged_hash_deletion_completed_at IS NULL
-      AND sha_256 IS NOT NULL
+      AND sha_256 IS NOT NULL`
+  if (imageIds) statement.append(sql` AND id = ANY(${imageIds}::uuid[])`)
+  statement.append(sql`
     ORDER BY openai_omni_moderation_created_at, id
-    LIMIT ${batchSize}
-  `)
+    LIMIT ${batchSize}`)
+  const { rows } = await query<{ id: string; sha_256: Buffer }>(statement)
   return rows
 }

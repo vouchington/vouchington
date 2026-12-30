@@ -10,14 +10,12 @@ import {
   createCompletedModerationImage,
   createImageModerationResult,
 } from '@voucha/test-helpers/services/openai-moderation/image-moderation'
-import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { insertTestCommunity } from '@voucha/test-helpers/entities/communities'
 import { getModeratorActionRowsForTest } from '@voucha/test-helpers/sql-moderation'
 import { getModerationSystemUserId } from '@services/users/system-users'
 import { afterAll, it, expect, afterEach, vi, beforeAll, beforeEach, describe } from 'vitest'
 import * as moderation from '@modules/openai-utils/moderate'
 import { reconcilePendingImageQuarantines } from '../quarantine-reconciliation.mts'
-import { openaiModerationWorkConfig } from '../work-limits.mts'
 import { seedImageQuarantineStorage } from '../../../test-helpers/image-quarantine-s3.mts'
 import { upsertImageOpenAIModeration } from '../images.mts'
 import { getImageById } from '@services/images/get'
@@ -115,12 +113,7 @@ describe('image quarantine', () => {
     ).rejects.toMatchObject({ status: 400 })
   })
 
-  it('reconciles a pending CSAM quarantine after its initial copy failure', async context => {
-    context.onTestFinished(
-      overrideDynamicConfigFieldsForTest(openaiModerationWorkConfig, {
-        image_quarantine_batch_size: 1000,
-      }),
-    )
+  it('reconciles a pending CSAM quarantine after its initial copy failure', async () => {
     const image = await createCompletedModerationImage(user)
     const storage = await seedImageQuarantineStorage(image, { original: false })
     requestOpenAIModeration.mockResolvedValueOnce(
@@ -130,7 +123,9 @@ describe('image quarantine', () => {
     await upsertImageOpenAIModeration(image.id)
     await expect(storage.quarantineCopy()).resolves.toBeUndefined()
     await storage.storeOriginal()
-    await reconcilePendingImageQuarantines()
+    await expect(reconcilePendingImageQuarantines({ imageIds: [image.id] })).resolves.toEqual({
+      reconciled: 1,
+    })
 
     await expect(storage.quarantineCopy()).resolves.toBe(storage.original)
     await expect(storage.storedOriginalKeys()).resolves.toEqual([])
