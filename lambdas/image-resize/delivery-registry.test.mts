@@ -177,4 +177,22 @@ describe('resolvePlacementS3Key', () => {
       spy.mockRestore()
     }
   })
+
+  it('passes on a registry error that is not a timeout', async () => {
+    const denied = Object.assign(new Error('not authorized'), { name: 'AccessDeniedException' })
+    const spy = vi.spyOn(DynamoDBClient.prototype, 'send').mockRejectedValueOnce(denied)
+    try {
+      await expect(
+        resolvePlacementS3Key(
+          { placementId: 'placement', revision: 0, imageId: 'image' },
+          {
+            MEDIA_DELIVERY_REGISTRY_TABLE: 'registry-table',
+            MEDIA_DELIVERY_REGISTRY_REGION: 'us-west-2',
+          },
+        ),
+      ).rejects.toBe(denied)
+    } finally {
+      spy.mockRestore()
+    }
+  })
 })

@@ -126,4 +126,33 @@ describe('shared image moderation recovery', () => {
     expect((await getImageByIdFromPrimary(sorted[2]!, true))?.deleted_at).toBeInstanceOf(Date)
     expect(await getImageFlaggedHashDeletionCompletedAt(sorted[0]!)).toBeInstanceOf(Date)
   })
+
+  it('marks a finished hash one page at a time until the sweep has marked every flagged row', async context => {
+    context.onTestFinished(
+      overrideDynamicConfigFieldsForTest(openaiModerationWorkConfig, {
+        flagged_image_hash_batch_size: 2,
+        image_quarantine_batch_size: 1000,
+      }),
+    )
+    const sha256 = randomBytes(32)
+    const { s3Key } = await registerTestImageStorageObject(sha256)
+    const ids: string[] = []
+    for (let i = 0; i < 3; i++) {
+      const user = await createTestUser()
+      const id = await insertSharedImage(user.id, sha256, s3Key)
+      await deleteImageById(id)
+      await setTestImageModerationRow(id, {
+        results: [{ flagged: true, categories: { harassment: true } }],
+        flagged: true,
+      })
+      ids.push(id)
+    }
+    const countMarked = async () =>
+      (await Promise.all(ids.map(getImageFlaggedHashDeletionCompletedAt))).filter(Boolean).length
+
+    await reconcilePendingImageQuarantines()
+    expect(await countMarked()).toBe(2)
+    await reconcilePendingImageQuarantines()
+    expect(await countMarked()).toBe(3)
+  })
 })

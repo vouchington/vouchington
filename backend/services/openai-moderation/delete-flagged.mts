@@ -90,7 +90,7 @@ export async function processFlaggedImageHashPage(input: {
   })
   const page = candidates.slice(0, limit)
   if (page.length === 0) {
-    await markFlaggedHashDeletionCompleted(sha256)
+    await markFlaggedHashDeletionCompleted(sha256, limit)
     return true
   }
 
@@ -130,7 +130,7 @@ export async function processFlaggedImageHashPage(input: {
       afterId: page.at(-1)!.id,
     })
   } else if (!hasMore) {
-    await markFlaggedHashDeletionCompleted(sha256)
+    await markFlaggedHashDeletionCompleted(sha256, limit)
   }
   return true
 }
