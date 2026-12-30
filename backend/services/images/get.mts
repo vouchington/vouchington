@@ -1,5 +1,4 @@
 import { read, write, type QueryExecutor } from '@data-stores/psql'
-import { isUUID } from '@modules/utils'
 import type { ImageLookupRow, ImageUploadState } from './get-types.mts'
 
 type GetImageOptions = {
@@ -31,45 +30,6 @@ const IMAGE_UPLOAD_STATE_COLUMNS = `
       is_flagged_by_openai_omni_moderation,
       openai_omni_moderation_created_at
 `
-
-export const getImageByAny = async (
-  string: string | Buffer,
-  { includeQuarantinePending = false }: GetImageOptions = {},
-): Promise<ImageLookupRow | null> => {
-  if (!string || typeof string !== 'string' || !isUUID(string)) return null
-
-  const filters = ['deleted_at IS NULL', 'id = $1']
-  if (!includeQuarantinePending) filters.push('quarantine_pending_at IS NULL')
-
-  const result = await read<ImageLookupRow>(
-    `/* getImageByAny */
-    SELECT
-      id,
-      created_by_id,
-      created_at,
-      updated_at,
-      deleted_at,
-      deleted_by_id,
-      data,
-      sha_256,
-      s3_key,
-      upload_staged_at,
-      upload_source_deleted_at,
-      quarantine_pending_at,
-      quarantined_at,
-      quarantine_s3_key,
-      openai_omni_moderation_results,
-      is_flagged_by_openai_omni_moderation,
-      openai_omni_moderation_created_at
-    FROM images
-    WHERE ${filters.join(' AND ')}
-    LIMIT 1
-  `,
-    [string],
-  )
-
-  return result.rows[0] || null
-}
 
 export const getImageById = async (
   id: string,

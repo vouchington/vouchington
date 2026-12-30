@@ -27,7 +27,7 @@ import { cleanupStagedUploadSources } from '../cleanup-staged-upload-source.mts'
 import { completeImageUpload } from '../complete-upload.mts'
 import { createImageUploadUrl } from '../create-upload-url.mts'
 import { deleteImageById, processImageDeletionPage } from '../delete.mts'
-import { getImageByAny, getImageById, getImageByIdFromPrimary } from '../get.mts'
+import { getImageById, getImageByIdFromPrimary } from '../get.mts'
 import * as uploadStorage from '../s3-upload-lifecycle.mts'
 import { imagesWorkConfig } from '../work-limits.mts'
 
@@ -178,7 +178,7 @@ describe('lock-free image storage lifecycle races', () => {
     const releaseAcknowledge = Promise.withResolvers<void>()
     try {
       await Promise.all([deleteImageById(fixture.imageId), deleteImageById(fixture.imageId)])
-      await expect(getImageByAny(fixture.imageId)).resolves.toBeNull()
+      await expect(getImageById(fixture.imageId)).resolves.toBeNull()
 
       const processed = new Set<string>()
       for (let remaining = fixture.postIds.length; remaining > 0; remaining--) {

@@ -13,7 +13,7 @@ import { afterAll, it, expect, afterEach, vi, beforeAll, beforeEach, describe } 
 import * as moderation from '@modules/openai-utils/moderate'
 import { upsertImageOpenAIModeration } from '../images.mts'
 import { createImageUploadUrl } from '@services/images/create-upload-url'
-import { getImageByAny } from '@services/images/get'
+import { getImageById } from '@services/images/get'
 import { markImageComplete } from '@voucha/test-helpers/entities/images'
 import * as s3Lifecycle from '@services/images/s3-upload-lifecycle'
 import * as imageEmbeddingEnqueues from '@queues/gemini-embeddings-batch/enqueues'
@@ -70,9 +70,7 @@ describe('images', () => {
       await upsertImageOpenAIModeration(image.id)
       expect(sentImageUrl().protocol).toBe('data:')
       expect(sentImageUrl().href).toBe(`data:image/png;base64,${bytes.toString('base64')}`)
-      expect((await getImageByAny(image.id))?.openai_omni_moderation_created_at).toBeInstanceOf(
-        Date,
-      )
+      expect((await getImageById(image.id))?.openai_omni_moderation_created_at).toBeInstanceOf(Date)
     } finally {
       vi.unstubAllGlobals()
     }
@@ -89,7 +87,7 @@ describe('images', () => {
     expect(result.flagged).toBe(false)
     expect(result.results).toBeDefined()
 
-    const updated = await getImageByAny(image.id)
+    const updated = await getImageById(image.id)
     expect(updated?.openai_omni_moderation_results).toBeDefined()
     expect(updated?.is_flagged_by_openai_omni_moderation).toBe(false)
     expect(updated?.openai_omni_moderation_created_at).toBeDefined()
@@ -105,7 +103,7 @@ describe('images', () => {
       contentLength: 1024,
     })
     await markImageComplete(imageId)
-    const image = await getImageByAny(imageId)
+    const image = await getImageById(imageId)
     if (!image) throw new Error('Expected completed image')
     requestOpenAIModeration.mockResolvedValueOnce(createOpenAIModerationResponse())
 
@@ -161,8 +159,8 @@ describe('images', () => {
 
     expect(result.flagged).toBe(true)
 
-    const deleted = await getImageByAny(image.id)
-    expect(deleted).toBeNull() // getImageByAny excludes deleted images
+    const deleted = await getImageById(image.id)
+    expect(deleted).toBeNull() // getImageById excludes deleted images
   })
 
   it('upsertImageOpenAIModeration - retries deletion for already-moderated flagged image', async () => {
@@ -175,7 +173,7 @@ describe('images', () => {
     expect(result.skipped).toBe(true)
     expect(result.reason).toBe('already_moderated_flagged')
     expect(requestOpenAIModeration).not.toHaveBeenCalled()
-    await expect(getImageByAny(image.id)).resolves.toBeNull()
+    await expect(getImageById(image.id)).resolves.toBeNull()
   })
 
   it('upsertImageOpenAIModeration - skips re-moderation for already-moderated image', async () => {

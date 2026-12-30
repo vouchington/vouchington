@@ -176,6 +176,10 @@ export function buildUnboundedUnpartitionedTables(
         'notification_push_intent_subscription_receipts',
         'Generation receipts retained with pending push intents; terminal intents expire after 90 days. Tombstone cleanup preserves subscriptions while any receipt survives.',
       ],
+      [
+        'image_storage_objects',
+        'Shared image storage grows with distinct uploaded files: at most one active row exists per file hash, and retired rows are deleted once their S3 object and renders are removed.',
+      ],
       ['web_push_endpoint_owners', 'Global claim key preserves cross-user endpoint uniqueness.'],
     ],
   })
