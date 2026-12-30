@@ -66,6 +66,14 @@ describe('staff territorial decision drafts', () => {
           order_index: 0,
           caption: 'Garden photo',
         },
+        {
+          surface: 'post-image',
+          post_id: 'post-1',
+          image_id: 'image-2',
+          target_url: url,
+          order_index: 1,
+          caption: 'Fountain photo',
+        },
       ])
       fireEvent.click(screen.getAllByRole('radio', { name: 'Restrict' })[1]!)
       fireEvent.change(screen.getByLabelText('Hosted use URL'), { target: { value: url } })
@@ -105,6 +113,9 @@ describe('staff territorial decision drafts', () => {
       expect(rationales()[2]).toHaveValue(cleared ? '' : 'Private review')
       expect(explanations()[2]).toHaveValue(cleared ? '' : 'Public explanation')
       expect(screen.queryAllByDisplayValue(url)).toHaveLength(cleared ? 0 : 1)
+      expect(
+        screen.queryAllByRole('checkbox', { name: /Fountain photo/, checked: false }),
+      ).toHaveLength(cleared ? 0 : 1)
       expect(
         screen.queryAllByRole('checkbox', { name: /Garden photo/, checked: true }),
       ).toHaveLength(cleared ? 0 : 1)

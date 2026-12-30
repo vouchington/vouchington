@@ -93,7 +93,7 @@ export function CopyrightStaffTerritorialDecision({
               if (value === 'restrict' || (!reopened && value === 'no_action')) {
                 update(
                   value === 'no_action'
-                    ? { outcome: value, targetUrl: initialUrl, targets: [] }
+                    ? { outcome: value, targetUrl: initialUrl, resolvedTargets: [], targets: [] }
                     : { outcome: value },
                 )
               }
@@ -154,7 +154,8 @@ export function CopyrightStaffTerritorialDecision({
               hint={null}
               key={territorial.reopened_at}
               initialUrl={targetUrl}
-              initialResolvedTargets={targets}
+              initialResolvedTargets={draft.resolvedTargets}
+              onResolvedTargetsChange={value => update({ resolvedTargets: value })}
               legend='Post images named in the notice'
               maxTargets={TERRITORIAL_DECISION_TARGETS_MAX}
               onChange={value => update({ targets: value })}

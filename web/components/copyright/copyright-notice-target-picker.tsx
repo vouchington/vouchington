@@ -26,6 +26,7 @@ export function CopyrightNoticeTargetPicker({
   onUrlChange,
   initialUrl = '',
   initialResolvedTargets,
+  onResolvedTargetsChange,
   legend,
   hint,
   postImagesOnly = false,
@@ -40,6 +41,7 @@ export function CopyrightNoticeTargetPicker({
   onUrlDirtyChange?: (dirty: boolean) => void
   initialUrl?: string
   initialResolvedTargets?: CopyrightNoticeResolvedTarget[]
+  onResolvedTargetsChange?: (choices: CopyrightNoticeResolvedTarget[]) => void
   legend?: string
   hint?: ReactNode
   postImagesOnly?: boolean
@@ -59,6 +61,11 @@ export function CopyrightNoticeTargetPicker({
   const fieldset = useRef<HTMLFieldSetElement>(null)
   const resolutionRequest = useRef(0)
 
+  function updateResolvedTargets(choices: CopyrightNoticeResolvedTarget[]) {
+    setResolvedTargets(choices)
+    onResolvedTargetsChange?.(choices)
+  }
+
   async function resolve() {
     if (!targetUrl.trim() || resolving) return
     const request = ++resolutionRequest.current
@@ -73,7 +80,7 @@ export function CopyrightNoticeTargetPicker({
       if (!canApply()) return
       const postChoices = postImagesOnly ? copyrightStaffPostImageChoices(resolved) : resolved
       const choices = postChoices.filter(item => !surface || item.surface === surface)
-      setResolvedTargets(choices)
+      updateResolvedTargets(choices)
       // The reason names the filter that emptied the list, so each message gives an instruction
       // that fits the picker: only the post-only picker can be told to paste a post link.
       const emptyReason =
@@ -96,7 +103,7 @@ export function CopyrightNoticeTargetPicker({
         })
         setLookupFailure('unavailable')
       }
-      setResolvedTargets([])
+      updateResolvedTargets([])
       onChange([])
     } finally {
       if (request === resolutionRequest.current) setResolving(false)
@@ -108,7 +115,7 @@ export function CopyrightNoticeTargetPicker({
     setTargetUrl(value)
     onUrlChange?.(value)
     onUrlDirtyChange?.(value !== initialUrl)
-    setResolvedTargets([])
+    updateResolvedTargets([])
     setLookupFailure(null)
     setResolving(false)
     onChange([])

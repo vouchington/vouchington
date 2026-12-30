@@ -11,6 +11,7 @@ type DecisionDraft = {
   publicExplanation: string
   initialUrl: string
   targetUrl: string
+  resolvedTargets: CopyrightNoticeResolvedTarget[]
   targets: CopyrightNoticeResolvedTarget[]
 }
 
@@ -42,6 +43,7 @@ export function useDecisionDraft(item: CopyrightStaffQueueItem) {
     publicExplanation: '',
     initialUrl,
     targetUrl: initialUrl,
+    resolvedTargets: [],
     targets: [],
   }
   function read(map: Map<string, DecisionDraft>) {
@@ -52,7 +54,12 @@ export function useDecisionDraft(item: CopyrightStaffQueueItem) {
     setDrafts(previous => {
       const next = new Map(previous)
       const value = change && { ...read(previous), ...change }
-      if (value && (value.outcome !== initial.outcome || hasDecisionEdits(value)))
+      if (
+        value &&
+        (value.outcome !== initial.outcome ||
+          value.resolvedTargets.length > 0 ||
+          hasDecisionEdits(value))
+      )
         next.set(item.id, value)
       else next.delete(item.id)
       return next
