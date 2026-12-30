@@ -163,7 +163,7 @@ function DeleteControls({
       </Button>
       <Button
         data-pw='feed-actions-section-cancel'
-        disabled={busy}
+        disabled={deleting}
         type='button'
         variant='secondary'
         onClick={() => onConfirmDeleteChange(false)}

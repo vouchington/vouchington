@@ -69,6 +69,25 @@ describe('source settings pending actions', () => {
     },
   )
 
+  it('can dismiss an unsubmitted delete while disabling the feed', async () => {
+    const pending = Promise.withResolvers<Awaited<ReturnType<typeof updateRssFeed>>>()
+    vi.mocked(updateRssFeed).mockReturnValueOnce(pending.promise)
+    openSettings()
+    fireEvent.click(button('Delete'))
+    fireEvent.click(button('Disable'))
+    expect(button('Confirm Delete')).toBeDisabled()
+    expect(button('Cancel')).toBeEnabled()
+    fireEvent.click(button('Cancel'))
+    expect(button('Delete')).toBeDisabled()
+    expect(button('Update Source')).toBeDisabled()
+    expect(updateRssFeed).toHaveBeenCalledTimes(1)
+    expect(deleteRssFeed).not.toHaveBeenCalled()
+
+    pending.resolve(makeRssFeedResponse({ ...feed, is_enabled: false }))
+    await waitFor(() => expect(button('Enable')).toBeEnabled())
+    expect(button('Delete')).toBeEnabled()
+  })
+
   it('holds the delete confirmation through a refusal, then allows dismissal', async () => {
     const pending = Promise.withResolvers<never>()
     vi.mocked(deleteRssFeed).mockReturnValueOnce(pending.promise)
