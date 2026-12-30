@@ -1,14 +1,29 @@
 import { describe, expect, it } from 'vitest'
 import { createRequest } from '@voucha/test-helpers/api/server'
+import { createTestUser } from '@voucha/test-helpers/entities/users'
+import { createTerritorialMemberRequest } from '@voucha/test-helpers/services/copyright-notices/territorial-actors'
 import { useCopyrightIntakeEnvironment } from '@voucha/test-helpers/services/copyright-notices/intake-environment'
 import { useCopyrightSwitches } from '@voucha/test-helpers/services/copyright-notices/launch-switches'
 import {
   TERRITORIAL_SURFACES,
+  type TerritorialJurisdiction,
   approveJurisdictionPolicy,
   seedDeterminedTerritorialNotice,
   territorialNoticeBody,
 } from '@voucha/test-helpers/services/copyright-notices/territorial-routes'
-import { createTerritorialActors } from '@voucha/test-helpers/services/copyright-notices/territorial-actors'
+
+async function approveIntake(jurisdiction: TerritorialJurisdiction) {
+  await approveJurisdictionPolicy(await createTestUser({ administrator: true }), jurisdiction)
+}
+
+async function determinedNotice(jurisdiction: TerritorialJurisdiction) {
+  await approveIntake(jurisdiction)
+  const claimant = await createTestUser()
+  const staff = await createTestUser({ extraRoles: ['moderator'] })
+  const noticeId = await seedDeterminedTerritorialNotice(jurisdiction, { claimant, staff })
+  const claimantRequest = await createTerritorialMemberRequest(claimant)
+  return { claimantRequest, noticeId }
+}
 
 // A caller the handler turns away answers with a bare status, never a schema diagnostic.
 const SCHEMA_DIAGNOSTIC = /schema|must be|required|invalid/i
@@ -43,7 +58,7 @@ describe.each(TERRITORIAL_SURFACES)('$label claimant request contracts', surface
     useCopyrightIntakeEnvironment({ enabled: false })
 
     it('keeps the kill switch ahead of the schema diagnostic', async () => {
-      const { claimantRequest } = await createTerritorialActors()
+      const claimantRequest = await createTerritorialMemberRequest()
       await claimantRequest
         .post(surface.base)
         .set('Idempotency-Key', crypto.randomUUID())
@@ -53,8 +68,8 @@ describe.each(TERRITORIAL_SURFACES)('$label claimant request contracts', surface
   })
 
   it.each(MALFORMED_FIELDS)('rejects %s on a notice before recording it', async (_label, extra) => {
-    const { claimantRequest, administrator } = await createTerritorialActors()
-    await approveJurisdictionPolicy(administrator, surface.jurisdiction)
+    const claimantRequest = await createTerritorialMemberRequest()
+    await approveIntake(surface.jurisdiction)
     const body = territorialNoticeBody(surface.jurisdiction)
     const key = crypto.randomUUID()
 
@@ -73,8 +88,8 @@ describe.each(TERRITORIAL_SURFACES)('$label claimant request contracts', surface
   })
 
   it('accepts a string cf_turnstile_response on a notice', async () => {
-    const { claimantRequest, administrator } = await createTerritorialActors()
-    await approveJurisdictionPolicy(administrator, surface.jurisdiction)
+    const claimantRequest = await createTerritorialMemberRequest()
+    await approveIntake(surface.jurisdiction)
 
     await claimantRequest
       .post(surface.base)
@@ -92,7 +107,7 @@ describe.each(TERRITORIAL_SURFACES)('$label claimant request contracts', surface
     ['grounds', 7, 'grounds are required'],
     ['hosted_use_url', 7, 'hosted_use_url is required'],
   ])('keeps the %s message for a mistyped notice field', async (field, value, message) => {
-    const { claimantRequest } = await createTerritorialActors()
+    const claimantRequest = await createTerritorialMemberRequest()
 
     const rejected = await claimantRequest
       .post(surface.base)
@@ -112,19 +127,17 @@ describe('EU redress request contracts', () => {
   it.each(MALFORMED_FIELDS)(
     'rejects %s on a redress request before recording it',
     async (_label, extra) => {
-      const actors = await createTerritorialActors()
-      await approveJurisdictionPolicy(actors.administrator, surface.jurisdiction)
-      const noticeId = await seedDeterminedTerritorialNotice(surface.jurisdiction, actors)
+      const { claimantRequest, noticeId } = await determinedNotice(surface.jurisdiction)
       const url = `${surface.base}/${noticeId}/redress-requests`
       const key = crypto.randomUUID()
       const body = { explanation: 'Please review this restriction' }
 
-      await actors.claimantRequest
+      await claimantRequest
         .post(url)
         .set('Idempotency-Key', key)
         .send({ ...body, ...extra })
         .expect(422)
-      const created = await actors.claimantRequest
+      const created = await claimantRequest
         .post(url)
         .set('Idempotency-Key', key)
         .send(body)
@@ -134,18 +147,16 @@ describe('EU redress request contracts', () => {
   )
 
   it('keeps the redress explanation message and the path id check', async () => {
-    const actors = await createTerritorialActors()
-    await approveJurisdictionPolicy(actors.administrator, surface.jurisdiction)
-    const noticeId = await seedDeterminedTerritorialNotice(surface.jurisdiction, actors)
+    const { claimantRequest, noticeId } = await determinedNotice(surface.jurisdiction)
     const key = crypto.randomUUID()
 
-    const rejected = await actors.claimantRequest
+    const rejected = await claimantRequest
       .post(`${surface.base}/${noticeId}/redress-requests`)
       .set('Idempotency-Key', key)
       .send({ explanation: 7 })
       .expect(422)
     expect(rejected.body.message).toBe('explanation is required')
-    await actors.claimantRequest
+    await claimantRequest
       .post(`${surface.base}/not-a-uuid/redress-requests`)
       .set('Idempotency-Key', key)
       .send({ explanation: 'Please review this restriction' })
@@ -154,17 +165,17 @@ describe('EU redress request contracts', () => {
 
   // The service decides existence, so a missing notice is a 404 for a valid body only.
   it('leaves the missing-notice 404 to the service behind a malformed body', async () => {
-    const actors = await createTerritorialActors()
-    await approveJurisdictionPolicy(actors.administrator, surface.jurisdiction)
+    const claimantRequest = await createTerritorialMemberRequest()
+    await approveIntake(surface.jurisdiction)
     const url = `${surface.base}/${crypto.randomUUID()}/redress-requests`
     const body = { explanation: 'Please review this restriction' }
 
-    await actors.claimantRequest
+    await claimantRequest
       .post(url)
       .set('Idempotency-Key', crypto.randomUUID())
       .send(body)
       .expect(404)
-    await actors.claimantRequest
+    await claimantRequest
       .post(url)
       .set('Idempotency-Key', crypto.randomUUID())
       .send({ ...body, injected: true })
@@ -174,18 +185,17 @@ describe('EU redress request contracts', () => {
   // The service decides ownership, so a stranger's valid redress is a 403 while a malformed body
   // is still a 422: a documented consequence of validating before the service runs.
   it('leaves the ownership 403 to the service behind a malformed body', async () => {
-    const actors = await createTerritorialActors()
-    await approveJurisdictionPolicy(actors.administrator, surface.jurisdiction)
-    const noticeId = await seedDeterminedTerritorialNotice(surface.jurisdiction, actors)
+    const { noticeId } = await determinedNotice(surface.jurisdiction)
+    const strangerRequest = await createTerritorialMemberRequest()
     const url = `${surface.base}/${noticeId}/redress-requests`
     const body = { explanation: 'Please review this restriction' }
 
-    await actors.strangerRequest
+    await strangerRequest
       .post(url)
       .set('Idempotency-Key', crypto.randomUUID())
       .send(body)
       .expect(403)
-    await actors.strangerRequest
+    await strangerRequest
       .post(url)
       .set('Idempotency-Key', crypto.randomUUID())
       .send({ ...body, injected: true })
@@ -199,10 +209,8 @@ describe('EU supervised complaint request contract', () => {
   const [eu] = TERRITORIAL_SURFACES
 
   async function complaintFixture() {
-    const actors = await createTerritorialActors()
-    await approveJurisdictionPolicy(actors.administrator, 'eu_dsa')
-    const noticeId = await seedDeterminedTerritorialNotice('eu_dsa', actors)
-    return { ...actors, url: `${eu!.base}/${noticeId}/supervised-complaints` }
+    const { claimantRequest, noticeId } = await determinedNotice('eu_dsa')
+    return { claimantRequest, url: `${eu!.base}/${noticeId}/supervised-complaints` }
   }
 
   it('keeps 401 ahead of the schema diagnostic', async () => {
@@ -267,7 +275,8 @@ describe('EU supervised complaint request contract', () => {
   })
 
   it('checks the path id and leaves the ownership 403 to the service', async () => {
-    const { claimantRequest, strangerRequest, url } = await complaintFixture()
+    const { claimantRequest, url } = await complaintFixture()
+    const strangerRequest = await createTerritorialMemberRequest()
     const body = { authority_reference: `dsc-${crypto.randomUUID()}`, explanation: 'Complaint' }
 
     await claimantRequest
