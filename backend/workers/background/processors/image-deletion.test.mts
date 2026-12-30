@@ -112,10 +112,10 @@ describe('image deletion recovery dispatcher', () => {
     }
     // Both deletions finished their storage cleanup; store those objects again so any repeated
     // cleanup below would remove them.
-    for (const imageId of imageIds)
+    for (const image of images)
       expect(await storage.deleted()).toContainEqual({
         Bucket: storage.buckets.images,
-        Key: imageId,
+        Key: image!.s3_key,
       })
     await storage.restock()
     await processImageDeletionPage(randomUUID())
