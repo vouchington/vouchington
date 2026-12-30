@@ -129,6 +129,15 @@ vitest_status=0
 (
   unset VITEST_MAX_WORKERS
   export VITEST_BACKEND_MAX_WORKERS="$vitest_workers"
+  plan_options=()
+  if [ "${BUN_STORE_TRIAL:-false}" = true ]; then
+    if [ "${GITHUB_EVENT_NAME:-}" != workflow_dispatch ] || [ "${BUN_BUDGET_TRIAL:-false}" = true ]; then
+      echo '::error::Dispatch the store trial separately from the budget trial'
+      exit 1
+    fi
+    plan_options=(--include-stores)
+    export VITEST_COVERAGE_ENABLED=true
+  fi
   if [ "${BUN_BUDGET_TRIAL:-false}" = true ]; then
     if [ "${GITHUB_EVENT_NAME:-}" != workflow_dispatch ] || [ "$CI_SHARD" != 1/1 ] || [ "${CI_BUDGET_SHARD:-0}" != 1 ] || [ -n "${CI_SHARD_FILES:-}" ]; then
       echo '::error::Expected only the manually dispatched budget shard'
@@ -160,14 +169,25 @@ vitest_status=0
     # or Bun for an empty subset (it would run the whole project).
     declare -A native_files=()
     native_count=0
-    native_plan=$(node "$GITHUB_WORKSPACE/ci/vitest/backend-bun.mts" "${shard_args[@]}") || exit 1
+    native_plan=$(node "$GITHUB_WORKSPACE/ci/vitest/backend-bun.mts" "${plan_options[@]}" "${shard_args[@]}") || exit 1
     while read -r project files; do
       native_files[$project]=$files
       read -r -a assigned <<<"$files"
       native_count=$((native_count + ${#assigned[@]}))
     done <<<"$native_plan"
     mixed=0
-    if [ -z "${CI_SHARD_FILES:-}" ] || [ "${#shard_args[@]}" -gt "$native_count" ]; then
+    if [ "${BUN_STORE_TRIAL:-false}" = true ]; then
+      project=backend-data-stores
+      read -r -a stores <<<"${native_files[$project]?Missing store assignment}"
+      if (( ${#stores[@]} )); then
+        mkdir -p coverage-bun
+        status=0
+        node test-helpers/bun-test/data-stores.mts --shared --workers 3 --reports "coverage-bun/$project" "${stores[@]}" || status=$?
+        python3 "$GITHUB_WORKSPACE/.github/workflows/backend-unit/merge.py" 0 "$project" "${stores[@]}" || exit 1
+        if (( status )); then exit "$status"; fi
+        mixed=1
+      fi
+    elif [ -z "${CI_SHARD_FILES:-}" ] || [ "${#shard_args[@]}" -gt "$native_count" ]; then
       pnpm exec ./ci/with-node-test-options vitest run --bail=3 --project backend-data-stores "${shard_args[@]}" || exit $?
       mixed=1
     fi

@@ -39,7 +39,7 @@ export function backendBunFiles(project: string, args: string[], cwd = process.c
 }
 
 // A project name on each line preserves empty assignments across shell command substitution.
-export function backendBunAssignments(args: string[], cwd = process.cwd()) {
+export function backendBunAssignments(args: string[], cwd = process.cwd(), includeStores = false) {
   const projects = [
     'backend-real-glide-mq',
     'backend/analytics-integration',
@@ -47,19 +47,32 @@ export function backendBunAssignments(args: string[], cwd = process.cwd()) {
     'backend-migration-initializers',
   ]
   const assignments = projects.map(project => backendBunFiles(project, args, cwd))
+  const stores =
+    includeStores || args[0] !== '--shard' ? backendBunFiles('backend-data-stores', args, cwd) : []
   // --shard partitions each project's own inventory. Explicit lists instead
   // share a single inventory, and the shell uses the native count to skip Vitest.
   if (args[0] !== '--shard') {
     const remaining = new Set(args)
     if (remaining.size !== args.length) throw new Error('Duplicate backend shard path')
-    for (const files of [...assignments, backendBunFiles('backend-data-stores', args, cwd)]) {
+    for (const files of [...assignments, stores]) {
       for (const file of files) {
         if (!remaining.delete(file)) throw new Error(`Multiple backend shard owners for ${file}`)
       }
     }
     if (remaining.size) throw new Error(`Unowned backend shard files: ${[...remaining].join(', ')}`)
   }
-  return projects.map((project, index) => [project, ...assignments[index]].join(' '))
+  const plan = projects.map((project, index) => [project, ...assignments[index]].join(' '))
+  if (includeStores) plan.push(['backend-data-stores', ...stores].join(' '))
+  return plan
 }
 
-if (import.meta.main) console.log(backendBunAssignments(process.argv.slice(2)).join('\n'))
+if (import.meta.main) {
+  const includeStores = process.argv[2] === '--include-stores'
+  console.log(
+    backendBunAssignments(
+      process.argv.slice(includeStores ? 3 : 2),
+      process.cwd(),
+      includeStores,
+    ).join('\n'),
+  )
+}

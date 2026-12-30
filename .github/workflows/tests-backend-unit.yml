@@ -27,6 +27,11 @@ on:
         default: false
   workflow_dispatch:
     inputs:
+      bun_store_trial:
+        description: 'Run all backend unit shards with shared Bun store workers and collect diagnostic coverage'
+        required: false
+        type: boolean
+        default: false
       bun_budget_trial:
         description: 'Run only the platform budget project with Bun and coverage'
         required: false
@@ -305,6 +310,7 @@ jobs:
           CI_SHARD_FILES: ${{ fromJSON(needs.prep.outputs.shard-files)[format('{0}', matrix.shard)] }}
           # The shard that runs only the statement budget project, or 0 when no budget file runs.
           BUN_BUDGET_TRIAL: ${{ github.event_name == 'workflow_dispatch' && inputs.bun_budget_trial }}
+          BUN_STORE_TRIAL: ${{ github.event_name == 'workflow_dispatch' && inputs.bun_store_trial }}
           CI_BUDGET_SHARD: ${{ needs.prep.outputs.budget-shard }}
           PLATFORM_STATS_VALKEY_URL: ${{ job.services.platform-stats-valkey.ports['6379'] && format('redis://127.0.0.1:{0}', job.services.platform-stats-valkey.ports['6379']) || '' }}
           VITEST_TIMINGS_REPORT_FILE: backend-unit-timings-report-${{ matrix.shard }}.json
@@ -314,7 +320,7 @@ jobs:
           REQUEST_QUERY_PROFILE_DIAGNOSTICS: '1'
           BACKEND_LEAK_ATTRIBUTION: '1'
           REQUEST_QUERY_PROFILE_HITS_FILE: backend-query-profile-hits-shard-${{ matrix.shard }}.json
-          VITEST_COVERAGE_ENABLED: ${{ inputs.publish_coverage && 'true' || 'false' }}
+          VITEST_COVERAGE_ENABLED: ${{ (inputs.publish_coverage || inputs.bun_store_trial) && 'true' || 'false' }}
           VITEST_JUNIT_OUTPUT_FILE: test-report.junit.xml
           VITEST_FILE_PROGRESS_FILE: ${{ github.workspace }}/backend-unit-file-progress.log
           # The step timeout minus 60 seconds; the workflow test pins the relationship.
@@ -353,6 +359,20 @@ jobs:
           workflow-file: .github/workflows/tests-backend-unit.yml
           job-id: backend-tests
           github-token: ${{ github.token }}
+      - name: Upload shared Bun store trial evidence
+        if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' && inputs.bun_store_trial }}
+        timeout-minutes: 2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          overwrite: true
+          name: bun-store-trial-${{ matrix.shard }}
+          path: |
+            coverage/lcov.info
+            backend-unit-timings-report-${{ matrix.shard }}.json
+            test-report.junit.xml
+            coverage-bun/backend-data-stores/*/junit.xml
+          retention-days: 7
+          if-no-files-found: error
       - name: Upload isolated Bun budget trial evidence
         if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' && inputs.bun_budget_trial }}
         timeout-minutes: 1
@@ -370,7 +390,7 @@ jobs:
           if-no-files-found: error
       - name: Upload backend-shard-${{ matrix.shard }} timings report
         # Only a passing shard on main records timings, so a killed or failed shard never does.
-        if: ${{ github.ref == 'refs/heads/main' && !inputs.bun_budget_trial && steps.backend-tests.outcome == 'success' }}
+        if: ${{ github.ref == 'refs/heads/main' && !inputs.bun_budget_trial && !inputs.bun_store_trial && steps.backend-tests.outcome == 'success' }}
         timeout-minutes: 1
         continue-on-error: true
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -502,7 +522,7 @@ jobs:
   # refreshes it.
   backend-unit-timings:
     needs: [prep, backend-tests]
-    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && !inputs.bun_budget_trial && needs.backend-tests.result == 'success' }}
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && !inputs.bun_budget_trial && !inputs.bun_store_trial && needs.backend-tests.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:

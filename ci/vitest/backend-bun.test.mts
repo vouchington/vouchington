@@ -23,6 +23,20 @@ const selection = [
 ]
 
 describe('backend Bun shard files', () => {
+  it('includes only assigned stores for trials with explicit or fallback sharding', () => {
+    const store = 'backend/queues/import.test.mts'
+    const other = 'backend/queues/other.test.mts'
+    expect(backendBunAssignments([worker, store], process.cwd(), true).at(-1)).toBe(
+      `backend-data-stores ${store}`,
+    )
+    using root = mkdtempDisposableSync(join(tmpdir(), 'stores-plan-'))
+    mkdirSync(join(root.path, 'backend/queues'), { recursive: true })
+    for (const file of [store, other, guarded]) writeFileSync(join(root.path, file), '')
+    expect(backendBunAssignments(['--shard', '2/2'], root.path, true).at(-1)).toBe(
+      `backend-data-stores ${other}`,
+    )
+  })
+
   it('rejects duplicate, unowned and reserved paths before launching either runner', () => {
     expect(() => backendBunAssignments([worker, worker])).toThrow('Duplicate backend shard path')
     expect(() => backendBunAssignments([worker, 'unowned.test.mts'])).toThrow('unowned.test.mts')
