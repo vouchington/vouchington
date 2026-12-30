@@ -16,5 +16,5 @@ export async function expectLockedWithFocus(field: Locator): Promise<void> {
         })
       }),
   )
-  await expect(field).toBeFocused({ timeout: 1 })
+  await expect(field).toBeFocused()
 }

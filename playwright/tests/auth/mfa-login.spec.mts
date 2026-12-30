@@ -1,4 +1,5 @@
 import { navigateTo } from '../../helpers/hydration.mts'
+import { expectLockedWithFocus } from '../../helpers/locked-field.mts'
 import { test, expect, type Page } from '../../helpers/test.mts'
 
 const MOCK_LOGIN_ATTEMPT_ID = 'playwright-test-login-attempt-id'
