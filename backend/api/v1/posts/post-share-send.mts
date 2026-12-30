@@ -3,7 +3,6 @@ import type { Context } from '@jongleberry/api-server'
 import {
   markFollowerDistributionFailed,
   parseSendFollowersInput,
-  preflightPostDistributionTarget,
   sendPostToFollowers,
   sharePostWithFollowers,
 } from '@services/follower-distributions'
@@ -51,16 +50,33 @@ app.route('/api/v1/posts/:idOrSlug/sends').post(async (ctx: Context) => {
   apiRequestContract<'POST:/api/v1/posts/:idOrSlug/sends', SendFollowersRequestContract>(
     'POST:/api/v1/posts/:idOrSlug/sends',
   )
-  await preflightPostDistributionTarget(currentUser, 'post_send', ctx.params.idOrSlug!)
-  const body = await parseJsonBody(ctx, '128kb')
-  validateRequestContract(ctx, 'POST:/api/v1/posts/:idOrSlug/sends', { body, path: ctx.params })
-  const input = parseSendFollowersInput(body)
-  const result = await sendPostToFollowers(currentUser, ctx.params.idOrSlug!, input)
+  validateRequestContract(ctx, 'POST:/api/v1/posts/:idOrSlug/sends', { path: ctx.params })
+  // A post that cannot be sent answers before a bad body does, so a body error is held until the
+  // service has read the post in its own transaction. The body is read here, before that
+  // transaction opens, so a slow client never holds a database connection.
+  // ast-grep-ignore: no-three-sequential-awaits -- each step consumes the previous result: the parsed body feeds the send, whose distribution id feeds the enqueue
+  const input = await readSendFollowersInput(ctx)
+  const result = await sendPostToFollowers(currentUser, ctx.params.idOrSlug!, () => {
+    if (input instanceof Error) throw input
+    return input
+  })
 
   await enqueueDistributionOrMarkFailed(result.distribution_id)
   ctx.setStatus(202)
   ctx.json(apiResponse('POST:/api/v1/posts/:idOrSlug/sends', result))
 })
+
+async function readSendFollowersInput(
+  ctx: Context,
+): Promise<ReturnType<typeof parseSendFollowersInput> | Error> {
+  try {
+    const body = await parseJsonBody(ctx, '128kb')
+    validateRequestContract(ctx, 'POST:/api/v1/posts/:idOrSlug/sends', { body })
+    return parseSendFollowersInput(body)
+  } catch (err) {
+    return err instanceof Error ? err : new Error(String(err))
+  }
+}
 
 async function enqueueDistributionOrMarkFailed(distributionId: string) {
   try {

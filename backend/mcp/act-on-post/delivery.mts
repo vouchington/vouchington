@@ -1,6 +1,5 @@
 import {
   parseSendFollowersInput,
-  preflightPostDistributionTarget,
   sendPostToFollowers,
   sharePostWithFollowers,
   type FollowerDistributionAccepted,
@@ -50,9 +49,9 @@ function distributionSource(
           }
         : body
       if (!send) return enqueueDistributionOrMarkFailed(await sharePostWithFollowers(user, id))
-      await preflightPostDistributionTarget(user, 'post_send', id)
+      // Deferred, so a post that cannot be sent answers before invalid input, as in REST.
       return enqueueDistributionOrMarkFailed(
-        await sendPostToFollowers(user, id, parseSendFollowersInput(resolvedBody)),
+        await sendPostToFollowers(user, id, () => parseSendFollowersInput(resolvedBody)),
       )
     },
   }

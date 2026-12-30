@@ -46,7 +46,7 @@ async function preflightRssFeedItemDistributionTarget(
   return item.id
 }
 
-export async function preflightPostDistributionTarget(
+async function preflightPostDistributionTarget(
   currentUser: PrivateUser,
   action: 'post_share' | 'post_send',
   postIdOrSlug: string,

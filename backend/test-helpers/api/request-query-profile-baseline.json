@@ -284,13 +284,31 @@
     "reason": "Delegated post delete re-reads the row after lockDelegatedPostThread's FOR NO KEY UPDATE, so it sees the previous lock holder's commit",
     "permanent": true,
     "code": "backend/services/posts/delete.mts:54",
-    "routes": [
-      "POST /api/v1/mcp",
-      "POST /api/v1/posts",
-      "POST /api/v1/posts/:idOrSlug/sends",
-      "POST /api/v1/posts/:idOrSlug/approvals",
-      "PUT /api/v1/posts/:id/vote"
-    ]
+    "routes": ["POST /api/v1/mcp"]
+  },
+  {
+    "annotation": "getPostByAny",
+    "maxCount": null,
+    "reason": "Comment creation reads the parent and, for a reply, the thread root inside the create transaction, then re-reads the new comment after its insert and side effects",
+    "permanent": true,
+    "code": "backend/services/posts/create/comment-scope.mts:43",
+    "routes": ["POST /api/v1/posts"]
+  },
+  {
+    "annotation": "getPostByAny",
+    "maxCount": null,
+    "reason": "Approving a recommendation loads it for the pending check, then re-reads it on the primary after the approval commits to return the reviewed row",
+    "permanent": true,
+    "code": "backend/services/topic-recommendations/approve-topic-recommendation.mts:136",
+    "routes": ["POST /api/v1/posts/:idOrSlug/approvals"]
+  },
+  {
+    "annotation": "getPostByAny",
+    "maxCount": null,
+    "reason": "A vote on a comment reads the comment and then its root post, a different row, to check access to the thread",
+    "permanent": true,
+    "code": "backend/services/posts/route-access.mts:33",
+    "routes": ["PUT /api/v1/posts/:id/vote"]
   },
   {
     "annotation": "getPrivateUserByAny",

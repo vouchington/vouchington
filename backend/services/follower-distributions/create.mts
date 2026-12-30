@@ -33,7 +33,7 @@ export function sharePostWithFollowers(
 export function sendPostToFollowers(
   currentUser: PrivateUser,
   postIdOrSlug: string,
-  options: FollowerDistributionOptions,
+  options: FollowerDistributionOptions | DeferredFollowerDistributionOptions,
 ): Promise<FollowerDistributionAccepted> {
   return createDistribution(currentUser, { action: 'post_send', postIdOrSlug, options })
 }
