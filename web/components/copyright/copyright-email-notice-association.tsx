@@ -50,7 +50,7 @@ export function CopyrightEmailNoticeAssociation({
   return (
     <div className='flex flex-wrap gap-2'>
       <fieldset
-        className='min-w-0'
+        className='w-full min-w-0'
         disabled={loading}
       >
         <EntityAutocomplete<CopyrightNoticeAssociationChoice>
