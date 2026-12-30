@@ -21,7 +21,12 @@ export { uniqueS3Prefix }
 let client: S3Client | undefined
 
 export function createEmulatorS3(): S3Client {
-  return new S3Client({ region: process.env.AWS_REGION ?? 'us-west-2' })
+  return new S3Client({
+    region: process.env.AWS_REGION ?? 'us-west-2',
+    // Keep one connection for sequential fixture calls without retaining a
+    // burst of idle sockets across tests. Active uploads can still run in parallel.
+    requestHandler: { httpAgent: { maxFreeSockets: 1 }, httpsAgent: { maxFreeSockets: 1 } },
+  })
 }
 
 export function emulatorS3(): S3Client {
