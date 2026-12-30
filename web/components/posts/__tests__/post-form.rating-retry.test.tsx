@@ -7,14 +7,65 @@ import {
 } from '@/test-helpers/components/posts/post-form-images.mock-support'
 import { replacePostRatings } from '@/lib/api/client/post-mutations'
 import { ApiError } from '@vouchington/api-client'
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { PostForm } from '../post-form'
 import type { Post } from '@/types/posts'
 
 const mockReplacePostRatings = vi.mocked(replacePostRatings)
 
-describe('PostForm review ratings after a photo conflict', () => {
+describe('PostForm review retries', () => {
+  beforeEach(() => vi.clearAllMocks())
+
+  it('saves restored text after the first submission saved text but failed to save ratings', async () => {
+    const review: Post = {
+      ...mockDiscussion,
+      post_type: 'review',
+      id: 'review-2',
+      markdown:
+        'The crew helped us get our bags onto the train and find seats together. We had a good view of the countryside from our window and plenty of room for our bags. The train arrived just in time for our bus connection.',
+      review_topic_ratings: [
+        { topic_id: 'topic-1', rating: 3, order_index: 0, updated_at: '2024-01-15T10:00:00Z' },
+      ],
+    }
+    const changed = {
+      title: 'Edited title',
+      markdown: `${review.markdown} I would book this train again.`,
+    }
+    mockUpdatePost
+      .mockResolvedValueOnce({ post: { ...review, ...changed } })
+      .mockResolvedValueOnce({ post: review })
+    mockReplacePostRatings.mockRejectedValueOnce(new ApiError('Stale ratings', 409))
+    render(
+      <PostForm
+        postType='review'
+        post={review}
+      />,
+    )
+    const title = screen.getByTestId('post-form-title-input')
+    const text = screen.getByTestId('post-form-content-textarea')
+    const save = screen.getByText('Save Changes')
+    fireEvent.change(title, { target: { value: changed.title } })
+    fireEvent.change(text, { target: { value: changed.markdown } })
+    fireEvent.click(screen.getByTestId('star-rating-5'))
+    fireEvent.click(save)
+    await waitFor(() =>
+      expect(mockToastError).toHaveBeenCalledWith(expect.stringContaining('Stale ratings')),
+    )
+    expect(mockUpdatePost).toHaveBeenCalledWith(review.id, expect.objectContaining(changed))
+    await waitFor(() => expect(save).toBeEnabled())
+    fireEvent.change(title, { target: { value: review.title } })
+    fireEvent.change(text, { target: { value: review.markdown } })
+    fireEvent.click(screen.getByTestId('star-rating-3'))
+    fireEvent.click(save)
+    await waitFor(() => expect(mockRouterPush).toHaveBeenCalled())
+    expect(mockUpdatePost).toHaveBeenLastCalledWith(
+      review.id,
+      expect.objectContaining({ title: review.title, markdown: review.markdown }),
+    )
+    expect(mockReplacePostRatings).toHaveBeenCalledTimes(1)
+  })
+
   it('retries a caption against the last saved ratings without overwriting a concurrent edit', async () => {
     const review: Post = {
       ...mockDiscussion,

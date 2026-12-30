@@ -50,6 +50,7 @@ function buildInput(): SubmitPostInput {
     hpPhone: '',
     hpWebsite: '',
     images: [],
+    onContentSaved: vi.fn<SubmitPostInput['onContentSaved']>(),
     originalImages: [],
     initialRelatedUrls: [],
     isAnonymous: false,

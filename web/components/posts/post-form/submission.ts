@@ -36,6 +36,7 @@ export interface SubmitPostInput {
   hpPhone: string
   hpWebsite: string
   images: ImageEntry[]
+  onContentSaved: (slug?: string) => void
   originalImages: NonNullable<Post['images']>
   initialRelatedUrls: RelatedUrl[]
   isAnonymous: boolean
@@ -123,6 +124,7 @@ async function updateExistingPost(input: SubmitPostInput): Promise<SubmitPostRes
       }),
   })
 
+  input.onContentSaved(input.slug)
   if (input.postType === 'review') {
     try {
       await input.saveRatings(saved.id)

@@ -81,7 +81,8 @@ export function usePostFormController(props: PostFormProps) {
     subjectOptions: experienceSubjectOptions,
   })
   const slugRef = useRef(post?.slug ?? '')
-  const initialSlugRef = useRef(post?.slug ?? '')
+  // A refresh can replace props without replacing the draft. Advance only after our PATCH.
+  const [savedContent, setSavedContent] = useState({ title, markdown, slug: post?.slug ?? '' })
   const hpWebsiteRef = useRef<HTMLInputElement>(null)
   const hpPhoneRef = useRef<HTMLInputElement>(null)
   const textareaRef = useTextareaAutoResize(markdown)
@@ -105,14 +106,19 @@ export function usePostFormController(props: PostFormProps) {
     hpWebsiteRef,
     imageState,
     initialRelatedUrls,
-    initialSlugRef,
+    onContentSaved: slug =>
+      setSavedContent({
+        title: contentLocked ? savedContent.title : title,
+        markdown: contentLocked ? savedContent.markdown : markdown,
+        slug: slug?.trim() || savedContent.slug,
+      }),
     isAdmin,
     isAnonymous,
     isEdit,
     language,
     markdown,
     onSubmitted,
-    post,
+    post: post && { ...post, ...savedContent },
     postType,
     privacy: community.privacy,
     proofFile,

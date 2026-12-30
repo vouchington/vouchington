@@ -61,6 +61,7 @@ function buildInput(): SubmitPostInput {
     hpPhone: '',
     hpWebsite: '',
     images: [],
+    onContentSaved: vi.fn<SubmitPostInput['onContentSaved']>(),
     originalImages: [],
     initialRelatedUrls: [],
     isAnonymous: false,
@@ -78,9 +79,7 @@ function buildInput(): SubmitPostInput {
 }
 
 describe('usePostFormSubmit', () => {
-  beforeEach(() => {
-    vi.clearAllMocks()
-  })
+  beforeEach(() => vi.clearAllMocks())
 
   it('opens the username dialog when submit fails with IDENTITY_REQUIRED', async () => {
     const router = { push: vi.fn<VitestLooseMock>() }
