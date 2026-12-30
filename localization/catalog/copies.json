@@ -220,6 +220,7 @@
 {"descriptor":null,"id":"copy.contributions.limitPost"},
 {"descriptor":null,"id":"copy.contributions.limitSource"},
 {"descriptor":null,"id":"copy.contributions.retryAfter"},
+{"descriptor":null,"id":"copy.contributions.retryAt"},
 {"descriptor":null,"id":"copy.contributions.retryLater"},
 {"descriptor":null,"id":"copy.contributions.upgradeForHigherLimits"},
 {"descriptor":null,"id":"copy.copyright.caseLabel.claimantUnavailable"},
