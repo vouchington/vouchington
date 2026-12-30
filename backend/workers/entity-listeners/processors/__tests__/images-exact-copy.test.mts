@@ -7,8 +7,8 @@ import { finalizeImageMetadata } from '../../../../services/images/upload-state.
 import { createTestUser, insertPendingTestImage } from '@voucha/test-helpers'
 import { putS3Object } from '@voucha/test-helpers/aws-emulator-s3'
 import {
-  insertTestImageForStaydownSha256,
   readCopyrightStaydownMatches,
+  setStaydownEntrySha256ForTest,
 } from '@voucha/test-helpers/data-stores/psql/copyright-staydown'
 import { createRestrictedStaydownCase } from '@voucha/test-helpers/services/copyright-notices/staydown-fixture'
 import { processImageCreated } from '../images.mts'
@@ -28,11 +28,8 @@ describe('real upload completion to exact-copy staydown alert', () => {
     const bytes = Buffer.from(`staydown-real-upload-${crypto.randomUUID()}`)
     const sha256 = createHash('sha256').update(bytes).digest()
     const staydownCase = await createRestrictedStaydownCase()
-    const originalOwner = await createTestUser()
-    // Seed a confirmed image record matching the exact bytes to be uploaded by the second user.
-    const matchingSeedId = await insertTestImageForStaydownSha256(originalOwner.id, sha256)
-    void matchingSeedId
-
+    // The confirmed entry holds the same bytes the second person uploads below.
+    await setStaydownEntrySha256ForTest(staydownCase.noticeId, sha256)
     const uploader = await createTestUser()
     const pendingId = await insertPendingTestImage(uploader.id)
     await putS3Object({
@@ -41,11 +38,6 @@ describe('real upload completion to exact-copy staydown alert', () => {
       Body: bytes,
       ContentType: 'image/png',
     })
-
-    // Confirm a staydown case whose entry hash matches our real bytes.
-    const { setStaydownEntrySha256ForTest } =
-      await import('@voucha/test-helpers/data-stores/psql/copyright-staydown')
-    await setStaydownEntrySha256ForTest(staydownCase.noticeId, sha256)
 
     const completed = await completeImageUpload(uploader, pendingId)
     expect(completed.id).toBe(pendingId)

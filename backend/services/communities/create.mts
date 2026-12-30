@@ -1,11 +1,5 @@
 import { isUniqueViolation } from '@vouchington/postgres'
-import {
-  beginTransaction,
-  registerPostCommitAction,
-  withTransactionOptions,
-  type QueryOptions,
-} from '@data-stores/psql'
-import { enqueueOnImageCreated } from '@queues/entity-listeners/enqueues'
+import { beginTransaction, withTransactionOptions, type QueryOptions } from '@data-stores/psql'
 import createHttpError from 'http-errors'
 import { v7 as uuidv7 } from 'uuid'
 import type { ContentProvenance } from '@voucha/types/entities/content-provenance'
@@ -14,6 +8,7 @@ import { normalizeContentLanguageTag } from '@ts-shared/languages/content-langua
 import type { CommunityWithOwner } from './get.mts'
 import { validateCreateCommunityInput } from './create-validation.mts'
 import { insertCommunity } from './create-insert.mts'
+import { enqueueCommunityImageListeners } from './image-listeners.mts'
 import type { CreateCommunityInput } from './create-types.mts'
 export type { CreateCommunityInput } from './create-types.mts'
 
@@ -41,14 +36,14 @@ export async function createCommunity(
     if (queryOptions?.query) {
       return await withTransactionOptions(queryOptions, async query => {
         const community = await insertCommunity(query, insert)
-        enqueueCommunityImagesAfterCommit(community, query)
+        enqueueCommunityImageListeners(placedImageIds(community), query)
         return community
       })
     }
     await using query = await beginTransaction()
     const community = await insertCommunity(query, insert)
     await query.commit()
-    enqueueCommunityImages(community)
+    enqueueCommunityImageListeners(placedImageIds(community))
     return community
   } catch (err) {
     if (isUniqueViolation(err)) {
@@ -58,32 +53,8 @@ export async function createCommunity(
   }
 }
 
-function enqueueCommunityImagesAfterCommit(
-  community: CommunityWithOwner,
-  query: NonNullable<QueryOptions['query']>,
-): void {
-  const imageIds = [
-    ...new Set(
-      [community.profile_image_id, community.banner_image_id].filter((id): id is string =>
-        Boolean(id),
-      ),
-    ),
-  ]
-  if (imageIds.length === 0) return
-  registerPostCommitAction(query, async () => {
-    await Promise.all(imageIds.map(id => enqueueOnImageCreated(id)))
-  })
-}
-
-function enqueueCommunityImages(community: CommunityWithOwner): void {
-  const imageIds = [
-    ...new Set(
-      [community.profile_image_id, community.banner_image_id].filter((id): id is string =>
-        Boolean(id),
-      ),
-    ),
-  ]
-  for (const id of imageIds) void enqueueOnImageCreated(id)
+function placedImageIds(community: CommunityWithOwner) {
+  return [community.profile_image_id, community.banner_image_id]
 }
 
 export { validateCreateCommunityInput } from './create-validation.mts'

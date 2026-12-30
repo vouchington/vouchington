@@ -127,18 +127,6 @@ export async function insertCopyrightNoticeTargetForTest(input: {
   `)
 }
 
-/** Hard-purges a user row while preserving retained_user_identities in staydown tests. */
-export async function hardPurgeUserForStaydownTest(userId: string): Promise<void> {
-  await write(sql`/* hardPurgeUserForStaydownTest:delete */
-    DELETE FROM users WHERE id = ${userId}::uuid
-  `)
-  await write(sql`/* hardPurgeUserForStaydownTest:mark */
-    UPDATE retained_user_identities
-    SET purged_at = CURRENT_TIMESTAMP
-    WHERE id = ${userId}::uuid AND purged_at IS NULL
-  `)
-}
-
 /** Reads staff-projected staydown matches for a notice directly in tests. */
 export async function readStaffStaydownMatchesForTest(noticeId: string) {
   await using transaction = await beginTransaction()
@@ -146,6 +134,8 @@ export async function readStaffStaydownMatchesForTest(noticeId: string) {
   await transaction.commit()
   return result.get(noticeId)?.matches ?? []
 }
+
+/** Points a case's confirmed entry at real uploaded bytes. */
 export async function setStaydownEntrySha256ForTest(
   noticeId: string,
   sha256: Buffer,

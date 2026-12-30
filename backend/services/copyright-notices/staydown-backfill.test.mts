@@ -8,7 +8,6 @@ import {
 } from '@voucha/test-helpers'
 import { softDeleteTestImage } from '@voucha/test-helpers/entities/image-storage-fixtures'
 import {
-  hardPurgeUserForStaydownTest,
   insertTestImageForStaydownSha256,
   readCopyrightStaydownEntries,
   readCopyrightStaydownMatches,
@@ -21,6 +20,7 @@ import {
   backfillCopyrightStaydownExactMatchesPage,
   searchPendingStaydownBackfillEntryIds,
 } from './staydown-backfill.mts'
+import { cleanupSoftDeletedUser } from '../data-retention/cleanup-soft-deleted-user.mts'
 import { reviewCopyrightStaydownMatch } from './staydown-review.mts'
 
 describe('copyright staydown exact-copy backfill', () => {
@@ -137,7 +137,12 @@ describe('copyright staydown exact-copy backfill', () => {
 
     await backfillCopyrightStaydownExactMatchesPage(entry!.id, 20)
     await softDeleteUser(uploader.id)
-    await hardPurgeUserForStaydownTest(uploader.id)
+    const cutoff = new Date(Date.now() + 60_000)
+    let purge = await cleanupSoftDeletedUser(uploader.id, cutoff)
+    for (let page = 0; purge.hasMore && page < 10; page++) {
+      purge = await cleanupSoftDeletedUser(uploader.id, cutoff)
+    }
+    expect(purge).toMatchObject({ deleted: 1, hasMore: false })
 
     const matches = await readCopyrightStaydownMatches(staydownCase.noticeId)
     expect(matches).toEqual([

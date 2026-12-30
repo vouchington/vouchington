@@ -10,11 +10,9 @@ import { enqueueLanguageDetection } from '@queues/content-analysis/enqueues'
 import { enqueueRefreshTopHashtags } from '@queues/psql/enqueues'
 
 export const processTopicCreated = async ({ id }: { id: string }) => {
-  await Promise.all([
-    repairEntityBloomKeys('topics', id),
-    invalidate.topics(id),
-    recordCopyrightStaydownExactMatchesForSurfaceOwner({ surface: 'topic', ownerId: id }),
-  ])
+  await repairEntityBloomKeys('topics', id)
+  await invalidate.topics(id)
+  await recordCopyrightStaydownExactMatchesForSurfaceOwner({ surface: 'topic', ownerId: id })
   void enqueueCreateTopicEmbedding(id)
   void enqueueBackfillCategoriesForTopicAliases(id)
   void enqueueBackfillRssFeedCategoriesForTopicAlias(id)
