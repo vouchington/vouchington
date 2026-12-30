@@ -293,7 +293,8 @@
           line: 61,
         }
       # Abandon one bounded page (cleanup_batch_size, max 1000) in chunks of 4 concurrent rows.
-      # Each abandoned row needs its own FOR NO KEY UPDATE retirement transaction and S3 delete after its staged source is removed.
+      # Each abandoned row needs its own FOR NO KEY UPDATE retirement transaction and S3 delete, which
+      # run at the same time as the delete of its staged source.
       - {
           file: backend/services/images/cleanup-abandoned-uploads.mts,
           callee: 'deleteAbandonedStorage',
