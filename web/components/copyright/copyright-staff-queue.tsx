@@ -2,7 +2,7 @@
 
 import { UnsavedChangesGuard } from '@/components/shared/unsaved-changes-guard'
 import { pageHasContinuation } from '@vouchington/api-client'
-import { useRef, useState, useTransition } from 'react'
+import { useRef, useState, useTransition, type ReactNode } from 'react'
 import { Textarea } from '@/components/ui/textarea'
 import { InfiniteScroll } from '@/components/shared/infinite-scroll'
 import { usePaginatedList } from '@/hooks/use-paginated-list'
@@ -10,6 +10,8 @@ import { usePendingAiRefresh } from '@/hooks/use-pending-ai-refresh'
 import { listCopyrightReviewQueue } from '@/lib/api/client/copyright-notices'
 import onError, { onSuccess } from '@/lib/on-error'
 import type { CopyrightStaffQueueItem, CopyrightStaffQueuePage } from '@/types/copyright-notices'
+import { useOptionalAuth } from '@/lib/auth/context'
+import { Drafts, hasDecisionEdits, useDraftMap } from './use-copyright-staff-decision-draft'
 import { CopyrightStaffCase } from './copyright-staff-case'
 
 export function CopyrightStaffQueue({
@@ -37,6 +39,7 @@ export function CopyrightStaffQueue({
       loadPage: after => listCopyrightReviewQueue({ after }),
     },
   )
+  const viewerId = useOptionalAuth()?.currentUser?.id
   const noticeById = new Map<string, CopyrightStaffQueueItem>()
   for (const page of pages) {
     for (const notice of page.copyright_notices) noticeById.set(notice.id, notice)
@@ -125,31 +128,58 @@ export function CopyrightStaffQueue({
           </p>
         </>
       )}
-      <InfiniteScroll
-        hasNextPage={hasNextPage}
-        endCursor={endCursor}
-        onLoadMore={handleLoadMore}
-        loadingMore={loadingMore}
-        fetchError={fetchError}
-        clearError={clearError}
-        resetKey={resetKey}
-        itemCount={notices.length}
-        emptyState={<p className='text-muted-foreground'>No copyright cases need review.</p>}
+      <CopyrightStaffDecisionDrafts
+        key={viewerId}
+        loaded={noticeById}
+        canContinue={canContinue}
       >
-        {notices.map(notice => (
-          <CopyrightStaffCase
-            key={`${notice.id}:${caseRevisions[notice.id] ?? 0}`}
-            canAdminister={canAdminister}
-            notice={notice}
-            pending={pending}
-            rationale={trimmedRationale}
-            submit={(action, success) =>
-              runAction(notice.id, action, success, { clearRationale: true })
-            }
-            submitRecovery={(action, success) => runAction(notice.id, action, success)}
-          />
-        ))}
-      </InfiniteScroll>
+        <InfiniteScroll
+          hasNextPage={hasNextPage}
+          endCursor={endCursor}
+          onLoadMore={handleLoadMore}
+          loadingMore={loadingMore}
+          fetchError={fetchError}
+          clearError={clearError}
+          resetKey={resetKey}
+          itemCount={notices.length}
+          emptyState={<p className='text-muted-foreground'>No copyright cases need review.</p>}
+        >
+          {notices.map(notice => (
+            <CopyrightStaffCase
+              key={`${notice.id}:${caseRevisions[notice.id] ?? 0}`}
+              canAdminister={canAdminister}
+              notice={notice}
+              pending={pending}
+              rationale={trimmedRationale}
+              submit={(action, success) =>
+                runAction(notice.id, action, success, { clearRationale: true })
+              }
+              submitRecovery={(action, success) => runAction(notice.id, action, success)}
+            />
+          ))}
+        </InfiniteScroll>
+      </CopyrightStaffDecisionDrafts>
     </div>
+  )
+}
+
+/** Only the queue owns these drafts. A refreshed page can temporarily displace an edited notice. */
+function CopyrightStaffDecisionDrafts({
+  children,
+  loaded,
+  canContinue,
+}: {
+  children: ReactNode
+  loaded: ReadonlyMap<string, CopyrightStaffQueueItem>
+  canContinue: boolean
+}) {
+  const state = useDraftMap()
+  const hasOffPageDraft =
+    canContinue && [...state[0]].some(([id, draft]) => !loaded.has(id) && hasDecisionEdits(draft))
+  return (
+    <Drafts.Provider value={state}>
+      <UnsavedChangesGuard dirty={hasOffPageDraft} />
+      {children}
+    </Drafts.Provider>
   )
 }
