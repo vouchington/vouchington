@@ -41,6 +41,8 @@ function fixture() {
   git('commit', '-qm', 'base')
   write('backend/classify.mts', source)
   write('backend/barrel.mts', "export * from './classify.mts'\n")
+  write('backend/[id].mts', "export * from './classify.mts'\n")
+  write('backend/i.mts', source)
   write('backend/broken.mts', 'export const broken = )\n')
   write('backend/ignored.mts', `/* v8 ignore file */\n${source}`)
   write('backend/absent.mts', source)
@@ -58,6 +60,20 @@ function fixture() {
 }
 
 describe('backend Bun coverage without a Vitest producer', () => {
+  it('maps a literal bracketed path independently of a dirty glob match', () => {
+    const { file, run, write } = fixture()
+    write('backend/i.mts', 'export const changed = true\n')
+    const report = 'SF:backend/[id].mts\nDA:1,1\nLF:1\nLH:1\nend_of_record\n'
+    writeFileSync(file, report)
+    expect(run().status).toBe(0)
+    expect(readFileSync(file, 'utf8')).toBe('SF:backend/[id].mts\nLF:0\nLH:0\nend_of_record\n')
+
+    write('backend/[id].mts', 'export const changed = true\n')
+    writeFileSync(file, report)
+    expect(run().status).toBe(1)
+    expect(readFileSync(file, 'utf8')).toBe(report)
+  })
+
   it('matches a mixed report for an empty line map and keeps evidence when V8 omits a file', () => {
     const { file, report, run } = fixture()
     const barrel = 'SF:backend/barrel.mts\nDA:1,1\nLF:1\nLH:1\nend_of_record\n'

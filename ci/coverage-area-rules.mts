@@ -95,9 +95,7 @@ function backendMapTargets(base: string, head: string, bunOnly: Set<string>) {
     '--',
     'backend/',
   )
-  const paths = changed
-    .split('\0')
-    .filter(path => bunOnly.has(path) && matches(path) && !picomatch.scan(path).isGlob)
+  const paths = changed.split('\0').filter(path => bunOnly.has(path) && matches(path))
   if (!paths.length) return []
   // The provider reads the worktree. Never project a different revision's
   // statement map onto the line numbers in a pull request's reports.
@@ -106,7 +104,7 @@ function backendMapTargets(base: string, head: string, bunOnly: Set<string>) {
     git('rev-parse', '--verify', '--end-of-options', `${head}^{commit}`)
   )
     throw new Error('Backend coverage requires the requested head to be checked out')
-  git('diff', '--quiet', 'HEAD', '--', ...paths)
+  git('--literal-pathspecs', 'diff', '--quiet', 'HEAD', '--', ...paths)
   return paths.filter(path => lstatSync(path).isFile())
 }
 
