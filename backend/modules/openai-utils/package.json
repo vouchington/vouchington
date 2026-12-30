@@ -30,6 +30,6 @@
     "@vouchington/ai": "^0.7.0",
     "@vouchington/queue-errors": "^0.2.1",
     "glide-mq": "^0.20.0",
-    "openai": "^7.80.0"
+    "openai": "^7.82.1"
   }
 }
