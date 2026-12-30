@@ -1,28 +1,32 @@
 import { randomUUID } from 'node:crypto'
-import { afterEach, describe, expect, it } from 'vitest'
-import { type ChannelPubSub, createChannelPubSub } from '../channel-pubsub.mts'
+import { afterAll, afterEach, describe, expect, it } from 'vitest'
+import { createChannelPubSub } from '../channel-pubsub.mts'
 
 const channelPrefix = 'test:valkey:channel-pubsub'
 
 describe('createChannelPubSub', () => {
-  let cleanup: Array<() => void | Promise<void>> = []
-  let closePubSub: (() => Promise<void>) | null = null
+  // Glide can retain sockets for several seconds after close. Reuse one owner
+  // per codec across independent keys. Terminal shutdown needs its own owner.
+  const json = createChannelPubSub<{ x: string }>(channelPrefix)
+  const custom = createChannelPubSub<number>(channelPrefix, {
+    serialize: value => (value === 0 ? 'malformed' : `value:${value}`),
+    deserialize: payload => {
+      if (!payload.startsWith('value:')) throw new Error('Missing value prefix')
+      return Number(payload.slice(6))
+    },
+  })
 
-  // Owner close() releases the publisher and subscriber clients; closeSubscriber() alone leaves
-  // the publisher's Glide socket open for the rest of the fork.
+  let cleanup: Array<() => void | Promise<void>> = []
+
   afterEach(async () => {
     for (const fn of cleanup.toReversed()) {
       await fn()
     }
     cleanup = []
-    await closePubSub?.()
-    closePubSub = null
   })
-
-  function own<T>(pubSub: ChannelPubSub<T>): ChannelPubSub<T> {
-    closePubSub = () => pubSub.close()
-    return pubSub
-  }
+  afterAll(async () => {
+    await Promise.all([json.close(), custom.close()])
+  })
 
   function trackClose<T extends { close(): void | Promise<void> }>(subscription: T): T {
     cleanup.push(() => subscription.close())
@@ -30,28 +34,24 @@ describe('createChannelPubSub', () => {
   }
 
   it('publishes and receives JSON payloads', async () => {
-    const pubSub = own(createChannelPubSub<{ x: number }>(channelPrefix))
-
     const key = randomUUID()
-    const sub = trackClose(await pubSub.subscribe(key))
-    const received = nextMessage<{ x: number }>(sub.setHandler)
-    await pubSub.publish(key, { x: 42 })
-    await expect(received).resolves.toEqual({ x: 42 })
+    const sub = trackClose(await json.subscribe(key))
+    const received = nextMessage<{ x: string }>(sub.setHandler)
+    await json.publish(key, { x: 'hello' })
+    await expect(received).resolves.toEqual({ x: 'hello' })
   })
 
   it('replays buffered messages after a handler is installed', async () => {
-    const pubSub = own(createChannelPubSub<{ x: string }>(channelPrefix))
-
     const key = randomUUID()
-    const sub = trackClose(await pubSub.subscribe(key))
+    const sub = trackClose(await json.subscribe(key))
     const ready = nextMessage<{ x: string }>(sub.setHandler)
-    await pubSub.publish(key, { x: 'ready' })
+    await json.publish(key, { x: 'ready' })
     await expect(ready).resolves.toEqual({ x: 'ready' })
     sub.setHandler(null)
 
-    const probe = trackClose(await pubSub.subscribe(key))
+    const probe = trackClose(await json.subscribe(key))
     const seen = nextMessage<{ x: string }>(probe.setHandler)
-    await pubSub.publish(key, { x: 'buffered' })
+    await json.publish(key, { x: 'buffered' })
     await seen
 
     const received: Array<{ x: string }> = []
@@ -62,55 +62,38 @@ describe('createChannelPubSub', () => {
   })
 
   it('supports custom serializers and deserializers', async () => {
-    const pubSub = own(
-      createChannelPubSub<number>(channelPrefix, {
-        serialize: value => `value:${value}`,
-        deserialize: payload => Number(payload.slice(6)),
-      }),
-    )
-
     const key = randomUUID()
-    const sub = trackClose(await pubSub.subscribe(key))
+    const sub = trackClose(await custom.subscribe(key))
     const received = nextMessage<number>(sub.setHandler)
-    await pubSub.publish(key, 99)
+    await custom.publish(key, 99)
     await expect(received).resolves.toEqual(99)
   })
 
   it('delivers a message to every active subscription for the same key', async () => {
-    const pubSub = own(createChannelPubSub<{ done: boolean }>(channelPrefix))
-
     const key = randomUUID()
-    const subA = trackClose(await pubSub.subscribe(key))
-    const subB = trackClose(await pubSub.subscribe(key))
-    const receivedA = nextMessage<{ done: boolean }>(subA.setHandler)
-    const receivedB = nextMessage<{ done: boolean }>(subB.setHandler)
-    await pubSub.publish(key, { done: true })
-    expect(await receivedA).toEqual({ done: true })
-    expect(await receivedB).toEqual({ done: true })
+    const subA = trackClose(await json.subscribe(key))
+    const subB = trackClose(await json.subscribe(key))
+    const receivedA = nextMessage<{ x: string }>(subA.setHandler)
+    const receivedB = nextMessage<{ x: string }>(subB.setHandler)
+    await json.publish(key, { x: 'both' })
+    expect(await receivedA).toEqual({ x: 'both' })
+    expect(await receivedB).toEqual({ x: 'both' })
   })
 
   it('contains decode failures and keeps the subscription usable', async () => {
-    const pubSub = own(
-      createChannelPubSub<{ x: number }>(channelPrefix, {
-        serialize: value => (value.x === 0 ? 'not-json' : JSON.stringify(value)),
-      }),
-    )
-
     const key = randomUUID()
-    const sub = trackClose(await pubSub.subscribe(key))
-    const received = nextMessage<{ x: number }>(sub.setHandler)
+    const sub = trackClose(await custom.subscribe(key))
+    const received = nextMessage<number>(sub.setHandler)
 
-    await pubSub.publish(key, { x: 0 })
-    await pubSub.publish(key, { x: 1 })
-    await expect(received).resolves.toEqual({ x: 1 })
+    await custom.publish(key, 0)
+    await custom.publish(key, 1)
+    await expect(received).resolves.toBe(1)
   })
 
   it('rejects direct subscriber closure while subscriptions are active', async () => {
-    const pubSub = own(createChannelPubSub<{ x: number }>(channelPrefix))
+    const subscription = trackClose(await json.subscribe(randomUUID()))
 
-    const subscription = trackClose(await pubSub.subscribe(randomUUID()))
-
-    await expect(pubSub.closeSubscriber()).rejects.toThrow(
+    await expect(json.closeSubscriber()).rejects.toThrow(
       'Cannot close subscriber while subscriptions are active',
     )
 
@@ -118,7 +101,8 @@ describe('createChannelPubSub', () => {
   })
 
   it('owner shutdown closes active subscriptions safely and is terminal', async () => {
-    const pubSub = own(createChannelPubSub<{ x: number }>(channelPrefix))
+    const pubSub = createChannelPubSub<{ x: number }>(channelPrefix)
+    cleanup.push(() => pubSub.close())
     const key = randomUUID()
     const subscription = await pubSub.subscribe(key)
 
