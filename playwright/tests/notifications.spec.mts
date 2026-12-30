@@ -37,14 +37,14 @@ test.describe('/my/notifications page', () => {
     const viewerId = await openUnreadFollow(page)
     const control = page.getByTestId('notifications-header-mark-all-as-read')
     const readAllCommitTimeoutMs = 5000
-    let readAllSucceeded = false
+    const committed = Promise.withResolvers<boolean>()
     const release = Promise.withResolvers<void>()
     let requests = 0
     await page.route('**/api/v1/my/notifications/read-all', async route => {
       if (route.request().method() !== 'POST') return route.continue()
       requests++
       const response = await route.fetch()
-      readAllSucceeded = response.ok()
+      committed.resolve(response.ok())
       await release.promise
       await route.fulfill({ response })
     })
@@ -52,13 +52,13 @@ test.describe('/my/notifications page', () => {
     let follower: string
     try {
       await control.click()
-      await expect
-        .poll(() => readAllSucceeded, {
-          message:
-            'Expected POST /api/v1/my/notifications/read-all to commit before the next follow',
-          timeout: readAllCommitTimeoutMs,
-        })
-        .toBe(true)
+
+      await test.step(
+        'POST /api/v1/my/notifications/read-all commits before the next follow',
+        async () => expect(await committed.promise).toBe(true),
+        { timeout: readAllCommitTimeoutMs },
+      )
+
       follower = await addFollow(viewerId)
       await expect(control).toBeDisabled()
       await expect(control).toHaveAttribute('aria-busy', 'true')
