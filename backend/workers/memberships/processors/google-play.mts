@@ -1,3 +1,4 @@
+import { isStoreSweepOverDepthLimit } from './store-sweep-depth.mts'
 import type { MembershipsJobPayloads } from '@queues/memberships/types'
 import {
   enqueueContinueRecoverGooglePlayActiveSources,
@@ -41,6 +42,7 @@ export async function recoverGooglePlayActiveSources(
   query?: Parameters<typeof findRecoverableGooglePlayActiveSourceJobs>[0],
 ): Promise<void> {
   if (!isGooglePlayApiConfigured()) return
+  if (await isStoreSweepOverDepthLimit()) return
   const batch = await findRecoverableGooglePlayActiveSourceJobs(query)
   // An hourly run can advance or finish the sweep before a waiting continuation runs.
   if (
