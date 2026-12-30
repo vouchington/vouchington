@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeAll } from 'vitest'
+import { describe, it, expect, beforeAll, vi } from 'vitest'
 import type { PrivateUser } from '@services/users/types'
 import { createRequest } from '@voucha/test-helpers/api/server'
 import {
@@ -103,19 +103,20 @@ describe('topics', () => {
 
         const staleCachedTopic = structuredClone(topic)
         delete staleCachedTopic.logo_image_placement
-        await caches.topics.set(topicId, staleCachedTopic)
+        // Injected into this process's cache reads. Written to the shared cache, the record would
+        // also abort any list that a parallel test runs while this topic is among its results.
+        using cacheRead = vi
+          .spyOn(caches.topics, 'cacheGetByAnyBatch')
+          .mockReturnValue(async ids => ids.map(id => (id === topicId ? staleCachedTopic : null)))
 
-        try {
-          const request = createRequest()
-          await request.authenticateAs(admin)
-          // The route streams JSON before resolving this cached topic batch. Rejecting the
-          // malformed entry aborts the response instead of returning a partial topic record.
-          await expect(
-            request.get(`/api/v1/topics?q=Topic+with+stale+cached+shape+${random}`),
-          ).rejects.toHaveProperty('code', 'ECONNRESET')
-        } finally {
-          await caches.topics.delete(topicId)
-        }
+        const request = createRequest()
+        await request.authenticateAs(admin)
+        // The route streams JSON before resolving this cached topic batch. Rejecting the
+        // malformed entry aborts the response instead of returning a partial topic record.
+        await expect(
+          request.get(`/api/v1/topics?q=Topic+with+stale+cached+shape+${random}`),
+        ).rejects.toHaveProperty('code', 'ECONNRESET')
+        expect(cacheRead).toHaveBeenCalled()
       })
 
       it('should filter topics by exact slugs', async () => {

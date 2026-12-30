@@ -4,8 +4,10 @@ import { createTestTopic, createTestUser } from '@voucha/test-helpers'
 import { createRequest } from '@voucha/test-helpers/api/server'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { insertTestExperience } from '@voucha/test-helpers/entities/experiences'
+import { invalidateTestTopics } from '@voucha/test-helpers/entities/topics/invalidate'
 import { executeTestPublicationChain } from '@voucha/test-helpers/publication-effect-chain'
 import { captureAddedPublicationEffectsForScope } from '@voucha/test-helpers/publication-effect-jobs'
+import { refresh } from '@services/entity-fetch/refresh'
 import { deletePost } from '@services/posts/delete'
 import { getPostByAny } from '@services/posts/get'
 import { getPrivateUserByAny } from '@services/users/get'
@@ -17,6 +19,8 @@ async function seedIndexableTopic() {
   const author = await createTestUser()
   const suffix = randomUUID().slice(0, 12)
   const topic = await createTestTopic({ hostname: `indexed-${suffix}.example.com` })
+  // Topic lists run by parallel tests can cache this topic's zero counts before its posts exist.
+  await refresh.topic_metrics(topic.id)
   const postIds = await Promise.all(
     [0, 1, 2].map(index =>
       insertTestExperience({
@@ -27,6 +31,10 @@ async function seedIndexableTopic() {
       }),
     ),
   )
+  // The raw inserts evict nothing. Eviction blocks older loads from caching, then the refresh
+  // caches the counts with these posts.
+  await invalidateTestTopics(topic.id)
+  await refresh.topic_metrics(topic.id)
   return { author, topicId: topic.id, postIds }
 }
 
