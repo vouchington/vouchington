@@ -11,7 +11,7 @@ import {
   waitForResourceCloseCallbacks,
 } from '@vouchington/vitest/diagnostics'
 import { createBunForkLeakDetector } from './bun-test/fork-leak-history.mts'
-import { readBunForkResources } from './bun-test/fork-leak.mts'
+import { readBunForkResources, trackBunSocketOwnership } from './bun-test/fork-leak.mts'
 import {
   registerBunPoolSockets,
   readBunPoolSocketHandles,
@@ -174,7 +174,7 @@ describe('Bun Linux fork leak guard', () => {
     const retained = {
       status: 1,
       output: expect.stringMatching(
-        /type: TCPSocketWrap[\s\S]*PostgreSQL pool metrics:[\s\S]*type: TCPServerWrap/,
+        /type: TCPSocketWrap[\s\S]*PostgreSQL pool metrics:[\s\S]*type: TCPServerWrap[\s\S]*Bun last samples/,
       ),
       junit: expect.stringContaining('tests="15" assertions="0" failures="2" skipped="0"'),
     }
@@ -191,6 +191,27 @@ describe('Bun Linux fork leak guard', () => {
 })
 
 describe('Bun pool socket attribution', () => {
+  it('keeps only the last sample per test and expires old counts', () => {
+    const client = {}
+    const handles = { active: new Set([client, {}]), owned: new Set([client]) }
+    const read = vi.fn<() => typeof handles | null>().mockReturnValue(handles)
+    const history = trackBunSocketOwnership(read)
+    history.sample()
+    history.checkpoint()
+    for (let index = 0; index < 7; index++) {
+      read.mockReturnValueOnce(null)
+      history.sample()
+      expect(history.sample()).toBe(handles)
+      history.checkpoint()
+    }
+    read.mockReturnValueOnce(null)
+    history.sample()
+    history.checkpoint()
+    expect(history.describe()).toContain(`${'1/2 -> '.repeat(7)}unknown`)
+    expect(history.describe().split(' -> ')).toHaveLength(8)
+    expect(read).toHaveBeenCalledTimes(16)
+  })
+
   it.each([false, true])('coalesces only registered socket growth (mixed: %s)', async mixed => {
     const expected =
       process.platform === 'linux'
