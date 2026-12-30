@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 import { spawnSync } from 'node:child_process'
-import { readFileSync } from 'node:fs'
+import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 import { afterEach, describe, expect, it } from 'vitest'
@@ -54,6 +54,7 @@ describe('Trivy install under its step deadline', () => {
       'body > "$out"',
       'printf 200',
     ])
+    writeFileSync(join(root, 'sleeps'), '')
     executable(root, 'sleep', ['echo "$1" >> "$FIXTURE/sleeps"'])
     executable(root, 'tar', ['echo trivy > "$RUNNER_TEMP/trivy"'])
 
@@ -73,12 +74,16 @@ describe('Trivy install under its step deadline', () => {
         const [cap, url = '', resume] = line.split(' ')
         return { cap: Number(cap), url, resume }
       })
-    const backoff = Number(readFileSync(join(root, 'sleeps'), 'utf8').trim())
-    return { result, attempts, backoff }
+    const waits = readFileSync(join(root, 'sleeps'), 'utf8').split('\n').filter(Boolean).map(Number)
+    return { result, attempts, waits }
   }
 
-  it.each(['checksums.txt', '.tar.gz'])('retries a stalled %s download in time', stalled => {
-    const { result, attempts, backoff } = install([
+  // The archive download resumes, so only the checksums download waits after a stall.
+  it.each([
+    ['checksums.txt', [5]],
+    ['.tar.gz', []],
+  ])('retries a stalled %s download in time', (stalled, expectedWaits) => {
+    const { result, attempts, waits } = install([
       `if [[ "$1" == *${stalled} ]] && [ ! -e "$FIXTURE/stalled" ]; then`,
       '  touch "$FIXTURE/stalled"; printf 000; exit 28',
       'fi',
@@ -87,14 +92,16 @@ describe('Trivy install under its step deadline', () => {
     expect(result).toMatchObject({ status: 0 })
     const retried = attempts.filter(attempt => attempt.url.endsWith(stalled))
     expect(retried).toHaveLength(2)
-    expect(retried[0]!.cap + backoff + retried[1]!.cap + healthySeconds).toBeLessThanOrEqual(
+    expect(waits).toEqual(expectedWaits)
+    const waited = waits.reduce((sum, wait) => sum + wait, 0)
+    expect(retried[0]!.cap + waited + retried[1]!.cap + healthySeconds).toBeLessThanOrEqual(
       deadline,
     )
   })
 
   it('continues a partly saved archive on a slow link and verifies it', () => {
     // Every attempt saves half the archive and times out, unless it continues from the saved half.
-    const { result, attempts } = install([
+    const { result, attempts, waits } = install([
       'if [[ "$1" == *.tar.gz ]]; then',
       '  if [ "$resume" = yes ]; then body | tail -n 1 >> "$out"; printf 206; exit 0; fi',
       '  body | head -n 1 > "$out"; printf 200; exit 28',
@@ -104,6 +111,7 @@ describe('Trivy install under its step deadline', () => {
     expect(result).toMatchObject({ status: 0 })
     const downloads = attempts.filter(attempt => attempt.url.endsWith('.tar.gz'))
     expect(downloads.map(attempt => attempt.resume)).toEqual(['no', 'yes'])
+    expect(waits).toEqual([])
     const transferSeconds = downloads.reduce((sum, attempt) => sum + attempt.cap, 0)
     expect(transferSeconds * slowestHealthyBytesPerSecond).toBeGreaterThanOrEqual(archiveBytes)
   })
