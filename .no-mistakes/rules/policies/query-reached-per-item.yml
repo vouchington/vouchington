@@ -312,14 +312,14 @@
       - {
           file: backend/services/openai-moderation/delete-flagged.mts,
           callee: 'deleteImageById',
-          line: 122,
+          line: 120,
         }
       # Record auto-removal audit after each completed image deletion on the bounded flagged-hash page
       # (flagged_image_hash_batch_size, default 25, max 1000).
       - {
           file: backend/services/openai-moderation/delete-flagged.mts,
           callee: 'recordAutoRemovalSafely',
-          line: 124,
+          line: 122,
         }
       # Finish one bounded page of pending quarantine copies and one of unfinished flagged-hash
       # deletions sequentially (image_quarantine_batch_size each, default 25, max 1000). Each image or

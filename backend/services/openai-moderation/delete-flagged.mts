@@ -109,20 +109,20 @@ export async function processFlaggedImageHashPage(input: {
   }
   await Promise.all(ids.map(id => publishTerminalImageState(id, true)))
 
-  if (isSexualMinors) {
-    const quarantined = await quarantineFlaggedPage(page)
-    if (!quarantined) return false
-  }
+  const settledIds = isSexualMinors ? await quarantineFlaggedPage(page) : new Set(ids)
   const deleteOptions = isSexualMinors
     ? ({ includeQuarantinePending: true, reportAdmissionFailure: true } as const)
     : undefined
   const auditReason = isSexualMinors ? 'openai_image_quarantine_csam' : undefined
   for (const row of page) {
+    if (!settledIds.has(row.id)) continue
     // oxlint-disable-next-line no-await-in-loop -- bounded page; keep post-reset deletion ordered by id
     await deleteImageById(row.id, deleteOptions)
     // oxlint-disable-next-line no-await-in-loop -- audit follows each completed deletion
     await recordAutoRemovalSafely(row.id, auditReason)
   }
+
+  if (settledIds.size < page.length) return false
 
   if (hasMore && input.enqueueContinuation) {
     await input.enqueueContinuation({

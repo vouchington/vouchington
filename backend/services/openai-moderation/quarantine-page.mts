@@ -11,7 +11,13 @@ export type QuarantinePageRow = {
   quarantined_at: Date | null
 }
 
-export async function quarantineFlaggedPage(page: readonly QuarantinePageRow[]): Promise<boolean> {
+/**
+ * Copies each stored file on the page to quarantine and returns the ids of the rows that are safe to
+ * delete. One file that cannot be copied does not hold back the rows of the others.
+ */
+export async function quarantineFlaggedPage(
+  page: readonly QuarantinePageRow[],
+): Promise<Set<string>> {
   const ids = page.map(row => row.id)
   await using transaction = await beginTransaction()
   await transaction(sql`/* markImagesQuarantinePending */
@@ -21,10 +27,9 @@ export async function quarantineFlaggedPage(page: readonly QuarantinePageRow[]):
   `)
   await transaction.commit()
 
-  const distinctKeys = [...new Set(page.map(row => row.s3_key))]
   const confirmedKeys: string[] = []
-  let copyFailed = false
-  for (const s3Key of distinctKeys) {
+  const missingKeys: string[] = []
+  for (const s3Key of new Set(page.map(row => row.s3_key))) {
     const alreadyQuarantined = page.some(row => row.s3_key === s3Key && row.quarantined_at !== null)
     if (!alreadyQuarantined) {
       try {
@@ -32,8 +37,8 @@ export async function quarantineFlaggedPage(page: readonly QuarantinePageRow[]):
         await imageS3.copyImageToQuarantine({ s3_key: s3Key })
       } catch (err) {
         onError(err as Error)
-        copyFailed = true
-        break
+        if (isMissingS3ObjectError(err)) missingKeys.push(s3Key)
+        continue
       }
     }
     confirmedKeys.push(s3Key)
@@ -47,7 +52,33 @@ export async function quarantineFlaggedPage(page: readonly QuarantinePageRow[]):
         AND quarantine_pending_at IS NOT NULL
     `)
   }
-  return !copyFailed
+  const settledIds = new Set(
+    missingKeys.length > 0 ? await settleFailedUploads(ids, missingKeys) : [],
+  )
+  for (const row of page) {
+    if (confirmedKeys.includes(row.s3_key)) settledIds.add(row.id)
+  }
+  return settledIds
+}
+
+/**
+ * Cleanup deletes a failed upload's stored file but keeps its row, so there is nothing left to
+ * quarantine. Any other row with a missing file stays pending: its upload may not be written yet.
+ */
+async function settleFailedUploads(
+  ids: readonly string[],
+  missingKeys: readonly string[],
+): Promise<string[]> {
+  const { rows } = await write<{ id: string }>(sql`/* settleFailedUploadsWithoutFile */
+    UPDATE images
+    SET quarantine_pending_at = NULL
+    WHERE id = ANY(${ids}::uuid[])
+      AND s3_key = ANY(${missingKeys}::text[])
+      AND upload_failed_at IS NOT NULL
+      AND quarantined_at IS NULL
+    RETURNING id
+  `)
+  return rows.map(row => row.id)
 }
 
 /**

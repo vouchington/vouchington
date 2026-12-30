@@ -10,8 +10,12 @@ import {
   resetTestImageToSharedUnmoderated,
   setTestImageModerationRow,
 } from '@voucha/test-helpers/entities/image-storage-fixtures'
+import { setTestImageHashWhileProcessing } from '@voucha/test-helpers/entities/image-upload-state'
+import { insertOwnedUploadCleanupCluster } from '@voucha/test-helpers/image-upload-cleanup'
+import { cleanupStagedUploadSources } from '@services/images/cleanup-staged-upload-source'
 import { getImageById, getImageByIdFromPrimary } from '@services/images/get'
 import * as imageS3 from '@services/images/s3'
+import { markImageUploadFailed } from '@services/images/upload-state'
 import { listPendingImageQuarantinePage, quarantineFlaggedPage } from '../quarantine-page.mts'
 import { deleteFlaggedImage } from '../delete-flagged.mts'
 import { applyImageOpenAIModerationResults } from '../image-moderation-queries.mts'
@@ -126,7 +130,7 @@ describe('shared image quarantine and verdict races', () => {
     expect(publishSpy).not.toHaveBeenCalledWith(imageId, false)
   })
 
-  it('records earlier confirmed quarantine keys and leaves failed copy pending and undeleted', async () => {
+  it('confirms the other keys when one copy fails, and leaves the failed row pending and undeleted', async () => {
     const firstUser = await createTestUser()
     const secondUser = await createTestUser()
     const hashA = randomBytes(32)
@@ -137,11 +141,11 @@ describe('shared image quarantine and verdict races', () => {
     const idA = await insertSharedImage(firstUser.id, hashA, keyA)
     const idB = await insertSharedImage(secondUser.id, hashB, keyB)
 
-    const ok = await quarantineFlaggedPage([
-      { id: idA, s3_key: keyA, quarantined_at: null },
+    const settled = await quarantineFlaggedPage([
       { id: idB, s3_key: keyB, quarantined_at: null },
+      { id: idA, s3_key: keyA, quarantined_at: null },
     ])
-    expect(ok).toBe(false)
+    expect([...settled]).toEqual([idA])
 
     await expect(readS3ObjectText(process.env.S3_BUCKET_QUARANTINE!, keyA)).resolves.toBe(
       'ok bytes',
@@ -156,5 +160,37 @@ describe('shared image quarantine and verdict races', () => {
 
     const pending = await listPendingImageQuarantinePage({ imageIds: [idA, idB] })
     expect(pending).toEqual([{ id: idB }])
+  })
+
+  it('quarantines and deletes a flagged file when an older failed upload of it has no stored file left', async () => {
+    const [firstUser, secondUser] = await Promise.all([createTestUser(), createTestUser()])
+    const sha256 = randomBytes(32)
+    const [failedId] = await insertOwnedUploadCleanupCluster(firstUser.id, 1, new Date())
+    if (!failedId) throw new Error('Missing failed upload fixture')
+    const failedKey = await setTestImageHashWhileProcessing(failedId, sha256)
+    await markImageUploadFailed(failedId, 'Upload failed after hashing')
+    expect(await cleanupStagedUploadSources([failedId])).toBe(1)
+
+    const { s3Key: liveKey } = await registerTestImageStorageObject(sha256)
+    expect(liveKey).not.toBe(failedKey)
+    await putS3Object({ Bucket: process.env.S3_BUCKET_IMAGES!, Key: liveKey, Body: 'live bytes' })
+    const liveId = await insertSharedImage(secondUser.id, sha256, liveKey)
+    await setTestImageModerationRow(liveId, {
+      results: [{ flagged: true, categories: { 'sexual/minors': true } }],
+      flagged: true,
+    })
+
+    await expect(deleteFlaggedImage(liveId)).resolves.toBe(true)
+
+    await expect(readS3ObjectText(process.env.S3_BUCKET_QUARANTINE!, liveKey)).resolves.toBe(
+      'live bytes',
+    )
+    const options = { includeQuarantinePending: true }
+    const live = await getImageByIdFromPrimary(liveId, true, options)
+    expect(live?.quarantined_at).toBeInstanceOf(Date)
+    expect(live?.deleted_at).toBeInstanceOf(Date)
+    const failed = await getImageByIdFromPrimary(failedId, true, options)
+    expect(failed?.quarantined_at).toBeNull()
+    expect(failed?.deleted_at).toBeInstanceOf(Date)
   })
 })
