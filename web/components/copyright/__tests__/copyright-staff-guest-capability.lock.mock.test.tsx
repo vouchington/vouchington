@@ -22,7 +22,7 @@ vi.mock(import('@/lib/api/client/copyright-guest'), () => ({
   revokeCopyrightGuestCapability: vi.fn<typeof revokeCopyrightGuestCapability>(),
 }))
 
-import { CopyrightStaffGuestCapability } from './copyright-staff-guest-capability'
+import { CopyrightStaffGuestCapability } from '../copyright-staff-guest-capability'
 
 const mockIssue = vi.mocked(issueCopyrightGuestCapability)
 const mockList = vi.mocked(listCopyrightGuestCapabilities)

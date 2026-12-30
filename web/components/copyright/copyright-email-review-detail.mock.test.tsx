@@ -80,7 +80,7 @@ describe('CopyrightEmailReviewDetail locking', () => {
 
     const claimantName = fill('Claimant name', 'Claimant')
     const claimantContact = fill('Claimant contact information', '123 Main St')
-    const claimantEmail = fill('Claimant email', 'claimant@example.com')
+    const claimantEmail = fill('Claimant email', 'tests+51c2846f@voucha.ai')
     const workDescription = fill('Copyrighted work description', 'My photo')
     const signature = fill('Electronic signature', 'Claimant')
     const targetUrl = fill('Hosted use URL 1', 'https://voucha.ai/discussion/example')
@@ -92,7 +92,7 @@ describe('CopyrightEmailReviewDetail locking', () => {
     const rationale = fill('Review rationale', 'Verified manually.')
     const fallbackReason = fill('Manual fallback reason', 'No recommendation available.')
     const infoMessage = fill('Information request message', 'Draft request message.')
-    const replyAddress = fill('Reply address', 'reply@example.com')
+    const replyAddress = fill('Reply address', 'tests+6d1f3a90@voucha.ai')
     const noticeSearch = screen.getByLabelText('Find existing copyright notice')
     const approve = screen.getByRole('button', { name: 'Approve structured intake' })
 
@@ -124,7 +124,7 @@ describe('CopyrightEmailReviewDetail locking', () => {
     for (const field of fields) expect(field).toBeEnabled()
     expect(claimantName).toHaveValue('Claimant')
     expect(claimantContact).toHaveValue('123 Main St')
-    expect(claimantEmail).toHaveValue('claimant@example.com')
+    expect(claimantEmail).toHaveValue('tests+51c2846f@voucha.ai')
     expect(workDescription).toHaveValue('My photo')
     expect(signature).toHaveValue('Claimant')
     expect(targetUrl).toHaveValue('https://voucha.ai/discussion/example')
@@ -134,7 +134,7 @@ describe('CopyrightEmailReviewDetail locking', () => {
     expect(rationale).toHaveValue('Verified manually.')
     expect(fallbackReason).toHaveValue('No recommendation available.')
     expect(infoMessage).toHaveValue('Draft request message.')
-    expect(replyAddress).toHaveValue('reply@example.com')
+    expect(replyAddress).toHaveValue('tests+6d1f3a90@voucha.ai')
   })
 
   it('locks matched correspondence fields while admitting and restores values after failure', async () => {
