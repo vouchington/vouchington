@@ -33,8 +33,20 @@ export function useModQueueRejection({
   startTransition: TransitionStartFunction
 }) {
   const t = useTranslations()
-  const changedMessageByCode = {
-    COMMUNITY_POST_CONTENT_CHANGED: t('moderation.rejectPost.changedNotRejected'),
+
+  function rejectionError(err: unknown) {
+    const reviewConflict =
+      err instanceof ApiError && err.status === 409 && (!err.code || err.code === 'CONFLICT')
+    return onError(err, {
+      display: 'inline',
+      useServerMessage: !reviewConflict,
+      fallback: reviewConflict
+        ? t('moderation.rejectPost.reviewConflict')
+        : t('extracted.communities.modQueue.failedToRejectPost_05661041'),
+      displayMessageByCode: {
+        COMMUNITY_POST_CONTENT_CHANGED: t('moderation.rejectPost.changedNotRejected'),
+      },
+    })
   }
 
   // 409 means the post changed or someone else decided it first: show the queue as it now is.
@@ -59,19 +71,7 @@ export function useModQueueRejection({
         refresh()
       })
     } catch (err) {
-      const reviewConflict =
-        err instanceof ApiError && err.status === 409 && (!err.code || err.code === 'CONFLICT')
-      dispatch({
-        type: 'fail',
-        message: onError(err, {
-          display: 'inline',
-          useServerMessage: !reviewConflict,
-          fallback: reviewConflict
-            ? t('moderation.rejectPost.reviewConflict')
-            : t('extracted.communities.modQueue.failedToRejectPost_05661041'),
-          displayMessageByCode: changedMessageByCode,
-        }),
-      })
+      dispatch({ type: 'fail', message: rejectionError(err) })
       await reloadAfterConflict(err)
     } finally {
       dispatch({ type: 'stop' })
@@ -79,7 +79,7 @@ export function useModQueueRejection({
   }
 
   return {
-    changedMessageByCode,
+    rejectionError,
     handleRejectImmediate: (postId: string) => reject(postId, ''),
     handleRejectSubmit: (postId: string) => reject(postId, rejectionReason),
     reloadAfterConflict,

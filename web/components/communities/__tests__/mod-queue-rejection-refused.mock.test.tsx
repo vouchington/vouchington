@@ -1,6 +1,14 @@
+import {
+  makePost,
+  makeReport,
+  postsPage,
+} from '@/test-helpers/components/communities/mod-queue-rejection'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createNavMock, navMockModule } from '@/test-helpers/next-navigation-mock'
+import { LocaleProvider } from '@/lib/i18n/ui-locale-context'
+import { loadJsonMessages } from '@/lib/i18n/load-json-messages'
+import { mergeMessages } from '@/lib/i18n/use-translations'
 import type { CommunityModerationReport, CommunityPostsResponseBody } from '@/types/api-responses'
 
 const mockNav = createNavMock()
@@ -173,6 +181,42 @@ describe('ModQueue refused rejections', () => {
     expect(screen.queryByText(BULK_REFUSED)).not.toBeInTheDocument()
   })
 
+  it.each([undefined, 'CONFLICT'])(
+    'translates a pending report rejection after the reports refresh (%s)',
+    async code => {
+      mergeMessages('es', await loadJsonMessages('es'))
+      mockFetch.mockImplementation((url, init) => {
+        if (init?.method === 'PATCH')
+          return Promise.resolve(
+            Response.json({ code, message: 'Already reviewed' }, { status: 409 }),
+          )
+        if (
+          sentPatches().length &&
+          new URL(url as string, window.location.origin).pathname.endsWith('/reports/pending')
+        )
+          return Promise.resolve(Response.json({ reports: [] }))
+        return new Promise<Response>(() => {})
+      })
+      render(
+        <LocaleProvider locale='es'>
+          <ModQueue
+            data={postsPage([])}
+            reportsData={{ reports: [makeReport('Shown report', SHOWN)] }}
+            communitySlug='credit-cards'
+          />
+        </LocaleProvider>,
+      )
+      fireEvent.click(screen.getByRole('button', { name: 'Eliminar' }))
+      fireEvent.click(
+        within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Eliminar' }),
+      )
+      await waitFor(() => expect(screen.queryByText('Shown report')).not.toBeInTheDocument())
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        'El estado de la revisión cambió. No se aplicó tu rechazo.',
+      )
+    },
+  )
+
   it("sends the report's version and reloads the report when it is refused", async () => {
     renderQueue('reports', [], [makeReport('Shown report', SHOWN)])
 
@@ -213,46 +257,6 @@ async function refuseInBulk() {
 function confirmBulkRemoval() {
   fireEvent.click(within(getBulkToolbar()).getByRole('button', { name: 'Remove' }))
   fireEvent.click(within(getBulkToolbar()).getByRole('button', { name: 'Confirm' }))
-}
-
-function makePost(
-  id: string,
-  title: string,
-  reviewVersion: string,
-): CommunityPostsResponseBody['posts'][string] {
-  return {
-    id,
-    title,
-    markdown: 'Please review this.',
-    created_at: '2026-05-31T00:00:00.000Z',
-    review_version: reviewVersion,
-  } as CommunityPostsResponseBody['posts'][string]
-}
-
-function makeReport(label: string, reviewVersion: string): CommunityModerationReport {
-  return {
-    id: 'report-1',
-    entity_type: 'post',
-    entity_id: 'changed-1',
-    target_label: label,
-    target_content: null,
-    target_path: '/discussion/reported-post',
-    target_pending_community_review: true,
-    target_review_version: reviewVersion,
-    reason: 'spam',
-    status: 'pending',
-    report_count: 1,
-    created_at: '2026-05-31T00:00:00.000Z',
-  } as CommunityModerationReport
-}
-
-function postsPage(posts: CommunityPostsResponseBody['posts'][string][]) {
-  return {
-    results: posts.map(post => ({ __entity_type: 'post' as const, id: post.id })),
-    page_info: { has_next_page: false, end_cursor: null, start_cursor: null },
-    posts: Object.fromEntries(posts.map(post => [post.id, post])),
-    posts_metrics: {},
-  } satisfies CommunityPostsResponseBody
 }
 
 function sentPatches() {
