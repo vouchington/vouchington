@@ -8,7 +8,7 @@ import { normalizeContentLanguageTag } from '@ts-shared/languages/content-langua
 import type { CommunityWithOwner } from './get.mts'
 import { validateCreateCommunityInput } from './create-validation.mts'
 import { insertCommunity } from './create-insert.mts'
-import { enqueueCommunityImageListeners } from './image-listeners.mts'
+import { enqueueCommunityImageListener } from './image-listener.mts'
 import type { CreateCommunityInput } from './create-types.mts'
 export type { CreateCommunityInput } from './create-types.mts'
 
@@ -36,14 +36,16 @@ export async function createCommunity(
     if (queryOptions?.query) {
       return await withTransactionOptions(queryOptions, async query => {
         const community = await insertCommunity(query, insert)
-        enqueueCommunityImageListeners(placedImageIds(community), query)
+        enqueueCommunityImageListener(community.profile_image_id, query)
+        enqueueCommunityImageListener(community.banner_image_id, query)
         return community
       })
     }
     await using query = await beginTransaction()
     const community = await insertCommunity(query, insert)
     await query.commit()
-    enqueueCommunityImageListeners(placedImageIds(community))
+    enqueueCommunityImageListener(community.profile_image_id)
+    enqueueCommunityImageListener(community.banner_image_id)
     return community
   } catch (err) {
     if (isUniqueViolation(err)) {
@@ -51,10 +53,6 @@ export async function createCommunity(
     }
     throw err
   }
-}
-
-function placedImageIds(community: CommunityWithOwner) {
-  return [community.profile_image_id, community.banner_image_id]
 }
 
 export { validateCreateCommunityInput } from './create-validation.mts'

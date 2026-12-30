@@ -7,7 +7,7 @@ import {
   readImageSha256ForStaydownTest,
 } from '@voucha/test-helpers/data-stores/psql/copyright-staydown'
 import { createRestrictedStaydownCase } from '@voucha/test-helpers/services/copyright-notices/staydown-fixture'
-import { copyrightActionReconcileProcessors as stages } from './copyright-action-reconcile.mts'
+import { copyrightActionReconcileProcessors as stages } from '../copyright-action-reconcile.mts'
 
 describe('copyright action reconcile staydown stage', () => {
   it('completes a pending staydown entry and records exact copy matches', async () => {

@@ -19,7 +19,7 @@ import { addEntityBloomKeys } from '@services/entity-cache/bloom-filter-repair'
 import { enqueueCommunityMemberMetricInvalidationBestEffort } from './members/invalidate-user-metrics.mts'
 import { enqueueRefreshTopHashtags } from '@queues/psql/enqueues'
 import { enqueueReconcileMediaDeliveryRegistry } from '@queues/notifications/enqueues'
-import { enqueueCommunityImageListeners } from './image-listeners.mts'
+import { enqueueCommunityImageListener } from './image-listener.mts'
 import { buildCommunityUpdateStatement, validateCommunityUpdateInput } from './update-input.mts'
 import { communityUpdateReturning } from './community-update-returning.mts'
 import { updateCommunityInTransaction } from './update-transaction.mts'
@@ -83,13 +83,10 @@ export async function updateCommunity(
   }
   if (options?.query) registerPostCommitAction(options.query, addBloomKeys)
   else await addBloomKeys()
-  enqueueCommunityImageListeners(
-    [
-      updated.profile_image_id === community.profile_image_id ? null : updated.profile_image_id,
-      updated.banner_image_id === community.banner_image_id ? null : updated.banner_image_id,
-    ],
-    options?.query,
-  )
+  if (updated.profile_image_id !== community.profile_image_id)
+    enqueueCommunityImageListener(updated.profile_image_id, options?.query)
+  if (updated.banner_image_id !== community.banner_image_id)
+    enqueueCommunityImageListener(updated.banner_image_id, options?.query)
   if (!options?.query && !options?.client) {
     if (invalidatesMemberMetrics)
       await enqueueCommunityMemberMetricInvalidationBestEffort(communityId)
