@@ -1,4 +1,5 @@
 import { observePostgresReadRoutingForTest } from '@voucha/test-helpers/postgres-read-routing'
+import { deleteTestPostReviewRating } from '@voucha/test-helpers/entities/post-review-ratings'
 import { deleteProfileLink } from '../profile-links.mts'
 import { describe, expect, it, onTestFinished } from 'vitest'
 import {
@@ -98,6 +99,43 @@ describe('landing page submitted selections', () => {
       expect.objectContaining({ type: 'review', review: expect.objectContaining({ id: older }) }),
     ])
     expect((await getMyLandingPage(user.id, page.id)).items).toEqual(saved.items)
+  })
+
+  it('reports a grouped review that lost its rating while the editor was open', async () => {
+    const user = await createTestUser()
+    const topicId = await insertTestTopic({
+      name: `Group ${crypto.randomUUID()}`,
+      slug: `group-${crypto.randomUUID()}`,
+      createdById: user.id,
+    })
+    const reviewId = await insertTestReview({
+      userId: user.id,
+      topicRatings: [{ topicId, rating: 4 }],
+    })
+    // The second review keeps the topic available after the first loses its rating.
+    const retainedId = await insertTestReview({
+      userId: user.id,
+      topicRatings: [{ topicId, rating: 3 }],
+    })
+    const page = await createMyLandingPage(user.id, { title: 'Group', slug: 'group' })
+    const group = {
+      type: 'topic_group' as const,
+      topic_id: topicId,
+      entries: [reviewId, retainedId].map(review_post_id => ({
+        type: 'review' as const,
+        review_post_id,
+      })),
+    }
+    const saved = await replaceMyLandingPageItems(user.id, page.id, [], [group])
+    await deleteTestPostReviewRating(reviewId, topicId)
+    await expect(
+      replaceMyLandingPageItems(
+        user.id,
+        page.id,
+        saved.items.map(item => item.id),
+        [group],
+      ),
+    ).rejects.toMatchObject({ status: 400, code: 'LANDING_PAGE_REVIEW_TOPIC_MISMATCH' })
   })
 
   it('counts topic groups and their nested entries and preserves strict eligibility and membership checks', async () => {

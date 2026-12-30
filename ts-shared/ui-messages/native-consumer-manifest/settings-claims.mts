@@ -8,6 +8,7 @@ export const SETTINGS_CLAIMS = [
   { key: 'settings.deleteAccount.reauthDescription', consumers: ['dotnet', 'swift'] },
   { key: 'settings.emailLimit', consumers: ['dotnet', 'swift'] },
   { key: 'settings.entryUnavailable', consumers: ['dotnet', 'swift'], pending: true },
+  { key: 'settings.groupReviewMismatch', consumers: ['dotnet', 'swift'], pending: true },
   { key: 'settings.householdFinancialAccess.allow', consumers: ['dotnet', 'swift'] },
   { key: 'settings.householdFinancialAccess.allowedToast', consumers: ['dotnet', 'swift'] },
   { key: 'settings.householdFinancialAccess.experienceNotAllowed', consumers: ['dotnet', 'swift'] },
