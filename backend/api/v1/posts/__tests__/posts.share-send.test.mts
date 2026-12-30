@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
 import { createRequest } from '@voucha/test-helpers/api/server'
 import {
@@ -85,6 +86,17 @@ describe('post follower distribution routes', () => {
       .expect(400)
 
     await expect(countFollowerDistributionsForSenderForTest(sender.id)).resolves.toBe(before)
+  })
+
+  it('answers a missing send target before malformed send body diagnostics', async () => {
+    const sender = await createTestUser()
+    const request = createRequest()
+    await request.authenticateAs(sender)
+
+    await request
+      .post(`/api/v1/posts/${randomUUID()}/sends`)
+      .send({ audience: 'selected_followers', recipient_user_ids: [] })
+      .expect(404)
   })
 
   it('rejects extra send fields before distribution creation', async () => {
