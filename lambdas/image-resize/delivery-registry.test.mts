@@ -4,8 +4,8 @@ import type { S3Client } from '@aws-sdk/client-s3'
 import { createLambdaHandler, type LambdaHandlerDependencies } from './handler.mts'
 import { renderOgImage } from './og/render.mts'
 import { resolvePlacementS3Key } from './delivery-registry.mts'
+import { DynamoDBClient } from '@aws-sdk/client-dynamodb'
 import { S3OperationError } from './errors.mts'
-import * as deliveryRegistry from './delivery-registry.mts'
 
 describe('resolvePlacementS3Key', () => {
   it('throws a 500 configuration error when no media delivery registry table or region is configured', async () => {
@@ -155,9 +155,7 @@ describe('resolvePlacementS3Key', () => {
     const timeoutErr = Object.assign(new Error('The operation was aborted due to timeout'), {
       name: 'TimeoutError',
     })
-    const spy = vi
-      .spyOn(deliveryRegistry, 'readMediaDeliveryRegistryItem')
-      .mockRejectedValueOnce(timeoutErr)
+    const spy = vi.spyOn(DynamoDBClient.prototype, 'send').mockRejectedValueOnce(timeoutErr)
     try {
       await expect(
         resolvePlacementS3Key(

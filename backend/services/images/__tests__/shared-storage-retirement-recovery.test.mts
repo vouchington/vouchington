@@ -5,6 +5,7 @@ import * as imageUploadsEnqueues from '@queues/image-uploads/enqueues'
 import { createTestUser } from '@voucha/test-helpers'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import {
+  getRetiredStorageWindowForIds,
   imageStorageObjectExists,
   insertTestImageStorageObject,
 } from '@voucha/test-helpers/entities/image-storage-fixtures'
@@ -116,6 +117,7 @@ describe('shared image storage retirement recovery', () => {
     sweep.windows.staged.done = true
     sweep.windows.recovery.done = true
     sweep.windows.abandonment.done = true
+    sweep.windows.retiredStorage = await getRetiredStorageWindowForIds(rows.map(row => row.id))
     const saveSweep = async (next: typeof sweep) => {
       sweep = next
     }

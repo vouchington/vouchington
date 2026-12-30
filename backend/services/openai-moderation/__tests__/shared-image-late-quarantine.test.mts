@@ -17,7 +17,10 @@ import { deleteImageById } from '@services/images/delete'
 import { getImageByIdFromPrimary } from '@services/images/get'
 import * as imageS3 from '@services/images/s3'
 import { upsertImageOpenAIModeration } from '../images.mts'
+import { reconcilePendingImageQuarantines } from '../quarantine-reconciliation.mts'
 import * as moderationRequest from '../request.mts'
+import { openaiModerationWorkConfig } from '../work-limits.mts'
+import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 
 async function insertSharedImage(userId: string, sha256: Buffer, s3Key: string) {
   const id = await insertTestImage(userId)
@@ -34,7 +37,12 @@ describe('late quarantine of a deleted shared image', () => {
     vi.restoreAllMocks()
   })
 
-  it('retries a transient late CSAM quarantine copy failure and then retires the source object', async () => {
+  it('retries a transient late CSAM quarantine copy failure through the reconciler and then retires the source object', async context => {
+    context.onTestFinished(
+      overrideDynamicConfigFieldsForTest(openaiModerationWorkConfig, {
+        image_quarantine_batch_size: 1000,
+      }),
+    )
     const firstUser = await createTestUser()
     const secondUser = await createTestUser()
     const sha256 = randomBytes(32)
@@ -77,9 +85,9 @@ describe('late quarantine of a deleted shared image', () => {
     await expect(s3ObjectExists(process.env.S3_BUCKET_IMAGES!, s3Key)).resolves.toBe(true)
     await expect(imageStorageObjectExists({ s3Key })).resolves.toBe(true)
 
-    const retryResult = await upsertImageOpenAIModeration(secondId)
-    expect(retryResult).toMatchObject({ skipped: true, reason: 'already_moderated_flagged' })
-    expect(copySpy).toHaveBeenCalledTimes(2)
+    const reconciled = await reconcilePendingImageQuarantines()
+    expect(reconciled.reconciled).toBeGreaterThanOrEqual(1)
+    expect(copySpy.mock.calls.filter(([arg]) => arg.s3_key === s3Key)).toHaveLength(2)
     await expect(readS3ObjectText(process.env.S3_BUCKET_QUARANTINE!, s3Key)).resolves.toBe(
       'retry bytes',
     )

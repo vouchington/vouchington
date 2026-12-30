@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createTestUser } from '@voucha/test-helpers'
+import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { insertTestImage } from '@voucha/test-helpers/entities/images-insert'
 import {
   resetTestImageToSharedUnmoderated,
@@ -11,6 +12,7 @@ import * as imageS3 from '@services/images/s3'
 import { deleteFlaggedImage } from '../delete-flagged.mts'
 import { upsertImageOpenAIModeration } from '../images.mts'
 import * as moderationRequest from '../request.mts'
+import { openaiModerationWorkConfig } from '../work-limits.mts'
 
 async function insertSharedImage(userId: string, sha256: Buffer, s3Key: string) {
   const id = await insertTestImage(userId)
@@ -21,6 +23,10 @@ async function insertSharedImage(userId: string, sha256: Buffer, s3Key: string) 
 describe('shared image moderation', () => {
   beforeEach(() => {
     vi.spyOn(imageS3, 'getImageModerationUrl').mockResolvedValue('data:image/png;base64,AA==')
+  })
+
+  afterEach(() => {
+    vi.restoreAllMocks()
   })
 
   it('reuses a complete verdict from a deleted row and deletes all live siblings', async () => {
@@ -135,11 +141,16 @@ describe('shared image moderation', () => {
     expect(await getImageById(secondId)).toBeNull()
   })
 
-  it('enqueues a continuation page when flagged siblings exceed the batch size', async () => {
+  it('enqueues a continuation page when flagged siblings exceed the batch size', async context => {
+    context.onTestFinished(
+      overrideDynamicConfigFieldsForTest(openaiModerationWorkConfig, {
+        flagged_image_hash_batch_size: 2,
+      }),
+    )
     const sha256 = randomBytes(32)
     const s3Key = `${sha256.toString('hex')}-019b76da-a800-7000-8000-000000000006`
     const ids: string[] = []
-    for (let i = 0; i < 26; i++) {
+    for (let i = 0; i < 3; i++) {
       const user = await createTestUser()
       ids.push(await insertSharedImage(user.id, sha256, s3Key))
     }

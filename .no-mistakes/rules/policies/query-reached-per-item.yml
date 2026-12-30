@@ -297,7 +297,7 @@
       - {
           file: backend/services/images/cleanup-abandoned-uploads.mts,
           callee: 'deleteAbandonedStorage',
-          line: 69,
+          line: 73,
         }
       # Clean one bounded page of staged sources (cleanup_batch_size, max 1000). Each terminal row
       # needs its own FOR NO KEY UPDATE retirement transaction after its staged source S3 delete.
