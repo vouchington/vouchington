@@ -103,6 +103,24 @@ describe('useLandingPageEditorController', () => {
     },
   )
 
+  it.each([
+    ['handleDelete', 'Impossible de supprimer la page de destination'],
+    ['handleSetDefault', 'Impossible de définir la page de destination par défaut'],
+  ] as const)(
+    'keeps the action-specific fallback for a server failure in %s',
+    async (action, message) => {
+      const request = action === 'handleDelete' ? deleteMyLandingPage : setDefaultMyLandingPage
+      vi.mocked(request).mockRejectedValueOnce(new ApiError('Server error', 503))
+      const { result } = renderHook(() =>
+        useLandingPageEditorController({ ...page, is_default: false }, candidatesData),
+      )
+      await act(() => result.current[action]())
+      expect(toast.error).toHaveBeenCalledWith(message)
+      expect(result.current.loading).toBe(false)
+      expect(routerMock.push).not.toHaveBeenCalled()
+    },
+  )
+
   it('keeps the unsaved order and explains a grouped rating mismatch in French', async () => {
     vi.mocked(replaceMyLandingPageItems).mockRejectedValueOnce(
       new ApiError('Review does not match the selected topic', 400, {
