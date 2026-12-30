@@ -40,10 +40,12 @@ export function coverageSources(files: string[]) {
   return { vitestLines, bunOnly: bun }
 }
 
-// Generate the same line map as an untested Vitest file. Keep this report out of
-// coverage-artifacts: neither branch counts nor execution evidence came from it.
-export async function executableLines(include: string[]): Promise<Lines> {
-  if (!include.length) return new Map()
+// The provider runs without tests. Its temporary report is never execution evidence.
+export async function withV8Report<T>(
+  include: string[],
+  read: (file: string) => T,
+  exclude?: string[],
+) {
   const { createVitest } = await import('vitest/node')
   using reports = mkdtempDisposableSync(join(tmpdir(), 'backend-lines-'))
   const context = await createVitest({
@@ -53,8 +55,8 @@ export async function executableLines(include: string[]): Promise<Lines> {
       enabled: true,
       provider: 'v8',
       reporter: ['lcovonly'],
-      // Vitest takes globs. A changed path like [id].mts must not select i.mts.
-      include: include.map(path => path.replace(/[\\?*{}()[\]!+@]/g, '\\$&')),
+      include,
+      ...(exclude && { exclude }),
       reportsDirectory: reports.path,
       clean: false,
     },
@@ -64,7 +66,18 @@ export async function executableLines(include: string[]): Promise<Lines> {
     if (!provider) throw new Error('V8 coverage provider unavailable')
     const run = { allTestsRun: true }
     await provider.reportCoverage(await provider.generateCoverage(run), run)
-    const { vitestLines } = coverageSources([join(reports.path, 'lcov.info')])
+    return read(join(reports.path, 'lcov.info'))
+  } finally {
+    await context.close()
+  }
+}
+
+export async function executableLines(include: string[]): Promise<Lines> {
+  if (!include.length) return new Map()
+  // Vitest takes globs. A changed path like [id].mts must not select i.mts.
+  const paths = include.map(path => path.replace(/[\\?*{}()[\]!+@]/g, '\\$&'))
+  return withV8Report(paths, file => {
+    const { vitestLines } = coverageSources([file])
     // An explicit LF:0 (for example, a re-export barrel) is a usable empty map,
     // just as in a mixed report. Keep Bun evidence if V8 omitted the file entirely.
     const mapped: Lines = new Map()
@@ -73,9 +86,7 @@ export async function executableLines(include: string[]): Promise<Lines> {
       if (lines) mapped.set(path, lines)
     }
     return mapped
-  } finally {
-    await context.close()
-  }
+  })
 }
 
 export function filterBunCoverage(

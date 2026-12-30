@@ -359,6 +359,10 @@ jobs:
           workflow-file: .github/workflows/tests-backend-unit.yml
           job-id: backend-tests
           github-token: ${{ github.token }}
+      - name: Include zero-line V8 records once in the shared Bun store trial
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.bun_store_trial && matrix.shard == 1 }}
+        timeout-minutes: 2
+        run: node ci/bun-store-empty-coverage.mts
       - name: Upload shared Bun store trial evidence
         if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' && inputs.bun_store_trial }}
         timeout-minutes: 2
