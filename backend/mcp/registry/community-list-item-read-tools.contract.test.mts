@@ -185,7 +185,7 @@ describe('read_community.list_items and read_community.list_item_counts — real
         entity_id: expected[itemType][0],
         order_index: 0,
         created_at: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T.*Z$/),
-        label: expect.toBeOneOf([null, expect.any(String)]),
+        label: itemType === 'topic' || itemType === 'post' ? null : labels[itemType][0],
       })
     },
   )
