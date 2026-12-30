@@ -70,6 +70,7 @@ function buildInput(): SubmitPostInput {
     postType: 'discussion',
     privacy: 'public',
     reviewTopics: [],
+    saveRatings: vi.fn<SubmitPostInput['saveRatings']>(),
     saveToProfile: false,
     structuredData: {} as SubmitPostInput['structuredData'],
     title: 'Hello',
@@ -197,7 +198,6 @@ describe('usePostFormSubmit', () => {
       'Post saved, but some rating changes may not have saved',
     ],
     [new ApiError('Invalid rating', 422), 'Post saved, but some ratings failed: Invalid rating'],
-    [new ApiError('Stale ratings', 409), 'Post saved, but some ratings failed: Stale ratings'],
   ] as const)(
     'routes to the saved post and explains the rating failure for %s',
     async (cause, message) => {

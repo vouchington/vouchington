@@ -142,7 +142,7 @@ export function usePostFormProtectedSubmit({
       post: post && { ...post, ...initialContent.current },
       postType,
       privacy,
-      reviewTopics: reviews.reviewTopics,
+      ...reviews.getSubmissionRatings(),
       reviewExperienceIds,
       saveToProfile,
       ...(slugRef.current !== initialSlugRef.current && { slug: slugRef.current }),

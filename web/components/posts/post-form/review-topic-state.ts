@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Post } from '@/types/posts'
 import type { ReviewTopicEntry } from '../post-form-sections'
+import { syncReviewRatings, type ReviewRatings } from './rating-sync'
 import { getInitialReviewTopics } from './initial-state'
 
 export function useReviewTopicState({
@@ -13,6 +14,17 @@ export function useReviewTopicState({
   const [reviewTopics, setReviewTopics] = useState<ReviewTopicEntry[]>(() =>
     getInitialReviewTopics({ post, initialReviewTopic }),
   )
+  const [savedRatings, setSavedRatings] = useState<ReviewRatings>(() =>
+    (post?.review_topic_ratings ?? []).map(({ topic_id, rating, order_index }) => ({
+      topic_id,
+      rating,
+      order_index,
+    })),
+  )
+  // Photos save separately. A photo conflict keeps this draft mounted for another submit.
+  async function saveRatings(postId: string) {
+    setSavedRatings(await syncReviewRatings(postId, savedRatings, reviewTopics))
+  }
   const topicInputRefsRef = useRef<Array<HTMLInputElement | null>>([])
   const pendingFocusIndexRef = useRef<number | null>(null)
 
@@ -65,6 +77,7 @@ export function useReviewTopicState({
     moveReviewTopic,
     removeReviewTopic,
     reviewTopics,
+    getSubmissionRatings: () => ({ reviewTopics, saveRatings }),
     setTopicInputRef: (index: number, element: HTMLInputElement | null) => {
       topicInputRefsRef.current[index] = element
     },

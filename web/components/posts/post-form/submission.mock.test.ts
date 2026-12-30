@@ -60,6 +60,7 @@ function buildInput(): SubmitPostInput {
     postType: 'experience',
     privacy: 'public',
     reviewTopics: [],
+    saveRatings: vi.fn<SubmitPostInput['saveRatings']>(),
     saveToProfile: false,
     structuredData: { ...storedExperienceData, topic_name: 'Card topic' },
     title: 'Updated title',

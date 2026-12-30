@@ -13,7 +13,6 @@ import type { ImageEntry } from '../post-form-images-fieldset'
 import { syncImages } from './image-state'
 import { linkRelatedUrls } from './related-url-links'
 import { addApprovedExperienceToProfile, updateProfileFromStructuredData } from './profile-sync'
-import { syncReviewRatings } from './rating-sync'
 import { getPostStructuredData, hasExperienceSubmissionChanged } from './structured-data'
 import type { RelatedUrl } from './types'
 import type { FinancialProfile } from '@/types/my'
@@ -47,6 +46,7 @@ export interface SubmitPostInput {
   postType: PostType
   privacy: PostPrivacy
   reviewTopics: ReviewTopicEntry[]
+  saveRatings: (postId: string) => Promise<void>
   reviewExperienceIds?: string[]
   saveToProfile: boolean
   slug?: string
@@ -125,7 +125,7 @@ async function updateExistingPost(input: SubmitPostInput): Promise<SubmitPostRes
 
   if (input.postType === 'review') {
     try {
-      await syncReviewRatings(saved, post, input.reviewTopics)
+      await input.saveRatings(saved.id)
     } catch (err) {
       throw new PostSavedWithRatingError(saved, err)
     }
