@@ -53,19 +53,14 @@ export async function deleteFlaggedImage(
 ): Promise<boolean> {
   const image = await getImageByIdFromPrimary(imageId, true, { includeQuarantinePending: true })
   if (!image) return false
-  if (image.sha_256) {
-    return processFlaggedImageHashPage({
-      sha256Hex: image.sha_256.toString('hex'),
-      results: image.openai_omni_moderation_results,
-      ...(options?.enqueueContinuation ? { enqueueContinuation: options.enqueueContinuation } : {}),
-    })
+  if (!image.sha_256) {
+    throw new Error(`Flagged image ${imageId} is missing sha_256`)
   }
-  return deleteSingleFlaggedImage(
-    image.id,
-    image.s3_key,
-    image.quarantined_at,
-    image.openai_omni_moderation_results as ModerationResults,
-  )
+  return processFlaggedImageHashPage({
+    sha256Hex: image.sha_256.toString('hex'),
+    results: image.openai_omni_moderation_results,
+    ...(options?.enqueueContinuation ? { enqueueContinuation: options.enqueueContinuation } : {}),
+  })
 }
 
 export async function processFlaggedImageHashPage(input: {
@@ -138,26 +133,6 @@ export async function processPendingImageQuarantinePage(
     if (await deleteFlaggedImage(id, options)) reconciled++
   }
   return { reconciled }
-}
-
-async function deleteSingleFlaggedImage(
-  imageId: string,
-  s3Key: string,
-  quarantinedAt: Date | null,
-  results: ModerationResults,
-): Promise<boolean> {
-  if (hasSexualMinorsFlag(results)) {
-    const quarantined = await quarantineFlaggedPage([
-      { id: imageId, s3_key: s3Key, quarantined_at: quarantinedAt },
-    ])
-    if (!quarantined) return false
-    await deleteImageById(imageId, { includeQuarantinePending: true, reportAdmissionFailure: true })
-    await recordAutoRemovalSafely(imageId, 'openai_image_quarantine_csam')
-    return true
-  }
-  await deleteImageById(imageId)
-  await recordAutoRemovalSafely(imageId)
-  return true
 }
 
 async function loadFlaggedResultsForHash(sha256: Buffer): Promise<unknown> {

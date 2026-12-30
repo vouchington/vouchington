@@ -3,15 +3,22 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { S3Buckets } from '@modules/aws'
 import * as imageUploadsEnqueues from '@queues/image-uploads/enqueues'
 import { createTestUser } from '@voucha/test-helpers'
-import { imageStorageObjectExists } from '@voucha/test-helpers/entities/image-storage-fixtures'
+import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
+import {
+  imageStorageObjectExists,
+  insertTestImageStorageObject,
+} from '@voucha/test-helpers/entities/image-storage-fixtures'
 import { putS3Object, s3ObjectExists } from '@voucha/test-helpers/aws-emulator-s3'
 import { createImageUploadUrl } from '../create-upload-url.mts'
 import { completeImageUpload } from '../complete-upload.mts'
+import { cleanupAbandonedUploads } from '../cleanup-abandoned-uploads.mts'
 import { cleanupStagedUploadSources } from '../cleanup-staged-upload-source.mts'
+import { initializeAbandonedUploadSweep } from '../cleanup-upload-sweep.mts'
 import { deleteImageById } from '../delete.mts'
 import { getImageById } from '../get.mts'
 import * as storageObjects from '../storage-objects.mts'
 import { markImageUploadFailed } from '../upload-state.mts'
+import { imagesWorkConfig } from '../work-limits.mts'
 
 async function stageSource(imageId: string, bytes: Buffer): Promise<void> {
   await putS3Object({
@@ -92,5 +99,40 @@ describe('shared image storage retirement recovery', () => {
     expect(await cleanupStagedUploadSources([first.id])).toBe(0)
     await expect(s3ObjectExists(S3Buckets.images, first.s3_key)).resolves.toBe(true)
     expect(await getImageById(second.id)).not.toBeNull()
+  })
+
+  it('continues the retiredStorage sweep past its first page until all retired objects are removed', async context => {
+    context.onTestFinished(
+      overrideDynamicConfigFieldsForTest(imagesWorkConfig, { cleanup_batch_size: 1 }),
+    )
+    const rows = []
+    for (let i = 0; i < 3; i++) {
+      const row = await insertTestImageStorageObject(randomBytes(32), { retired: true })
+      await putS3Object({ Bucket: S3Buckets.images, Key: row.s3_key, Body: `retired-${i}` })
+      rows.push(row)
+    }
+
+    let sweep = await initializeAbandonedUploadSweep()
+    sweep.windows.staged.done = true
+    sweep.windows.recovery.done = true
+    sweep.windows.abandonment.done = true
+    const saveSweep = async (next: typeof sweep) => {
+      sweep = next
+    }
+
+    const first = await cleanupAbandonedUploads(sweep, saveSweep)
+    expect(first.hasMore).toBe(true)
+    expect(sweep.windows.retiredStorage.after).toBeDefined()
+
+    let iterations = 1
+    while (!sweep.windows.retiredStorage.done && iterations < 20) {
+      await cleanupAbandonedUploads(sweep, saveSweep)
+      iterations++
+    }
+    expect(sweep.windows.retiredStorage.done).toBe(true)
+    for (const row of rows) {
+      await expect(s3ObjectExists(S3Buckets.images, row.s3_key)).resolves.toBe(false)
+      await expect(imageStorageObjectExists({ id: row.id })).resolves.toBe(false)
+    }
   })
 })

@@ -1,6 +1,8 @@
 import { randomBytes } from 'node:crypto'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { write } from '@data-stores/psql'
 import { createTestUser } from '@voucha/test-helpers'
+import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { putS3Object, readS3ObjectText } from '@voucha/test-helpers/aws-emulator-s3'
 import {
   insertTestImage,
@@ -12,11 +14,13 @@ import {
 } from '@voucha/test-helpers/entities/image-storage-fixtures'
 import { getImageById, getImageByIdFromPrimary } from '@services/images/get'
 import * as imageS3 from '@services/images/s3'
+import { listPendingImageQuarantinePage, quarantineFlaggedPage } from '../quarantine-page.mts'
 import { deleteFlaggedImage } from '../delete-flagged.mts'
 import { applyImageOpenAIModerationResults } from '../image-moderation-queries.mts'
 import { upsertImageOpenAIModeration } from '../images.mts'
 import * as moderationRequest from '../request.mts'
 import * as terminalState from '../terminal-image-state.mts'
+import { openaiModerationWorkConfig } from '../work-limits.mts'
 
 async function insertSharedImage(userId: string, sha256: Buffer, s3Key: string) {
   const id = await insertTestImage(userId)
@@ -123,5 +127,42 @@ describe('shared image quarantine and verdict races', () => {
     const current = await getImageByIdFromPrimary(imageId, true)
     expect(current?.is_flagged_by_openai_omni_moderation).toBe(true)
     expect(publishSpy).not.toHaveBeenCalledWith(imageId, false)
+  })
+
+  it('records earlier confirmed quarantine keys and leaves failed copy pending and undeleted', async context => {
+    context.onTestFinished(
+      overrideDynamicConfigFieldsForTest(openaiModerationWorkConfig, {
+        image_quarantine_batch_size: 1000,
+      }),
+    )
+    const firstUser = await createTestUser()
+    const secondUser = await createTestUser()
+    const hashA = randomBytes(32)
+    const hashB = randomBytes(32)
+    const { s3Key: keyA } = await registerTestImageStorageObject(hashA)
+    const { s3Key: keyB } = await registerTestImageStorageObject(hashB)
+    await putS3Object({ Bucket: process.env.S3_BUCKET_IMAGES!, Key: keyA, Body: 'ok bytes' })
+    const idA = await insertSharedImage(firstUser.id, hashA, keyA)
+    const idB = await insertSharedImage(secondUser.id, hashB, keyB)
+
+    const ok = await quarantineFlaggedPage([
+      { id: idA, s3_key: keyA, quarantined_at: null },
+      { id: idB, s3_key: keyB, quarantined_at: null },
+    ])
+    expect(ok).toBe(false)
+
+    await expect(readS3ObjectText(process.env.S3_BUCKET_QUARANTINE!, keyA)).resolves.toBe(
+      'ok bytes',
+    )
+    const savedA = await getImageByIdFromPrimary(idA, true, { includeQuarantinePending: true })
+    expect(savedA?.quarantined_at).toBeInstanceOf(Date)
+    expect(savedA?.quarantine_s3_key).toBe(keyA)
+    const savedB = await getImageByIdFromPrimary(idB, true, { includeQuarantinePending: true })
+    expect(savedB?.quarantine_pending_at).toBeInstanceOf(Date)
+    expect(savedB?.quarantined_at).toBeNull()
+    expect(savedB?.deleted_at).toBeNull()
+
+    const pending = await listPendingImageQuarantinePage({ query: write })
+    expect(pending.some(row => row.id === idB)).toBe(true)
   })
 })

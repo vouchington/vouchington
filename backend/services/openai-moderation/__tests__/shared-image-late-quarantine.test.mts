@@ -116,4 +116,65 @@ describe('late quarantine of a deleted shared image', () => {
     expect(saved?.quarantine_pending_at).toBeInstanceOf(Date)
     expect(saved?.quarantined_at).toBeNull()
   })
+
+  it('applies a sibling flagged verdict when a clean result loses the race and deletes both rows', async () => {
+    const firstUser = await createTestUser()
+    const secondUser = await createTestUser()
+    const sha256 = randomBytes(32)
+    const { s3Key } = await registerTestImageStorageObject(sha256)
+    const firstId = await insertSharedImage(firstUser.id, sha256, s3Key)
+    const secondId = await insertSharedImage(secondUser.id, sha256, s3Key)
+    const started = Promise.withResolvers<void>()
+    const release = Promise.withResolvers<void>()
+
+    vi.spyOn(moderationRequest, 'createOpenAIModeration').mockImplementationOnce(async () => {
+      started.resolve()
+      await release.promise
+      return [{ flagged: false, categories: {} }] as never
+    })
+
+    const secondPromise = upsertImageOpenAIModeration(secondId)
+    await started.promise
+    await setTestImageModerationRow(firstId, {
+      results: [{ flagged: true, categories: { harassment: true } }],
+      flagged: true,
+    })
+    release.resolve()
+
+    const outcome = await secondPromise
+    expect(outcome).toMatchObject({ flagged: true })
+    const savedFirst = await getImageByIdFromPrimary(firstId, true)
+    const savedSecond = await getImageByIdFromPrimary(secondId, true)
+    expect(savedFirst?.deleted_at).toBeInstanceOf(Date)
+    expect(savedSecond?.deleted_at).toBeInstanceOf(Date)
+    expect(savedSecond?.is_flagged_by_openai_omni_moderation).toBe(true)
+  })
+
+  it('marks a deleted sibling quarantined when another row already confirmed the same key', async () => {
+    const firstUser = await createTestUser()
+    const secondUser = await createTestUser()
+    const sha256 = randomBytes(32)
+    const { s3Key } = await registerTestImageStorageObject(sha256)
+    await putS3Object({ Bucket: process.env.S3_BUCKET_IMAGES!, Key: s3Key, Body: 'already copied' })
+    const firstId = await insertSharedImage(firstUser.id, sha256, s3Key)
+    const secondId = await insertSharedImage(secondUser.id, sha256, s3Key)
+    await setTestImageModerationRow(firstId, {
+      results: [{ flagged: true, categories: { 'sexual/minors': true } }],
+      flagged: true,
+    })
+    await upsertImageOpenAIModeration(firstId)
+    await deleteImageById(secondId)
+    await setTestImageModerationRow(secondId, {
+      results: [{ flagged: true, categories: { 'sexual/minors': true } }],
+      flagged: true,
+    })
+    const copySpy = vi.spyOn(imageS3, 'copyImageToQuarantine')
+
+    const result = await upsertImageOpenAIModeration(secondId)
+    expect(result).toMatchObject({ skipped: true, reason: 'already_moderated_flagged' })
+    expect(copySpy).not.toHaveBeenCalled()
+    const saved = await getImageByIdFromPrimary(secondId, true, { includeQuarantinePending: true })
+    expect(saved?.quarantined_at).toBeInstanceOf(Date)
+    expect(saved?.quarantine_s3_key).toBe(s3Key)
+  })
 })
