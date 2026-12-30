@@ -181,7 +181,7 @@ export function enqueueApplyCopyrightAction(intentId: string): EnqueueReturnType
   return enqueueApplyCopyrightActionJob({ intentId }, copyrightActionJobOptions(intentId))
 }
 
-/** Enqueues one stage's job; a continuation's dedup id carries its stage, tick and cursor. */
+/** Enqueues one stage's job; a continuation's dedup id carries its stage, tick, cursor and pass. */
 export function enqueueReconcileCopyrightActionStage(
   stage: CopyrightActionReconcileStage,
   data: CopyrightActionReconcileData = {},

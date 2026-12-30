@@ -22,7 +22,8 @@ export async function enqueueCopyrightStaydownUploadMatch(imageId: string): Prom
 /**
  * Records exact-copy matches when an image's file hash equals a confirmed staydown entry, for
  * staff review. Runs regardless of `copyright.staydownMatching`. The upload itself is untouched.
- * Returns the number of new matches.
+ * A copy already recorded as similar-looking becomes exact and keeps its review. Returns the number
+ * of matches added or changed.
  */
 export async function recordCopyrightStaydownExactMatch(input: {
   imageId: string
@@ -38,7 +39,9 @@ export async function recordCopyrightStaydownExactMatch(input: {
     WHERE image.id = ${input.imageId}::uuid
       AND `.append(staydownExactMatchCandidateEligibleSql()).append(sql`
     ORDER BY entry.id ASC NULLS LAST, image.id ASC NULLS LAST, uploaded_by_id ASC NULLS LAST
-    ON CONFLICT (copyright_staydown_entry_id, image_id, uploaded_by_id) DO NOTHING
+    ON CONFLICT (copyright_staydown_entry_id, image_id, uploaded_by_id) DO UPDATE
+      SET match_kind = 'exact', hamming_distance = 0
+      WHERE copyright_staydown_matches.match_kind = 'perceptual'
   `)
   const { rowCount } = await write(query)
   return rowCount ?? 0
@@ -47,7 +50,7 @@ export async function recordCopyrightStaydownExactMatch(input: {
 /**
  * Records exact-copy matches for every live, unwithheld image placement currently attached to a
  * post whose file hash equals a confirmed staydown entry. Runs regardless of
- * `copyright.staydownMatching`. Returns the number of new matches.
+ * `copyright.staydownMatching`. Returns the number of matches added or changed.
  */
 export async function recordCopyrightStaydownExactMatchesForPost(postId: string): Promise<number> {
   const query = sql`/* recordCopyrightStaydownExactMatchesForPost */
@@ -66,7 +69,9 @@ export async function recordCopyrightStaydownExactMatchesForPost(postId: string)
       AND placement.copyright_withheld_at IS NULL
       AND `.append(staydownExactMatchCandidateEligibleSql()).append(sql`
     ORDER BY entry.id ASC NULLS LAST, image.id ASC NULLS LAST, uploaded_by_id ASC NULLS LAST
-    ON CONFLICT (copyright_staydown_entry_id, image_id, uploaded_by_id) DO NOTHING
+    ON CONFLICT (copyright_staydown_entry_id, image_id, uploaded_by_id) DO UPDATE
+      SET match_kind = 'exact', hamming_distance = 0
+      WHERE copyright_staydown_matches.match_kind = 'perceptual'
   `)
   const { rowCount } = await write(query)
   return rowCount ?? 0
@@ -75,7 +80,7 @@ export async function recordCopyrightStaydownExactMatchesForPost(postId: string)
 /**
  * Records exact-copy matches for every live, unwithheld surface placement owned by a user or
  * topic whose file hash equals a confirmed staydown entry. Runs regardless of
- * `copyright.staydownMatching`. Returns the number of new matches.
+ * `copyright.staydownMatching`. Returns the number of matches added or changed.
  */
 export async function recordCopyrightStaydownExactMatchesForSurfaceOwner(input: {
   surface: 'user' | 'topic'
@@ -104,7 +109,9 @@ export async function recordCopyrightStaydownExactMatchesForSurfaceOwner(input: 
       AND `)
     .append(staydownExactMatchCandidateEligibleSql()).append(sql`
     ORDER BY entry.id ASC NULLS LAST, image.id ASC NULLS LAST, uploaded_by_id ASC NULLS LAST
-    ON CONFLICT (copyright_staydown_entry_id, image_id, uploaded_by_id) DO NOTHING
+    ON CONFLICT (copyright_staydown_entry_id, image_id, uploaded_by_id) DO UPDATE
+      SET match_kind = 'exact', hamming_distance = 0
+      WHERE copyright_staydown_matches.match_kind = 'perceptual'
   `)
   const { rowCount } = await write(query)
   return rowCount ?? 0

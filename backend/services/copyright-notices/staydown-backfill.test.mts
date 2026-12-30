@@ -14,6 +14,7 @@ import {
   readImageSha256ForStaydownTest,
   readStaffStaydownMatchesForTest,
   setCopyrightStaydownBackfillStateForTest,
+  setCopyrightStaydownMatchesPerceptualForTest,
 } from '@voucha/test-helpers/data-stores/psql/copyright-staydown'
 import { createRestrictedStaydownCase } from '@voucha/test-helpers/services/copyright-notices/staydown-fixture'
 import {
@@ -21,6 +22,7 @@ import {
   searchPendingStaydownBackfillEntryIds,
 } from './staydown-backfill.mts'
 import { cleanupSoftDeletedUser } from '../data-retention/cleanup-soft-deleted-user.mts'
+import { recordCopyrightStaydownExactMatch } from './staydown-matches.mts'
 import { reviewCopyrightStaydownMatch } from './staydown-review.mts'
 
 describe('copyright staydown exact-copy backfill', () => {
@@ -156,6 +158,36 @@ describe('copyright staydown exact-copy backfill', () => {
         uploaded_by_username: null,
         uploaded_by_is_deleted: true,
       }),
+    ])
+  })
+
+  it('turns a copy first recorded as similar-looking into an exact match and keeps its review', async () => {
+    const staydownCase = await createRestrictedStaydownCase()
+    const [entry] = await readCopyrightStaydownEntries(staydownCase.noticeId)
+    if (!entry) throw new Error('expected staydown entry')
+    const sha = await readImageSha256ForStaydownTest(staydownCase.imageIds[0]!)
+    const uploader = await createTestUser()
+    const copy = await insertTestImageForStaydownSha256(uploader.id, sha)
+    await recordCopyrightStaydownExactMatch({ imageId: copy })
+    const [match] = await readCopyrightStaydownMatches(staydownCase.noticeId)
+
+    await setCopyrightStaydownMatchesPerceptualForTest(copy)
+    await expect(recordCopyrightStaydownExactMatch({ imageId: copy })).resolves.toBe(1)
+    await expect(recordCopyrightStaydownExactMatch({ imageId: copy })).resolves.toBe(0)
+    const exact = { id: match!.id, match_kind: 'exact', hamming_distance: 0 }
+    expect(await readCopyrightStaydownMatches(staydownCase.noticeId)).toEqual([
+      expect.objectContaining({ ...exact, reviewed_at: null }),
+    ])
+
+    await reviewCopyrightStaydownMatch({
+      noticeId: staydownCase.noticeId,
+      matchId: match!.id,
+      actorUserId: staydownCase.moderator.id,
+    })
+    await setCopyrightStaydownMatchesPerceptualForTest(copy)
+    await backfillCopyrightStaydownExactMatchesPage(entry.id, 10)
+    expect(await readCopyrightStaydownMatches(staydownCase.noticeId)).toEqual([
+      expect.objectContaining({ ...exact, reviewed_at: expect.any(Date) }),
     ])
   })
 })

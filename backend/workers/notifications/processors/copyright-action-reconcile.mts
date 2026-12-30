@@ -149,6 +149,8 @@ function createStageProcessor(stage: CopyrightActionReconcileStage) {
       await enqueueReconcileCopyrightActionStage(stage, {
         evaluatedAt: evaluatedAt.toISOString(),
         ...(walked.after !== undefined ? { after: walked.after } : {}),
+        // Without a new pass, the next continuation repeats this one's dedup id and is dropped.
+        ...(stage === 'staydown' ? { pass: (data.pass ?? 0) + 1 } : {}),
       })
     if (walked.errors.length > 0) {
       throw new AggregateError(walked.errors, `Copyright ${stage} reconciliation failed`)

@@ -307,7 +307,9 @@ review route answers 404; they return when it is turned on again. Exact matches 
 reviewable whether the switch is on or off.
 
 Lifting a restriction removes its entry and matches. Near-duplicate uploads made while the switch
-was off are not matched afterwards, and a near-duplicate that uploads before the confirmed image's
+was off are not matched afterwards. An image confirmed while the switch was off has no perceptual
+hash, so turning the switch on later does not match near-duplicates of it, whenever they were
+uploaded; exact copies still match. A near-duplicate that uploads before the confirmed image's
 perceptual hash exists is matched only when its `staydown-hash` job is replayed.
 
 ## Counter-notice and hold handling

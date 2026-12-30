@@ -13,6 +13,7 @@ import {
   readCopyrightStaydownEntries,
   readCopyrightStaydownMatches,
   readImageSha256ForStaydownTest,
+  setCopyrightStaydownMatchesPerceptualForTest,
 } from '@voucha/test-helpers/data-stores/psql/copyright-staydown'
 import { setTestTopicSurfaceImages } from '@voucha/test-helpers/entities/media-surface-writes'
 import { createRestrictedStaydownCase } from '@voucha/test-helpers/services/copyright-notices/staydown-fixture'
@@ -41,6 +42,10 @@ describe('staydown exact matches from placements', () => {
         match_kind: 'exact',
       }),
     ])
+
+    await setCopyrightStaydownMatchesPerceptualForTest(staydownCase.imageIds[0]!)
+    await expect(recordCopyrightStaydownExactMatchesForPost(postId)).resolves.toBe(1)
+    await expect(recordCopyrightStaydownExactMatchesForPost(postId)).resolves.toBe(0)
   })
 
   it('alerts when a matching image is placed on a user profile or topic surface', async () => {
@@ -63,6 +68,11 @@ describe('staydown exact matches from placements', () => {
 
     const matches = await readCopyrightStaydownMatches(staydownCase.noticeId)
     expect(matches.map(m => m.image_id).toSorted()).toEqual([userCopy, topicCopy].toSorted())
+
+    const owner = { surface: 'user', ownerId: user.id } as const
+    await setCopyrightStaydownMatchesPerceptualForTest(userCopy)
+    await expect(recordCopyrightStaydownExactMatchesForSurfaceOwner(owner)).resolves.toBe(1)
+    await expect(recordCopyrightStaydownExactMatchesForSurfaceOwner(owner)).resolves.toBe(0)
   })
 
   it('does not self-alert when a case targets a second post placement of the same image', async () => {

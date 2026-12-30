@@ -60,7 +60,8 @@ export async function searchPendingStaydownBackfillEntryIds(page: {
  * using `idx_images__sha_256_id`, inserts exact-copy alerts for eligible rows, and advances the
  * entry's cursor without taking a row lock.
  *
- * Overlapping runs are safe: match inserts use `ON CONFLICT DO NOTHING`, and the cursor update
+ * Overlapping runs are safe: a repeated match changes nothing unless it was recorded as
+ * similar-looking, which becomes exact and keeps its review, and the cursor update
  * only moves forward (or completes only when the cursor has not moved since this transaction read
  * it). If another run raced ahead, the next sweep finishes any remaining pages.
  */
@@ -109,11 +110,13 @@ export async function backfillCopyrightStaydownExactMatchesPage(
       )
       SELECT entry.id, image.id, image.created_by_id, 'exact', 0
       FROM windowed image
-      JOIN copyright_staydown_entries entry ON entry.id = ${entry.id}::uuid
+      CROSS JOIN (SELECT ${entry.id}::uuid AS id, ${entry.image_id}::uuid AS image_id) entry
       CROSS JOIN (SELECT ${entry.copyright_notice_id}::uuid AS copyright_notice_id) restriction
       WHERE `.append(staydownExactMatchCandidateEligibleSql()).append(sql`
       ORDER BY entry.id ASC NULLS LAST, image.id ASC NULLS LAST, image.created_by_id ASC NULLS LAST
-      ON CONFLICT (copyright_staydown_entry_id, image_id, uploaded_by_id) DO NOTHING
+      ON CONFLICT (copyright_staydown_entry_id, image_id, uploaded_by_id) DO UPDATE
+        SET match_kind = 'exact', hamming_distance = 0
+        WHERE copyright_staydown_matches.match_kind = 'perceptual'
       RETURNING id
     )
     SELECT

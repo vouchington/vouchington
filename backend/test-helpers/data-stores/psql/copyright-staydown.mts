@@ -83,6 +83,15 @@ export async function setCopyrightStaydownBackfillStateForTest(input: {
   `)
 }
 
+/** Turns every match of an image back into a similar-looking one, as an earlier hash job records it. */
+export async function setCopyrightStaydownMatchesPerceptualForTest(imageId: string): Promise<void> {
+  await write(sql`/* setCopyrightStaydownMatchesPerceptualForTest */
+    UPDATE copyright_staydown_matches
+    SET match_kind = 'perceptual', hamming_distance = 3
+    WHERE image_id = ${imageId}
+  `)
+}
+
 /** Inserts a completed image with a caller-chosen SHA-256 for staydown copy tests. */
 export async function insertTestImageForStaydownSha256(
   userId: string,
