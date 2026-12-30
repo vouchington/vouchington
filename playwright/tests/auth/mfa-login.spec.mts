@@ -84,8 +84,11 @@ test.describe('MFA login step', () => {
   test('takes the next code without a click after an invalid TOTP code', async ({ page }) => {
     await navigateToMfaStep(page)
 
-    await page.route('**/api/v1/auth/mfa/totp/verification', route =>
-      route.request().postDataJSON().code === '123456'
+    const rejection = Promise.withResolvers<void>()
+    await page.route('**/api/v1/auth/mfa/totp/verification', async route => {
+      const isValid = route.request().postDataJSON().code === '123456'
+      if (!isValid) await rejection.promise
+      await (isValid
         ? route.fulfill({
             status: 200,
             contentType: 'application/json',
@@ -98,11 +101,18 @@ test.describe('MFA login step', () => {
               message: 'Invalid verification code',
               code: 'MFA_CODE_INVALID',
             }),
-          }),
-    )
+          }))
+    })
 
     const otpInput = page.getByTestId('mfa-totp-input')
     await otpInput.pressSequentially('000000')
+
+    // Hold the answer while the field is locked: the browser needs a frame to drop a lost focus.
+    await expect(otpInput).not.toBeEditable()
+    await page.evaluate(
+      () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+    )
+    rejection.resolve()
 
     await expect(
       page.locator('[data-sonner-toast]').filter({ hasText: 'Invalid verification code' }),
