@@ -162,11 +162,11 @@ describe('Follow -> trust-vote coupling (issue #7257)', () => {
     const lastTarget = targets[30]!
     await bookmarkEntity(user, 'user', { id: lastTarget.id }, 'follow')
 
-    const votes = await Promise.all(
-      targets.map(target => getUserVouchElectionVote(user.id, target.id)),
-    )
-    expect(votes.filter(vote => vote?.choice === 'like')).toHaveLength(30)
-    expect(votes[30]).toBeNull()
+    // The burst under test is over. Verify each vote without filling the PostgreSQL pool.
+    for (const target of targets.slice(0, 30)) {
+      expect(await getUserVouchElectionVote(user.id, target.id)).toMatchObject({ choice: 'like' })
+    }
+    expect(await getUserVouchElectionVote(user.id, lastTarget.id)).toBeNull()
 
     // The 31st follow relation itself still succeeds -- only the vouch cast is throttled.
     const bookmarks = await getBookmarksForEntity(user, 'user', { id: lastTarget.id })
