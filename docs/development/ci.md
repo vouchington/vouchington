@@ -323,6 +323,11 @@ For mixed coverage, `ci/filter-bun-coverage.mts` identifies Vitest records by th
 totals (`BRF:`). It combines their executable line numbers across shards for each exact
 source path (`SF:`). Two files named `get.mts` in different directories have separate lists.
 
+In the manual shared Bun store trial, shard 1 also asks V8 for untested backend files.
+It appends only records with zero lines, functions and branches to an existing measured
+report. This preserves the distinction between an unimported file with no executable
+lines and a missing executable file. The latter still fails the patch gate.
+
 When only Bun reports a changed backend file, the gate in #10971 asks Vitest's V8 provider
 which lines are executable without running tests. For example, a type annotation can be
 absent from that list while the untested return below it still counts. The gate uses Bun's
