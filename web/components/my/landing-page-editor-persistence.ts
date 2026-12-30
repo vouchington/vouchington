@@ -84,6 +84,7 @@ export async function persistLandingPageItems({
       fallback: t('extracted.actions.failedToSaveLandingPageContent_924131a2'),
       displayMessageByCode: {
         LANDING_PAGE_ITEMS_CHANGED: t('settings.contentChanged'),
+        LANDING_PAGE_REVIEW_TOPIC_MISMATCH: t('settings.groupReviewMismatch'),
         LANDING_PAGE_SELECTION_UNAVAILABLE: t('settings.entryUnavailable'),
       },
     })
@@ -104,7 +105,7 @@ export async function persistDefaultLandingPage({
     setPage(prev => ({ ...prev, is_default: landing_page.is_default }))
     onSuccess(t('extracted.actions.defaultLandingPageUpdated_1ebb1db6'))
   } catch (err) {
-    /* c8 ignore next -- error path requires injecting a set default landing page failure */
+    if (reportMissingEntry(err, t)) return
     onError(err, { fallback: t('extracted.actions.failedToSetDefaultLandingPage_aa83d5da') })
   }
 }
@@ -125,8 +126,8 @@ export async function deleteLandingPageEditorPage({
     onSuccess(t('extracted.actions.landingPageDeleted_7c35be5b'))
     onDeleted()
   } catch (err) {
-    /* c8 ignore next 2 -- error path requires injecting a delete landing page failure */
-    onError(err, { fallback: t('extracted.actions.failedToDeleteLandingPage_efc77121') })
     setLoading(false)
+    if (reportMissingEntry(err, t)) return
+    onError(err, { fallback: t('extracted.actions.failedToDeleteLandingPage_efc77121') })
   }
 }

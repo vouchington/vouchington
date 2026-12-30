@@ -3,6 +3,7 @@ import sql from 'sql-template-strings'
 import { createCodedError } from '@vouchington/sentry'
 import {
   LANDING_PAGE_ITEMS_CHANGED,
+  LANDING_PAGE_REVIEW_TOPIC_MISMATCH,
   LANDING_PAGE_SELECTION_UNAVAILABLE,
 } from '@modules/on-error/error-codes'
 import assert from 'http-assert'
@@ -155,11 +156,12 @@ export async function replaceMyLandingPageItems(
         validateUUID(entry.review_post_id)
         const review = reviewsById.get(entry.review_post_id)
         assertAvailable(review)
-        assert(
-          review.review_topic_ratings.some(topic => topic.topic_id === item.topic_id),
-          400,
-          'Review does not match the selected topic',
-        )
+        if (!review.review_topic_ratings.some(topic => topic.topic_id === item.topic_id))
+          throw createCodedError(
+            400,
+            'Review does not match the selected topic',
+            LANDING_PAGE_REVIEW_TOPIC_MISMATCH,
+          )
         assertNoDuplicateSelection('review', entry.review_post_id, seenSelections)
         continue
       }

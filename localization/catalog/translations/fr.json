@@ -7328,6 +7328,7 @@
 {"id":"copy.settings.deleteAccount.reauthDescription","value":"Pour votre sécurité, confirmez qu'il s'agit bien de vous avant de supprimer votre compte."},
 {"id":"copy.settings.emailLimit","value":"Vous avez atteint la limite d’adresses e-mail. Supprimez-en une avant d’en ajouter une autre."},
 {"id":"copy.settings.entryUnavailable","value":"Cette entrée n’est plus disponible. Copiez vos modifications avant de recharger la page."},
+{"id":"copy.settings.groupReviewMismatch","value":"Un avis ne donne plus de note à ce sujet. Modifiez l’avis ou retirez-le du groupe."},
 {"id":"copy.settings.householdFinancialAccess.allow","value":"Autoriser l’accès"},
 {"id":"copy.settings.householdFinancialAccess.allowedToast","value":"Accès autorisé"},
 {"id":"copy.settings.householdFinancialAccess.experienceNotAllowed","value":"Ce membre n’a pas autorisé l’accès à son profil financier. Vous pouvez quand même partager l’expérience, mais elle ne sera ni remplie à partir de son profil ni enregistrée dans celui-ci."},

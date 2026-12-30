@@ -1,3 +1,12 @@
+import { ApiError } from '@vouchington/api-client'
+import { createTranslator } from '@ts-shared/ui-messages'
+import { frMessages } from '@ts-shared/test-helpers/locale-catalogs.mts'
+import { toast } from 'sonner'
+import {
+  deleteMyLandingPage,
+  replaceMyLandingPageItems,
+  setDefaultMyLandingPage,
+} from '@/lib/api/client'
 import { makeLandingPageCandidatesResponse } from '@/test-helpers/api-responses/landing-pages'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { act, renderHook } from '@testing-library/react'
@@ -14,10 +23,18 @@ vi.mock(
   import('next/navigation'),
   () => ({ useRouter: () => routerMock }) as unknown as typeof import('next/navigation'),
 )
-vi.mock(import('@/lib/on-error'), () => ({
-  default: vi.fn<VitestLooseMock>(),
-  onSuccess: vi.fn<VitestLooseMock>(),
+vi.mock(import('@/lib/i18n/use-translations'), async importOriginal => ({
+  ...(await importOriginal()),
+  useTranslations: () => createTranslator('fr', frMessages),
 }))
+vi.mock(
+  import('sonner'),
+  async importOriginal =>
+    ({
+      ...(await importOriginal()),
+      toast: { error: vi.fn<VitestLooseMock>(), success: vi.fn<VitestLooseMock>() },
+    }) as unknown as typeof import('sonner'),
+)
 vi.mock(import('@/lib/api/client'), () => ({
   getMyLandingPageCandidatesClient: vi.fn<VitestLooseMock>(),
   deleteMyLandingPage: vi.fn<VitestLooseMock>(),
@@ -25,6 +42,19 @@ vi.mock(import('@/lib/api/client'), () => ({
   setDefaultMyLandingPage: vi.fn<VitestLooseMock>(),
   updateMyLandingPage: vi.fn<VitestLooseMock>(),
 }))
+
+const review = {
+  id: 'private-review',
+  title: 'Saved review',
+  declared_language: null,
+  lingua_rs_detected_language: null,
+  slug: null,
+  markdown: '',
+  created_at: '',
+  review_topic_ratings: [
+    { topic_id: 'topic', topic_name: 'Topic', topic_slug: 'topic', rating: 5, order_index: 0 },
+  ],
+}
 
 const items: LandingPageItem[] = [
   { id: 'a', type: 'link', label: 'A', url: 'https://a.example' },
@@ -53,6 +83,51 @@ function setup() {
 describe('useLandingPageEditorController', () => {
   beforeEach(() => vi.clearAllMocks())
 
+  it.each(['handleSetDefault', 'handleDelete'] as const)(
+    'keeps edits and explains a missing page in French for %s',
+    async action => {
+      const request = action === 'handleSetDefault' ? setDefaultMyLandingPage : deleteMyLandingPage
+      vi.mocked(request).mockRejectedValueOnce(new ApiError('Landing page not found', 404))
+      const { result } = renderHook(() =>
+        useLandingPageEditorController({ ...page, is_default: false }, candidatesData),
+      )
+      act(() => result.current.setTitle('Mon brouillon'))
+      await act(() => result.current[action]())
+      expect(toast.error).toHaveBeenCalledWith(
+        'Cette entrée n’est plus disponible. Copiez vos modifications avant de recharger la page.',
+      )
+      expect(result.current.title).toBe('Mon brouillon')
+      expect(result.current.loading).toBe(false)
+      expect(result.current.dirty).toBe(true)
+      expect(routerMock.push).not.toHaveBeenCalled()
+    },
+  )
+
+  it('keeps the unsaved order and explains a grouped rating mismatch in French', async () => {
+    vi.mocked(replaceMyLandingPageItems).mockRejectedValueOnce(
+      new ApiError('Review does not match the selected topic', 400, {
+        code: 'LANDING_PAGE_REVIEW_TOPIC_MISMATCH',
+      }),
+    )
+    const group: LandingPageItem = {
+      id: 'group',
+      type: 'topic_group',
+      topic: { id: 'topic', name: 'Topic', slug: 'topic', topic_type: 'topic' },
+      entries: [{ id: 'entry', type: 'review', review }],
+    }
+    const { result } = renderHook(() =>
+      useLandingPageEditorController({ ...page, items: [group, items[0]!] }, candidatesData),
+    )
+    act(() => result.current.moveItem(0, 1))
+    await act(() => result.current.handleSaveItems())
+    expect(toast.error).toHaveBeenCalledWith(
+      'Un avis ne donne plus de note à ce sujet. Modifiez l’avis ou retirez-le du groupe.',
+    )
+    expect(result.current.draftItems).toEqual([items[0], group])
+    expect(result.current.loading).toBe(false)
+    expect(result.current.dirty).toBe(true)
+  })
+
   it('clears the warning when edits are undone', () => {
     const { result } = setup()
     expect(result.current.dirty).toBe(false)
@@ -71,18 +146,6 @@ describe('useLandingPageEditorController', () => {
   })
 
   it('keeps hydrated reviews in the draft without offering ineligible ones to add again', () => {
-    const review = {
-      id: 'private-review',
-      title: 'Saved review',
-      declared_language: null,
-      lingua_rs_detected_language: null,
-      slug: null,
-      markdown: '',
-      created_at: '',
-      review_topic_ratings: [
-        { topic_id: 'topic', topic_name: 'Topic', topic_slug: 'topic', rating: 5, order_index: 0 },
-      ],
-    }
     const saved: LandingPageItem = { id: 'saved', type: 'review', review }
     const { result } = renderHook(() =>
       useLandingPageEditorController({ ...page, items: [saved] }, candidatesData),
