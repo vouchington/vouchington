@@ -45,7 +45,7 @@ export function useModQueueItemActions({
     refreshPendingPosts,
     startTransition,
   })
-  const { changedMessageByCode, handleRejectImmediate, handleRejectSubmit, reloadAfterConflict } =
+  const { rejectionError, handleRejectImmediate, handleRejectSubmit, reloadAfterConflict } =
     useModQueueRejection({
       clearSelected,
       communitySlug,
@@ -88,11 +88,13 @@ export function useModQueueItemActions({
 
   async function handleRemoveReportedContent(report: CommunityModerationReport) {
     dispatch({ type: 'start', id: report.id })
+    const rejectsPendingPost =
+      report.entity_type !== 'comment' && report.target_pending_community_review === true
     try {
       if (report.entity_type === 'comment') {
         // Deleting the comment closes its pending reports.
         await deletePost(report.entity_id)
-      } else if (report.target_pending_community_review === true) {
+      } else if (rejectsPendingPost) {
         await rejectPost(communitySlug, report.entity_id, {
           isStaff,
           text: '',
@@ -108,11 +110,12 @@ export function useModQueueItemActions({
     } catch (err) {
       dispatch({
         type: 'fail',
-        message: onError(err, {
-          display: 'inline',
-          fallback: t('extracted.communities.modQueue.failedToUpdateReport_61bf19b3'),
-          displayMessageByCode: changedMessageByCode,
-        }),
+        message: rejectsPendingPost
+          ? rejectionError(err)
+          : onError(err, {
+              display: 'inline',
+              fallback: t('extracted.communities.modQueue.failedToUpdateReport_61bf19b3'),
+            }),
       })
       await reloadAfterConflict(err)
     } finally {
