@@ -16,6 +16,7 @@ export const LANDING_PAGES_CLAIMS = [
   { key: 'native.dotnet.landingPages.visitors', consumers: ['dotnet'] },
   { key: 'native.dotnet.landingPages.visits', consumers: ['dotnet'] },
   { key: 'native.landingPages.analyticsStillComputing', consumers: ['dotnet', 'swift'] },
+  { key: 'native.landingPages.discardAndReload', consumers: ['dotnet', 'swift'], pending: true },
   { key: 'native.swift.landingPages.addItem', consumers: ['dotnet', 'swift'] },
   { key: 'native.swift.landingPages.addLink', consumers: ['dotnet', 'swift'] },
   { key: 'native.swift.landingPages.analytics', consumers: ['dotnet', 'swift'] },
@@ -47,4 +48,5 @@ export const LANDING_PAGES_CLAIMS = [
   { key: 'native.swift.landingPages.topicEntryCount', consumers: ['swift'] },
   { key: 'native.swift.landingPages.topicGroup', consumers: ['dotnet', 'swift'] },
   { key: 'shared.landingPageAnalytics.computing', consumers: ['dotnet', 'swift'] },
+  { key: 'shared.landingPageEditor.leaveTitle', consumers: ['dotnet', 'swift'], pending: true },
 ] as const satisfies readonly NativeConsumerManifestEntry[]

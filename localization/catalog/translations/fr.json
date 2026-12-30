@@ -5571,6 +5571,7 @@
 {"id":"copy.native.dotnet.turnstile.title","value":"Vérification"},
 {"id":"copy.native.dotnet.validation.captchaRequired","value":"Le jeton CAPTCHA est requis."},
 {"id":"copy.native.landingPages.analyticsStillComputing","value":"Les statistiques sont encore en cours de calcul. Actualisez dans une minute."},
+{"id":"copy.native.landingPages.discardAndReload","value":"Abandonner les modifications des éléments et recharger"},
 {"id":"copy.native.language.english","value":"Anglais"},
 {"id":"copy.native.language.french","value":"Français"},
 {"id":"copy.native.language.portuguese","value":"Portugais"},
