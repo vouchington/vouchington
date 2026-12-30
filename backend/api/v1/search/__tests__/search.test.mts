@@ -87,18 +87,24 @@ describe('GET /api/v1/search', () => {
   })
 
   it('sets Cache-Control for anonymous requests', async () => {
+    // A common term also matches unrelated feeds and news created by concurrent suites.
+    const q = `publicsearch${createRandomString(12).toLowerCase()}`
+    const topic = await createTestTopic({ user, name: q, slug: q })
     const request = createRequest()
-    const response = await request.get('/api/v1/search?q=test').expect(200)
+    const response = await request.get('/api/v1/search').query({ q }).expect(200)
     expect(response.headers['cache-control']).toBe('public')
+    expect(response.body.topics).toContainEqual(expect.objectContaining({ id: topic.id }))
   })
 
   it('sets private no-store Cache-Control for authenticated requests', async () => {
+    const q = `privatesearch${createRandomString(12).toLowerCase()}`
+    const topic = await createTestTopic({ user, name: q, slug: q })
     const request = createRequest()
     await request.authenticateAs(user)
-    const response = await request.get('/api/v1/search?q=test').expect(200)
+    const response = await request.get('/api/v1/search').query({ q }).expect(200)
 
     expect(response.headers['cache-control']).toBe('private, no-store')
-    expect(response.body).toHaveProperty('topics')
+    expect(response.body.topics).toContainEqual(expect.objectContaining({ id: topic.id }))
     expect(response.body).toHaveProperty('communities')
   })
 
