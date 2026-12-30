@@ -1,6 +1,5 @@
 import { randomBytes } from 'node:crypto'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { write } from '@data-stores/psql'
 import { createTestUser } from '@voucha/test-helpers'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { putS3Object, readS3ObjectText } from '@voucha/test-helpers/aws-emulator-s3'
@@ -162,7 +161,7 @@ describe('shared image quarantine and verdict races', () => {
     expect(savedB?.quarantined_at).toBeNull()
     expect(savedB?.deleted_at).toBeNull()
 
-    const pending = await listPendingImageQuarantinePage({ query: write })
+    const pending = await listPendingImageQuarantinePage()
     expect(pending.some(row => row.id === idB)).toBe(true)
   })
 })
