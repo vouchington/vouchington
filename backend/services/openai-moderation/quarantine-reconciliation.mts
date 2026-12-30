@@ -1,11 +1,21 @@
 import {
-  listPendingImageQuarantinePage,
+  processPendingFlaggedHashDeletionPage,
   processPendingImageQuarantinePage,
 } from './delete-flagged.mts'
+import {
+  listPendingFlaggedHashDeletionPage,
+  listPendingImageQuarantinePage,
+} from './quarantine-page.mts'
 
-/** Select one global bounded page; the same consumer owns every quarantine attempt. */
+/** Select bounded pending quarantine and unfinished flagged-hash deletion pages for recovery. */
 export async function reconcilePendingImageQuarantines(options?: {
   enqueueContinuation?: (data: { sha256Hex: string; afterId: string }) => Promise<unknown>
 }): Promise<{ reconciled: number }> {
-  return processPendingImageQuarantinePage(await listPendingImageQuarantinePage(), options)
+  const [quarantineRows, flaggedHashRows] = await Promise.all([
+    listPendingImageQuarantinePage(),
+    listPendingFlaggedHashDeletionPage(),
+  ])
+  const quarantineResult = await processPendingImageQuarantinePage(quarantineRows, options)
+  const flaggedResult = await processPendingFlaggedHashDeletionPage(flaggedHashRows, options)
+  return { reconciled: quarantineResult.reconciled + flaggedResult.reconciled }
 }

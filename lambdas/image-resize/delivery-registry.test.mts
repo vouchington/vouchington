@@ -5,6 +5,7 @@ import { createLambdaHandler, type LambdaHandlerDependencies } from './handler.m
 import { renderOgImage } from './og/render.mts'
 import { resolvePlacementS3Key } from './delivery-registry.mts'
 import { S3OperationError } from './errors.mts'
+import * as deliveryRegistry from './delivery-registry.mts'
 
 describe('resolvePlacementS3Key', () => {
   it('throws a 500 configuration error when no media delivery registry table or region is configured', async () => {
@@ -148,5 +149,34 @@ describe('resolvePlacementS3Key', () => {
     expect(rendered.cacheable).toBe(false)
     expect(fetchImageFromS3).not.toHaveBeenCalled()
     expect(rendered.png.byteLength).toBeGreaterThan(0)
+  })
+
+  it('maps a DynamoDB lookup timeout to a retryable 503 with no-store', async () => {
+    const timeoutErr = Object.assign(new Error('The operation was aborted due to timeout'), {
+      name: 'TimeoutError',
+    })
+    const spy = vi
+      .spyOn(deliveryRegistry, 'readMediaDeliveryRegistryItem')
+      .mockRejectedValueOnce(timeoutErr)
+    try {
+      await expect(
+        resolvePlacementS3Key(
+          {
+            placementId: '019b76da-a800-7000-8000-000000000030',
+            revision: 0,
+            imageId: '019b76da-a800-7000-8000-000000000031',
+          },
+          {
+            MEDIA_DELIVERY_REGISTRY_TABLE: 'registry-table',
+            MEDIA_DELIVERY_REGISTRY_REGION: 'us-west-2',
+          },
+        ),
+      ).rejects.toMatchObject({
+        statusCode: 503,
+        message: 'Media delivery registry timed out',
+      })
+    } finally {
+      spy.mockRestore()
+    }
   })
 })

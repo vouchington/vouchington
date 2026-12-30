@@ -5,11 +5,9 @@ import { getImageByIdFromPrimary } from '@services/images/get'
 import sql from 'sql-template-strings'
 import { recordImageAutoRemoval } from './image-auto-removal-audit.mts'
 import { loadHashQuarantineState } from './image-moderation-queries.mts'
-import { listPendingImageQuarantinePage, quarantineFlaggedPage } from './quarantine-page.mts'
+import { quarantineFlaggedPage, reconcileDeletedPendingQuarantine } from './quarantine-page.mts'
 import { publishTerminalImageState } from './terminal-image-state.mts'
 import { getOpenaiModerationWorkLimit } from './work-limits.mts'
-
-export { listPendingImageQuarantinePage }
 
 type ModerationResults = Array<{ categories?: Record<string, boolean> }> | null | undefined
 
@@ -56,6 +54,10 @@ export async function deleteFlaggedImage(
   if (!image.sha_256) {
     throw new Error(`Flagged image ${imageId} is missing sha_256`)
   }
+  if (image.deleted_at !== null && image.quarantine_pending_at !== null && !image.quarantined_at) {
+    const settled = await reconcileDeletedPendingQuarantine(image)
+    if (!settled) return false
+  }
   return processFlaggedImageHashPage({
     sha256Hex: image.sha_256.toString('hex'),
     results: image.openai_omni_moderation_results,
@@ -80,7 +82,10 @@ export async function processFlaggedImageHashPage(input: {
     limit,
   })
   const page = candidates.slice(0, limit)
-  if (page.length === 0) return true
+  if (page.length === 0) {
+    await markFlaggedHashDeletionCompleted(sha256)
+    return true
+  }
 
   const hasMore = candidates.length > limit
   const ids = page.map(row => row.id)
@@ -117,8 +122,38 @@ export async function processFlaggedImageHashPage(input: {
       sha256Hex: input.sha256Hex,
       afterId: page.at(-1)!.id,
     })
+  } else if (!hasMore) {
+    await markFlaggedHashDeletionCompleted(sha256)
   }
   return true
+}
+
+async function markFlaggedHashDeletionCompleted(sha256: Buffer): Promise<void> {
+  await write(sql`/* markFlaggedHashDeletionCompleted */
+    UPDATE images
+    SET flagged_hash_deletion_completed_at = CURRENT_TIMESTAMP
+    WHERE sha_256 = ${sha256}
+      AND is_flagged_by_openai_omni_moderation IS TRUE
+      AND flagged_hash_deletion_completed_at IS NULL
+  `)
+}
+
+export async function processPendingFlaggedHashDeletionPage(
+  rows: readonly { id: string; sha_256: Buffer }[],
+  options?: {
+    enqueueContinuation?: (data: { sha256Hex: string; afterId: string }) => Promise<unknown>
+  },
+): Promise<{ reconciled: number }> {
+  const seen = new Set<string>()
+  let reconciled = 0
+  for (const row of rows) {
+    const hex = row.sha_256.toString('hex')
+    if (seen.has(hex)) continue
+    seen.add(hex)
+    // oxlint-disable-next-line no-await-in-loop -- bounded page; reconcile one unfinished hash at a time
+    if (await deleteFlaggedImage(row.id, options)) reconciled++
+  }
+  return { reconciled }
 }
 
 export async function processPendingImageQuarantinePage(

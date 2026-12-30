@@ -61,7 +61,7 @@ export async function deleteImageRenders(s3Key: string): Promise<void> {
   )
   const objects = list.Contents?.filter(obj => obj.Key != null) ?? []
   if (objects.length === 0) return
-  await S3ImagesClient.send(
+  const response = await S3ImagesClient.send(
     new DeleteObjectsCommand({
       Bucket: S3Buckets.renders,
       Delete: {
@@ -70,6 +70,10 @@ export async function deleteImageRenders(s3Key: string): Promise<void> {
       },
     }),
   )
+  if (response.Errors?.length) {
+    const details = response.Errors.map(err => `${err.Key ?? 'unknown'}: ${err.Code ?? 'Error'}`)
+    throw new Error(`Failed to delete image renders for ${s3Key}: ${details.join(', ')}`)
+  }
 }
 
 export function getImageReadBucket(env: string, currentEnv = getDeployEnvironment()): string {

@@ -2540,6 +2540,7 @@
     "images.idx_images__abandoned_uploads",
     "images.idx_images__created_by_id",
     "images.idx_images__deleted_by_id",
+    "images.idx_images__flagged_hash_deletion_pending",
     "images.idx_images__gemini_embedding_2_embedding",
     "images.idx_images__quarantine_pending",
     "images.idx_images__recoverable_uploads",

@@ -21,6 +21,7 @@ import {
 import { UPLOAD_CLEANUP_PHASES, uploadCleanupCutoff } from './cleanup-upload-sweep.mts'
 
 const ABANDONED_UPLOAD_ERROR = 'Upload abandoned before completion'
+const ABANDONED_STORAGE_CLEANUP_CONCURRENCY = 4
 
 /** One bounded pass; the caller persists each completed phase before another phase starts. */
 export async function cleanupAbandonedUploads(
@@ -61,7 +62,16 @@ export async function cleanupAbandonedUploads(
       await removeRetiredImageStorageObjectRows(deletedIds)
       counts.retiredStorageDeleted += deletedIds.length
     } else {
-      const deletions = await Promise.allSettled(abandoned.map(deleteAbandonedStorage))
+      const deletions: PromiseSettledResult<string | undefined>[] = []
+      for (
+        let offset = 0;
+        offset < abandoned.length;
+        offset += ABANDONED_STORAGE_CLEANUP_CONCURRENCY
+      ) {
+        const chunk = abandoned.slice(offset, offset + ABANDONED_STORAGE_CLEANUP_CONCURRENCY)
+        // oxlint-disable-next-line no-await-in-loop -- cap concurrent retirement transactions and S3 deletions per sweep
+        deletions.push(...(await Promise.allSettled(chunk.map(deleteAbandonedStorage))))
+      }
       rejectFailedPageEffects(deletions)
       const deletedIds = deletions.flatMap(result =>
         result.status === 'fulfilled' && result.value ? [result.value] : [],

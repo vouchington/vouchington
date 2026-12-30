@@ -22,10 +22,18 @@ export function getMediaDeliveryDynamoDbClient(region: string): DynamoDBClient {
   return client
 }
 
+const REGISTRY_LOOKUP_TIMEOUT_MS = 3_000
+
+function isAbortOrTimeoutError(err: unknown): boolean {
+  if (!(err instanceof Error)) return false
+  return err.name === 'AbortError' || err.name === 'TimeoutError'
+}
+
 export async function readMediaDeliveryRegistryItem(
   region: string,
   table: string,
   placement: PlacementSourcePolicy,
+  timeoutMs = REGISTRY_LOOKUP_TIMEOUT_MS,
 ): Promise<{ state?: string; s3Key?: string }> {
   const result = await getMediaDeliveryDynamoDbClient(region).send(
     new GetItemCommand({
@@ -35,6 +43,7 @@ export async function readMediaDeliveryRegistryItem(
       ProjectionExpression: '#state, s3_key',
       ExpressionAttributeNames: { '#state': 'state' },
     }),
+    { abortSignal: AbortSignal.timeout(timeoutMs) },
   )
   return {
     ...(result.Item?.state?.S !== undefined ? { state: result.Item.state.S } : {}),
@@ -57,7 +66,15 @@ export async function resolvePlacementS3Key(
     throw new S3OperationError('Media delivery registry is not configured', 500)
   }
 
-  const item = await readMediaDeliveryRegistryItem(region, table, placement)
+  let item: { state?: string; s3Key?: string }
+  try {
+    item = await readMediaDeliveryRegistryItem(region, table, placement)
+  } catch (err) {
+    if (isAbortOrTimeoutError(err)) {
+      throw new S3OperationError('Media delivery registry timed out', 503)
+    }
+    throw err
+  }
   if (!item.s3Key) {
     throw new S3OperationError(`Image not found: ${placement.imageId}`, 404)
   }

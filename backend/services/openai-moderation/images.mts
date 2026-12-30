@@ -1,16 +1,14 @@
 import { getImageByIdFromPrimary } from '@services/images/get'
 import * as imageS3 from '@services/images/s3'
 import { enqueueCreateImageEmbeddingsBatch } from '@queues/gemini-embeddings-batch/enqueues'
-import { write } from '@data-stores/psql'
 import onError from '@modules/on-error'
-import sql from 'sql-template-strings'
 import { deleteFlaggedImage } from './delete-flagged.mts'
 import {
   applyImageOpenAIModerationResults,
   findExistingImageOpenAIModeration,
   isImageOpenAIModerationUpToDate,
-  loadHashQuarantineState,
 } from './image-moderation-queries.mts'
+import { reconcileDeletedPendingQuarantine } from './quarantine-page.mts'
 import { createOpenAIModeration } from './request.mts'
 import { publishTerminalImageState } from './terminal-image-state.mts'
 
@@ -122,53 +120,7 @@ async function handleLateQuarantineIfDeleted(
   if (!hasCsam) return
   const current = await getImageByIdFromPrimary(image.id, true, { includeQuarantinePending: true })
   if (!current?.deleted_at || current.quarantined_at) return
-  if (image.sha_256) {
-    const state = await loadHashQuarantineState(image.sha_256, image.s3_key)
-    if (state.alreadyQuarantinedForKey) {
-      await write(sql`/* confirmLateDeletedImageQuarantineFromSibling */
-        UPDATE images
-        SET quarantine_pending_at = COALESCE(quarantine_pending_at, NOW()),
-            quarantined_at = COALESCE(quarantined_at, NOW()),
-            quarantine_s3_key = ${image.s3_key},
-            upload_source_deleted_at = NULL
-        WHERE id = ${image.id}
-      `)
-      return
-    }
-  }
-  await write(sql`/* markLateDeletedImageQuarantinePending */
-    UPDATE images
-    SET quarantine_pending_at = COALESCE(quarantine_pending_at, NOW())
-    WHERE id = ${image.id}
-  `)
-  try {
-    await imageS3.copyImageToQuarantine({ s3_key: image.s3_key })
-  } catch (err) {
-    if (isMissingS3ObjectError(err)) {
-      await write(sql`/* clearMissingLateDeletedImageQuarantinePending */
-        UPDATE images
-        SET quarantine_pending_at = NULL
-        WHERE id = ${image.id} AND quarantined_at IS NULL
-      `)
-      onError(err instanceof Error ? err : new Error(String(err)))
-      return
-    }
-    throw err
-  }
-  // Clear upload_source_deleted_at so the staged sweep retries retiring the storage object
-  // if this deleted row was the last holder keeping it active.
-  await write(sql`/* confirmLateDeletedImageQuarantine */
-    UPDATE images
-    SET quarantined_at = COALESCE(quarantined_at, NOW()),
-        quarantine_s3_key = ${image.s3_key},
-        upload_source_deleted_at = NULL
-    WHERE id = ${image.id}
-  `)
-}
-
-/** Only a missing source key. A missing bucket is also a 404, and must be retried instead. */
-function isMissingS3ObjectError(err: unknown): boolean {
-  return err instanceof Error && err.name === 'NoSuchKey'
+  await reconcileDeletedPendingQuarantine(image, { throwOnTransientError: true })
 }
 
 async function enqueueImageEmbeddingsBatch(): Promise<void> {

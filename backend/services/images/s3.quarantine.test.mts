@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
-import { describe, it, expect } from 'vitest'
-import { S3Buckets } from '@modules/aws'
+import { describe, it, expect, vi } from 'vitest'
+import { S3Buckets, S3ImagesClient } from '@modules/aws'
 import {
   listS3Keys,
   putS3Object,
@@ -54,5 +54,28 @@ describe('deleteImageRenders', () => {
     await deleteImageRenders(s3Key)
 
     await expect(listS3Keys(S3Buckets.renders, prefix)).resolves.toEqual([sibling])
+  })
+
+  it('throws when DeleteObjects reports partial object errors', async () => {
+    const prefix = uniqueS3Prefix('renders-partial')
+    const s3Key = `${prefix}image`
+    const renderKey = `${s3Key}--100x100.webp`
+    await putS3Object({ Bucket: S3Buckets.renders, Key: renderKey, Body: 'render' })
+    const realSend = S3ImagesClient.send.bind(S3ImagesClient)
+    const sendSpy = vi
+      .spyOn(S3ImagesClient, 'send')
+      .mockImplementation(async (command: Parameters<typeof S3ImagesClient.send>[0]) => {
+        if (command.constructor.name === 'DeleteObjectsCommand') {
+          return { Errors: [{ Key: renderKey, Code: 'AccessDenied' }] } as never
+        }
+        return realSend(command)
+      })
+    try {
+      await expect(deleteImageRenders(s3Key)).rejects.toThrow(
+        `Failed to delete image renders for ${s3Key}: ${renderKey}: AccessDenied`,
+      )
+    } finally {
+      sendSpy.mockRestore()
+    }
   })
 })
