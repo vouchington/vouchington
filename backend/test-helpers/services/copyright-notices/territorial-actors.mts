@@ -1,5 +1,6 @@
 import type { PrivateUser } from '../../../services/users/types.mts'
 import { createRequest } from '../../api/server.mts'
+import { createTestUser } from '../../entities/users.mts'
 import { createTerritorialUsers, type TerritorialUsers } from './territorial-routes.mts'
 
 type TestAgent = ReturnType<typeof createRequest>
@@ -8,6 +9,10 @@ async function agentFor(user: PrivateUser): Promise<TestAgent> {
   const agent = createRequest()
   await agent.authenticateAs(user)
   return agent
+}
+
+export async function createTerritorialMemberRequest(user?: PrivateUser): Promise<TestAgent> {
+  return agentFor(user ?? (await createTestUser()))
 }
 
 export type TerritorialActors = TerritorialUsers & {
