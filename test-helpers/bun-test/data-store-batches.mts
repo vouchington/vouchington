@@ -23,7 +23,7 @@ export async function runStoreBatches(
 ) {
   // With --parallel > 1 Bun 1.5 reuses modules but runs the shutdown hook
   // after every file, closing the shared pools. Give each process its own batch.
-  const size = shared ? 8 : count * 8
+  const size = shared ? 16 : count * 8
   // Bun executes preload afterAll hooks in reverse. Keep the setup graph alive
   // for the attachment check and the shared queues' final drain.
   const setup = [...backendDataStoreTestDefaults.setupFiles]
