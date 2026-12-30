@@ -12,21 +12,25 @@ function lineNumber(entry: string) {
   return entry.slice(3, entry.indexOf(','))
 }
 
+// Most Bun records only need a path. Avoid allocating every DA entry until needed.
+function sourcePath(record: string) {
+  return record.match(/(?:^|\n)SF:([^\n]*)/)?.[1]
+}
+
 // A report can contain both producers. Only Vitest writes branch totals, even at zero.
 export function coverageSources(files: string[]) {
   const vitestLines = new Map<string, Set<string>>()
   const bun = new Set<string>()
   for (const file of files) {
     for (const record of records(file)) {
-      const entries = record.split('\n')
-      const source = entries.find(entry => entry.startsWith('SF:'))?.slice(3)
+      const source = sourcePath(record)
       if (!source) continue
       if (!record.includes('\nBRF:')) {
         if (record.includes('\nDA:')) bun.add(source)
         continue
       }
       const lines = vitestLines.get(source) ?? new Set<string>()
-      for (const entry of entries) {
+      for (const entry of record.split('\n')) {
         if (entry.startsWith('DA:')) lines.add(lineNumber(entry))
       }
       vitestLines.set(source, lines)
@@ -81,8 +85,7 @@ export function filterBunCoverage(
   const pending = new Set(fallback.keys())
   function filterBun(record: string) {
     if (record.includes('\nBRF:') || !record.includes('\nDA:')) return record
-    const entries = record.split('\n')
-    const source = entries.find(entry => entry.startsWith('SF:'))?.slice(3)
+    const source = sourcePath(record)
     if (!source) return record
     const lines = vitestLines.get(source) ?? fallback.get(source)
     if (!lines) return record
@@ -92,7 +95,7 @@ export function filterBunCoverage(
     const missing = pending.delete(source) ? new Set(lines) : new Set<string>()
     let found = 0
     let hit = 0
-    const kept = entries.filter(entry => {
+    const kept = record.split('\n').filter(entry => {
       if (!entry.startsWith('DA:')) return true
       const line = lineNumber(entry)
       if (!lines.has(line)) return false
