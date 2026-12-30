@@ -62,7 +62,7 @@ describe('copyright launch switches at their default', () => {
     await request.post(`${path}/${id()}/status-changes`).send({}).expect(404)
   })
 
-  it('answers 404 for a staydown match review', async () => {
+  it('answers 404 for an unknown staydown match even when perceptual matching is off', async () => {
     const request = await signIn()
     await request
       .post(`/api/v1/copyright-notices/${id()}/staydown-matches/${id()}/reviews`)

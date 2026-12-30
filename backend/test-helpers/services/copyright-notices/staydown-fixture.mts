@@ -3,8 +3,8 @@ import { acceptCopyrightNoticeAndImposeRestriction } from '../../../services/cop
 
 /**
  * A case whose targets are restricted the way a moderator does it, so staydown registers each
- * target's image when `staydownMatching` is on. `imposedById: null` makes the restriction an
- * unreviewed automated one, which must never register.
+ * target's image for exact-copy alerts (and perceptual hashing when `staydownMatching` is on).
+ * `imposedBy: 'automation'` makes the restriction an unreviewed automated one, which never registers.
  */
 export async function createRestrictedStaydownCase(
   options: { targetCount?: number; imposedBy?: 'moderator' | 'automation' } = {},

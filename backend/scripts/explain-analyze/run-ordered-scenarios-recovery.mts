@@ -17,6 +17,7 @@ import { runFkActorIndexScenarios } from './run-scenarios/fk-actor-indexes.mts'
 import { runPostCommunityHydrationCapacityScenario } from './run-scenarios/post-community-hydration-capacity.mts'
 import { runCopyrightDsaRecoveryCapacityScenarios } from './run-scenarios/copyright-dsa-recovery.mts'
 import { runCopyrightStaffCaseQueueScenarios } from './run-scenarios/copyright-staff-case-queue.mts'
+import { runCopyrightStaydownBackfillScenarios } from './run-scenarios/copyright-staydown-backfill.mts'
 
 export const RECOVERY_RUNNERS: readonly (() => Promise<unknown>)[] = [
   // Keep the mixed membership corpus out of unrelated aggregate and candidate plans.
@@ -41,6 +42,7 @@ export const RECOVERY_RUNNERS: readonly (() => Promise<unknown>)[] = [
   runPostCommunityHydrationCapacityScenario,
   // The staff-case fixture analyzes deadlines. Keep the recovery plans ahead of it.
   runCopyrightStaffCaseQueueScenarios,
+  runCopyrightStaydownBackfillScenarios,
   // The immutable submission ledger stays the last fixture of the copyright-recovery group.
   runCopyrightDsaRecoveryCapacityScenarios,
 ]

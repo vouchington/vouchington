@@ -19,7 +19,7 @@ vi.mock(import('@/lib/api/client/copyright-staydown'), () => ({
 const mockList = vi.mocked(listCopyrightReviewQueue)
 const mockReview = vi.mocked(reviewCopyrightStaydownMatch)
 
-describe('CopyrightStaffQueue possible re-uploads', () => {
+describe('CopyrightStaffQueue matching images', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     mockReview.mockResolvedValue({ reviewed: true })
@@ -39,10 +39,8 @@ describe('CopyrightStaffQueue possible re-uploads', () => {
       />,
     )
 
-    expect(screen.getByText('Possible re-upload')).toBeInTheDocument()
-    expect(
-      screen.getByText(/Identical re-upload of an image this case confirmed/),
-    ).toBeInTheDocument()
+    expect(screen.getByText('Matching image')).toBeInTheDocument()
+    expect(screen.getByText(/Exact copy of an image this case confirmed/)).toBeInTheDocument()
     expect(screen.getByText(/Near-duplicate \(5 of 64 bits differ\)/)).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Inspect matching image' })).toHaveAttribute(
       'href',
@@ -113,7 +111,7 @@ describe('CopyrightStaffQueue possible re-uploads', () => {
       />,
     )
 
-    expect(screen.queryByText('Possible re-uploads')).toBeNull()
+    expect(screen.queryByText('Matching images')).toBeNull()
   })
 })
 

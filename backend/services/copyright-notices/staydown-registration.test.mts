@@ -73,13 +73,22 @@ async function expectRegistrationHashJobs(imageIds: readonly string[]): Promise<
 
 describe('copyright staydown registration', () => {
   describe('copyright staydown registration with the switch off', () => {
-    it('hashes and registers nothing when a moderator confirms a restriction', async () => {
+    it('registers confirmed entries and triggers backfill without queueing perceptual hashes', async () => {
       expect(await isCopyrightStaydownMatchingEnabled()).toBe(false)
 
-      const staydownCase = await createRestrictedStaydownCase({ targetCount: 2 })
+      const staydownCase = await settledRegistration(() =>
+        createRestrictedStaydownCase({ targetCount: 2 }),
+      )
 
       expect(staydownCase.restrictions).toHaveLength(2)
-      expect(await readCopyrightStaydownEntries(staydownCase.noticeId)).toEqual([])
+      const entries = await readCopyrightStaydownEntries(staydownCase.noticeId)
+      expect(entries.map(entry => entry.image_id).toSorted()).toEqual(
+        staydownCase.imageIds.toSorted(),
+      )
+      for (const entry of entries) {
+        expect(entry.perceptual_hash).toBeNull()
+        expect(entry.exact_backfill_completed_at).toBeNull()
+      }
       await expectNoRegistrationHashJobs(staydownCase.imageIds)
     })
   })
