@@ -1,5 +1,9 @@
 #!/usr/bin/env bash
 set -o pipefail
+if [[ "${PROFILE_PAIR:-}" == true ]]; then
+  unset PROFILE_PAIR
+  exec python3 ci/pair51.py
+fi
 resource_prefix='[backend-unit-resources]'
 postgres_wait_prefix='[backend-unit-pg-waits]'
 pressure_prefix='[backend-unit-pressure]'
