@@ -1,3 +1,4 @@
+import pMap from 'p-map'
 import { describe, expect, it, onTestFinished } from 'vitest'
 import { releaseModerationTransparencyRange } from './release-moderation-transparency-days.mts'
 import { releaseTestWindowRange } from '@voucha/test-helpers/moderation-transparency-release-ranges'
@@ -9,11 +10,15 @@ import {
   insertTestCommunity,
   insertTestCommunityAgentPrompt,
   insertTestPost,
+  type TestCommunityAgentPrompt,
 } from '@voucha/test-helpers'
 import {
   getCommunityModerationTransparency,
   getModerationTransparency,
 } from './get-moderation-transparency.mts'
+
+// Large cohorts should not require one PostgreSQL connection per row.
+const fixtureOptions = { concurrency: 4 }
 
 describe('getCommunityModerationTransparency', () => {
   it('does not expose a continuation for an older sparse community cohort', async () => {
@@ -26,17 +31,7 @@ describe('getCommunityModerationTransparency', () => {
       createdById: owner.id,
     })
     const posts = await createTransparencyPosts(19, community.id, author.id, crypto.randomUUID())
-    await Promise.all(
-      posts.map((postId, occurredAtSequence) =>
-        insertTestAgentModeration({
-          postId,
-          promptId: prompt.id,
-          agentId: prompt.agent_id,
-          occurredAt,
-          occurredAtSequence,
-        }),
-      ),
-    )
+    await createTransparencyModerations(posts, prompt, occurredAt)
 
     await releaseModerationTransparencyRange(...releaseTestWindowRange(now))
     await expect(getCommunityModerationTransparency(community.id, 'all', now)).resolves.toEqual({
@@ -55,17 +50,7 @@ describe('getCommunityModerationTransparency', () => {
       createdById: owner.id,
     })
     const posts = await createTransparencyPosts(20, community.id, author.id, crypto.randomUUID())
-    await Promise.all(
-      posts.map((postId, occurredAtSequence) =>
-        insertTestAgentModeration({
-          postId,
-          promptId: prompt.id,
-          agentId: prompt.agent_id,
-          occurredAt,
-          occurredAtSequence,
-        }),
-      ),
-    )
+    await createTransparencyModerations(posts, prompt, occurredAt)
 
     await releaseModerationTransparencyRange(...releaseTestWindowRange(now))
     await expect(
@@ -94,30 +79,10 @@ describe('getCommunityModerationTransparency', () => {
         deletedAt: new Date(occurredAt.getTime() - 1),
       }),
     ])
-    const [includedPosts, deletedPosts] = await Promise.all([
-      createTransparencyPosts(22, includedCommunity.id, author.id, suffix),
-      createTransparencyPosts(22, excludedCommunity.id, author.id, suffix),
-    ])
-    await Promise.all([
-      ...includedPosts.map((postId, occurredAtSequence) =>
-        insertTestAgentModeration({
-          postId,
-          promptId: livePrompt.id,
-          agentId: livePrompt.agent_id,
-          occurredAt,
-          occurredAtSequence,
-        }),
-      ),
-      ...deletedPosts.map((postId, occurredAtSequence) =>
-        insertTestAgentModeration({
-          postId,
-          promptId: deletedPrompt.id,
-          agentId: deletedPrompt.agent_id,
-          occurredAt,
-          occurredAtSequence,
-        }),
-      ),
-    ])
+    const includedPosts = await createTransparencyPosts(22, includedCommunity.id, author.id, suffix)
+    const deletedPosts = await createTransparencyPosts(22, excludedCommunity.id, author.id, suffix)
+    await createTransparencyModerations(includedPosts, livePrompt, occurredAt)
+    await createTransparencyModerations(deletedPosts, deletedPrompt, occurredAt)
 
     await releaseModerationTransparencyRange(...releaseTestWindowRange(now))
     const [global, included, excluded] = await Promise.all([
@@ -164,26 +129,8 @@ describe('getCommunityModerationTransparency', () => {
       }),
     ])
     const posts = await createTransparencyPosts(40, community.id, author.id, suffix)
-    await Promise.all([
-      ...posts.slice(0, 20).map((postId, occurredAtSequence) =>
-        insertTestAgentModeration({
-          postId,
-          promptId: historicalPrompt.id,
-          agentId: historicalPrompt.agent_id,
-          occurredAt,
-          occurredAtSequence,
-        }),
-      ),
-      ...posts.slice(20).map((postId, occurredAtSequence) =>
-        insertTestAgentModeration({
-          postId,
-          promptId: deletedPrompt.id,
-          agentId: deletedPrompt.agent_id,
-          occurredAt,
-          occurredAtSequence: 100 + occurredAtSequence,
-        }),
-      ),
-    ])
+    await createTransparencyModerations(posts.slice(0, 20), historicalPrompt, occurredAt)
+    await createTransparencyModerations(posts.slice(20), deletedPrompt, occurredAt, 100)
 
     await releaseModerationTransparencyRange(...releaseTestWindowRange(now))
     await expect(getCommunityModerationTransparency(community.id, 'all', now)).resolves.toEqual({
@@ -218,17 +165,7 @@ describe('getCommunityModerationTransparency', () => {
       createdById: owner.id,
     })
     const posts = await createTransparencyPosts(20, community.id, author.id, crypto.randomUUID())
-    await Promise.all(
-      posts.map((postId, occurredAtSequence) =>
-        insertTestAgentModeration({
-          postId,
-          promptId: prompt.id,
-          agentId: prompt.agent_id,
-          occurredAt,
-          occurredAtSequence,
-        }),
-      ),
-    )
+    await createTransparencyModerations(posts, prompt, occurredAt)
 
     await releaseModerationTransparencyRange(...releaseTestWindowRange(now))
     await expect(getCommunityModerationTransparency(community.id, 'today', now)).resolves.toEqual({
@@ -257,8 +194,9 @@ async function createTransparencyPosts(
   authorId: string,
   suffix: string,
 ): Promise<string[]> {
-  return Promise.all(
-    Array.from({ length: count }, (_, index) =>
+  return pMap(
+    Array.from({ length: count }),
+    (_, index) =>
       insertTestPost({
         title: `Transparency ${suffix} ${index}`,
         slug: `transparency-${suffix}-${communityId.replaceAll('-', '').slice(-12)}-${index}`,
@@ -266,6 +204,26 @@ async function createTransparencyPosts(
         markdown: 'Test transparency aggregation.',
         communityId,
       }),
-    ),
+    fixtureOptions,
+  )
+}
+
+async function createTransparencyModerations(
+  posts: readonly string[],
+  prompt: TestCommunityAgentPrompt,
+  occurredAt: Date,
+  sequenceOffset = 0,
+): Promise<void> {
+  await pMap(
+    posts,
+    (postId, index) =>
+      insertTestAgentModeration({
+        postId,
+        promptId: prompt.id,
+        agentId: prompt.agent_id,
+        occurredAt,
+        occurredAtSequence: sequenceOffset + index,
+      }),
+    fixtureOptions,
   )
 }
