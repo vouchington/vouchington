@@ -35,7 +35,8 @@ runs:
         # At 512 KiB/s the 26 MB runtime still fits in the 55 seconds below, so only a slower
         # transfer is cut off and continued on a new connection (#9799).
         ARTIFACT_MINIMUM_SPEED_BYTES_PER_SECOND: '524288'
-        # Four stalls and their 2, 4, 6, 8 second waits leave room for a fifth attempt (#11183).
+        # Four stalls, retried without a wait, leave room for a fifth attempt (#11294). Server errors
+        # still wait 2, 4, 6 and 8 seconds, which also fit (#11183).
         ARTIFACT_STALL_SECONDS: '5'
         CI_DOWNLOAD_BACKOFF_SECONDS: '2'
         ARTIFACT_RESUME: 'true'
