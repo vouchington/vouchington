@@ -10,6 +10,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { AddEmailForm } from './email-manager/add-email-form'
+import { isRejectedVerificationCode } from './email-manager/is-rejected-code'
 import { VerifyEmailForm } from './email-manager/verify-email-form'
 import { requestMyEmailAddressVerification, verifyMyEmailAddress } from '@/lib/api/client'
 import onError from '@/lib/on-error'
@@ -71,6 +72,7 @@ export function EmailVerificationRecoveryDialog({
         fallback: t('extracted.my.emailManager.invalidOrExpiredVerificationCode_9b5b98fe'),
         tags: { form: 'email-recovery-verify' },
       })
+      if (isRejectedVerificationCode(err)) setToken('')
     } finally {
       submitting.current = false
       setLoading(false)

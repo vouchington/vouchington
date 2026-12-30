@@ -81,22 +81,38 @@ test.describe('MFA login step', () => {
     await expect(page.getByTestId('login-continue-with-email-button')).toBeVisible()
   })
 
-  test('shows error toast for invalid TOTP code', async ({ page }) => {
+  test('takes the next code without a click after an invalid TOTP code', async ({ page }) => {
     await navigateToMfaStep(page)
 
     await page.route('**/api/v1/auth/mfa/totp/verification', route =>
-      route.fulfill({
-        status: 401,
-        contentType: 'application/json',
-        body: JSON.stringify({ message: 'Invalid verification code', code: 'MFA_CODE_INVALID' }),
-      }),
+      route.request().postDataJSON().code === '123456'
+        ? route.fulfill({
+            status: 200,
+            contentType: 'application/json',
+            body: JSON.stringify({ user: { id: 'test-user-id' } }),
+          })
+        : route.fulfill({
+            status: 401,
+            contentType: 'application/json',
+            body: JSON.stringify({
+              message: 'Invalid verification code',
+              code: 'MFA_CODE_INVALID',
+            }),
+          }),
     )
 
-    const otpInput = page.locator('input[inputmode="numeric"]').first()
+    const otpInput = page.getByTestId('mfa-totp-input')
     await otpInput.pressSequentially('000000')
 
     await expect(
       page.locator('[data-sonner-toast]').filter({ hasText: 'Invalid verification code' }),
     ).toBeVisible()
+    await expect(otpInput).toBeEditable()
+    await expect(otpInput).toHaveValue('')
+    await expect(otpInput).toBeFocused()
+
+    // The keyboard types into whatever has the focus.
+    await page.keyboard.type('123456')
+    await expect(page).toHaveURL('/')
   })
 })

@@ -73,6 +73,7 @@ export function LoginForm({
     email,
     handleLoginSuccess,
     handleTurnstileReset: turnstile.reset,
+    setCode,
     setLoginAttemptId,
     setLoading,
     setStep,

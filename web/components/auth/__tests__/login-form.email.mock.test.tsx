@@ -16,6 +16,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 
+import { ApiError } from '@vouchington/api-client'
+
 import { LoginForm } from '../login-form'
 
 vi.mock(import('../mfa-step'), () => ({
@@ -125,7 +127,7 @@ describe('LoginForm', () => {
     })
   })
 
-  it('keeps the focus in the code field while a code is checked and after it is rejected', async () => {
+  it('keeps the focus in the code field and the code while a code is checked and after a network error', async () => {
     const login = Promise.withResolvers<never>()
     mockLoginWithEmailAddress.mockReturnValueOnce(login.promise)
     await renderAtCodeStep()
@@ -137,9 +139,21 @@ describe('LoginForm', () => {
     // A browser drops the focus from a disabled field; jsdom does not.
     expect(otpInput).toBeEnabled()
 
-    login.reject(new Error('Rejected code'))
+    login.reject(new Error('Network error'))
     await waitFor(() => expect(submitButton).toBeEnabled())
+    expect(otpInput).toHaveValue('ABCDEFG234')
     expect(otpInput).not.toHaveAttribute('readonly')
+    expect(otpInput).toHaveFocus()
+  })
+
+  it('clears a rejected code and keeps the focus, so the next code can be pasted', async () => {
+    mockLoginWithEmailAddress.mockRejectedValueOnce(new ApiError('Rejected code', 401))
+    await renderAtCodeStep()
+
+    const otpInput = document.querySelector('[data-input-otp] input')!
+    fireEvent.change(otpInput, { target: { value: 'abcdefg234' } })
+    await waitFor(() => expect(mockLoginWithEmailAddress).toHaveBeenCalledOnce())
+    await waitFor(() => expect(otpInput).toHaveValue(''))
     expect(otpInput).toHaveFocus()
   })
 

@@ -16,6 +16,7 @@ interface UseLoginCodeActionsParams {
   email: string
   handleLoginSuccess: () => void
   handleTurnstileReset: () => void
+  setCode: (code: string) => void
   setLoginAttemptId: (id: string) => void
   setLoading: (loading: boolean) => void
   setStep: (step: 'email' | 'code' | 'mfa') => void
@@ -30,6 +31,7 @@ export function useLoginCodeActions({
   email,
   handleLoginSuccess,
   handleTurnstileReset,
+  setCode,
   setLoginAttemptId,
   setLoading,
   setStep,
@@ -65,6 +67,8 @@ export function useLoginCodeActions({
         onError(err, {
           fallback: t('extracted.my.emailManager.invalidOrExpiredVerificationCode_9b5b98fe'),
         })
+        // A full field only takes the first character of the next pasted code.
+        setCode('')
       } else {
         onError(err, {
           fallback: t('extracted.auth.loginForm.unableToConnectPleaseTryAgain_a2f03233'),
