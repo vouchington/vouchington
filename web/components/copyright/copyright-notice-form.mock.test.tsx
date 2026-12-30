@@ -1,4 +1,4 @@
-import { configure, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, configure, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { navMockModule, createNavMock } from '@/test-helpers/next-navigation-mock'
 import { ApiError } from '@vouchington/api-client'
@@ -179,7 +179,7 @@ describe('CopyrightNoticeForm', () => {
     expect(screen.queryByTestId('copyright-guest-receipt')).not.toBeInTheDocument()
   })
 
-  async function submitFilledNotice() {
+  async function fillNotice() {
     mockResolveTargets.mockResolvedValue([
       {
         surface: 'post-image',
@@ -210,9 +210,31 @@ describe('CopyrightNoticeForm', () => {
     })
     fireEvent.click(screen.getByLabelText(/good-faith belief/i))
     fireEvent.click(screen.getByLabelText(/under penalty of perjury/i))
+  }
+
+  async function submitFilledNotice() {
+    await fillNotice()
     fireEvent.click(screen.getByRole('button', { name: 'Submit notice' }))
     await waitFor(() => expect(mockCreateNotice).toHaveBeenCalled())
   }
+
+  it('keeps the selected image when a lookup fails during notice submission', async () => {
+    await fillNotice()
+    const lookup = Promise.withResolvers<never>()
+    const notice = Promise.withResolvers<never>()
+    mockResolveTargets.mockReturnValueOnce(lookup.promise)
+    mockCreateNotice.mockReturnValueOnce(notice.promise)
+    const find = screen.getByRole('button', { name: 'Find hosted material' })
+    fireEvent.click(find)
+    expect(mockResolveTargets).toHaveBeenCalledTimes(2)
+    fireEvent.click(screen.getByRole('button', { name: 'Submit notice' }))
+    expect(mockCreateNotice).toHaveBeenCalledOnce()
+    await act(async () => lookup.reject(new Error('Lookup failed')))
+    await act(async () => notice.reject(new Error('Submission failed')))
+
+    expect(screen.getByRole('checkbox', { name: /Claimed image/ })).toBeChecked()
+    expect(find).toBeEnabled()
+  })
 
   it('resets captcha after a failed notice submission', async () => {
     mockCreateNotice.mockRejectedValue(new Error('network'))

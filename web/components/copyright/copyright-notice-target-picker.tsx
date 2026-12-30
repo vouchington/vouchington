@@ -50,17 +50,21 @@ export function CopyrightNoticeTargetPicker({
   const [resolving, setResolving] = useState(false)
   const t = useTranslations()
   const [lookupFailure, setLookupFailure] = useState<CopyrightTargetLookupReason | null>(null)
+  const fieldset = useRef<HTMLFieldSetElement>(null)
   const resolutionRequest = useRef(0)
 
   async function resolve() {
     if (!targetUrl.trim() || resolving) return
     const request = ++resolutionRequest.current
+    // A parent form can lock the picker while the request is in flight.
+    const canApply = () =>
+      request === resolutionRequest.current && fieldset.current?.matches(':enabled')
     const requestedUrl = targetUrl.trim()
     setResolving(true)
     setLookupFailure(null)
     try {
       const resolved = await resolveCopyrightNoticeTargets(requestedUrl, t)
-      if (request !== resolutionRequest.current) return
+      if (!canApply()) return
       const postChoices = postImagesOnly ? copyrightStaffPostImageChoices(resolved) : resolved
       const choices = postChoices.filter(item => !surface || item.surface === surface)
       setResolvedTargets(choices)
@@ -75,7 +79,7 @@ export function CopyrightNoticeTargetPicker({
       setLookupFailure(choices.length === 0 ? emptyReason : null)
       onChange([])
     } catch (err) {
-      if (request !== resolutionRequest.current) return
+      if (!canApply()) return
       if (err instanceof CopyrightTargetLookupError) {
         // The claimant can fix these themselves, so they get the inline message and no error report.
         setLookupFailure(err.reason)
@@ -105,6 +109,7 @@ export function CopyrightNoticeTargetPicker({
 
   return (
     <fieldset
+      ref={fieldset}
       className='min-w-0 space-y-3 rounded border p-3'
       disabled={disabled}
     >
