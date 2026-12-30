@@ -92,7 +92,7 @@ export function MyRemovedPostsClient({ initialData }: MyRemovedPostsClientProps)
                   data-pw='my-removed-post-title'
                 />
               </div>
-              <div className='flex items-center gap-3'>
+              <div className='flex flex-wrap items-center gap-3'>
                 <time
                   className='w-28 shrink-0 truncate text-xs tabular-nums text-muted-foreground'
                   data-pw='my-removed-post-date'
