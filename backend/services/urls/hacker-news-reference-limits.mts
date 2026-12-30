@@ -14,9 +14,14 @@ export const hackerNewsReferenceConfig = new DynamicConfig({
   defaultFields,
 })
 
+// Cleanup needs the storage ceiling even when the configured read limit has fallen.
+export function getHackerNewsReferenceMaxValue(field: keyof typeof defaultFields): number {
+  return hackerNewsReferenceMaxValues[field]
+}
+
 export function getHackerNewsReferenceLimit(field: keyof typeof defaultFields): number {
   return getBoundedPositiveIntegerField(hackerNewsReferenceConfig, field, {
     defaultValue: defaultFields[field],
-    maxValue: hackerNewsReferenceMaxValues[field],
+    maxValue: getHackerNewsReferenceMaxValue(field),
   })
 }
