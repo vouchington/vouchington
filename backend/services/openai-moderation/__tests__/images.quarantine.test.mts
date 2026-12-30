@@ -15,10 +15,10 @@ import { getModeratorActionRowsForTest } from '@voucha/test-helpers/sql-moderati
 import { getModerationSystemUserId } from '@services/users/system-users'
 import { afterAll, it, expect, afterEach, vi, beforeAll, beforeEach, describe } from 'vitest'
 import * as moderation from '@modules/openai-utils/moderate'
-import { processPendingImageQuarantinePage } from '../delete-flagged.mts'
+import { reconcilePendingImageQuarantines } from '../quarantine-reconciliation.mts'
 import { seedImageQuarantineStorage } from '../../../test-helpers/image-quarantine-s3.mts'
 import { upsertImageOpenAIModeration } from '../images.mts'
-import { getImageByAny } from '@services/images/get'
+import { getImageById } from '@services/images/get'
 import type { PrivateUser } from '@services/users/types'
 import { getPostByAny } from '@services/posts/get'
 import { getPostImages, setPostImages } from '@services/posts/images'
@@ -63,7 +63,7 @@ describe('image quarantine', () => {
     await expect(storage.quarantineCopy()).resolves.toBe(storage.original)
     await expect(storage.storedOriginalKeys()).resolves.toEqual([])
     await expect(storage.storedRenderKeys()).resolves.toEqual([])
-    await expect(getImageByAny(image.id)).resolves.toBeNull()
+    await expect(getImageById(image.id)).resolves.toBeNull()
   })
 
   it('sexual/minors + copy fails → retains a blocked, pending image for reconciliation', async () => {
@@ -79,7 +79,7 @@ describe('image quarantine', () => {
     expect(result.flagged).toBe(true)
     await expect(storage.quarantineCopy()).resolves.toBeUndefined()
     await expect(storage.storedRenderKeys()).resolves.toEqual(storage.renderKeys)
-    await expect(getImageByAny(image.id)).resolves.toBeNull()
+    await expect(getImageById(image.id)).resolves.toBeNull()
     await expect(getImageModerationState(image.id)).resolves.toMatchObject({
       deleted_at: null,
       quarantine_pending_at: expect.any(Date),
@@ -123,14 +123,14 @@ describe('image quarantine', () => {
     await upsertImageOpenAIModeration(image.id)
     await expect(storage.quarantineCopy()).resolves.toBeUndefined()
     await storage.storeOriginal()
-    await expect(processPendingImageQuarantinePage([{ id: image.id }])).resolves.toMatchObject({
+    await expect(reconcilePendingImageQuarantines({ imageIds: [image.id] })).resolves.toEqual({
       reconciled: 1,
     })
 
     await expect(storage.quarantineCopy()).resolves.toBe(storage.original)
     await expect(storage.storedOriginalKeys()).resolves.toEqual([])
     await expect(storage.storedRenderKeys()).resolves.toEqual([])
-    await expect(getImageByAny(image.id)).resolves.toBeNull()
+    await expect(getImageById(image.id)).resolves.toBeNull()
     await expect(getImageModerationState(image.id)).resolves.toMatchObject({
       deleted_at: expect.any(Date),
       quarantined_at: expect.any(Date),
@@ -149,9 +149,9 @@ describe('image quarantine', () => {
     expect(result.flagged).toBe(true)
     await expect(storage.quarantineCopy()).resolves.toBeUndefined()
     await expect(storage.storedOriginalKeys()).resolves.toEqual([])
-    // Render cleanup runs only for quarantined images.
-    await expect(storage.storedRenderKeys()).resolves.toEqual(storage.renderKeys)
-    await expect(getImageByAny(image.id)).resolves.toBeNull()
+    // Retired storage objects always delete both the source object and its renders.
+    await expect(storage.storedRenderKeys()).resolves.toEqual([])
+    await expect(getImageById(image.id)).resolves.toBeNull()
   })
 
   it('sexual/minors + renders cleanup fails → original still deleted', async () => {
@@ -168,7 +168,7 @@ describe('image quarantine', () => {
     await expect(storage.quarantineCopy()).resolves.toBe(storage.original)
     await expect(storage.storedOriginalKeys()).resolves.toEqual([])
     await expect(storage.storedRenderKeys()).resolves.toEqual(storage.renderKeys)
-    await expect(getImageByAny(image.id)).resolves.toBeNull()
+    await expect(getImageById(image.id)).resolves.toBeNull()
   })
 
   it('already-moderated sexual/minors image → quarantine on retry', async () => {
@@ -186,7 +186,7 @@ describe('image quarantine', () => {
     await expect(storage.quarantineCopy()).resolves.toBe(storage.original)
     await expect(storage.storedOriginalKeys()).resolves.toEqual([])
     await expect(storage.storedRenderKeys()).resolves.toEqual([])
-    await expect(getImageByAny(image.id)).resolves.toBeNull()
+    await expect(getImageById(image.id)).resolves.toBeNull()
   })
 
   it.each([

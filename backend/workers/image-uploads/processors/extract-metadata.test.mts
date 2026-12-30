@@ -3,13 +3,13 @@ import { Readable } from 'node:stream'
 import { randomBytes } from 'node:crypto'
 import sharp from 'sharp'
 import { imageStatePubSub } from '@data-stores/valkey-pubsub'
-import { createTestUser } from '@voucha/test-helpers'
+import { createTestUser, setTestImageHashWhileProcessing } from '@voucha/test-helpers'
 import {
-  setImageHashAndProcessing,
   setImageCompleteWithData,
   markImageDeleted,
   updateImageStatus,
 } from '@voucha/test-helpers/entities/images'
+import { markTestImagePromoted } from '@voucha/test-helpers/entities/image-storage-fixtures'
 import { readAllQueueJobs } from '@voucha/test-helpers/queue-jobs'
 import { backgroundQueue } from '@voucha/test-helpers/shared-background-queue'
 import { sentryCaptureExceptionMock } from '@voucha/test-helpers/vitest.setup.sentry-mock'
@@ -78,7 +78,8 @@ describe('extract-metadata', () => {
       contentType: 'image/jpeg',
       contentLength: 1024,
     })
-    await setImageHashAndProcessing(image_id, randomBytes(32))
+    await setTestImageHashWhileProcessing(image_id, randomBytes(32))
+    await markTestImagePromoted(image_id)
     return image_id
   }
 

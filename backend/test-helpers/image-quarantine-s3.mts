@@ -5,9 +5,9 @@ import { useMissingS3Bucket } from './missing-s3-bucket.mts'
 type Image = { id: string; s3_key: string }
 
 /**
- * Seed one image's real storage in the AWS Emulator: the delivered original under its digest key
- * and image-ID alias, plus one render per key. Every key derives from the image's own id, so
- * concurrent forks never share an object.
+ * Seed one image's real storage in the AWS Emulator: the delivered original under its
+ * content-addressed `s3_key` and one render under that key. Every key derives from the image's own
+ * storage row, so concurrent forks never share an object.
  */
 export async function seedImageQuarantineStorage(
   image: Image,
@@ -15,7 +15,7 @@ export async function seedImageQuarantineStorage(
 ) {
   const original = `original image ${image.id}`
   const rendersBucket = S3Buckets.renders
-  const keys = [...new Set([image.s3_key, image.id])]
+  const keys = [image.s3_key]
   const renderKeys = keys.map(key => `${key}--w640.webp`)
   const storeOriginal = async () => {
     await Promise.all(

@@ -1,5 +1,5 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { S3Buckets } from '@modules/aws'
+import { S3Buckets, S3ImagesClient } from '@modules/aws'
 import {
   createTestUser,
   insertPendingTestImage,
@@ -23,7 +23,6 @@ import { deleteImageById } from '../delete.mts'
 import * as imageReads from '../get.mts'
 import { getImageById } from '../get.mts'
 import { deriveUploadStatus } from '../get-upload-state.mts'
-import * as imageS3 from '../s3.mts'
 import * as uploadStorage from '../s3-upload-lifecycle.mts'
 import { waitForRealGlideEvent } from '@voucha/test-helpers/real-glide-terminal-deadline'
 import { imageUploadsQueue } from '@queues/image-uploads/queues'
@@ -80,9 +79,9 @@ describe('completeImageUpload - duplicate recovery and races', () => {
     expect(deriveUploadStatus(result)).toBe('processing')
     expect(await getImageById(failedImageId)).toBeNull()
     await expect(s3ObjectExists(S3Buckets.imageUploads, failedImageId)).resolves.toBe(false)
-    await expect(s3ObjectExists(S3Buckets.images, failedImageId)).resolves.toBe(false)
+    // replaceFailedImage never deletes S3Buckets.images (other uploaders may share the object).
     await expect(s3ObjectExists(S3Buckets.imageUploads, retryImageId)).resolves.toBe(false)
-    await expect(readS3ObjectBytes(S3Buckets.images, retryImageId)).resolves.toEqual(bytes)
+    await expect(readS3ObjectBytes(S3Buckets.images, result.s3_key)).resolves.toEqual(bytes)
     const replacementJobs = await imageUploadsQueue.searchJobs({ data: { id: retryImageId } })
     expect(replacementJobs).toHaveLength(1)
   })
@@ -99,9 +98,9 @@ describe('completeImageUpload - duplicate recovery and races', () => {
     // The retry has already read its own source when it looks up the digest owner; the failed
     // owner's source deletion then meets a missing staging bucket.
     let restoreUploads: (() => void) | undefined
-    const realGetImageByHash = imageReads.getImageByHash
-    vi.spyOn(imageReads, 'getImageByHash').mockImplementation(async (...args) => {
-      const image = await realGetImageByHash(...args)
+    const realGetImageByUploaderAndHash = imageReads.getImageByUploaderAndHash
+    vi.spyOn(imageReads, 'getImageByUploaderAndHash').mockImplementation(async (...args) => {
+      const image = await realGetImageByUploaderAndHash(...args)
       if (image?.id === failedImageId) restoreUploads ??= useMissingS3Bucket('imageUploads')
       return image
     })
@@ -213,7 +212,6 @@ describe('completeImageUpload - duplicate recovery and races', () => {
     }
     await expect(getImageById(firstLoserId)).resolves.toBeNull()
     await expect(s3ObjectExists(S3Buckets.imageUploads, firstLoserId)).resolves.toBe(false)
-    await expect(readS3ObjectBytes(S3Buckets.images, winnerId)).resolves.toEqual(bytes)
   })
 
   it('cleans the losing upload when a stale failed-image lookup finds a now-deleted digest owner', async () => {
@@ -242,28 +240,53 @@ describe('completeImageUpload - duplicate recovery and races', () => {
       contentLength: 1024,
     })
     await stageSource(imageId, bytes)
+    let promotedKey = ''
+    let failNextDelete = false
     const persistHash = digestModule.persistImageHashWhileProcessing
     vi.spyOn(digestModule, 'persistImageHashWhileProcessing').mockImplementation(
       async (hash, id) => {
         const claimed = await persistHash(hash, id)
-        // Image is deleted and its storage acknowledgement commits before promotion writes images/<id>.
-        if (id === imageId) await deleteImageById(imageId)
+        if (id === imageId) {
+          promotedKey = claimed.s3_key
+          await deleteImageById(imageId)
+          // Arm failure only after deleteImageById finishes, so only the rejected-promotion delete fails.
+          failNextDelete = true
+        }
         return claimed
       },
     )
-    vi.spyOn(imageS3, 'deleteImagesFromS3').mockRejectedValueOnce(new Error('transient s3 failure'))
-
-    await expect(completeImageUpload(user, imageId)).rejects.toMatchObject({ status: 409 })
+    const middlewareName = `fail-first-image-delete-${imageId}`
+    S3ImagesClient.middlewareStack.add(
+      (next, context) => async args => {
+        const input = args.input as { Bucket?: string; Key?: string }
+        if (
+          failNextDelete &&
+          context.commandName === 'DeleteObjectCommand' &&
+          input.Bucket === S3Buckets.images &&
+          input.Key === promotedKey
+        ) {
+          failNextDelete = false
+          throw new Error('transient s3 failure')
+        }
+        return next(args)
+      },
+      { step: 'initialize', name: middlewareName },
+    )
+    try {
+      await expect(completeImageUpload(user, imageId)).rejects.toMatchObject({ status: 409 })
+    } finally {
+      S3ImagesClient.middlewareStack.remove(middlewareName)
+    }
 
     expect(await getImageById(imageId, true)).toMatchObject({
       deleted_at: expect.any(Date),
       upload_promoted_at: expect.any(Date),
       upload_source_deleted_at: null,
     })
-    await expect(s3ObjectExists(S3Buckets.images, imageId)).resolves.toBe(true)
+    await expect(s3ObjectExists(S3Buckets.images, promotedKey)).resolves.toBe(true)
 
     await expect(cleanupStagedUploadSources([imageId])).resolves.toBe(1)
-    await expect(s3ObjectExists(S3Buckets.images, imageId)).resolves.toBe(false)
+    await expect(s3ObjectExists(S3Buckets.images, promotedKey)).resolves.toBe(false)
     expect((await getImageById(imageId, true))?.upload_source_deleted_at).toBeInstanceOf(Date)
   })
 })

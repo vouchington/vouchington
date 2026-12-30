@@ -1,7 +1,10 @@
 import onError from '@modules/on-error'
-import { deleteImageRenders } from './s3.mts'
 import { markImageUploadSourceDeleted } from './complete-upload-state.mts'
-import { deleteKnownImageStorageFromS3 } from './s3-upload-lifecycle.mts'
+import { deleteImageUploadSourceFromS3 } from './s3-upload-lifecycle.mts'
+import {
+  deleteRetiredImageStorageObjectFromS3,
+  retireImageStorageObjectIfUnused,
+} from './storage-objects.mts'
 
 type DeletedStorageImage = {
   id: string
@@ -12,26 +15,48 @@ type DeletedStorageImage = {
   quarantined_at?: Date | null
 }
 
+/**
+ * Acknowledge `upload_source_deleted_at` only after the staging object is gone AND the shared
+ * storage row is either retired (now owned by the retiredStorage sweep) or still in use by
+ * another live image. An S3 failure after retirement is retried by the retiredStorage sweep.
+ */
 export async function cleanupDeletedImageStorage(image: DeletedStorageImage): Promise<void> {
-  try {
-    await deleteKnownImageStorageFromS3(image)
-    await markImageUploadSourceDeleted(image.id)
-  } catch (err) {
-    onError(err as Error)
+  let stagingOk = image.upload_staged_at === null
+  if (!stagingOk) {
+    try {
+      await deleteImageUploadSourceFromS3(image)
+      stagingOk = true
+    } catch (err) {
+      onError(err as Error)
+    }
   }
-  if (!image.quarantined_at) return
-  try {
-    const results = await Promise.allSettled(
-      [...new Set([image.s3_key, image.id])].map(key => deleteImageRenders(key)),
-    )
-    const errors = results.flatMap((result): unknown[] => {
-      if (result.status !== 'rejected') return []
-      const reason: unknown = result.reason
-      return [reason]
-    })
-    if (errors.length > 0)
-      throw new AggregateError(errors, `Failed to delete renders for image ${image.id}`)
-  } catch (err) {
-    onError(err as Error)
+
+  const hasSharedObject =
+    image.s3_key !== image.id || image.sha_256 !== null || image.upload_staged_at === null
+  let retired: Awaited<ReturnType<typeof retireImageStorageObjectIfUnused>> | undefined
+  let retireOk = !hasSharedObject
+  if (hasSharedObject) {
+    try {
+      retired = await retireImageStorageObjectIfUnused(image.s3_key)
+      retireOk = true
+    } catch (err) {
+      onError(err as Error)
+    }
+  }
+
+  if (stagingOk && retireOk) {
+    try {
+      await markImageUploadSourceDeleted(image.id)
+    } catch (err) {
+      onError(err as Error)
+    }
+  }
+
+  if (retired?.retired) {
+    try {
+      await deleteRetiredImageStorageObjectFromS3(retired.s3Key, retired.storageObjectId)
+    } catch (err) {
+      onError(err as Error)
+    }
   }
 }

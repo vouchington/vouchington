@@ -35,6 +35,15 @@ export async function captureUploadCleanupUpper(
   phase: UploadCleanupPhase,
   cutoff: string,
 ): Promise<UploadCleanupKey | null> {
+  if (phase === 'retiredStorage') {
+    const { rows } = await transaction<UploadCleanupPageRow>(sql`/* captureRetiredStorageUpper */
+      SELECT id, to_char(retired_at AT TIME ZONE 'UTC',
+        'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS staged_at
+      FROM image_storage_objects
+      WHERE retired_at IS NOT NULL
+      ORDER BY retired_at DESC, id DESC LIMIT 1`)
+    return rows[0] ? { id: rows[0].id, stagedAt: rows[0].staged_at } : null
+  }
   const query = sql`/* captureUploadCleanupUpper */
     SELECT id, to_char(upload_staged_at AT TIME ZONE 'UTC',
       'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS staged_at
@@ -43,6 +52,30 @@ export async function captureUploadCleanupUpper(
     ORDER BY upload_staged_at DESC, id DESC LIMIT 1`)
   const { rows } = await transaction<UploadCleanupPageRow>(query)
   return rows[0] ? { id: rows[0].id, stagedAt: rows[0].staged_at } : null
+}
+
+export type RetiredImageStorageRow = { id: string; s3_key: string; staged_at: string }
+
+/** Bounded page of retired storage objects whose S3 delete failed or never ran. */
+export async function readRetiredImageStoragePage(
+  transaction: TransactionQuery,
+  window: UploadCleanupWindow,
+  batchSize: number,
+): Promise<RetiredImageStorageRow[]> {
+  if (!window.upper || window.done) return []
+  const query = sql`/* readRetiredImageStoragePage */
+    SELECT id, s3_key,
+      to_char(retired_at AT TIME ZONE 'UTC',
+        'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS staged_at
+    FROM image_storage_objects
+    WHERE retired_at IS NOT NULL
+      AND (retired_at, id) <= (${window.upper.stagedAt}::timestamptz, ${window.upper.id}::uuid)`
+  if (window.after)
+    query.append(sql` AND (retired_at, id) >
+      (${window.after.stagedAt}::timestamptz, ${window.after.id}::uuid)`)
+  query.append(sql` ORDER BY retired_at, id LIMIT ${batchSize + 1}`)
+  const { rows } = await transaction<RetiredImageStorageRow>(query)
+  return rows
 }
 
 /** The extra row is a continuation witness, never an effect or a saved cursor position. */

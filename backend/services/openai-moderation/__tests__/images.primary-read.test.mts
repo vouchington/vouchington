@@ -7,7 +7,7 @@ import { upsertImageOpenAIModeration } from '../images.mts'
 
 describe('upsertImageOpenAIModeration', () => {
   it('looks up the image to moderate on the primary, so lag cannot skip a new upload', async () => {
-    const { pools } = await observeTestPostgresQueryPools('/* getImageByAny */', () =>
+    const { pools } = await observeTestPostgresQueryPools('/* getImageByIdFromPrimary */', () =>
       upsertImageOpenAIModeration(randomUUID()),
     )
     expect(pools).toEqual(['write'])

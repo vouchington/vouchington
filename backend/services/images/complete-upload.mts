@@ -2,9 +2,13 @@ import type { MediaBody } from '@vouchington/media'
 import { isUniqueViolation } from '@vouchington/postgres'
 import { enqueueExtractImageMetadata } from '@queues/image-uploads/enqueues'
 import onError from '@modules/on-error'
-import createHttpError from 'http-errors'
-import { getImageByHash, getImageByIdFromPrimary } from './get.mts'
 import {
+  getImageByIdFromPrimary,
+  getImageByUploaderAndHash,
+  hasFlaggedOrDeletedImageByHash,
+} from './get.mts'
+import {
+  FlaggedImageUploadError,
   deletePendingImage,
   persistImageHashWhileProcessing,
   replaceFailedImage,
@@ -22,8 +26,8 @@ import {
   getImageUploadSourceFromS3,
   promoteFrozenImageToS3,
 } from './s3-upload-lifecycle.mts'
+import { cleanupRejectedPromotionObject } from './storage-objects.mts'
 import { markImageUploadFailed } from './upload-state.mts'
-import { deleteImagesFromS3 } from './s3.mts'
 
 export async function completeImageUpload(user: { id: string }, imageId: string) {
   const claim = await claimImageUpload(user.id, imageId)
@@ -36,38 +40,49 @@ export async function completeImageUpload(user: { id: string }, imageId: string)
     if (!source.Body) throw new Error('S3 response body is empty')
     frozen = await freezeImageUpload(source.Body as unknown as MediaBody)
 
-    const existingImage = await getImageByHash(frozen.sha256, true)
+    if (await hasFlaggedOrDeletedImageByHash(frozen.sha256)) {
+      await deleteDuplicateUpload(image, imageId)
+      throw new FlaggedImageUploadError()
+    }
+
+    const existingImage = await getImageByUploaderAndHash(user.id, frozen.sha256, true)
     if (existingImage?.deleted_at) {
-      await deleteImageUploadSourceFromS3(image)
-      await deletePendingImage(imageId)
-      throw createHttpError(400, 'Image was previously flagged and deleted')
+      await deleteDuplicateUpload(image, imageId)
+      throw new FlaggedImageUploadError()
     }
 
     let processingImage
-    if (
-      existingImage &&
-      existingImage.id !== imageId &&
-      deriveUploadStatus(existingImage) === 'failed'
-    ) {
-      processingImage = await replaceFailedImage(existingImage, image, frozen.sha256)
-      if (processingImage.id !== imageId) return processingImage
-    } else if (existingImage && existingImage.id !== imageId) {
-      await deleteImageUploadSourceFromS3(image)
-      await deletePendingImage(imageId)
-      return existingImage
-    } else {
-      try {
-        processingImage = await persistImageHashWhileProcessing(frozen.sha256, imageId)
-      } catch (err) {
-        if (!isUniqueViolation(err)) throw err
+    try {
+      if (
+        existingImage &&
+        existingImage.id !== imageId &&
+        deriveUploadStatus(existingImage) === 'failed'
+      ) {
+        processingImage = await replaceFailedImage(existingImage, image, frozen.sha256)
+        if (processingImage.id !== imageId) return processingImage
+      } else if (existingImage && existingImage.id !== imageId) {
         await deleteDuplicateUpload(image, imageId)
-        const winner = await getImageByHash(frozen.sha256)
-        if (winner) return winner
-        throw err
+        return existingImage
+      } else {
+        try {
+          processingImage = await persistImageHashWhileProcessing(frozen.sha256, imageId)
+        } catch (err) {
+          if (!isUniqueViolation(err)) throw err
+          await deleteDuplicateUpload(image, imageId)
+          const winner = await getImageByUploaderAndHash(user.id, frozen.sha256, true)
+          if (winner?.deleted_at) throw new FlaggedImageUploadError()
+          if (winner) return winner
+          throw err
+        }
       }
+    } catch (err) {
+      if (err instanceof FlaggedImageUploadError) {
+        await deleteDuplicateUpload(image, imageId)
+      }
+      throw err
     }
 
-    const promotion = await promoteFrozenImageToS3(imageId, {
+    const promotion = await promoteFrozenImageToS3(processingImage.s3_key, {
       filename: frozen.filename,
       sha256: frozen.sha256,
       contentType: source.ContentType,
@@ -76,7 +91,7 @@ export async function completeImageUpload(user: { id: string }, imageId: string)
     try {
       processingImage = await persistPromotedImageKey(imageId, frozen.sha256, promotion.s3Key)
     } catch (err) {
-      await cleanupRejectedPromotionIfTerminal(imageId, promotion)
+      await cleanupRejectedPromotionIfTerminal(imageId, promotion.s3Key)
       throw err
     }
 
@@ -108,20 +123,11 @@ export async function completeImageUpload(user: { id: string }, imageId: string)
   }
 }
 
-async function cleanupRejectedPromotionIfTerminal(
-  imageId: string,
-  promotion: { created: boolean; s3Key: string },
-): Promise<void> {
+async function cleanupRejectedPromotionIfTerminal(imageId: string, s3Key: string): Promise<void> {
   try {
     const image = await getImageByIdFromPrimary(imageId, true)
     if (!image?.deleted_at && !image?.upload_failed_at) return
-    if (!promotion.created) return
-    try {
-      await deleteImagesFromS3([{ s3_key: promotion.s3Key }])
-    } catch (err) {
-      onError(err as Error)
-      await reopenTerminalStorageCleanup(imageId).catch(onError)
-    }
+    await cleanupRejectedPromotionObject(s3Key, () => reopenTerminalStorageCleanup(imageId))
   } catch (err) {
     onError(err as Error)
   }

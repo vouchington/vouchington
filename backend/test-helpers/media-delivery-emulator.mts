@@ -58,7 +58,7 @@ export async function mediaDeliveryEdgeEnvironment(): Promise<Record<string, str
 
 export async function readMediaDeliveryRegistryItem(
   deliveryKey: string,
-): Promise<{ state: string; generation: string } | undefined> {
+): Promise<{ state: string; generation: string; s3Key?: string } | undefined> {
   const { Item } = await dynamoClient().send(
     new GetItemCommand({
       TableName: MEDIA_DELIVERY_REGISTRY_TEST_TABLE,
@@ -67,7 +67,11 @@ export async function readMediaDeliveryRegistryItem(
     }),
   )
   if (!Item) return undefined
-  return { state: Item.state!.S!, generation: Item.generation!.N! }
+  return {
+    state: Item.state!.S!,
+    generation: Item.generation!.N!,
+    ...(Item.s3_key?.S ? { s3Key: Item.s3_key.S } : {}),
+  }
 }
 
 /** A distribution only the calling test invalidates, so its invalidation list is exact. */

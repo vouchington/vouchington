@@ -191,11 +191,13 @@ FOR EACH ROW EXECUTE FUNCTION fn_project_media_delivery_projection();
 CREATE VIEW view_media_delivery_registry_current_records AS
 SELECT record.id AS media_delivery_registry_record_id,
   concat('image-placement:', record.placement_id, ':', record.placement_revision, ':', record.image_id) AS delivery_key, record.placement_id, record.placement_revision, record.image_id,
+  image.s3_key,
   record.desired_state, record.generation, record.created_at, record.updated_at,
   record.state::text AS state, record.delivery_attempt_count, record.claimed_at, record.projected_at,
   record.invalidated_at, COALESCE(record.completed_at, record.failed_at) AS completed_at,
   record.failure_message, record.next_attempt_at
-FROM media_delivery_registry_records record;
+FROM media_delivery_registry_records record
+LEFT JOIN images image ON image.id = record.image_id;
 COMMENT ON TABLE media_delivery_registry_changes IS 'Append-only edge delivery audit transitions. Delivery progress is stored on the live registry record.
 Retention window: Transitions older than 90 days by id, and a completed one only once it completed more than 90 days ago. Completed withheld transitions never expire here, and a transition is kept while its placement party has an open legal preservation hold or one released within 90 days.
 Retention owner: runDataRetentionCleanup, media delivery change cleanup (cleanupOldMediaDeliveryChanges)';

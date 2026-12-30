@@ -1,102 +1,126 @@
-import { getImageByAny } from '@services/images/get'
-import { getImageModerationUrl } from '@services/images/s3'
+import { getImageByIdFromPrimary } from '@services/images/get'
+import * as imageS3 from '@services/images/s3'
 import { enqueueCreateImageEmbeddingsBatch } from '@queues/gemini-embeddings-batch/enqueues'
-import { read, write, beginTransaction, withPrimaryReads } from '@data-stores/psql'
 import onError from '@modules/on-error'
-import sql from 'sql-template-strings'
 import { deleteFlaggedImage } from './delete-flagged.mts'
+import {
+  applyImageOpenAIModerationResults,
+  findExistingImageOpenAIModeration,
+  isImageOpenAIModerationUpToDate,
+} from './image-moderation-queries.mts'
+import { reconcileDeletedPendingQuarantine } from './quarantine-page.mts'
 import { createOpenAIModeration } from './request.mts'
 import { publishTerminalImageState } from './terminal-image-state.mts'
 
-export async function upsertImageOpenAIModeration(imageId: string) {
+type ModerationOptions = {
+  enqueueContinuation?: (data: { sha256Hex: string; afterId: string }) => Promise<unknown>
+}
+
+export async function upsertImageOpenAIModeration(
+  imageId: string,
+  options?: ModerationOptions,
+): Promise<{
+  skipped?: boolean
+  reason?: string
+  results?: unknown
+  flagged?: boolean
+  reused?: boolean
+}> {
   // The job follows the upload. A lagging replica would skip moderation of the new image.
-  const image = await withPrimaryReads(() => getImageByAny(imageId))
-  if (!image) {
-    return {
-      skipped: true,
-      reason: 'image_not_found',
-    }
-  }
+  const image = await getImageByIdFromPrimary(imageId, true, { includeQuarantinePending: true })
+  if (!image) return { skipped: true, reason: 'image_not_found' }
 
   if (image.deleted_at) {
-    return {
-      skipped: true,
-      reason: 'image_already_deleted',
+    // A crash halfway through flagged deletion must still finish removing sibling rows by hash
+    // and retry any late CSAM quarantine copy on this deleted row.
+    if (image.is_flagged_by_openai_omni_moderation === true) {
+      await Promise.all([
+        handleLateQuarantineIfDeleted(image, image.openai_omni_moderation_results),
+        publishTerminalImageState(imageId, true),
+      ])
+      await deleteFlaggedImage(imageId, options)
+      return { skipped: true, reason: 'already_moderated_flagged' }
     }
+    return { skipped: true, reason: 'image_already_deleted' }
   }
 
   const isUpToDate = await isImageOpenAIModerationUpToDate(imageId)
   if (isUpToDate) {
     if (image.is_flagged_by_openai_omni_moderation === true) {
       await publishTerminalImageState(imageId, true)
-      await deleteFlaggedImage(imageId)
-      return {
-        skipped: true,
-        reason: 'already_moderated_flagged',
-      }
+      await deleteFlaggedImage(imageId, options)
+      return { skipped: true, reason: 'already_moderated_flagged' }
     }
-
-    return {
-      skipped: true,
-      reason: 'already_moderated',
-    }
+    return { skipped: true, reason: 'already_moderated' }
   }
 
   const existing = await findExistingImageOpenAIModeration(image.sha_256)
   if (existing) {
-    const applied = await applyImageOpenAIModerationResults(
-      imageId,
-      existing.results,
-      existing.flagged,
-    )
-
-    if (applied) {
-      // Publish terminal state before delete so SSE subscribers always receive it even if
-      // the cleanup step throws (ready=true for clean, blocked=true for flagged).
-      await publishTerminalImageState(imageId, existing.flagged)
-
-      /* c8 ignore next 2 -- sha_256 is unique; cross-row reuse is retained defensively */
-      if (existing.flagged) {
-        await deleteFlaggedImage(imageId)
-      } else {
-        void enqueueImageEmbeddingsBatch()
-      }
-
-      return {
-        results: existing.results,
-        flagged: existing.flagged,
-        reused: true,
-      }
-    }
+    const outcome = await finishWithVerdict(image, existing.results, existing.flagged, options)
+    if (outcome) return { ...outcome, reused: true }
   }
 
-  const imageUrl = await getImageModerationUrl(image.s3_key)
-
+  const imageUrl = await imageS3.getImageModerationUrl(image.s3_key)
   const results = await createOpenAIModeration([], [imageUrl])
   const flagged = results.some(result => result.flagged)
 
-  const applied = await applyImageOpenAIModerationResults(imageId, results, flagged)
-  if (!applied) {
-    return {
-      skipped: true,
-      reason: 'image_changed',
-    }
-  }
+  const outcome = await finishWithVerdict(image, results, flagged, options)
+  if (!outcome) return { skipped: true, reason: 'image_changed' }
+  return outcome
+}
 
-  // Publish terminal state before delete so SSE subscribers always receive it even if
-  // the cleanup step throws (ready=true for clean, blocked=true for flagged).
-  await publishTerminalImageState(imageId, flagged)
+async function finishWithVerdict(
+  image: { id: string; sha_256: Buffer | null; s3_key: string },
+  results: unknown,
+  flagged: boolean,
+  options?: ModerationOptions,
+): Promise<{ results: unknown; flagged: boolean } | null> {
+  const applied = await applyImageOpenAIModerationResults(image.id, results, flagged)
+  if (!applied && !flagged) {
+    // Another row with this hash may have committed a flagged verdict while OpenAI ran.
+    const existingFlagged = await findExistingImageOpenAIModeration(image.sha_256)
+    if (existingFlagged?.flagged) {
+      const flaggedApplied = await applyImageOpenAIModerationResults(
+        image.id,
+        existingFlagged.results,
+        true,
+      )
+      if (!flaggedApplied) return null
+      await publishTerminalImageState(image.id, true)
+      await deleteFlaggedImage(image.id, options)
+      return { results: existingFlagged.results, flagged: true }
+    }
+    return null
+  }
+  if (!applied) return null
 
   if (flagged) {
-    await deleteFlaggedImage(imageId)
+    await Promise.all([
+      handleLateQuarantineIfDeleted(image, results),
+      publishTerminalImageState(image.id, true),
+    ])
+    await deleteFlaggedImage(image.id, options)
   } else {
+    await publishTerminalImageState(image.id, false)
     void enqueueImageEmbeddingsBatch()
   }
+  return { results, flagged }
+}
 
-  return {
-    results,
-    flagged,
-  }
+async function handleLateQuarantineIfDeleted(
+  image: { id: string; sha_256: Buffer | null; s3_key: string },
+  results: unknown,
+): Promise<void> {
+  const hasCsam =
+    Array.isArray(results) &&
+    results.some(
+      (entry: { categories?: Record<string, boolean> }) =>
+        entry.categories?.['sexual/minors'] === true,
+    )
+  if (!hasCsam) return
+  const current = await getImageByIdFromPrimary(image.id, true, { includeQuarantinePending: true })
+  if (!current?.deleted_at || current.quarantined_at) return
+  await reconcileDeletedPendingQuarantine(image, { throwOnTransientError: true })
 }
 
 async function enqueueImageEmbeddingsBatch(): Promise<void> {
@@ -104,62 +128,5 @@ async function enqueueImageEmbeddingsBatch(): Promise<void> {
     await enqueueCreateImageEmbeddingsBatch()
   } catch (err) {
     onError(err instanceof Error ? err : new Error(String(err)))
-  }
-}
-
-async function applyImageOpenAIModerationResults(
-  imageId: string,
-  results: unknown,
-  flagged: boolean,
-): Promise<boolean> {
-  await using transaction = await beginTransaction()
-  const { rows } = await transaction(sql`/* applyImageOpenAIModerationResults */
-    UPDATE images
-    SET openai_omni_moderation_results = ${JSON.stringify(results)}::jsonb,
-        is_flagged_by_openai_omni_moderation = ${flagged},
-        openai_omni_moderation_created_at = NOW()
-    WHERE id = ${imageId}
-      AND deleted_at IS NULL
-    RETURNING id
-  `)
-
-  await transaction.commit()
-  return rows.length > 0
-}
-
-async function isImageOpenAIModerationUpToDate(imageId: string): Promise<boolean> {
-  // A lagging replica would repeat the paid moderation call after a result was stored.
-  const { rows } = await write(sql`/* isImageOpenAIModerationUpToDate */
-    SELECT 1
-    FROM images
-    WHERE id = ${imageId}
-      AND openai_omni_moderation_results IS NOT NULL
-      AND is_flagged_by_openai_omni_moderation IS NOT NULL
-      AND openai_omni_moderation_created_at IS NOT NULL
-  `)
-
-  return rows.length > 0
-}
-
-async function findExistingImageOpenAIModeration(
-  sha256: Buffer | null,
-): Promise<{ results: unknown; flagged: boolean } | null> {
-  const { rows } = await read<{
-    openai_omni_moderation_results: unknown
-    is_flagged_by_openai_omni_moderation: boolean
-  }>(sql`/* findExistingImageOpenAIModeration */
-    SELECT openai_omni_moderation_results, is_flagged_by_openai_omni_moderation
-    FROM images
-    WHERE sha_256 = ${sha256}
-      AND openai_omni_moderation_results IS NOT NULL
-      AND is_flagged_by_openai_omni_moderation IS NOT NULL
-    LIMIT 1
-  `)
-
-  if (rows.length === 0) return null
-
-  return {
-    results: rows[0].openai_omni_moderation_results,
-    flagged: rows[0].is_flagged_by_openai_omni_moderation,
   }
 }

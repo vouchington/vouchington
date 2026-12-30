@@ -1,7 +1,7 @@
 import type { OpenAI } from '@modules/openai-utils'
 import { markImageComplete } from '../../entities/images.mts'
 import { createImageUploadUrl } from '../../../services/images/create-upload-url.mts'
-import { getImageByAny } from '../../../services/images/get.mts'
+import { getImageByIdFromPrimary } from '../../../services/images/get.mts'
 
 type CompletedModerationImage = {
   id: string
@@ -16,7 +16,7 @@ async function createCompletedModerationImage(user: {
     contentLength: 1024,
   })
   await markImageComplete(image_id)
-  const image = await getImageByAny(image_id)
+  const image = await getImageByIdFromPrimary(image_id)
   if (!image) throw new Error('Expected completed image')
   return { id: image.id, s3_key: image.s3_key }
 }

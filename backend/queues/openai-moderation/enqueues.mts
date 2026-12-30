@@ -1,8 +1,10 @@
 import { createBackgroundBulkEnqueue, createBackgroundEnqueue } from '@queues/background/enqueues'
 import {
+  type DeleteFlaggedImageHashData,
   type PostModerationReconciliationData,
   OPENAI_MODERATION_BACKFILL_IMAGES_JOB,
   OPENAI_MODERATION_BACKFILL_POSTS_JOB,
+  OPENAI_MODERATION_DELETE_FLAGGED_HASH_JOB,
   OPENAI_MODERATION_IMAGE_JOB,
   OPENAI_MODERATION_POST_JOB,
   OPENAI_MODERATION_RECONCILE_IMAGE_QUARANTINES_JOB,
@@ -107,6 +109,18 @@ export function enqueueReconcileImageQuarantines() {
       ttl: ONE_MINUTE_MS,
     },
   } satisfies Partial<JobOptions>)
+}
+
+const enqueueDeleteFlaggedImageHashJob = createBackgroundEnqueue(
+  OPENAI_MODERATION_DELETE_FLAGGED_HASH_JOB,
+)
+
+/** Delete one bounded page of live image rows sharing a flagged SHA-256 hash. */
+export function enqueueDeleteFlaggedImageHashPage(data: DeleteFlaggedImageHashData) {
+  return enqueueDeleteFlaggedImageHashJob(data, {
+    jobId: `delete_flagged_image_hash__${data.sha256Hex}__${data.afterId ?? 'start'}`,
+    ...CONTINUATION_OPTIONS,
+  })
 }
 
 const enqueueReconcilePostModerationJob = createBackgroundEnqueue(

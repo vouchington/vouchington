@@ -87,7 +87,7 @@ describe('staydown exact re-upload', () => {
       expect(await readCopyrightStaydownMatches(duplicate.noticeId)).toEqual([])
     })
 
-    it('records nothing for an upload that is not a duplicate of hosted bytes', async () => {
+    it('also records an exact match when the completed upload keeps its own image id', async () => {
       const duplicate = await createDuplicateUpload()
       const record = vi.spyOn(staydownMatches, 'recordCopyrightStaydownExactMatch')
       const ownImage = { ...duplicate.existing, id: duplicate.pendingId }
@@ -95,8 +95,10 @@ describe('staydown exact re-upload', () => {
 
       await duplicate.request.post(`/api/v1/images/${duplicate.pendingId}/completions`).expect(200)
 
-      expect(record).not.toHaveBeenCalled()
-      expect(await readCopyrightStaydownMatches(duplicate.noticeId)).toEqual([])
+      expect(record).toHaveBeenCalledWith({
+        imageId: duplicate.pendingId,
+        uploadedById: duplicate.uploader.id,
+      })
     })
   })
 })

@@ -36,6 +36,8 @@ export const backgroundWorkEntries2 = [
     descriptions: {
       backfill_batch_size: 'Backfill batch size for openai moderation processing.',
       image_quarantine_batch_size: 'Image quarantine batch size for openai moderation processing.',
+      flagged_image_hash_batch_size:
+        'Live image rows sharing a flagged hash deleted per continuation page.',
     },
   }),
   defineBoundedWorkNamespace({

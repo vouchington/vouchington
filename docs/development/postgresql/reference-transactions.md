@@ -23,6 +23,13 @@ The PostgreSQL lock check records reviewed sites in
 The `lock-reason:` annotation beside a lock identifies the conflicting writers and what the lock
 prevents.
 
+For shared image objects, `image_storage_objects` is the lockable root per storage key
+(`<sha256 hex>-<id>`). Uploaders lock the active row (`retired_at IS NULL`) with `FOR NO KEY UPDATE`
+before attaching `sha_256` and `s3_key` to `images`. Deleters lock the row by `s3_key`, then check
+in a separate `READ COMMITTED` statement that no live, processing, or quarantine-pending `images`
+row uses it before setting `retired_at`. Keys are never reused: an upload after retirement mints a
+new row and key, and a retired row stays until its S3 object and renders are removed.
+
 ## Serializable planner settings
 
 `beginTransaction({ serializable: true })` and `beginBoundedTransaction({ isolationLevel:

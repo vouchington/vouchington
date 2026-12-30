@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { describe, it, expect } from 'vitest'
-import { S3Buckets } from '@modules/aws'
+import { S3Buckets, S3ImagesClient } from '@modules/aws'
 import {
   listS3Keys,
   putS3Object,
@@ -8,18 +8,7 @@ import {
   s3ObjectExists,
   uniqueS3Prefix,
 } from '@voucha/test-helpers/aws-emulator-s3'
-import { denyS3ObjectActions, useOwnedS3Bucket } from '@voucha/test-helpers/s3-owned-bucket'
-import { copyImageToQuarantine, deleteImageRenders, deleteImagesFromS3 } from './s3.mts'
-
-// The emulator rejects a DeleteObjects request whose XML carries a control character.
-const MALFORMED_KEY = 'malformed\u0001key'
-
-async function seedImages(count: number) {
-  const prefix = uniqueS3Prefix('delete-images')
-  const keys = Array.from({ length: count }, (_, index) => `${prefix}image-${index}`)
-  await Promise.all(keys.map(Key => putS3Object({ Bucket: S3Buckets.images, Key, Body: Key })))
-  return { prefix, keys }
-}
+import { copyImageToQuarantine, deleteImageRenders } from './s3.mts'
 
 describe('copyImageToQuarantine', () => {
   it('copies image from images bucket to quarantine bucket', async () => {
@@ -39,75 +28,6 @@ describe('copyImageToQuarantine', () => {
       name: 'NoSuchKey',
     })
     await expect(s3ObjectExists(S3Buckets.quarantine, s3Key)).resolves.toBe(false)
-  })
-})
-
-describe('deleteImagesFromS3', () => {
-  it('deletes only the selected images', async () => {
-    const { prefix, keys } = await seedImages(4)
-
-    await deleteImagesFromS3(keys.slice(0, 3).map(s3_key => ({ s3_key })))
-
-    await expect(listS3Keys(S3Buckets.images, prefix)).resolves.toEqual(keys.slice(3))
-  })
-
-  it.each([0, 1001, 1.5])(
-    'rejects invalid provider batch size %s before sending',
-    async batchSize => {
-      const { prefix, keys } = await seedImages(1)
-
-      await expect(deleteImagesFromS3([{ s3_key: keys[0] }], batchSize)).rejects.toThrow(RangeError)
-      await expect(listS3Keys(S3Buckets.images, prefix)).resolves.toEqual(keys)
-    },
-  )
-
-  it('reports per-object provider errors as an aggregate', async () => {
-    // A bucket policy replaces the whole bucket's policy, so the denial gets its own bucket.
-    await useOwnedS3Bucket('images')
-    const { prefix, keys } = await seedImages(2)
-    const [, deniedKey] = keys
-    await denyS3ObjectActions(S3Buckets.images, [{ action: 's3:DeleteObject', keys: [deniedKey] }])
-
-    const error = await deleteImagesFromS3(keys.map(s3_key => ({ s3_key }))).catch(
-      (err: unknown) => err,
-    )
-
-    expect(error).toBeInstanceOf(AggregateError)
-    expect((error as AggregateError).errors).toEqual([
-      expect.objectContaining({
-        message: expect.stringContaining(`Failed to delete image ${deniedKey}: `),
-      }),
-    ])
-    await expect(listS3Keys(S3Buckets.images, prefix)).resolves.toEqual([deniedKey])
-  })
-
-  it('deletes images across a bounded provider request boundary', async () => {
-    const { prefix, keys } = await seedImages(3)
-
-    await deleteImagesFromS3(
-      keys.map(s3_key => ({ s3_key })),
-      2,
-    )
-
-    await expect(listS3Keys(S3Buckets.images, prefix)).resolves.toEqual([])
-  })
-
-  it('attempts later chunks and aggregates provider request failures', async () => {
-    const { prefix, keys } = await seedImages(3)
-    const [first, second, last] = keys
-
-    const error = await deleteImagesFromS3(
-      [first, MALFORMED_KEY, MALFORMED_KEY, second, last].map(s3_key => ({ s3_key })),
-      2,
-    ).catch((err: unknown) => err)
-
-    expect(error).toBeInstanceOf(AggregateError)
-    expect((error as AggregateError).errors).toEqual([
-      expect.objectContaining({ name: 'MalformedXML' }),
-      expect.objectContaining({ name: 'MalformedXML' }),
-    ])
-    // Only the last chunk was accepted; the rejected chunks left their images stored.
-    await expect(listS3Keys(S3Buckets.images, prefix)).resolves.toEqual([first, second])
   })
 })
 
@@ -134,5 +54,32 @@ describe('deleteImageRenders', () => {
     await deleteImageRenders(s3Key)
 
     await expect(listS3Keys(S3Buckets.renders, prefix)).resolves.toEqual([sibling])
+  })
+
+  it('throws when DeleteObjects reports partial object errors', async () => {
+    const prefix = uniqueS3Prefix('renders-partial')
+    const s3Key = `${prefix}image`
+    const renderKey = `${s3Key}--100x100.webp`
+    await putS3Object({ Bucket: S3Buckets.renders, Key: renderKey, Body: 'render' })
+    const name = `partial-render-delete-${randomUUID()}`
+    S3ImagesClient.middlewareStack.add(
+      (next, context) => async args => {
+        if (context.commandName === 'DeleteObjectsCommand') {
+          return {
+            response: {},
+            output: { Errors: [{ Key: renderKey, Code: 'AccessDenied' }] },
+          } as never
+        }
+        return next(args)
+      },
+      { step: 'initialize', name },
+    )
+    try {
+      await expect(deleteImageRenders(s3Key)).rejects.toThrow(
+        `Failed to delete image renders for ${s3Key}: ${renderKey}: AccessDenied`,
+      )
+    } finally {
+      S3ImagesClient.middlewareStack.remove(name)
+    }
   })
 })

@@ -1,19 +1,17 @@
-import { DynamoDBClient, GetItemCommand } from '@aws-sdk/client-dynamodb'
 import {
-  getImagePlacementDeliveryKey,
   parseMediaDeliveryEdgeEnforcementMode,
   type PlacementSourcePolicy,
 } from '@ts-shared/url-signing'
+import { readMediaDeliveryRegistryItem } from '../delivery-registry.mts'
 import { MAX_OG_DEPENDENCIES } from './params.mts'
 
 type DependencyAuthorization = 'allow' | 'withheld' | 'unknown'
 
 export type OgDependencyAuthorizationResult = {
   states: readonly DependencyAuthorization[]
+  s3Keys?: readonly (string | undefined)[]
   cacheable: boolean
 }
-
-const clients = new Map<string, DynamoDBClient>()
 
 /** Reads current placement authority on an OG cache miss. */
 /* no-mistakes: integration=aws */
@@ -34,28 +32,20 @@ export async function authorizeOgDependencies(
   if (!table || !region) return { states: unknown(), cacheable: false }
 
   try {
-    let client = clients.get(region)
-    if (!client) {
-      // Use the SDK credential chain so Lambda execution-role tokens can rotate.
-      client = new DynamoDBClient({ region })
-      clients.set(region, client)
-    }
-    const states = await Promise.all(
+    const entries = await Promise.all(
       dependencies.map(async dependency => {
-        const result = await client.send(
-          new GetItemCommand({
-            TableName: table,
-            Key: { delivery_key: { S: getImagePlacementDeliveryKey(dependency) } },
-            ConsistentRead: true,
-            ProjectionExpression: '#state',
-            ExpressionAttributeNames: { '#state': 'state' },
-          }),
-        )
-        const state = result.Item?.state?.S
-        return state === 'allow' || state === 'withheld' ? state : 'unknown'
+        const item = await readMediaDeliveryRegistryItem(region, table, dependency)
+        const resolvedState: DependencyAuthorization =
+          item.state === 'allow' || item.state === 'withheld' ? item.state : 'unknown'
+        return { state: resolvedState, s3Key: item.s3Key }
       }),
     )
-    return { states, cacheable: true }
+    const s3Keys = entries.map(entry => entry.s3Key)
+    return {
+      states: entries.map(entry => entry.state),
+      ...(s3Keys.some(key => key !== undefined) ? { s3Keys } : {}),
+      cacheable: true,
+    }
   } catch {
     return { states: unknown(), cacheable: false }
   }

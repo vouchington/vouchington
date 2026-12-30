@@ -2,6 +2,7 @@ import {
   type PostModerationReconciliationData,
   OPENAI_MODERATION_BACKFILL_IMAGES_JOB,
   OPENAI_MODERATION_BACKFILL_POSTS_JOB,
+  OPENAI_MODERATION_DELETE_FLAGGED_HASH_JOB,
   OPENAI_MODERATION_IMAGE_JOB,
   OPENAI_MODERATION_POST_JOB,
   OPENAI_MODERATION_RECONCILE_IMAGE_QUARANTINES_JOB,
@@ -16,6 +17,7 @@ import {
   type BackfillIdPage,
   reconcilePendingImageQuarantines,
 } from '@services/openai-moderation'
+import { processFlaggedImageHashPage } from '@services/openai-moderation/delete-flagged'
 import { getPostModerationInput } from '@services/posts/moderation-input'
 import type { Job } from 'glide-mq'
 import { handleOpenAIRateLimit } from '@modules/openai-utils/rate-limit'
@@ -28,6 +30,7 @@ import {
 } from '@services/post-clearance'
 import { enqueueReconcilePostNotifications } from '@queues/notifications/enqueues'
 import {
+  enqueueDeleteFlaggedImageHashPage,
   enqueueReconcilePostModerationContinuation,
   enqueueBackfillImageModerationContinuation,
   enqueueBackfillPostModerationContinuation,
@@ -38,6 +41,7 @@ type OpenAIModerationJobData = {
   id?: string
   versionId?: string
   afterId?: string
+  sha256Hex?: string
 } & PostModerationReconciliationData
 
 export async function handleOpenAIModerationOmniSingleJob(
@@ -50,7 +54,9 @@ export async function handleOpenAIModerationOmniSingleJob(
         return await moderatePostVersion(job.data.versionId)
       case OPENAI_MODERATION_IMAGE_JOB.name: {
         if (!job.data.id) throw new Error('Image job requires id in job.data')
-        const result = await upsertImageOpenAIModeration(job.data.id)
+        const result = await upsertImageOpenAIModeration(job.data.id, {
+          enqueueContinuation: enqueueDeleteFlaggedImageHashPage,
+        })
         return { success: true, ...result }
       }
       case OPENAI_MODERATION_BACKFILL_POSTS_JOB.name:
@@ -66,7 +72,18 @@ export async function handleOpenAIModerationOmniSingleJob(
           enqueueContinuation: enqueueBackfillImageModerationContinuation,
         })
       case OPENAI_MODERATION_RECONCILE_IMAGE_QUARANTINES_JOB.name:
-        return await reconcilePendingImageQuarantines()
+        return await reconcilePendingImageQuarantines({
+          enqueueContinuation: enqueueDeleteFlaggedImageHashPage,
+        })
+      case OPENAI_MODERATION_DELETE_FLAGGED_HASH_JOB.name: {
+        if (!job.data.sha256Hex) throw new Error('Flagged hash job requires sha256Hex in job.data')
+        const deleted = await processFlaggedImageHashPage({
+          sha256Hex: job.data.sha256Hex,
+          ...(job.data.afterId ? { afterId: job.data.afterId } : {}),
+          enqueueContinuation: enqueueDeleteFlaggedImageHashPage,
+        })
+        return { success: deleted }
+      }
       case OPENAI_MODERATION_RECONCILE_POST_MODERATION_JOB.name: {
         const postIds = scope?.postIds ?? job.data.postIds
         const reconciliation = await reconcilePostModerationWork(

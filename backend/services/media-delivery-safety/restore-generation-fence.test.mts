@@ -210,6 +210,7 @@ describe('coordinated reset and restore generation safety', () => {
       deliveryKey,
       state: 'allow',
       generation: String(await registryGeneration(mediaDeliveryRegistryRecordId)),
+      s3Key: expect.any(String),
     })
   })
 

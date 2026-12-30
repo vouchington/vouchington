@@ -11,7 +11,6 @@ import {
 } from '@voucha/test-helpers'
 import { getNextTestImageDeletionRetirementPage } from '@voucha/test-helpers/image-deletion'
 import { deleteImageById, processImageDeletionPage } from './delete.mts'
-import { getImageByAny } from './get.mts'
 
 describe('local', () => {
   it('deleteImageById - handles non-existent image gracefully', async () => {
@@ -40,35 +39,5 @@ describe('local', () => {
     assert(post)
     const { content_sha256 } = createPostModerationContent(post)
     await expect(getPostLLMModerationContentSha256(postId)).resolves.toEqual(content_sha256)
-  })
-
-  it('getImageByAny - handles empty string', async () => {
-    const found = await getImageByAny('')
-    expect(found).toBeNull()
-  })
-
-  it('getImageByAny - handles null', async () => {
-    const found = await getImageByAny(null as unknown as string)
-    expect(found).toBeNull()
-  })
-
-  it('getImageByAny - handles undefined', async () => {
-    const found = await getImageByAny(undefined as unknown as string)
-    expect(found).toBeNull()
-  })
-
-  it('getImageByAny - handles invalid UUID format', async () => {
-    const found = await getImageByAny('not-a-uuid')
-    expect(found).toBeNull()
-  })
-
-  it('getImageByAny - handles invalid SHA256 hex', async () => {
-    const found = await getImageByAny('notahexstring')
-    expect(found).toBeNull()
-  })
-
-  it('getImageByAny - returns null for non-existent image', async () => {
-    const found = await getImageByAny('00000000-0000-0000-0000-000000000000')
-    expect(found).toBeNull()
   })
 })

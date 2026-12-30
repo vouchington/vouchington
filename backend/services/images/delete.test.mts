@@ -28,7 +28,7 @@ import {
 import { ENTITY_LISTENERS_POST_UPDATED_JOB } from '@queues/background/enqueues/entity-listeners-jobs'
 import { background } from '@queues/background/queues'
 import { deleteImageById, processImageDeletionPage } from './delete.mts'
-import { getImageByAny, getImageByIdFromPrimary } from './get.mts'
+import { getImageById, getImageByIdFromPrimary } from './get.mts'
 import { imagesWorkConfig } from './work-limits.mts'
 import { cleanupStagedUploadSources } from './cleanup-staged-upload-source.mts'
 import { getPostByAnyCached } from '@services/posts/get-cached'
@@ -79,7 +79,7 @@ describe('paged image deletion', () => {
       deleted_at: null,
       quarantine_pending_at: expect.any(Date),
     })
-    await expect(getImageByAny(fixture.imageId)).resolves.toBeNull()
+    await expect(getImageById(fixture.imageId)).resolves.toBeNull()
     await expect(getPostModerationResetState(fixture.postIds[0]!)).resolves.toEqual(before)
     await expect(countPostImageRevisions(fixture.postIds[0]!)).resolves.toBe(0)
     await expect(storage.deleted()).resolves.toEqual([])
@@ -99,7 +99,7 @@ describe('paged image deletion', () => {
     await expect(processImageDeletionPage(fixture.imageId)).rejects.toThrow(
       'Image quarantine copy is not confirmed',
     )
-    await expect(getImageByAny(fixture.imageId)).resolves.toBeNull()
+    await expect(getImageById(fixture.imageId)).resolves.toBeNull()
     await expect(getPostModerationResetState(fixture.postIds[0]!)).resolves.toEqual(before)
     await expect(countPostImageRevisions(fixture.postIds[0]!)).resolves.toBe(0)
     await expect(storage.deleted()).resolves.toEqual([])
@@ -165,7 +165,7 @@ describe('paged image deletion', () => {
         ])
         await expect(storage.deleted()).resolves.toContainEqual({
           Bucket: storage.buckets.images,
-          Key: fixture.imageId,
+          Key: image!.s3_key,
         })
       } finally {
         restoreSmaller()
@@ -200,7 +200,7 @@ describe('paged image deletion', () => {
         })
       }
       expect(transactions.statements[0]!.join('\n')).not.toMatch(/FROM posts\b|UPDATE posts\b/i)
-      await expect(getImageByAny(paged.imageId)).resolves.toBeNull()
+      await expect(getImageById(paged.imageId)).resolves.toBeNull()
       await expect(revisionCounts()).resolves.toEqual([1, 0, 0])
       const firstPageState = await getPostModerationResetState(paged.postIds[0]!)
       await expect(storage.deleted()).resolves.toEqual([])
@@ -218,7 +218,7 @@ describe('paged image deletion', () => {
         }),
       ).rejects.toThrow('injected middle deletion page failure')
       await expect(cleanupStagedUploadSources([paged.imageId])).resolves.toBe(0)
-      await expect(getImageByAny(paged.imageId)).resolves.toBeNull()
+      await expect(getImageById(paged.imageId)).resolves.toBeNull()
       await expect(revisionCounts()).resolves.toEqual([1, 0, 0])
       await expect(storage.deleted()).resolves.toEqual([])
 
@@ -243,9 +243,10 @@ describe('paged image deletion', () => {
       await expect(Promise.all(paged.postIds.map(getPostModerationResetState))).resolves.toEqual(
         completed,
       )
+      const image = await getImageByIdFromPrimary(paged.imageId, true)
       await expect(storage.deleted()).resolves.toContainEqual({
         Bucket: storage.buckets.images,
-        Key: paged.imageId,
+        Key: image!.s3_key,
       })
 
       restore()

@@ -28,17 +28,17 @@ export async function getImageUploadSourceFromS3(image: ImageUploadSourceRecord)
 }
 
 /**
- * Promote verified frozen bytes to the image row's immutable, never-reused final key (`imageId`).
- * The object is conditionally created and never overwritten, so cleanup of one image row can
- * never delete another row's promoted object even when both uploads share the same SHA-256.
+ * Promote verified frozen bytes to the storage object's immutable, never-reused key
+ * (`<sha256 hex>-<image_storage_objects.id>`). The object is conditionally created and
+ * never overwritten; on 412 the existing object is verified against `image.sha256`.
  */
 /* no-mistakes: integration=aws */
 export async function promoteFrozenImageToS3(
-  imageId: string,
+  s3Key: string,
   image: FrozenImageFile,
 ): Promise<{ created: boolean; s3Key: string }> {
-  const created = await putFrozenImageToS3AtKey(imageId, image)
-  return { created, s3Key: imageId }
+  const created = await putFrozenImageToS3AtKey(s3Key, image)
+  return { created, s3Key }
 }
 
 async function putFrozenImageToS3AtKey(key: string, image: FrozenImageFile): Promise<boolean> {
@@ -83,73 +83,15 @@ export async function deleteImageUploadSourceFromS3(image: ImageUploadSourceReco
   )
 }
 
+/** Internal helper for retired storage object cleanup; callers must go through storage-objects.mts. */
 /* no-mistakes: integration=aws */
-export async function deleteImageFinalObjectFromS3(imageId: string): Promise<void> {
+export async function deleteImageObjectFromS3(s3Key: string): Promise<void> {
   await S3ImagesClient.send(
     new DeleteObjectCommand({
       Bucket: S3Buckets.images,
-      Key: imageId,
+      Key: s3Key,
     }),
   )
-}
-
-/* no-mistakes: integration=aws */
-export async function deleteKnownImageStorageFromS3(
-  image: ImageUploadSourceRecord & {
-    sha_256?: Buffer | null
-    upload_promoted_at?: Date | null
-  },
-): Promise<void> {
-  const results = await Promise.allSettled(
-    getKnownImageStorageTargets(image).map(target =>
-      target.client.send(new DeleteObjectCommand({ Bucket: target.bucket, Key: target.key })),
-    ),
-  )
-  const errors = results.flatMap(result =>
-    result.status === 'rejected'
-      ? [result.reason instanceof Error ? result.reason : new Error(String(result.reason))]
-      : [],
-  )
-  if (errors.length > 0) {
-    throw new AggregateError(errors, `Failed to delete storage for image ${image.id}`)
-  }
-}
-
-function getKnownImageStorageTargets(
-  image: ImageUploadSourceRecord & {
-    sha_256?: Buffer | null
-    upload_promoted_at?: Date | null
-  },
-): Array<{ bucket: string; client: typeof S3ImagesClient; key: string }> {
-  const targets = new Map<string, { bucket: string; client: typeof S3ImagesClient; key: string }>()
-  if (image.upload_staged_at !== null) {
-    targets.set(`${S3Buckets.imageUploads}/${image.id}`, {
-      bucket: S3Buckets.imageUploads,
-      client: S3ImageUploadsClient,
-      key: image.id,
-    })
-    if (image.s3_key !== image.id) {
-      targets.set(`${S3Buckets.images}/${image.s3_key}`, {
-        bucket: S3Buckets.images,
-        client: S3ImagesClient,
-        key: image.s3_key,
-      })
-    }
-  } else {
-    targets.set(`${S3Buckets.images}/${image.s3_key}`, {
-      bucket: S3Buckets.images,
-      client: S3ImagesClient,
-      key: image.s3_key,
-    })
-  }
-  if (image.sha_256 || image.upload_promoted_at) {
-    targets.set(`${S3Buckets.images}/${image.id}`, {
-      bucket: S3Buckets.images,
-      client: S3ImagesClient,
-      key: image.id,
-    })
-  }
-  return [...targets.values()]
 }
 
 function isPreconditionFailed(error: unknown): boolean {

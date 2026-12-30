@@ -143,7 +143,7 @@ describe('image deletion delivery recovery', () => {
       await second
       await expect(storage.deleted()).resolves.toContainEqual({
         Bucket: storage.buckets.images,
-        Key: fixture.imageId,
+        Key: image!.s3_key,
       })
       releaseCall1Cleanup.resolve()
       await first

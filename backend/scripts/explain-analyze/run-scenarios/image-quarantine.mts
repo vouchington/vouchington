@@ -14,7 +14,7 @@ export async function runImageQuarantineScenarios(): Promise<void> {
   console.log('Running: image-quarantine-global-selection')
   const existing = await write(
     `/* imageQuarantineNativeWitness */ SELECT 1 FROM images
-      WHERE quarantine_pending_at IS NOT NULL AND deleted_at IS NULL LIMIT 1`,
+      WHERE quarantine_pending_at IS NOT NULL AND quarantined_at IS NULL LIMIT 1`,
   )
   assert.equal(existing.rows.length, 0, 'Native image quarantine witness requires no pending work')
   assert.deepEqual(await listPendingImageQuarantinePage(), [])
@@ -40,7 +40,7 @@ export async function runImageQuarantineScenarios(): Promise<void> {
   await using transaction = await beginTransaction()
   const fixtures = await seedPendingImages(limit, transaction)
   const expected = fixtures
-    .filter(row => row.pending_at !== null && !row.deleted)
+    .filter(row => row.pending_at !== null && !row.quarantined)
     .toSorted(
       (a, b) => a.pending_at!.getTime() - b.pending_at!.getTime() || a.id.localeCompare(b.id),
     )
@@ -50,7 +50,7 @@ export async function runImageQuarantineScenarios(): Promise<void> {
   assert.deepEqual(await listPendingImageQuarantinePage({ query: transaction }), expected)
 }
 
-type SeededImage = { id: string; pending_at: Date | null; deleted: boolean }
+type SeededImage = { id: string; pending_at: Date | null; quarantined: boolean }
 
 async function seedPendingImages(limit: number, query: TransactionQuery): Promise<SeededImage[]> {
   // B+1 eligible rows demonstrate the actual configured limit; the public config caps B at 1000.
@@ -63,10 +63,10 @@ async function seedPendingImages(limit: number, query: TransactionQuery): Promis
           WHEN ordinal = $1 + 2 THEN CURRENT_TIMESTAMP - INTERVAL '2 hours' END AS pending_at
       FROM generate_series(1, $1::integer + 3) AS ordinal
     ), inserted AS (
-      INSERT INTO images (id, created_by_id, data, s3_key, quarantine_pending_at, deleted_at)
+      INSERT INTO images (id, created_by_id, data, s3_key, quarantine_pending_at, quarantined_at)
       SELECT id, (SELECT id FROM users WHERE username = 'system'), '{}'::jsonb, id::text,
         pending_at, CASE WHEN ordinal = $1 + 2 THEN clock_timestamp() END
-      FROM input RETURNING id, quarantine_pending_at AS pending_at, deleted_at IS NOT NULL AS deleted
+      FROM input RETURNING id, quarantine_pending_at AS pending_at, quarantined_at IS NOT NULL AS quarantined
     ) SELECT * FROM inserted`,
     [limit],
   )

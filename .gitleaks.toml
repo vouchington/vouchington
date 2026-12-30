@@ -141,3 +141,16 @@ paths = ['''^backend/modules/http-signatures/keys\.test\.mts$''']
 regexes = [
   '''-----BEGIN PRIVATE KEY-----'\)\n\s+expect\(keypair\.privateKeyPem\)\.toContain\('-----END PRIVATE KEY-----''',
 ]
+
+[[allowlists]]
+description = "Property reads of the s3_key column are DB/object-key references, not API keys"
+targetRules = ["generic-api-key"]
+condition = "AND"
+regexTarget = "secret"
+paths = [
+  '''^backend/services/images/storage-objects\.mts$''',
+  '''^backend/services/images/__tests__/complete-upload\.races\.test\.mts$''',
+  '''^backend/services/images/__tests__/shared-storage-per-uploader\.test\.mts$''',
+  '''^lambdas/image-resize/delivery-registry\.mts$''',
+]
+regexes = ['''^[A-Za-z_][A-Za-z0-9_.]*\.s3_key(?:\.S)?$''']

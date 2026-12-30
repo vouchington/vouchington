@@ -65,7 +65,7 @@ describe('hard-purged uploader identity', () => {
       deleted_at: null,
       upload_completed_at: null,
       upload_failed_at: null,
-      s3_key: upload.image_id,
+      s3_key: processing.s3_key,
     })
 
     await expect(
@@ -74,6 +74,6 @@ describe('hard-purged uploader identity', () => {
     const retained = await getImageByIdFromPrimary(upload.image_id)
     expect(retained?.upload_started_at).toEqual(processing.upload_started_at)
     expect(Buffer.from(retained!.sha_256!)).toEqual(hash)
-    expect(retained?.s3_key).toBe(upload.image_id)
+    expect(retained?.s3_key).toBe(processing.s3_key)
   })
 }, 5_000)

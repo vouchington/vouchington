@@ -32,8 +32,13 @@ last copy requires the Function URL `RESPONSE_STREAM` deployment change in `vouc
 Every uploaded image uses this exact placement-bound form. Placement and image IDs must be canonical
 lowercase UUIDs; revision is a canonical decimal integer from zero through 2147483647.
 Generic `/images/<key>`, nested raw keys, and query-key fallback are rejected. The Lambda validates the
-route binding and reads only `<image-id>` from S3. CloudFront authorization and its placement-state
-registry remain infrastructure-owned; the Lambda route alone does not provide withholding.
+route binding and resolves the placement's private content-addressed `s3_key`
+(`<sha256 hex>-<image_storage_objects.id>`) from the media delivery registry table before reading
+from S3 and writing renders to the cache bucket. Registry publication is required in every edge
+enforcement mode, including `off`; missing registry configuration returns `500` (`no-store`) and
+missing records return `404` (`no-store`). Public URLs and API responses never expose the
+content hash. CloudFront authorization and its placement-state registry remain infrastructure-owned;
+the Lambda route alone does not provide withholding.
 
 ## OG cards
 

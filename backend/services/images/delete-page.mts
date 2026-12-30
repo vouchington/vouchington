@@ -114,7 +114,7 @@ export async function processImageDeletionPage(
         await runSequentially([
           () =>
             transaction(
-              sql`/* processImageDeletionPage:complete */ UPDATE images SET deletion_posts_completed_at = CURRENT_TIMESTAMP WHERE id = ${imageId} AND deletion_posts_completed_at IS NULL`,
+              sql`/* processImageDeletionPage:complete */ UPDATE images SET deletion_posts_completed_at = CURRENT_TIMESTAMP, upload_source_deleted_at = NULL WHERE id = ${imageId} AND deletion_posts_completed_at IS NULL`,
             ),
           () => transaction.commit(),
           () => cleanupDeletedImageStorage(lockedImage),

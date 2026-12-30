@@ -50,13 +50,12 @@ describe('completeImageUpload temporary-file cleanup', () => {
       return promote(id, image)
     })
 
-    await expect(completeImageUpload(user, image_id)).resolves.toMatchObject({
-      id: image_id,
-      s3_key: image_id,
-    })
+    const completed = await completeImageUpload(user, image_id)
+    expect(completed.id).toBe(image_id)
+    expect(completed.s3_key).not.toBe(image_id)
 
     expect((await stat(spooledFile!)).size).toBe(bytes.byteLength)
-    expect((await getImageById(image_id))?.s3_key).toBe(image_id)
-    await expect(readS3ObjectBytes(S3Buckets.images, image_id)).resolves.toEqual(bytes)
+    expect((await getImageById(image_id))?.s3_key).toBe(completed.s3_key)
+    await expect(readS3ObjectBytes(S3Buckets.images, completed.s3_key)).resolves.toEqual(bytes)
   })
 })

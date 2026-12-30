@@ -7,7 +7,7 @@ import type {
   UploadCleanupWindow,
 } from '../types.mts'
 
-const PHASES = ['staged', 'recovery', 'abandonment'] as const
+const PHASES = ['staged', 'recovery', 'abandonment', 'retiredStorage'] as const
 
 /** Malformed retained progress must fail, rather than silently restarting a global sweep. */
 export function parseCleanupAbandonedUploadsData(value: unknown): CleanupAbandonedUploadsData {
@@ -28,6 +28,7 @@ export function parseCleanupAbandonedUploadsData(value: unknown): CleanupAbandon
     staged: parseWindow(sweep.windows.staged, sweep.recoveryCutoff),
     recovery: parseWindow(sweep.windows.recovery, sweep.recoveryCutoff),
     abandonment: parseWindow(sweep.windows.abandonment, sweep.abandonmentCutoff),
+    retiredStorage: parseWindow(sweep.windows.retiredStorage),
   }
   return {
     sweep: {
@@ -38,7 +39,7 @@ export function parseCleanupAbandonedUploadsData(value: unknown): CleanupAbandon
   }
 }
 
-function parseWindow(value: unknown, cutoff: string): UploadCleanupWindow {
+function parseWindow(value: unknown, cutoff?: string): UploadCleanupWindow {
   if (
     !isRecord(value) ||
     typeof value.done !== 'boolean' ||
@@ -52,7 +53,7 @@ function parseWindow(value: unknown, cutoff: string): UploadCleanupWindow {
   const after = value.after === undefined ? undefined : parseKey(value.after)
   if (
     (!upper && (!value.done || after)) ||
-    (upper && upper.stagedAt >= cutoff) ||
+    (cutoff !== undefined && upper && upper.stagedAt >= cutoff) ||
     (upper && after && compareKeys(after, upper) > 0)
   )
     throw new Error('Invalid upload cleanup cursor range')

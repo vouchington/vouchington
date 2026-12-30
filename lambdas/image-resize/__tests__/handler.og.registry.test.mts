@@ -39,6 +39,7 @@ async function seedState(dependency: ReturnType<typeof newDependency>, state: st
   await putDynamoDbItem(registryTable, {
     delivery_key: { S: getImagePlacementDeliveryKey(dependency) },
     state: { S: state },
+    s3_key: { S: `${'a'.repeat(64)}-${dependency.imageId}` },
   })
 }
 

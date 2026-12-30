@@ -16,7 +16,8 @@ CREATE TABLE IF NOT EXISTS images (
 
   -- image data
   data JSONB NOT NULL, -- raw sharp metadata,
-  sha_256 BYTEA CHECK (octet_length(sha_256) = 32) UNIQUE, -- sha 256 sum of the image data
+  sha_256 BYTEA CONSTRAINT chk_images__sha_256_length CHECK (octet_length(sha_256) = 32), -- sha 256 sum of the image data
+  CONSTRAINT uq_images__created_by_id_sha_256 UNIQUE (created_by_id, sha_256),
 
   -- upload lifecycle tracking
   s3_key TEXT NOT NULL,
@@ -39,6 +40,7 @@ CREATE TABLE IF NOT EXISTS images (
   openai_omni_moderation_results JSONB,
   is_flagged_by_openai_omni_moderation BOOLEAN,
   openai_omni_moderation_created_at TIMESTAMPTZ,
+  flagged_hash_deletion_completed_at TIMESTAMPTZ,
 
   quarantine_pending_at TIMESTAMPTZ, -- A sensitive-image transfer remains blocked until its permanent evidence copy succeeds.
   quarantined_at TIMESTAMPTZ, -- moderation-history-guard-allow: permanent evidence retention — quarantine is irreversible; no lifted_at needed
@@ -49,6 +51,39 @@ CREATE TABLE IF NOT EXISTS images (
   CONSTRAINT fk_images__retained_image_identity
     FOREIGN KEY (id, created_by_id) REFERENCES retained_image_identities (id, created_by_id) ON DELETE RESTRICT
 );
+
+CREATE INDEX IF NOT EXISTS idx_images__sha_256_id
+  ON images (sha_256, id)
+  WHERE sha_256 IS NOT NULL;
+
+CREATE TABLE IF NOT EXISTS image_storage_objects (
+  id UUID CONSTRAINT pk_image_storage_objects PRIMARY KEY DEFAULT uuidv7(),
+  sha_256 BYTEA NOT NULL
+    CONSTRAINT chk_image_storage_objects__sha_256_length CHECK (octet_length(sha_256) = 32),
+  s3_key TEXT NOT NULL
+    CONSTRAINT uq_image_storage_objects__s3_key UNIQUE
+    CONSTRAINT chk_image_storage_objects__s3_key_format
+      CHECK (s3_key = encode(sha_256, 'hex') || '-' || id::text),
+  retired_at TIMESTAMPTZ,
+  created_at TIMESTAMPTZ GENERATED ALWAYS AS (uuid_extract_timestamp(id)) VIRTUAL
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS uq_image_storage_objects__active_sha_256
+  ON image_storage_objects (sha_256)
+  WHERE retired_at IS NULL;
+
+CREATE INDEX IF NOT EXISTS idx_image_storage_objects__retired
+  ON image_storage_objects (retired_at, id)
+  WHERE retired_at IS NOT NULL;
+
+COMMENT ON TABLE image_storage_objects IS 'Coordination root for shared content-addressed image objects in S3. At most one active row exists per hash; retired rows keep a never-reused key until their S3 object and renders are removed.
+Retention window: Deleted once the S3 object and its renders are removed after no live, processing, or quarantine-pending images row references it.
+Retention owner: retireAndDeleteSharedImageStorage and cleanupAbandonedUploads (retiredStorage phase).';
+COMMENT ON COLUMN image_storage_objects.id IS 'Unique identifier for this storage object generation; forms the immutable suffix of s3_key.';
+COMMENT ON COLUMN image_storage_objects.sha_256 IS 'SHA-256 hash of the image file bytes stored under s3_key.';
+COMMENT ON COLUMN image_storage_objects.s3_key IS 'Immutable, never-reused S3 object key in the images bucket (<sha256 hex>-<id>).';
+COMMENT ON COLUMN image_storage_objects.retired_at IS 'When no live, processing, or quarantine-pending images row needed this object. NULL while active; non-null until S3 deletion completes and the row is removed.';
+COMMENT ON COLUMN image_storage_objects.created_at IS 'Creation timestamp extracted from the UUIDv7 primary key.';
 
 CREATE INDEX IF NOT EXISTS idx_images__deleted_by_id
   ON images (deleted_by_id) WHERE deleted_by_id IS NOT NULL;
@@ -91,7 +126,13 @@ WHERE upload_completed_at IS NULL AND upload_failed_at IS NULL;
 
 CREATE INDEX IF NOT EXISTS idx_images__quarantine_pending
 ON images (quarantine_pending_at, id)
-WHERE quarantine_pending_at IS NOT NULL AND deleted_at IS NULL;
+WHERE quarantine_pending_at IS NOT NULL AND quarantined_at IS NULL;
+
+CREATE INDEX IF NOT EXISTS idx_images__flagged_hash_deletion_pending
+ON images (openai_omni_moderation_created_at, id)
+WHERE is_flagged_by_openai_omni_moderation IS TRUE
+  AND flagged_hash_deletion_completed_at IS NULL
+  AND sha_256 IS NOT NULL;
 
 CREATE INDEX IF NOT EXISTS idx_images__gemini_embedding_2_embedding
 ON images USING hnsw (gemini_embedding_2_embedding halfvec_cosine_ops)
@@ -115,15 +156,16 @@ COMMENT ON COLUMN images.data IS 'Raw sharp (image processing library) metadata 
 COMMENT ON COLUMN images.sha_256 IS 'SHA-256 hash of the original image file bytes. NULL until completion freezes and hashes the staged upload.';
 COMMENT ON COLUMN images.upload_staged_at IS 'When the private browser upload staging source was created.';
 COMMENT ON COLUMN images.upload_source_deleted_at IS 'Durable evidence that the browser-writable source object was deleted. NULL keeps the source eligible for bounded reconciliation.';
-COMMENT ON COLUMN images.s3_key IS 'Immutable S3 object key in the images bucket (images.id for staged uploads; never reused across rows).';
+COMMENT ON COLUMN images.s3_key IS 'S3 object key in the images bucket (images.id while pending upload; immutable content-addressed <sha256 hex>-<image_storage_objects.id> once hashed and shared across uploaders).';
 COMMENT ON COLUMN images.upload_started_at IS 'When upload processing began (S3 object received and hash calculation started). NULL = pending.';
-COMMENT ON COLUMN images.upload_promoted_at IS 'When the verified frozen upload was promoted to its immutable final S3 key (images.id). NULL until promoted.';
+COMMENT ON COLUMN images.upload_promoted_at IS 'When the verified frozen upload was promoted to its immutable content-addressed S3 key (<sha256 hex>-<image_storage_objects.id>). NULL until promoted.';
 COMMENT ON COLUMN images.upload_completed_at IS 'When upload processing finished successfully. NULL until complete.';
 COMMENT ON COLUMN images.upload_failed_at IS 'When upload processing failed terminally. NULL until failed.';
 COMMENT ON COLUMN images.upload_error IS 'Error message if upload processing failed.';
 COMMENT ON COLUMN images.openai_omni_moderation_results IS 'Raw JSONB results from OpenAI omni moderation API.';
 COMMENT ON COLUMN images.is_flagged_by_openai_omni_moderation IS 'Whether OpenAI moderation flagged this image.';
 COMMENT ON COLUMN images.openai_omni_moderation_created_at IS 'When the moderation check was performed.';
+COMMENT ON COLUMN images.flagged_hash_deletion_completed_at IS 'When all live copies sharing this flagged image hash finished being deleted; NULL keeps unfinished hashes eligible for bounded reconciliation.';
 COMMENT ON COLUMN images.quarantine_pending_at IS 'When CSAM quarantine began. Pending images are unavailable until permanent copy and deletion complete.';
 COMMENT ON COLUMN images.quarantined_at IS 'When the image was copied to the CSAM quarantine bucket. NULL until the permanent copy succeeds.';
 COMMENT ON COLUMN images.quarantine_s3_key IS 'S3 key in the permanent quarantine bucket. NULL until the copy succeeds.';

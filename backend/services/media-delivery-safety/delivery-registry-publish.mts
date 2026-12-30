@@ -93,7 +93,7 @@ async function publishCommittedDeliveryRecord(
 ): Promise<void> {
   const { rows } = await query<ImageDeliveryRecord>(sql`
     /* publishStagedMediaDeliveryRecord */
-    SELECT media_delivery_registry_record_id, desired_state, placement_id, placement_revision, image_id, generation, state
+    SELECT media_delivery_registry_record_id, desired_state, placement_id, placement_revision, image_id, s3_key, generation, state
     FROM view_media_delivery_registry_current_records
     WHERE media_delivery_registry_record_id = ${mediaDeliveryRegistryRecordId}
   `)
@@ -164,7 +164,7 @@ async function readCurrentPlacementDeliveryRecord(
   `)
   const { rows } = await query<ImageDeliveryRecord>(sql`
     /* readCurrentPlacementDeliveryRecord */
-    SELECT media_delivery_registry_record_id, desired_state, placement_id, placement_revision, image_id, generation, state
+    SELECT media_delivery_registry_record_id, desired_state, placement_id, placement_revision, image_id, s3_key, generation, state
     FROM view_media_delivery_registry_current_records
     WHERE media_delivery_registry_record_id = ${mediaDeliveryRegistryRecordId}
   `)

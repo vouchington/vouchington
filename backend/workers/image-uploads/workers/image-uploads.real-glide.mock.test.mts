@@ -8,11 +8,13 @@ import { imageStatePubSub } from '@data-stores/valkey-pubsub'
 import { BACKGROUND_CPU_QUEUE_NAME as CONTENT_ANALYSIS_QUEUE_NAME } from '@queues/background-cpu/config'
 import { IMAGE_UPLOADS_QUEUE_NAME } from '@queues/image-uploads/config'
 import * as imageStorage from '@services/images/s3'
-import { createTestUser, insertTestImage } from '@voucha/test-helpers'
 import {
-  insertPendingTestImage,
-  setImageHashAndProcessing,
-} from '@voucha/test-helpers/entities/images'
+  createTestUser,
+  insertTestImage,
+  setTestImageHashWhileProcessing,
+} from '@voucha/test-helpers'
+import { insertPendingTestImage } from '@voucha/test-helpers/entities/images'
+import { markTestImagePromoted } from '@voucha/test-helpers/entities/image-storage-fixtures'
 import { enableStaydownMatchingForTest } from '@voucha/test-helpers/services/copyright-notices/staydown-matching'
 import { createImageUploadsWorker } from '../processors/create-image-uploads-worker.mts'
 
@@ -38,7 +40,8 @@ describe('image upload worker', () => {
       .jpeg()
       .toBuffer()
     const sha256 = createHash('sha256').update(jpeg).digest()
-    await setImageHashAndProcessing(imageId, sha256)
+    await setTestImageHashWhileProcessing(imageId, sha256)
+    await markTestImagePromoted(imageId)
     const staydownImageId = await insertTestImage(user.id)
     const restoreStaydown = await enableStaydownMatchingForTest()
     const subscription = await imageStatePubSub.subscribe(imageId)

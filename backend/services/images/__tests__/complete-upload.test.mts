@@ -105,12 +105,13 @@ describe('completeImageUpload', () => {
       message: 'Image upload is no longer eligible for promotion',
     })
     expect(sentryCaptureExceptionMock).toHaveBeenCalledWith(error, expect.anything())
-    await expect(getImageByIdFromPrimary(imageId, true)).resolves.toMatchObject({
+    const persisted = await getImageByIdFromPrimary(imageId, true)
+    expect(persisted).toMatchObject({
       upload_completed_at: null,
       upload_failed_at: expect.any(Date),
       upload_error: 'Owned terminal failure during promotion',
     })
     // Cleanup could not read the terminal state, so the promoted object stays as written.
-    await expect(readS3ObjectBytes(S3Buckets.images, imageId)).resolves.toEqual(bytes)
+    await expect(readS3ObjectBytes(S3Buckets.images, persisted!.s3_key)).resolves.toEqual(bytes)
   })
 })

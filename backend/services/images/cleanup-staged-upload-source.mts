@@ -1,9 +1,10 @@
 import { write } from '@data-stores/psql'
 import onError from '@modules/on-error'
+import { deleteImageUploadSourceFromS3 } from './s3-upload-lifecycle.mts'
 import {
-  deleteImageUploadSourceFromS3,
-  deleteKnownImageStorageFromS3,
-} from './s3-upload-lifecycle.mts'
+  deleteRetiredImageStorageObjectFromS3,
+  retireImageStorageObjectIfUnused,
+} from './storage-objects.mts'
 
 const STAGED_SOURCE_CLEANUP_CONCURRENCY = 4
 
@@ -20,10 +21,9 @@ interface RecoverableStagedSource {
 }
 
 /**
- * Remove staged (and for terminal rows, final) per-image S3 objects, then conditionally
- * acknowledge `upload_source_deleted_at`. Because every object key is immutable and never
- * reused across rows, overlapping cleanups or failed-upload replacements cannot touch another
- * image's S3 objects.
+ * Remove private per-image staged objects and, for terminal rows, retire and delete
+ * shared content-addressed storage objects only when no live, processing, or
+ * quarantine-pending image row still uses them.
  */
 export async function cleanupStagedUploadSources(imageIds: readonly string[]): Promise<number> {
   if (!imageIds.length) return 0
@@ -76,10 +76,24 @@ export async function cleanupStagedUploadSources(imageIds: readonly string[]): P
 async function deleteStagedSource(image: RecoverableStagedSource) {
   const terminal = image.deleted_at !== null || image.upload_failed_at !== null
   try {
-    if (terminal) {
-      await deleteKnownImageStorageFromS3(image)
-    } else {
-      await deleteImageUploadSourceFromS3(image)
+    await deleteImageUploadSourceFromS3(image)
+    if (
+      terminal &&
+      (image.s3_key !== image.id || image.sha_256 !== null || image.upload_promoted_at !== null)
+    ) {
+      const retired = await retireImageStorageObjectIfUnused(image.s3_key)
+      if (retired.retired) {
+        // Once retired_at commits, the retiredStorage sweep durably owns the S3 delete.
+        try {
+          await deleteRetiredImageStorageObjectFromS3(retired.s3Key, retired.storageObjectId)
+        } catch (err) {
+          onError(err as Error)
+        }
+      } else if (image.upload_promoted_at !== null && !retired.storageObjectId) {
+        // A late rejected promotion may land after its storage row was already removed.
+        // Let errors propagate to leave the row unacknowledged for the next sweep.
+        await deleteRetiredImageStorageObjectFromS3(image.s3_key, null)
+      }
     }
   } catch (err) {
     onError(err as Error)
