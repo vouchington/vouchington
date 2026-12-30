@@ -20,8 +20,12 @@ export { uniqueS3Prefix }
 // code under test.
 let client: S3Client | undefined
 
+export function createEmulatorS3(): S3Client {
+  return new S3Client({ region: process.env.AWS_REGION ?? 'us-west-2' })
+}
+
 export function emulatorS3(): S3Client {
-  client ??= new S3Client({ region: process.env.AWS_REGION ?? 'us-west-2' })
+  client ??= createEmulatorS3()
   return client
 }
 

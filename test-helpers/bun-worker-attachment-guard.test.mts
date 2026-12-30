@@ -61,6 +61,25 @@ it('closes its worker during teardown', () => {})
 }
 
 describe('Bun worker attachment guard', () => {
+  it('keeps the native lifecycle harness separate from ordinary in-memory workers', () => {
+    const native = import.meta.resolve('../backend/test-helpers/native-glide-mq.mts')
+    const { status } = runFiles(
+      `
+import { it, expect } from 'vitest'
+import { Queue, Worker } from 'glide-mq'
+import { TestQueue } from 'glide-mq/testing'
+import { nativeGlideMq } from ${JSON.stringify(native)}
+it('loads the SDK for the native helper only', () => {
+  expect(new Queue('ordinary')).toBeInstanceOf(TestQueue)
+  expect(nativeGlideMq.Queue).not.toBe(Queue)
+  expect(nativeGlideMq.Worker).not.toBe(Worker)
+})
+`,
+      'reset',
+    )
+    expect(status).toBe(0)
+  })
+
   it('allows intentional workers and waits for file cleanup', () => {
     const { status, junit } = runFiles(`
 import { it } from 'vitest'
@@ -110,7 +129,7 @@ throw new Error('collection failure')
     const { status } = runFiles(
       `
 import { it, expect, vi } from 'vitest'
-import { Queue, Worker } from 'glide-mq'
+import { Queue, Worker, UnrecoverableError } from 'glide-mq'
 import { TestQueue } from 'glide-mq/testing'
 import { createGlideMqRuntime as original } from '@vouchington/worker-runtime/glide-mq'
 it('reloads the queue and processor together', async () => {
@@ -122,6 +141,7 @@ it('reloads the queue and processor together', async () => {
     expect(await first.getWorkers()).toHaveLength(1)
     vi.resetModules()
     const next = await import('glide-mq')
+    expect(new next.UnrecoverableError('terminal')).toBeInstanceOf(UnrecoverableError)
     const { createGlideMqRuntime } = await import('@vouchington/worker-runtime/glide-mq')
     const runtime = createGlideMqRuntime({})
     const second = runtime.createQueue(name)
