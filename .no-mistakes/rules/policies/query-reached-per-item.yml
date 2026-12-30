@@ -292,11 +292,39 @@
           callee: 'deleteExpiredRows',
           line: 61,
         }
+      # Abandon one bounded page (cleanup_batch_size, max 1000). Each abandoned row needs its own
+      # FOR NO KEY UPDATE retirement transaction and S3 delete after its staged source is removed.
+      - {
+          file: backend/services/images/cleanup-abandoned-uploads.mts,
+          callee: 'deleteAbandonedStorage',
+          line: 64,
+        }
+      # Clean one bounded page of staged sources (cleanup_batch_size, max 1000). Each terminal row
+      # needs its own FOR NO KEY UPDATE retirement transaction after its staged source S3 delete.
+      - {
+          file: backend/services/images/cleanup-staged-upload-source.mts,
+          callee: 'deleteStagedSource',
+          line: 48,
+        }
+      # Delete one bounded flagged-hash page sequentially (flagged_image_hash_batch_size, default 25,
+      # max 1000). Each image requires its own post-reset deletion transaction ordered by id.
+      - {
+          file: backend/services/openai-moderation/delete-flagged.mts,
+          callee: 'deleteImageById',
+          line: 115,
+        }
+      # Record auto-removal audit after each completed image deletion on the bounded flagged-hash page
+      # (flagged_image_hash_batch_size, default 25, max 1000).
+      - {
+          file: backend/services/openai-moderation/delete-flagged.mts,
+          callee: 'recordAutoRemovalSafely',
+          line: 117,
+        }
       # Retry one pending quarantine page sequentially (default 25 images, maximum 1000). Each image needs its own S3 transfer, deletion and audit decision.
       - {
           file: backend/services/openai-moderation/delete-flagged.mts,
           callee: 'deleteFlaggedImage',
-          line: 89,
+          line: 138,
         }
       # Insert in item ID order to limit lock contention. Chunk size is at most the larger of
       # category_sql_batch_size (max 10,000) and the largest single item group.
@@ -414,7 +442,7 @@
       - {
           file: backend/workers/openai-moderation/processors/openai-moderation-omni-single.mts,
           callee: 'checkPostClearance',
-          line: 81,
+          line: 98,
         }
       # Chunk loop: Promise.all over chunkArray chunks of sql_batch_size (getRssFeedItemsWorkLimit) guids, one SELECT per chunk.
       - { file: backend/services/rss-feed-items/upsert-existing.mts, callee: 'read', line: 17 }

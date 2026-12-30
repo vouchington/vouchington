@@ -105,22 +105,16 @@ export async function processFlaggedImageHashPage(input: {
   if (isSexualMinors) {
     const quarantined = await quarantineFlaggedPage(page)
     if (!quarantined) return false
-    for (const row of page) {
-      // oxlint-disable-next-line no-await-in-loop -- bounded page; keep post-reset deletion ordered by id
-      await deleteImageById(row.id, {
-        includeQuarantinePending: true,
-        reportAdmissionFailure: true,
-      })
-      // oxlint-disable-next-line no-await-in-loop -- audit follows each completed deletion
-      await recordAutoRemovalSafely(row.id, 'openai_image_quarantine_csam')
-    }
-  } else {
-    for (const row of page) {
-      // oxlint-disable-next-line no-await-in-loop -- bounded page; keep post-reset deletion ordered by id
-      await deleteImageById(row.id)
-      // oxlint-disable-next-line no-await-in-loop -- audit follows each completed deletion
-      await recordAutoRemovalSafely(row.id)
-    }
+  }
+  const deleteOptions = isSexualMinors
+    ? ({ includeQuarantinePending: true, reportAdmissionFailure: true } as const)
+    : undefined
+  const auditReason = isSexualMinors ? 'openai_image_quarantine_csam' : undefined
+  for (const row of page) {
+    // oxlint-disable-next-line no-await-in-loop -- bounded page; keep post-reset deletion ordered by id
+    await deleteImageById(row.id, deleteOptions)
+    // oxlint-disable-next-line no-await-in-loop -- audit follows each completed deletion
+    await recordAutoRemovalSafely(row.id, auditReason)
   }
 
   if (hasMore && input.enqueueContinuation) {

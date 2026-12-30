@@ -6,7 +6,8 @@ import { markImageUploadSourcesDeleted } from './complete-upload-state.mts'
 import { cleanupStagedUploadSources } from './cleanup-staged-upload-source.mts'
 import { deleteImageUploadSourceFromS3 } from './s3-upload-lifecycle.mts'
 import {
-  deleteRetiredImageStorageObjectFromS3,
+  deleteRetiredImageStorageObjectsFromS3,
+  removeRetiredImageStorageObjectRows,
   retireAndDeleteSharedImageStorage,
 } from './storage-objects.mts'
 import { enqueueBulkExtractImageMetadata } from '@queues/image-uploads/enqueues'
@@ -54,9 +55,11 @@ export async function cleanupAbandonedUploads(
     } else if (phase === 'retiredStorage') {
       const deletions = await Promise.allSettled(retired.map(deleteRetiredStorage))
       rejectFailedPageEffects(deletions)
-      counts.retiredStorageDeleted += deletions.filter(
-        result => result.status === 'fulfilled' && result.value,
-      ).length
+      const deletedIds = deletions.flatMap(result =>
+        result.status === 'fulfilled' && result.value ? [result.value] : [],
+      )
+      await removeRetiredImageStorageObjectRows(deletedIds)
+      counts.retiredStorageDeleted += deletedIds.length
     } else {
       const deletions = await Promise.allSettled(abandoned.map(deleteAbandonedStorage))
       rejectFailedPageEffects(deletions)
@@ -149,13 +152,13 @@ async function deleteAbandonedStorage(image: AbandonedUpload): Promise<string | 
   return failed.length === 0 ? image.id : undefined
 }
 
-async function deleteRetiredStorage(row: RetiredImageStorageRow): Promise<boolean> {
+async function deleteRetiredStorage(row: RetiredImageStorageRow): Promise<string | undefined> {
   try {
-    await deleteRetiredImageStorageObjectFromS3(row.s3_key, row.id)
-    return true
+    await deleteRetiredImageStorageObjectsFromS3(row.s3_key)
+    return row.id
   } catch (err) {
     onError(err as Error)
-    return false
+    return undefined
   }
 }
 

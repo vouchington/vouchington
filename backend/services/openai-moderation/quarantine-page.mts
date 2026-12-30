@@ -21,6 +21,8 @@ export async function quarantineFlaggedPage(page: readonly QuarantinePageRow[]):
   await transaction.commit()
 
   const distinctKeys = [...new Set(page.map(row => row.s3_key))]
+  const confirmedKeys: string[] = []
+  let copyFailed = false
   for (const s3Key of distinctKeys) {
     const alreadyQuarantined = page.some(row => row.s3_key === s3Key && row.quarantined_at !== null)
     if (!alreadyQuarantined) {
@@ -29,17 +31,22 @@ export async function quarantineFlaggedPage(page: readonly QuarantinePageRow[]):
         await imageS3.copyImageToQuarantine({ s3_key: s3Key })
       } catch (err) {
         onError(err as Error)
-        return false
+        copyFailed = true
+        break
       }
     }
-    // oxlint-disable-next-line no-await-in-loop -- mark confirmed copy for rows sharing this key
+    confirmedKeys.push(s3Key)
+  }
+  if (confirmedKeys.length > 0) {
     await write(sql`/* deleteFlaggedImage:quarantined */
       UPDATE images
-      SET quarantined_at = COALESCE(quarantined_at, NOW()), quarantine_s3_key = ${s3Key}
-      WHERE id = ANY(${ids}::uuid[]) AND s3_key = ${s3Key} AND quarantine_pending_at IS NOT NULL
+      SET quarantined_at = COALESCE(quarantined_at, NOW()), quarantine_s3_key = s3_key
+      WHERE id = ANY(${ids}::uuid[])
+        AND s3_key = ANY(${confirmedKeys}::text[])
+        AND quarantine_pending_at IS NOT NULL
     `)
   }
-  return true
+  return !copyFailed
 }
 
 export async function listPendingImageQuarantinePage({

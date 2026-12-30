@@ -117,20 +117,33 @@ export async function retireImageStorageObjectIfUnused(
   return { retired: false, storageObjectId: null, s3Key }
 }
 
+/** Delete a retired key and its renders from S3 without touching its tracking row. */
+export async function deleteRetiredImageStorageObjectsFromS3(s3Key: string): Promise<void> {
+  await Promise.all([deleteImageObjectFromS3(s3Key), deleteImageRenders(s3Key)])
+}
+
+/** Remove tracking rows for retired storage objects whose S3 deletions succeeded. */
+export async function removeRetiredImageStorageObjectRows(
+  storageObjectIds: readonly string[],
+): Promise<void> {
+  if (storageObjectIds.length === 0) return
+  await write(
+    `/* deleteRetiredImageStorageObjectFromS3:remove */
+    DELETE FROM image_storage_objects
+    WHERE id = ANY($1::uuid[]) AND retired_at IS NOT NULL
+    `,
+    [storageObjectIds],
+  )
+}
+
 /** Delete a retired key and its renders from S3, then remove its tracking row only on success. */
 export async function deleteRetiredImageStorageObjectFromS3(
   s3Key: string,
   storageObjectId: string | null,
 ): Promise<void> {
-  await Promise.all([deleteImageObjectFromS3(s3Key), deleteImageRenders(s3Key)])
+  await deleteRetiredImageStorageObjectsFromS3(s3Key)
   if (!storageObjectId) return
-  await write(
-    `/* deleteRetiredImageStorageObjectFromS3:remove */
-    DELETE FROM image_storage_objects
-    WHERE id = $1 AND retired_at IS NOT NULL
-    `,
-    [storageObjectId],
-  )
+  await removeRetiredImageStorageObjectRows([storageObjectId])
 }
 
 export async function retireAndDeleteSharedImageStorage(s3Key: string): Promise<boolean> {

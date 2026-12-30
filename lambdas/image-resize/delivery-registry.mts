@@ -22,6 +22,26 @@ export function getMediaDeliveryDynamoDbClient(region: string): DynamoDBClient {
   return client
 }
 
+export async function readMediaDeliveryRegistryItem(
+  region: string,
+  table: string,
+  placement: PlacementSourcePolicy,
+): Promise<{ state?: string; s3Key?: string }> {
+  const result = await getMediaDeliveryDynamoDbClient(region).send(
+    new GetItemCommand({
+      TableName: table,
+      Key: { delivery_key: { S: getImagePlacementDeliveryKey(placement) } },
+      ConsistentRead: true,
+      ProjectionExpression: '#state, s3_key',
+      ExpressionAttributeNames: { '#state': 'state' },
+    }),
+  )
+  return {
+    ...(result.Item?.state?.S !== undefined ? { state: result.Item.state.S } : {}),
+    ...(result.Item?.s3_key?.S !== undefined ? { s3Key: result.Item.s3_key.S } : {}),
+  }
+}
+
 /**
  * Resolves the private content-addressed S3 key for a placement tuple from the
  * media delivery registry without exposing content hashes in public URLs.
@@ -37,17 +57,9 @@ export async function resolvePlacementS3Key(
     throw new S3OperationError('Media delivery registry is not configured', 500)
   }
 
-  const result = await getMediaDeliveryDynamoDbClient(region).send(
-    new GetItemCommand({
-      TableName: table,
-      Key: { delivery_key: { S: getImagePlacementDeliveryKey(placement) } },
-      ConsistentRead: true,
-      ProjectionExpression: 's3_key',
-    }),
-  )
-  const s3Key = result.Item?.s3_key?.S
-  if (!s3Key) {
+  const item = await readMediaDeliveryRegistryItem(region, table, placement)
+  if (!item.s3Key) {
     throw new S3OperationError(`Image not found: ${placement.imageId}`, 404)
   }
-  return s3Key
+  return item.s3Key
 }
