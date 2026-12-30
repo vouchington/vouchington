@@ -22,7 +22,9 @@ export function AppealRow({ appeal, disabled, onOpen }: AppealRowProps) {
       data-appeal-id={appeal.id}
     >
       <td className='whitespace-nowrap px-4 py-3 text-sm tabular-nums'>
-        <TimeAgo date={appeal.created_at} />
+        <span className='inline-block w-32 truncate align-bottom'>
+          <TimeAgo date={appeal.created_at} />
+        </span>
         {appeal.is_overdue ? (
           <span className='ml-1 text-xs font-medium text-destructive'>
             {t('extracted.appeals.appealRow.overdue_7038dedb')}

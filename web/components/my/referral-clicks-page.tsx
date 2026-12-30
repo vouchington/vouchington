@@ -109,7 +109,9 @@ export function ReferralClicksPage({ initialData }: { initialData: ReferralClick
                       )}
                     </td>
                     <td className='px-4 py-3 text-muted-foreground'>
-                      <TimeAgo date={click.created_at} />
+                      <span className='inline-block w-32 truncate align-bottom'>
+                        <TimeAgo date={click.created_at} />
+                      </span>
                     </td>
                     <td className='px-4 py-3'>
                       {user?.username ? (

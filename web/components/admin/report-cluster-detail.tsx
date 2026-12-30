@@ -77,7 +77,7 @@ export function ReportDetail({
                 : t('shared.countLabel.format', { count: report.report_count, unit: 'report' })}
             </span>
           ) : null}
-          <span className='text-muted-foreground'>
+          <span className='w-32 max-w-[40%] shrink-0 truncate text-muted-foreground'>
             <TimeAgo date={report.created_at} />
           </span>
           {report.reporter_username ? (

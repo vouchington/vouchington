@@ -61,7 +61,10 @@ export function PostCardFooter({
   const t = useTranslations()
   const CommentCountIcon = EntityActionIcons.commentCount
   return (
-    <div className='relative z-10 flex flex-wrap items-center gap-3 text-xs text-muted-foreground'>
+    <div
+      className='relative z-10 flex flex-wrap items-center gap-3 text-xs text-muted-foreground'
+      data-pw='post-card-footer'
+    >
       {election && post.post_type === 'topic_recommendation' ? (
         <ScoreVote
           entityType='post'
@@ -113,7 +116,10 @@ export function PostCardFooter({
         </UserLink>
       ) : null}
       <UserAccountBadge accountType={post.created_by?.account_type} />
-      <TimeAgo date={post.created_at} />
+      {/* Keep the footer from re-wrapping when the UTC date becomes relative time. */}
+      <span className='w-28 max-w-[40%] shrink-0 truncate'>
+        <TimeAgo date={post.created_at} />
+      </span>
       {isAuthenticated && !hideBookmarkActions ? (
         <SaveButton
           entityType='post'

@@ -30,7 +30,9 @@ export function ModerationSlaBadge({ createdAt }: { createdAt: string }) {
       data-pw='moderation-sla-badge'
     >
       <span>{t('extracted.moderation.moderationQueueBadges.age_39b7370f')}</span>
-      <TimeAgo date={createdAt} />
+      <span className='w-28 truncate'>
+        <TimeAgo date={createdAt} />
+      </span>
     </Badge>
   )
 }

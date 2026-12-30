@@ -81,7 +81,10 @@ export function CopyrightStaffStaydownMatches({
               ) : (
                 uploaderLabel
               )}
-              . Found <TimeAgo date={match.matched_at} />.{' '}
+              . Found{' '}
+              <span className='inline-block w-32 max-w-full truncate align-bottom'>
+                <TimeAgo date={match.matched_at} />.
+              </span>{' '}
               {match.image_placement ? (
                 <a
                   href={getPlacementImageUrl(
