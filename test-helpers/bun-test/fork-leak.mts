@@ -1,11 +1,35 @@
 import { readdirSync, readFileSync, readlinkSync } from 'node:fs'
+import { performance } from 'node:perf_hooks'
 
 type Handles = { active: ReadonlySet<object>; owned: ReadonlySet<object> }
 
-// Keep only counts from the last sample of each test. A detector checkpoint
-// can use an earlier sample when a handshake is still in flight.
+// Distinguish an established socket becoming pool-owned from a new connection.
+// Apply the same comparison in reverse for departures and lost ownership.
+function arrivals(before: Handles, after: Handles) {
+  let registered = 0
+  let other = 0
+  let reclassified = 0
+  for (const socket of after.active) {
+    if (before.active.has(socket)) {
+      if (after.owned.has(socket) && !before.owned.has(socket)) reclassified++
+    } else if (after.owned.has(socket)) registered++
+    else other++
+  }
+  return { registered, other, reclassified }
+}
+
+function describeChanges(before: Handles, after: Handles, elapsed: number) {
+  const added = arrivals(before, after)
+  const removed = arrivals(after, before)
+  return `${Math.round(elapsed)}ms pg +${added.registered}/-${removed.registered} other +${added.other}/-${removed.other} reclassified +${added.reclassified}/-${removed.reclassified}`
+}
+
+// Compare the last sample of each test, retaining identities for just one
+// interval. The detector can use an earlier sample during a handshake.
 export function trackBunSocketOwnership(read: () => Handles | null) {
-  const recent: string[] = []
+  const recent: { counts: string; changes: string }[] = []
+  let previous: Handles | null = null
+  let previousTime = 0
   let latest: Handles | null = null
   return {
     sample() {
@@ -14,11 +38,20 @@ export function trackBunSocketOwnership(read: () => Handles | null) {
     },
     checkpoint() {
       if (recent.length === 8) recent.shift()
-      recent.push(latest ? `${latest.owned.size}/${latest.active.size}` : 'unknown')
+      const now = performance.now()
+      recent.push({
+        counts: latest ? `${latest.owned.size}/${latest.active.size}` : 'unknown',
+        changes: latest && previous ? describeChanges(previous, latest, now - previousTime) : 'n/a',
+      })
+      previous = latest
+      previousTime = now
       latest = null
     },
     describe() {
-      return `Bun last samples (registered PostgreSQL/active TCP, oldest first): ${recent.join(' -> ')}`
+      return [
+        `Bun last samples (registered PostgreSQL/active TCP, oldest first): ${recent.map(row => row.counts).join(' -> ')}`,
+        `Bun TCP changes since prior checkpoint (reclassified +into/-out of pg): ${recent.map(row => row.changes).join(' | ')}`,
+      ].join('\n')
     },
   }
 }
