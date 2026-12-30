@@ -1,7 +1,7 @@
 import { invalidateHackerNewsState } from './hacker-news-cache.mts'
 import { beginTransaction, registerPostCommitAction } from '@data-stores/psql'
 import type { TransactionQuery } from '@data-stores/psql/types'
-import { hackerNewsReferenceMaxValues } from './hacker-news-reference-limits.mts'
+import { getHackerNewsReferenceMaxValue } from './hacker-news-reference-limits.mts'
 
 /**
  * The first refresh and canonical rewrite can each miss the other's uncommitted write.
@@ -65,7 +65,7 @@ async function removeSourceItems(sourceIds: string[], query: TransactionQuery): 
       USING candidates
       WHERE removed.url_id = candidates.url_id
         AND removed.hacker_news_item_id = candidates.hacker_news_item_id`,
-      [sourceIds, hackerNewsReferenceMaxValues[limitFields[table]]],
+      [sourceIds, getHackerNewsReferenceMaxValue(limitFields[table])],
     )
   }
 }
