@@ -175,16 +175,31 @@ describe('dev shell CLI contracts', () => {
 
 describe('worktree resource lock diagnostics', () => {
   it.each([
-    [null, 'has disappeared'],
-    ['unknown', 'Could not identify'],
-    [String(process.pid), `ps -p ${process.pid}`],
-  ] as const)('gives actionable advice for holder %s', async (pid, advice) => {
+    ['absent', 'has disappeared'],
+    ['missing owner', 'no operation is running, run ./dev/unstick-locks'],
+    ['invalid target', 'Investigate the lock type and target'],
+    ['regular file', 'Investigate the lock type and target'],
+    ['unknown PID', 'Could not identify'],
+    ['live holder', `ps -p ${process.pid}`],
+  ] as const)('gives actionable advice for %s', async (state, advice) => {
     const home = await makeTempDir('lock-diagnostic-')
     const root = join(home, '.voucha', 'worktree-resource-operations')
     await mkdir(root, { recursive: true })
-    if (pid !== null) {
-      await writeFile(join(root, 'holder'), pid)
-      await symlink('holder', join(root, 'lock'))
+    const lock = join(root, 'lock')
+    const token = 'owner.1.1'
+    if (state === 'regular file') {
+      await writeFile(lock, '')
+    } else if (state === 'invalid target') {
+      await writeFile(join(root, 'holder'), String(process.pid))
+      await symlink('holder', lock)
+    } else if (state !== 'absent') {
+      if (state !== 'missing owner') {
+        await writeFile(
+          join(root, token),
+          state === 'live holder' ? String(process.pid) : 'unknown',
+        )
+      }
+      await symlink(token, lock)
     }
     const { stderr } = await execFileAsync(
       '/bin/bash',
@@ -193,6 +208,9 @@ describe('worktree resource lock diagnostics', () => {
     )
     expect(stderr).toContain(advice)
     expect(stderr).toContain('.initialized')
-    expect(stderr.includes('ps -p')).toBe(pid === String(process.pid))
+    expect(stderr.includes('ps -p')).toBe(state === 'live holder')
+    expect(stderr.includes('./dev/unstick-locks')).toBe(
+      state === 'live holder' || state === 'missing owner',
+    )
   })
 })
