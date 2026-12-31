@@ -1,6 +1,3 @@
-import { mkdtemp, writeFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { describe, expect, it } from 'vitest'
@@ -12,6 +9,12 @@ import {
 } from '../../../../test-helpers/data-stores/psql/config-driven/generated-ddl-schema-invariants.mts'
 
 const configDrivenDir = fileURLToPath(new URL('..', import.meta.url))
+
+// Checked in, not written to a temp directory: coverage reports every imported module, and the
+// patch coverage gate rejects a report that names a file outside the repository.
+const invalidGeneratorsDir = fileURLToPath(
+  new URL('../../../../test-helpers/fixtures/ddl-guards/', import.meta.url),
+)
 
 // Outside a guarded DO block, these change or remove data on every deploy, even when a repeat succeeds.
 async function readUnguardedChanges(sql: string): Promise<string[]> {
@@ -57,20 +60,11 @@ END $$;`
   })
 
   it('fails when config-driven generator modules do not export SQL generators', async () => {
-    const directory = await mkdtemp(join(tmpdir(), 'config-driven-ddl-guards-'))
-    await writeFile(join(directory, '0000-not-a-generator.mts'), 'export default 1\n')
+    await expect(
+      loadGeneratedConfigDrivenSql(`${invalidGeneratorsDir}not-a-generator`),
+    ).rejects.toThrow('0000-not-a-generator.mts must export a default SQL generator')
 
-    await expect(loadGeneratedConfigDrivenSql(directory)).rejects.toThrow(
-      '0000-not-a-generator.mts must export a default SQL generator',
-    )
-
-    const secondDirectory = await mkdtemp(join(tmpdir(), 'config-driven-ddl-guards-'))
-    await writeFile(
-      join(secondDirectory, '0000-not-sql.mts'),
-      'export default function generateSql() { return 1 }\n',
-    )
-
-    await expect(loadGeneratedConfigDrivenSql(secondDirectory)).rejects.toThrow(
+    await expect(loadGeneratedConfigDrivenSql(`${invalidGeneratorsDir}not-sql`)).rejects.toThrow(
       '0000-not-sql.mts must generate SQL text',
     )
   })
