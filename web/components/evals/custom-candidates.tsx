@@ -1,3 +1,4 @@
+import { NativeSelect } from '@/components/ui/select'
 import { getFormText } from '@/lib/form-data'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { Button } from '@/components/ui/button'
@@ -92,6 +93,49 @@ export function CustomCandidates({
           </Button>
         )}
       </div>
+    </>
+  )
+}
+
+export function StoryPicker({
+  rows,
+  selected,
+}: {
+  rows: { field: string; key: string; title: string | undefined }[]
+  selected: string
+}) {
+  const t = useTranslations()
+  return (
+    <>
+      <Input
+        type='hidden'
+        name='expected'
+        value={selected === 'none' ? 'none' : (rows.find(row => row.field === selected)?.key ?? '')}
+      />
+      <Label className='grid min-w-0 gap-1.5'>
+        {t('evals.expectedChoice')}
+        <NativeSelect
+          name='storyRow'
+          required
+          defaultValue={selected}
+          className='min-w-0 w-full'
+        >
+          <option value=''>{t('evals.chooseStory')}</option>
+          <option value='none'>{t('evals.noMatch')}</option>
+          {rows.map(({ field, key, title }, i) => {
+            return (
+              <option
+                key={field}
+                value={field}
+              >
+                {title && key
+                  ? `${title} (${key})`
+                  : title || key || t('evals.candidateNumber', { number: i + 1 })}
+              </option>
+            )
+          })}
+        </NativeSelect>
+      </Label>
     </>
   )
 }

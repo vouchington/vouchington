@@ -1,5 +1,5 @@
 import { UnsavedChangesGuard } from '@/components/shared/unsaved-changes-guard'
-import { CustomCandidates } from './custom-candidates'
+import { CustomCandidates, StoryPicker } from './custom-candidates'
 import { ClassifierQuestions } from './classifier-questions'
 import { CaseSource } from './case-source'
 import { defaultSourceKind } from './default-source-kind'
@@ -15,7 +15,6 @@ import {
   DialogDescription,
 } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
-import { NativeSelect } from '@/components/ui/select'
 import { Label } from '@/components/ui/label'
 import { Input } from '@/components/ui/input'
 import type { Suite } from '@/types/evals'
@@ -44,13 +43,21 @@ export function AddCase({
   // Candidates can only be appended or removed from the end, so the field name
   // identifies the same row even while its key is blank or duplicates another.
   const storyRow = draftText(draft, 'storyRow') ?? ''
-  const storyRows = customStory ? Array.from({ length: count }, (_, i) => `key${i}`) : []
-  const storyKeys = storyRows.map(field => draftText(draft, field)?.trim() ?? '')
+  const storyRows = customStory
+    ? Array.from({ length: count }, (_, i) => {
+        const field = `key${i}`
+        return {
+          field,
+          key: draftText(draft, field)?.trim() ?? '',
+          title: draftText(draft, `title${i}`)?.trim(),
+        }
+      })
+    : []
+  const storyKeys = storyRows.map(row => row.key)
   const invalidKeys =
-    customStory &&
-    (storyKeys.includes('none') ||
-      new Set(storyKeys).size !== storyKeys.length ||
-      storyKeys.includes(''))
+    storyKeys.includes('none') ||
+    new Set(storyKeys).size !== storyKeys.length ||
+    storyKeys.includes('')
   const fields = ['source', 'expected', 'storyRow', 'rules', 'second', 'publishedAt']
   for (let i = 0; i < count; i++) fields.push(`title${i}`, `body${i}`, `key${i}`)
   return (
@@ -73,11 +80,10 @@ export function AddCase({
             className='grid gap-4'
             onChange={event => {
               const next = new FormData(event.currentTarget)
-              if (customStory || (grader === 'story_choice' && draftText(next, 'kind') !== kind))
-                next.delete('expected')
-              if (grader === 'story_choice' && draftText(next, 'kind') !== kind) {
-                next.delete('storyRow')
-              }
+              const switchingStorySource =
+                grader === 'story_choice' && draftText(next, 'kind') !== kind
+              if (customStory || switchingStorySource) next.delete('expected')
+              if (switchingStorySource) next.delete('storyRow')
               setDraft(next)
             }}
             onSubmit={event => {
@@ -99,39 +105,10 @@ export function AddCase({
               <p className='text-sm text-muted-foreground'>{t('evals.rubric')}</p>
             )}
             {customStory ? (
-              <>
-                <Input
-                  type='hidden'
-                  name='expected'
-                  value={storyRow === 'none' ? 'none' : (draftText(draft, storyRow)?.trim() ?? '')}
-                />
-                <Label className='grid min-w-0 gap-1.5'>
-                  {t('evals.expectedChoice')}
-                  <NativeSelect
-                    name='storyRow'
-                    required
-                    defaultValue={storyRow}
-                    className='min-w-0 w-full'
-                  >
-                    <option value=''>{t('evals.chooseStory')}</option>
-                    <option value='none'>{t('evals.noMatch')}</option>
-                    {storyRows.map((field, i) => {
-                      const key = storyKeys[i]
-                      const title = draftText(draft, `title${i}`)?.trim()
-                      return (
-                        <option
-                          key={field}
-                          value={field}
-                        >
-                          {title && key
-                            ? `${title} (${key})`
-                            : title || key || t('evals.candidateNumber', { number: i + 1 })}
-                        </option>
-                      )
-                    })}
-                  </NativeSelect>
-                </Label>
-              </>
+              <StoryPicker
+                selected={storyRow}
+                rows={storyRows}
+              />
             ) : (
               (grader === 'story_choice' || grader === 'topics') && (
                 <div className='grid gap-1.5'>
