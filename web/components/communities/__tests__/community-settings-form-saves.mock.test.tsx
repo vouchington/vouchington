@@ -1,15 +1,16 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { makeCommunityResponse } from '@/test-helpers/api-responses'
-import { archiveCommunity, updateCommunity } from '@/lib/api/client'
+import { archiveCommunity, unarchiveCommunity, updateCommunity } from '@/lib/api/client'
 import type { Community } from '@/types/api-responses'
 import { CommunitySettingsForm } from '../community-settings-form'
 
+const push = vi.fn<VitestLooseMock>()
 vi.mock(
   import('next/navigation'),
   () =>
     ({
-      useRouter: () => ({ push: vi.fn<VitestLooseMock>(), refresh: vi.fn<VitestLooseMock>() }),
+      useRouter: () => ({ push, refresh: vi.fn<VitestLooseMock>() }),
     }) as unknown as typeof import('next/navigation'),
 )
 
@@ -117,5 +118,36 @@ describe('CommunitySettingsForm saves', () => {
     )
     archive.reject(new Error('Offline'))
     await waitFor(() => expect(save).toBeEnabled())
+  })
+
+  async function confirmRestore(choice: string) {
+    vi.mocked(unarchiveCommunity).mockResolvedValueOnce({
+      community: { ...community, slug: 'new-slug' },
+    })
+    render(
+      <CommunitySettingsForm community={{ ...community, archived_at: '2026-01-01T00:00:00Z' }} />,
+    )
+    const name = screen.getByLabelText('Community Name')
+    fireEvent.change(name, { target: { value: 'Draft' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Restore Community' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm Restore' }))
+    const action = await screen.findByRole('button', { name: choice })
+    expect(push).not.toHaveBeenCalled()
+    fireEvent.click(action)
+    expect(unarchiveCommunity).toHaveBeenCalledTimes(1)
+    return name
+  }
+
+  it('keeps a draft editable after restoring a renamed community', async () => {
+    const name = await confirmRestore('Keep editing')
+    expect(name).toBeEnabled()
+    expect(name).toHaveValue('Draft')
+    expect(screen.getByRole('button', { name: 'Archive Community' })).toBeEnabled()
+    expect(push).not.toHaveBeenCalled()
+  })
+
+  it('leaves a draft only after the owner confirms navigation', async () => {
+    await confirmRestore('Leave')
+    expect(push).toHaveBeenCalledExactlyOnceWith('/communities/new-slug/settings')
   })
 })
