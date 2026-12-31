@@ -49,7 +49,7 @@ jobs:
           persist-credentials: false
         if: steps.checkout.outcome != 'success'
         timeout-minutes: 1
-      - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@276ad68092f6b8794fc5f65c72ad55d7abb8af9e # v10.0.0
+      - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@e3f1927c88a7b36a27195303e40361a0d4e47452 # v11.0.0
         timeout-minutes: 5
         with:
           install-filters: '@voucha/ci...'
