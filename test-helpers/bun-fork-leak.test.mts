@@ -31,6 +31,9 @@ appendFileSync(order, 'x')
 const offset = (statSync(order).size - 1) * 5
 const servers = []
 const sockets = []
+// Hold every socket in the real write pool the way pg-pool does, idle or checked out.
+const poolState = process.env.POOL_STATE
+const writePool = poolState && (await import(process.env.PSQL_RUNTIME)).writePool
 async function openPair() {
   const server = createServer()
   servers.push(server)
@@ -39,8 +42,18 @@ async function openPair() {
   const accepted = once(server, 'connection')
   const client = connect(server.address().port, '127.0.0.1')
   sockets.push(client)
+  const connected = once(client, 'connect')
   const [peer] = await accepted
+  await connected
   sockets.push(peer)
+  if (!writePool) return
+  servers.pop().close()
+  for (const stream of [client, peer]) {
+    const pooled = { connection: { stream } }
+    writePool._clients.push(pooled)
+    if (poolState === 'idle') writePool._idle.push({ client: pooled })
+    writePool.emit('connect', pooled)
+  }
 }
 async function closePairs() {
   for (const socket of sockets.splice(0)) socket.destroy()
@@ -50,13 +63,13 @@ afterAll(closePairs)
 for (let index = 1; index <= 5; index++) {
   const checkpoint = offset + index
   it('checkpoint ' + checkpoint, async () => {
-    while (servers.length < checkpoint - 5) await openPair()
+    while (sockets.length / 2 < checkpoint - 5) await openPair()
     if (process.env.CLOSE_PAIRS === '1') await closePairs()
   })
 }
 `
 
-function runGuard(closePairs: boolean) {
+function runGuard(closePairs: boolean, poolState = '') {
   const directory = mkdtempSync(join(tmpdir(), 'bun-fork-leak-'))
   try {
     const report = join(directory, 'report.xml')
@@ -94,6 +107,10 @@ function runGuard(closePairs: boolean) {
           BUN_TEST_FORK_LEAK_DIR: directory,
           VITEST_FORK_LEAK_DETECTION: 'on',
           CLOSE_PAIRS: closePairs ? '1' : '0',
+          POOL_STATE: poolState,
+          PSQL_RUNTIME: fileURLToPath(
+            import.meta.resolve('../backend/data-stores/psql/runtime.mts'),
+          ),
         },
         encoding: 'utf8',
         timeout: 4000,
@@ -187,6 +204,23 @@ describe('Bun Linux fork leak guard', () => {
       junit: expect.stringContaining('tests="15" assertions="0" failures="0" skipped="0"'),
     }
     expect(runGuard(true)).toMatchObject(supported ? closed : unsupported)
+  })
+
+  it('does not report idle sockets kept by a registered pool', () => {
+    const idle = {
+      status: 0,
+      junit: expect.stringContaining('tests="15" assertions="0" failures="0" skipped="0"'),
+    }
+    expect(runGuard(false, 'idle')).toMatchObject(supported ? idle : unsupported)
+  })
+
+  it('reports registered pool sockets that are never returned', () => {
+    const checkedOut = {
+      status: 1,
+      output: expect.stringContaining('type: TCPSocketWrap'),
+      junit: expect.stringContaining('tests="15" assertions="0" failures="1" skipped="0"'),
+    }
+    expect(runGuard(false, 'busy')).toMatchObject(supported ? checkedOut : unsupported)
   })
 })
 
