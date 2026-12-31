@@ -23,7 +23,7 @@ vi.mock<typeof import('react')>(import('react'), async importOriginal => {
 })
 
 import { ApiError } from '@vouchington/api-client'
-import { getList, getListItems, getMyLists } from '../lists'
+import { getFollowedLists, getList, getListItems, getMyLists } from '../lists'
 
 describe('lists server api helpers', () => {
   beforeEach(() => {
@@ -94,6 +94,26 @@ describe('lists server api helpers', () => {
       await getMyLists({ searchParams: { limit: 5 } })
 
       expect(mockGet).toHaveBeenCalledWith('/api/v1/lists', { searchParams: { limit: 5 } })
+    })
+  })
+
+  describe('getFollowedLists', () => {
+    it('fetches the correct endpoint', async () => {
+      mockGet.mockResolvedValue({ results: [], lists: {}, page_info: {} })
+
+      await getFollowedLists()
+
+      expect(mockGet).toHaveBeenCalledWith('/api/v1/lists/following', {})
+    })
+
+    it('forwards search params', async () => {
+      mockGet.mockResolvedValue({ results: [], lists: {}, page_info: {} })
+
+      await getFollowedLists({ searchParams: { limit: 5 } })
+
+      expect(mockGet).toHaveBeenCalledWith('/api/v1/lists/following', {
+        searchParams: { limit: 5 },
+      })
     })
   })
 })
