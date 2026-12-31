@@ -17,6 +17,7 @@ interface ApplicationReviewCardProps {
   application: CommunityApplicationSummary
   isLoading: boolean
   isRejecting: boolean
+  onFocus?: () => void
   onApprove: () => void
   onCancelReject: () => void
   onConfirmReject: () => void
@@ -31,6 +32,7 @@ export function ApplicationReviewCard({
   application,
   isLoading,
   isRejecting,
+  onFocus,
   onApprove,
   onCancelReject,
   onConfirmReject,
@@ -52,6 +54,7 @@ export function ApplicationReviewCard({
   return (
     <div
       className='rounded-md border bg-card p-4'
+      onFocusCapture={onFocus}
       data-focus-row={application.id}
     >
       <div className='flex items-start justify-between gap-3'>

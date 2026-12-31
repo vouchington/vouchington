@@ -45,7 +45,9 @@ export function ApplicationReview({ data, communitySlug }: ApplicationReviewProp
   const communityApplications = mergeRecords(pages, page => page.community_application_summaries)
   const users = mergeRecords(pages, page => page.users)
   const { loading, begin, finish } = useModerationActions<'approved' | 'rejected'>()
-  const actingId = Array.from(loading.keys()).at(-1)
+  // A different draft or request can outlive the row the moderator just used.
+  const [focusedId, setFocusedId] = useState<string | null>(null)
+  const actingId = focusedId && loading.has(focusedId) ? focusedId : null
   const [reasons, setReasons] = useState<ReadonlyMap<string, string>>(() => new Map())
   function closeRejection(id: string) {
     setReasons(current => {
@@ -58,14 +60,13 @@ export function ApplicationReview({ data, communitySlug }: ApplicationReviewProp
   const [statusOverrides, setStatusOverrides] = useState<
     Readonly<Record<string, CommunityApplicationStatus>>
   >({})
-  const [reviewedId, setReviewedId] = useState<string | null>(null)
   const actionFocus = useRowFocus({
     editingId: null,
-    confirmingId: Array.from(reasons.keys()).at(-1) ?? null,
+    confirmingId: focusedId && reasons.has(focusedId) ? focusedId : null,
     acting: actingId ? { rowId: actingId, selector: '[data-focus-opener]:not(:disabled)' } : null,
   })
   // The list holds only pending applications, so a reviewed one goes away with the next refresh.
-  const removalFocus = useRemovalFocus(reviewedId)
+  const removalFocus = useRemovalFocus(focusedId && statusOverrides[focusedId] ? focusedId : null)
   const [openApplicationId, setOpenApplicationId] = useState<string | null>(null)
 
   const applications = results.flatMap(result => {
@@ -109,7 +110,6 @@ export function ApplicationReview({ data, communitySlug }: ApplicationReviewProp
       if (decision === 'approved') await approveApplication(communitySlug, applicationId)
       else await rejectApplication(communitySlug, applicationId, reason)
       setStatusOverrides(current => ({ ...current, [applicationId]: decision }))
-      setReviewedId(applicationId)
       if (decision === 'rejected') closeRejection(applicationId)
       refresh()
     } catch (err) {
@@ -157,6 +157,7 @@ export function ApplicationReview({ data, communitySlug }: ApplicationReviewProp
               key={application.id}
               application={application}
               user={users[application.user_id]}
+              onFocus={() => setFocusedId(application.id)}
               isLoading={loading.has(application.id)}
               isRejecting={reasons.has(application.id)}
               rejectionReason={reasons.get(application.id) ?? ''}

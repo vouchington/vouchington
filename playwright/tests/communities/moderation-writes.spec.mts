@@ -116,3 +116,28 @@ test('saving allowed post types follows a rename in another session', async ({
   await expect(page).toHaveURL(`${renamedPath}/moderation`)
   await expect(reviews).toBeChecked()
 })
+
+test('cancelling either of two rejection drafts returns focus to that application', async ({
+  page,
+}) => {
+  const { community } = await ownedCommunity(page, 'private')
+  for (const applicant of [await createTestUser(), await createTestUser()]) {
+    await insertTestCommunityApplication({ communityId: community.id, userId: applicant.id })
+  }
+  await navigateTo(page, `/communities/${community.slug}/settings/applications`)
+  const rows = page.locator('[data-focus-row]')
+  await expect(rows).toHaveCount(2)
+  const older = rows.first()
+  const newer = rows.last()
+  for (const row of [older, newer]) {
+    await row.getByTestId('application-review-reject').press('Enter')
+    await expect(row.getByRole('textbox')).toBeFocused()
+  }
+  await older.getByTestId('application-review-cancel').press('Enter')
+  await expect(older.getByTestId('application-review-reject')).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(older.getByRole('textbox')).toBeFocused()
+  await older.getByTestId('application-review-cancel').press('Enter')
+  await expect(older.getByTestId('application-review-reject')).toBeFocused()
+  await expect(newer.getByRole('textbox')).toBeVisible()
+})
