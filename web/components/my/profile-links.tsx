@@ -104,18 +104,19 @@ export function ProfileLinks({ initialLinks }: Props) {
     newLinks.splice(target, 0, moved)
     setLinks(newLinks)
     setActing({ rowId: moved.id, selector: `[data-focus-move="${direction}"]:not(:disabled)` })
-    await saveOrder(newLinks, links)
-  }
-  async function saveOrder(orderedLinks: ProfileLink[], prevLinks: ProfileLink[]) {
     setLoading(true)
     try {
-      await reorderMyProfileLinks({
-        ids: orderedLinks.map(l => l.id),
-      })
+      await reorderMyProfileLinks({ ids: newLinks.map(link => link.id) })
     } catch (err) {
-      setLinks(prevLinks)
+      setLinks(links)
+      // The editor always sends its complete list. A rejected order can mean
+      // another session changed the set of links since the editor loaded.
+      const stale = err instanceof ApiError && err.status === 400
       onError(err, {
-        fallback: t('extracted.my.profileLinks.failedToReorderLinks_2ba22b75'),
+        fallback: stale
+          ? t('settings.contentChanged')
+          : t('extracted.my.profileLinks.failedToReorderLinks_2ba22b75'),
+        useServerMessage: !stale,
         tags: { form: 'my-profile-links' },
       })
     } finally {
