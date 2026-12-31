@@ -50,6 +50,10 @@ export interface ListItemsResponseBody {
   list_items: Record<string, ListItem>
 }
 
+export type ListsFeedResponseBody = ListItemsResponseBody & {
+  list_items: Record<string, ListItem & { list_name: string; path: string }>
+}
+
 export interface ListsContainingResponseBody {
   list_ids: string[]
 }

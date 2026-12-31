@@ -21,29 +21,41 @@ describe('News Lists continuation', () => {
     get.mockReset()
   })
 
-  it('offers the raw cursor without claiming the feed is empty at the configured bound', async () => {
+  it('offers continuation without claiming the feed is empty at the configured bound', async () => {
     vi.stubEnv('READER_EMPTY_PAGE_LIMIT', '2')
     get
       .mockResolvedValueOnce({ results: [], page_info: { has_next_page: true, end_cursor: 'a' } })
       .mockResolvedValueOnce({ results: [], page_info: { has_next_page: true, end_cursor: 'b' } })
     expect((await generateMetadata()).title).toBeTruthy()
-    const { container } = render(await FollowedListsPage({ searchParams: Promise.resolve({}) }))
+    const { container } = render(await FollowedListsPage())
     expect(get).toHaveBeenCalledTimes(2)
-    expect(screen.getByRole('link').getAttribute('href')).toBe('/feed/news/lists?after=b')
-    expect(container.textContent).toBe('Load more')
+    expect(screen.getByRole('button', { name: 'Load more' })).toBeInTheDocument()
+    expect(container.textContent).not.toContain('No items yet')
   })
 
-  it('shows the older article with list attribution when the reader continues', async () => {
+  it('shows the first visible article with list attribution', async () => {
     get.mockResolvedValueOnce({
       results: [{ id: 'i' }],
       list_items: { i: { list_id: 'l', list_name: 'Weekend', path: '/post/p' } },
       page_info: { has_next_page: false, end_cursor: null },
     })
-    render(await FollowedListsPage({ searchParams: Promise.resolve({ after: 'b' }) }))
-    expect(get).toHaveBeenCalledWith('/api/v1/lists/feed', { searchParams: { after: 'b' } })
+    render(await FollowedListsPage())
+    expect(get).toHaveBeenCalledWith('/api/v1/lists/feed', { searchParams: { after: undefined } })
     expect(screen.getAllByRole('link').map(link => link.textContent)).toEqual([
       'Weekend',
       'Article',
     ])
+  })
+
+  it('shows an empty state when the initial feed is finished', async () => {
+    get.mockResolvedValueOnce({
+      results: [],
+      page_info: { has_next_page: false, end_cursor: null },
+    })
+
+    render(await FollowedListsPage())
+
+    expect(screen.getByText('No items yet')).toBeInTheDocument()
+    expect(screen.queryByText('End of list')).toBeNull()
   })
 })

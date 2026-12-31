@@ -6,6 +6,7 @@ import type {
   ListResponseBody,
   ListsSearchResponseBody,
   ListItemsResponseBody,
+  ListsFeedResponseBody,
 } from '@/types/api-responses'
 
 interface GetOptions {
@@ -31,15 +32,8 @@ export const getListItems = cache(
   },
 )
 
-type FollowedFeed = ListItemsResponseBody & {
-  list_items: Record<
-    string,
-    ListItemsResponseBody['list_items'][string] & { list_name: string; path: string }
-  >
-}
-
 export const getFollowedFeed = cache(async (after?: string) =>
-  serverApi.get<FollowedFeed>('/api/v1/lists/feed', { searchParams: { after } }),
+  serverApi.get<ListsFeedResponseBody>('/api/v1/lists/feed', { searchParams: { after } }),
 )
 
 export const getMyLists = cache(
