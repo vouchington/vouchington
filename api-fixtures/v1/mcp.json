@@ -7066,7 +7066,7 @@
           "tool": {
             "name": "read_my_lists",
             "title": "Read My Lists",
-            "description": "containing: Find which of the current user's lists contain a post or RSS item; read their ids with read_my_lists (option get). Public and unlisted lists are included. Private lists require post-relations.owned-private:write consent; mcp.user:write alone does not grant it. Without consent they are hidden. Removed lists are omitted.\nitems: List a readable list's posts and RSS items, newest first. entity_label identifies each item in presentation; read entity_id with read_posts (option details) or read_rss_feed_item (option details). Access follows read_my_lists (option get). Unreadable posts are omitted. A page is short only at the end. media_type filters RSS items only.\nget: Get a list by UUID, including name, owner and visibility. Anyone with the id can read public or unlisted lists. Private lists require ownership and post-relations.owned-private:write consent; mcp.user:write alone does not grant it. Unknown, removed and inaccessible lists return List not found. Use read_my_lists (option items) for contents.\nlist: List the current user's lists, newest first. Public and unlisted lists are included. Private lists require post-relations.owned-private:write consent; mcp.user:write alone does not grant it. Without consent they are hidden. Use read_my_lists (option items) for contents.\nfollowing: List public lists you follow, newest first. Lists that become private or unlisted are hidden until their owner makes them public again.",
+            "description": "containing: Your active lists containing a post or RSS item. Use get for details. Includes public and unlisted lists. Private lists require post-relations.owned-private:write consent; mcp.user:write alone does not grant it.\nitems: List a readable list's posts and RSS items, newest first. entity_label identifies each item in presentation; read entity_id with read_posts (option details) or read_rss_feed_item (option details). Access follows read_my_lists (option get). Unreadable posts are omitted. A page is short only at the end. media_type filters RSS items only.\nget: Get a list by UUID, including name, owner and visibility. Anyone with the id can read public or unlisted lists. Private lists require ownership and post-relations.owned-private:write consent; mcp.user:write alone does not grant it. Unknown, removed and inaccessible lists return List not found. Use read_my_lists (option items) for contents.\nlist: Your public and unlisted lists, newest first. Private lists require post-relations.owned-private:write consent; mcp.user:write alone does not grant it. Use items for contents.\nfollowing: Followed public lists and unavailable_list_ids to unfollow. Page both with one cursor.",
             "inputSchema": {
               "type": "object",
               "properties": {
@@ -7349,8 +7349,7 @@
                           "items": {
                             "type": "string",
                             "format": "uuid"
-                          },
-                          "description": "IDs of unavailable lists you can unfollow on this page. They share the results cursor."
+                          }
                         }
                       },
                       "required": ["success", "results", "page_info", "unavailable_list_ids"],

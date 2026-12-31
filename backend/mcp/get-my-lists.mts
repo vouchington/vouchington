@@ -21,7 +21,7 @@ const { default: defaultLimit, max } = LIST_PAGE_LIMIT
 const tool: MergedToolSource<ToolArgs, ToolResult> = {
   schema: {
     description:
-      "List the current user's lists, newest first. Public and unlisted lists are included. Private lists require post-relations.owned-private:write consent; mcp.user:write alone does not grant it. Without consent they are hidden. Use read_my_lists (option items) for contents.",
+      'Your public and unlisted lists, newest first. Private lists require post-relations.owned-private:write consent; mcp.user:write alone does not grant it. Use items for contents.',
     parameters: {
       type: 'object',
       properties: pageInputProperties('Lists', LIST_PAGE_LIMIT),

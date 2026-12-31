@@ -16,7 +16,7 @@ type ToolResult = { success: true; list_ids: string[] }
 const tool: MergedToolSource<ToolArgs, ToolResult> = {
   schema: {
     description:
-      "Find which of the current user's lists contain a post or RSS item; read their ids with read_my_lists (option get). Public and unlisted lists are included. Private lists require post-relations.owned-private:write consent; mcp.user:write alone does not grant it. Without consent they are hidden. Removed lists are omitted.",
+      'Your active lists containing a post or RSS item. Use get for details. Includes public and unlisted lists. Private lists require post-relations.owned-private:write consent; mcp.user:write alone does not grant it.',
     parameters: {
       type: 'object',
       properties: {
