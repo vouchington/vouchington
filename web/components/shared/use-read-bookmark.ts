@@ -10,8 +10,11 @@ export type ReadEntity = 'post' | 'rss_feed_item'
 const READ_BOOKMARK_EVENT = 'read-bookmark-change'
 
 class ReadBookmarkChange extends Event {
-  constructor(readonly detail: { key: string; read: boolean }) {
+  readonly detail: { key: string; read: boolean }
+
+  constructor(detail: { key: string; read: boolean }) {
     super(READ_BOOKMARK_EVENT)
+    this.detail = detail
   }
 }
 
