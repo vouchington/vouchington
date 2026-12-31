@@ -8,7 +8,7 @@ import { getList, getListItems } from '@/lib/api/server/lists'
 import { getCurrentUser } from '@/lib/auth/get-current-user'
 import { ProvenanceBadges } from '@/components/provenance/provenance-badges'
 import { ListPageActions } from './list-page-actions'
-import { getTabs, TAB_MEDIA_TYPES } from './list-tabs'
+import { getListMediaTabs, TAB_MEDIA_TYPES } from './list-tabs'
 import { ListItemsAccumulator } from './list-items-accumulator'
 import { getTranslations } from '@/lib/i18n/get-translations'
 import { listHref } from '@/lib/links/entity-href'
@@ -70,7 +70,7 @@ export default async function ListPage({
   if (!listData) notFound()
   const { list } = listData
 
-  const tabs = getTabs(t)
+  const tabs = getListMediaTabs(t)
   const rawTab = sp.tab ?? 'all'
   const activeTab = tabs.some(tab => tab.key === rawTab)
     ? (rawTab as (typeof tabs)[number]['key'])

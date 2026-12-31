@@ -26929,6 +26929,7 @@
 {"alias":"shared.moderation.postEntityType","consumer":"web","pattern":"/feed/news/lists"},
 {"alias":"shared.pageTitle.yourFeed","consumer":"web","pattern":"/feed/news/lists"},
 {"alias":"shared.post.untitled","consumer":"web","pattern":"/feed/news/lists"},
+{"alias":"shared.readBookmark.markUnread","consumer":"web","pattern":"/feed/news/lists"},
 {"alias":"shared.section.loadFailed","consumer":"web","pattern":"/feed/news/lists"},
 {"alias":"extracted.actions.discussionCreatedButSomeArticleLinks_2623634f","consumer":"web","pattern":"/feed/news/sources"},
 {"alias":"extracted.actions.failedToCreateDiscussion_32b8240f","consumer":"web","pattern":"/feed/news/sources"},

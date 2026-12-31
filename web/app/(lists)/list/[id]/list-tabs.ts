@@ -8,7 +8,7 @@ export const TAB_MEDIA_TYPES: Record<string, string | undefined> = {
   listen: 'audio',
 }
 
-export function getTabs(t: Translate) {
+export function getListMediaTabs(t: Translate) {
   return [
     { key: 'all', label: t('extracted.id.page.all_1d2e3f4a') },
     { key: 'reading', label: t('extracted.id.page.reading_5b6c7d8e') },
