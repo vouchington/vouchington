@@ -1,0 +1,88 @@
+import '@/test-helpers/i18n/mock-json-messages'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { describe, expect, it, vi } from 'vitest'
+import SharedPage, { generateMetadata } from './page'
+
+const { get, viewer, remove, refresh, error } = vi.hoisted(() => ({
+  get: vi.fn<VitestLooseMock>(),
+  viewer: vi.fn<VitestLooseMock>(),
+  remove: vi.fn<VitestLooseMock>(),
+  refresh: vi.fn<VitestLooseMock>(),
+  error: vi.fn<VitestLooseMock>(),
+}))
+vi.mock(
+  import('@/lib/api/server/instance'),
+  () => ({ serverApi: { get } }) as unknown as typeof import('@/lib/api/server/instance'),
+)
+vi.mock(import('@/lib/auth/get-current-user'), () => ({ getCurrentUser: viewer }))
+vi.mock(import('@/lib/api/server/users'), async original => ({
+  ...(await original()),
+  getUserProfile: vi
+    .fn<VitestLooseMock>()
+    .mockResolvedValue({ user: { id: 'u', username: 'alice' } }),
+}))
+vi.mock(import('@/lib/api/client/post-follower-distributions'), () => ({ deleteShare: remove }))
+vi.mock(import('@/lib/on-error'), () => ({ default: error, onSuccess: vi.fn<VitestLooseMock>() }))
+vi.mock(
+  import('next/navigation'),
+  () =>
+    ({
+      useRouter: () => ({ refresh }),
+      notFound: () => {
+        throw new Error('notFound')
+      },
+    }) as unknown as typeof import('next/navigation'),
+)
+vi.mock(import('@/lib/i18n/get-resolved-ui-locale'), () => ({
+  getResolvedUiLocale: async () => 'en' as const,
+}))
+
+const params = Promise.resolve({ idOrUsername: 'alice' })
+const share = {
+  id: 's',
+  note: 'Worth reading',
+  path: '/post/p',
+  title: 'Science',
+  shared_at: '2026-01-01T00:00:00Z',
+}
+
+describe('Shared profile page', () => {
+  it('shows public RSS, the note and the next page to a visitor', async () => {
+    viewer.mockResolvedValue(null)
+    get.mockResolvedValue({
+      shares_visibility: 'everyone',
+      results: [share],
+      page_info: { has_next_page: true, end_cursor: 'next' },
+    })
+    expect((await generateMetadata({ params })).title).toBeTruthy()
+    render(await SharedPage({ params, searchParams: Promise.resolve({ after: 'prev' }) }))
+    expect(get).toHaveBeenCalledWith('/api/v1/users/alice/shares', {
+      searchParams: { after: 'prev' },
+    })
+    expect(screen.getByRole('article').textContent).toContain('Worth reading')
+    expect(screen.getAllByRole('link').map(link => link.getAttribute('href'))).toEqual([
+      '/rss/users/u/shared',
+      '/post/p',
+      '/user/alice/shared?after=next',
+    ])
+    expect(screen.queryByRole('button')).toBeNull()
+  })
+
+  it('allows an owner to retry deletion and refreshes after success', async () => {
+    viewer.mockResolvedValue({ id: 'u' })
+    get.mockResolvedValue({
+      shares_visibility: 'followers',
+      results: [{ ...share, note: null }],
+      page_info: { has_next_page: false },
+    })
+    remove.mockRejectedValueOnce(new Error('failed')).mockResolvedValueOnce(undefined)
+    render(await SharedPage({ params, searchParams: Promise.resolve({}) }))
+    expect(screen.getAllByRole('link')).toHaveLength(1)
+    const button = screen.getByRole('button')
+    fireEvent.click(button)
+    await waitFor(() => expect(error).toHaveBeenCalled())
+    fireEvent.click(button)
+    await waitFor(() => expect(refresh).toHaveBeenCalled())
+    expect(remove).toHaveBeenCalledWith('s')
+  })
+})

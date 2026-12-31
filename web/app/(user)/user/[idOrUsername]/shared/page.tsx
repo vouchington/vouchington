@@ -2,13 +2,18 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { getCurrentUser } from '@/lib/auth/get-current-user'
 import { getUserShares } from '@/lib/api/server/user-shares'
-import { getUserProfile, GET_USER_PROFILE_WITH_BIO } from '@/lib/api/server'
+import { getUserProfile, GET_USER_PROFILE_WITH_BIO } from '@/lib/api/server/users'
+import { generateUserSubpageMetadata } from '@/lib/users/user-subpage-metadata'
 import { getTranslations } from '@/lib/i18n/get-translations'
 import { createUserPathname } from '@/lib/links/entity-href'
 import { isProfileOwner } from '@/lib/users/user-helpers'
 import { DeleteShareButton } from './delete-share-button'
 
 export const dynamic = 'force-dynamic'
+
+export async function generateMetadata({ params }: { params: Promise<{ idOrUsername: string }> }) {
+  return generateUserSubpageMetadata((await params).idOrUsername, 'shared.profile.shares')
+}
 
 export default async function SharedPage({
   params,
