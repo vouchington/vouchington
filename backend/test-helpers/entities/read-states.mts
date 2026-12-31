@@ -1,9 +1,8 @@
 import { read } from '@data-stores/psql'
-import type { ReadStateEntityType } from '@voucha/types/entities/read-state'
 
 export async function readStateExists(
   userId: string,
-  type: ReadStateEntityType,
+  type: 'rss_feed_item' | 'post',
   entityId: string,
 ): Promise<boolean> {
   if (type !== 'post' && type !== 'rss_feed_item') throw new Error('Invalid read state type')

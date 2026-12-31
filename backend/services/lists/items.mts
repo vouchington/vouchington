@@ -1,5 +1,5 @@
 import { clampLimit } from '@services/pagination'
-import { read, write } from '@data-stores/psql'
+import { read, withPrimaryReads, write } from '@data-stores/psql'
 import assert from 'http-assert'
 import { buildPageInfo, decodeUuidCursor, encodeCursor, isSimpleCursor } from '@modules/pagination'
 import { sliceRawKeysetPage } from '@vouchington/pagination'
@@ -108,8 +108,8 @@ export async function searchListItems(
   if (unread) appendUnreadListPage(query, UNREAD_CANDIDATE_LIMIT, limit)
   else query.append(sql`) SELECT * FROM marked_page ORDER BY id DESC`)
 
-  const execute = viewer ? write : read
-  const { rows: pageRows } = await execute<ListItemPageRow>(query)
+  const readPage = () => read<ListItemPageRow>(query)
+  const { rows: pageRows } = await (viewer ? withPrimaryReads(readPage) : readPage())
   const rawEndId = pageRows[0]?.raw_end_id
   const { window, hasMore } = sliceRawKeysetPage(
     pageRows.filter(row => row.id),
