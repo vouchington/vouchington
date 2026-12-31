@@ -1126,8 +1126,8 @@
     "isolation": { "owned": "Fixture idOrSlug path parameter" }
   },
   "GET /api/v1/posts/:idOrSlug/descendants": {
-    "cold": 17,
-    "warm": 10,
+    "cold": 13,
+    "warm": 6,
     "isolation": { "owned": "Fixture idOrSlug path parameter" }
   },
   "GET /api/v1/posts/:idOrSlug/follow-context": {
