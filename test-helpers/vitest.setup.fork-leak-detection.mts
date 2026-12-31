@@ -132,11 +132,11 @@ afterEach(async ({ task }) => {
     const file = task.file.filepath.split('/').at(-1)!
     const position = (positions.get(file) ?? 0) + 1
     positions.set(file, position)
-    const observe = (file === 'upsert.follow-vouch.test.mts' && position === 8) ||
+    const observe = (file === 'upsert.follow-vouch.test.mts' && position === 6) ||
       (file === 'territorial-claimant-request-contract.test.mts' && position === 1)
     const followUp = observe ? await socketHistory.followUp(getRegisteredPoolMetrics) : undefined
     appendFileSync(process.env.GITHUB_WORKSPACE + '/replay57.jsonl', JSON.stringify({
-      file, position, pools: checkpoint.poolMetrics, history: socketHistory.describe(), followUp,
+      file, position, max: process.env.PG_TEST_POOL_MAX ?? 'default', pools: checkpoint.poolMetrics, history: socketHistory.describe(), followUp,
     }) + '\n')
   }
   const findings = detector.record(counts, task.file.filepath).map(verdict => ({

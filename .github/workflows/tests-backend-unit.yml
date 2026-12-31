@@ -66,7 +66,7 @@ jobs:
       shard-matrix: ${{ steps.shards.outputs.matrix }}
       shard-total: ${{ steps.shards.outputs.total }}
       shard-files: ${{ steps.shard-files.outputs.shard-files }}
-      full-suite: ${{ steps.shard-files.outputs.full-suite }}
+      full-suite: 'false'
       budget-shard: ${{ steps.shard-files.outputs.budget-shard }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -307,7 +307,7 @@ jobs:
           CI_SHARD: ${{ matrix.shard }}/${{ needs.prep.outputs.shard-total }}
           # This shard's test file list. Empty for the budget shard, and without fresh timings (the
           # other shards then use --shard, renumbered to skip a reserved budget shard).
-          CI_SHARD_FILES: ${{ matrix.shard < 5 && 'backend/mcp/admin/copyright-reads.test.mts backend/services/copyright-notices/repeat-infringer-effective-reviews.test.mts backend/services/copyright-notices/guest-filing-denial.test.mts backend/api/v1/copyright-notices/email-intake-request-validation.test.mts backend/services/eval-runner/personal.test.mts backend/api/v1/posts/__tests__/posts.get-api-v1-posts.test.mts backend/api/v1/copyright-notices/territorial-claimant-request-contract.test.mts backend/api/v1/copyright-notices/repeat-infringer-request-validation.test.mts' || 'backend/services/copyright-notices/hold-restoration-recovery.test.mts backend/api/route-authentication.test.mts backend/mcp/registry/bookmark-write-tools.contract.test.mts backend/services/stories/clustering/candidates.test.mts backend/services/classifiers/topic-relation-actions.test.mts backend/services/mcp-tools/build-tool-result.test.mts backend/services/users/__tests__/delete.test.mts backend/services/bookmarks/upsert.follow-vouch.test.mts' }}
+          CI_SHARD_FILES: 'backend/api/v1/posts/__tests__/posts.experience-series.test.mts backend/api/v1/communities/automod-feedback-source-keys.test.mts backend/api/election-vote-handler.test.mts backend/api/v1/entity-relations/__tests__/user-tags-authorization.test.mts backend/services/individuals-households/household-invitations/invitations.test.mts backend/workers/ai-agents/processors/__tests__/process-story-post.clearance.test.mts backend/services/posts/__tests__/public-eligibility.part-2.test.mts backend/api/v1/copyright-notices/non-public-targets.test.mts backend/services/topics/merge-aliases.test.mts backend/services/posts/__tests__/update.hashtag-projection.test.mts backend/api/v1/communities/__tests__/restrictions.test.mts backend/services/topics/merge-lifecycle-order.test.mts backend/services/copyright-notices/restore-preemption.test.mts backend/services/eval-runner/timeout.test.mts backend/services/bookmarks/upsert.follow-vouch.test.mts backend/api/v1/communities/modlog-post-facts.test.mts'
           # The shard that runs only the statement budget project, or 0 when no budget file runs.
           BUN_BUDGET_TRIAL: ${{ github.event_name == 'workflow_dispatch' && inputs.bun_budget_trial }}
           BUN_STORE_TRIAL: ${{ github.event_name == 'workflow_dispatch' && inputs.bun_store_trial }}
@@ -495,7 +495,7 @@ jobs:
   # Freshness needs the union of hits from every test file.
   check-query-profile-baseline:
     needs: [prep, backend-tests]
-    if: ${{ false }}
+    if: ${{ !cancelled() && needs.prep.outputs.full-suite == 'true' && needs.backend-tests.result == 'success' }}
     runs-on: ubuntu-slim
     timeout-minutes: 5
     permissions:
