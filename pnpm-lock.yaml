@@ -1391,6 +1391,13 @@ importers:
       '@vouchington/server-utils':
         specifier: ^0.2.0
         version: 0.2.0
+    devDependencies:
+      '@aws-sdk/client-s3':
+        specifier: ^3.1197.0
+        version: 3.1197.0
+      '@aws-sdk/client-s3tables':
+        specifier: ^3.1197.0
+        version: 3.1197.0
 
   backend/data-stores/graceful-shutdown:
     dependencies:

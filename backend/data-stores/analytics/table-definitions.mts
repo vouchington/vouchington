@@ -35,4 +35,4 @@ type Mismatches = {
 
 /** The Iceberg columns of every analytics table, checked against its record type. */
 export const ANALYTICS_TABLE_DEFINITIONS: Record<AnalyticsTableName, AnalyticsTableDefinition> =
-  definitions satisfies Record<Mismatches, never>
+  definitions satisfies typeof definitions & Record<Mismatches, never>

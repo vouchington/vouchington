@@ -53,12 +53,14 @@ export function findAnalyticsTableDrift(
   const existing = new Map(schema.fields.map(field => [field.name, field]))
   const partitionSourceId = existing.get(PARTITION_COLUMN)?.id
 
+  const defined = new Set<string>(columns.map(column => column.name))
+
   return {
     differences: [
       ...columns.flatMap(column => describeColumnDifference(column, existing.get(column.name))),
-      ...[...existing.keys()]
-        .filter(name => !columns.some(column => column.name === name))
-        .map(name => `column ${name} is in the table but not in the definition`),
+      ...[...existing.keys()].flatMap(name =>
+        defined.has(name) ? [] : [`column ${name} is in the table but not in the definition`],
+      ),
     ],
     partitioned: Boolean(
       spec?.fields.some(

@@ -18,10 +18,7 @@ export const ENV_REVIEW_REASONS = new Map<string, string>([
     'ANALYTICS_ATHENA_WORKGROUP',
     'Each deployment grants its worker access to a specific Athena workgroup.',
   ],
-  [
-    'ANALYTICS_TABLE_BUCKET_ARN',
-    'Each deployment names its own S3 table bucket; only the migration task creates tables in it.',
-  ],
+  ['ANALYTICS_TABLE_BUCKET_ARN', 'Each deployment names its own S3 table bucket to create in.'],
   [
     'ANALYTICS_BACKEND',
     'Analytics backend selector; keep environment-scoped with deployment IAM/resources wiring.',
