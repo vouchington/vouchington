@@ -67,7 +67,7 @@
     "@ts-shared/utils": "workspace:^",
     "@voucha/config": "workspace:^",
     "@voucha/types": "workspace:^",
-    "@vouchington/memberships": "^0.2.0",
+    "@vouchington/memberships": "^0.3.0",
     "@vouchington/postgres": "^0.14.0",
     "@vouchington/sentry": "^0.11.0",
     "@vouchington/stripe": "^0.2.1",
