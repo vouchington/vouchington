@@ -21,7 +21,10 @@ import { readBunForkResources } from './bun-test/fork-leak.mts'
 import { excludeIdlePoolSockets } from './bun-test/idle-pool-sockets.mts'
 import { trackBunSocketOwnership } from './bun-test/socket-history.mts'
 import { settleSharedBackgroundJobs } from './shared-background-job-settlement.mts'
-import { settleBunPoolCloses } from '../backend/test-helpers/bun-pool-sockets.mts'
+import {
+  idleBunPoolSockets,
+  settleBunPoolCloses,
+} from '../backend/test-helpers/bun-pool-sockets.mts'
 import { registerCurrentPsqlPoolMetrics } from '../backend/test-helpers/psql-pool-metrics.mts'
 
 // Escape hatch for a run where the heuristic misfires — see docs/development/ci.md.
@@ -129,7 +132,7 @@ afterEach(async ({ task }) => {
   const checkpoint = settlement.coalesced ? settlement.snapshot : settlement.detectorSnapshot
   const resourceCounts = countResourcesByType(checkpoint.resources)
   const counts = socketHistory
-    ? excludeIdlePoolSockets(resourceCounts, checkpoint, socketHistory.owned())
+    ? excludeIdlePoolSockets(resourceCounts, idleBunPoolSockets(checkpoint.tcpSocketHandles))
     : resourceCounts
   socketHistory?.checkpoint(checkpoint.tcpSockets, checkpoint.poolMetrics)
   const findings = detector.record(counts, task.file.filepath).map(verdict => ({

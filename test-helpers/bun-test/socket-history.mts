@@ -63,10 +63,6 @@ export function trackBunSocketOwnership(read: () => Handles | null) {
       latest = read()
       return latest
     },
-    // PostgreSQL sockets in the final sample. Read before checkpoint() clears it.
-    owned() {
-      return latest?.owned
-    },
     checkpoint(tcpSockets: number, pools: PoolMetrics | null) {
       if (recent.length === windowSize) recent.shift()
       const next = new Map<object, number>()
