@@ -1,4 +1,5 @@
 import { beginTransaction } from '@data-stores/psql'
+import { copyrightPlacementPartiesSql } from '@data-stores/psql/copyright-placement-parties'
 import { decodeScopedUuidCursor } from '@modules/pagination'
 import { assertNotSuspended } from '@services/users'
 import type { PrivateUser } from '@services/users/types'
@@ -11,7 +12,6 @@ import {
   selectEuParticipantSettlements,
   selectEuStaffSettlements,
 } from './read-models-eu-settlements.mts'
-import { getCopyrightNoticeViewerRole } from './read-models-participant.mts'
 import {
   selectTerritorialStaffComplaints,
   territorialComplaintCursorScope,
@@ -65,18 +65,36 @@ export async function listCopyrightEuSettlements(
   staffAudit = false,
 ) {
   assertNotSuspended(currentUser)
+  const canReview = currentUserCanReviewCopyrightNotices(currentUser)
   await using transaction = await beginTransaction()
-  const { rows: parents } = await transaction<{ id: string }>(sql`
+  const caseSql = sql`
     /* listCopyrightEuSettlements:case */
-    SELECT id FROM copyright_notices WHERE id = ${noticeId} AND jurisdiction = 'eu_dsa'
+    SELECT
+      notice.id,
+      CASE
+        WHEN ${staffAudit} THEN NULL
+        WHEN ${canReview} THEN 'staff'
+        WHEN notice.claimant_user_id = ${currentUser.id} THEN 'claimant'
+        WHEN EXISTS (
+          SELECT 1 FROM copyright_notice_targets target
+          CROSS JOIN LATERAL `
+  caseSql.append(copyrightPlacementPartiesSql('respond'))
+  caseSql.append(sql` party
+          WHERE target.copyright_notice_id = notice.id AND party.user_id = ${currentUser.id}
+        ) THEN 'poster'
+        ELSE NULL
+      END AS role
+    FROM copyright_notices notice
+    WHERE notice.id = ${noticeId} AND notice.jurisdiction = 'eu_dsa'
   `)
-  assert(parents[0], 404, 'EU copyright notice not found')
+  const { rows: parents } = await transaction<{
+    id: string
+    role: 'claimant' | 'poster' | 'staff' | null
+  }>(caseSql)
+  const parent = parents[0]
+  assert(parent, 404, 'EU copyright notice not found')
   if (staffAudit) {
-    assert(
-      currentUserCanReviewCopyrightNotices(currentUser),
-      403,
-      'Copyright review staff required',
-    )
+    assert(canReview, 403, 'Copyright review staff required')
     const afterId = options.after
       ? decodeScopedUuidCursor(
           options.after,
@@ -91,7 +109,7 @@ export async function listCopyrightEuSettlements(
     await transaction.commit()
     return page
   }
-  const role = await getCopyrightNoticeViewerRole(noticeId, currentUser)
+  const role = parent.role
   assert(role, 403, 'You are not a participant in this copyright notice')
   const staff = role === 'staff'
   const afterId = options.after
