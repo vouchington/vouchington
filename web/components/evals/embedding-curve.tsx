@@ -1,3 +1,5 @@
+import { RateChart } from './rate-chart'
+import { plotX, plotY } from './eval-rates'
 import { Label } from '@/components/ui/label'
 import { NativeSelect } from '@/components/ui/select'
 import { useState } from 'react'
@@ -20,7 +22,8 @@ export function EmbeddingCurve({ field, data }: { field: Field; data: Report }) 
     data.points.find(p => p.threshold === selected) ??
     data.points.find(p => p.threshold === data.current)!
   const similarity = field.endsWith('_similarity')
-  const x = (value: number) => value * (similarity ? 600 : 300) + 10
+  const maximum = similarity ? 1 : 2
+  const x = (value: number) => plotX(value / maximum)
   const errors = data.rows.filter(row => {
     if (row.stale || !row.label || row.label === 'skip') return false
     const passes =
@@ -42,89 +45,72 @@ export function EmbeddingCurve({ field, data }: { field: Field; data: Report }) 
         <span className='text-emerald-700 dark:text-emerald-400'>{t('evals.recall')}</span> ·{' '}
         {t('evals.calibration.lines')}
       </p>
-      <svg
-        viewBox='0 0 620 178'
-        className='w-full max-w-3xl'
-        role='img'
-        aria-label={t('evals.calibration.chooseThreshold')}
-      >
-        <path
-          d='M10 10 V150 H610'
-          stroke='currentColor'
-          fill='none'
-        />
-        <text
-          x='10'
-          y='172'
-          fill='currentColor'
+      <div className='max-w-3xl'>
+        <RateChart
+          title={t('evals.calibration.chooseThreshold')}
+          horizontal={
+            similarity ? t('evals.calibration.similarity') : t('evals.calibration.distanceAxis')
+          }
+          vertical={t('evals.calibration.rates')}
+          maximum={maximum}
         >
-          0
-        </text>
-        <text
-          x='600'
-          y='172'
-          fill='currentColor'
-        >
-          {similarity ? 1 : 2}
-        </text>
-        <line
-          x1={x(data.current)}
-          x2={x(data.current)}
-          y1='10'
-          y2='150'
-          stroke='currentColor'
-        />
-        {data.suggestion && (
           <line
-            x1={x(data.suggestion.threshold)}
-            x2={x(data.suggestion.threshold)}
-            y1='10'
-            y2='150'
+            x1={x(data.current)}
+            x2={x(data.current)}
+            y1='0'
+            y2='160'
             stroke='currentColor'
-            strokeDasharray='4 4'
           />
-        )}
-        {(['precision', 'recall'] as const).map(metric => (
-          <g
-            key={metric}
-            className={
-              metric === 'precision'
-                ? 'text-blue-600 dark:text-blue-400'
-                : 'text-emerald-700 dark:text-emerald-400'
-            }
-          >
-            <polyline
-              fill='none'
+          {data.suggestion && (
+            <line
+              x1={x(data.suggestion.threshold)}
+              x2={x(data.suggestion.threshold)}
+              y1='0'
+              y2='160'
               stroke='currentColor'
-              strokeWidth='2'
-              points={data.points
-                .flatMap(p =>
-                  p[metric] ? [`${x(p.threshold)},${150 - 140 * p[metric].rate}`] : [],
-                )
-                .join(' ')}
+              strokeDasharray='4 4'
             />
-            {data.points.map(
-              p =>
-                p[metric] && (
-                  <circle
-                    key={p.threshold}
-                    cx={x(p.threshold)}
-                    cy={150 - 140 * p[metric].rate}
-                    r={point === p ? 5 : 3}
-                    fill='currentColor'
-                    className='cursor-pointer'
-                    onClick={() => setSelected(p.threshold)}
-                  >
-                    <title>
-                      {metric === 'precision' ? t('evals.precision') : t('evals.recall')} ·{' '}
-                      {p.threshold}
-                    </title>
-                  </circle>
-                ),
-            )}
-          </g>
-        ))}
-      </svg>
+          )}
+          {(['precision', 'recall'] as const).map(metric => (
+            <g
+              key={metric}
+              className={
+                metric === 'precision'
+                  ? 'text-blue-600 dark:text-blue-400'
+                  : 'text-emerald-700 dark:text-emerald-400'
+              }
+            >
+              <polyline
+                fill='none'
+                stroke='currentColor'
+                strokeWidth='2'
+                points={data.points
+                  .flatMap(p => (p[metric] ? [`${x(p.threshold)},${plotY(p[metric].rate)}`] : []))
+                  .join(' ')}
+              />
+              {data.points.map(
+                p =>
+                  p[metric] && (
+                    <circle
+                      key={p.threshold}
+                      cx={x(p.threshold)}
+                      cy={plotY(p[metric].rate)}
+                      r={point === p ? 5 : 3}
+                      fill='currentColor'
+                      className='cursor-pointer'
+                      onClick={() => setSelected(p.threshold)}
+                    >
+                      <title>
+                        {metric === 'precision' ? t('evals.precision') : t('evals.recall')} ·{' '}
+                        {p.threshold}
+                      </title>
+                    </circle>
+                  ),
+              )}
+            </g>
+          ))}
+        </RateChart>
+      </div>
       <Label>
         {t('evals.calibration.inspect')}{' '}
         <NativeSelect

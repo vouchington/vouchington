@@ -15,6 +15,8 @@ const runBackendTestsScript = workflowStepScript(
 const ordinary = 'backend/services/ordinary.test.mts'
 
 function runTrial(directory: string, mode: string) {
+  const selected = mode === 'selected' || mode === 'empty'
+  const event = mode === 'push' ? 'push' : 'workflow_dispatch'
   const result = spawnSync(
     'bash',
     [
@@ -25,7 +27,7 @@ function runTrial(directory: string, mode: string) {
             --input-type=module) echo 3 ;;
             */backend-bun.mts) command node "$@" ;;
             */data-stores.mts)
-              [[ "$2" == --shared && "$7" == "$FIRST" && "$8" == "$SECOND" ]] || return 9
+              [[ "$2" == --shared && "$7" == "$FIRST" && "$8" == "$SECOND" && "$#" == 8 ]] || return 9
               for i in 1 2; do
                 file=$FIRST
                 skipped=0
@@ -56,10 +58,12 @@ function runTrial(directory: string, mode: string) {
         SECOND: 'backend/services/second.test.mts',
         CI_SHARD: '1/1',
         CI_BUDGET_SHARD: '0',
-        CI_SHARD_FILES: `${ordinary} backend/services/second.test.mts`,
+        CI_SHARD_FILES: mode === 'empty' ? '' : `${ordinary} backend/services/second.test.mts`,
         GITHUB_WORKSPACE: process.cwd(),
-        GITHUB_EVENT_NAME: mode === 'push' ? 'push' : 'workflow_dispatch',
-        BUN_STORE_TRIAL: 'true',
+        GITHUB_EVENT_NAME: selected ? 'pull_request' : event,
+        BUN_STORE_TRIAL: String(!selected),
+        BUN_SELECTED_STORES: String(selected),
+        VITEST_COVERAGE_ENABLED: String(selected),
         VITEST_DIAGNOSTICS: '0',
         VITEST_JUNIT_OUTPUT_FILE: 'report.xml',
         VITEST_TIMINGS_REPORT_FILE: 'timings.json',
@@ -68,6 +72,9 @@ function runTrial(directory: string, mode: string) {
     },
   )
   expect(result.stdout).toContain('Backend leak check passed')
+  expect(result.stdout.includes('Missing backend files for selected PR shard')).toBe(
+    mode === 'empty',
+  )
   return result.status
 }
 describe('shared Bun data-store trial', () => {
@@ -84,16 +91,27 @@ describe('shared Bun data-store trial', () => {
       ).if,
     ).toContain('!inputs.bun_store_trial')
   })
-  it('merges both store batches with coverage', () => {
+  it('limits automatic store runs to PR selections with coverage and emits V8 records once', () => {
+    const gate = jobs['backend-tests'].env.BUN_SELECTED_STORES
+    expect(gate).toContain("github.event_name == 'pull_request' && inputs.publish_coverage")
+    expect(gate).toContain(
+      "needs.prep.outputs.full-suite == 'false' && needs.prep.outputs.shard-files != '{}'",
+    )
+    const empty = steps.find(
+      (step: { run?: string }) => step.run === 'node ci/bun-store-empty-coverage.mts',
+    )
+    expect(empty.if).toContain("matrix.shard == 1 && (env.BUN_SELECTED_STORES == 'true' ||")
+  })
+  it.each(['ok', 'selected'])('merges both assigned store batches with coverage (%s)', mode => {
     using root = mkdtempDisposableSync(join(tmpdir(), 'store-trial-'))
-    expect(runTrial(root.path, 'ok')).toBe(0)
+    expect(runTrial(root.path, mode)).toBe(0)
     const directory = root.path
     expect(readFileSync(join(directory, 'report.xml'), 'utf8')).toContain('tests="2"')
     expect(readFileSync(join(directory, 'coverage/lcov.info'), 'utf8')).toBe(
       `SF:${ordinary}\nend_of_record\nSF:backend/services/second.test.mts\nend_of_record\n`,
     )
   })
-  it.each(['skipped', 'missing', 'duplicate', 'push'])(
+  it.each(['skipped', 'missing', 'duplicate', 'push', 'empty'])(
     'rejects %s and runs the shard leak check',
     mode => {
       using root = mkdtempDisposableSync(join(tmpdir(), 'store-trial-'))

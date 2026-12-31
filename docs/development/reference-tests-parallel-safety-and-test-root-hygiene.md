@@ -85,9 +85,9 @@ For an isolated Bun diagnostic, use `--parallel=1 --isolate` and add `--preload 
 
 When testing `vi.resetModules()` with the in-memory queue, add `--preload ./test-helpers/bun-test/resettable-workers.mts` **before** the repository preload. Keep the attachment guard last. The first preload loads the published worker factory and testing modules under local module IDs so Bun resets their queues with the application. The guard retains each generation's attachment check until file cleanup. Only workers present in the initial setup are allowed to remain attached. Use this diagnostic only for the in-memory adapter. It creates virtual paths in coverage reports.
 
-Run the self-contained check with `bun --no-env-file test-helpers/bun-test/run.mts ci-tools test-helpers/bun-worker-attachment-guard.test.mts`. It uses the in-memory queue adapter. The full `backend-data-stores` project still needs its Vitest runner and services.
+Run the self-contained check with `bun --no-env-file test-helpers/bun-test/run.mts ci-tools test-helpers/bun-worker-attachment-guard.test.mts`. It uses the in-memory queue adapter. The `backend-data-stores` project also needs its database and emulators.
 
-### Measure backend data-store tests under Bun
+### Run backend data-store tests under Bun
 
 From an initialized backend worktree on Linux with its test database, Valkey and test environment ready, pass explicit paths from the backend-data-stores project and a new report directory.
 
@@ -107,7 +107,7 @@ pool sizes. Isolated runs keep their existing defaults.
 
 The shared diagnostic checks worker attachments, drains queues and restores dynamic config fields at file boundaries. Store shutdown runs once per process. Module state can survive across files. Compare case names, coverage and SQL checks against the isolated run and repeat in a different order before drawing conclusions.
 
-Each batch starts with fresh leak history. Use the normal Vitest job for CI, including its shard-wide SQL checks and coverage gates. The diagnostic does not publish CI artifacts.
+On pull requests with coverage and explicit no-mistakes shard lists, CI runs the selected store files with three shared Bun processes. Each batch starts with fresh leak history. CI still checks the whole shard for SQL leaks, merges JUnit and LCOV reports and applies the usual coverage gates. Shard 1 supplies zero-line V8 records once, even when reserved for the statement budget. An explicit list can include every store test when shared tooling changes. Runs without a selection, fallback plans and merge groups keep Vitest for stores. Local runs do not publish CI artifacts.
 
 For a hosted comparison, dispatch **Backend Uncredentialed Docker Tests** with only `bun_store_trial` enabled. The normal shard planner assigns the full suite. The budget project keeps its reserved shard. Each ordinary shard runs its store files in three shared Bun processes alongside the existing native projects, then checks the database for leaks. Download `bun-store-trial-<shard>` for the merged timing, JUnit and LCOV reports and individual store batch JUnit files. Compare file and full test names before using the measurements. Trial results stay out of main timing history and the patch coverage gate.
 
