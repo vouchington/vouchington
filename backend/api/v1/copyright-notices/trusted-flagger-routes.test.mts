@@ -45,9 +45,20 @@ describe('copyright trusted-flagger registry routes', () => {
     const created = await adminRequest.post(path).send(entryBody(linked.id)).expect(201)
     const id = created.body.copyright_trusted_flagger.id as string
     expect(created.body.copyright_trusted_flagger.status).toBe('active')
-    const list = await moderatorRequest.get(`${path}?limit=1`).expect(200)
-    // Parallel writers can put a newer entry first in the shared registry.
+    // Reproduce another writer inserting a newer entry before the moderator lists it.
+    await adminRequest.post(path).send(entryBody(member.id)).expect(201)
+    let list = await moderatorRequest.get(`${path}?limit=1`).expect(200)
     expect(list.body.copyright_trusted_flaggers).toHaveLength(1)
+    const seen = new Set<string>()
+    while (!list.body.copyright_trusted_flaggers.some((entry: { id: string }) => entry.id === id)) {
+      const { has_next_page, end_cursor } = list.body.page_info
+      if (!has_next_page || !end_cursor || seen.has(end_cursor)) break
+      seen.add(end_cursor)
+      list = await moderatorRequest.get(path).query({ limit: 100, after: end_cursor }).expect(200)
+    }
+    expect(list.body.copyright_trusted_flaggers).toContainEqual(
+      expect.objectContaining({ id, user_id: linked.id, status: 'active' }),
+    )
     expect(list.body.page_info).toEqual(
       expect.objectContaining({ has_next_page: expect.any(Boolean) }),
     )
