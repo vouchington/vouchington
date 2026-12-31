@@ -1577,6 +1577,9 @@ importers:
       '@backend/service-registrations':
         specifier: workspace:^
         version: link:../../service-registrations
+      '@data-stores/analytics':
+        specifier: workspace:^
+        version: link:../../data-stores/analytics
       '@data-stores/graceful-shutdown':
         specifier: workspace:^
         version: link:../../data-stores/graceful-shutdown
@@ -2326,6 +2329,9 @@ importers:
         specifier: ^3.1197.0
         version: 3.1197.0
       '@aws-sdk/client-s3':
+        specifier: ^3.1197.0
+        version: 3.1197.0
+      '@aws-sdk/client-s3tables':
         specifier: ^3.1197.0
         version: 3.1197.0
       '@aws-sdk/client-ses':
@@ -16877,6 +16883,10 @@ packages:
     resolution: {integrity: sha512-xnWa0OaopKKAbVJ/d8sMuFCbMNhnqq5+IHnDBtUhwLFPg/vc/oFX/ubaVeAyYynQfqwQ24L/Rh+bQzBe96/5Rw==}
     engines: {node: '>=20.0.0'}
 
+  '@aws-sdk/client-s3tables@3.1197.0':
+    resolution: {integrity: sha512-rB4dk7MRALHebz+Uqyfcn3mjTz2BY7Z4/Czl9FbyCZzqvRJwd4C6Uj2ycKF0jI8Aov8qtVV355jMX5WxgpxihQ==}
+    engines: {node: '>=20.0.0'}
+
   '@aws-sdk/client-ses@3.1197.0':
     resolution: {integrity: sha512-0PIxBV8dBhmPGYVHXLvOFmKSRa+4PK8hZnKgS3mKRExwhxuAcCTrvjzVBkpdTrDiieJVZwsELeg+5a9fymzR2w==}
     engines: {node: '>=20.0.0'}
@@ -25547,6 +25557,18 @@ snapshots:
       '@aws-sdk/credential-provider-node': 3.973.2
       '@aws-sdk/middleware-sdk-s3': 3.972.99
       '@aws-sdk/signature-v4-multi-region': 3.996.53
+      '@aws-sdk/types': 3.975.2
+      '@smithy/core': 3.43.2
+      '@smithy/fetch-http-handler': 5.8.1
+      '@smithy/node-http-handler': 4.14.2
+      '@smithy/types': 4.21.0
+      tslib: 2.8.1
+
+  '@aws-sdk/client-s3tables@3.1197.0':
+    dependencies:
+      '@aws-sdk/checksums': 3.1003.0
+      '@aws-sdk/core': 3.982.2
+      '@aws-sdk/credential-provider-node': 3.973.2
       '@aws-sdk/types': 3.975.2
       '@smithy/core': 3.43.2
       '@smithy/fetch-http-handler': 5.8.1
