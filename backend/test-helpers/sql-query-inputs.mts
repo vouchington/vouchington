@@ -46,3 +46,8 @@ export function createReadHnswSettingsProbeForTest(): SQLStatement {
 export function createFailingStatementForTest(): SQLStatement {
   return sql`/* failingStatementProbe */ SELECT 1 / 0 AS value`
 }
+
+export function createPlanSettingsProbeForTest(): SQLStatement {
+  return sql`/* planSettingsProbe */
+    SELECT current_setting('plan_cache_mode') AS plan_cache_mode, current_setting('jit') AS jit`
+}

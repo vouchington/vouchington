@@ -27,9 +27,27 @@ is unset. Where it is unset, both pools reach the same server: no read is offloa
 lag. A wrong pool choice therefore shows up only once a replica is attached, which is why tests
 assert the pool instead of the result.
 
+## Read plan mode
+
+`readPool` connections start with `plan_cache_mode=force_generic_plan`, so each connection plans a
+named statement once and reuses that plan. Planning our large reads takes longer than running them,
+and in `auto` mode PostgreSQL kept choosing custom plans for many of them because the generic plan,
+which cannot see the parameter values, had the higher estimate. Writer connections keep the default,
+including reads moved there by `withPrimaryReads`, so a statement can run differently on the two
+pools.
+
+A generic plan can execute far worse than a custom one, typically for optional filters or skewed
+values. Opt such a statement out with `withCustomPlan(options)`, which runs it in a short transaction
+that sets `force_custom_plan` and so costs three extra round trips. `readWithHnswSettings` and
+serializable transactions already set that mode. Compare both modes with the EXPLAIN ANALYZE harness
+before adding or removing an opt-out. The harness gate fails only on very large regressions, so read
+its timings.
+
 ## Pipelining
 
 Do not set `pipeline` on the shared pool configuration. pg pipelining is a same-client submit and
 would also apply to every later transaction statement, cursor, and COPY. `@vouchington/postgres`
-enables it only for `psql.pipelineBatch()` and for the start of a self-owned transaction (`BEGIN`
-shares the first statement's round trip), restoring the flag before release.
+enables it only for `psql.pipelineBatch()` and to send a self-owned transaction's `BEGIN` together
+with its `statement_timeout` setting, restoring the flag before release. The transaction's first
+statement is never pipelined behind `BEGIN`: if `BEGIN` alone failed, that statement would still run,
+in autocommit.

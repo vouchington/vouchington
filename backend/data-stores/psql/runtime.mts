@@ -52,6 +52,9 @@ export const psql: Omit<Psql, 'query' | 'read' | 'write'> & {
   env: poolEnvironment,
   connectionString,
   readConnectionString,
+  // Planning our large reads takes longer than running them, so each read connection plans a named
+  // statement once. `withCustomPlan` opts a statement out.
+  readPlanCacheMode: 'force_generic_plan',
   databaseName,
   errorHandler: onError,
   onQueryTiming: recordQueryTiming,
