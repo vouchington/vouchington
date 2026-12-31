@@ -50,9 +50,6 @@ export function buildCardUpdatePayload(
   retry?: ReadonlySet<string>,
 ): UpdateMyCardBody | null | 'invalid-credit-limit' {
   const payload: UpdateMyCardBody = {}
-  const opened_on = editForm.opened_on || null
-  const closed_on = editForm.closed_on || null
-  const received_sign_up_bonus_on = editForm.received_sign_up_bonus_on || null
   const creditLimitDraft = editForm.credit_limit.trim()
   let credit_limit: ReturnType<typeof parseMajorUnitsToMoney> | null
   try {
@@ -67,17 +64,9 @@ export function buildCardUpdatePayload(
     return 'invalid-credit-limit'
   }
   const authorized_user_of_card_id = editForm.authorized_user_of_card_id || null
-  const note = editForm.note || null
-  if (!original || retry?.has('opened_on') || opened_on !== original.opened_on)
-    payload.opened_on = opened_on
-  if (!original || retry?.has('closed_on') || closed_on !== original.closed_on)
-    payload.closed_on = closed_on
-  if (
-    !original ||
-    retry?.has('received_sign_up_bonus_on') ||
-    received_sign_up_bonus_on !== original.received_sign_up_bonus_on
-  ) {
-    payload.received_sign_up_bonus_on = received_sign_up_bonus_on
+  for (const field of ['opened_on', 'closed_on', 'received_sign_up_bonus_on', 'note'] as const) {
+    const value = editForm[field] || null
+    if (!original || retry?.has(field) || value !== original[field]) payload[field] = value
   }
   if (!original || retry?.has('credit_limit') || !sameMoney(credit_limit, original.credit_limit)) {
     payload.credit_limit = credit_limit
@@ -99,7 +88,6 @@ export function buildCardUpdatePayload(
   ) {
     payload.authorized_user_of_card_id = authorized_user_of_card_id
   }
-  if (!original || retry?.has('note') || note !== original.note) payload.note = note
   return Object.keys(payload).length === 0 ? null : payload
 }
 

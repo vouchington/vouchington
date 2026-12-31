@@ -12,7 +12,7 @@ import {
 import { withCleanUser } from '../../helpers/auth.mts'
 import { navigateTo, reloadPage } from '../../helpers/hydration.mts'
 import { loseNextReply } from '../../helpers/lose-next-reply.mts'
-import { test, expect } from '../../helpers/test.mts'
+import { test, expect, type Locator } from '../../helpers/test.mts'
 
 type User = Awaited<ReturnType<typeof withCleanUser>>
 
@@ -69,6 +69,9 @@ for (const { path, edit, save, seed } of editors) {
   const isStatus = path === 'rewards-program-statuses'
   const entry = isStatus ? '2026-01-01' : 'Unwanted text'
   const label = isStatus ? 'Since' : 'Note'
+  const enter = isStatus
+    ? (field: Locator) => field.fill(entry)
+    : (field: Locator) => field.pressSequentially(entry)
 
   test.describe(path, () => {
     test.use({
@@ -82,10 +85,11 @@ for (const { path, edit, save, seed } of editors) {
       const user = await withCleanUser(page)
       await seed(user)
       await navigateTo(page, `/my/${path}`)
+      await expect(page.getByTestId(edit)).toBeEnabled()
       await page.getByTestId(edit).click()
       const field = page.getByLabel(label, { exact: true })
       await expect(field).toHaveValue('')
-      await field.fill(entry)
+      await enter(field)
       await loseNextReply(page, 'PATCH', `**/api/v1/my/${path}/*`)
       await page.getByTestId(save).click()
       await expect(page.getByText(/Failed to update/)).toBeVisible()
@@ -94,6 +98,7 @@ for (const { path, edit, save, seed } of editors) {
       await page.getByTestId(save).click()
       await expect(page.getByTestId(edit)).toBeEnabled()
       await reloadPage(page)
+      await expect(page.getByTestId(edit)).toBeEnabled()
       await page.getByTestId(edit).click()
       await expect(field).toHaveValue('')
     })
