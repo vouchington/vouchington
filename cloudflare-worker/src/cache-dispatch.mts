@@ -40,7 +40,7 @@ import type { StagingCanaryFault } from './staging-canary.mts'
 export const DISPATCH_BOT_TIER_HEADER = 'x-voucha-dispatch-bot-tier'
 export const DISPATCH_IP_HEADER = 'x-voucha-dispatch-ip'
 
-// canDispatchToCache (request-handler.mts) only ever routes target==='web' requests here once
+// canDispatchToCache (cache-dispatch-decision.mts) only ever routes target==='web' requests here once
 // isCachePlaceholderNonceValid(env.CACHE_PLACEHOLDER_NONCE) has passed, so this should be
 // unreachable. Throw instead of falling back to '' — an empty placeholder would make
 // rewritePlaceholderNonce split the body on every character, corrupting it.
