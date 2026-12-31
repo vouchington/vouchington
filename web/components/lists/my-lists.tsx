@@ -16,7 +16,13 @@ type MyListsPage = Pick<ListsSearchResponseBody, 'results' | 'page_info'> & {
 const NO_PARAMS = {}
 
 /** The member's lists, newest first, with older ones loaded while scrolling. */
-export function MyLists({ initialData }: { initialData: MyListsPage }) {
+export function MyLists({
+  initialData,
+  followedLists,
+}: {
+  initialData: MyListsPage
+  followedLists: Array<Pick<List, 'id' | 'name' | 'description'>>
+}) {
   const t = useTranslations()
   const { pages, hasNextPage, endCursor, loadMore, loadingMore, fetchError, clearError, resetKey } =
     usePaginatedList(initialData, '/api/v1/lists', NO_PARAMS)
@@ -31,50 +37,85 @@ export function MyLists({ initialData }: { initialData: MyListsPage }) {
     ).values(),
   ]
   return (
-    <InfiniteScroll
-      hasNextPage={hasNextPage}
-      endCursor={endCursor}
-      onLoadMore={loadMore}
-      loadingMore={loadingMore}
-      fetchError={fetchError}
-      clearError={clearError}
-      resetKey={resetKey}
-      itemCount={lists.length}
-      emptyState={
-        <p
-          className='text-muted-foreground'
-          data-pw='my-lists-empty'
+    <div className='space-y-6'>
+      {followedLists.length > 0 && (
+        <section
+          aria-labelledby='followed-lists-heading'
+          data-pw='followed-lists'
         >
-          {t('extracted.lists.page.youHaveNoListsYet_7ef3cbb9')}
-        </p>
-      }
-    >
-      <ul className='wrap-anywhere space-y-2'>
-        {lists.map(list => (
-          <li
-            key={list.id}
-            data-pw='my-list-row'
+          <h2
+            id='followed-lists-heading'
+            className='mb-2 text-lg font-semibold'
           >
-            <div className='flex flex-wrap items-center gap-2'>
-              <Link
-                href={listHref(list)}
-                data-pw='my-list-item'
-                className='font-medium hover:underline'
+            Lists you follow
+          </h2>
+          <ul className='wrap-anywhere space-y-2'>
+            {followedLists.map(list => (
+              <li
+                key={list.id}
+                data-pw='followed-list-row'
               >
-                {list.name}
-              </Link>
-              <ProvenanceBadges
-                testIdPrefix='list'
-                provenance={list.provenance}
-                staffProvenance={list.staff_provenance}
-              />
-            </div>
-            {list.description && (
-              <p className='text-sm text-muted-foreground'>{list.description}</p>
-            )}
-          </li>
-        ))}
-      </ul>
-    </InfiniteScroll>
+                <Link
+                  href={listHref(list)}
+                  className='font-medium hover:underline'
+                >
+                  {list.name}
+                </Link>
+                {list.description && (
+                  <p className='text-sm text-muted-foreground'>{list.description}</p>
+                )}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      <InfiniteScroll
+        hasNextPage={hasNextPage}
+        endCursor={endCursor}
+        onLoadMore={loadMore}
+        loadingMore={loadingMore}
+        fetchError={fetchError}
+        clearError={clearError}
+        resetKey={resetKey}
+        itemCount={lists.length}
+        emptyState={
+          followedLists.length > 0 ? null : (
+            <p
+              className='text-muted-foreground'
+              data-pw='my-lists-empty'
+            >
+              {t('extracted.lists.page.youHaveNoListsYet_7ef3cbb9')}
+            </p>
+          )
+        }
+      >
+        <ul className='wrap-anywhere space-y-2'>
+          {lists.map(list => (
+            <li
+              key={list.id}
+              data-pw='my-list-row'
+            >
+              <div className='flex flex-wrap items-center gap-2'>
+                <Link
+                  href={listHref(list)}
+                  data-pw='my-list-item'
+                  className='font-medium hover:underline'
+                >
+                  {list.name}
+                </Link>
+                <ProvenanceBadges
+                  testIdPrefix='list'
+                  provenance={list.provenance}
+                  staffProvenance={list.staff_provenance}
+                />
+              </div>
+              {list.description && (
+                <p className='text-sm text-muted-foreground'>{list.description}</p>
+              )}
+            </li>
+          ))}
+        </ul>
+      </InfiniteScroll>
+    </div>
   )
 }

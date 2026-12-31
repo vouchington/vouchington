@@ -36,3 +36,8 @@ export const getMyLists = cache(
     return serverApi.get<ListsSearchResponseBody>('/api/v1/lists', options)
   },
 )
+
+export const getFollowedLists = cache(
+  async (options: GetOptions = {}): Promise<ListsSearchResponseBody> =>
+    serverApi.get<ListsSearchResponseBody>('/api/v1/lists/following', options),
+)

@@ -2,9 +2,10 @@ import '@/test-helpers/i18n/mock-json-messages'
 import { render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const { mockRequireCurrentUser, mockGetMyLists } = vi.hoisted(() => ({
+const { mockRequireCurrentUser, mockGetMyLists, mockGetFollowedLists } = vi.hoisted(() => ({
   mockRequireCurrentUser: vi.fn<VitestLooseMock>(),
   mockGetMyLists: vi.fn<VitestLooseMock>(),
+  mockGetFollowedLists: vi.fn<VitestLooseMock>(),
 }))
 
 vi.mock(import('@/lib/auth/require-current-user'), () => ({
@@ -24,6 +25,7 @@ vi.mock(
 )
 vi.mock(import('@/lib/api/server/lists'), () => ({
   getMyLists: mockGetMyLists,
+  getFollowedLists: mockGetFollowedLists,
 }))
 vi.mock(import('@/components/my/settings-page-header'), () => ({
   SettingsPageHeader: ({ title }: { title: string }) => <h1>{title}</h1>,
@@ -60,6 +62,7 @@ describe('MyListsPage', () => {
   beforeEach(() => {
     mockRequireCurrentUser.mockReset()
     mockGetMyLists.mockReset()
+    mockGetFollowedLists.mockReset().mockResolvedValue({ results: [], entity_relations: {} })
   })
 
   it('calls requireCurrentUser', async () => {
@@ -107,6 +110,25 @@ describe('MyListsPage', () => {
     const item = document.querySelector('[data-pw="my-list-item"]')
     expect(item).toBeTruthy()
     expect(item?.textContent).toContain('My Reading List')
+  })
+
+  it('shows followed public lists apart from owned lists', async () => {
+    mockRequireCurrentUser.mockResolvedValue(baseUser)
+    mockGetMyLists.mockResolvedValue(emptyListsResponse)
+    mockGetFollowedLists.mockResolvedValue({
+      results: [{ __entity_type: 'list', id: 'list-2' }],
+      lists: {
+        'list-2': { __entity_type: 'list', id: 'list-2', name: 'Friend list', description: null },
+      },
+      page_info: { has_next_page: false },
+    })
+    render(await MyListsPage())
+    expect(screen.getByRole('heading', { name: 'Lists you follow' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Friend list' })).toHaveAttribute(
+      'href',
+      '/list/list-2',
+    )
+    expect(screen.queryByText(/you have no lists yet/i)).not.toBeInTheDocument()
   })
 
   describe('provenance', () => {

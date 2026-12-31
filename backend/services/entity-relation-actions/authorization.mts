@@ -14,6 +14,7 @@ import { getRssFeedItemsByIdBatch } from '@services/rss-feed-items/get-batch'
 import { queryCachedCommunitiesWithViewer } from '@services/communities/load-with-viewer'
 import { currentUserCanViewCommunity } from '@services/communities/authorization'
 import { currentUserCanFilterHostnameModeration } from '@services/urls-hostnames'
+import { getFollowableListIds } from '@services/lists/followed'
 import type {
   EntityRelationEntityType,
   EntityRelationPredicateType,
@@ -110,6 +111,10 @@ export function resolveBookmarkTargets<T extends Target>(currentUser: PrivateUse
             (row.community.visibility === 'private' && row.hasPendingApplication)),
       ),
     )
+  })
+  resolve('list', async (ids: string[]) => {
+    const followableIds = new Set(await getFollowableListIds(currentUser.id, ids))
+    return ids.map(id => (followableIds.has(id) ? id : null))
   })
   return resolutions
 }

@@ -1,7 +1,8 @@
 import { describe, it, expect, beforeAll } from 'vitest'
 import { createRequest } from '@voucha/test-helpers/api/server'
-import { createTestUser, createRandomString } from '@voucha/test-helpers'
+import { createTestUser, createRandomString, insertTestList } from '@voucha/test-helpers'
 import type { PrivateUser } from '@services/users/types'
+import { write } from '@data-stores/psql'
 
 describe('GET /api/v1/lists', () => {
   let user: PrivateUser
@@ -31,6 +32,32 @@ describe('GET /api/v1/lists', () => {
       .expect(201)
     const response = await request.get('/api/v1/lists').expect(200)
     expect(response.body.results.length).toBeGreaterThanOrEqual(1)
+  })
+})
+
+describe('GET /api/v1/lists/following', () => {
+  it('returns followed public lists and hides them while their visibility is not public', async () => {
+    const owner = await createTestUser()
+    const follower = await createTestUser()
+    const list = await insertTestList({
+      ownerUserId: owner.id,
+      name: `Followed ${createRandomString(8)}`,
+      visibility: 'public',
+    })
+    const request = createRequest()
+    await request.authenticateAs(follower)
+    await request.put(`/api/v1/bookmarks/list/${list.id}/follow`).expect(200)
+
+    const followed = await request.get('/api/v1/lists/following').expect(200)
+    expect(followed.body.results).toEqual([{ __entity_type: 'list', id: list.id }])
+    expect(followed.body.lists[list.id].name).toBe(list.name)
+
+    await write(
+      '/* setFollowedListVisibility */ UPDATE user_lists SET visibility = $2 WHERE id = $1',
+      [list.id, 'unlisted'],
+    )
+    const hidden = await request.get('/api/v1/lists/following').expect(200)
+    expect(hidden.body.results).toEqual([])
   })
 })
 

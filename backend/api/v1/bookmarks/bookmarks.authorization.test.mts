@@ -12,6 +12,7 @@ import {
   insertTestUrl,
   insertTestUrlHostname,
   softDeleteRssFeedItemsForTest,
+  insertTestList,
 } from '@voucha/test-helpers'
 import { ACCOUNT_SUSPENDED } from '@modules/on-error/error-codes'
 import type { PrivateUser } from '@services/users/types'
@@ -26,6 +27,7 @@ describe('bookmark mutation authorization', () => {
     'url',
     'url_hostname',
     'community',
+    'list',
   ] as const)('allows bookmarking a visible %s', async entityType => {
     const user = await createTestUser()
     const target = await createVisibleTarget(entityType, user)
@@ -190,7 +192,8 @@ async function createVisibleTarget(
     | 'rss_feed_item'
     | 'url'
     | 'url_hostname'
-    | 'community',
+    | 'community'
+    | 'list',
   user: PrivateUser,
 ): Promise<{ entityType: string; entityId: string; predicate: string }> {
   switch (entityType) {
@@ -237,6 +240,14 @@ async function createVisibleTarget(
     case 'community': {
       const community = await insertTestCommunity({ createdById: user.id })
       return { entityType, entityId: community.id, predicate: 'save' }
+    }
+    case 'list': {
+      const list = await insertTestList({
+        ownerUserId: (await createTestUser()).id,
+        name: `Bookmark list ${crypto.randomUUID()}`,
+        visibility: 'public',
+      })
+      return { entityType, entityId: list.id, predicate: 'follow' }
     }
   }
 }

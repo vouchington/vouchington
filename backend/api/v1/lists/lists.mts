@@ -5,7 +5,12 @@ import { defineQueryContract, queryInteger, queryString } from '@vouchington/pag
 import { prepareQueryForValidation } from '@modules/pagination/prepare-query'
 import { parseJsonBody, requireAuth, validateRequestContract } from '../../response-helpers.mts'
 import { apiQuery } from '../../api-query-contract.mts'
-import { createOwnedList, searchUserLists, type ListVisibility } from '@services/lists'
+import {
+  createOwnedList,
+  searchFollowedLists,
+  searchUserLists,
+  type ListVisibility,
+} from '@services/lists'
 import { assertNotSuspended } from '@services/users'
 import { attachListProvenance, attachWrittenListProvenance } from '@services/content-provenance'
 
@@ -18,6 +23,25 @@ type CreateListBody = {
 const listsQuery = defineQueryContract({
   after: queryString(),
   limit: queryInteger({ minimum: 1, maximum: 100 }),
+})
+
+app.route('/api/v1/lists/following').get(async (ctx: Context) => {
+  apiQuery('GET:/api/v1/lists/following', listsQuery)
+  const currentUser = await requireAuth(ctx, 'GET:/api/v1/lists/following')
+  const query = prepareQueryForValidation(ctx.query, listsQuery.queryContract)
+  validateRequestContract(ctx, 'GET:/api/v1/lists/following', { query })
+  const { limit, after } = query as { limit?: number; after?: string }
+  const result = await searchFollowedLists(currentUser.id, { limit, after })
+  const lists = await attachListProvenance(result.results, currentUser)
+
+  ctx.setType('json')
+  await ctx.pipeline(
+    streamJsonObject({
+      results: lists.map(list => ({ __entity_type: 'list' as const, id: list.id })),
+      page_info: result.page_info,
+      lists: Object.fromEntries(lists.map(list => [list.id, list])),
+    }),
+  )
 })
 
 app

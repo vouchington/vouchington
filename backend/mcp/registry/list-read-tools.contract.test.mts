@@ -57,6 +57,13 @@ describe('read_my_lists.get and read_my_lists.list — real DB', () => {
     callStructuredMcpTool(who, 'read_my_lists', optionArgs('get', { list_id }), scopes)
   const myLists = (args: Body = {}, who = owner, scopes: Scopes = READ) =>
     callStructuredMcpTool(who, 'read_my_lists', optionArgs('list', args), scopes) as Promise<Page>
+  const followedLists = (args: Body = {}, who = owner, scopes: Scopes = READ) =>
+    callStructuredMcpTool(
+      who,
+      'read_my_lists',
+      optionArgs('following', args),
+      scopes,
+    ) as Promise<Page>
 
   beforeAll(async () => {
     ;[owner, stranger] = (await Promise.all([createTestUser(), createTestUser()])).map(
@@ -221,6 +228,18 @@ describe('read_my_lists.get and read_my_lists.list — real DB', () => {
 
     it('refuses a malformed cursor', async () => {
       expect(await myLists({ after: 'not-a-cursor' })).toEqual(INVALID_CURSOR)
+    })
+  })
+
+  describe('read_my_lists.following', () => {
+    it('returns only followed public lists', async () => {
+      const request = createRequest()
+      await request.authenticateAs(stranger)
+      await request.put(`/api/v1/bookmarks/list/${lists.public}/follow`).expect(200)
+
+      const page = await followedLists({}, stranger)
+      expect(ids(page)).toEqual([lists.public])
+      expect(page.results[0]?.visibility).toBe('public')
     })
   })
 })

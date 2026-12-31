@@ -48197,6 +48197,21 @@
         "type": "object"
       }
     },
+    "GET:/api/v1/lists/following": {
+      "query": {
+        "properties": {
+          "after": {
+            "type": "string"
+          },
+          "limit": {
+            "maximum": 100,
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      }
+    },
     "GET:/api/v1/lists/:id": {
       "path": {
         "properties": {

@@ -25,6 +25,7 @@ export const USER_BOOKMARK_TABLES = [
   { table: 'relation__user__block__url_hostname' },
   { table: 'relation__user__mute__url_hostname' },
   { table: 'relation__user__save__community' },
+  { table: 'relation__user__follow__list' },
   { table: 'relation__user__proxy_follow__community' },
   { table: 'relation__user__proxy_mute__community' },
 ] as const

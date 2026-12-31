@@ -11,6 +11,8 @@ import { ListItemsAccumulator } from './list-items-accumulator'
 import { getTranslations } from '@/lib/i18n/get-translations'
 import { listHref } from '@/lib/links/entity-href'
 import { createPageMetadata, createUnlistedPageMetadata } from '@/lib/seo/metadata'
+import { RssFeedLink } from '@/components/shared/rss-feed-link'
+import { EntityBookmarkButton } from '@/components/shared/entity-bookmark-button'
 
 type Translate = Awaited<ReturnType<typeof getTranslations>>
 
@@ -40,11 +42,22 @@ export async function generateMetadata({
   const { list } = data
   const createMetadata =
     list.visibility === 'public' ? createPageMetadata : createUnlistedPageMetadata
-  return createMetadata({
+  const metadata = createMetadata({
     title: list.name,
     description: list.description ?? undefined,
     path: listHref(list),
   })
+  if (list.visibility !== 'public') return metadata
+  return {
+    ...metadata,
+    alternates: {
+      ...metadata.alternates,
+      types: {
+        ...metadata.alternates?.types,
+        'application/rss+xml': `/rss/lists/${list.id}`,
+      },
+    },
+  }
 }
 
 export default async function ListPage({
@@ -116,6 +129,28 @@ export default async function ListPage({
               visibility: list.visibility,
             }}
           />
+        )}
+        {list.visibility === 'public' && (
+          <div className='flex items-center gap-2'>
+            {currentUser && !isOwner && (
+              <EntityBookmarkButton
+                entityType='list'
+                entityId={list.id}
+                predicate='follow'
+                inactiveLabel={t('extracted.asides.recommendedTopicsAsideContent.follow_641d1ef6')}
+                activeLabel={t('extracted.shared.followButton.following_344b4271')}
+                errorLabel={t('extracted.asides.recommendedTopicsAsideContent.follow_641d1ef6')}
+                data-pw='list-follow-button'
+              />
+            )}
+            <RssFeedLink
+              href={`/rss/lists/${list.id}`}
+              label={t('extracted.apiKeysManager.createApiKeyForm.rssFeed_8058db69')}
+              withLabel
+              asButton
+              data-pw='list-rss-link'
+            />
+          </div>
         )}
       </div>
 

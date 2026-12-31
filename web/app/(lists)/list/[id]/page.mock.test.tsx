@@ -106,6 +106,18 @@ describe('ListPage', () => {
     expect(heading?.textContent).toContain('My Reading List')
   })
 
+  it('shows and advertises the RSS feed for a public list', async () => {
+    mockGetList.mockResolvedValue({ list: makeList({ visibility: 'public' }) })
+    mockGetListItems.mockResolvedValue(emptyItemsResponse)
+    const metadata = await generateMetadata({ params: Promise.resolve({ id: 'list-1' }) })
+    expect(metadata.alternates?.types?.['application/rss+xml']).toBe('/rss/lists/list-1')
+    render(await ListPage({ params: Promise.resolve({ id: 'list-1' }) }))
+    expect(screen.getByRole('link', { name: 'RSS feed' })).toHaveAttribute(
+      'href',
+      '/rss/lists/list-1',
+    )
+  })
+
   it('shows empty state when list has no items', async () => {
     mockGetList.mockResolvedValue({ list: makeList() })
     mockGetListItems.mockResolvedValue(emptyItemsResponse)

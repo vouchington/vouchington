@@ -20,7 +20,12 @@ describe('MyLists', () => {
 
   it('loads older lists after the first page, each one once', async () => {
     vi.mocked(getPaginatedPage).mockResolvedValueOnce(page(['b', 'c'], null))
-    render(<MyLists initialData={page(['a', 'b'], 'cursor-1')} />)
+    render(
+      <MyLists
+        initialData={page(['a', 'b'], 'cursor-1')}
+        followedLists={[]}
+      />,
+    )
 
     screen.getByRole('button', { name: 'Load more' }).click()
 
@@ -37,7 +42,12 @@ describe('MyLists', () => {
   })
 
   it('says so when there are no lists', () => {
-    render(<MyLists initialData={page([], null)} />)
+    render(
+      <MyLists
+        initialData={page([], null)}
+        followedLists={[]}
+      />,
+    )
     expect(screen.getByText('You have no lists yet.')).toBeInTheDocument()
   })
 })

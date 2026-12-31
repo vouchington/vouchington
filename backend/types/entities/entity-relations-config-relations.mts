@@ -98,6 +98,9 @@ WHERE deleted_at IS NULL;`,
       proxy_follow: {},
       proxy_mute: {},
     },
+    list: {
+      follow: {},
+    },
   },
   post: {
     topic: {
@@ -169,6 +172,7 @@ WHERE deleted_at IS NULL AND votes_score_net > 0;`,
       mute: {},
     },
   },
+  list: {},
   topic_alias: {},
   url: {},
   image: {},

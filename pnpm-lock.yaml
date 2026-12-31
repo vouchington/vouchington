@@ -3683,9 +3683,15 @@ importers:
       '@jongleberry/api-server':
         specifier: ^3.1.2
         version: 3.1.2
+      '@modules/utils':
+        specifier: workspace:^
+        version: link:../modules/utils
       '@services/api-keys':
         specifier: workspace:^
         version: link:../services/api-keys
+      '@services/lists':
+        specifier: workspace:^
+        version: link:../services/lists
       '@services/rss-xml':
         specifier: workspace:^
         version: link:../services/rss-xml
@@ -7319,6 +7325,9 @@ importers:
       '@services/entity-relations':
         specifier: workspace:^
         version: link:../entity-relations
+      '@services/lists':
+        specifier: workspace:^
+        version: link:../lists
       '@services/posts':
         specifier: workspace:^
         version: link:../posts

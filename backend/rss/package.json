@@ -21,7 +21,9 @@
   },
   "dependencies": {
     "@jongleberry/api-server": "^3.1.2",
+    "@modules/utils": "workspace:^",
     "@services/api-keys": "workspace:^",
+    "@services/lists": "workspace:^",
     "@services/rss-xml": "workspace:^",
     "@ts-shared/cache": "workspace:^",
     "@voucha/api": "workspace:^"
