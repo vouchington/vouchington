@@ -9,7 +9,7 @@ import { formatMoney } from '@/lib/money'
 export function CardDisplayRow({
   card,
   cards,
-  confirmingDeleteId,
+  confirmingDelete,
   loading,
   onEdit,
   onConfirmDelete,
@@ -18,7 +18,7 @@ export function CardDisplayRow({
 }: {
   card: IndividualCard
   cards: IndividualCard[]
-  confirmingDeleteId: string | null
+  confirmingDelete: boolean
   loading: boolean
   onEdit: React.MouseEventHandler<HTMLButtonElement>
   onConfirmDelete: React.MouseEventHandler<HTMLButtonElement>
@@ -84,7 +84,7 @@ export function CardDisplayRow({
         ) : null}
       </div>
       <div className='flex gap-2'>
-        {confirmingDeleteId === card.id ? (
+        {confirmingDelete ? (
           <>
             <span className='self-center text-sm text-destructive'>
               {t('extracted.cardsManager.cardRow.removeCard_ce640ee3')}
