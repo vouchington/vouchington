@@ -229,8 +229,9 @@ test('a draft survives a change to the community slug in another browser', async
   await navigateTo(page, path)
   const field = page.getByTestId('community-settings-name-input')
   await expect(field).toBeEnabled()
-  await field.press('End')
-  await field.pressSequentially(' renamed')
+  await field.clear()
+  await field.pressSequentially(`${name} renamed`)
+  await expect(field).toHaveValue(`${name} renamed`)
   await withMonitoredPage(async other => {
     await loginAsUser(other, owner.id)
     await navigateTo(other, path)
