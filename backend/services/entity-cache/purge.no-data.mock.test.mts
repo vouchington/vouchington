@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { purgeCacheTags } from './purge.mts'
 import { purgeLegalRemovalCacheTag } from './legal-removal.mts'
 import { getExternalRequestDispatcher } from '@modules/utils/http'
-import { CACHE_PURGE_SECRET_HEADER, MAX_TAGS_PER_REQUEST } from '@ts-shared/cache'
+import { CACHE_PURGE_SECRET_HEADER, MAX_TAGS_PER_REQUEST } from '@ts-shared/cache/purge'
 import { primaryCacheValkeyClient } from '@data-stores/valkey'
 
 const fetchSpy = vi.hoisted(() => vi.fn<VitestLooseMock>())
