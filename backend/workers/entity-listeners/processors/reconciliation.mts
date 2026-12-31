@@ -114,6 +114,9 @@ async function replayEntity(
   dependencies: ReconcileEntityDependencies,
 ): Promise<void> {
   switch (data.entityType) {
+    case 'profile_link':
+      // The page already checked this link alongside community images.
+      break
     case 'reporting_growth':
     case 'reporting_workload':
       await enqueueReportingJob({

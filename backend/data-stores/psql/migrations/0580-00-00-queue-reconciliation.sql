@@ -12,6 +12,9 @@ ON topics (updated_at, (id::text)) WHERE deleted_at IS NULL AND merged_into_topi
 CREATE INDEX IF NOT EXISTS idx_images__updated_at_id_active
 ON images (updated_at, (id::text)) WHERE deleted_at IS NULL AND upload_completed_at IS NOT NULL;
 
+CREATE INDEX IF NOT EXISTS idx_user_profile_links__updated_at_id_image
+ON user_profile_links (updated_at, (id::text)) WHERE image_id IS NOT NULL;
+
 CREATE INDEX IF NOT EXISTS idx_urls__updated_at_id_active
 ON urls (updated_at, (id::text));
 

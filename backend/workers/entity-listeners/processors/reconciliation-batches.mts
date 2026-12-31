@@ -1,3 +1,4 @@
+import { recordReconciledSurfaceMatches } from '@services/copyright-notices/staydown-matches'
 import type { ReconcileEntityData } from '@queues/entity-listeners/types'
 
 export async function reconcileEntityBatches(
@@ -17,6 +18,14 @@ export async function reconcileEntityBatches(
   const reportingDays = new Map<string, ReconcileEntityData>()
   try {
     for await (const batch of batches) {
+      const communityIds: string[] = []
+      const linkIds: string[] = []
+      for (const row of batch) {
+        if (row.entityType === 'community') communityIds.push(row.entityId)
+        if (row.entityType === 'profile_link') linkIds.push(row.entityId)
+      }
+      // no-mistakes-disable-next-line query-reached-per-item: one statement checks every community and link on a bounded page, before the checkpoint advances
+      await recordReconciledSurfaceMatches(communityIds, linkIds)
       for (const candidate of batch) {
         if (
           candidate.entityType === 'reporting_growth' ||

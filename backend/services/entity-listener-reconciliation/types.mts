@@ -6,6 +6,7 @@ export type ReconciledEntityType =
   | 'post_deleted'
   | 'image'
   | 'url'
+  | 'profile_link'
   | 'community'
   | 'rss_feed_item'
   | 'api_key'
@@ -35,4 +36,12 @@ export type EntityReconciliationCandidate = {
 export type EntityReconciliationWindow = {
   start: Date
   end: Date
+}
+
+export type EntityReconciliationRow = {
+  entity_type: EntityReconciliationCandidate['entityType']
+  entity_id: string
+  changed_at_epoch_us: string
+  change_id: string | null
+  details: Record<string, unknown> | null
 }

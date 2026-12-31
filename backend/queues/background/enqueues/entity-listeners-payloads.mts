@@ -40,6 +40,7 @@ export type ReconcileEntityData = {
     | 'post_deleted'
     | 'image'
     | 'url'
+    | 'profile_link'
     | 'community'
     | 'rss_feed_item'
     | 'api_key'
