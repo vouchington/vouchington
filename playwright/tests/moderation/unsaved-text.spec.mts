@@ -28,7 +28,12 @@ async function checkDismissal(page: Page, triggerId: string, fieldId: string) {
   await page.evaluate(
     () =>
       new Promise<void>(resolve => {
-        requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(resolve, 0)))
+        requestAnimationFrame(() =>
+          requestAnimationFrame(() => {
+            // no-mistakes-disable-next-line forbidden-calls: zero-delay timer turn (not a fixed sleep) to drain FIFO behind Radix DismissableLayer's setTimeout(..., 0) pointerdown listener attachment.
+            setTimeout(resolve, 0)
+          }),
+        )
       }),
   )
   await page.mouse.click(3, 3)
