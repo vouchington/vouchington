@@ -27,6 +27,7 @@
     "@voucha/api": "workspace:^"
   },
   "devDependencies": {
+    "@services/follower-distributions": "workspace:^",
     "@voucha/test-helpers": "workspace:^"
   }
 }

@@ -3696,6 +3696,9 @@ importers:
         specifier: workspace:^
         version: link:../api
     devDependencies:
+      '@services/follower-distributions':
+        specifier: workspace:^
+        version: link:../services/follower-distributions
       '@voucha/test-helpers':
         specifier: workspace:^
         version: link:../test-helpers

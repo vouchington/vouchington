@@ -16,6 +16,10 @@ const COMMUNITY_ALL: readonly RouteSweepPersona[] = [
 ]
 const OWNER_ONLY: readonly RouteSweepPersona[] = ['community-owner']
 
+function profileTab(tab: string): DynamicRouteSweepSpec {
+  return { personas: PUBLIC_AND_MEMBER, resolve: f => `/user/${f.username}/${tab}` }
+}
+
 export const DYNAMIC_SWEEP_RESOLVERS: Readonly<Record<string, DynamicRouteSweepSpec>> = {
   '/explore/[vertical]': {
     personas: PUBLIC_AND_MEMBER,
@@ -161,14 +165,9 @@ export const DYNAMIC_SWEEP_RESOLVERS: Readonly<Record<string, DynamicRouteSweepS
     personas: PUBLIC_AND_MEMBER,
     resolve: f => `/user/${f.username}/communities/member`,
   },
-  '/user/[idOrUsername]/discussions': {
-    personas: PUBLIC_AND_MEMBER,
-    resolve: f => `/user/${f.username}/discussions`,
-  },
-  '/user/[idOrUsername]/posts': {
-    personas: PUBLIC_AND_MEMBER,
-    resolve: f => `/user/${f.username}/posts`,
-  },
+  '/user/[idOrUsername]/discussions': profileTab('discussions'),
+  '/user/[idOrUsername]/posts': profileTab('posts'),
+  '/user/[idOrUsername]/shared': profileTab('shared'),
   '/user/[idOrUsername]/referral-links': {
     personas: PUBLIC_AND_MEMBER,
     resolve: f => `/user/${f.username}/referral-links`,
