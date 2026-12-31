@@ -110,9 +110,6 @@ export async function listClaimableMediaDeliveryRegistryRecordsForImage(input: {
   afterRecordId?: string
 }> {
   const limit = input.limit ?? getMediaDeliverySafetyWorkLimit('recovery_page_size')
-  const pageMaximum = mediaDeliverySafetyWorkMaxValues.recovery_page_size
-  if (!Number.isSafeInteger(limit) || limit < 1 || limit > pageMaximum)
-    throw new TypeError('Media recovery page limit must be between one and the page maximum')
   observeSharedDbScope(
     'listClaimableMediaDeliveryRegistryRecordsForImage',
     sharedDbIdsScope([input.imageId]),

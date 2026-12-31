@@ -99,11 +99,7 @@ export async function processSyncMediaDeliveryRegistryImage(
     limit: pageSize,
     afterRecordId: data.afterRecordId,
   })
-  try {
-    await enqueueBulkApplyMediaDeliveryRegistryRecordGenerations(page.results)
-  } catch (err) {
-    throw new AggregateError([err], 'Media delivery image apply enqueue failed', { cause: err })
-  }
+  await enqueueBulkApplyMediaDeliveryRegistryRecordGenerations(page.results)
   if (page.hasMore && page.afterRecordId) {
     await enqueueContinueSyncMediaDeliveryRegistryImage({
       imageId: data.imageId,
