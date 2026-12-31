@@ -7,7 +7,6 @@ import {
   getCopyrightDsaSorDatabaseFrom,
   isCopyrightDsaSorDatabaseEnabled,
 } from '@services/copyright-notices/config'
-import { isDsaTransparencyDatabaseConfigured } from '@services/copyright-notices/dsa-statement-submission-config'
 import { assertNotSuspended } from '@services/users'
 import { setPrivateNoStoreCacheHeaders } from '../../cache-headers.mts'
 import { apiNoRequestBody } from '@vouchington/utils/api-response-contract'
@@ -34,11 +33,7 @@ app.route('/api/v1/copyright-dsa-statement-submissions/:id/replays').post(async 
   if (
     replayed &&
     (await isCopyrightDsaSorDatabaseEnabled()) &&
-    (await getCopyrightDsaSorDatabaseFrom()) !== null &&
-    isDsaTransparencyDatabaseConfigured({
-      url: process.env.DSA_TRANSPARENCY_DATABASE_URL ?? '',
-      token: process.env.DSA_TRANSPARENCY_DATABASE_TOKEN ?? '',
-    })
+    (await getCopyrightDsaSorDatabaseFrom()) !== null
   )
     await enqueueSubmitDsaStatementOfReasons(submissionId)
   ctx.json({ replayed })

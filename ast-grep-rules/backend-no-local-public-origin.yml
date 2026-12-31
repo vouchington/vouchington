@@ -4,13 +4,28 @@ severity: error
 message: Do not default public origins to localhost. Supply local values in local setup.
 files:
   - 'backend/**/*.mts'
+utils:
+  public-origin:
+    all:
+      - pattern: process.env.$NAME
+      - has:
+          field: property
+          regex: '^(DOMAIN|PUBLIC_DOMAIN|PUBLIC_URL|(?:[A-Z0-9_]+_)?ORIGIN|SITEMAP_BASE_URL|API_BASE_URL)$'
 rule:
-  any:
-    - pattern: process.env.$NAME ?? $DEFAULT
-    - pattern: process.env.$NAME || $DEFAULT
+  all:
+    - any:
+        - pattern: $LEFT ?? $DEFAULT
+        - pattern: $LEFT || $DEFAULT
+    - has:
+        field: left
+        any:
+          - matches: public-origin
+          - all:
+              - pattern: $A ?? $B
+              - has:
+                  stopBy: end
+                  matches: public-origin
 constraints:
-  NAME:
-    regex: '^(DOMAIN|PUBLIC_DOMAIN|PUBLIC_URL|(?:[A-Z0-9_]+_)?ORIGIN|SITEMAP_BASE_URL|API_BASE_URL)$'
   DEFAULT:
     regex: '(?i)^[''"`](https?://)?localhost(:[0-9]+)?(/[^''"`]*)?[''"`]$'
 examples:
@@ -32,3 +47,15 @@ examples:
   - code: process.env.DOMAIN = 'localhost'
     file: backend/test-helpers/local.mts
     isValid: true
+  - code: const origin = process.env.SITE_ORIGIN ?? process.env.SITEMAP_BASE_URL ?? 'localhost'
+    file: backend/modules/utils/site-origin.mts
+    isValid: false
+  - code: const origin = process.env.SITE_ORIGIN ?? process.env.SITEMAP_BASE_URL ?? 'https://example.org'
+    file: backend/modules/utils/site-origin.mts
+    isValid: true
+  - code: const host = process.env.DATABASE_HOST ?? process.env.DOCKER_HOST_IP ?? 'localhost'
+    file: backend/config/db.mts
+    isValid: true
+  - code: const origin = process.env.DOCKER_HOST_IP ?? process.env.SITE_ORIGIN ?? fallback ?? 'localhost'
+    file: backend/config/origin.mts
+    isValid: false
