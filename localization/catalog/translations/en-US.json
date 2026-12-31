@@ -7484,6 +7484,7 @@
 {"id":"copy.settings.notificationSettings.communityDigest","value":"Community digest"},
 {"id":"copy.settings.notificationSettings.daily","value":"Daily"},
 {"id":"copy.settings.notificationSettings.days","value":"Days"},
+{"id":"copy.settings.notificationSettings.daysChanged","value":"Your email days changed elsewhere. Review the selection and try again."},
 {"id":"copy.settings.notificationSettings.digests","value":"Digests"},
 {"id":"copy.settings.notificationSettings.engagement","value":"Engagement emails"},
 {"id":"copy.settings.notificationSettings.engagementHint","value":"Topic, referral link, and news source recommendations."},

@@ -7478,6 +7478,7 @@
 {"id":"copy.settings.notificationSettings.communityDigest","value":"Resumen de la comunidad"},
 {"id":"copy.settings.notificationSettings.daily","value":"Cada día"},
 {"id":"copy.settings.notificationSettings.days","value":"Días"},
+{"id":"copy.settings.notificationSettings.daysChanged","value":"Los días de correo cambiaron en otro lugar. Revisa la selección y vuelve a intentarlo."},
 {"id":"copy.settings.notificationSettings.digests","value":"Resúmenes"},
 {"id":"copy.settings.notificationSettings.engagement","value":"Correos de interacción"},
 {"id":"copy.settings.notificationSettings.engagementHint","value":"Recomendaciones de temas, enlaces de referidos y fuentes de noticias."},
