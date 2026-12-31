@@ -78,6 +78,15 @@ describe('read filter', () => {
     expect(next.page_info.has_next_page).toBe(false)
   })
 
+  it('keeps only matching RSS entries when unread is combined with a media filter', async () => {
+    const reader = await createTestUser()
+    const options = { currentUserId: reader.id, read: false, mediaType: 'article' }
+    const page = await searchListItems(listId, options)
+    expect(page.results.map(item => item.entity_id)).toEqual([rssFeedItemId])
+    await insertEntityRelation('relation__user__read__rss_feed_item', reader.id, rssFeedItemId)
+    expect((await searchListItems(listId, options)).results).toEqual([])
+  })
+
   it('returns only read items when read=true', async () => {
     await insertEntityRelation('relation__user__read__rss_feed_item', user.id, rssFeedItemId)
     const { results } = await searchListItems(listId, {

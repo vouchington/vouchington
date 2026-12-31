@@ -15,7 +15,7 @@ export function unreadListWindow(
   rssOnly: boolean,
 ) {
   const cursor = after ? sql` AND id < ${after}::uuid` : sql``
-  const query = sql`raw_keys AS MATERIALIZED (`
+  const query = sql`raw_keys AS MATERIALIZED (SELECT * FROM (`
   if (!rssOnly)
     query
       .append(sql`(SELECT id, post_id, NULL::uuid AS rss_feed_item_id
@@ -26,7 +26,7 @@ export function unreadListWindow(
     .append(sql`(SELECT id, NULL::uuid AS post_id, rss_feed_item_id
     FROM user_list_rss_feed_items WHERE user_list_id = ${list}::uuid AND removed_at IS NULL`)
     .append(cursor).append(sql` ORDER BY id DESC LIMIT ${cap + 1})
-    ORDER BY id DESC LIMIT ${cap + 1}
+    ) membership ORDER BY id DESC LIMIT ${cap + 1}
   ), scanned AS MATERIALIZED (
     SELECT * FROM raw_keys ORDER BY id DESC LIMIT ${cap}
   ), unread_keys AS MATERIALIZED (
