@@ -7835,7 +7835,7 @@
 {"id":"copy.shared.household.sharedNumbered","value":"Domicílio compartilhado {index}"},
 {"id":"copy.shared.household.yours","value":"Seu domicílio"},
 {"id":"copy.shared.imageUpload.change","value":"Alterar imagem"},
-{"id":"copy.shared.imageUpload.notReady","value":"Esta imagem ainda está a ser processada. Aguarde um momento e tente novamente."},
+{"id":"copy.shared.imageUpload.notReady","value":"Esta imagem ainda está sendo processada. Aguarde um momento e tente novamente."},
 {"id":"copy.shared.imageUpload.placementLimit","value":"Esta imagem já é usada em muitos lugares. Remova-a de outro perfil, tópico, comunidade ou publicação antes de adicioná-la aqui."},
 {"id":"copy.shared.imageUpload.postSavedNoImages","value":"A publicação foi salva, mas não foi possível atualizar as imagens. Tente novamente."},
 {"id":"copy.shared.imageUpload.postSavedReason","value":"A publicação foi salva, mas as imagens falharam: {reason}"},
