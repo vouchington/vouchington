@@ -7979,7 +7979,7 @@
 {"alias":"extracted.lists.listFormDialog.onlyYou_c080649d","consumer":"web","copyId":"copy.extracted.lists.listFormDialog.onlyYou_c080649d"},
 {"alias":"extracted.lists.listFormDialog.saveChanges_dd0ae7a5","consumer":"web","copyId":"copy.extracted.lists.listFormDialog.saveChanges_dd0ae7a5"},
 {"alias":"extracted.lists.listFormDialog.whoCanSeeIt_5d34a0f3","consumer":"web","copyId":"copy.extracted.lists.listFormDialog.whoCanSeeIt_5d34a0f3"},
-{"alias":"extracted.lists.listImportCommunityDialog.community_bb501d78","consumer":"web","copyId":"copy.extracted.aiCosts.page.community_bb501d78"},
+{"alias":"extracted.lists.listImportCommunityDialog.community_bb501d78","consumer":"web","copyId":"copy.native.swift.lists.communitySlug"},
 {"alias":"extracted.lists.listImportCommunityDialog.enterACommunityNameToCopy_a27d6bf6","consumer":"web","copyId":"copy.extracted.lists.listImportCommunityDialog.enterACommunityNameToCopy_a27d6bf6"},
 {"alias":"extracted.lists.listImportCommunityDialog.importFailedCheckTheCommunityName_1468d134","consumer":"web","copyId":"copy.extracted.lists.listImportCommunityDialog.importFailedCheckTheCommunityName_1468d134"},
 {"alias":"extracted.lists.listImportCommunityDialog.importFromCommunity_0078950b","consumer":"web","copyId":"copy.extracted.lists.listImportCommunityDialog.importFromCommunity_0078950b"},
