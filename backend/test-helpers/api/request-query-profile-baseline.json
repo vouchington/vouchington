@@ -707,10 +707,10 @@
   },
   {
     "annotation": "setPrimaryEmailAddress",
-    "maxCount": 3,
-    "reason": "Runs three statements under one annotation in the mutation transaction: fn_lock_active_user_for_mutation acquires the active-user row lock before reading, the existence check gates the 404 before writing, and one CTE statement clears any other primary and sets the target (backend/services/my/email-addresses.mts:21-39, :74-86)",
+    "maxCount": 2,
+    "reason": "fn_lock_active_user_for_mutation acquires the active-user row lock before the primary-switch CTE runs, preventing account erasure from racing credential updates (backend/services/my/email-addresses.mts:23-50, :84-99)",
     "permanent": true,
-    "code": "backend/services/my/email-addresses.mts:21",
+    "code": "backend/services/my/email-addresses.mts:23",
     "routes": ["PATCH /api/v1/my/email-addresses/:email"]
   },
   {
