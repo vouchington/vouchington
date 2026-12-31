@@ -1,11 +1,13 @@
 import { getUserShares } from '@services/follower-distributions/user-shares'
+import { getFollowerDistributionsWorkLimit } from '@services/follower-distributions/work-limits'
 import { escapeHtml } from '@ts-shared/utils/html'
 import { SITEMAP_CONFIG } from '@voucha/config/sitemaps'
 import createError from 'http-errors'
 import { buildRssXml } from './xml-builder.mts'
 
 export async function buildSharesFeed(idOrSlug: string) {
-  const page = await getUserShares(null, idOrSlug, { limit: 20 })
+  const limit = getFollowerDistributionsWorkLimit('shares_rss_entries')
+  const page = await getUserShares(null, idOrSlug, { limit })
   if (page.shares_visibility !== 'everyone') throw createError(404, 'Not found')
   const base = SITEMAP_CONFIG.BASE_URL
   return buildRssXml(

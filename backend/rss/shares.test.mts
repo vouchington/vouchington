@@ -1,4 +1,6 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, onTestFinished } from 'vitest'
+import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
+import { followerDistributionsWorkConfig } from '@services/follower-distributions/work-limits'
 import { createRequest } from '@voucha/test-helpers/api/server'
 import { createTestUser, createTestPost } from '@voucha/test-helpers'
 import { sharePostWithFollowers } from '@services/follower-distributions'
@@ -29,6 +31,16 @@ describe('profile RSS discovery', () => {
     const path = `/rss/users/${owner.id}/shared`
     const feed = await createRequest().get(path).expect(200)
     expect(feed.text).toContain(share.distribution_id)
+    const second = await createTestPost({ user: author, privacy: 'public' })
+    const latest = await sharePostWithFollowers(owner, second.id)
+    onTestFinished(
+      overrideDynamicConfigFieldsForTest(followerDistributionsWorkConfig, {
+        shares_rss_entries: 1,
+      }),
+    )
+    const limited = await createRequest().get(path).expect(200)
+    expect(limited.text).toContain(latest.distribution_id)
+    expect(limited.text).not.toContain(share.distribution_id)
     const mine = createRequest()
     await mine.authenticateAs(owner)
     await mine

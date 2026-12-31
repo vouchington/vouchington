@@ -97,6 +97,7 @@ test.describe('Feed Share And Send', () => {
       await loginAsUser(reader, newcomer.id)
       await navigateTo(reader, `/user/${sharerUsername}`)
       await reader.getByText('Shared', { exact: true }).click()
+      await expect(reader).toHaveURL(`/user/${sharerUsername}/shared`)
       await expect(reader.getByRole('link', { name: sharedPostTitle })).toBeVisible()
       await expect(reader.getByText('The final paragraph is worth reading.')).toBeVisible()
       await expect(reader.getByRole('link', { name: 'RSS feed' })).toHaveAttribute(
