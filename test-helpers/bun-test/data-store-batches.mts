@@ -66,7 +66,7 @@ export async function runStoreBatches(
           // Three shared processes can hold both read and write pools. Bound
           // idle bursts but leave room for the admin audit race (one holder,
           // eight concurrent requests and one lock observer).
-          ...(shared ? { PG_TEST_POOL_MAX: process.env.PG_TEST_POOL_MAX ?? '10' } : {}),
+          ...(shared ? { PG_TEST_POOL_MAX: process.env.PG_TEST_POOL_MAX || '10' } : {}),
           BUN_TEST_SHARED_STORES: shared ? '1' : '0',
         },
       },

@@ -102,7 +102,7 @@ To measure setup reuse, add `--shared` and choose a new report directory. Each p
 Shared children default to ten connections per PostgreSQL read or write pool.
 Three processes can therefore hold up to 60 read and write connections combined,
 excluding auxiliary pools. This bounds idle connections after concurrent work,
-but queries may queue sooner. Set `PG_TEST_POOL_MAX` explicitly to compare
+but queries may queue sooner. Set a nonempty `PG_TEST_POOL_MAX` to compare
 pool sizes. Isolated runs keep their existing defaults.
 
 The shared diagnostic checks worker attachments, drains queues and restores dynamic config fields at file boundaries. Store shutdown runs once per process. Module state can survive across files. Compare case names, coverage and SQL checks against the isolated run and repeat in a different order before drawing conclusions.
