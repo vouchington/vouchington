@@ -26,15 +26,14 @@ import {
 export function useNotificationSettings(initialSettings: NotificationSettingsState) {
   const t = useTranslations()
   const [pending, setPending] = useState<Set<NotificationSettingsField>>(new Set())
+  const [recoveringWeekdays, setRecoveringWeekdays] = useState(false)
   const [settings, setSettings] = useState<NotificationSettingsState>(initialSettings)
   const [loadError, setLoadError] = useState(false)
   const [loadingSettings, setLoadingSettings] = useState(false)
   const settingsRef = useRef<NotificationSettingsState>(initialSettings)
   const savedSettings = useRef<NotificationSettingsState>(initialSettings)
   const pendingFields = useRef<Set<NotificationSettingsField>>(new Set())
-  const generations = useRef<Record<NotificationSettingsField, number>>(
-    initialFieldGenerations(initialSettings),
-  )
+  const generations = useRef(initialFieldGenerations(initialSettings))
   const dirtyDraftFields = useRef<Set<NotificationSettingsField>>(new Set())
   const autoResolvedModerationTimezone = useRef(false)
   const autoResolvingModerationTimezone = useRef(false)
@@ -56,6 +55,7 @@ export function useNotificationSettings(initialSettings: NotificationSettingsSta
     allowSavedDuplicate = false,
   ) => {
     if (pendingFields.current.has(field)) return false
+    if (field === 'moderation_email_days_of_week' && recoveringWeekdays) return false
     if (!allowSavedDuplicate && settingsValueEquals(savedSettings.current[field], value)) {
       dirtyDraftFields.current.delete(field)
       return false
@@ -66,7 +66,7 @@ export function useNotificationSettings(initialSettings: NotificationSettingsSta
     dirtyDraftFields.current.delete(field)
     const previousValue = savedSettings.current[field]
     pendingFields.current.add(field)
-    setPending(current => new Set(current).add(field))
+    setPending(new Set(pendingFields.current))
     if (optimistic) setCurrentSettings(current => ({ ...current, [field]: value }))
 
     let stale = false
@@ -101,12 +101,11 @@ export function useNotificationSettings(initialSettings: NotificationSettingsSta
     } finally {
       if (generations.current[field] === generation) {
         pendingFields.current.delete(field)
-        setPending(current => {
-          const next = new Set(current)
-          next.delete(field)
-          return next
-        })
-        if (stale) void loadSettings()
+        setPending(new Set(pendingFields.current))
+        if (stale) {
+          setRecoveringWeekdays(true)
+          void loadSettings()
+        }
       }
     }
   }
@@ -150,7 +149,10 @@ export function useNotificationSettings(initialSettings: NotificationSettingsSta
         tags: { form: 'my-notification-settings' },
       })
     } finally {
-      if (loadGeneration.current === generation) setLoadingSettings(false)
+      if (loadGeneration.current === generation) {
+        setLoadingSettings(false)
+        setRecoveringWeekdays(false)
+      }
     }
   }
 
@@ -184,7 +186,7 @@ export function useNotificationSettings(initialSettings: NotificationSettingsSta
   }
 
   return {
-    pending,
+    pending: recoveringWeekdays ? new Set(pending).add('moderation_email_days_of_week') : pending,
     settings,
     loadError,
     loadingSettings,
