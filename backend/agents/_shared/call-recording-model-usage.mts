@@ -1,4 +1,4 @@
-import { assertGeminiEnabled } from '@services/ai-usage/gemini-rollout'
+import { assertAgentGeminiEnabled } from './assert-agent-gemini-enabled.mts'
 import { assertDailySpendCapNotBreached, SpendCapBreachError } from '@services/ai-usage'
 import {
   type BilledModelResponse,
@@ -66,13 +66,7 @@ export async function callRecordingModelUsage<T>(
     ? { promptVersionId: params.promptVersionId, resolvedModel: selection.model }
     : {}
   if (selection.provider === 'gemini') {
-    try {
-      await assertGeminiEnabled()
-    } catch (err) {
-      if (isModelProviderError(err))
-        alarmProviderFailure(err, agentSlug, selection.provider, deps.recordModelProviderAlarm)
-      throw err
-    }
+    await assertAgentGeminiEnabled(agentSlug, deps.recordModelProviderAlarm)
   }
   const checkSpendCap = deps.assertDailySpendCapNotBreached ?? assertDailySpendCapNotBreached
   const breach = await checkSpendCap(agentSlug)

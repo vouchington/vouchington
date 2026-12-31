@@ -1,3 +1,4 @@
+import { GoogleBatchApiError } from '@services/embeddings-batch/google-http'
 import { isStructuredDecisionError } from '@vouchington/ai/structured-decisions'
 import onError from '@modules/on-error'
 import { isModelProviderError } from '@vouchington/ai/providers'
@@ -10,6 +11,27 @@ export function errorStatus(error: unknown) {
   return error instanceof Error && 'status' in error && typeof error.status === 'number'
     ? error.status
     : undefined
+}
+
+// Decisions can carry a typed credential cause. Vertex job creation wraps failures
+// after the upload so the runner can reconcile an uncertain submission.
+function unwrapProviderError(error: unknown, stage: string) {
+  if (isModelProviderError(error)) return error
+  if (
+    (isStructuredDecisionError(error) || (stage === 'submit' && error instanceof Error)) &&
+    isModelProviderError(error.cause)
+  )
+    return error.cause
+  return error
+}
+
+function operatorFailure(error: unknown) {
+  if (isModelProviderError(error)) return error
+  if (!isStructuredDecisionError(error) && !(error instanceof GoogleBatchApiError)) return undefined
+  const { status } = error
+  if (status === 401) return { code: 'authentication', status } as const
+  if (status === 403) return { code: 'permission', status } as const
+  return undefined
 }
 
 export function reportFailure(
@@ -30,17 +52,14 @@ export function reportFailure(
           : 'unknown'
   const detail = { stage, status, code, jobId: job.id, provider: arm.provider, model: arm.model }
   const personal = job.progress.keyId !== null || stage === 'personal'
-  const providerError = isModelProviderError(error)
-    ? error
-    : isStructuredDecisionError(error) && isModelProviderError(error.cause)
-      ? error.cause
-      : undefined
-  if (!personal && providerError && arm.provider !== 'typesafe') {
-    alarmProviderFailure(providerError, stage === 'judge' ? 'eval-judge' : 'eval', arm.provider)
+  const providerError = unwrapProviderError(error, stage)
+  if (!personal && arm.provider !== 'typesafe') {
+    const alarm = operatorFailure(providerError)
+    if (alarm) alarmProviderFailure(alarm, stage === 'judge' ? 'eval-judge' : 'eval', arm.provider)
   }
   if (stage !== 'personal' || ![401, 403, 429].includes(status ?? 0)) {
     const diagnostics = providerDiagnostics(
-      providerError ?? error,
+      providerError,
       !personal && [400, 401, 403, 404].includes(status ?? 0),
     )
     onError(new EvalProviderFailure(detail, diagnostics))

@@ -130,10 +130,11 @@ export function recordClassifierRunAlarm(context: ClassifierRunAlarmContext): vo
   )
   const key = `${kind}:${classifier}`
   const periodic = PERIODIC_KINDS.has(kind)
-  if (periodic && !shouldCapturePeriodic(key)) return
-  if (periodic ? shouldLogToConsole() : shouldWarn(key)) {
+  const capture = !periodic || shouldCapturePeriodic(key)
+  if (periodic ? shouldLogToConsole(capture) : shouldWarn(key)) {
     console.warn('[classifier-runs] run alarm', consoleContext({ kind, ...extra }, context))
   }
+  if (!capture) return
   Sentry.captureMessage('classifier_run_alarm', {
     level: 'error',
     fingerprint: ['classifier_run_alarm', kind, classifier],

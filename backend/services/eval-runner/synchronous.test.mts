@@ -1,5 +1,8 @@
 import { StructuredDecisionError } from '@vouchington/ai/structured-decisions'
-import { sentryCaptureExceptionMock } from '../../test-helpers/vitest.setup.sentry-mock.mts'
+import {
+  sentryCaptureExceptionMock,
+  sentryCaptureMessageMock,
+} from '../../test-helpers/vitest.setup.sentry-mock.mts'
 import { loadEvalJobActor } from '@services/evals/authorization'
 import { geminiConfig } from '@services/ai-usage/gemini-config'
 import { onTestFinished, describe, expect, it, vi } from 'vitest'
@@ -49,6 +52,27 @@ describe('synchronous Decisions arms', () => {
     )
     expect(JSON.stringify([sentryCaptureExceptionMock.mock.calls, await history()])).not.toContain(
       'private request content',
+    )
+  })
+  it('raises a platform alarm when Decisions rejects the credential without a cause', async () => {
+    const { id, request, caseId } = await setup(true, 'openai')
+    const job = await requestEvalRun(await loadEvalJobActor(id), {
+      ...request,
+      pilotCaseId: caseId,
+    })
+    sentryCaptureMessageMock.mockClear()
+    await processEvalJob(job, {
+      checkCap: async () => null,
+      decide: async () => {
+        throw new StructuredDecisionError('provider-error', 'denied', 401)
+      },
+    })
+    expect(sentryCaptureMessageMock).toHaveBeenCalledWith(
+      'model_provider_alarm',
+      expect.objectContaining({
+        fingerprint: ['model_provider_alarm', 'provider-rejected', 'openai'],
+        extra: { service: 'eval', status: 401 },
+      }),
     )
   })
   it('refuses a pilot with no frozen predicates before persisting the request', async () => {

@@ -219,6 +219,29 @@ describe('recordClassifierRunAlarm', () => {
     }
   })
 
+  it.each([
+    ['development', '', 2],
+    ['production', 'true', 2],
+    ['production', '', 1],
+  ] as const)(
+    'logs periodic repeats in %s with CI=%s according to the console policy',
+    async (environment, ci, count) => {
+      vi.stubEnv('NODE_ENV', environment)
+      vi.stubEnv('CI', ci)
+      const warn = vi.spyOn(console, 'warn').mockReturnValue(undefined)
+      try {
+        const { recordClassifierRunAlarm } = await import('./classifier-run-alarm.mts')
+        recordClassifierRunAlarm(runAge)
+        recordClassifierRunAlarm(runAge)
+        expect(warn).toHaveBeenCalledTimes(count)
+        expect(captureMessage).toHaveBeenCalledOnce()
+      } finally {
+        warn.mockRestore()
+        vi.unstubAllEnvs()
+      }
+    },
+  )
+
   it('throttles each repeating alarm to once per hour per kind and classifier', async () => {
     vi.stubEnv('NODE_ENV', 'production')
     vi.setSystemTime(new Date('2026-01-01T00:00:00.000Z'))

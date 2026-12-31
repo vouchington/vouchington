@@ -8,7 +8,7 @@ import { getUsageCostMicrounits } from '@vouchington/ai/usage'
 import type { BilledModelResponse } from '@vouchington/ai/providers'
 import { getAutotaggerPaidLimitsFields } from '@services/autotagger/limits-config'
 import { assertDailySpendCapNotBreached } from '@services/ai-usage/spend-cap-guard'
-import { assertGeminiEnabled } from '@services/ai-usage/gemini-rollout'
+import { assertAgentGeminiEnabled } from '@agents/_shared/assert-agent-gemini-enabled'
 import { getEvalConfig } from '@services/evals/config'
 import { claimPersonalCall } from '@services/evals/provider-keys'
 import { checkpointEvalJob, type EvalJob } from '@services/evals/job-store'
@@ -121,7 +121,7 @@ export async function scoreAgentTopics(
             }
             throw new Stopped()
           }
-          if (provider === 'gemini') await assertGeminiEnabled()
+          if (provider === 'gemini') await assertAgentGeminiEnabled('eval')
           if (!(await checkpointEvalJob(withAttempt('submitting'), 600))) throw new LostClaim()
         }
         let response

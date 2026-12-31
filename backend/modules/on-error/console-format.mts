@@ -11,6 +11,20 @@ const CREDENTIAL =
 const PROMPT_FIELD = /(?:prompt|messages|input|content|system)["']?\s*[:=]/i
 const FIELD_PATH = /^(?:messages|system|tools|input|content)(?:\.[\w-]+)*:\s*/
 
+// Only simple, balanced quotes are safe to edit. Ambiguous boundaries suppress the line's text.
+function redactQuotedValues(message: string) {
+  const parts = message.split(/(['"`])/)
+  let output = parts[0]!
+  for (let i = 1; i < parts.length; i += 4) {
+    const quote = parts[i]!
+    const value = parts[i + 1]!
+    if (parts[i + 2] !== quote || value.endsWith('\\')) return undefined
+    output += /^[a-z][a-z0-9_-]{0,63}$/.test(value) ? `${quote}${value}${quote}` : '[redacted]'
+    output += parts[i + 3]!
+  }
+  return output
+}
+
 function providerExplanation(message: string | undefined) {
   if (!message) return {}
   // A validation path is safe to display. Check the entire message for credentials,
@@ -23,7 +37,9 @@ function providerExplanation(message: string | undefined) {
   ) {
     return { providerMessageWithheld: true }
   }
-  return { providerMessage: message.replace(/\s+/g, ' ').trim().slice(0, 300) }
+  const redacted = redactQuotedValues(message)
+  if (redacted === undefined) return { providerMessageWithheld: true }
+  return { providerMessage: redacted.replace(/\s+/g, ' ').trim().slice(0, 300) }
 }
 
 function diagnosticIdentifier(value: unknown) {

@@ -75,6 +75,7 @@ describe('reportFailure', () => {
     'messages.0.content.1.text: Input should be a valid string',
     'system: Input should be a valid string',
     'tools.0.input_schema: Invalid schema',
+    "Use 'medium' with `claude-haiku-5-5`",
     'This API key is not scoped to a workspace, so this request must include the anthropic-workspace-id header',
   ])('keeps a provider explanation: %s', message => {
     reportFailure(job, 'agent', failure(400, message))
@@ -87,6 +88,8 @@ describe('reportFailure', () => {
   it.each([
     'messages.0.content: invalid value for "content": "private-prompt"',
     'system: "private-prompt"',
+    "Invalid value 'private-prompt",
+    'Invalid value `private-prompt"',
     '"input": "private-prompt"',
     'tools.0.input_schema: Bearer private-key',
   ])('marks a withheld explanation without printing the echo: %s', message => {
@@ -96,6 +99,24 @@ describe('reportFailure', () => {
     expect(fields).toHaveProperty('providerMessageWithheld', true)
     expect(fields).not.toHaveProperty('providerMessage')
     expect(line).not.toContain('private-')
+  })
+
+  it.each(["'", '"', '`'])('redacts values delimited by %s before truncating', quote => {
+    const echoed = `${quote}Jane Doe, 123 Main Street${quote}`
+    reportFailure(
+      job,
+      'agent',
+      failure(
+        400,
+        `messages.0.content.0.text: Invalid value ${echoed} for ${quote}max_tokens${quote}`,
+      ),
+    )
+    const line = String(vi.mocked(console.error).mock.calls[0]![0])
+    expect(JSON.parse(line.slice(line.indexOf('{')))).toHaveProperty(
+      'providerMessage',
+      `messages.0.content.0.text: Invalid value [redacted] for ${quote}max_tokens${quote}`,
+    )
+    expect(line).not.toContain('Jane')
   })
 
   it('omits personal, transient and credential-bearing explanations and ignores personal alarms', () => {
