@@ -1,5 +1,5 @@
 import { EventEmitter, once } from 'node:events'
-import { connect, createServer, type Socket } from 'node:net'
+import { createServer, Socket } from 'node:net'
 import { describe, expect, it } from 'vitest'
 import { waitForResourceCloseCallbacks } from '@vouchington/vitest/diagnostics'
 import {
@@ -18,22 +18,39 @@ describe('Bun PostgreSQL close settlement', () => {
   })
 })
 
+async function waitForSocketEvent(target: EventEmitter, event: string) {
+  const signal = AbortSignal.timeout(750)
+  try {
+    return await once(target, event, { signal })
+  } catch (err) {
+    if (signal.aborted)
+      throw new Error(`Timed out waiting for TCP ${event} after 750 ms`, { cause: err })
+    throw err
+  }
+}
+
 async function observeClose() {
   const pool = new EventEmitter()
   registerBunPoolSockets([pool])
   const server = createServer({ allowHalfOpen: true })
   const sockets: Socket[] = []
+  server.on('connection', socket => {
+    sockets.push(socket)
+  })
   try {
+    const listening = waitForSocketEvent(server, 'listening')
     server.listen(0, '127.0.0.1')
-    await once(server, 'listening')
+    await listening
     const address = server.address()
     if (!address || typeof address === 'string') throw new Error('TCP server has no address')
-    const accepted = once(server, 'connection')
-    const client = connect(address.port, '127.0.0.1')
+    const client = new Socket()
     sockets.push(client)
-    await once(client, 'connect')
-    const [peer] = await accepted
-    sockets.push(peer)
+    const connected = Promise.all([
+      waitForSocketEvent(server, 'connection'),
+      waitForSocketEvent(client, 'connect'),
+    ])
+    client.connect(address.port, '127.0.0.1')
+    const [[peer]] = await connected
     pool.emit('connect', { connection: { stream: client } })
     let turns = 0
     const wait = async () => {
@@ -48,7 +65,7 @@ async function observeClose() {
     const retained = readBunPoolSocketHandles().owned.size
     await settleBunPoolCloses(async () => {
       turns++
-      const closed = once(client, 'close')
+      const closed = waitForSocketEvent(client, 'close')
       peer.end()
       await closed
     })
