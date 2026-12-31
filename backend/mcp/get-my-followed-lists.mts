@@ -19,7 +19,7 @@ const { default: defaultLimit, max } = LIST_PAGE_LIMIT
 const tool: MergedToolSource<ToolArgs, ToolResult> = {
   schema: {
     description:
-      'List public lists you follow, newest first. Lists that become private or unlisted are hidden until their owner makes them public again.',
+      'Followed public lists and unavailable_list_ids to unfollow. Page both with one cursor.',
     parameters: {
       type: 'object',
       properties: pageInputProperties('Followed lists', LIST_PAGE_LIMIT),
@@ -37,8 +37,6 @@ const tool: MergedToolSource<ToolArgs, ToolResult> = {
       unavailable_list_ids: {
         type: 'array',
         items: { type: 'string', format: 'uuid' },
-        description:
-          'IDs of unavailable lists you can unfollow on this page. They share the results cursor.',
       },
     }),
   },
