@@ -248,7 +248,9 @@ Routes: `main-backend.yml`, `main-web.yml`, `main-cloudflare-worker.yml`, `main-
 3. **Paths.** The area's paths must have changed between the last deployed commit and the tested
    commit (`dorny/paths-filter` with an explicit base and ref). Backend and web use the
    `runtime-build-*` filters of `ci-path-filters.yml`; the other routes use
-   [`main-deploy-path-filters.yml`](../../.github/main-deploy-path-filters.yml).
+   [`main-deploy-path-filters.yml`](../../.github/main-deploy-path-filters.yml). Those filters list
+   only what changes the deployed artifact, never test files or test workflows: every deploy starts
+   with an empty edge cache, so an unnecessary Worker deploy sends crawler traffic to the origin.
 4. **Build** at the tested SHA (`github.event.workflow_run.head_sha`, never the default branch
    tip). Backend and web never build: infra verifies each image's attestation against the tested
    commit, and only a merge group's image is signed for that commit. These two routes resolve the

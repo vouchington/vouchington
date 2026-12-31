@@ -120,6 +120,7 @@ jobs:
         with:
           base: ${{ needs.gate.outputs.base }}
           ref: ${{ github.event.workflow_run.head_sha }}
+          predicate-quantifier: every
           filters: .github/main-deploy-path-filters.yml
 
   docs-deploy-intent:

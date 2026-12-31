@@ -7,7 +7,7 @@
     "resolveJsonModule": true,
     "allowJs": true,
     "checkJs": false,
-    "rootDir": "./",
+    "rootDir": "../",
     "strict": true,
     "noImplicitOverride": true,
     "noUncheckedIndexedAccess": true,
