@@ -120,4 +120,37 @@ describe('profile shares', () => {
     await blockUser(owner, viewer)
     await request.get(path).expect(404)
   })
+
+  it('fills each page past hidden posts and news items', async () => {
+    const [owner, author, topic] = await Promise.all([
+      createTestUser(),
+      createTestUser(),
+      createTestTopic(),
+    ])
+    const feedId = await createTestRssFeedWithTiming(topic.id)
+    const [item, visiblePost, hiddenPost, newestHiddenPost] = await Promise.all([
+      createTestRssFeedItemWithUrl(feedId),
+      createTestPost({ user: author, privacy: 'public' }),
+      createTestPost({ user: author, privacy: 'public' }),
+      createTestPost({ user: author, privacy: 'public' }),
+    ])
+    const oldest = await shareRssFeedItemWithFollowers(owner, item.id)
+    await sharePostWithFollowers(owner, hiddenPost.id)
+    const middle = await sharePostWithFollowers(owner, visiblePost.id)
+    await sharePostWithFollowers(owner, newestHiddenPost.id)
+    for (const post of [hiddenPost, newestHiddenPost]) {
+      const persisted = await getPostByAny(post.id)
+      await updatePost(author, persisted!, { broadcast: 'followers', privacy: 'private' })
+    }
+    const path = `/api/v1/users/${owner.id}/shares`
+    const page = await createRequest().get(path).query({ limit: 1 }).expect(200)
+    expect(page.body.results).toMatchObject([{ id: middle.distribution_id }])
+    expect(page.body.page_info.has_next_page).toBe(true)
+    const next = await createRequest()
+      .get(path)
+      .query({ limit: 1, after: page.body.page_info.end_cursor })
+      .expect(200)
+    expect(next.body.results).toMatchObject([{ id: oldest.distribution_id }])
+    expect(next.body.page_info.has_next_page).toBe(false)
+  })
 })
