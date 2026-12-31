@@ -5,7 +5,7 @@ import { clampLimit } from '@services/pagination'
  * When `semantic_search_query` is provided, delegates to searchRssFeedItemsBySemantic
  * for embedding-ranked results with relevance cursor pagination.
  */
-import { read, write, type QueryOptions } from '@data-stores/psql'
+import { read, withPrimaryReads, type QueryOptions } from '@data-stores/psql'
 import type { RssFeedItemsResult } from './types.mts'
 
 import sql from 'sql-template-strings'
@@ -142,8 +142,8 @@ export async function searchRssFeedItems(
   if (unreadViewer) appendUnreadPageClauses(query, safeLimit, unreadCandidateLimit)
   else appendRssFeedItemsPageClauses(query, safeLimit)
 
-  const execute = unreadViewer ? write : read
-  const { rows: pageRows } = await execute<RecencySearchRow>(query, queryOptions)
+  const readPage = () => read<RecencySearchRow>(query, queryOptions)
+  const { rows: pageRows } = await (unreadViewer ? withPrimaryReads(readPage) : readPage())
   const first = pageRows[0]
   const rawEnd =
     first?.raw_end_id && first.raw_end_published_at

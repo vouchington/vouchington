@@ -104,8 +104,7 @@ export function PostCard({
   return (
     <HoverableCard
       className={cn(
-        'relative overflow-hidden p-0 [content-visibility:auto]',
-        read && 'bg-muted/30',
+        'relative overflow-hidden p-0 [content-visibility:auto] data-[read=true]:bg-muted/30',
         // Mean content heights for mixed text and image posts at 390px. Auto remembers each measured card.
         view === 'compact'
           ? '[contain-intrinsic-size:auto_299px]'
@@ -113,7 +112,7 @@ export function PostCard({
       )}
       data-pw='post-card-root'
       data-post-slug={post.slug ?? undefined}
-      data-read={read || undefined}
+      data-read={read}
     >
       {view === 'card' && shareActions ? (
         <div className='absolute right-2 top-2 z-20'>{shareActions}</div>

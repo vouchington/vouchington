@@ -104,12 +104,14 @@ test.describe('News page RSS feed bookmark batching', () => {
     const dialog = page.getByTestId('rss-feed-item-modal')
     await expect(dialog).toContainText(articleTitle)
     await markedRead
-    await expect(dialog.getByRole('button', { name: 'Mark unread' })).toBeVisible()
+    await expect(dialog.getByTestId('mark-unread')).toHaveText('Mark unread')
 
     await page.keyboard.press('Escape')
     await expect(dialog).toHaveCount(0)
     await expect(card).toHaveAttribute('data-read', 'true')
-    await page.getByRole('checkbox', { name: 'Unread only' }).click()
+    const unreadFilter = page.getByTestId('unread-filter')
+    await expect(unreadFilter).toHaveAccessibleName('Unread only')
+    await unreadFilter.click()
     await expect(page).toHaveURL(url => url.searchParams.get('unread') === '1')
     await expect(card).toHaveCount(0)
   })
