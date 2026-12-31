@@ -17,7 +17,8 @@ import {
   waitForResourceCloseCallbacks,
 } from '@vouchington/vitest/diagnostics'
 import { createBunForkLeakDetector } from './bun-test/fork-leak-history.mts'
-import { readBunForkResources, trackBunSocketOwnership } from './bun-test/fork-leak.mts'
+import { readBunForkResources } from './bun-test/fork-leak.mts'
+import { trackBunSocketOwnership } from './bun-test/socket-history.mts'
 import { settleSharedBackgroundJobs } from './shared-background-job-settlement.mts'
 import { registerCurrentPsqlPoolMetrics } from '../backend/test-helpers/psql-pool-metrics.mts'
 

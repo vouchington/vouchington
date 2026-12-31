@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { trackBunSocketOwnership } from './bun-test/fork-leak.mts'
+import { trackBunSocketOwnership } from './bun-test/socket-history.mts'
 
 describe('Bun socket checkpoint history', () => {
   it('keeps only the last sample per test and expires old counts', () => {
