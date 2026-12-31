@@ -9,8 +9,12 @@ import { listHref } from '@/lib/links/entity-href'
 import type { List, ListsSearchResponseBody } from '@/types/api-responses'
 
 type MyList = Pick<List, 'id' | 'name' | 'description' | 'provenance' | 'staff_provenance'>
+type FollowedList = Pick<List, 'id' | 'name' | 'description'>
 type MyListsPage = Pick<ListsSearchResponseBody, 'results' | 'page_info'> & {
   lists: Record<string, MyList>
+}
+type FollowedListsPage = Pick<ListsSearchResponseBody, 'results' | 'page_info'> & {
+  lists: Record<string, FollowedList>
 }
 
 const NO_PARAMS = {}
@@ -18,14 +22,15 @@ const NO_PARAMS = {}
 /** The member's lists, newest first, with older ones loaded while scrolling. */
 export function MyLists({
   initialData,
-  followedLists,
+  followedData,
 }: {
   initialData: MyListsPage
-  followedLists: Array<Pick<List, 'id' | 'name' | 'description'>>
+  followedData: FollowedListsPage
 }) {
   const t = useTranslations()
   const { pages, hasNextPage, endCursor, loadMore, loadingMore, fetchError, clearError, resetKey } =
     usePaginatedList(initialData, '/api/v1/lists', NO_PARAMS)
+  const followedPagination = usePaginatedList(followedData, '/api/v1/lists/following', NO_PARAMS)
   const lists = [
     ...new Map(
       pages.flatMap(page =>
@@ -36,9 +41,20 @@ export function MyLists({
       ),
     ).values(),
   ]
+  const followedLists = [
+    ...new Map(
+      followedPagination.pages.flatMap(page =>
+        page.results.flatMap(({ id }) => {
+          const list = page.lists[id]
+          return list ? [[id, list] as const] : []
+        }),
+      ),
+    ).values(),
+  ]
+  const hasFollowedSection = followedLists.length > 0 || followedPagination.hasNextPage
   return (
     <div className='space-y-6'>
-      {followedLists.length > 0 && (
+      {hasFollowedSection && (
         <section
           aria-labelledby='followed-lists-heading'
           data-pw='followed-lists'
@@ -49,24 +65,36 @@ export function MyLists({
           >
             {t('extracted.lists.myLists.listsYouFollow')}
           </h2>
-          <ul className='wrap-anywhere space-y-2'>
-            {followedLists.map(list => (
-              <li
-                key={list.id}
-                data-pw='followed-list-row'
-              >
-                <Link
-                  href={listHref(list)}
-                  className='font-medium hover:underline'
+          <InfiniteScroll
+            hasNextPage={followedPagination.hasNextPage}
+            endCursor={followedPagination.endCursor}
+            onLoadMore={followedPagination.loadMore}
+            loadingMore={followedPagination.loadingMore}
+            fetchError={followedPagination.fetchError}
+            clearError={followedPagination.clearError}
+            resetKey={followedPagination.resetKey}
+            itemCount={followedLists.length}
+            emptyState={null}
+          >
+            <ul className='wrap-anywhere space-y-2'>
+              {followedLists.map(list => (
+                <li
+                  key={list.id}
+                  data-pw='followed-list-row'
                 >
-                  {list.name}
-                </Link>
-                {list.description && (
-                  <p className='text-sm text-muted-foreground'>{list.description}</p>
-                )}
-              </li>
-            ))}
-          </ul>
+                  <Link
+                    href={listHref(list)}
+                    className='font-medium hover:underline'
+                  >
+                    {list.name}
+                  </Link>
+                  {list.description && (
+                    <p className='text-sm text-muted-foreground'>{list.description}</p>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </InfiniteScroll>
         </section>
       )}
       <InfiniteScroll
@@ -79,7 +107,7 @@ export function MyLists({
         resetKey={resetKey}
         itemCount={lists.length}
         emptyState={
-          followedLists.length > 0 ? null : (
+          hasFollowedSection ? null : (
             <p
               className='text-muted-foreground'
               data-pw='my-lists-empty'

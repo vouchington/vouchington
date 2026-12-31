@@ -62,7 +62,11 @@ describe('MyListsPage', () => {
   beforeEach(() => {
     mockRequireCurrentUser.mockReset()
     mockGetMyLists.mockReset()
-    mockGetFollowedLists.mockReset().mockResolvedValue({ results: [], entity_relations: {} })
+    mockGetFollowedLists.mockReset().mockResolvedValue({
+      results: [],
+      lists: {},
+      page_info: { has_next_page: false, start_cursor: null, end_cursor: null },
+    })
   })
 
   it('calls requireCurrentUser', async () => {

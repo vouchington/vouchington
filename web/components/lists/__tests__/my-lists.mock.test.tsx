@@ -23,7 +23,7 @@ describe('MyLists', () => {
     render(
       <MyLists
         initialData={page(['a', 'b'], 'cursor-1')}
-        followedLists={[]}
+        followedData={page([], null)}
       />,
     )
 
@@ -45,9 +45,33 @@ describe('MyLists', () => {
     render(
       <MyLists
         initialData={page([], null)}
-        followedLists={[]}
+        followedData={page([], null)}
       />,
     )
     expect(screen.getByText('You have no lists yet.')).toBeInTheDocument()
+  })
+
+  it('loads followed lists past the first page and moves focus after continuation', async () => {
+    vi.mocked(getPaginatedPage).mockResolvedValueOnce(page(['followed-2'], null))
+    render(
+      <MyLists
+        initialData={page([], null)}
+        followedData={page(['followed-1'], 'followed-cursor')}
+      />,
+    )
+
+    const button = screen.getByRole('button', { name: 'Load more' })
+    button.focus()
+    button.click()
+
+    expect(await screen.findByRole('link', { name: 'List followed-2' })).toHaveAttribute(
+      'href',
+      '/list/followed-2',
+    )
+    expect(screen.getByRole('link', { name: 'List followed-1' })).toBeVisible()
+    expect(getPaginatedPage).toHaveBeenCalledExactlyOnceWith('/api/v1/lists/following', {
+      after: 'followed-cursor',
+    })
+    expect(document.activeElement).toHaveAttribute('data-focus-list-end')
   })
 })
