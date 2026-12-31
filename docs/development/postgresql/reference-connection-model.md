@@ -43,6 +43,9 @@ extra round trips. `readWithHnswSettings` and serializable transactions already 
 Compare both modes with the EXPLAIN ANALYZE harness before opting a statement out. The harness gate
 fails only on very large regressions, so read its timings.
 
+An `options` parameter in the connection URL replaces the pool's startup options, including this
+mode. The Vitest harness adds one, so tests run in `auto` mode unless they remove it.
+
 ## Pipelining
 
 Do not set `pipeline` on the shared pool configuration. pg pipelining is a same-client submit and

@@ -1,31 +1,56 @@
 import { createPlanSettingsProbeForTest } from '@voucha/test-helpers/sql-query-inputs'
 import { describe, expect, it } from 'vitest'
 import { HNSW_SEARCH_DEFAULT_SETTINGS, readWithHnswSettings } from './hnsw-search.mts'
-import { read, readPool, write } from './runtime.mts'
+import { Pool, read, readPool, writePool } from './runtime.mts'
 import { beginTransaction } from './setup.mts'
 
 type PlanSettings = { plan_cache_mode: string; jit: string }
 
 describe('read pool plan mode', () => {
   it('plans reads generically with JIT off, and leaves writes on the default', async () => {
-    const reads = await read<PlanSettings>(createPlanSettingsProbeForTest())
-    expect(reads.rows[0]).toEqual({ plan_cache_mode: 'force_generic_plan', jit: 'off' })
+    await using reads = createStartupOptionsPool(readPool)
+    await using writes = createStartupOptionsPool(writePool)
 
-    const writes = await write<PlanSettings>(createPlanSettingsProbeForTest())
-    expect(writes.rows[0]).toEqual({ plan_cache_mode: 'auto', jit: 'off' })
+    expect(await readPlanSettings({ client: reads.pool })).toEqual({
+      plan_cache_mode: 'force_generic_plan',
+      jit: 'off',
+    })
+    expect(await readPlanSettings({ client: writes.pool })).toEqual({
+      plan_cache_mode: 'auto',
+      jit: 'off',
+    })
   })
 
   it('is overridden by HNSW searches and serializable transactions', async () => {
+    await using reads = createStartupOptionsPool(readPool)
+
+    await using transaction = await beginTransaction({ client: reads.pool })
     const hnsw = await readWithHnswSettings<PlanSettings>(
       createPlanSettingsProbeForTest(),
       HNSW_SEARCH_DEFAULT_SETTINGS,
+      transaction,
     )
     expect(hnsw.rows[0]?.plan_cache_mode).toBe('force_custom_plan')
 
-    await using transaction = await beginTransaction({ client: readPool, serializable: true })
-    const serializable = await read<PlanSettings>(createPlanSettingsProbeForTest(), {
-      query: transaction,
-    })
-    expect(serializable.rows[0]?.plan_cache_mode).toBe('force_custom_plan')
+    await using serializable = await beginTransaction({ client: reads.pool, serializable: true })
+    expect((await readPlanSettings({ query: serializable }))?.plan_cache_mode).toBe(
+      'force_custom_plan',
+    )
   })
 })
+
+async function readPlanSettings(options: Parameters<typeof read>[1]) {
+  const { rows } = await read<PlanSettings>(createPlanSettingsProbeForTest(), options)
+  return rows[0]
+}
+
+/**
+ * The test harness puts `options` in the database URL, which replaces a pool's startup options.
+ * This pool connects as the given pool does outside tests.
+ */
+function createStartupOptionsPool(source: typeof readPool) {
+  const url = new URL(source.options.connectionString!)
+  url.searchParams.delete('options')
+  const pool = new Pool({ ...source.options, connectionString: url.toString(), max: 2 })
+  return { pool, [Symbol.asyncDispose]: () => pool.end() }
+}
