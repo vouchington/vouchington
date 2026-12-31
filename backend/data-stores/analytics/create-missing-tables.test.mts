@@ -129,7 +129,7 @@ describe('createMissingAnalyticsTables', () => {
 
 describe('readS3TableMetadata', () => {
   it('reads the object an s3:// metadata location names', async () => {
-    const s3 = new S3Client({})
+    const s3 = new S3Client({ region: 'us-west-2' })
     const bucket = `analytics-metadata-${randomUUID().slice(0, 18)}`
     await s3.send(
       new CreateBucketCommand({
