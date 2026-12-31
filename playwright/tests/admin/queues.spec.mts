@@ -38,32 +38,23 @@ test.describe('Queue Dashboard', () => {
     expect(count).toBeGreaterThan(0)
   })
 
-  test('clicking trigger button opens confirmation dialog', async ({ page }) => {
+  test('scheduled job confirmation opens and can be cancelled', async ({ page }) => {
     const table = page.getByTestId('scheduled-jobs-table')
-    const firstTriggerButton = table.locator('tbody button').first()
+    const firstTriggerButton = table.getByTestId('queue-catalog-table-activate').first()
     await expect(firstTriggerButton).toBeVisible()
+    await expect(firstTriggerButton).toBeEnabled()
     await firstTriggerButton.click()
 
     const confirmationDialog = page.getByRole('alertdialog')
     await expect(confirmationDialog).toBeVisible({ timeout: SHORT_WAIT_TIMEOUT_MS })
-    await expect(page.getByTestId('scheduled-job-trigger-dialog-trigger')).toBeVisible()
-    const buttons = confirmationDialog.locator('button')
-    await expect(buttons).toHaveCount(2, { timeout: SHORT_WAIT_TIMEOUT_MS })
-  })
-
-  test('confirmation dialog can be cancelled', async ({ page }) => {
-    const table = page.getByTestId('scheduled-jobs-table')
-    const firstTriggerButton = table.locator('tbody button').first()
-    await expect(firstTriggerButton).toBeVisible()
-    await firstTriggerButton.click()
-
-    const confirmationDialog = page.getByRole('alertdialog')
-    await expect(confirmationDialog).toBeVisible({ timeout: SHORT_WAIT_TIMEOUT_MS })
-    const buttons = confirmationDialog.locator('button')
-    // First button is Cancel, second is Trigger
-    await buttons.first().click()
-
-    await expect(page.getByRole('alertdialog')).not.toBeVisible({ timeout: SHORT_WAIT_TIMEOUT_MS })
+    await expect(
+      confirmationDialog.getByTestId('scheduled-job-trigger-dialog-trigger'),
+    ).toBeVisible()
+    await expect(confirmationDialog.getByRole('button')).toHaveCount(2, {
+      timeout: SHORT_WAIT_TIMEOUT_MS,
+    })
+    await confirmationDialog.getByRole('button', { name: 'Cancel', exact: true }).click()
+    await expect(confirmationDialog).not.toBeVisible({ timeout: SHORT_WAIT_TIMEOUT_MS })
   })
 
   test('displays backfills table with expected columns', async ({ page }) => {
