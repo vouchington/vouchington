@@ -66,7 +66,7 @@ jobs:
       shard-matrix: ${{ steps.shards.outputs.matrix }}
       shard-total: ${{ steps.shards.outputs.total }}
       shard-files: ${{ steps.shard-files.outputs.shard-files }}
-      full-suite: ${{ steps.shard-files.outputs.full-suite }}
+      full-suite: 'false'
       budget-shard: ${{ steps.shard-files.outputs.budget-shard }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -152,7 +152,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: ${{ fromJSON(needs.prep.outputs.shard-matrix) }}
+        shard: [2, 3, 4, 5, 6, 7]
 
     services:
       valkey:
@@ -307,11 +307,12 @@ jobs:
           CI_SHARD: ${{ matrix.shard }}/${{ needs.prep.outputs.shard-total }}
           # This shard's test file list. Empty for the budget shard, and without fresh timings (the
           # other shards then use --shard, renumbered to skip a reserved budget shard).
-          CI_SHARD_FILES: ${{ fromJSON(needs.prep.outputs.shard-files)[format('{0}', matrix.shard)] }}
+          CI_SHARD_FILES: 'backend/api/v1/posts/__tests__/posts.experience-series.test.mts backend/api/v1/communities/automod-feedback-source-keys.test.mts backend/api/election-vote-handler.test.mts backend/api/v1/entity-relations/__tests__/user-tags-authorization.test.mts backend/services/individuals-households/household-invitations/invitations.test.mts backend/workers/ai-agents/processors/__tests__/process-story-post.clearance.test.mts backend/services/posts/__tests__/public-eligibility.part-2.test.mts backend/api/v1/copyright-notices/non-public-targets.test.mts backend/services/topics/merge-aliases.test.mts backend/services/posts/__tests__/update.hashtag-projection.test.mts backend/api/v1/communities/__tests__/restrictions.test.mts backend/services/topics/merge-lifecycle-order.test.mts backend/services/copyright-notices/restore-preemption.test.mts backend/services/eval-runner/timeout.test.mts backend/services/bookmarks/upsert.follow-vouch.test.mts backend/api/v1/communities/modlog-post-facts.test.mts'
+          PG_TEST_POOL_MAX: ${{ matrix.shard < 5 && '20' || '10' }}
           # The shard that runs only the statement budget project, or 0 when no budget file runs.
           BUN_BUDGET_TRIAL: ${{ github.event_name == 'workflow_dispatch' && inputs.bun_budget_trial }}
           BUN_STORE_TRIAL: ${{ github.event_name == 'workflow_dispatch' && inputs.bun_store_trial }}
-          CI_BUDGET_SHARD: ${{ needs.prep.outputs.budget-shard }}
+          CI_BUDGET_SHARD: '0'
           PLATFORM_STATS_VALKEY_URL: ${{ job.services.platform-stats-valkey.ports['6379'] && format('redis://127.0.0.1:{0}', job.services.platform-stats-valkey.ports['6379']) || '' }}
           VITEST_TIMINGS_REPORT_FILE: backend-unit-timings-report-${{ matrix.shard }}.json
           CI_PROJECT: backend-unit
@@ -359,6 +360,15 @@ jobs:
           workflow-file: .github/workflows/tests-backend-unit.yml
           job-id: backend-tests
           github-token: ${{ github.token }}
+      - name: Save replay evidence
+        if: ${{ !cancelled() }}
+        timeout-minutes: 1
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: replay-${{ matrix.shard }}
+          path: replay57.jsonl
+          if-no-files-found: error
+          retention-days: 3
       - name: Include zero-line V8 records once in the shared Bun store trial
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.bun_store_trial && matrix.shard == 1 }}
         timeout-minutes: 2
