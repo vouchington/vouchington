@@ -132,3 +132,47 @@ test('a competing approval updates the pending rejection and member count', asyn
   await expect(reject).toBeHidden()
   await expect(page.getByTestId('community-header-metrics')).toContainText('3 miembros')
 })
+
+test('a declined invitation retires the owner’s stale revoke action and copy link', async ({
+  page,
+  withMonitoredPage,
+}) => {
+  const { owner, path } = await seed('private')
+  const username = `guest-${randomSuffix()}`
+  const recipient = await createTestUser({ username })
+  await loginAsUser(page, owner.id)
+  await navigateTo(page, `${path}/settings/invites`)
+  const field = page.getByLabel('O nombre de usuario')
+  await expect(field).toBeEnabled()
+  await field.pressSequentially(username)
+  const sent = page.waitForResponse(
+    r => r.request().method() === 'POST' && r.url().endsWith('/invites') && r.ok(),
+  )
+  await page.getByTestId('community-invites-send-button').click()
+  const { community_invite: invite } = (await (await sent).json()) as {
+    community_invite: { id: string }
+  }
+  const copy = page.getByRole('button', { name: 'Copiar enlace' })
+  const revoke = page.getByTestId('invite-item-revoke')
+  await expect(copy).toBeEnabled()
+  await expect(revoke).toBeEnabled()
+
+  await withMonitoredPage(async other => {
+    await loginAsUser(other, recipient.id)
+    await navigateTo(other, `/communities/invite/id-${invite.id}`)
+    const decline = other.getByRole('button', { name: /Decline|Rechazar/ })
+    await expect(decline).toBeEnabled()
+    const decision = other.waitForResponse(
+      r => r.request().method() === 'POST' && r.url().endsWith('/invite-decisions') && r.ok(),
+    )
+    await decline.click()
+    await decision
+  })
+  await revoke.press('Enter')
+  await expect(
+    page.getByRole('alert').filter({ hasText: 'Esta invitación ya no está disponible.' }),
+  ).toBeVisible()
+  await expect(page.getByText('Rechazado', { exact: true })).toBeVisible()
+  await expect(copy).toBeHidden()
+  await expect(revoke).toBeHidden()
+})
