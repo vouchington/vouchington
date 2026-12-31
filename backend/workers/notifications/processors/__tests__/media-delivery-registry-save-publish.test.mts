@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import '../../../services/images/index.mts'
+import '../../../../services/images/index.mts'
 import { background } from '@queues/background/queues'
-import { getImagePlacementDeliveryKey } from '../../../../ts-shared/url-signing/index.mts'
+import { getImagePlacementDeliveryKey } from '../../../../../ts-shared/url-signing/index.mts'
 import {
   createTestTopic,
   createTestUser,
@@ -13,19 +13,19 @@ import {
 import { getTestMediaDeliveryRegistryRecordId } from '@voucha/test-helpers/entities/image-surface-placements'
 import { withholdTestMediaPlacement } from '@voucha/test-helpers/entities/media-delivery-repair'
 import { installTestMediaDeliveryEdge } from '@voucha/test-helpers/media-delivery-edge'
-import { updateProfileImageId } from '../../../services/my/identity.mts'
+import { updateProfileImageId } from '../../../../services/my/identity.mts'
 import {
   createProfileLink,
   deleteProfileLink,
   updateProfileLink,
-} from '../../../services/my/profile-links.mts'
-import { createCommunity } from '../../../services/communities/create.mts'
-import { updateCommunity } from '../../../services/communities/update.mts'
-import { getTopicByAny } from '../../../services/topics/get.mts'
-import { updateTopic } from '../../../services/topics/update.mts'
+} from '../../../../services/my/profile-links.mts'
+import { createCommunity } from '../../../../services/communities/create.mts'
+import { updateCommunity } from '../../../../services/communities/update.mts'
+import { getTopicByAny } from '../../../../services/topics/get.mts'
+import { updateTopic } from '../../../../services/topics/update.mts'
 import { createPost } from '@services/posts'
-import { setPostImages } from '../../../services/posts/images.mts'
-import { notificationsHandlers } from '../workers.mts'
+import { setPostImages } from '../../../../services/posts/images.mts'
+import { notificationsHandlers } from '../../workers.mts'
 
 const SYNC_JOB = 'notifications.processSyncMediaDeliveryRegistryImage'
 const APPLY_JOB = 'notifications.processApplyMediaDeliveryRegistryRecord'
