@@ -50,8 +50,6 @@ export const USER_KEY_PARTITION_TABLES: string[] = [
   'web_push_subscriptions',
   'post_feed_shares',
   'rss_feed_item_feed_shares',
-  'rss_feed_item_read_states',
-  'post_read_states',
 ]
 
 /** All tables that require monthly RANGE partitions with retention. */

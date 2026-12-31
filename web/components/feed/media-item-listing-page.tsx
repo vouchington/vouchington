@@ -27,6 +27,7 @@ import { createBreadcrumbSchema } from '@/lib/seo/structured-data-breadcrumbs'
 import type { ItemListInput } from '@vouchington/utils/json-ld'
 import { createCollectionPageSchema, createItemListSchema } from '@/lib/seo/structured-data'
 import type { RssFeedItemsFeedResponseBody } from '@/types/rss-feed-items'
+import { isInlineNewsReading } from '@/lib/preferences/news-reading-view'
 
 const NEXT_PAGE_ENDPOINT = '/api/v1/rss-feed-items'
 
@@ -79,6 +80,7 @@ function mediaItemListEntries(data: RssFeedItemsFeedResponseBody | null): ItemLi
 
 export async function MediaItemListingPage(config: MediaItemListingPageConfig) {
   const params = await config.searchParams
+  const inline = isInlineNewsReading(params)
   const configPromise = getHackerNewsConfig()
   const translations = getTranslations()
   const request = loadMediaItems(params, config.mediaType, config.includeTopics, configPromise)
@@ -141,6 +143,7 @@ export async function MediaItemListingPage(config: MediaItemListingPageConfig) {
       }
       breadcrumbItems={breadcrumbItems}
       routeKey={config.routeKey}
+      inline={inline}
       headerActions={headerActions}
       dataPw={config.dataPw}
       feed={await renderStreamedSection(
@@ -154,7 +157,8 @@ export async function MediaItemListingPage(config: MediaItemListingPageConfig) {
           return data ? (
             <NewsItemClusterList
               impressions={{ list_kind: 'news' }}
-              data={projectMediaListing(data)}
+              data={projectMediaListing(data, inline)}
+              inline={inline}
               nextPageEndpoint={NEXT_PAGE_ENDPOINT}
               nextPageParams={{
                 ...queryParams,

@@ -13,11 +13,9 @@ import type {
   CommunityMember,
   CommunityMembersResponseBody,
 } from '@/types/api-responses'
+import { useModerationActions } from './use-moderation-actions'
 
-export type CommunityMemberLoading = {
-  userId: string
-  action: 'role' | 'remove' | 'transfer' | 'ban'
-} | null
+type MemberAction = 'role' | 'remove' | 'transfer' | 'ban'
 
 export function useCommunityMembersManager({
   community,
@@ -41,7 +39,7 @@ export function useCommunityMembersManager({
   const results = mergePageResultsById(paginated.pages)
   const communityMembers = mergeRecords(paginated.pages, page => page.community_members)
   const users = mergeRecords(paginated.pages, page => page.users)
-  const [loading, setLoading] = useState<CommunityMemberLoading>(null)
+  const { loading, begin, finish } = useModerationActions<MemberAction>()
   const [rowErrors, setRowErrors] = useState<Record<string, string | undefined>>({})
   const [dialogError, setDialogError] = useState<string | null>(null)
   const [transferDialogUserId, setTransferDialogUserId] = useState<string | null>(null)
@@ -73,8 +71,8 @@ export function useCommunityMembersManager({
   }
 
   async function updateRole(userId: string, role: 'member' | 'moderator') {
+    if (!begin(userId, 'role')) return
     setRowErrors(prev => ({ ...prev, [userId]: undefined }))
-    setLoading({ userId, action: 'role' })
     try {
       await updateMemberRole(community.slug, userId, role)
       router.refresh()
@@ -82,13 +80,13 @@ export function useCommunityMembersManager({
       const message = reportMemberError(err)
       setRowErrors(prev => ({ ...prev, [userId]: message }))
     } finally {
-      setLoading(null)
+      finish(userId)
     }
   }
 
   async function handleRemove(userId: string) {
+    if (!begin(userId, 'remove')) return
     setRowErrors(prev => ({ ...prev, [userId]: undefined }))
-    setLoading({ userId, action: 'remove' })
     try {
       await removeMember(community.slug, userId)
       dismissUser(userId)
@@ -97,13 +95,13 @@ export function useCommunityMembersManager({
       const message = reportMemberError(err)
       setRowErrors(prev => ({ ...prev, [userId]: message }))
     } finally {
-      setLoading(null)
+      finish(userId)
     }
   }
 
   async function handleBan(userId: string, opts?: { reason?: string; expiresAt?: string }) {
+    if (!begin(userId, 'ban')) return
     setDialogError(null)
-    setLoading({ userId, action: 'ban' })
     try {
       await banMember(community.slug, userId, opts)
       setBanDialogUserId(null)
@@ -112,13 +110,13 @@ export function useCommunityMembersManager({
     } catch (err) {
       setDialogError(reportMemberError(err))
     } finally {
-      setLoading(null)
+      finish(userId)
     }
   }
 
   async function handleTransferOwnership(userId: string) {
+    if (!begin(userId, 'transfer')) return
     setDialogError(null)
-    setLoading({ userId, action: 'transfer' })
     try {
       await transferOwnership(community.slug, userId)
       setTransferDialogUserId(null)
@@ -126,7 +124,7 @@ export function useCommunityMembersManager({
     } catch (err) {
       setDialogError(reportMemberError(err))
     } finally {
-      setLoading(null)
+      finish(userId)
     }
   }
 

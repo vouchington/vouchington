@@ -1,7 +1,8 @@
 import { clampLimit } from '@services/pagination'
-import { read, write } from '@data-stores/psql'
+import { getEntityRelationsWorkLimit } from '@services/entity-relations/work-limits'
+import { read, withPrimaryReads, write } from '@data-stores/psql'
 import assert from 'http-assert'
-import { buildPageInfo, decodeUuidCursor, isSimpleCursor } from '@modules/pagination'
+import { buildPageInfo, decodeUuidCursor, encodeCursor, isSimpleCursor } from '@modules/pagination'
 import { sliceRawKeysetPage } from '@vouchington/pagination'
 import sql from 'sql-template-strings'
 import { getListItemStorageConfig } from './catalog.mts'
@@ -9,18 +10,19 @@ import type { ListItemType } from './types.mts'
 import { rowToListItem } from './item-row.mts'
 import { listPostDiscoveryFilter } from './listable.mts'
 import { candidatePostFacts } from './item-facts.mts'
+import {
+  appendReadPredicate,
+  unreadListWindow,
+  appendListReadState,
+  type ListItemReadOptions,
+} from './read-bookmark-sql.mts'
 export { addListItem, addListItems } from './add-item.mts'
 
 type ListItemPageRow = Record<string, unknown> & {
   id: string
   item_type: ListItemType
   root_post_type?: string | null
-}
-
-type ListItemReadOptions = {
-  includeRootPostType?: boolean
-  read?: boolean
-  currentUserId?: string
+  raw_end_id?: string | null
 }
 
 export async function removeListItem(
@@ -70,7 +72,9 @@ export async function searchListItems(
   assert(requestedLimit > 0 && requestedLimit <= 100, 422, 'limit must be between 1 and 100')
   const limit = clampLimit(requestedLimit, 20)
 
-  const rawLimit = limit + 1
+  const unread = options.read === false && !!options.currentUserId
+  const candidateLimit = unread ? getEntityRelationsWorkLimit('unread_candidate_limit') : limit
+  const rawLimit = candidateLimit + 1
   let afterId: string | undefined
   if (options.after) {
     afterId = decodeUuidCursor(
@@ -80,25 +84,43 @@ export async function searchListItems(
     ).id
   }
 
-  // Each arm is one index walk of eligible rows. The derived table merges those arms and
-  // limits the page once.
-  const query = sql`/* searchListItems */
+  // Merge the bounded index walks before checking read state for the unread view.
+  const query = sql`/* searchListItems */ WITH `
+  if (unread && options.currentUserId) {
+    query.append(
+      unreadListWindow(listId, options.currentUserId, afterId, candidateLimit, !!options.mediaType),
+    )
+  }
+  query.append(sql`candidate_page AS MATERIALIZED (
     SELECT page.id, page.list_id, page.item_type, page.entity_id, page.order_index,
            page.created_at, page.media_type, page.entity_label, page.label_markdown,
-           page.label_summary`
+           page.label_summary`)
   if (options.includeRootPostType) query.append(sql`, page.root_post_type`)
-  query.append(sql` FROM (`)
+  query.append(sql` FROM `)
+  // Walk survivors in cursor order so a full page stops further visibility and label probes.
+  if (unread) query.append(sql`(SELECT * FROM unread_keys ORDER BY id DESC) k CROSS JOIN LATERAL `)
+  query.append(sql`(`)
+  const candidates = unread ? { ...options, read: undefined, unreadKeys: true } : options
   if (!options.mediaType) {
-    appendPostListArm(query, listId, afterId, rawLimit, options)
+    appendPostListArm(query, listId, afterId, rawLimit, candidates)
     query.append(sql` UNION ALL `)
   }
-  appendRssListArm(query, listId, afterId, rawLimit, options)
-  query.append(sql`) page
-    ORDER BY page.id DESC
-    LIMIT ${rawLimit}`)
+  appendRssListArm(query, listId, afterId, rawLimit, candidates)
+  query.append(sql`) page `)
+  query.append(unread ? sql`ORDER BY k.id DESC` : sql`ORDER BY page.id DESC`)
+  query.append(sql` LIMIT ${limit + 1}
+  )`)
 
-  const { rows } = await read<ListItemPageRow>(query)
-  const { window, hasMore } = sliceRawKeysetPage(rows, limit)
+  const viewer = options.currentUserId
+  appendListReadState(query, viewer, unread)
+
+  const readPage = () => read<ListItemPageRow>(query)
+  const { rows: pageRows } = await (viewer ? withPrimaryReads(readPage) : readPage())
+  const rawEndId = pageRows[0]?.raw_end_id
+  const { window, hasMore } = sliceRawKeysetPage(
+    pageRows.filter(row => row.id),
+    limit,
+  )
   const results = window.map(row => ({
     ...rowToListItem(row, row.item_type),
     ...(options.includeRootPostType && row.item_type === 'post'
@@ -106,15 +128,16 @@ export async function searchListItems(
       : {}),
   }))
 
-  return {
-    results,
-    page_info: buildPageInfo(window, {
-      hasNextPage: hasMore,
-      getCursor: row => ({ id: row.id }),
-    }),
+  const pageInfo = buildPageInfo(window, {
+    hasNextPage: hasMore,
+    getCursor: row => ({ id: row.id }),
+  })
+  if (!hasMore && rawEndId) {
+    pageInfo.has_next_page = true
+    pageInfo.end_cursor = encodeCursor({ id: rawEndId })
   }
+  return { results, page_info: pageInfo }
 }
-
 function appendPostListArm(
   query: ReturnType<typeof sql>,
   listId: string,
@@ -133,6 +156,7 @@ function appendPostListArm(
     JOIN posts root_post ON root_post.id = COALESCE(candidate_post.root_post_id, candidate_post.id)
     WHERE li.user_list_id = ${listId}::uuid
       AND li.removed_at IS NULL`)
+  if (options.unreadKeys) query.append(sql` AND li.id = k.id AND li.post_id = k.post_id`)
   if (afterId) query.append(sql` AND li.id < ${afterId}::uuid`)
   query
     .append(sql` AND `)
@@ -171,28 +195,12 @@ function appendRssListArm(
         WHERE source.rss_feed_item_id = rfi.id
       )`)
   if (afterId) query.append(sql` AND li.id < ${afterId}::uuid`)
+  if (options.unreadKeys)
+    query.append(sql` AND li.id = k.id AND li.rss_feed_item_id = k.rss_feed_item_id`)
   if (options.mediaType) query.append(sql` AND rfi.media_type::text = ${options.mediaType}`)
   appendReadPredicate(query, 'rss_feed_item', options)
   query.append(sql`
     ORDER BY li.id DESC
     LIMIT ${rawLimit}
   )`)
-}
-
-function appendReadPredicate(
-  query: ReturnType<typeof sql>,
-  itemType: 'post' | 'rss_feed_item',
-  options: ListItemReadOptions,
-): void {
-  if (options.read === undefined || !options.currentUserId) return
-  const userId = options.currentUserId
-  const predicate =
-    itemType === 'post'
-      ? sql`EXISTS (
-          SELECT 1 FROM post_read_states
-          WHERE user_id = ${userId}::uuid AND post_id = li.post_id)`
-      : sql`EXISTS (
-          SELECT 1 FROM rss_feed_item_read_states
-          WHERE user_id = ${userId}::uuid AND rss_feed_item_id = li.rss_feed_item_id)`
-  query.append(options.read ? sql` AND ` : sql` AND NOT `).append(predicate)
 }

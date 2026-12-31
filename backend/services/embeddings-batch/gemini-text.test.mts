@@ -6,6 +6,7 @@ import { createGcsTestBucket } from '@voucha/test-helpers/gcs-emulator'
 import { getGcsEmulatorEndpoint } from '@voucha/test-helpers/gcs-emulator-endpoint'
 import { createVertexHttpFixture } from '@voucha/test-helpers/vertex-http'
 import { downloadGcsObject, uploadGcsFile } from './gcs.mts'
+import { GoogleBatchApiError } from './google-http.mts'
 import { pollGeminiTextBatch, submitGeminiTextBatch } from './gemini-text.mts'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { geminiConfig } from '@services/ai-usage/gemini-config'
@@ -22,6 +23,33 @@ const request = {
 const name = 'projects/123456/locations/us/batchPredictionJobs/text-job'
 
 describe('Gemini text batches', () => {
+  it.each([
+    [401, true],
+    [403, false],
+  ] as const)(
+    'preserves credential rejection %i during batch submission (storage=%s)',
+    async (status, storage) => {
+      onTestFinished(overrideDynamicConfigFieldsForTest(geminiConfig, { enabled: true }))
+      const fixture = createVertexHttpFixture()
+      fixture.agent
+        .get('https://storage.googleapis.com')
+        .intercept({ method: 'POST', path: /\/upload\/storage\/v1\/b\/[^/]+\/o\?/ })
+        .reply(storage ? status : 200, {})
+      if (!storage) {
+        fixture.agent
+          .get('https://aiplatform.us.rep.googleapis.com')
+          .intercept({ method: 'POST', path: /\/batchPredictionJobs$/ })
+          .reply(status, {})
+      }
+      const batch = { id: randomUUID(), model, requests: new Map([['case', request]]) }
+      const submitted = fixture.run(() => submitGeminiTextBatch(batch))
+      await expect(submitted).rejects.toBeInstanceOf(GoogleBatchApiError)
+      await expect(submitted).rejects.toMatchObject({ status, storage })
+      // Cached tokens can leave the fixture's persistent auth mocks unused.
+      expect(fixture.agent.pendingInterceptors().filter(mock => !mock.persist)).toEqual([])
+    },
+  )
+
   it('rejects empty and oversized inputs before uploading', async () => {
     onTestFinished(overrideDynamicConfigFieldsForTest(geminiConfig, { enabled: true }))
     const requests = new Map<string, GenerateJsonRequest<unknown>>()

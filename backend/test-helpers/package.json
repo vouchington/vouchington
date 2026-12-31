@@ -96,7 +96,7 @@
     "undici": "^8.14.1",
     "uuid": "^14.0.3",
     "valkyries": "^1.0.1",
-    "vouchington-tooling": "^10.0.0"
+    "vouchington-tooling": "^11.0.0"
   },
   "devDependencies": {
     "@apple/app-store-server-library": "^4.0.0",

@@ -1,3 +1,4 @@
+import { ModelProviderError } from '@vouchington/ai/providers'
 import { apiEgressProxyTransport } from '@modules/api-egress-proxy'
 import { accessTokenUntilAborted, VERTEX_API_BASE_URL } from '@modules/vertex'
 
@@ -17,7 +18,13 @@ export async function googleRequest(
   init: RequestInit & { duplex?: 'half' } = {},
 ): Promise<Response> {
   const signal = init.signal ?? AbortSignal.timeout(120_000)
-  const token = await accessTokenUntilAborted(signal)
+  const token = await accessTokenUntilAborted(signal).catch((err: unknown) => {
+    signal.throwIfAborted()
+    throw new ModelProviderError('client-unavailable', 'Vertex authentication failed.', {
+      retryClass: 'transient',
+      cause: err,
+    })
+  })
   signal.throwIfAborted()
   const headers = new Headers(init.headers)
   headers.set('authorization', `Bearer ${token}`)

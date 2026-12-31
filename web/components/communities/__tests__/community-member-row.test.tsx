@@ -29,7 +29,7 @@ function makeState(
 ): CommunityMembersManagerState {
   return {
     users: { 'u-2': { id: 'u-2', username: 'someone' } },
-    loading: null,
+    loading: new Map(),
     isModerator: false,
     banDialogUserId: null,
     setBanDialogUserId: vi.fn<(id: string | null) => void>(),

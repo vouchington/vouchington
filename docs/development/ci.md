@@ -123,9 +123,10 @@ If checkout leaves no script, the step tries to read just the reporter at the ru
 through the GitHub API. If that fails too, the original checkout failure stands.
 
 Workflows that run checkout here set both low-speed variables, including both checkouts in Lint Links.
-Gitleaks and pnpm Dedupe still run checkout in reusable workflows that do not inherit
-these limits from the caller. Update `.github/tooling.yml` and both Lint Links refs
-alongside the tooling action and workflow pins when adopting a release.
+Gitleaks and pnpm Dedupe run checkout in reusable workflows that do not inherit
+limits from the caller, so those workflows set the same limits themselves. Update
+`.github/tooling.yml` and both Lint Links refs alongside the tooling action and workflow
+pins when adopting a release.
 The range fetches in `main-tests-compute-plans.sh` and
 `test-plan-prepare-range.sh` inherit the same limits without checkout's retry. If a slow
 fetch repeatedly fails, check for long pack preparation. Even five-byte keepalives every

@@ -118,6 +118,50 @@ describe('Member action errors', () => {
     vi.clearAllMocks()
   })
 
+  it.each(['role', 'remove'])(
+    'protects both rows until their own requests settle, %s first',
+    async order => {
+      const role = Promise.withResolvers<void>()
+      const remove = Promise.withResolvers<void>()
+      vi.mocked(updateMemberRole).mockReturnValueOnce(role.promise)
+      vi.mocked(removeMember).mockReturnValueOnce(remove.promise)
+      const { result } = renderHook(() =>
+        useCommunityMembersManager({
+          community: makeCommunity(),
+          currentUserMembership: makeCommunityMember({ role: 'owner' }),
+          data: emptyData,
+        }),
+      )
+      act(() => {
+        void result.current.handleMakeModerator('a')
+        void result.current.handleRemove('b')
+        void result.current.handleRemove('a')
+        void result.current.handleMakeModerator('a')
+        void result.current.handleBan('b')
+        void result.current.handleTransferOwnership('b')
+      })
+      expect(updateMemberRole).toHaveBeenCalledOnce()
+      expect(removeMember).toHaveBeenCalledOnce()
+      expect(mockBanMember).not.toHaveBeenCalled()
+      expect(transferOwnership).not.toHaveBeenCalled()
+      expect(result.current.loading.get('a')).toBe('role')
+      expect(result.current.loading.get('b')).toBe('remove')
+      const finished = order === 'role' ? 'a' : 'b'
+      const pending = order === 'role' ? 'b' : 'a'
+      await act(async () => {
+        ;(order === 'role' ? role : remove).reject(new ApiError('Declined', 422))
+      })
+      expect(result.current.rowErrors[finished]).toBe('Declined')
+      expect(result.current.loading.has(finished)).toBe(false)
+      expect(result.current.loading.has(pending)).toBe(true)
+      await act(async () => {
+        ;(order === 'role' ? remove : role).resolve()
+      })
+      expect(result.current.loading.size).toBe(0)
+      expect(result.current.rowErrors[finished]).toBe('Declined')
+    },
+  )
+
   it('keeps the reason and announces a failed ban inside the dialog', async () => {
     const error = new ApiError('Internal Server Error', 500)
     mockBanMember.mockRejectedValueOnce(error)

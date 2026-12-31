@@ -20,7 +20,8 @@ export const LANDING_PAGE_ANALYTICS_ITEM_CLICKS_LIMIT = 1000
 
 /**
  * Athena engine v3 (Trino) SQL, one query for every section so a page costs one query round trip.
- * Every table read filters on the `event_date` partition column. Parameters are positional `?`:
+ * Every table read filters on the `event_date` column, the day partition of the
+ * tables that have one. Parameters are positional `?`:
  * page id (views), page id (clicks).
  *
  * Totals and per-item clicks cover the last LANDING_PAGE_ANALYTICS_TOTALS_WINDOW_DAYS days;

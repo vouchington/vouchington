@@ -45,25 +45,26 @@ const amexLink: UserReferralLinkWithDetails = {
 function Actions({
   value,
   hasPlusTier = true,
-  confirmingDeleteId = null,
+  confirmingDelete = false,
 }: {
   value: UserReferralLinkWithDetails
   hasPlusTier?: boolean
-  confirmingDeleteId?: string | null
+  confirmingDelete?: boolean
 }) {
   return (
     <StoryFrame width='max-w-3xl'>
       <div className='space-y-3'>
         <ReferralLinkStatus link={value} />
         <ReferralLinkActions
-          confirmingDeleteId={confirmingDeleteId}
+          confirmingDelete={confirmingDelete}
           hasPlusTier={hasPlusTier}
           link={value}
           loadingIds={new Set()}
           onDelete={noop}
           onToggleActive={noop}
           onUnfurl={noop}
-          setConfirmingDeleteId={noop}
+          onRequestDelete={noop}
+          onCancelDelete={noop}
           onStartEdit={noop}
         />
       </div>
@@ -107,7 +108,7 @@ export const ConfirmingDelete: Story = {
   render: () => (
     <Actions
       value={link}
-      confirmingDeleteId={link.id}
+      confirmingDelete
     />
   ),
 }

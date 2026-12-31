@@ -5,10 +5,10 @@
     "user": {
       "all": {
         "on": {
-          "count": 71,
-          "list": 234000,
+          "count": 70,
+          "list": 233000,
           "core": 94000,
-          "output": 219000
+          "output": 218000
         }
       },
       "Reader": {
@@ -21,7 +21,7 @@
       },
       "Plus": {
         "on": {
-          "count": 63,
+          "count": 62,
           "list": 236000,
           "core": 110000,
           "output": 240000

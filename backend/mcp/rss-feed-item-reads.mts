@@ -53,7 +53,7 @@ type DetailResult =
 export const listRssFeedItemsTool: MergedToolSource<ListArgs, ListResult> = {
   schema: {
     description:
-      'Search and page RSS feed items by keyword, semantic text, similar item, feed, media type or read state. Returns at most 100 items per page and page_info.end_cursor for the next page.',
+      'Search and page RSS feed items by keyword, semantic text, similar item, feed, media type or read state. Returns at most 100 items per page. Follow page_info.end_cursor when has_next_page is true, even if the current page is empty.',
     parameters: {
       type: 'object',
       properties: {

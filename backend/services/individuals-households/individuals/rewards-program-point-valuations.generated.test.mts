@@ -113,6 +113,7 @@ describe('rewards-program-point-valuations.generated', () => {
       }),
     ).rejects.toMatchObject({
       status: 409,
+      code: 'POINT_VALUATION_ALREADY_EXISTS',
       message: 'You already have a valuation for this rewards program',
     })
   })

@@ -3,6 +3,15 @@ import { buildRssFeedItemTopicMembershipExists } from '@modules/feed-query-build
 import { feedIsEnabledAndDiscoverableSql } from '@modules/feed-query-builders/discoverability-sql'
 import sql, { type SQLStatement } from 'sql-template-strings'
 
+export function appendWhereClauses(query: SQLStatement, filters: SQLStatement[]) {
+  if (filters.length === 0) return
+  query.append(sql` WHERE `)
+  filters.forEach((filter, index) => {
+    if (index > 0) query.append(sql` AND `)
+    query.append(filter)
+  })
+}
+
 export function buildFeedOwnerTopicFilter(ids: string[]): SQLStatement {
   const filter = sql`EXISTS (
       SELECT 1 FROM rss_feed_item_sources rfis

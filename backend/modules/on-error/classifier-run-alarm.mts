@@ -1,7 +1,8 @@
 import Sentry from './sentry.mts'
-import { shouldLogToConsole } from './should-log-to-console.mts'
+import { shouldLogToConsole, hourlyConsoleWarning } from './should-log-to-console.mts'
 import { consoleContext } from './console-format.mts'
 
+const shouldWarn = hourlyConsoleWarning()
 const periodicThrottleMs = 60 * 60 * 1000
 const lastPeriodicReportedAt = new Map<string, number>()
 
@@ -127,10 +128,13 @@ export function recordClassifierRunAlarm(context: ClassifierRunAlarmContext): vo
   const extra = Object.fromEntries(
     Object.entries(context).filter(([field]) => fields.includes(field)),
   )
-  if (shouldLogToConsole()) {
+  const key = `${kind}:${classifier}`
+  const periodic = PERIODIC_KINDS.has(kind)
+  const capture = !periodic || shouldCapturePeriodic(key)
+  if (periodic ? shouldLogToConsole(capture) : shouldWarn(key)) {
     console.warn('[classifier-runs] run alarm', consoleContext({ kind, ...extra }, context))
   }
-  if (PERIODIC_KINDS.has(kind) && !shouldCapturePeriodic(`${kind}:${classifier}`)) return
+  if (!capture) return
   Sentry.captureMessage('classifier_run_alarm', {
     level: 'error',
     fingerprint: ['classifier_run_alarm', kind, classifier],

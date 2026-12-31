@@ -1,5 +1,5 @@
 import { expect, it, describe } from 'vitest'
-import { queryBookmarksForRelation } from './query.mts'
+import { queryBookmarkGroupsForRelationPlans } from './query.mts'
 import { createTestUser, createTestTopic } from '@voucha/test-helpers'
 import { bookmarkEntity, unbookmarkEntity } from './upsert.mts'
 import { getEntityRelationMetadataOrThrow } from '@services/entity-relations/metadata'
@@ -23,24 +23,36 @@ describe('query.generated', () => {
     await bookmarkEntity(user, 'topic', unrequested!, 'follow')
 
     expect(
-      await queryBookmarksForRelation(user.id, 'topic', relation, [
-        active!.id,
-        removed!.id,
-        other!.id,
-      ]),
-    ).toEqual([{ object_id: active!.id, _bookmark_type: 'follow' }])
+      await queryBookmarkGroupsForRelationPlans(
+        user.id,
+        [
+          {
+            groupIndex: 0,
+            entityTypeName: 'topic',
+            relations: [relation],
+            objectIds: [active!.id, removed!.id, other!.id],
+          },
+        ],
+        1,
+      ),
+    ).toEqual([{ [active!.id]: { follow: true } }])
   })
 
-  it('queryBookmarksForRelation rejects unknown relation metadata', async () => {
+  it('rejects unknown relation metadata', async () => {
     await expect(
-      queryBookmarksForRelation(
+      queryBookmarkGroupsForRelationPlans(
         '00000000-0000-7000-8000-000000000001',
-        'topic',
-        {
-          table_name: 'relation__user__follow__topic__invalid',
-          predicate: 'follow',
-        },
-        ['00000000-0000-7000-8000-000000000002'],
+        [
+          {
+            groupIndex: 0,
+            entityTypeName: 'topic',
+            relations: [
+              { table_name: 'relation__user__follow__topic__invalid', predicate: 'follow' },
+            ],
+            objectIds: ['00000000-0000-7000-8000-000000000002'],
+          },
+        ],
+        1,
       ),
     ).rejects.toThrow('Unknown user bookmark relation')
   })

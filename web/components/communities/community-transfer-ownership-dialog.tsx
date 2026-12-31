@@ -25,10 +25,7 @@ interface Props {
 
 export function TransferOwnershipDialog({ community, member, state, username }: Props) {
   const t = useTranslations()
-  const transferLoading =
-    state.loading !== null &&
-    state.loading.userId === member.user_id &&
-    state.loading.action === 'transfer'
+  const transferLoading = state.loading.get(member.user_id) === 'transfer'
   return (
     <AlertDialog
       open={state.transferDialogUserId === member.user_id}
@@ -39,6 +36,7 @@ export function TransferOwnershipDialog({ community, member, state, username }: 
     >
       <AlertDialogTrigger asChild>
         <Button
+          disabled={state.loading.has(member.user_id)}
           data-pw='community-transfer-ownership-dialog-transfer-ownership'
           size='sm'
           variant='outline'

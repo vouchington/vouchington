@@ -1,3 +1,4 @@
+import { type reportFailure, isAdmissionFailure } from './report-failure.mts'
 import { handleAgentTopics } from './agent-topics.mts'
 import { dispatch, type Dependencies } from './dispatch.mts'
 import type { JsonBatchResult } from '@modules/model-providers'
@@ -18,12 +19,7 @@ import {
   deferEvalPoll,
   type EvalJob,
 } from '@services/evals/job-store'
-import {
-  type reportFailure,
-  reconcileRefusal,
-  unavailableReceipt,
-  isAdmissionFailure,
-} from './failures.mts'
+import { reconcileRefusal, unavailableReceipt } from './failures.mts'
 import assert from 'http-assert'
 import { nextStep, planRequests } from './rounds.mts'
 import { loadPrompts } from '@services/evals/admission-classifiers'
@@ -71,7 +67,7 @@ async function advance(job: EvalJob, deps: Dependencies) {
       deps.poll
         ? deps.poll(selection, receipt, items)
         : evalProvider(job, arm, selection).poll(receipt, items)
-    ).catch(unavailableReceipt)
+    ).catch((err: unknown) => unavailableReceipt(job, selection, err))
     if (polled === null) {
       await deferEvalPoll(job)
       return

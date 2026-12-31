@@ -53,13 +53,7 @@ const groups = [
 const mergedNames = new Set(groups.map(group => group.name))
 const hash = (value: unknown) => createHash('sha256').update(JSON.stringify(value)).digest('hex')
 const customer = { id: 'catalog-contract-caller', roles: [], membership_plan: null }
-const participationNames = [
-  'act_on_post',
-  'vote',
-  'set_rss_feed_item_read',
-  'share_rss_feed_item',
-  'submit_rss_feed',
-]
+const participationNames = ['act_on_post', 'vote', 'share_rss_feed_item', 'submit_rss_feed']
 const plusScopes = (Object.keys(SCOPE_DEFINITIONS) as ApiScope[]).filter(
   scope =>
     SCOPE_DEFINITIONS[scope].audience === 'user' &&
@@ -171,15 +165,15 @@ describe('generated MCP catalog contracts', () => {
 
   it('pins Reader and Plus participation-discovery snapshots', () => {
     const reader = listMcpToolsForUser(customer, readerScopes, USER_MCP_SERVER_CONFIG)
-    expect(JSON.stringify(reader)).toHaveLength(55823)
-    expect(hash(reader)).toBe('4fc9581bea0ff2f6bb3b32372fcf12a1ebbae253b13781b1caae9cf5f3948bc2')
+    expect(JSON.stringify(reader)).toHaveLength(55948)
+    expect(hash(reader)).toBe('cb91dd06d7076f64788f6a2b7769a7b6eb29779583be1f68f11d5a01a8e9c37e')
 
     const paid = listMcpToolsForUser(
       { ...customer, membership_plan: 'plus' },
       plusScopes,
       USER_MCP_SERVER_CONFIG,
     )
-    expect(paid).toHaveLength(67)
+    expect(paid).toHaveLength(66)
     expect(
       paid
         .filter(tool => participationNames.includes(tool.name))
@@ -187,7 +181,7 @@ describe('generated MCP catalog contracts', () => {
         .toSorted(),
     ).toEqual(participationNames.toSorted())
     expect(hash(paid.filter(tool => !participationNames.includes(tool.name)))).toBe(
-      '346f102ab980dcdf634837c9e29d1425cd1d8cb5161729da0651ecc07a684fc7',
+      'a6fbb0be48570339dd6f0509a47820f9b836cf18367ebeb84b03323dead50895',
     )
     for (const config of [USER_MCP_SERVER_CONFIG, ADMIN_MCP_SERVER_CONFIG]) {
       expect(

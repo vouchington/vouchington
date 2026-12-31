@@ -17,6 +17,17 @@ const card: IndividualCard = {
 }
 
 describe('buildCardUpdatePayload', () => {
+  it('sends restored fields from a lost update alongside new edits and omits untouched dates', () => {
+    const draft = { ...cardToEditForm(card, 'en'), note: 'Keep this' }
+    const retry = new Set(['credit_limit', 'is_authorized_user', 'authorized_user_of_card_id'])
+    expect(buildCardUpdatePayload(card, draft, 'en', retry)).toEqual({
+      credit_limit: card.credit_limit,
+      is_authorized_user: false,
+      authorized_user_of_card_id: null,
+      note: 'Keep this',
+    })
+  })
+
   it('returns null for a no-op edit', () => {
     expect(buildCardUpdatePayload(card, cardToEditForm(card, 'en'), 'en')).toBeNull()
   })

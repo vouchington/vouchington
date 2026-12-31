@@ -1,10 +1,10 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { usePaginatedList, type PaginatedListParams } from '@/hooks/use-paginated-list'
 import { mergeRecords } from '@ts-shared/utils/collections'
 import { useAuth } from '@/lib/auth/context'
-import { RSS_ITEM_HIDDEN_EVENT } from '@/lib/rss-item-modal'
+import { useHiddenNewsItems } from './use-hidden-news-items'
 import {
   buildClusters,
   orderedVisibleItemIds,
@@ -26,16 +26,7 @@ export function useNewsItemClusters(
   const pagination = usePaginatedList(data, nextPageEndpoint, nextPageParams)
   const { pages } = pagination
   const viewerId = useAuth().currentUser?.id ?? null
-  const [hiddenItemIds, setHiddenItemIds] = useState<Set<string>>(new Set())
-
-  useEffect(() => {
-    function onItemHidden(event: Event) {
-      if (!(event instanceof CustomEvent) || typeof event.detail?.id !== 'string') return
-      setHiddenItemIds(prev => new Set<string>([...prev, event.detail.id]))
-    }
-    window.addEventListener(RSS_ITEM_HIDDEN_EVENT, onItemHidden)
-    return () => window.removeEventListener(RSS_ITEM_HIDDEN_EVENT, onItemHidden)
-  }, [])
+  const hiddenItemIds = useHiddenNewsItems()
 
   const allFeedItems = mergeRecords(pages, page => page.rss_feed_items)
   const candidates = selectFirstStoryPages(pages, allFeedItems)
@@ -67,13 +58,17 @@ export function useNewsItemClusters(
     continuationPages,
   )
   const clusters = buildClusters(allResults, allItems, selections, storyContinuations.byStory)
+  const unreadOnly = nextPageParams.read === false
   const visibleClusters = clusters.flatMap(cluster => {
     if (hiddenItemIds.has(cluster.primary.id)) return []
     return [
       {
         ...cluster,
         hasMoreStoryItems: cluster.hasMoreStoryItems || cluster.storyLoadError,
-        storyItems: cluster.storyItems.filter(item => !hiddenItemIds.has(item.id)),
+        storyItems: cluster.storyItems.filter(
+          item =>
+            !hiddenItemIds.has(item.id) && (!unreadOnly || !sidecars.allBookmarks[item.id]?.read),
+        ),
       },
     ]
   })

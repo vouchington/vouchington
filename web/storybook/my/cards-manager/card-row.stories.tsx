@@ -49,7 +49,7 @@ const freedom: IndividualCard = {
 
 function CardRow({ card }: { card: IndividualCard }) {
   const [editing, setEditing] = useState(false)
-  const [confirmingDeleteId, setConfirmingDeleteId] = useState<string | null>(null)
+  const [confirmingDelete, setConfirmingDelete] = useState(false)
   const [removed, setRemoved] = useState(false)
   if (removed) return <p>Removed {card.card.name}</p>
   if (editing) return <p>Editing {card.card.name}</p>
@@ -57,12 +57,12 @@ function CardRow({ card }: { card: IndividualCard }) {
     <CardDisplayRow
       card={card}
       cards={[reserve, freedom]}
-      confirmingDeleteId={confirmingDeleteId}
+      confirmingDelete={confirmingDelete}
       loading={false}
       onEdit={() => setEditing(true)}
       onConfirmDelete={() => setRemoved(true)}
-      onCancelDelete={() => setConfirmingDeleteId(null)}
-      onStartDelete={() => setConfirmingDeleteId(card.id)}
+      onCancelDelete={() => setConfirmingDelete(false)}
+      onStartDelete={() => setConfirmingDelete(true)}
     />
   )
 }

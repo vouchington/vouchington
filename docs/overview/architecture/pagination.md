@@ -49,6 +49,19 @@ when it was filtered out as hidden, deleted, blocked or otherwise ineligible. De
 cursor can reveal that such a row exists and its sort key (such as an ID or timestamp), but not its
 content.
 
+### Unread RSS and list pages
+
+RSS search, personalized feeds and lists share `entity-relations-work-config.unread_candidate_limit`
+(default 1,000, maximum 2,000). An empty page can still carry a continuation when all inspected
+candidates were read. Continue with its cursor while `has_next_page` is true. The web reader pauses
+after `READER_EMPTY_PAGE_LIMIT` consecutive empty pages (default 5, maximum 10) and offers
+**Load more**. Only an exhausted cursor commits the empty state.
+
+RSS search and lists fetch the viewer's read IDs for the candidate window in bulk. They apply
+visibility checks to the surviving rows before returning content. A sparse page continues from
+the last raw key inspected. When a matching lookahead exists the cursor stays on the last
+returned result so the next unread item remains reachable.
+
 ### Semantic RSS Search
 
 Unscoped semantic RSS search pages through a bounded set of approximate vector matches,

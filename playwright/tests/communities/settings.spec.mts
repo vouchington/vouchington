@@ -1,12 +1,13 @@
 import { navigateTo, reloadPage } from '../../helpers/hydration.mts'
-import { test, expect, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
+import { test, expect, protectPlaywrightHookTimeouts, type Page } from '../../helpers/test.mts'
 import { apiRequest } from '../../helpers/api-request.mts'
-import { loginAsAdmin, loginAsUser } from '../../helpers/auth.mts'
+import { loginAsAdmin, loginAsUser, withCleanUser } from '../../helpers/auth.mts'
 import { randomSuffix } from '@vouchington/playwright'
 import {
   createTestUserWithAge,
   getTestCommunityMember,
   insertTestCommunityMember,
+  insertTestCommunity,
   CONTRIBUTING_USER_AGE_MS,
 } from '../../../backend/test-helpers/index.mts'
 import { TEST_USER_ID } from '../../../integration-tests/web/helpers/constants.mts'
@@ -207,4 +208,77 @@ test.describe('Community Settings', () => {
       await expect(page.getByTestId('community-moderation-heading')).toBeVisible()
     })
   })
+})
+
+async function createDraftFixture(page: Page) {
+  const owner = await withCleanUser(page)
+  const { slug, name } = createCommunityFixture()
+  const community = await insertTestCommunity({
+    createdById: owner.id,
+    slug,
+    name,
+    visibility: 'public',
+  })
+  await insertTestCommunityMember({ communityId: community.id, userId: owner.id, role: 'owner' })
+  const path = `/communities/${slug}/settings`
+  const newSlug = `new-${randomSuffix()}`
+  const newPath = `/communities/${newSlug}/settings`
+  const endpoint = `/api/v1/communities/${community.id}`
+  return { owner, path, name, newPath, newSlug, endpoint }
+}
+
+test('a draft survives a change to the community slug in another browser', async ({
+  page,
+  withMonitoredPage,
+}) => {
+  const { owner, path, name, newPath, newSlug } = await createDraftFixture(page)
+  await navigateTo(page, path)
+  const field = page.getByTestId('community-settings-name-input')
+  await expect(field).toBeEnabled()
+  await field.clear()
+  await field.pressSequentially(`${name} renamed`)
+  await expect(field).toHaveValue(`${name} renamed`)
+  await withMonitoredPage(async other => {
+    await loginAsUser(other, owner.id)
+    await navigateTo(other, path)
+    const slugField = other.getByTestId('community-settings-slug-input')
+    await expect(slugField).toBeEnabled()
+    await slugField.clear()
+    await slugField.pressSequentially(newSlug)
+    await other.getByTestId('community-settings-save-button').click()
+    await expect(other).toHaveURL(newPath)
+  })
+
+  await page.getByTestId('community-settings-save-button').click()
+  await expect(page).toHaveURL(newPath)
+  await reloadPage(page)
+  await expect(field).toHaveValue(`${name} renamed`)
+  await expect(page.getByTestId('community-settings-slug-input')).toHaveValue(newSlug)
+})
+
+test('Keep editing preserves a draft after another session restores and renames the community', async ({
+  page,
+  withMonitoredPage,
+}) => {
+  const { owner, path, endpoint, newPath, newSlug } = await createDraftFixture(page)
+  expect((await apiRequest(page, 'PATCH', endpoint, { archive: true })).ok()).toBe(true)
+  await navigateTo(page, path)
+  const field = page.getByTestId('community-settings-name-input')
+  await expect(field).toBeEnabled()
+  await field.clear()
+  await field.pressSequentially('Draft after restore')
+  await withMonitoredPage(async other => {
+    await loginAsUser(other, owner.id)
+    expect((await apiRequest(other, 'PATCH', endpoint, { archive: false })).ok()).toBe(true)
+    expect((await apiRequest(other, 'PATCH', endpoint, { slug: newSlug })).ok()).toBe(true)
+  })
+  await page.getByRole('button', { name: 'Restore Community' }).click()
+  await page.getByRole('button', { name: 'Confirm Restore' }).click()
+  await page.getByRole('button', { name: 'Keep editing' }).click()
+  await expect(field).toHaveValue('Draft after restore')
+  await expect(page.getByRole('button', { name: 'Archive Community' })).toBeEnabled()
+  await page.getByTestId('community-settings-save-button').click()
+  await expect(page).toHaveURL(newPath)
+  await reloadPage(page)
+  await expect(field).toHaveValue('Draft after restore')
 })

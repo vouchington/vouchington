@@ -21,11 +21,11 @@ export type OpenAiFlexFallbackContext = {
  * queried.
  *
  * A flex capacity incident can hit every concurrent request at once, so Sentry reporting is
- * throttled to once per minute per provider/trigger — the breadcrumb and console output stay
- * unthrottled because they are low-volume and local.
+ * throttled to once per minute per provider/trigger — only breadcrumbs and local output remain unthrottled.
  */
 export function recordOpenAiFlexFallback(context: OpenAiFlexFallbackContext): void {
-  if (shouldLogToConsole()) {
+  const capture = shouldCaptureSentryMessage(context)
+  if (shouldLogToConsole(capture)) {
     console.warn(
       '[openai-utils] flex capacity unavailable, resending on the default tier',
       consoleContext(
@@ -44,7 +44,7 @@ export function recordOpenAiFlexFallback(context: OpenAiFlexFallbackContext): vo
     level: 'warning',
     data: context,
   })
-  if (!shouldCaptureSentryMessage(context)) return
+  if (!capture) return
   Sentry.captureMessage('openai_flex_fallback', {
     level: 'warning',
     tags: {

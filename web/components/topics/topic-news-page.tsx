@@ -9,6 +9,10 @@ import { NewsFilters } from '@/components/news/news-filters'
 import { ListSearchError } from '@/components/shared/list-search-error'
 import { getListSearchErrorMessage, isListSearchErrorResult } from '@/lib/api/list-search-error'
 import { getTranslations } from '@/lib/i18n/get-translations'
+import { FeedViewToggle } from '@/components/feed/feed-view-toggle'
+import { FilterBar } from '@/components/shared/filter-bar'
+import { isInlineNewsReading } from '@/lib/preferences/news-reading-view'
+import { readerPageSize } from '@/lib/reader-page-size'
 
 export async function renderTopicNewsPage({
   stream,
@@ -24,8 +28,14 @@ export async function renderTopicNewsPage({
   searchParams: Record<string, string | string[] | undefined>
 }) {
   const translations = getTranslations()
+  const inline = isInlineNewsReading(searchParams)
   const q = typeof searchParams.q === 'string' ? searchParams.q : undefined
-  const queryParams = { category_topic: id, ...(q ? { q } : {}), limit: 25 }
+  const queryParams = {
+    category_topic: id,
+    ...(q ? { q } : {}),
+    ...(searchParams.unread === '1' ? { read: false } : {}),
+    limit: readerPageSize(inline),
+  }
   const request = getRssFeedItems({ searchParams: queryParams }).catch((err: unknown) => {
     const message = getListSearchErrorMessage(err)
     if (!message) throw err
@@ -45,9 +55,9 @@ export async function renderTopicNewsPage({
   return (
     <div className='space-y-4'>
       <RecentlyViewedAside />
-      <div className='min-h-11'>
+      <FilterBar viewToggle={<FeedViewToggle inline={inline} />}>
         <NewsFilters searchKind='news' />
-      </div>
+      </FilterBar>
       {await renderStreamedSection(!!stream && !!currentUser, request, t, dataResult =>
         isListSearchErrorResult(dataResult) ? (
           <>
@@ -60,7 +70,8 @@ export async function renderTopicNewsPage({
         ) : (
           <NewsItemList
             impressions={{ list_kind: 'topic_news', list_id: topicId }}
-            data={projectMediaListing(dataResult)}
+            data={projectMediaListing(dataResult, inline)}
+            inline={inline}
             nextPageEndpoint='/api/v1/rss-feed-items'
             nextPageParams={queryParams}
           >

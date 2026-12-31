@@ -38,11 +38,11 @@ export function CommunitySettingsForm({
 
         <Button
           type='submit'
-          loading={form.isBusy}
+          loading={form.saving}
           disabled={form.isBusy}
           data-pw='community-settings-save-button'
         >
-          {form.isBusy
+          {form.saving
             ? t('extracted.comments.commentNodeEditForm.saving_dc85af8f')
             : t('shared.membership.saveSettings')}
         </Button>

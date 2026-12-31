@@ -81,7 +81,7 @@ jobs:
           fetch-depth: 1
         if: steps.checkout.outcome != 'success'
         timeout-minutes: 1
-      - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@276ad68092f6b8794fc5f65c72ad55d7abb8af9e # v10.0.0
+      - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@e3f1927c88a7b36a27195303e40361a0d4e47452 # v11.0.0
         timeout-minutes: 5
         with:
           install-filters: '@voucha/ci...'
@@ -440,7 +440,7 @@ jobs:
         if: ${{ inputs.publish_coverage }}
         continue-on-error: true
         timeout-minutes: 3
-        uses: vouchington/vouchington-tooling/.github/actions/upload-full-lcov@276ad68092f6b8794fc5f65c72ad55d7abb8af9e # v10.0.0
+        uses: vouchington/vouchington-tooling/.github/actions/upload-full-lcov@e3f1927c88a7b36a27195303e40361a0d4e47452 # v11.0.0
         with:
           suite: backend-shard-${{ matrix.shard }}
       - name: Upload full backend-shard-${{ matrix.shard }} LCOV to GitHub (attempt 2)
@@ -448,7 +448,7 @@ jobs:
         if: ${{ inputs.publish_coverage && steps.full-lcov-1.outcome == 'failure' }}
         continue-on-error: true
         timeout-minutes: 3
-        uses: vouchington/vouchington-tooling/.github/actions/upload-full-lcov@276ad68092f6b8794fc5f65c72ad55d7abb8af9e # v10.0.0
+        uses: vouchington/vouchington-tooling/.github/actions/upload-full-lcov@e3f1927c88a7b36a27195303e40361a0d4e47452 # v11.0.0
         with:
           suite: backend-shard-${{ matrix.shard }}
           name-suffix: -retry
@@ -545,7 +545,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: steps.checkout-4.outcome != 'success'
         timeout-minutes: 1
-      - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@276ad68092f6b8794fc5f65c72ad55d7abb8af9e # v10.0.0
+      - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@e3f1927c88a7b36a27195303e40361a0d4e47452 # v11.0.0
         timeout-minutes: 5
         with:
           install-filters: '@voucha/ci...'

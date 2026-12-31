@@ -1,6 +1,13 @@
 import { useState } from 'react'
 
-export const MAX_CONSECUTIVE_EMPTY_PAGES = 5
+import { readerEmptyPageLimit } from '@/lib/reader-empty-page-limit'
+import { useRuntimePublicConfig } from '@/lib/runtime-public-config-context'
+
+export const MAX_CONSECUTIVE_EMPTY_PAGES = readerEmptyPageLimit(undefined)
+
+export function useEmptyPageLimit() {
+  return useRuntimePublicConfig().readerEmptyPageLimit ?? MAX_CONSECUTIVE_EMPTY_PAGES
+}
 
 interface EmptyPageState {
   count: number
@@ -14,6 +21,7 @@ export function useConsecutiveEmptyPages(
   endCursor: string | null,
   resetKey: unknown,
 ) {
+  const limit = useEmptyPageLimit()
   const [state, setState] = useState<EmptyPageState>({
     count: itemCount === 0 ? 1 : 0,
     cursor: endCursor,
@@ -38,7 +46,7 @@ export function useConsecutiveEmptyPages(
   }
 
   return {
-    autoLoadPaused: count >= MAX_CONSECUTIVE_EMPTY_PAGES,
+    autoLoadPaused: count >= limit,
     restart: () => setState(current => ({ ...current, count: 0 })),
   }
 }

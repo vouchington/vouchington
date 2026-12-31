@@ -85,6 +85,8 @@ export const backgroundWorkRegistryEntries6 = {
     maxValues: entityRelationsWorkMaxValues,
     descriptions: {
       alias_resolution_batch_size: 'Alias resolution batch size for entity relations processing.',
+      unread_candidate_limit:
+        'Maximum candidates inspected per unread RSS search, feed or list page.',
     },
   }),
 }

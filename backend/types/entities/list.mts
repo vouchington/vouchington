@@ -29,4 +29,5 @@ export type ListItem = {
   created_at: Date
   media_type: string | null
   entity_label: string | null
+  is_read?: boolean
 }

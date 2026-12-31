@@ -180,14 +180,6 @@ function assertDelegatedCommunityWritable(community: { archived_at: unknown }): 
   assert(!community.archived_at, 403, 'Community is archived')
 }
 
-/** A post whose read state the caller may change: it exists, is not under a recommendation, and the caller can see it. */
-export async function assertPostReadStateTarget(user: PrivateUser, id: string): Promise<void> {
-  const { post, root } = await getRoutePostByAnyCached(id)
-  assert(post && !post.deleted_at, 404, 'Post not found')
-  assert(await getRouteAccessPost(post, root), 404, 'Post not found')
-  assert(await canViewPost(user, post), 404, 'Post not found')
-}
-
 /** The review a caller may rate: readable at its route, theirs to update, and a review. */
 export async function loadPostRatingTarget(user: PrivateUser, idOrSlug: string): Promise<Post> {
   const { post, root } = await getRoutePostByAnyCached(idOrSlug)

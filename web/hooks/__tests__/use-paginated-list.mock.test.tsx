@@ -178,4 +178,57 @@ describe('usePaginatedList app adapter', () => {
     expect(fetchPage).toHaveBeenCalledWith('/api/v1/items', { after: 'opaque-cursor' })
     expect(getPaginatedPage).not.toHaveBeenCalled()
   })
+
+  it('retries only the latest refresh and releases a superseded retry', async () => {
+    const original = makePage(['first'], 'next')
+    const pending = Promise.withResolvers<TestPage>()
+    const replaced = Promise.withResolvers<TestPage>()
+    const current = vi
+      .fn<() => Promise<TestPage>>()
+      .mockRejectedValueOnce(new Error('offline'))
+      .mockReturnValueOnce(pending.promise)
+    const { result } = renderHook(() => usePaginatedList(original, '/items', {}))
+    act(() => {
+      void result.current.refreshLoadedPages(() => replaced.promise)
+    })
+    await act(async () => result.current.refreshLoadedPages(current))
+    await act(async () => replaced.resolve(original))
+    expect(result.current.fetchError).toBeInstanceOf(Error)
+    act(() => {
+      result.current.clearError()
+      void result.current.loadMore()
+    })
+    expect(current).toHaveBeenCalledTimes(2)
+    expect(result.current.loadingMore).toBe(true)
+    await act(async () => result.current.loadMore())
+    expect(current).toHaveBeenCalledTimes(2)
+    const fresh = makePage(['fresh'], 'next')
+    await act(async () => result.current.refreshLoadedPages(async () => fresh))
+    expect(result.current.loadingMore).toBe(false)
+    await act(async () => pending.resolve(original))
+    expect(result.current.pages).toEqual([fresh])
+    expect(getPaginatedPage).not.toHaveBeenCalled()
+  })
+
+  it('does not carry a failed refresh across query resets', async () => {
+    const original = makePage(['first'], 'next')
+    const first = vi.fn<() => Promise<TestPage>>().mockRejectedValue(new Error('offline'))
+    let endpoint = '/one'
+    const { result, rerender } = renderHook(() => usePaginatedList(original, endpoint, {}))
+    await act(async () => result.current.refreshLoadedPages(first))
+    const stale = result.current
+    endpoint = '/two'
+    rerender()
+    await act(async () => stale.refreshLoadedPages(first))
+    await act(async () => stale.loadMore())
+    vi.mocked(getPaginatedPage)
+      .mockRejectedValueOnce(new Error('try again'))
+      .mockResolvedValueOnce(makePage(['second'], null))
+    await act(async () => result.current.loadMore())
+    expect(result.current.fetchError).toBeInstanceOf(Error)
+    await act(async () => result.current.loadMore())
+    expect(first).toHaveBeenCalledTimes(1)
+    expect(getPaginatedPage).toHaveBeenCalledTimes(2)
+    expect(getPaginatedPage).toHaveBeenLastCalledWith('/two', { after: 'next' })
+  })
 })

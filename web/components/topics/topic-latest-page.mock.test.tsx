@@ -9,6 +9,8 @@ const { mockGetRssFeedItems } = vi.hoisted(() => ({
   mockGetRssFeedItems: vi.fn<VitestLooseMock>(),
 }))
 
+vi.mock(import('@/components/feed/feed-view-toggle'), () => ({ FeedViewToggle: () => <div /> }))
+
 vi.mock(import('@/lib/api/server'), () => ({
   getRssFeedItems: mockGetRssFeedItems,
 }))

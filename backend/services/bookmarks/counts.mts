@@ -38,7 +38,7 @@ export const getUserBookmarkCounts = async (userId: string) => {
 
   const selects: string[] = []
   const userRelations = entityRelationMetadatum.filter(
-    r => r.subject_type === 'user' && r.is_bookmark,
+    r => r.subject_type === 'user' && r.is_bookmark && r.predicate !== 'read',
   )
 
   for (const relationData of userRelations) {
