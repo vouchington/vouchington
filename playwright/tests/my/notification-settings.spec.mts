@@ -162,11 +162,28 @@ test.describe('Changing moderation weekdays in two sessions', () => {
       await expect(older.getByTestId('moderation-email-day-1')).toBeChecked()
       await monday.click()
       await expect(page.getByText('Notification setting updated')).toBeVisible()
-      await friday.click()
-      await expect(
-        older.getByText('Your email days changed elsewhere. Review the selection and try again.'),
-      ).toBeVisible()
-      await expect(friday).not.toBeChecked()
+      const release = Promise.withResolvers<void>()
+      const endpoint = '**/api/v1/my/email-preferences'
+      await older.route(endpoint, async route => {
+        if (route.request().method() === 'GET') await release.promise
+        await route.continue()
+      })
+      try {
+        const refreshing = older.waitForRequest(
+          request =>
+            request.method() === 'GET' && request.url().endsWith('/api/v1/my/email-preferences'),
+        )
+        await friday.click()
+        await refreshing
+        await expect(
+          older.getByText('Your email days changed elsewhere. Review the selection and try again.'),
+        ).toBeVisible()
+        await expect(friday).not.toBeChecked()
+        await expect(friday).toBeDisabled()
+        await expect(older.getByTestId('engagement-emails-toggle')).toBeEnabled()
+      } finally {
+        release.resolve()
+      }
       await expect(older.getByTestId('moderation-email-day-1')).not.toBeChecked()
       await friday.click()
       await expect(older.getByText('Notification setting updated')).toBeVisible()

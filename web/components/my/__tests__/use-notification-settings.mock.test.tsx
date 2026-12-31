@@ -99,36 +99,46 @@ describe('useNotificationSettings', () => {
     expect(updateMyEmailPreferences).not.toHaveBeenCalled()
   })
 
-  it('rolls back a stale weekday selection and explains how to recover', async () => {
-    const initialSettings = {
-      ...preferences,
-      moderation_email_timezone: 'America/Los_Angeles',
-      moderation_email_days_of_week: [1, 3],
-    }
-    vi.mocked(getMyEmailPreferences)
-      .mockResolvedValueOnce({ email_preferences: initialSettings })
-      .mockResolvedValueOnce({
-        email_preferences: { ...initialSettings, moderation_email_days_of_week: [3] },
-      })
-    const error = new ApiError('stale weekdays', 409)
-    vi.mocked(updateMyEmailPreferences).mockRejectedValueOnce(error)
-    const { result } = renderHook(() => useNotificationSettings(initialSettings))
-    await waitFor(() => expect(result.current.loadingSettings).toBe(false))
+  it.each([true, false])(
+    'locks only the weekdays until conflict recovery settles (success=%s)',
+    async success => {
+      const initial = {
+        ...preferences,
+        moderation_email_timezone: 'UTC',
+        moderation_email_days_of_week: [1, 3],
+      }
+      const refresh = Promise.withResolvers<{ email_preferences: EmailPreferences }>()
+      vi.mocked(getMyEmailPreferences)
+        .mockResolvedValueOnce({ email_preferences: initial })
+        .mockReturnValueOnce(refresh.promise)
+      const error = new ApiError('stale weekdays', 409)
+      vi.mocked(updateMyEmailPreferences).mockRejectedValueOnce(error)
+      const { result } = renderHook(() => useNotificationSettings(initial))
+      await waitFor(() => expect(getMyEmailPreferences).toHaveBeenCalledOnce())
 
-    act(() => result.current.handleDayToggle(5, true))
-    await waitFor(() =>
+      act(() => result.current.handleDayToggle(5, true))
+      await waitFor(() => expect(getMyEmailPreferences).toHaveBeenCalledTimes(2))
       expect(mockOnError).toHaveBeenCalledWith(
         error,
         expect.objectContaining({
           fallback: 'settings.notificationSettings.daysChanged',
           useServerMessage: false,
         }),
-      ),
-    )
-    await waitFor(() => expect(result.current.settings.moderation_email_days_of_week).toEqual([3]))
-    expect(result.current.pending.size).toBe(0)
-    expect(mockOnSuccess).not.toHaveBeenCalled()
-  })
+      )
+      expect(result.current.pending).toEqual(new Set(['moderation_email_days_of_week']))
+      act(() => result.current.handleDayToggle(5, true))
+      expect(updateMyEmailPreferences).toHaveBeenCalledOnce()
+      await act(async () => {
+        if (success)
+          refresh.resolve({ email_preferences: { ...initial, moderation_email_days_of_week: [3] } })
+        else refresh.reject(new Error('offline'))
+      })
+      expect(result.current.settings.moderation_email_days_of_week).toEqual(success ? [3] : [1, 3])
+      expect(result.current.loadError).toBe(!success)
+      expect(result.current.pending.size).toBe(0)
+      expect(mockOnSuccess).not.toHaveBeenCalled()
+    },
+  )
 
   it('persists sorted unique weekdays and keeps the last selected day', async () => {
     const initialSettings = {

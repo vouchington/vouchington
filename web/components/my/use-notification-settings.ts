@@ -69,7 +69,6 @@ export function useNotificationSettings(initialSettings: NotificationSettingsSta
     setPending(current => new Set(current).add(field))
     if (optimistic) setCurrentSettings(current => ({ ...current, [field]: value }))
 
-    let stale = false
     try {
       const patch = notificationPatch(field, value, previousValue)
       const response = await updateMyEmailPreferences(patch)
@@ -88,7 +87,7 @@ export function useNotificationSettings(initialSettings: NotificationSettingsSta
       if (generations.current[field] !== generation) return false
 
       setCurrentSettings(current => ({ ...current, [field]: savedSettings.current[field] }))
-      stale =
+      const stale =
         field === 'moderation_email_days_of_week' && err instanceof ApiError && err.status === 409
       onError(err, {
         fallback: stale
@@ -97,6 +96,7 @@ export function useNotificationSettings(initialSettings: NotificationSettingsSta
         ...(stale && { useServerMessage: false }),
         tags: { form: 'my-notification-settings', field },
       })
+      if (stale) await loadSettings(field)
       return false
     } finally {
       if (generations.current[field] === generation) {
@@ -106,15 +106,16 @@ export function useNotificationSettings(initialSettings: NotificationSettingsSta
           next.delete(field)
           return next
         })
-        if (stale) void loadSettings()
       }
     }
   }
-  async function loadSettings() {
+  async function loadSettings(recoveringField?: NotificationSettingsField) {
     const generation = loadGeneration.current + 1
     loadGeneration.current = generation
     const fieldGenerations = { ...generations.current }
     const fieldsPendingAtLoad = new Set(pendingFields.current)
+    // Keep the control locked but let this read replace its rejected selection.
+    if (recoveringField) fieldsPendingAtLoad.delete(recoveringField)
     setLoadingSettings(true)
     try {
       const response = await getMyEmailPreferences()
@@ -173,7 +174,7 @@ export function useNotificationSettings(initialSettings: NotificationSettingsSta
     applyRefresh()
   }, [initialSettings])
 
-  const loadSettingsFromEffect = useEffectEvent(loadSettings)
+  const loadSettingsFromEffect = useEffectEvent(() => loadSettings())
   useEffect(() => {
     void Promise.resolve().then(loadSettingsFromEffect)
   }, [])
