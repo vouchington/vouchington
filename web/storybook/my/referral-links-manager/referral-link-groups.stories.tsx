@@ -23,7 +23,7 @@ export const Groups: Story = {
   render: () => (
     <StoryFrame>
       <ReferralLinkGroups
-        confirmingDeleteId={null}
+        removals={{ ids: new Set(), open: () => {}, close: () => {} }}
         editLabel=''
         editingId={null}
         groups={groups}
@@ -33,7 +33,6 @@ export const Groups: Story = {
         onSaveLabel={() => {}}
         onToggleActive={() => {}}
         onUnfurl={() => {}}
-        setConfirmingDeleteId={() => {}}
         setEditLabel={() => {}}
         onCancelEdit={() => {}}
         onStartEdit={() => {}}
@@ -46,14 +45,15 @@ export const Actions: Story = {
   render: () => (
     <StoryFrame>
       <ReferralLinkActions
-        confirmingDeleteId={link.id}
+        confirmingDelete
         hasPlusTier
         link={link}
         loadingIds={new Set()}
         onDelete={() => {}}
         onToggleActive={() => {}}
         onUnfurl={() => {}}
-        setConfirmingDeleteId={() => {}}
+        onRequestDelete={() => {}}
+        onCancelDelete={() => {}}
         onStartEdit={() => {}}
       />
     </StoryFrame>
