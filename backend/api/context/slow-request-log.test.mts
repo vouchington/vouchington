@@ -1,7 +1,7 @@
 import { once } from 'node:events'
 import { createServer, request as httpRequest, type ClientRequest } from 'node:http'
 import type { AddressInfo } from 'node:net'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { sendHttpRequest } from '@voucha/test-helpers/api/http-boundary'
 import { runSlowRequestLogTestQuery } from '@voucha/test-helpers/slow-request-log-query'
 import {
@@ -107,6 +107,26 @@ describe('slow request log', () => {
 
     expect(server.lines[0]).toContain(
       'queries=7 summed_query_ms=28 slowest_queries=query7:1x:7ms,query6:1x:6ms,query5:1x:5ms,query4:1x:4ms,query3:1x:3ms',
+    )
+  })
+
+  it('writes the line to stdout by default', async () => {
+    using stdout = vi.spyOn(console, 'log').mockImplementation(() => {})
+    const server = await serve(
+      createRequestContextListener(
+        createSlowRequestLogListener(
+          (_req, res) => res.end('ok'),
+          () => '/things/:id',
+          { thresholdMs: 0 },
+        ),
+      ),
+    )
+
+    await get(server.server, '/things/1')
+    await server.closed(1)
+
+    expect(stdout).toHaveBeenCalledWith(
+      expect.stringContaining('[slow-request] GET /things/:id status=200 '),
     )
   })
 
