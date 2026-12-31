@@ -5,11 +5,29 @@ export function useFullConsoleOutput(): boolean {
   return (process.env.NODE_ENV || 'development') === 'development' || !!process.env.CI
 }
 
-const SENSITIVE =
-  /sk-|AIza|bearer\s|authorization|api[_ -]?key\s*[:=]|key provided:|(?:prompt|messages|input|content|system)["']?\s*[:=]|access_token|x-api-key\s+\S+|[A-Za-z0-9_-]{40}\.[A-Za-z0-9_-]{10}/i
+const CREDENTIAL =
+  /sk-|AIza|bearer\s|authorization|api[_ -]?key\s*[:=]|key provided:|access_token|x-api-key\s+\S+|[A-Za-z0-9_-]{40}\.[A-Za-z0-9_-]{10}/i
+
+const PROMPT_FIELD = /(?:prompt|messages|input|content|system)["']?\s*[:=]/i
+const FIELD_PATH = /^(?:messages|system|tools|input|content)(?:\.[\w-]+)*:\s*/
+
+function providerExplanation(message: string | undefined) {
+  if (!message) return {}
+  // A validation path is safe to display. Check the entire message for credentials,
+  // and only exempt the leading path from prompt-field detection.
+  const explanation = message.replace(FIELD_PATH, '')
+  if (
+    CREDENTIAL.test(message) ||
+    PROMPT_FIELD.test(explanation) ||
+    (explanation !== message && /^["'{[]/.test(explanation))
+  ) {
+    return { providerMessageWithheld: true }
+  }
+  return { providerMessage: message.replace(/\s+/g, ' ').trim().slice(0, 300) }
+}
 
 function diagnosticIdentifier(value: unknown) {
-  return typeof value === 'string' && SAFE_CODE.test(value) && !SENSITIVE.test(value)
+  return typeof value === 'string' && SAFE_CODE.test(value) && !CREDENTIAL.test(value)
     ? value
     : undefined
 }
@@ -42,10 +60,7 @@ export class EvalProviderFailure extends Error {
       ...consoleContext({ jobId, stage, provider, model, code, status }),
       providerErrorType: diagnosticIdentifier(providerErrorType),
       providerRequestId: diagnosticIdentifier(providerRequestId),
-      providerMessage:
-        providerMessage && !SENSITIVE.test(providerMessage)
-          ? providerMessage.replace(/\s+/g, ' ').trim().slice(0, 300)
-          : undefined,
+      ...providerExplanation(providerMessage),
     })
   }
 

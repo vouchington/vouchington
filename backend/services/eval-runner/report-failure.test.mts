@@ -70,6 +70,34 @@ describe('reportFailure', () => {
     expect(console.warn).not.toHaveBeenCalled()
   })
 
+  it.each([
+    'messages: at least one message is required',
+    'messages.0.content.1.text: Input should be a valid string',
+    'system: Input should be a valid string',
+    'tools.0.input_schema: Invalid schema',
+    'This API key is not scoped to a workspace, so this request must include the anthropic-workspace-id header',
+  ])('keeps a provider explanation: %s', message => {
+    reportFailure(job, 'agent', failure(400, message))
+    const line = String(vi.mocked(console.error).mock.calls[0]![0])
+    const fields = JSON.parse(line.slice(line.indexOf('{')))
+    expect(fields).toHaveProperty('providerMessage', message)
+    expect(fields).not.toHaveProperty('providerMessageWithheld')
+  })
+
+  it.each([
+    'messages.0.content: invalid value for "content": "private-prompt"',
+    'system: "private-prompt"',
+    '"input": "private-prompt"',
+    'tools.0.input_schema: Bearer private-key',
+  ])('marks a withheld explanation without printing the echo: %s', message => {
+    reportFailure(job, 'agent', failure(400, message))
+    const line = String(vi.mocked(console.error).mock.calls[0]![0])
+    const fields = JSON.parse(line.slice(line.indexOf('{')))
+    expect(fields).toHaveProperty('providerMessageWithheld', true)
+    expect(fields).not.toHaveProperty('providerMessage')
+    expect(line).not.toContain('private-')
+  })
+
   it('omits personal, transient and credential-bearing explanations and ignores personal alarms', () => {
     const personal = { ...job, progress: { ...job.progress, keyId: 'key-id' } }
     reportFailure(personal, 'personal', failure(400, 'private-personal'))
@@ -82,7 +110,7 @@ describe('reportFailure', () => {
     )
     expect(console.error).toHaveBeenCalledTimes(3)
     expect(JSON.stringify(vi.mocked(console.error).mock.calls)).not.toMatch(
-      /private|providerMessage/,
+      /private|providerMessage"/,
     )
     expect(console.warn).not.toHaveBeenCalled()
   })
@@ -99,8 +127,9 @@ describe('reportFailure', () => {
       }),
     )
     expect(console.error).toHaveBeenCalledTimes(2)
+    expect(vi.mocked(console.error).mock.calls[1]![0]).not.toContain('providerMessageWithheld')
     expect(JSON.stringify(vi.mocked(console.error).mock.calls)).not.toMatch(
-      /private|providerMessage/,
+      /private|providerMessage"/,
     )
   })
 
