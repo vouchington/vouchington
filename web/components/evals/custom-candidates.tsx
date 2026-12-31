@@ -52,7 +52,7 @@ export function CustomCandidates({
             </Label>
           )}
           <Label className='grid gap-1.5'>
-            {t('evals.candidateTitle')}
+            {grader === 'topics' ? t('evals.topicName') : t('evals.candidateTitle')}
             <Input
               name={`title${i}`}
               required

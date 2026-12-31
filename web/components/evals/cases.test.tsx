@@ -87,7 +87,30 @@ describe('administrator case forms', () => {
 
   it('says that leaving the expected topics blank means no topic should be chosen', async () => {
     const dialog = await openForm('topics')
-    expect(dialog.getByLabelText(/blank if no topic should be chosen/)).toBeVisible()
+    expect(dialog.getByLabelText('Expected topic IDs')).toHaveAccessibleDescription(/blank/i)
+  })
+
+  it('keeps only current story choices and clears a removed answer', async () => {
+    const dialog = await openForm('story_choice')
+    fireEvent.change(dialog.getByLabelText(/^Source$/), { target: { value: 'custom' } })
+    fireEvent.click(dialog.getByRole('button', { name: 'Add candidate' }))
+    const answer = dialog.getByRole('combobox', { name: 'Expected story' })
+    const change = (field: HTMLElement, value: string) =>
+      fireEvent.change(field, { target: { value } })
+    const key = dialog.getAllByLabelText('Candidate key')[1]!
+    change(key, 'two')
+    change(dialog.getAllByLabelText('Candidate title')[1]!, 'Example')
+    change(answer, 'two')
+    expect(answer).toHaveDisplayValue(/Example/)
+    change(key, 'edited')
+    expect(answer).toHaveValue('edited')
+    fireEvent.click(dialog.getByRole('button', { name: 'Remove last candidate' }))
+    expect(answer).toHaveValue('')
+    expect(answer).toBeInvalid()
+    change(answer, 'none')
+    expect(answer).toHaveDisplayValue('No match')
+    change(dialog.getByLabelText(/^Source$/), 'rss')
+    expect(dialog.getByLabelText('Expected story ID')).toHaveValue('')
   })
 
   it.each(['story_post', 'story_choice', 'topics'] as const)(
@@ -100,14 +123,14 @@ describe('administrator case forms', () => {
       fill(grader === 'story_post' ? /Story title/ : /^Text/, 'Fixture')
       if (grader !== 'story_post') {
         fill(/Candidate key/, 'one')
-        fill(/Expected story ID|Expected topic IDs/, 'one')
+        fill(/Expected story|Expected topic IDs/, 'one')
       }
-      fill(/Candidate title/, 'Example')
+      fill(/Candidate title|Topic name/, 'Example')
       if (grader !== 'topics') fill(/Article text/, 'Article')
       fireEvent.click(dialog.getByRole('button', { name: 'Add candidate' }))
-      expect(dialog.getAllByLabelText(/Candidate title/)).toHaveLength(2)
+      expect(dialog.getAllByLabelText(/Candidate title|Topic name/)).toHaveLength(2)
       fireEvent.click(dialog.getByRole('button', { name: 'Remove last candidate' }))
-      expect(dialog.getAllByLabelText(/Candidate title/)).toHaveLength(1)
+      expect(dialog.getAllByLabelText(/Candidate title|Topic name/)).toHaveLength(1)
       fireEvent.click(dialog.getByRole('button', { name: 'Add case' }))
       expect(post).toHaveBeenLastCalledWith(
         '/api/v1/evals/s/cases',

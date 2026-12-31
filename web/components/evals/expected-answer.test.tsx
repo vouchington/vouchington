@@ -8,15 +8,39 @@ function withoutChoices(expected_labels: string[]) {
   return { expected_labels, candidate_snapshot: [] } as unknown as Example
 }
 
-describe('ExpectedAnswer for a classifier case with no saved choices', () => {
-  it('lists the expected labels', () => {
+describe('ExpectedAnswer for classifier cases', () => {
+  it('distinguishes a missing question from no match', () => {
+    render(
+      <ExpectedAnswer
+        grader='classifier'
+        example={withoutChoices(['a'])}
+      />,
+    )
+    expect(screen.getByText('Match (question no longer available)')).toBeVisible()
+  })
+  it('summarizes multiple missing questions without exposing keys', () => {
     render(
       <ExpectedAnswer
         grader='classifier'
         example={withoutChoices(['a', 'b'])}
       />,
     )
-    expect(screen.getAllByRole('listitem').map(item => item.textContent)).toEqual(['a', 'b'])
+    expect(screen.getByText('2 matches (questions no longer available)')).toBeVisible()
+  })
+  it('shows a saved question named none in a longer list', () => {
+    const example = withoutChoices(['none'])
+    example.candidate_snapshot = ['a', 'b', 'none'].map(key => ({
+      key,
+      title: key,
+      body: `Question ${key}`,
+    }))
+    render(
+      <ExpectedAnswer
+        grader='classifier'
+        example={example}
+      />,
+    )
+    expect(screen.getByText('Question none')).toBeVisible()
   })
   it('says No match when nothing is expected', () => {
     render(

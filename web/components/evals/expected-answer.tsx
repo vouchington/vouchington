@@ -2,10 +2,6 @@ import { Badge } from '@/components/ui/badge'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import type { Example, Suite } from '@/types/evals'
 
-/**
- * Shows what a case expects in the words of its saved choices. A label with no saved choice is shown
- * as its key, as when the case's source was deleted and the API returns no choices.
- */
 export function ExpectedAnswer({
   grader,
   example,
@@ -36,12 +32,21 @@ export function ExpectedAnswer({
     )
   }
   const names = example.expected_labels.flatMap(label => {
-    if (label === 'none') return []
     const choice = choices.find(item => item.key === label)
+    if (!choice && label === 'none') return []
     if (!choice) return [{ label, name: label }]
     return [{ label, name: grader === 'classifier' ? choice.body || choice.title : choice.title }]
   })
   if (!names.length) return <p>{t('evals.noMatch')}</p>
+  if (grader === 'classifier' && !choices.length) {
+    return (
+      <p>
+        {names.length === 1
+          ? t('evals.missingQuestion')
+          : t('evals.missingQuestions', { count: names.length })}
+      </p>
+    )
+  }
   return (
     <ul className='space-y-1 wrap-anywhere'>
       {names.map(({ label, name }) => (

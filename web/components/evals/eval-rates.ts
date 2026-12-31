@@ -4,3 +4,6 @@ export function percent(n: number) {
 export function interval(i: { low: number; high: number }) {
   return `${percent(i.low)} – ${percent(i.high)}`
 }
+
+export const plotX = (fraction: number) => 320 * fraction
+export const plotY = (rate: number) => 160 * (1 - rate)
