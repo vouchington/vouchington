@@ -1,4 +1,5 @@
-import { render, screen, within } from '@testing-library/react'
+import { act, render, screen, within } from '@testing-library/react'
+import { RSS_ITEM_HIDDEN_EVENT } from '@/lib/rss-item-modal'
 import { describe, expect, it, vi } from 'vitest'
 import { makeRssFeedItem } from '@/test-helpers/api-responses'
 import { projectMediaListing } from '@/lib/view-models/media-listing'
@@ -106,7 +107,7 @@ describe('inline article list', () => {
     render(
       <InlineNewsList
         data={projectMediaListing({
-          results: [row],
+          results: [row, { ...row, id: 'delivery', entity_id: member.id, delivery_type: 'share' }],
           rss_feed_items: { primary, member },
           rss_feed_item_elections: {},
           story_member_pages: {
@@ -120,10 +121,12 @@ describe('inline article list', () => {
       />,
     )
 
+    expect(screen.getAllByRole('article')).toHaveLength(2)
+    expect(document.querySelectorAll('details')).toHaveLength(1)
     const details = document.querySelector('details')
     expect(details).not.toBeNull()
     details!.open = true
-    expect(screen.getByRole('link', { name: 'Member article' })).toHaveAttribute(
+    expect(within(details!).getByRole('link', { name: 'Member article' })).toHaveAttribute(
       'href',
       'https://example.org/member?utm_source=voucha.ai&utm_medium=referral',
     )
@@ -139,5 +142,11 @@ describe('inline article list', () => {
       after: 'cursor',
       excludeItemId: 'primary',
     })
+    act(() => {
+      window.dispatchEvent(new CustomEvent(RSS_ITEM_HIDDEN_EVENT, { detail: { id: member.id } }))
+    })
+    expect(screen.getAllByRole('article')).toHaveLength(1)
+    expect(screen.queryByText('Member article')).not.toBeInTheDocument()
+    expect(screen.getByText('Continued article')).toBeVisible()
   })
 })

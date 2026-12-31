@@ -86,6 +86,7 @@ describe('PUT /api/v1/bookmarks/batch', () => {
       .send(readBatch([item.id]))
       .expect(200, { entity_ids: [item.id] })
     const path = `/api/v1/bookmarks/rss_feed_item/${item.id}/read`
+    await request.put(path).set('X-Expected-Viewer-Id', crypto.randomUUID()).expect(409)
     await request.delete(path).set('X-Expected-Viewer-Id', crypto.randomUUID()).expect(409)
     await request.delete(path).set('X-Expected-Viewer-Id', reader.id).expect(204)
   })

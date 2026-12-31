@@ -54,6 +54,8 @@ app
       'PUT:/api/v1/bookmarks/:entityType/:entityId/:predicate',
     )
     assertNotSuspended(currentUser)
+    const viewer = ctx.req.headers['x-expected-viewer-id']
+    ctx.assert(viewer === undefined || viewer === currentUser.id, 409, 'Viewer changed')
 
     validateRequestContract(ctx, 'PUT:/api/v1/bookmarks/:entityType/:entityId/:predicate', {
       path: ctx.params,

@@ -98,6 +98,22 @@ describe('inline read delivery', () => {
     expect(result.current.marked.has('a')).toBe(true)
   })
 
+  it('checks the original viewer when opening an article waits behind a batch', async () => {
+    const first = Promise.withResolvers<string[]>()
+    vi.mocked(markRssItemsRead).mockReturnValueOnce(first.promise)
+    const { result } = renderHook(() => useReader(false), {
+      wrapper: ({ children }) => <AuthContext value={viewer}>{children}</AuthContext>,
+    })
+    const batch = saveInlineReadBatch('alice', ['a'])
+    const opening = result.current.setRead(true)
+    expect(bookmarkEntity).not.toHaveBeenCalled()
+    await act(async () => {
+      first.resolve(['a'])
+      await Promise.all([batch, opening])
+    })
+    expect(bookmarkEntity).toHaveBeenCalledExactlyOnceWith('rss_feed_item', 'a', 'read', 'alice')
+  })
+
   it('orders a manual clear after a previous keepalive write even across unmount', async () => {
     const first = Promise.withResolvers<string[]>()
     vi.mocked(markRssItemsRead).mockReturnValueOnce(first.promise)

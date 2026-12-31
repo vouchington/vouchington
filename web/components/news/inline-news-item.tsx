@@ -21,12 +21,14 @@ import { NewsItemHeader } from './news-item-header'
 import { InlineStorySources } from './inline-story-sources'
 
 export function InlineNewsItem({
+  hiddenItemIds,
   page,
   result,
   marked,
   observeEnd,
   communityDiscussionTarget,
 }: {
+  hiddenItemIds?: ReadonlySet<string>
   page: MediaListing
   result: MediaListing['results'][number]
   marked: boolean
@@ -115,7 +117,12 @@ export function InlineNewsItem({
             key={result.story_id ?? id}
             storyId={result.story_id}
             primaryItemId={id}
-            preview={result.story_id ? page.story_member_pages?.[result.story_id] : undefined}
+            hiddenItemIds={hiddenItemIds}
+            preview={
+              result.story_id && result.delivery_type !== 'share'
+                ? page.story_member_pages?.[result.story_id]
+                : undefined
+            }
             initialItems={page.rss_feed_items}
             initialBookmarks={page.bookmarks}
           />

@@ -14,6 +14,7 @@ import type { NewsCommunityDiscussionTarget } from './community-discussion-types
 import { InlineNewsItem } from './inline-news-item'
 import { useInlineReadBatches } from './use-inline-read-batches'
 import { useInlineReadTracking } from './use-inline-read-tracking'
+import { useHiddenNewsItems } from './use-hidden-news-items'
 
 interface InlineNewsListProps {
   data: MediaListing
@@ -53,10 +54,12 @@ function InlineNewsPages({
   const pagination = usePaginatedList(data, nextPageEndpoint, nextPageParams)
   const { marked, enqueue } = useInlineReadBatches(viewerId, data.bookmark_batch_limit)
   const observeEnd = useInlineReadTracking(!!viewerId, enqueue)
+  const hiddenItemIds = useHiddenNewsItems()
   const rows = new Map<string, { page: MediaListing; result: MediaListing['results'][number] }>()
   for (const page of pagination.pages) {
     for (const result of page.results) {
-      if (page.rss_feed_items[result.entity_id ?? result.id] && !rows.has(result.id))
+      const id = result.entity_id ?? result.id
+      if (!hiddenItemIds.has(id) && page.rss_feed_items[id] && !rows.has(result.id))
         rows.set(result.id, { page, result })
     }
   }
@@ -110,6 +113,7 @@ function InlineNewsPages({
               key={result.id}
               page={page}
               result={result}
+              hiddenItemIds={hiddenItemIds}
               marked={marked.has(result.entity_id ?? result.id)}
               observeEnd={observeEnd}
               communityDiscussionTarget={communityDiscussionTarget}

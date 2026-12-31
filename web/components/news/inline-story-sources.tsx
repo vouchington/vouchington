@@ -15,12 +15,14 @@ import type { RssFeedItem, StoryMemberPage, StoryPageResponse } from '@/types/rs
 import onError from '@/lib/on-error'
 
 export function InlineStorySources({
+  hiddenItemIds,
   storyId,
   primaryItemId,
   preview,
   initialItems,
   initialBookmarks,
 }: {
+  hiddenItemIds?: ReadonlySet<string>
   storyId: string | null
   primaryItemId: string
   preview?: StoryMemberPage
@@ -41,7 +43,7 @@ export function InlineStorySources({
   }
   const memberIds = [
     ...new Set([...(preview.item_ids ?? []), ...pages.flatMap(page => page.item_ids)]),
-  ].filter(id => id !== primaryItemId && items.has(id))
+  ].filter(id => id !== primaryItemId && !hiddenItemIds?.has(id) && items.has(id))
   const lastPage = pages.at(-1)
   const pageInfo = lastPage?.page_info ?? preview.page_info
   const hasNextPage = pageInfo.has_next_page && pageInfo.end_cursor !== null

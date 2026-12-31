@@ -29,10 +29,13 @@ export async function bookmarkEntity(
   entityType: string,
   entityId: string,
   predicate: string,
+  viewerId?: string,
 ): Promise<BookmarkResponseBody> {
-  return clientApi.put<BookmarkResponseBody>(
-    `/api/v1/bookmarks/${encodeURIComponent(entityType)}/${encodeURIComponent(entityId)}/${encodeURIComponent(predicate)}`,
-  )
+  const path = `/api/v1/bookmarks/${encodeURIComponent(entityType)}/${encodeURIComponent(entityId)}/${encodeURIComponent(predicate)}`
+  if (!viewerId) return clientApi.put<BookmarkResponseBody>(path)
+  return clientApi.put<BookmarkResponseBody>(path, undefined, {
+    headers: { 'X-Expected-Viewer-Id': viewerId },
+  })
 }
 
 export async function unbookmarkEntity(

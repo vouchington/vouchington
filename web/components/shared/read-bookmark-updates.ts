@@ -68,7 +68,8 @@ export function saveReadBookmark(change: ReadChange) {
   const previous = type === 'rss_feed_item' ? rssWrites.get(key) : undefined
   async function update() {
     if (previous) await previous
-    if (read) await bookmarkEntity(type, id, 'read')
+    if (read && previous) await bookmarkEntity(type, id, 'read', viewerId)
+    else if (read) await bookmarkEntity(type, id, 'read')
     else if (previous) await unbookmarkEntity(type, id, 'read', viewerId)
     else await unbookmarkEntity(type, id, 'read')
     window.dispatchEvent(new ReadBookmarkChange(change))
