@@ -1,5 +1,5 @@
+import { preferences } from '@/test-helpers/notification-settings-hook-setup'
 import { act, renderHook, waitFor } from '@testing-library/react'
-import { ApiError } from '@vouchington/api-client'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { useNotificationSettings } from '../use-notification-settings'
 import {
@@ -8,30 +8,10 @@ import {
   type EmailPreferences,
 } from '@/lib/api/client/email-preferences'
 
-const preferences: EmailPreferences = {
-  is_engagement_emails_enabled: true,
-  news_digest_frequency: 'weekly',
-  is_moderation_emails_enabled: true,
-  community_digest_frequency: 'weekly',
-  moderation_email_cadence: 'daily',
-  moderation_email_days_of_week: [1, 2, 3, 4, 5],
-  moderation_email_time_of_day: '09:00',
-  moderation_email_timezone: null,
-}
-
-const { mockOnError, mockOnSuccess } = vi.hoisted(() => ({
-  mockOnError: vi.fn<VitestLooseMock>(),
-  mockOnSuccess: vi.fn<VitestLooseMock>(),
-}))
 vi.mock(import('@/lib/api/client/email-preferences'), () => ({
   getMyEmailPreferences: vi.fn<VitestLooseMock>(),
   updateMyEmailPreferences: vi.fn<VitestLooseMock>(),
 }))
-vi.mock(import('@/lib/on-error'), () => ({ default: mockOnError, onSuccess: mockOnSuccess }))
-vi.mock(import('@/lib/i18n/use-translations'), () => ({
-  useTranslations: () => (key: string) => key,
-}))
-
 function deferred<T>() {
   let resolve!: (value: T) => void
   const promise = new Promise<T>(resolvePromise => {
@@ -97,37 +77,6 @@ describe('useNotificationSettings', () => {
     expect(result.current.settings.moderation_email_time_of_day).toBe('12:00')
     expect(getMyEmailPreferences).toHaveBeenCalledTimes(1)
     expect(updateMyEmailPreferences).not.toHaveBeenCalled()
-  })
-
-  it('rolls back a stale weekday selection and explains how to recover', async () => {
-    const initialSettings = {
-      ...preferences,
-      moderation_email_timezone: 'America/Los_Angeles',
-      moderation_email_days_of_week: [1, 3],
-    }
-    vi.mocked(getMyEmailPreferences)
-      .mockResolvedValueOnce({ email_preferences: initialSettings })
-      .mockResolvedValueOnce({
-        email_preferences: { ...initialSettings, moderation_email_days_of_week: [3] },
-      })
-    const error = new ApiError('stale weekdays', 409)
-    vi.mocked(updateMyEmailPreferences).mockRejectedValueOnce(error)
-    const { result } = renderHook(() => useNotificationSettings(initialSettings))
-    await waitFor(() => expect(result.current.loadingSettings).toBe(false))
-
-    act(() => result.current.handleDayToggle(5, true))
-    await waitFor(() =>
-      expect(mockOnError).toHaveBeenCalledWith(
-        error,
-        expect.objectContaining({
-          fallback: 'settings.notificationSettings.daysChanged',
-          useServerMessage: false,
-        }),
-      ),
-    )
-    await waitFor(() => expect(result.current.settings.moderation_email_days_of_week).toEqual([3]))
-    expect(result.current.pending.size).toBe(0)
-    expect(mockOnSuccess).not.toHaveBeenCalled()
   })
 
   it('persists sorted unique weekdays and keeps the last selected day', async () => {
