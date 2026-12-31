@@ -7978,6 +7978,7 @@
 {"id":"copy.shared.pageTitle.yourFeed","value":"Your Feed"},
 {"id":"copy.shared.podcast.copy","value":"Copy RSS link"},
 {"id":"copy.shared.podcast.open","value":"Open in…"},
+{"id":"copy.shared.podcast.pocketCasts","value":"Pocket Casts"},
 {"id":"copy.shared.postArchive.archive","value":"Archive"},
 {"id":"copy.shared.postArchive.archiveHint","value":"Hide this post from public listings"},
 {"id":"copy.shared.postArchive.unarchive","value":"Unarchive"},

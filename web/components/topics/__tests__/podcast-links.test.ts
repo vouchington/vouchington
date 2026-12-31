@@ -17,7 +17,7 @@ describe('podcast links', () => {
         name: 'Overcast',
         href: 'overcast://x-callback-url/add?url=https%3A%2F%2Fexample.org%2Fshow.xml%3Fa%3Db%2520c%26lang%3Den',
       },
-      { name: 'Pocket Casts', href: 'pktc://subscribe/example.org/show.xml?a=b%20c&lang=en' },
+      { name: 'pocket-casts', href: 'pktc://subscribe/example.org/show.xml?a=b%20c&lang=en' },
     ])
     expect(podcastApps(address, false)).toEqual([])
   })

@@ -61,7 +61,9 @@ export function PodcastMenu({ address }: { address: string }) {
             asChild
             onSelect={() => setPreference(preference, app.name)}
           >
-            <a href={app.href}>{app.name}</a>
+            <a href={app.href}>
+              {app.name === 'pocket-casts' ? t('shared.podcast.pocketCasts') : app.name}
+            </a>
           </DropdownMenuItem>
         ))}
         <DropdownMenuItem onSelect={copyAddress}>{t('shared.podcast.copy')}</DropdownMenuItem>

@@ -16,6 +16,6 @@ export function podcastApps(address: string, ios: boolean) {
   const url = new URL(address)
   return [
     { name: 'Overcast', href: `overcast://x-callback-url/add?url=${encodeURIComponent(address)}` },
-    { name: 'Pocket Casts', href: `pktc://subscribe/${url.href.slice(url.protocol.length + 2)}` },
+    { name: 'pocket-casts', href: `pktc://subscribe/${url.href.slice(url.protocol.length + 2)}` },
   ]
 }

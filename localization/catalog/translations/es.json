@@ -7972,6 +7972,7 @@
 {"id":"copy.shared.pageTitle.yourFeed","value":"Tu feed"},
 {"id":"copy.shared.podcast.copy","value":"Copiar enlace RSS"},
 {"id":"copy.shared.podcast.open","value":"Abrir en…"},
+{"id":"copy.shared.podcast.pocketCasts","value":"Pocket Casts"},
 {"id":"copy.shared.postArchive.archive","value":"Archivar"},
 {"id":"copy.shared.postArchive.archiveHint","value":"Ocultar esta publicación de las listas públicas"},
 {"id":"copy.shared.postArchive.unarchive","value":"Desarchivar"},
