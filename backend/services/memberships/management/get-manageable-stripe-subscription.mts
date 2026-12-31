@@ -1,4 +1,4 @@
-import { read } from '@data-stores/psql'
+import { write } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import { DEFAULT_STRIPE_CATALOG_CONTEXT, type StripeCatalogContext } from '../get-catalog.mts'
 
@@ -14,7 +14,8 @@ export async function getManageableStripeSubscriptionByUserId(
   userId: string,
   context: StripeCatalogContext = DEFAULT_STRIPE_CATALOG_CONTEXT,
 ): Promise<ManageableStripeSubscription | null> {
-  const { rows } = await read(sql`/* getManageableStripeSubscriptionByUserId */
+  // Replica lag could make the billing portal reject a subscription just after purchase.
+  const { rows } = await write(sql`/* getManageableStripeSubscriptionByUserId */
     SELECT membership.id AS membership_id,
       source.id AS membership_source_id,
       lineage.provider_lineage_id AS subscription_id,

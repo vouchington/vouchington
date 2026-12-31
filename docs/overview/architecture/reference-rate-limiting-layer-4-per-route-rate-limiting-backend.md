@@ -20,7 +20,7 @@ Signed-in browser attempts refused solely because a low-score bot challenge toke
 
 **Anonymous users**: DynamicConfig `anon_{category}` thresholds × route `multiplier`.
 
-Categories are `read`, `write`, `sensitive`, and `oauth_callback` (shared provider callback ingress only); defaults live in DynamicConfig.
+Categories are `read`, `write`, `sensitive`, `oauth_callback` (shared provider callback ingress only), and `beacon` ([reader events](analytics-pipeline.md#reader-events), signed in or not); defaults live in DynamicConfig.
 
 The OAuth authorization completion POST is an explicit `read` exception. While an exchange is
 pending, clients follow its `Retry-After` response for the whole authorization lifecycle; the credential-bound, idempotent route therefore receives the anonymous read quota. Authorization creation and other auth mutations remain `sensitive`. The provider broker

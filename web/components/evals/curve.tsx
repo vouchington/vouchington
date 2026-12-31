@@ -1,3 +1,5 @@
+import { RateChart } from './rate-chart'
+import { plotX, plotY } from './eval-rates'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
@@ -17,21 +19,15 @@ function Plot({ points, bound }: { points: Point[]; bound: 'lower' | 'upper' }) 
       recall: p.relevant ? `${p.correct}/${p.relevant}` : t('evals.calibration.notAvailable'),
     })
   return (
-    <figure>
+    <figure className='min-w-0'>
       <figcaption>{title}</figcaption>
-      <svg
-        viewBox='-8 -8 116 116'
-        className='w-48'
-        role='img'
-        aria-label={title}
+      <RateChart
+        title={title}
+        horizontal={t('evals.recall')}
+        vertical={t('evals.precision')}
       >
-        <path
-          d='M0 0V100H100'
-          fill='none'
-          stroke='currentColor'
-        />
         <polyline
-          points={points.map(p => `${100 * p.recall},${100 * (1 - p.precision)}`).join(' ')}
+          points={points.map(p => `${plotX(p.recall)},${plotY(p.precision)}`).join(' ')}
           fill='none'
           stroke='currentColor'
           strokeWidth='1.5'
@@ -39,15 +35,15 @@ function Plot({ points, bound }: { points: Point[]; bound: 'lower' | 'upper' }) 
         {points.map(p => (
           <circle
             key={p.threshold}
-            cx={100 * p.recall}
-            cy={100 * (1 - p.precision)}
-            r='2'
+            cx={plotX(p.recall)}
+            cy={plotY(p.precision)}
+            r='3'
             fill='currentColor'
           >
             <title>{counts(p)}</title>
           </circle>
         ))}
-      </svg>
+      </RateChart>
       <details>
         <summary>{t('evals.calibration.viewCounts')}</summary>
         <div className='max-h-48 overflow-auto'>
@@ -73,7 +69,7 @@ export function Calibration({
       <h3 className='font-semibold'>
         {t('evals.calibration.thresholdsTitle', { value: String(curve.precisionFloor) })}
       </h3>
-      <div className='flex flex-wrap gap-8'>
+      <div className='grid gap-8 md:grid-cols-2'>
         <Plot
           points={curve.lower}
           bound='lower'
