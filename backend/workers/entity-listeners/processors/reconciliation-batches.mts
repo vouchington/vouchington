@@ -24,6 +24,7 @@ export async function reconcileEntityBatches(
         if (row.entityType === 'community') communityIds.push(row.entityId)
         if (row.entityType === 'profile_link') linkIds.push(row.entityId)
       }
+      // no-mistakes-disable-next-line query-reached-per-item: one statement checks every community and link on a bounded page, before the checkpoint advances
       await recordReconciledSurfaceMatches(communityIds, linkIds)
       for (const candidate of batch) {
         if (
