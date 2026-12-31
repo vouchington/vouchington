@@ -94,7 +94,7 @@ export function CardDisplayRow({
               size='sm'
               variant='destructive'
               onClick={onConfirmDelete}
-              disabled={loading}
+              loading={loading}
             >
               {t('extracted.cardsManager.cardRow.confirm_eebdd24a')}
             </Button>
@@ -103,6 +103,7 @@ export function CardDisplayRow({
               size='sm'
               variant='outline'
               onClick={onCancelDelete}
+              disabled={loading}
             >
               {t('extracted.cardsManager.cardRow.cancel_19766ed6')}
             </Button>

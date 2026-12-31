@@ -6,6 +6,37 @@ import { randomSuffix } from '@vouchington/playwright'
 import { insertTestCard } from '../../../backend/test-helpers/entities/cards.mts'
 import { createIndividualCard } from '../../../backend/services/individuals-households/individuals/cards.mts'
 
+test('locks both confirmation controls until the card removal finishes', async ({ page }) => {
+  const user = await withCleanUser(page)
+  const topicId = await insertTestCard({ createdById: user.id, name: `Travel ${randomSuffix()}` })
+  await createIndividualCard(user, user, topicId)
+  await navigateTo(page, '/my/cards')
+  await page.getByTestId('card-row-remove').click()
+  const release = Promise.withResolvers<void>()
+  const endpoint = '**/api/v1/my/cards/*'
+  await page.route(
+    endpoint,
+    async route => {
+      await release.promise
+      await route.continue()
+    },
+    { times: 1 },
+  )
+  const removing = page.waitForRequest(endpoint)
+  const confirm = page.getByTestId('card-row-confirm')
+  try {
+    await confirm.click()
+    await removing
+    await expect(confirm).toBeDisabled()
+    await expect(page.getByTestId('card-row-cancel')).toBeDisabled()
+  } finally {
+    release.resolve()
+  }
+  await expect(page.getByTestId('cards-row-name')).toHaveCount(0)
+  await reloadPage(page)
+  await expect(page.getByTestId('cards-row-name')).toHaveCount(0)
+})
+
 test('saving one card leaves the next draft editable and both notes persist', async ({ page }) => {
   const user = await withCleanUser(page)
   for (const name of ['Travel', 'Groceries']) {

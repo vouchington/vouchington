@@ -112,6 +112,8 @@ describe('CardsManager adding and removing cards', () => {
     fireEvent.click(remove[0]!)
     fireEvent.click(screen.getByRole('button', { name: 'Confirm' }))
     await waitFor(() => expect(mockDelete).toHaveBeenCalledOnce())
+    expect(screen.getByRole('button', { name: 'Confirm', busy: true })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Cancel' })).toBeDisabled()
     fireEvent.click(remove[1]!)
     await act(async () => {
       deletion.resolve()
@@ -142,5 +144,8 @@ describe('CardsManager adding and removing cards', () => {
     })
     expect(screen.getByText('Chase Sapphire Preferred')).toBeInTheDocument()
     expect(screen.getByText('Remove card?')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Confirm' })).toBeEnabled()
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(screen.queryByText('Remove card?')).not.toBeInTheDocument()
   })
 })
