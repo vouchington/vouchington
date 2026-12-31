@@ -151,6 +151,7 @@
         "validate-vitest-cli-timeouts.mts!",
         "coverage-area-rules.mts!",
         "native-coverage.mts!",
+        "sentry-local/send-probe.mts!",
         // Passed to `vitest run --config` by .github/workflows/forward-clock-run-suite.sh.
         "forward-clock.vitest.config.mts",
       ],

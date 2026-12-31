@@ -165,6 +165,8 @@ describe('platform eval alarms', () => {
   })
   it('reports a missing Vertex token configuration before batch dispatch', async () => {
     vi.stubEnv('VERTEX_LOCATION', '')
+    // Another test file in this process may have cached a token. Expire it, whatever its date.
+    vi.spyOn(Date, 'now').mockReturnValueOnce(Number.POSITIVE_INFINITY)
     try {
       await googleRequest('')
     } catch (err) {

@@ -164,6 +164,8 @@ describe('reportFailure', () => {
   })
 
   it('attributes operator alarms to the actual judge provider', () => {
+    // Production logs an alarm once an hour, and an earlier file in this process may have used it.
+    vi.stubEnv('NODE_ENV', 'development')
     reportFailure(
       job,
       'judge',
