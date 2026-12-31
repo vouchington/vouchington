@@ -251,6 +251,9 @@ Routes: `main-backend.yml`, `main-web.yml`, `main-cloudflare-worker.yml`, `main-
    [`main-deploy-path-filters.yml`](../../.github/main-deploy-path-filters.yml). Those filters list
    only what changes the deployed artifact, never test files or test workflows: every deploy starts
    with an empty edge cache, so an unnecessary Worker deploy sends crawler traffic to the origin.
+   When `pnpm-lock.yaml` is the only match, `deploy-gate/area-dependencies.mts` compares the packages
+   the area resolves at both commits, build tools included, and the area deploys only when they
+   differ. If that comparison fails, the area deploys. `sync-articles` has no dependencies to compare.
 4. **Build** at the tested SHA (`github.event.workflow_run.head_sha`, never the default branch
    tip). Backend and web never build: infra verifies each image's attestation against the tested
    commit, and only a merge group's image is signed for that commit. These two routes resolve the

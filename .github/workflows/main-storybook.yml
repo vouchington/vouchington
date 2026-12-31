@@ -74,11 +74,11 @@ jobs:
     needs: gate
     if: needs.gate.outputs.proceed == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 4
+    timeout-minutes: 7
     permissions:
       contents: read
     outputs:
-      changed: ${{ needs.gate.outputs.base == '' && 'true' || steps.paths.outputs.storybook }}
+      changed: ${{ needs.gate.outputs.base == '' && 'true' || steps.dependencies.outputs.changed || steps.paths.outputs.storybook }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -120,8 +120,30 @@ jobs:
         with:
           base: ${{ needs.gate.outputs.base }}
           ref: ${{ github.event.workflow_run.head_sha }}
+          list-files: json
           predicate-quantifier: every
           filters: .github/main-deploy-path-filters.yml
+      # The lockfile covers the whole workspace. When nothing else changed, deploy only if this
+      # area's own dependencies did. A failure leaves no output, so the area deploys.
+      - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@e3f1927c88a7b36a27195303e40361a0d4e47452 # v11.0.0
+        if: steps.paths.outputs.storybook_files == '["pnpm-lock.yaml"]'
+        continue-on-error: true
+        timeout-minutes: 2
+        with:
+          # The comparison needs only pnpm itself; this is a package with few dependencies.
+          install-filters: '@voucha/config'
+          install-scripts: 'false'
+          deadline-seconds: '90'
+      - name: Compare the area's resolved dependencies
+        id: dependencies
+        if: steps.paths.outputs.storybook_files == '["pnpm-lock.yaml"]'
+        continue-on-error: true
+        timeout-minutes: 1
+        env:
+          AREA: storybook
+          BASE: ${{ needs.gate.outputs.base }}
+          HEAD: ${{ github.event.workflow_run.head_sha }}
+        run: node .github/workflows/deploy-gate/area-dependencies.mts
 
   storybook-deploy-intent:
     needs: [detect-changes, publish-storybook]
