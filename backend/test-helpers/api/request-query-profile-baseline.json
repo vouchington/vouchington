@@ -438,14 +438,6 @@
     "routes": ["GET /api/v1/posts/:idOrSlug/descendants"]
   },
   {
-    "annotation": "grantConsent",
-    "maxCount": null,
-    "reason": "Revoke the active consent before inserting its replacement in a separate statement: PostgreSQL enforces the non-deferrable partial unique index idx_user_consents__user_id__unique within a single statement, so a data-modifying CTE fails with 23505 (backend/services/user-consents/create.mts:62-76)",
-    "permanent": true,
-    "code": "backend/services/user-consents/create.mts:62",
-    "routes": ["POST /api/v1/my/consents"]
-  },
-  {
     "annotation": "insertCopyrightDeliveryRecipients",
     "maxCount": null,
     "reason": "Email approval admits the notice in one transaction and enforces each owed target in its own later transaction, so the receipt recipient and the claimant decision recipient commit separately",
@@ -714,17 +706,9 @@
     "routes": ["POST /api/v1/my/api-keys/:id/rotate"]
   },
   {
-    "annotation": "setMyLandingPageDefault",
-    "maxCount": null,
-    "reason": "Clear the current default before setting the selected page in a separate statement: PostgreSQL enforces the non-deferrable partial unique index idx_user_landing_pages__user_id_default per row within a single statement, so one UPDATE or data-modifying CTE can fail with 23505 (backend/services/my/landing-pages/set-default.mts:35-44)",
-    "permanent": true,
-    "code": "backend/services/my/landing-pages/set-default.mts:35",
-    "routes": ["PATCH /api/v1/my/landing-pages/:pageId"]
-  },
-  {
     "annotation": "setPrimaryEmailAddress",
-    "maxCount": null,
-    "reason": "After locking the active user with fn_lock_active_user_for_mutation and checking the target row exists, clear the old primary before setting its replacement in a separate statement: PostgreSQL enforces the non-deferrable partial unique index idx_user_email_addresses__user_primary per row within a single statement, so one UPDATE or data-modifying CTE can fail with 23505 (backend/services/my/email-addresses.mts:21-31, :74-82)",
+    "maxCount": 3,
+    "reason": "Runs three statements under one annotation in the mutation transaction: fn_lock_active_user_for_mutation acquires the active-user row lock before reading, the existence check gates the 404 before writing, and one CTE statement clears any other primary and sets the target (backend/services/my/email-addresses.mts:21-39, :74-86)",
     "permanent": true,
     "code": "backend/services/my/email-addresses.mts:21",
     "routes": ["PATCH /api/v1/my/email-addresses/:email"]

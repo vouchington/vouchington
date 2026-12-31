@@ -25,12 +25,20 @@ async function makeEmailAddressPrimary(
   userId: string,
   normalizedEmail: string,
 ): Promise<void> {
-  await query(
-    sql`/* setPrimaryEmailAddress */ UPDATE user_email_addresses SET is_primary = FALSE WHERE user_id = ${userId} AND is_primary = TRUE`,
-  )
-  await query(
-    sql`/* setPrimaryEmailAddress */ UPDATE user_email_addresses SET is_primary = TRUE WHERE user_id = ${userId} AND email_address = ${normalizedEmail}`,
-  )
+  await query(sql`/* setPrimaryEmailAddress */
+    WITH cleared AS (
+      UPDATE user_email_addresses
+      SET is_primary = FALSE
+      WHERE user_id = ${userId} AND is_primary = TRUE AND email_address <> ${normalizedEmail}
+      RETURNING 1
+    ), done AS (
+      SELECT count(*) AS n FROM cleared
+    )
+    UPDATE user_email_addresses
+    SET is_primary = TRUE
+    FROM done
+    WHERE user_id = ${userId} AND email_address = ${normalizedEmail} AND done.n >= 0
+  `)
 }
 
 export async function listEmailAddressesPage(

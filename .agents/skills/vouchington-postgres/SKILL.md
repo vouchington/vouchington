@@ -56,7 +56,7 @@ Mechanics:
 ## Repeated-query exemptions
 
 - Permanent entries in `backend/test-helpers/api/request-query-profile-baseline.json` cannot rely on "depends on the previous query's result" — PostgreSQL expresses that with a join, CTE, or `WITH RECURSIVE`, not a JavaScript loop.
-- A permanent entry must name what has to happen between the queries (a row lock, a transaction commit, an external call or cache lookup, or a non-deferrable constraint such as a partial unique index) or link an EXPLAIN plan showing one statement is worse.
+- A permanent entry must name what has to happen between the queries (a row lock, a transaction commit, an external call or cache lookup, or a constraint when the write order cannot be expressed in one statement) or link an EXPLAIN plan showing one statement is worse. A unique index is not enough on its own: an ordered data-modifying CTE (`WITH cleared AS (UPDATE ... RETURNING 1), done AS (SELECT count(*) AS n FROM cleared)`) can clear and set in one statement.
 
 ## Indexes
 
