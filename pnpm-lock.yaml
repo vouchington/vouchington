@@ -16007,7 +16007,7 @@ importers:
     dependencies:
       '@sentry/cloudflare':
         specifier: ^11.29.0
-        version: 11.29.0(@cloudflare/workers-types@5.20261217.1)(rollup@4.63.4)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))(wrangler@4.177.0(@types/node@26.6.12)(vitest@5.1.2))
+        version: 11.29.0(@cloudflare/workers-types@5.20261223.1)(rollup@4.63.4)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))(wrangler@4.177.0(@types/node@26.6.12)(vitest@5.1.2))
       '@ts-shared/cache':
         specifier: workspace:^
         version: link:../ts-shared/cache
@@ -16052,8 +16052,8 @@ importers:
         version: 5.2.6
     devDependencies:
       '@cloudflare/workers-types':
-        specifier: ^5.20261217.1
-        version: 5.20261217.1
+        specifier: ^5.20261223.1
+        version: 5.20261223.1
       '@types/node':
         specifier: ^26.6.12
         version: 26.6.12
@@ -17081,6 +17081,9 @@ packages:
 
   '@cloudflare/workers-types@5.20261217.1':
     resolution: {integrity: sha512-0Mav2trcrOoKasQhMZ23WjvmwMMRGfM2obbKsn24dWEq6i/75pZHy/4qNLkqrPQZjNG1N02o3zZokwbw74Zdqg==}
+
+  '@cloudflare/workers-types@5.20261223.1':
+    resolution: {integrity: sha512-PEjuRkN/BvRDV2Wi56s2LQLjmQplNfApEa9eA27NLV+Nk5NGjSpoharpasnc16Dxs7TesTsu+fsN3FOqXdGiHA==}
 
   '@cloudflare/workers-utils@0.67.1':
     resolution: {integrity: sha512-VOobtXfJ3bn1+SxNNywwKzP/I0hxteHygZI8hPjoxqXSBgsIARDrhCuLE3pkhiMCjSep/I9BBhaKjHKqW85otA==}
@@ -25881,6 +25884,8 @@ snapshots:
 
   '@cloudflare/workers-types@5.20261217.1': {}
 
+  '@cloudflare/workers-types@5.20261223.1': {}
+
   '@cloudflare/workers-utils@0.67.1(vitest@5.1.2)':
     dependencies:
       '@cspotcode/source-map-support': 0.8.1
@@ -28857,6 +28862,23 @@ snapshots:
       magic-string: 0.30.21
     optionalDependencies:
       '@cloudflare/workers-types': 5.20261217.1
+      vite: 8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1)
+      wrangler: 4.177.0(@types/node@26.6.12)(vitest@5.1.2)
+    transitivePeerDependencies:
+      - rollup
+      - webpack
+
+  '@sentry/cloudflare@11.29.0(@cloudflare/workers-types@5.20261223.1)(rollup@4.63.4)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))(wrangler@4.177.0(@types/node@26.6.12)(vitest@5.1.2))':
+    dependencies:
+      '@opentelemetry/api': 1.10.0
+      '@sentry/bundler-plugins': 11.29.0(rollup@4.63.4)
+      '@sentry/conventions': 0.38.0
+      '@sentry/core': 11.29.0
+      '@sentry/opentelemetry': 11.29.0(@opentelemetry/api@1.10.0)
+      '@sentry/server-utils': 11.29.0
+      magic-string: 0.30.21
+    optionalDependencies:
+      '@cloudflare/workers-types': 5.20261223.1
       vite: 8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1)
       wrangler: 4.177.0(@types/node@26.6.12)(vitest@5.1.2)
     transitivePeerDependencies:
