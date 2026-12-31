@@ -55,7 +55,9 @@ test('community import explains the slug and copies the Posts list, excluding pi
   await navigateTo(page, `/communities/${slug}/settings/pinned-posts`)
   await page.getByTestId('pinned-posts-manager-pin-post').click()
   await expect(page.getByTestId('pinned-posts-manager-remove-pin')).toHaveCount(1)
-  await navigateTo(page, `/list/${list.id}`)
+  await page.getByTestId('navbar').getByTestId('intent-switcher-trigger').click()
+  await page.getByTestId('intent-switcher-item-lists').click()
+  await page.getByTestId('my-list-item').filter({ hasText: list.name }).click()
   await page.getByTestId('list-import-community').click()
   const dialog = page.getByTestId('import-community-dialog')
   await expect(dialog).toContainText(
