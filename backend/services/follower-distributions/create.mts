@@ -1,5 +1,5 @@
 import createError from 'http-errors'
-import { checkMessageSafety } from '@services/openai-moderation/message-safety'
+import { checkContentModeration } from '@services/openai-moderation/message-safety'
 import { createOpenAIModeration } from '@services/openai-moderation/request'
 import { checkFollowerDistributionSenderRateLimit } from '@services/route-rate-limits/follower-distributions'
 import { beginTransaction } from '@data-stores/psql'
@@ -73,7 +73,7 @@ async function createDistribution(
   }
   const options = await resolveOptions(currentUser, input)
   if (options.note) {
-    await checkMessageSafety(options.note, {
+    await checkContentModeration(options.note, {
       createTextModeration: async texts => {
         const results = await createOpenAIModeration(texts, undefined, { apiSafetyCheck: true })
         if (results.length !== 1) throw createError(503, 'Could not check your note. Try again.')
