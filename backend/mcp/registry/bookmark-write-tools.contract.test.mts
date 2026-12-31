@@ -189,7 +189,7 @@ describe('manage_bookmark.set and manage_bookmark.remove contract — real DB', 
     ],
     [
       'an unknown entity type',
-      { entity_type: 'list', entity_id: crypto.randomUUID(), predicate: 'save' },
+      { entity_type: 'unknown', entity_id: crypto.randomUUID(), predicate: 'save' },
     ],
     [
       'an extra field',
