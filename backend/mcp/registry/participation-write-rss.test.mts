@@ -114,6 +114,14 @@ describe('RSS participation tools — real store and REST parity', () => {
       })
       expect(onRateLimited).toHaveBeenCalledOnce()
     }
+    expect(
+      await callStructuredMcpTool(
+        user,
+        'share_rss_feed_item',
+        optionArgs('delete_share', { distribution_id: share.distribution_id }),
+        ITEM_SCOPES,
+      ),
+    ).toEqual({ success: true })
   })
 
   it('rejects a selected recipient who does not follow the sender', async () => {
