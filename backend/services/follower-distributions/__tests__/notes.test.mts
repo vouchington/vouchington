@@ -14,9 +14,14 @@ import * as provider from '@modules/openai-utils/moderate'
 import { listNotifications } from '@services/notifications/list'
 import { sharePostWithFollowers, sendPostToFollowers } from '../create.mts'
 import { deleteShare } from '../delete.mts'
+import { parseShareNote } from '../send-followers-input.mts'
 import { processFollowerDistributionChunk } from '../process.mts'
 
 describe('follower notes', () => {
+  it('rejects an array instead of treating it as a share without a note', () => {
+    expect(() => parseShareNote([])).toThrow('Invalid request body')
+  })
+
   it('accepts a 2,000-character REST share only after raising the runtime cap', async () => {
     const [sender, creator] = await Promise.all([createTestUser(), createTestUser()])
     const post = await createTestPost({ user: creator, privacy: 'public' })
@@ -34,7 +39,10 @@ describe('follower notes', () => {
       .spyOn(provider, 'requestOpenAIModeration')
       .mockResolvedValueOnce(createOpenAIModerationResponse())
     onTestFinished(() => check.mockRestore())
-    await request.post(path).send({ note }).expect(202)
+    const response = await request.post(path).send({ note }).expect(202)
+    const withdrawal = `/api/v1/shares/${response.body.distribution_id}`
+    await request.delete(withdrawal).expect(204)
+    await request.delete(withdrawal).expect(404)
   })
 
   it('holds delivery for moderation, excludes a later block and lets only the sender remove the share', async () => {
