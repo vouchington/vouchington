@@ -1,4 +1,4 @@
-import { preferences } from './notification-settings-hook-setup'
+import { preferences } from '../test-helpers/notification-settings-hook-setup'
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { useNotificationSettings } from '../use-notification-settings'

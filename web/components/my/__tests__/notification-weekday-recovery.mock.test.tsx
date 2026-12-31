@@ -1,4 +1,8 @@
-import { preferences, mockOnError, mockOnSuccess } from './notification-settings-hook-setup'
+import {
+  preferences,
+  mockOnError,
+  mockOnSuccess,
+} from '../test-helpers/notification-settings-hook-setup'
 import { act, renderHook } from '@testing-library/react'
 import { ApiError } from '@vouchington/api-client'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
