@@ -7,7 +7,7 @@ import { generateUserSubpageMetadata } from '@/lib/users/user-subpage-metadata'
 import { getTranslations } from '@/lib/i18n/get-translations'
 import { createUserPathname } from '@/lib/links/entity-href'
 import { isProfileOwner } from '@/lib/users/user-helpers'
-import { DeleteShareButton } from './delete-share-button'
+import { SharedItems } from './shared-items'
 
 export const dynamic = 'force-dynamic'
 
@@ -51,30 +51,11 @@ export default async function SharedPage({
           </a>
         </>
       )}
-      {page.results.length === 0 && (
-        <p>{t('extracted.communities.communityListItemsList.noItemsYet_2e5bdbbd')}</p>
-      )}
-      {page.results.map(item => (
-        <article
-          key={item.id}
-          className='space-y-2 rounded-md border p-4'
-        >
-          {item.note && <p className='whitespace-pre-wrap wrap-anywhere'>{item.note}</p>}
-          <Link
-            className='block font-medium underline'
-            href={item.path}
-          >
-            {item.title}
-          </Link>
-          <time
-            className='text-sm text-muted-foreground'
-            dateTime={item.shared_at}
-          >
-            {item.shared_at.slice(0, 10)}
-          </time>
-          {owner && <DeleteShareButton id={item.id} />}
-        </article>
-      ))}
+      <SharedItems
+        items={page.results}
+        owner={owner}
+        emptyMessage={t('extracted.communities.communityListItemsList.noItemsYet_2e5bdbbd')}
+      />
       {has_next_page && end_cursor && (
         <Link
           href={{

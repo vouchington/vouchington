@@ -64,6 +64,26 @@ describe('Shared profile page', () => {
     expect(screen.queryByRole('button')).toBeNull()
   })
 
+  it('moves keyboard focus to the next share title, then to the empty state', async () => {
+    viewer.mockResolvedValue({ id: 'u' })
+    get.mockResolvedValue({
+      shares_visibility: 'followers',
+      results: [share, { ...share, id: 'another', title: 'Engineering', path: '/post/another' }],
+      page_info: { has_next_page: false },
+    })
+    remove.mockResolvedValue(undefined)
+    render(await SharedPage({ params, searchParams: Promise.resolve({}) }))
+    const first = screen.getAllByRole('button')[0]!
+    first.focus()
+    fireEvent.click(first)
+    await waitFor(() => expect(screen.getByRole('link', { name: 'Engineering' })).toHaveFocus())
+    const last = screen.getByRole('button')
+    last.focus()
+    fireEvent.click(last)
+    await waitFor(() => expect(screen.getByText('No items yet')).toHaveFocus())
+    expect(screen.queryByRole('article')).toBeNull()
+  })
+
   it('allows an owner to retry deletion and refreshes after success', async () => {
     viewer.mockResolvedValue({ id: 'u' })
     get.mockResolvedValue({
@@ -75,8 +95,10 @@ describe('Shared profile page', () => {
     render(await SharedPage({ params, searchParams: Promise.resolve({}) }))
     expect(screen.getAllByRole('link')).toHaveLength(1)
     const button = screen.getByRole('button')
+    button.focus()
     fireEvent.click(button)
     await waitFor(() => expect(error).toHaveBeenCalled())
+    expect(button).toHaveFocus()
     fireEvent.click(button)
     await waitFor(() => expect(refresh).toHaveBeenCalled())
     expect(remove).toHaveBeenCalledWith('s')
