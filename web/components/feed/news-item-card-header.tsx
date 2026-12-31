@@ -31,6 +31,7 @@ export function NewsItemCardHeader({
   badge,
   sharedByUser,
   sharedAt,
+  shareNote,
   isAuthenticated,
   outboundUrl,
   authoredTitle,
@@ -43,6 +44,7 @@ export function NewsItemCardHeader({
   badge?: ReactNode
   sharedByUser?: Pick<PublicUser, 'id' | 'username' | 'account_type'>
   sharedAt?: string
+  shareNote?: string
   isAuthenticated: boolean
   outboundUrl: string
   authoredTitle: string | null
@@ -55,6 +57,7 @@ export function NewsItemCardHeader({
         <SharedByline
           sharedByUser={sharedByUser}
           sharedAt={sharedAt}
+          shareNote={shareNote}
         />
         {badge}
         <Link

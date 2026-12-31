@@ -5,12 +5,17 @@ vi.mock(
   () =>
     ({
       clientApi: {
+        delete: vi.fn<VitestLooseMock>(),
         post: vi.fn<VitestLooseMock>(),
       },
     }) as unknown as typeof import('../instance'),
 )
 
-import { sendPostToFollowers, sharePostWithFollowers } from '../post-follower-distributions'
+import {
+  deleteShare,
+  sendPostToFollowers,
+  sharePostWithFollowers,
+} from '../post-follower-distributions'
 import { clientApi } from '../instance'
 
 const mockPost = vi.mocked(clientApi.post)
@@ -28,6 +33,22 @@ describe('posts follower distribution client', () => {
 
     expect(mockPost).toHaveBeenCalledWith('/api/v1/posts/post%20slug/shares')
     expect(result).toBe(response)
+  })
+
+  it('submits a note with the share and withdraws the returned distribution', async () => {
+    const response = { status: 'accepted', distribution_id: 'distribution-1' }
+    mockPost.mockResolvedValueOnce(response)
+    const result = await sharePostWithFollowers('post slug', 'Worth reading')
+    expect(mockPost).toHaveBeenCalledWith('/api/v1/posts/post%20slug/shares', {
+      note: 'Worth reading',
+    })
+    await deleteShare(result.distribution_id)
+    expect(clientApi.delete).toHaveBeenCalledWith('/api/v1/shares/distribution-1')
+  })
+
+  it('rejects a path separator in a share id without sending a deletion', async () => {
+    await expect(deleteShare('share/1')).rejects.toThrow('Invalid identifier')
+    expect(clientApi.delete).not.toHaveBeenCalled()
   })
 
   it('POSTs to the post follower send endpoint', async () => {

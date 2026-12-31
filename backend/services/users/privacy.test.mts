@@ -39,6 +39,7 @@ describe('getUserPrivacySettings', () => {
     expect(settings.follows_visibility).toBe('everyone')
     expect(settings.followers_visibility).toBe('everyone')
     expect(settings.likes_visibility).toBe('everyone')
+    expect(settings.shares_visibility).toBe('everyone')
     expect(settings.cards_visibility).toBe('everyone')
     expect(settings.rewards_program_statuses_visibility).toBe('everyone')
     expect(settings.spending_categories_visibility).toBe('nobody')

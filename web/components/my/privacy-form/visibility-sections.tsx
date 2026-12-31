@@ -14,6 +14,7 @@ interface PrivacySettings {
   community_memberships_visibility: UserPrivacyAudience
   followers_visibility: UserPrivacyAudience
   likes_visibility: UserPrivacyAudience
+  shares_visibility: UserPrivacyAudience
   direct_messages_audience: UserPrivacyAudience
   default_post_broadcast: string
   default_post_privacy: string
@@ -87,6 +88,13 @@ export function ActivityVisibilitySection({
         value={settings.likes_visibility}
         onChange={v => onChange('likes_visibility', v)}
         disabled={pending.has('likes_visibility')}
+      />
+      <AudienceSelect
+        id='shares_visibility'
+        label={t('settings.privacy.seeShares')}
+        value={settings.shares_visibility}
+        onChange={v => onChange('shares_visibility', v)}
+        disabled={pending.has('shares_visibility')}
       />
     </section>
   )

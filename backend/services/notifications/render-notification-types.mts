@@ -26,4 +26,4 @@ export type Source = Pick<
   | 'user_warning_id'
   | 'copyright_notice_id'
   | 'copyright_notice_delivery_work_item_id'
->
+> & { id?: string }

@@ -67,7 +67,12 @@ ${pipeline}\nexit "$vitest_status"`
         const result = spawnSync('bash', ['-c', script], {
           cwd: dir,
           encoding: 'utf8',
-          env: { ...process.env, VITEST_DIAGNOSTICS: diagnostics },
+          env: {
+            ...process.env,
+            GITHUB_EVENT_NAME: 'workflow_dispatch',
+            VITEST_STORE_CONTROL: 'true',
+            VITEST_DIAGNOSTICS: diagnostics,
+          },
         })
         expect(result.status).toBe(3)
         expect(result.stderr).toBe('')

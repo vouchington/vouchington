@@ -2,6 +2,7 @@
 
 import { EMPTY_NOTIFICATION_HYDRATION } from './empty-notification-hydration'
 import { TimeAgo } from '@/components/shared/time-ago'
+import { ReportMenuKebab } from '@/components/shared/report-menu-item'
 import { EntityActionIcons } from '@/components/shared/entity-action-icons'
 import { Button } from '@/components/ui/button'
 import type { NotificationListNotification } from './notification-list-notification'
@@ -30,6 +31,15 @@ export function NotificationRow({
   const t = useTranslations()
   const { title, body } = renderNotificationText({ t, notification, hydration })
   const DismissNotificationIcon = EntityActionIcons.notificationDismiss
+  const sendNote = notification.sent_by_id && hydration.public_texts?.[notification.id]
+  const report =
+    sendNote && notification.sent_by_id ? (
+      <ReportMenuKebab
+        entityType='user'
+        entityId={notification.sent_by_id}
+        initialNote={sendNote}
+      />
+    ) : null
 
   if (compact) {
     return (
@@ -52,6 +62,7 @@ export function NotificationRow({
             <span className='mt-1 block line-clamp-2 text-xs text-muted-foreground'>{body}</span>
           ) : null}
         </Button>
+        {report}
         <Button
           data-pw='notification-row-delete-compact'
           type='button'
@@ -95,11 +106,16 @@ export function NotificationRow({
             />
           ) : null}
         </span>
-        {body ? <span className='mt-1 block text-sm text-muted-foreground'>{body}</span> : null}
+        {body ? (
+          <span className='mt-1 block whitespace-pre-wrap wrap-anywhere text-sm text-muted-foreground'>
+            {body}
+          </span>
+        ) : null}
         <span className='mt-1 block text-xs text-muted-foreground'>
           <TimeAgo date={notification.created_at} />
         </span>
       </Button>
+      {report}
       <Button
         data-pw='notification-row-delete-full'
         loading={deleting}

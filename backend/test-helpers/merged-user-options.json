@@ -85,6 +85,12 @@
       "routes": ["GET:/api/v1/users/:idOrSlug"]
     },
     {
+      "target": "read_users",
+      "option": "shares",
+      "args": { "user_id": "sample" },
+      "routes": ["GET:/api/v1/users/:idOrSlug/shares"]
+    },
+    {
       "target": "read_my_profile",
       "option": "links",
       "args": {},

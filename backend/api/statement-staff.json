@@ -1476,6 +1476,11 @@
     "warm": 3,
     "isolation": { "owned": "Fixture idOrSlug path parameter" }
   },
+  "GET /api/v1/users/:idOrSlug/shares": {
+    "cold": 2,
+    "warm": 1,
+    "isolation": { "owned": "Fixture idOrSlug path parameter" }
+  },
   "GET /api/v1/users/:idOrSlug/topics/:listType": {
     "cold": 5,
     "warm": 1,

@@ -32,6 +32,11 @@ on:
         required: false
         type: boolean
         default: false
+      vitest_store_control:
+        description: 'Compare all shards using Vitest for stores and collect diagnostic coverage'
+        required: false
+        type: boolean
+        default: false
       bun_budget_trial:
         description: 'Run only the platform budget project with Bun and coverage'
         required: false
@@ -143,10 +148,6 @@ jobs:
 
   backend-tests:
     needs: [prep, prepare-postgres]
-    # Use the same mode on every shard, including a reserved budget shard
-    # that supplies the zero-line records for coverage.
-    env:
-      BUN_SELECTED_STORES: ${{ github.event_name == 'pull_request' && inputs.publish_coverage && needs.prep.outputs.full-suite == 'false' && needs.prep.outputs.shard-files != '{}' }}
     if: ${{ !cancelled() && !failure() }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -314,6 +315,8 @@ jobs:
           CI_SHARD_FILES: ${{ fromJSON(needs.prep.outputs.shard-files)[format('{0}', matrix.shard)] }}
           # The shard that runs only the statement budget project, or 0 when no budget file runs.
           BUN_BUDGET_TRIAL: ${{ github.event_name == 'workflow_dispatch' && inputs.bun_budget_trial }}
+          CI_EXPECT_SHARD_FILES: ${{ needs.prep.outputs.shard-files != '{}' }}
+          VITEST_STORE_CONTROL: ${{ github.event_name == 'workflow_dispatch' && inputs.vitest_store_control }}
           BUN_STORE_TRIAL: ${{ github.event_name == 'workflow_dispatch' && inputs.bun_store_trial }}
           CI_BUDGET_SHARD: ${{ needs.prep.outputs.budget-shard }}
           PLATFORM_STATS_VALKEY_URL: ${{ job.services.platform-stats-valkey.ports['6379'] && format('redis://127.0.0.1:{0}', job.services.platform-stats-valkey.ports['6379']) || '' }}
@@ -324,7 +327,7 @@ jobs:
           REQUEST_QUERY_PROFILE_DIAGNOSTICS: '1'
           BACKEND_LEAK_ATTRIBUTION: '1'
           REQUEST_QUERY_PROFILE_HITS_FILE: backend-query-profile-hits-shard-${{ matrix.shard }}.json
-          VITEST_COVERAGE_ENABLED: ${{ (inputs.publish_coverage || inputs.bun_store_trial) && 'true' || 'false' }}
+          VITEST_COVERAGE_ENABLED: ${{ (inputs.publish_coverage || inputs.bun_store_trial || inputs.vitest_store_control) && 'true' || 'false' }}
           VITEST_JUNIT_OUTPUT_FILE: test-report.junit.xml
           VITEST_FILE_PROGRESS_FILE: ${{ github.workspace }}/backend-unit-file-progress.log
           # The step timeout minus 60 seconds; the workflow test pins the relationship.
@@ -364,11 +367,11 @@ jobs:
           job-id: backend-tests
           github-token: ${{ github.token }}
       - name: Include zero-line V8 records once for Bun stores
-        if: ${{ matrix.shard == 1 && (env.BUN_SELECTED_STORES == 'true' || (github.event_name == 'workflow_dispatch' && inputs.bun_store_trial)) }}
+        if: ${{ matrix.shard == 1 && !inputs.vitest_store_control && (inputs.publish_coverage || inputs.bun_store_trial) }}
         timeout-minutes: 2
         run: node ci/bun-store-empty-coverage.mts
-      - name: Upload shared Bun store trial evidence
-        if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' && inputs.bun_store_trial }}
+      - name: Upload store comparison evidence
+        if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' && (inputs.bun_store_trial || inputs.vitest_store_control) }}
         timeout-minutes: 2
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
@@ -398,7 +401,7 @@ jobs:
           if-no-files-found: error
       - name: Upload backend-shard-${{ matrix.shard }} timings report
         # Only a passing shard on main records timings, so a killed or failed shard never does.
-        if: ${{ github.ref == 'refs/heads/main' && !inputs.bun_budget_trial && !inputs.bun_store_trial && steps.backend-tests.outcome == 'success' }}
+        if: ${{ github.ref == 'refs/heads/main' && !inputs.bun_budget_trial && !inputs.bun_store_trial && !inputs.vitest_store_control && steps.backend-tests.outcome == 'success' }}
         timeout-minutes: 1
         continue-on-error: true
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -530,7 +533,7 @@ jobs:
   # refreshes it.
   backend-unit-timings:
     needs: [prep, backend-tests]
-    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && !inputs.bun_budget_trial && !inputs.bun_store_trial && needs.backend-tests.result == 'success' }}
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && !inputs.bun_budget_trial && !inputs.bun_store_trial && !inputs.vitest_store_control && needs.backend-tests.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:

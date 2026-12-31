@@ -1,7 +1,11 @@
 import app from '../../app.mts'
+import { readOptionalJsonBody } from '../auth/optional-json-body.mts'
 import type { Context } from '@jongleberry/api-server'
 import {
   markFollowerDistributionFailed,
+  deleteShare,
+  parseShareNote,
+  SHARE_NOTE_BODY_LIMIT,
   parseSendFollowersInput,
   sendPostToFollowers,
   sharePostWithFollowers,
@@ -9,9 +13,13 @@ import {
 import type { FOLLOWER_DISTRIBUTION_RECIPIENTS_MAX } from '@services/user-product-limits'
 import { assertNotSuspended } from '@services/users'
 import { enqueueProcessFollowerDistribution } from '@queues/follower-distributions/enqueues'
-import { parseJsonBody, requireAuth, validateRequestContract } from '../../response-helpers.mts'
 import {
-  apiNoRequestBody,
+  parseJsonBody,
+  requireAuth,
+  validateRequestContract,
+  validateUUIDParam,
+} from '../../response-helpers.mts'
+import {
   apiRequestContract,
   apiResponse,
   type ApiArrayContract,
@@ -19,9 +27,10 @@ import {
 import type { ApiUuidContract } from '../../request-contract-types.mts'
 
 type SendFollowersRequestContract =
-  | { audience: 'all_followers' }
+  | { audience: 'all_followers'; note?: string }
   | {
       audience: 'selected_followers'
+      note?: string
       recipient_user_ids: ApiArrayContract<
         ApiUuidContract,
         1,
@@ -30,14 +39,37 @@ type SendFollowersRequestContract =
       >
     }
 
+app.route('/api/v1/shares/:distributionId').delete(async (ctx: Context) => {
+  const currentUser = await requireAuth(ctx, 'DELETE:/api/v1/shares/:distributionId')
+  assertNotSuspended(currentUser)
+  validateRequestContract(ctx, 'DELETE:/api/v1/shares/:distributionId', { path: ctx.params })
+  await deleteShare(currentUser.id, validateUUIDParam(ctx, 'distributionId'))
+  ctx.setStatus(204)
+})
+
 app.route('/api/v1/posts/:idOrSlug/shares').post(async (ctx: Context) => {
-  apiNoRequestBody('POST:/api/v1/posts/:idOrSlug/shares')
+  apiRequestContract<'POST:/api/v1/posts/:idOrSlug/shares', { note?: string }>(
+    'POST:/api/v1/posts/:idOrSlug/shares',
+  )
 
   const currentUser = await requireAuth(ctx, 'POST:/api/v1/posts/:idOrSlug/shares')
   assertNotSuspended(currentUser)
   validateRequestContract(ctx, 'POST:/api/v1/posts/:idOrSlug/shares', { path: ctx.params })
 
-  const result = await sharePostWithFollowers(currentUser, ctx.params.idOrSlug!)
+  const body = await readOptionalJsonBody(ctx, SHARE_NOTE_BODY_LIMIT)
+  if (body !== undefined) {
+    ctx.assert(
+      ctx.req.headers['content-type']?.split(';')[0]?.trim() === 'application/json',
+      415,
+      'Expected JSON',
+    )
+    validateRequestContract(ctx, 'POST:/api/v1/posts/:idOrSlug/shares', { body })
+  }
+  const result = await sharePostWithFollowers(
+    currentUser,
+    ctx.params.idOrSlug!,
+    body === undefined ? undefined : parseShareNote(body).note,
+  )
   await enqueueDistributionOrMarkFailed(result.distribution_id)
   ctx.setStatus(202)
   ctx.json(apiResponse('POST:/api/v1/posts/:idOrSlug/shares', result))

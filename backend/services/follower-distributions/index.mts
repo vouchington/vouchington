@@ -1,3 +1,4 @@
+export { deleteShare } from './delete.mts'
 export * from './types.mts'
 export * from './create.mts'
 export * from './send-followers-input.mts'

@@ -26,6 +26,7 @@ describe('GET /api/v1/content-limits', () => {
         post_markdown_max_length: 5_000,
         review_experience_links_max_items: 12,
         copyright_claimant_targets_max: 9,
+        follower_distribution_note_max: 500,
         follower_distribution_recipients_max: 11,
       })
     } finally {

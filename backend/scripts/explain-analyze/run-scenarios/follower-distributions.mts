@@ -1,3 +1,4 @@
+import { getUserShares } from '@services/follower-distributions/user-shares'
 import assert from 'node:assert/strict'
 import { beginTransaction, read } from '@data-stores/psql'
 import { assertCanDistribute } from '@services/follower-distributions/create-guards'
@@ -38,6 +39,17 @@ export async function runFollowerDistributionScenarios(): Promise<void> {
       )
     })
   }
+  registerScenarioContract('profile-shares-newest', {
+    expectations: [
+      { kind: 'queryBinds', token: 'sender_user_id' },
+      { kind: 'maxProcessedRows', relation: 'follower_distributions', max: 30 },
+    ],
+  })
+  await runAndCapture('profile-shares-newest', async () => {
+    const page = await getUserShares(seedUser, seedUuid(10_000, '01'), { limit: 25 })
+    assert.equal(page.results.length, 25)
+    assert.equal(page.page_info.has_next_page, true)
+  })
   await runSelectedRecipientsScenario()
   await runRetentionScenario('deliveries', 600_000)
   await runRetentionScenario('selected', 600_001)

@@ -1,4 +1,5 @@
 import type { Context } from '@jongleberry/api-server'
+import type { ServerResponse } from 'node:http'
 import { PassThrough } from 'node:stream'
 import type { ChannelSubscription } from '@data-stores/valkey-pubsub'
 import onError from '@modules/on-error'
@@ -82,6 +83,11 @@ export function watchForAbortBeforeSSE(
     wasAborted: () => aborted,
     stop: () => signal.removeEventListener('abort', handleAbort),
   }
+}
+
+/** Whether `res` is an event stream, which stays open by design. */
+export function isSSEResponse(res: ServerResponse): boolean {
+  return String(res.getHeader('content-type') ?? '').startsWith('text/event-stream')
 }
 
 export function startSSE(ctx: Context, options: { cycleDurationMs?: number } = {}): SSEContext {

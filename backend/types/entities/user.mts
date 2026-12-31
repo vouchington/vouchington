@@ -10,6 +10,7 @@ export type UserPrivacySettings = {
   community_memberships_visibility: UserPrivacyAudience
   followers_visibility: UserPrivacyAudience
   likes_visibility: UserPrivacyAudience
+  shares_visibility: UserPrivacyAudience
   direct_messages_audience: UserPrivacyAudience
   default_post_broadcast: 'everyone' | 'users' | 'followers' | 'mutual_followers'
   default_post_privacy: 'public' | 'private'
@@ -175,10 +176,7 @@ export type UserMetrics = {
     rss_feeds_following: number
     communities_member: number
   }
-  /**
-   * Each total for its stated population is exact up to the profile count cap (1,000 by default). `true` means the real
-   * total is larger and `count` holds the cap; clients show it as "1k+".
-   */
+  /** True when the actual total exceeds the profile count cap (1,000 by default). Clients show the capped count as "1k+". */
   count_capped: {
     reviews: boolean
     discussions: boolean
@@ -191,7 +189,7 @@ export type UserMetrics = {
   }
   /** Whether this viewer may open each list. The matching profile page is "not found" when false. */
   lists_visible: Record<
-    Exclude<keyof UserMetrics['count'], 'reviews' | 'discussions' | 'comments'>,
+    Exclude<keyof UserMetrics['count'], 'reviews' | 'discussions' | 'comments'> | 'shares',
     boolean
   >
   private_count?: UserPrivateMetricsCount

@@ -143,6 +143,13 @@ export async function seedTopics(count = TOPIC_SEED_COUNT): Promise<void> {
   }
 }
 
+export const TOPIC_HIERARCHY_EDGES_TOPIC_ID = seedUuid(1000, '04')
+export const TOPIC_HIERARCHY_EDGES_PARENT_IDS = [1001, 1002, 1003].map(i => seedUuid(i, '04'))
+export const TOPIC_HIERARCHY_EDGES_CHILD_IDS = [1004, 1005, 1006, 1007, 1008].map(i =>
+  seedUuid(i, '04'),
+)
+const TOPIC_HIERARCHY_EDGES_DELETED_CHILD_ID = seedUuid(1009, '04')
+
 export async function seedTopicParentRelations(count = 500): Promise<void> {
   console.log(`Seeding ${count} topic parent relations...`)
   {
@@ -161,6 +168,22 @@ export async function seedTopicParentRelations(count = 500): Promise<void> {
       `/* seedExplainData */ INSERT INTO relation__topic__parent__topic (subject_id, object_id, created_by_id)
        VALUES ${rows.join(', ')} ON CONFLICT DO NOTHING`,
       values,
+    )
+    const creatorId = seedUuid(0, '01')
+    const children = [...TOPIC_HIERARCHY_EDGES_CHILD_IDS, TOPIC_HIERARCHY_EDGES_DELETED_CHILD_ID]
+    await transaction(
+      `/* seedExplainData */ INSERT INTO relation__topic__parent__topic (subject_id, object_id, created_by_id, deleted_at, deleted_by_id)
+       SELECT $1::uuid, id, $3::uuid, NULL::timestamptz, NULL::uuid FROM unnest($2::uuid[]) AS parent(id)
+       UNION ALL
+       SELECT id, $1::uuid, $3::uuid, CASE WHEN id = $5::uuid THEN CURRENT_TIMESTAMP END, CASE WHEN id = $5::uuid THEN $3::uuid END FROM unnest($4::uuid[]) AS child(id)
+       ON CONFLICT DO NOTHING`,
+      [
+        TOPIC_HIERARCHY_EDGES_TOPIC_ID,
+        TOPIC_HIERARCHY_EDGES_PARENT_IDS,
+        creatorId,
+        children,
+        TOPIC_HIERARCHY_EDGES_DELETED_CHILD_ID,
+      ],
     )
 
     await transaction.commit()

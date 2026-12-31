@@ -6,6 +6,7 @@ import { stringify } from 'csv-stringify'
 import {
   streamProfile,
   streamPosts,
+  streamFollowerNotes,
   streamVotes,
   streamEmails,
   streamPhones,
@@ -41,6 +42,7 @@ export async function writeExportFiles(userId: string, exportDir: string): Promi
   await mkdir(exportDir)
   await writeCsvFromGenerator(join(exportDir, 'profile.csv'), streamProfile(userId))
   await writeCsvFromGenerator(join(exportDir, 'posts.csv'), streamPosts(userId))
+  await writeCsvFromGenerator(join(exportDir, 'follower-notes.csv'), streamFollowerNotes(userId))
   await writeCsvFromGenerator(join(exportDir, 'votes.csv'), streamVotes(userId))
   await writeCsvFromGenerator(join(exportDir, 'emails.csv'), streamEmails(userId))
   await writeCsvFromGenerator(join(exportDir, 'phones.csv'), streamPhones(userId))

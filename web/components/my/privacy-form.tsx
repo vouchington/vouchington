@@ -1,5 +1,6 @@
 'use client'
 
+import { useRouter } from 'next/navigation'
 import { useSettingsEdits } from './use-settings-edits'
 import { updateMyUser } from '@/lib/api/client/users'
 import type { User } from '@/types/user'
@@ -25,6 +26,7 @@ type PrivacyFormInitialUser = Pick<
   | 'community_memberships_visibility'
   | 'followers_visibility'
   | 'likes_visibility'
+  | 'shares_visibility'
   | 'direct_messages_audience'
   | 'default_post_broadcast'
   | 'default_post_privacy'
@@ -43,6 +45,7 @@ export function PrivacyForm({ initialUser }: { initialUser: PrivacyFormInitialUs
 
 function PrivacyFields({ initialUser }: { initialUser: PrivacyFormInitialUser }) {
   const t = useTranslations()
+  const router = useRouter()
   const userId = initialUser.id
 
   const { settings, pending, save } = useSettingsEdits(initialUser, {
@@ -56,6 +59,7 @@ function PrivacyFields({ initialUser }: { initialUser: PrivacyFormInitialUser })
     community_memberships_visibility: initialUser.community_memberships_visibility ?? 'everyone',
     followers_visibility: initialUser.followers_visibility ?? 'everyone',
     likes_visibility: initialUser.likes_visibility ?? 'everyone',
+    shares_visibility: initialUser.shares_visibility ?? 'everyone',
     direct_messages_audience: initialUser.direct_messages_audience ?? 'everyone',
     default_post_broadcast: initialUser.default_post_broadcast ?? 'everyone',
     default_post_privacy: initialUser.default_post_privacy ?? 'public',
@@ -69,6 +73,8 @@ function PrivacyFields({ initialUser }: { initialUser: PrivacyFormInitialUser })
     if (value === settings[field] || pending.has(field)) return
     try {
       await save(field, value, () => updateMyUser(userId, { [field]: value }))
+      // ShareAudience uses the root auth snapshot; the settings broadcast skips this tab.
+      if (field === 'shares_visibility') router.refresh()
       onSuccess(t('extracted.my.privacyForm.privacySettingUpdated_3c09f089'))
     } catch (err) {
       onError(err, {

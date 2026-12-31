@@ -18,6 +18,8 @@ CREATE TABLE IF NOT EXISTS follower_distributions (
   sender_user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   action follower_distribution_actions NOT NULL,
   audience follower_distribution_audiences NOT NULL,
+  note TEXT CHECK (length(note) BETWEEN 1 AND 2000),
+  deleted_at TIMESTAMPTZ,
   post_id UUID REFERENCES posts(id) ON DELETE CASCADE,
   rss_feed_item_id UUID REFERENCES rss_feed_items(id) ON DELETE CASCADE,
   cursor_recipient_id UUID,
@@ -43,6 +45,9 @@ CREATE TABLE IF NOT EXISTS follower_distributions (
     CHECK (completed_at IS NULL OR failed_at IS NULL)
 );
 
+COMMENT ON COLUMN follower_distributions.note IS 'Moderated plain text shared with eligible recipients.';
+COMMENT ON COLUMN follower_distributions.deleted_at IS 'When the sender withdrew a share, retaining its delivery history for rate limits.';
+
 CREATE INDEX IF NOT EXISTS idx_follower_distributions__sender_action_post
 ON follower_distributions (sender_user_id, action, post_id, id DESC)
 WHERE post_id IS NOT NULL AND failed_at IS NULL;
@@ -63,7 +68,7 @@ COMMENT ON INDEX idx_follower_distributions__retention IS 'Supports bounded UUID
 
 -- RI-usable indexes for FKs not led by any index above
 CREATE INDEX IF NOT EXISTS idx_follower_distributions__sender_user_id
-ON follower_distributions (sender_user_id);
+ON follower_distributions (sender_user_id, id DESC);
 
 CREATE INDEX IF NOT EXISTS idx_follower_distributions__post_id
 ON follower_distributions (post_id)

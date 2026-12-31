@@ -65,6 +65,7 @@ const SETTING_FIELDS = [
   'community_memberships_visibility',
   'followers_visibility',
   'likes_visibility',
+  'shares_visibility',
   'direct_messages_audience',
   'default_post_broadcast',
   'default_post_privacy',
@@ -96,6 +97,7 @@ export const SETTINGS_PARAMETERS = {
     community_memberships_visibility: audience(),
     followers_visibility: audience(),
     likes_visibility: audience(),
+    shares_visibility: audience(),
     direct_messages_audience: audience(),
     default_post_broadcast: {
       ...setting('default_post_broadcast'),

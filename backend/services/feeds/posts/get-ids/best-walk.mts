@@ -1,3 +1,5 @@
+import { shareNoteColumn } from '@services/notifications/delivery-notes'
+import { activeShare } from '../../active-share.mts'
 import sql, { type SQLStatement } from 'sql-template-strings'
 import { getMinUuidv7ForDate } from '@modules/utils/ids'
 import { buildDirectMatchCondition } from './direct-match.mts'
@@ -16,7 +18,9 @@ export function appendBestWalk(
     .append(sql`
     SELECT delivery.result_id, eligible_posts.id AS entity_id, eligible_posts.post_type,
       delivery.delivery_type, delivery.shared_by_id, delivery.shared_at,
-      eligible_posts.votes_score_sort AS best_score
+      `)
+    .append(shareNoteColumn(currentUserId, 'delivery'))
+    .append(sql`, eligible_posts.votes_score_sort AS best_score
     FROM eligible_posts
     CROSS JOIN LATERAL (
       SELECT eligible_posts.id AS result_id, 'direct'::text AS delivery_type,
@@ -27,7 +31,8 @@ export function appendBestWalk(
     query.append(sql`
         AND eligible_posts.id >= ${getMinUuidv7ForDate(cutoff)}`)
   if (options.includeSharedPosts) {
-    query.append(sql`
+    query
+      .append(sql`
       UNION ALL
       SELECT post_feed_shares.id, 'share'::text, post_feed_shares.shared_by_id,
         post_feed_shares.created_at
@@ -40,6 +45,7 @@ export function appendBestWalk(
           SELECT 1 FROM excluded_users
           WHERE excluded_users.user_id = post_feed_shares.shared_by_id
         )) IS TRUE`)
+      .append(activeShare('post_feed_shares'))
     if (cutoff)
       query.append(sql`
         AND post_feed_shares.sort_at >= ${cutoff}`)

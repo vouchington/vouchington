@@ -63,6 +63,7 @@ export function privateUserProjection(includeDeadline: boolean) {
     users.community_memberships_visibility,
     users.followers_visibility,
     users.likes_visibility,
+    users.shares_visibility,
     users.default_post_broadcast,
     users.default_post_privacy,
     users.processing_restricted_at,

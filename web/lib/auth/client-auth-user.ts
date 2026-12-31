@@ -4,6 +4,7 @@ import { userHref } from '@/lib/links/entity-href'
 import type { ImagePlacementTuple, User } from '@/types/user'
 
 export interface ClientAuthUser {
+  shares_visibility?: User['shares_visibility']
   id: string
   roles: string[]
   account_type: AccountType
@@ -29,6 +30,7 @@ export function toClientAuthUser(user: User): ClientAuthUser {
     roles: user.roles,
     account_type: user.account_type,
     username: user.username?.trim() || null,
+    ...(user.shares_visibility && { shares_visibility: user.shares_visibility }),
     ...(canFlagPostForProof(user) && { canFlagPostForProof: true }),
   }
 }

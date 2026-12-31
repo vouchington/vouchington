@@ -154,6 +154,7 @@
                 }
               ]
             },
+            "shares_visibility": { "$ref": "#/components/schemas/UserPrivacyAudience" },
             "likes_visibility": {
               "$ref": "#/components/schemas/UserPrivacyAudience"
             },
@@ -514,6 +515,7 @@
             "is_engagement_emails_enabled",
             "is_fediverse_federation_enabled",
             "is_moderation_emails_enabled",
+            "shares_visibility",
             "likes_visibility",
             "moderation_email_cadence",
             "moderation_email_days_of_week",
@@ -11736,6 +11738,7 @@
                 }
               ]
             },
+            "shares_visibility": { "$ref": "#/components/schemas/UserPrivacyAudience" },
             "likes_visibility": {
               "$ref": "#/components/schemas/UserPrivacyAudience"
             },
@@ -12096,6 +12099,7 @@
             "is_engagement_emails_enabled",
             "is_fediverse_federation_enabled",
             "is_moderation_emails_enabled",
+            "shares_visibility",
             "likes_visibility",
             "moderation_email_cadence",
             "moderation_email_days_of_week",
@@ -35954,11 +35958,17 @@
       "required": ["alias", "topic", "topic_id"],
       "type": "object"
     },
+    "ShareFollowersRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": { "note": { "type": "string", "minLength": 1, "maxLength": 2000 } }
+    },
     "SendFollowersRequestContract": {
       "anyOf": [
         {
           "additionalProperties": false,
           "properties": {
+            "note": { "type": "string", "minLength": 1, "maxLength": 2000 },
             "audience": {
               "const": "all_followers"
             }
@@ -35969,6 +35979,7 @@
         {
           "additionalProperties": false,
           "properties": {
+            "note": { "type": "string", "minLength": 1, "maxLength": 2000 },
             "audience": {
               "const": "selected_followers"
             },
@@ -38860,6 +38871,7 @@
         "is_moderation_emails_enabled": {
           "type": "boolean"
         },
+        "shares_visibility": { "$ref": "#/components/schemas/UserPrivacyAudience" },
         "likes_visibility": {
           "enum": ["everyone", "followers", "mutual_followers", "nobody", "users"],
           "type": "string"
@@ -39782,6 +39794,7 @@
         "lists_visible": {
           "additionalProperties": false,
           "properties": {
+            "shares": { "type": "boolean" },
             "communities_member": {
               "type": "boolean"
             },
@@ -39799,6 +39812,7 @@
             }
           },
           "required": [
+            "shares",
             "communities_member",
             "rss_feeds_following",
             "topics_following",
@@ -40285,6 +40299,7 @@
         "is_moderation_emails_enabled": {
           "type": "boolean"
         },
+        "shares_visibility": { "$ref": "#/components/schemas/UserPrivacyAudience" },
         "likes_visibility": {
           "$ref": "#/components/schemas/UserPrivacyAudience"
         },
@@ -40340,6 +40355,7 @@
         "is_engagement_emails_enabled",
         "is_fediverse_federation_enabled",
         "is_moderation_emails_enabled",
+        "shares_visibility",
         "likes_visibility",
         "moderation_email_cadence",
         "moderation_email_days_of_week",
@@ -43889,6 +43905,7 @@
           "delivery_type": {
             "enum": ["direct", "share"]
           },
+          "note": { "type": "string" },
           "shared_by_id": {
             "type": "string"
           },
@@ -45169,6 +45186,13 @@
           }
         },
         "required": ["linkId"],
+        "type": "object"
+      }
+    },
+    "DELETE:/api/v1/shares/:distributionId": {
+      "path": {
+        "properties": { "distributionId": { "type": "string", "format": "uuid" } },
+        "required": ["distributionId"],
         "type": "object"
       }
     },
@@ -50540,6 +50564,20 @@
         "type": "object"
       }
     },
+    "GET:/api/v1/users/:idOrSlug/shares": {
+      "path": {
+        "properties": { "idOrSlug": { "type": "string" } },
+        "required": ["idOrSlug"],
+        "type": "object"
+      },
+      "query": {
+        "properties": {
+          "after": { "type": "string" },
+          "limit": { "default": 25, "maximum": 100, "minimum": 1, "type": "integer" }
+        },
+        "type": "object"
+      }
+    },
     "GET:/api/v1/users/:idOrSlug/communities/:listType": {
       "path": {
         "properties": {
@@ -55492,6 +55530,7 @@
       }
     },
     "POST:/api/v1/posts/:idOrSlug/shares": {
+      "body": { "$ref": "#/components/schemas/ShareFollowersRequest" },
       "path": {
         "properties": {
           "idOrSlug": {
@@ -55653,6 +55692,7 @@
       }
     },
     "POST:/api/v1/rss-feed-items/:rssFeedItemId/shares": {
+      "body": { "$ref": "#/components/schemas/ShareFollowersRequest" },
       "path": {
         "properties": {
           "rssFeedItemId": {
@@ -56812,6 +56852,32 @@
     }
   },
   "responses": {
+    "GET:/api/v1/users/:idOrSlug/shares": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["shares_visibility", "results", "page_info"],
+      "properties": {
+        "shares_visibility": { "$ref": "#/components/schemas/UserPrivacyAudience" },
+        "page_info": { "$ref": "#/components/schemas/PageInfo" },
+        "results": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "shared_at", "note", "entity_id", "entity_type", "title", "path"],
+            "properties": {
+              "id": { "type": "string", "format": "uuid" },
+              "shared_at": { "type": "string", "format": "date-time" },
+              "note": { "anyOf": [{ "type": "string" }, { "type": "null" }] },
+              "entity_id": { "type": "string", "format": "uuid" },
+              "entity_type": { "enum": ["post", "rss_feed_item"] },
+              "title": { "type": "string" },
+              "path": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
     "GET:/api/v1/communities/:idOrSlug/applications/:id": {
       "$ref": "#/components/schemas/CommunityApplicationResponseBody"
     },
@@ -57500,6 +57566,7 @@
               "delivery_type": {
                 "enum": ["direct", "share"]
               },
+              "note": { "type": "string" },
               "shared_by_id": {
                 "type": "string"
               },
@@ -59561,6 +59628,7 @@
                     }
                   ]
                 },
+                "shares_visibility": { "$ref": "#/components/schemas/UserPrivacyAudience" },
                 "likes_visibility": {
                   "$ref": "#/components/schemas/UserPrivacyAudience"
                 },
@@ -59924,6 +59992,7 @@
                 "is_engagement_emails_enabled",
                 "is_fediverse_federation_enabled",
                 "is_moderation_emails_enabled",
+                "shares_visibility",
                 "likes_visibility",
                 "moderation_email_cadence",
                 "moderation_email_days_of_week",

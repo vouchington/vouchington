@@ -126,7 +126,7 @@ export type NotificationHydration = {
   posts: Record<string, NotificationPost>
   rss_feed_items: Record<string, NotificationRssFeedItem>
   copyright_notices: Record<string, NotificationCopyrightNotice>
-  /** Moderator-authored text keyed by its owning row id (dispute, appeal, warning, application or copyright delivery). */
+  /** Recipient-visible moderator text keyed by owner id and manual send notes keyed by notification id. */
   public_texts: Record<string, string>
 }
 

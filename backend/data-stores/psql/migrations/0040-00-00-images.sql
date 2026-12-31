@@ -41,6 +41,7 @@ CREATE TABLE IF NOT EXISTS images (
   is_flagged_by_openai_omni_moderation BOOLEAN,
   openai_omni_moderation_created_at TIMESTAMPTZ,
   flagged_hash_deletion_completed_at TIMESTAMPTZ,
+  flagged_recovery_attempted_at TIMESTAMPTZ,
 
   quarantine_pending_at TIMESTAMPTZ, -- A sensitive-image transfer remains blocked until its permanent evidence copy succeeds.
   quarantined_at TIMESTAMPTZ, -- moderation-history-guard-allow: permanent evidence retention — quarantine is irreversible; no lifted_at needed
@@ -125,11 +126,11 @@ ON images (id)
 WHERE upload_completed_at IS NULL AND upload_failed_at IS NULL;
 
 CREATE INDEX IF NOT EXISTS idx_images__quarantine_pending
-ON images (quarantine_pending_at, id)
+ON images (flagged_recovery_attempted_at NULLS FIRST, quarantine_pending_at, id)
 WHERE quarantine_pending_at IS NOT NULL AND quarantined_at IS NULL;
 
 CREATE INDEX IF NOT EXISTS idx_images__flagged_hash_deletion_pending
-ON images (openai_omni_moderation_created_at, id)
+ON images (flagged_recovery_attempted_at NULLS FIRST, openai_omni_moderation_created_at, id)
 WHERE is_flagged_by_openai_omni_moderation IS TRUE
   AND flagged_hash_deletion_completed_at IS NULL
   AND sha_256 IS NOT NULL;
@@ -166,6 +167,7 @@ COMMENT ON COLUMN images.openai_omni_moderation_results IS 'Raw JSONB results fr
 COMMENT ON COLUMN images.is_flagged_by_openai_omni_moderation IS 'Whether OpenAI moderation flagged this image.';
 COMMENT ON COLUMN images.openai_omni_moderation_created_at IS 'When the moderation check was performed.';
 COMMENT ON COLUMN images.flagged_hash_deletion_completed_at IS 'When all live copies sharing this flagged image hash finished being deleted; NULL keeps unfinished hashes eligible for bounded reconciliation.';
+COMMENT ON COLUMN images.flagged_recovery_attempted_at IS 'When the recovery job last picked this image to finish its quarantine copy or flagged hash deletion, saved before the work starts. NULL means not tried yet, and those images go first.';
 COMMENT ON COLUMN images.quarantine_pending_at IS 'When CSAM quarantine began. Pending images are unavailable until permanent copy and deletion complete.';
 COMMENT ON COLUMN images.quarantined_at IS 'When the image was copied to the CSAM quarantine bucket. NULL until the permanent copy succeeds.';
 COMMENT ON COLUMN images.quarantine_s3_key IS 'S3 key in the permanent quarantine bucket. NULL until the copy succeeds.';

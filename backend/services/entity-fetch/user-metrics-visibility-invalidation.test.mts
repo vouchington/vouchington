@@ -13,6 +13,7 @@ describe('updateUserFields user metrics invalidation', () => {
       'followers_visibility',
       'follows_visibility',
       'rss_feed_follows_visibility',
+      'shares_visibility',
       'topic_follows_visibility',
     ] as const satisfies ReadonlyArray<keyof UpdateUserOptions>
     const users = await Promise.all(visibilityFields.map(() => createTestUser()))

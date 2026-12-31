@@ -1,6 +1,6 @@
 'use client'
 
-import { startTransition, useState } from 'react'
+import { startTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import {
   claimCommunityPendingPost,
@@ -11,6 +11,7 @@ import {
 } from '@/lib/api/client/mod-queue-actions'
 import { messagesHref } from '@/lib/links/entity-href'
 import { useTranslations } from '@/lib/i18n/use-translations'
+import { useModerationActions } from './use-moderation-actions'
 import onError from '@/lib/on-error'
 
 export function useModQueuePostActions({
@@ -24,13 +25,12 @@ export function useModQueuePostActions({
 }) {
   const t = useTranslations()
   const router = useRouter()
-  const [claimingId, setClaimingId] = useState<string | null>(null)
-  const [escalatingId, setEscalatingId] = useState<string | null>(null)
-  const [discussingId, setDiscussingId] = useState<string | null>(null)
+  const claims = useModerationActions()
+  const escalations = useModerationActions()
+  const discussions = useModerationActions()
 
   async function handleDiscuss(postId: string) {
-    if (discussingId === postId) return
-    setDiscussingId(postId)
+    if (!discussions.begin(postId, 'discuss')) return
     try {
       const { conversation } = await openModInternalThreadForPost(communitySlug, postId)
       router.push(messagesHref(conversation))
@@ -42,13 +42,12 @@ export function useModQueuePostActions({
         tags: { action: 'mod-internal-thread-post', communitySlug },
       })
     } finally {
-      setDiscussingId(null)
+      discussions.finish(postId)
     }
   }
 
   async function handleClaim(postId: string) {
-    if (claimingId === postId) return
-    setClaimingId(postId)
+    if (!claims.begin(postId, 'claim')) return
     try {
       await claimCommunityPendingPost(communitySlug, postId)
       onClaimToggle?.(postId)
@@ -61,13 +60,12 @@ export function useModQueuePostActions({
         tags: { action: 'claim-post', communitySlug },
       })
     } finally {
-      setClaimingId(null)
+      claims.finish(postId)
     }
   }
 
   async function handleRelease(postId: string) {
-    if (claimingId === postId) return
-    setClaimingId(postId)
+    if (!claims.begin(postId, 'release')) return
     try {
       await releaseCommunityPendingPost(communitySlug, postId)
       onClaimToggle?.(postId)
@@ -80,13 +78,12 @@ export function useModQueuePostActions({
         tags: { action: 'release-post', communitySlug },
       })
     } finally {
-      setClaimingId(null)
+      claims.finish(postId)
     }
   }
 
   async function handleEscalate(postId: string) {
-    if (escalatingId === postId) return
-    setEscalatingId(postId)
+    if (!escalations.begin(postId, 'escalate')) return
     try {
       await escalateCommunityPendingPost(communitySlug, postId)
       onEscalateToggle?.(postId, true)
@@ -99,13 +96,12 @@ export function useModQueuePostActions({
         tags: { action: 'escalate-post', communitySlug },
       })
     } finally {
-      setEscalatingId(null)
+      escalations.finish(postId)
     }
   }
 
   async function handleDeEscalate(postId: string) {
-    if (escalatingId === postId) return
-    setEscalatingId(postId)
+    if (!escalations.begin(postId, 'deEscalate')) return
     try {
       await deEscalateCommunityPendingPost(communitySlug, postId)
       onEscalateToggle?.(postId, false)
@@ -118,14 +114,14 @@ export function useModQueuePostActions({
         tags: { action: 'de-escalate-post', communitySlug },
       })
     } finally {
-      setEscalatingId(null)
+      escalations.finish(postId)
     }
   }
 
   return {
-    claimingId,
-    discussingId,
-    escalatingId,
+    claims: claims.loading,
+    discussions: discussions.loading,
+    escalations: escalations.loading,
     handleClaim,
     handleDeEscalate,
     handleDiscuss,

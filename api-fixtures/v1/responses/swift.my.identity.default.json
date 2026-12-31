@@ -36,6 +36,7 @@
     "rewards_program_statuses_visibility": "everyone",
     "roles": ["user"],
     "rss_feed_follows_visibility": "everyone",
+    "shares_visibility": "everyone",
     "spending_categories_visibility": "everyone",
     "suspended_at": null,
     "topic_follows_visibility": "everyone",

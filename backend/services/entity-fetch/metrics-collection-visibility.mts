@@ -20,7 +20,7 @@ export async function getMetricsCollectionVisibility(
   currentUser: PrivateUser | undefined,
   targetUserId: string,
   collectionSettings?: CollectionSettings,
-): Promise<UserMetrics['lists_visible']> {
+): Promise<Omit<UserMetrics['lists_visible'], 'shares'>> {
   const settings = collectionSettings ?? (await getUserPrivacySettings(targetUserId))
   const viewer = currentUser ?? null
   // Lists often share an audience, and a follower audience costs a query, so check each one once.
