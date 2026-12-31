@@ -53,6 +53,11 @@ Mechanics:
 - Direct topic reads preserve both active-topic filters. Reference readers keep the deletion filter; omit the merge filter only when the merge repoints or removes that reference. History and authorization checks keep it.
 - Elections are parent-identified tallies (`election.id === parent.id`); reference the parent. Aggregate/STORED numeric filters match SQL types; reuse [`buildVoteScoreFilters`](../../../backend/services/entity-relations/vote-score-filters.mts).
 
+## Repeated-query exemptions
+
+- Permanent entries in `backend/test-helpers/api/request-query-profile-baseline.json` cannot rely on "depends on the previous query's result" — PostgreSQL expresses that with a join, CTE, or `WITH RECURSIVE`, not a JavaScript loop.
+- A permanent entry must name what has to happen between the queries (a row lock, a transaction commit, an external call or cache lookup, or a non-deferrable constraint such as a partial unique index) or link an EXPLAIN plan showing one statement is worse.
+
 ## Indexes
 
 - Prefix autocomplete uses a `COLLATE "C"` btree index with `COLLATE "C"` range bounds, `ORDER BY`, and keyset cursor. EXPLAIN reports the index, bounds, and `noSort: true` expectations as advisories. `text_pattern_ops` serves neither `ORDER BY` nor `ILIKE`.
