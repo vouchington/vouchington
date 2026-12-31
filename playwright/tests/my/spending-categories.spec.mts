@@ -1,3 +1,4 @@
+import { loseNextReply } from '../../helpers/lose-next-reply.mts'
 import { navigateTo, reloadPage } from '../../helpers/hydration.mts'
 import { test, expect, type Page } from '../../helpers/test.mts'
 import { AUTH_STATE } from '../../helpers/auth-state.mts'
@@ -171,29 +172,6 @@ test.describe('My Spending Categories household access', () => {
 async function pickCategory(page: Page, name: string): Promise<void> {
   await page.getByTestId('topic-autocomplete-input').fill(name)
   await page.getByTestId('topic-autocomplete-item').filter({ hasText: name }).click()
-}
-
-/** Lets the next matching write reach the server, then answers the page with a timeout. */
-async function loseNextReply(page: Page, method: 'POST' | 'DELETE', url: string): Promise<void> {
-  await page.route(
-    url,
-    async route => {
-      const request = route.request()
-      if (request.method() !== method) throw new Error(`Unexpected ${request.method()} request`)
-      const response = await route.fetch({
-        headers: {
-          ...request.headers(),
-          origin: new URL(request.url()).origin,
-          'sec-fetch-dest': 'empty',
-          'sec-fetch-mode': 'cors',
-          'sec-fetch-site': 'same-origin',
-        },
-      })
-      if (!response.ok()) throw new Error(`The server refused the ${method}: ${response.status()}`)
-      await route.fulfill({ status: 504, json: { code: 'GATEWAY_TIMEOUT' } })
-    },
-    { times: 1 },
-  )
 }
 
 /** Waits for a write's reply so a reload cannot overtake it. A removal changes the list first. */

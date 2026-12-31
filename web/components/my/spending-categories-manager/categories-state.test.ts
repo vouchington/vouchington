@@ -43,6 +43,19 @@ describe('mergeSpendingCategoryPages', () => {
     ).toEqual({ note: 'Updated' })
   })
 
+  it('restores a possibly saved amount without overwriting a concurrent note', () => {
+    const category = makeCategory('category-1', 'Coffee')
+    expect(
+      buildSpendingCategoryUpdatePayload(
+        category,
+        category.amount,
+        category.spending_frequency,
+        category.note,
+        new Set(['amount']),
+      ),
+    ).toEqual({ amount: category.amount })
+  })
+
   it('returns undefined when no fields changed', () => {
     const category = makeCategory('category-1', 'Coffee')
 
