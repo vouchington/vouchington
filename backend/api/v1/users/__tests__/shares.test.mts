@@ -1,0 +1,123 @@
+import { describe, expect, it } from 'vitest'
+import { createRequest } from '@voucha/test-helpers/api/server'
+import {
+  createTestPost,
+  createTestUser,
+  followUser,
+  blockUser,
+  createTestTopic,
+  createTestRssFeedWithTiming,
+  createTestRssFeedItemWithUrl,
+} from '@voucha/test-helpers'
+import {
+  sharePostWithFollowers,
+  sendPostToFollowers,
+  shareRssFeedItemWithFollowers,
+} from '@services/follower-distributions'
+import { getPostByAny } from '@services/posts/get'
+import { updatePost } from '@services/posts/update'
+import { deleteShare } from '@services/follower-distributions/delete'
+
+describe('profile shares', () => {
+  it('keeps an accessible news item when a shared post becomes private', async () => {
+    const [owner, author, topic] = await Promise.all([
+      createTestUser(),
+      createTestUser(),
+      createTestTopic(),
+    ])
+    const feedId = await createTestRssFeedWithTiming(topic.id)
+    const [item, post] = await Promise.all([
+      createTestRssFeedItemWithUrl(feedId),
+      createTestPost({ user: author, privacy: 'public' }),
+    ])
+    await shareRssFeedItemWithFollowers(owner, item.id)
+    await sharePostWithFollowers(owner, post.id)
+    const path = `/api/v1/users/${owner.id}/shares`
+    const before = await createRequest().get(path).expect(200)
+    expect(before.body.results).toHaveLength(2)
+    const persisted = await getPostByAny(post.id)
+    await updatePost(author, persisted!, { broadcast: 'followers', privacy: 'private' })
+    const after = await createRequest().get(path).expect(200)
+    expect(after.body.results).toMatchObject([
+      {
+        entity_id: item.id,
+        entity_type: 'rss_feed_item',
+        title: item.title,
+        path: `/news?rss_item=${item.id}`,
+      },
+    ])
+  })
+
+  it.each([
+    ['everyone', 200, 200, 200],
+    ['users', 404, 200, 200],
+    ['followers', 404, 200, 404],
+    ['mutual_followers', 404, 404, 404],
+    ['nobody', 404, 404, 404],
+  ] as const)(
+    'applies %s for anonymous visitors, followers and strangers',
+    async (audience, anonymousStatus, followerStatus, strangerStatus) => {
+      const [owner, follower, stranger] = await Promise.all([
+        createTestUser(),
+        createTestUser(),
+        createTestUser(),
+      ])
+      await followUser(follower, owner)
+      const path = `/api/v1/users/${owner.id}/shares`
+      const mine = createRequest()
+      const friend = createRequest()
+      const other = createRequest()
+      await Promise.all([
+        mine.authenticateAs(owner),
+        friend.authenticateAs(follower),
+        other.authenticateAs(stranger),
+      ])
+      await mine
+        .patch(`/api/v1/users/${owner.id}`)
+        .send({ shares_visibility: audience })
+        .expect(200)
+      const page = await mine.get(path).expect(200)
+      expect(page.body.shares_visibility).toBe(audience)
+      expect(page.headers['cache-control']).toContain('no-store')
+      await createRequest().get(path).expect(anonymousStatus)
+      await friend.get(path).expect(followerStatus)
+      await other.get(path).expect(strangerStatus)
+      if (audience === 'mutual_followers') {
+        await followUser(owner, follower)
+        await friend.get(path).expect(200)
+      }
+    },
+  )
+
+  it('pages zero-follower shares, excludes selected sends and honors removal and blocks', async () => {
+    const [owner, author, viewer] = await Promise.all([
+      createTestUser(),
+      createTestUser(),
+      createTestUser(),
+    ])
+    const first = await createTestPost({ user: author, privacy: 'public' })
+    const second = await createTestPost({ user: author, privacy: 'public' })
+    const old = await sharePostWithFollowers(owner, first.id)
+    const recent = await sharePostWithFollowers(owner, second.id)
+    await followUser(viewer, owner)
+    await sendPostToFollowers(owner, first.id, {
+      audience: 'selected_followers',
+      recipient_user_ids: [viewer.id],
+    })
+    const path = `/api/v1/users/${owner.id}/shares`
+    const request = createRequest()
+    await request.authenticateAs(viewer)
+    const page = await request.get(path).query({ limit: 1 }).expect(200)
+    expect(page.body.results).toMatchObject([{ id: recent.distribution_id, entity_id: second.id }])
+    const next = await request
+      .get(path)
+      .query({ after: page.body.page_info.end_cursor })
+      .expect(200)
+    expect(next.body.results).toMatchObject([{ id: old.distribution_id }])
+    await deleteShare(owner.id, recent.distribution_id)
+    const fresh = await createRequest().get(path).expect(200)
+    expect(fresh.body.results).toMatchObject([{ id: old.distribution_id }])
+    await blockUser(owner, viewer)
+    await request.get(path).expect(404)
+  })
+})

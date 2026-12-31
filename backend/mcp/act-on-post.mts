@@ -1,3 +1,4 @@
+import { deleteShareSource } from './follower-distribution/tool-support.mts'
 import { createMergedTool } from './create-merged-tool.mts'
 import { updatePostSource } from './act-on-post/edit.mts'
 import {
@@ -16,6 +17,7 @@ export const actOnPostGroup = {
     { option: 'edit_rating', source: editPostRatingSource },
     { option: 'delete_rating', source: deletePostRatingSource },
     { option: 'share', source: sharePostSource },
+    { option: 'delete_share', source: deleteShareSource('post_share') },
     { option: 'send', source: sendPostSource },
   ],
 } as const

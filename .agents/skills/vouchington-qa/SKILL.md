@@ -159,6 +159,16 @@ For deliberate network failures, scope the expected toast and request failure to
 as in [offline replies](../../../playwright/tests/posts/comment-offline.spec.mts). Keep
 unrelated browser errors visible.
 
+Test a lost reply separately from a rejected write. In local Playwright,
+[`loseNextReply`](../../../playwright/helpers/lose-next-reply.mts) sends the PATCH and returns
+a 504 to the browser only after the server reports success. The helper fails on a challenge.
+For routes that challenge, use a handler that passes the challenge through and intercepts the retry.
+Verify the stored value in a second session. As in the
+[financial editors](../../../playwright/tests/my/financial-edit-retry.spec.mts), change the
+retained draft back to its initial value and save. Check for a correcting write or an explicit
+conflict, then reload both sessions. A form comparing against the value from before the timeout
+can close without sending the correction.
+
 Before calling a write broken:
 
 - Start waiting for the write's method and path before clicking. An optimistic Follow toggle
@@ -173,6 +183,13 @@ Before calling a write broken:
 - Open two editors as the owner. Restrict visibility or hide the author in one, then change only
   the title in the older editor. Check the second request for stale settings. Verify what an
   independent reader sees after each save and again after moderation approves the new version.
+- Open the same field in two sessions. Change it in one, then try Save and any keyboard
+  shortcut in the untouched editor. Verify the newer text as an independent reader, as in
+  [profile edits](../../../playwright/tests/my/profile.spec.mts).
+- When a form sends the whole selection, change different checkboxes in two sessions.
+  In [notification settings](../../../playwright/tests/my/notification-settings.spec.mts),
+  remove Monday in one and add Friday in the older session. If the stale save is rejected,
+  review the refreshed selection and retry. Reload and check that Monday is off and Friday is on.
 - Check the open tab before reloading. In local Playwright, even a signed-in reload can read
   cached post metrics after a comment deletion. Record the response, placeholder and tab count
   separately. Check the count again after publication invalidation. Keep cache clearing out

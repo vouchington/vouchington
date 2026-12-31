@@ -5,4 +5,5 @@ export type ContentLimitsResponse = {
   review_experience_links_max_items: number
   copyright_claimant_targets_max: number
   follower_distribution_recipients_max: number
+  follower_distribution_note_max?: number
 }

@@ -1,3 +1,4 @@
+import '@/test-helpers/next-navigation.mock-support'
 import { mockSubmitReport } from '@/test-helpers/components/shared/report-dialog.mock-support'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
@@ -15,6 +16,17 @@ describe('ReportDialog', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     sessionStorage.clear()
+  })
+
+  it('fits a long share quote in the report without splitting an emoji', () => {
+    const prefix = 'a'.repeat(998)
+    render(
+      <ReportDialog
+        {...defaultProps}
+        initialNote={`${prefix}😃more text`}
+      />,
+    )
+    expect(screen.getByRole('textbox')).toHaveValue(`${prefix}…`)
   })
 
   it('renders reason radios when open', () => {

@@ -107,9 +107,9 @@ pool sizes. Isolated runs keep their existing defaults.
 
 The shared diagnostic checks worker attachments, drains queues and restores dynamic config fields at file boundaries. Store shutdown runs once per process. Module state can survive across files. Compare case names, coverage and SQL checks against the isolated run and repeat in a different order before drawing conclusions.
 
-On pull requests with coverage and explicit no-mistakes shard lists, CI runs the selected store files with three shared Bun processes. Each batch starts with fresh leak history. CI still checks the whole shard for SQL leaks, merges JUnit and LCOV reports and applies the usual coverage gates. Shard 1 supplies zero-line V8 records once, even when reserved for the statement budget. An explicit list can include every store test when shared tooling changes. Runs without a selection, fallback plans and merge groups keep Vitest for stores. Local runs do not publish CI artifacts.
+CI runs store files with three shared Bun processes on pull requests, merge groups and main. An explicit no-mistakes list restricts each shard to its assigned files. Without a list, the runner partitions each project’s sorted inventory across ordinary shards. Each batch starts with fresh leak history. CI still checks the whole shard for SQL leaks, merges JUnit and LCOV reports and applies the usual coverage gates. With coverage enabled, shard 1 supplies zero-line V8 records once, even when reserved for the statement budget. With coverage off, each batch still records JUnit and timings. Local runs do not publish CI artifacts.
 
-For a hosted comparison, dispatch **Backend Uncredentialed Docker Tests** with only `bun_store_trial` enabled. The normal shard planner assigns the full suite. The budget project keeps its reserved shard. Each ordinary shard runs its store files in three shared Bun processes alongside the existing native projects, then checks the database for leaks. Download `bun-store-trial-<shard>` for the merged timing, JUnit and LCOV reports and individual store batch JUnit files. Compare file and full test names before using the measurements. Trial results stay out of main timing history and the patch coverage gate.
+For a hosted comparison, dispatch **Backend Uncredentialed Docker Tests** twice on the same commit. Enable only `bun_store_trial` for shared Bun workers and only `vitest_store_control` for the Vitest baseline. The normal shard planner assigns the full suite. The budget project keeps its reserved shard. Each ordinary shard runs its store files alongside the existing native projects, then checks the database for leaks. Download `bun-store-trial-<shard>` for the merged timing, JUnit and LCOV reports and, for Bun, individual store batch JUnit files. Compare file and full test names before using the measurements. Trial results stay out of main timing history and the patch coverage gate.
 
 ### Checking TCP growth in isolated Bun workers
 
@@ -123,8 +123,15 @@ detector replays earlier files to reach a verdict. Each checkpoint shows total T
 non-idle or connecting clients and waiting requests. An unknown pool count means
 metrics were unavailable. The separate socket ownership and turnover history uses
 the final handshake sample. The detector can select an earlier sample while a
-socket is unresolved, so the two TCP totals can differ. Neither history discounts
-idle clients from the leak check.
+socket is unresolved, so the two TCP totals can differ. Both histories show idle
+clients.
+
+The leak check itself does not count an idle client of a registered pool. A pool
+opens connections when queries run in parallel and keeps them for reuse, up to its
+size limit, so their number says nothing about a leak. The `baseline` and `current`
+values in a failure leave these sockets out and can be lower than the history
+totals. Clients that were never returned, sockets that no registered pool owns and
+other resource types still count.
 
 The consecutive sample counts group currently active sockets by their latest
 PostgreSQL ownership. Each column counts identities seen in at least that many

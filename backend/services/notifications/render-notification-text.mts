@@ -105,7 +105,9 @@ export function renderNotificationText(
     case 'rss_item_manual_send':
       return {
         title: withUser(`${PREFIX}rss_item_manual_send`, notification.sent_by_id),
-        body: feedItem?.snippet ?? '',
+        body: [notification.id && hydration.public_texts[notification.id], feedItem?.snippet]
+          .filter(Boolean)
+          .join('\n'),
       }
     case 'follow':
     case 'follow_referral_signup':
@@ -163,5 +165,10 @@ function postText(
   const actorId = kind === 'post_manual_send' ? notification.sent_by_id : post?.actor_user_id
   const postType = post && POST_TYPES.has(post.post_type) ? post.post_type : 'other'
   const key = kind === 'post_reply' ? kind : `${kind}.${postType}`
-  return { title: withUser(`${PREFIX}${key}`, actorId), body: post?.snippet ?? '' }
+  const note =
+    kind === 'post_manual_send' && notification.id && hydration.public_texts[notification.id]
+  return {
+    title: withUser(`${PREFIX}${key}`, actorId),
+    body: [note, post?.snippet].filter(Boolean).join('\n'),
+  }
 }

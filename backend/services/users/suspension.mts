@@ -46,7 +46,7 @@ export async function suspendUser(
 }
 
 export async function accelerateUserSuspensionAfterCommit(userId: string): Promise<void> {
-  await invalidate.users(userId)
+  await invalidate.usersWithMetrics(userId)
   void enqueueRefreshTopHashtags()
   await enqueueRecordedMembershipPauseCollectionBestEffort(userId)
 }
@@ -140,7 +140,7 @@ export async function unsuspendUser(
   await query.commit()
 
   await Promise.all([
-    invalidate.users(userId),
+    invalidate.usersWithMetrics(userId),
     recordModeratorAction(currentUser?.id ?? null, {
       actionType: 'unsuspend',
       targetUserId: userId,

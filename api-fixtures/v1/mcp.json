@@ -5188,6 +5188,9 @@
                               "shared_by_id": {
                                 "type": ["string", "null"]
                               },
+                              "note": {
+                                "type": "string"
+                              },
                               "shared_at": {
                                 "type": ["string", "null"],
                                 "format": "date-time"
@@ -6270,13 +6273,19 @@
           "tool": {
             "name": "read_users",
             "title": "Read Users",
-            "description": "details: Get a user's signed-out public profile by UUID or username. account_type is always included: official, system or ai_agent for platform accounts, null for members. Verified name appears only when its badge is shown. The same public view applies to the caller's own profile; private fields never appear. Deleted or unknown users return User not found. Email and phone are invalid identifiers.\nsearch: Search public user profiles by username prefix, case-insensitive and A to Z. Results match read_users (option details), never an administrator view. A blank query gives no results; malformed cursors or cursors for another q return Invalid cursor.",
+            "description": "details: Get a user's signed-out public profile by UUID or username. account_type is always included: official, system or ai_agent for platform accounts, null for members. Verified name appears only when its badge is shown. The same public view applies to the caller's own profile; private fields never appear. Deleted or unknown users return User not found. Email and phone are invalid identifiers.\nsearch: Search public user profiles by username prefix, case-insensitive and A to Z. Results match read_users (option details), never an administrator view. A blank query gives no results; malformed cursors or cursors for another q return Invalid cursor.\nshares: Read a user’s visible shares and notes, newest first. Private sends are excluded.",
             "inputSchema": {
               "type": "object",
+              "$defs": {
+                "S1": {
+                  "type": "string",
+                  "description": "User id or username"
+                }
+              },
               "properties": {
                 "option": {
                   "type": "string",
-                  "enum": ["details", "search"]
+                  "enum": ["details", "search", "shares"]
                 },
                 "arguments": {
                   "anyOf": [
@@ -6285,8 +6294,7 @@
                       "type": "object",
                       "properties": {
                         "user_id": {
-                          "type": "string",
-                          "description": "User id or username"
+                          "$ref": "#/$defs/S1"
                         }
                       },
                       "required": ["user_id"],
@@ -6310,6 +6318,26 @@
                         }
                       },
                       "required": ["q"],
+                      "additionalProperties": false
+                    },
+                    {
+                      "title": "shares",
+                      "type": "object",
+                      "properties": {
+                        "user_id": {
+                          "$ref": "#/$defs/S1"
+                        },
+                        "limit": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 100,
+                          "description": "Shares per page; defaults to 25."
+                        },
+                        "after": {
+                          "type": "string"
+                        }
+                      },
+                      "required": ["user_id"],
                       "additionalProperties": false
                     }
                   ]
@@ -6338,7 +6366,7 @@
                       "additionalProperties": false
                     },
                     {
-                      "$ref": "#/$defs/S2"
+                      "$ref": "#/$defs/S3"
                     }
                   ]
                 },
@@ -6358,41 +6386,78 @@
                           }
                         },
                         "page_info": {
-                          "type": "object",
-                          "properties": {
-                            "has_next_page": {
-                              "type": "boolean"
-                            },
-                            "start_cursor": {
-                              "anyOf": [
-                                {
-                                  "type": "null"
-                                },
-                                {
-                                  "type": "string"
-                                }
-                              ]
-                            },
-                            "end_cursor": {
-                              "anyOf": [
-                                {
-                                  "type": "null"
-                                },
-                                {
-                                  "type": "string"
-                                }
-                              ]
-                            }
-                          },
-                          "required": ["has_next_page", "start_cursor", "end_cursor"],
-                          "additionalProperties": false
+                          "$ref": "#/$defs/S2"
                         }
                       },
                       "required": ["success", "results", "page_info"],
                       "additionalProperties": false
                     },
                     {
-                      "$ref": "#/$defs/S2"
+                      "$ref": "#/$defs/S3"
+                    }
+                  ]
+                },
+                {
+                  "type": "object",
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "success": {
+                          "const": true
+                        },
+                        "shares_visibility": {
+                          "enum": ["everyone", "followers", "mutual_followers", "nobody", "users"],
+                          "type": "string"
+                        },
+                        "results": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "shared_at": {
+                                "type": "string"
+                              },
+                              "entity_id": {
+                                "type": "string"
+                              },
+                              "entity_type": {
+                                "enum": ["post", "rss_feed_item"]
+                              },
+                              "title": {
+                                "type": "string"
+                              },
+                              "note": {
+                                "type": ["string", "null"]
+                              },
+                              "path": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "shared_at",
+                              "entity_id",
+                              "entity_type",
+                              "title",
+                              "note",
+                              "path"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "page_info": {
+                          "$ref": "#/$defs/S2"
+                        }
+                      },
+                      "required": ["success", "shares_visibility", "results", "page_info"],
+                      "additionalProperties": false
+                    },
+                    {
+                      "$ref": "#/$defs/S3"
                     }
                   ]
                 }
@@ -6503,6 +6568,36 @@
                 "S2": {
                   "type": "object",
                   "properties": {
+                    "has_next_page": {
+                      "type": "boolean"
+                    },
+                    "start_cursor": {
+                      "anyOf": [
+                        {
+                          "type": "null"
+                        },
+                        {
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "end_cursor": {
+                      "anyOf": [
+                        {
+                          "type": "null"
+                        },
+                        {
+                          "type": "string"
+                        }
+                      ]
+                    }
+                  },
+                  "required": ["has_next_page", "start_cursor", "end_cursor"],
+                  "additionalProperties": false
+                },
+                "S3": {
+                  "type": "object",
+                  "properties": {
                     "success": {
                       "const": false
                     },
@@ -6523,7 +6618,8 @@
               "voucha/requiredScopes": ["users:read"],
               "voucha/optionOutputPointers": {
                 "details": "#/anyOf/0",
-                "search": "#/anyOf/1"
+                "search": "#/anyOf/1",
+                "shares": "#/anyOf/2"
               }
             }
           },
@@ -6537,6 +6633,10 @@
             {
               "method": "GET",
               "path": "/api/v1/users"
+            },
+            {
+              "method": "GET",
+              "path": "/api/v1/users/:idOrSlug/shares"
             }
           ]
         },
@@ -8145,6 +8245,9 @@
                         "likes_visibility": {
                           "$ref": "#/$defs/S1"
                         },
+                        "shares_visibility": {
+                          "$ref": "#/$defs/S1"
+                        },
                         "direct_messages_audience": {
                           "$ref": "#/$defs/S1"
                         },
@@ -8170,6 +8273,7 @@
                         "community_memberships_visibility",
                         "followers_visibility",
                         "likes_visibility",
+                        "shares_visibility",
                         "direct_messages_audience",
                         "default_post_broadcast",
                         "default_post_privacy",
@@ -9939,6 +10043,9 @@
                         "likes_visibility": {
                           "$ref": "#/$defs/S1"
                         },
+                        "shares_visibility": {
+                          "$ref": "#/$defs/S1"
+                        },
                         "direct_messages_audience": {
                           "$ref": "#/$defs/S1"
                         },
@@ -10068,6 +10175,9 @@
                         "likes_visibility": {
                           "$ref": "#/$defs/S1"
                         },
+                        "shares_visibility": {
+                          "$ref": "#/$defs/S1"
+                        },
                         "direct_messages_audience": {
                           "$ref": "#/$defs/S1"
                         },
@@ -10093,6 +10203,7 @@
                         "community_memberships_visibility",
                         "followers_visibility",
                         "likes_visibility",
+                        "shares_visibility",
                         "direct_messages_audience",
                         "default_post_broadcast",
                         "default_post_privacy",
@@ -10477,7 +10588,7 @@
           "tool": {
             "name": "act_on_post",
             "title": "Act on Post",
-            "description": "edit: Edit a post or comment when you have the same edit permission as on the website. Send only fields to change; archive true archives it and archive false restores it. Content edits retain the REST edit window and per-type rules.\nadd_rating: Rate a topic on a review you may edit. Ratings may not all match when several topics are rated.\nedit_rating: Change the rating or order_index of a topic already rated on a review you may edit. Send at least one.\ndelete_rating: Remove a topic rating from a review you may edit.\nshare: Share a post with your followers, at most once per day.\nsend: Send a post to all or selected current followers, at most once per day.",
+            "description": "edit: Edit a post or comment when you have the same edit permission as on the website. Send only fields to change; archive true archives it and archive false restores it. Content edits retain the REST edit window and per-type rules.\nadd_rating: Rate a topic on a review you may edit. Ratings may not all match when several topics are rated.\nedit_rating: Change the rating or order_index of a topic already rated on a review you may edit. Send at least one.\ndelete_rating: Remove a topic rating from a review you may edit.\nshare: Share a post with your followers, at most once per day.\ndelete_share: Delete your share and its note from followers’ feeds.\nsend: Send a post to all or selected current followers, at most once per day.",
             "inputSchema": {
               "type": "object",
               "$defs": {
@@ -10487,9 +10598,15 @@
                 },
                 "S2": {
                   "type": "string",
-                  "description": "Topic id, slug, or exact name"
+                  "minLength": 1,
+                  "maxLength": 2000,
+                  "description": "Optional plain-text note to followers."
                 },
                 "S3": {
+                  "type": "string",
+                  "description": "Topic id, slug, or exact name"
+                },
+                "S4": {
                   "items": {
                     "type": "string"
                   },
@@ -10499,7 +10616,15 @@
               "properties": {
                 "option": {
                   "type": "string",
-                  "enum": ["edit", "add_rating", "edit_rating", "delete_rating", "share", "send"]
+                  "enum": [
+                    "edit",
+                    "add_rating",
+                    "edit_rating",
+                    "delete_rating",
+                    "share",
+                    "delete_share",
+                    "send"
+                  ]
                 },
                 "arguments": {
                   "anyOf": [
@@ -10600,16 +10725,16 @@
                           "type": "string"
                         },
                         "landing_page_urls": {
-                          "$ref": "#/$defs/S3"
+                          "$ref": "#/$defs/S4"
                         },
                         "topic_aliases": {
-                          "$ref": "#/$defs/S3"
+                          "$ref": "#/$defs/S4"
                         },
                         "topic_hostname": {
                           "type": "string"
                         },
                         "topic_hostnames": {
-                          "$ref": "#/$defs/S3"
+                          "$ref": "#/$defs/S4"
                         },
                         "topic_markdown": {
                           "type": "string"
@@ -10639,7 +10764,7 @@
                           "$ref": "#/$defs/S1"
                         },
                         "topic_id": {
-                          "$ref": "#/$defs/S2"
+                          "$ref": "#/$defs/S3"
                         },
                         "rating": {
                           "type": "integer",
@@ -10662,7 +10787,7 @@
                           "$ref": "#/$defs/S1"
                         },
                         "topic_id": {
-                          "$ref": "#/$defs/S2"
+                          "$ref": "#/$defs/S3"
                         },
                         "rating": {
                           "type": "integer",
@@ -10685,7 +10810,7 @@
                           "$ref": "#/$defs/S1"
                         },
                         "topic_id": {
-                          "$ref": "#/$defs/S2"
+                          "$ref": "#/$defs/S3"
                         }
                       },
                       "required": ["id", "topic_id"],
@@ -10697,9 +10822,24 @@
                       "properties": {
                         "id": {
                           "$ref": "#/$defs/S1"
+                        },
+                        "note": {
+                          "$ref": "#/$defs/S2"
                         }
                       },
                       "required": ["id"],
+                      "additionalProperties": false
+                    },
+                    {
+                      "title": "delete_share",
+                      "type": "object",
+                      "properties": {
+                        "distribution_id": {
+                          "type": "string",
+                          "format": "uuid"
+                        }
+                      },
+                      "required": ["distribution_id"],
                       "additionalProperties": false
                     },
                     {
@@ -10711,6 +10851,9 @@
                           "properties": {
                             "id": {
                               "$ref": "#/$defs/S1"
+                            },
+                            "note": {
+                              "$ref": "#/$defs/S2"
                             },
                             "audience": {
                               "const": "all_followers"
@@ -10724,6 +10867,9 @@
                           "properties": {
                             "id": {
                               "$ref": "#/$defs/S1"
+                            },
+                            "note": {
+                              "$ref": "#/$defs/S2"
                             },
                             "audience": {
                               "const": "selected_followers"
@@ -10874,6 +11020,7 @@
                 "edit_rating": "#/anyOf/1",
                 "delete_rating": "#/anyOf/1",
                 "share": "#/anyOf/2",
+                "delete_share": "#/anyOf/1",
                 "send": "#/anyOf/2"
               }
             }
@@ -10900,6 +11047,10 @@
             {
               "method": "POST",
               "path": "/api/v1/posts/:idOrSlug/shares"
+            },
+            {
+              "method": "DELETE",
+              "path": "/api/v1/shares/:distributionId"
             },
             {
               "method": "POST",
@@ -12184,13 +12335,21 @@
           "tool": {
             "name": "share_rss_feed_item",
             "title": "Share RSS Feed Item",
-            "description": "share: Share an RSS item with followers, at most once per day.\nsend: Send an RSS item to all or selected current followers, at most once per day.",
+            "description": "share: Share an RSS item with followers, at most once per day.\ndelete_share: Delete your share and its note from followers’ feeds.\nsend: Send an RSS item to all or selected current followers, at most once per day.",
             "inputSchema": {
               "type": "object",
+              "$defs": {
+                "S1": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 2000,
+                  "description": "Optional plain-text note to followers."
+                }
+              },
               "properties": {
                 "option": {
                   "type": "string",
-                  "enum": ["share", "send"]
+                  "enum": ["share", "delete_share", "send"]
                 },
                 "arguments": {
                   "anyOf": [
@@ -12201,9 +12360,24 @@
                         "rss_feed_item_id": {
                           "type": "string",
                           "format": "uuid"
+                        },
+                        "note": {
+                          "$ref": "#/$defs/S1"
                         }
                       },
                       "required": ["rss_feed_item_id"],
+                      "additionalProperties": false
+                    },
+                    {
+                      "title": "delete_share",
+                      "type": "object",
+                      "properties": {
+                        "distribution_id": {
+                          "type": "string",
+                          "format": "uuid"
+                        }
+                      },
+                      "required": ["distribution_id"],
                       "additionalProperties": false
                     },
                     {
@@ -12216,6 +12390,9 @@
                             "rss_feed_item_id": {
                               "type": "string",
                               "format": "uuid"
+                            },
+                            "note": {
+                              "$ref": "#/$defs/S1"
                             },
                             "audience": {
                               "const": "all_followers"
@@ -12230,6 +12407,9 @@
                             "rss_feed_item_id": {
                               "type": "string",
                               "format": "uuid"
+                            },
+                            "note": {
+                              "$ref": "#/$defs/S1"
                             },
                             "audience": {
                               "const": "selected_followers"
@@ -12258,28 +12438,44 @@
             },
             "outputSchema": {
               "type": "object",
-              "properties": {
-                "status": {
-                  "const": "accepted"
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "const": "accepted"
+                    },
+                    "distribution_id": {
+                      "type": "string",
+                      "format": "uuid"
+                    }
+                  },
+                  "required": ["status", "distribution_id"],
+                  "additionalProperties": false
                 },
-                "distribution_id": {
-                  "type": "string",
-                  "format": "uuid"
+                {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "const": true
+                    }
+                  },
+                  "required": ["success"],
+                  "additionalProperties": false
                 }
-              },
-              "required": ["status", "distribution_id"],
-              "additionalProperties": false
+              ]
             },
             "annotations": {
               "readOnlyHint": false,
-              "destructiveHint": false,
+              "destructiveHint": true,
               "idempotentHint": false
             },
             "_meta": {
               "voucha/requiredScopes": ["rss-feed-items:read", "rss-feed-items:write"],
               "voucha/optionOutputPointers": {
-                "share": "#",
-                "send": "#"
+                "share": "#/anyOf/0",
+                "delete_share": "#/anyOf/1",
+                "send": "#/anyOf/0"
               }
             }
           },
@@ -12289,6 +12485,10 @@
             {
               "method": "POST",
               "path": "/api/v1/rss-feed-items/:rssFeedItemId/shares"
+            },
+            {
+              "method": "DELETE",
+              "path": "/api/v1/shares/:distributionId"
             },
             {
               "method": "POST",
@@ -34153,7 +34353,7 @@
                       "$ref": "#/$defs/S1"
                     },
                     "bad_faith_reporter_at": {
-                      "$ref": "#/$defs/S2"
+                      "$ref": "#/$defs/S3"
                     },
                     "bluesky_account": {
                       "anyOf": [
@@ -34164,7 +34364,7 @@
                               "type": "string"
                             },
                             "handle": {
-                              "$ref": "#/$defs/S2"
+                              "$ref": "#/$defs/S3"
                             }
                           },
                           "required": ["did", "handle"],
@@ -34176,16 +34376,16 @@
                       ]
                     },
                     "cards_visibility": {
-                      "$ref": "#/$defs/S3"
+                      "$ref": "#/$defs/S2"
                     },
                     "community_digest_frequency": {
                       "$ref": "#/$defs/S6"
                     },
                     "community_memberships_visibility": {
-                      "$ref": "#/$defs/S3"
+                      "$ref": "#/$defs/S2"
                     },
                     "country": {
-                      "$ref": "#/$defs/S2"
+                      "$ref": "#/$defs/S3"
                     },
                     "default_post_broadcast": {
                       "enum": ["everyone", "followers", "mutual_followers", "users"],
@@ -34196,19 +34396,19 @@
                       "type": "string"
                     },
                     "direct_messages_audience": {
-                      "$ref": "#/$defs/S3"
+                      "$ref": "#/$defs/S2"
                     },
                     "email_address": {
-                      "$ref": "#/$defs/S2"
+                      "$ref": "#/$defs/S3"
                     },
                     "facebook_account": {
                       "$ref": "#/$defs/S1"
                     },
                     "followers_visibility": {
-                      "$ref": "#/$defs/S3"
+                      "$ref": "#/$defs/S2"
                     },
                     "follows_visibility": {
-                      "$ref": "#/$defs/S3"
+                      "$ref": "#/$defs/S2"
                     },
                     "github_account": {
                       "$ref": "#/$defs/S1"
@@ -34220,7 +34420,7 @@
                       "type": "string"
                     },
                     "individual_id": {
-                      "$ref": "#/$defs/S2"
+                      "$ref": "#/$defs/S3"
                     },
                     "is_engagement_emails_enabled": {
                       "type": "boolean"
@@ -34234,11 +34434,14 @@
                     "is_verified_badge_visible": {
                       "$ref": "#/$defs/S5"
                     },
+                    "shares_visibility": {
+                      "$ref": "#/$defs/S2"
+                    },
                     "likes_visibility": {
-                      "$ref": "#/$defs/S3"
+                      "$ref": "#/$defs/S2"
                     },
                     "lingua_rs_detected_language": {
-                      "$ref": "#/$defs/S2"
+                      "$ref": "#/$defs/S3"
                     },
                     "linkedin_account": {
                       "$ref": "#/$defs/S1"
@@ -34276,22 +34479,22 @@
                       "type": "string"
                     },
                     "moderation_email_timezone": {
-                      "$ref": "#/$defs/S2"
+                      "$ref": "#/$defs/S3"
                     },
                     "news_digest_frequency": {
                       "$ref": "#/$defs/S6"
                     },
                     "pending_verification_session_id": {
-                      "$ref": "#/$defs/S2"
+                      "$ref": "#/$defs/S3"
                     },
                     "phone_number": {
-                      "$ref": "#/$defs/S2"
+                      "$ref": "#/$defs/S3"
                     },
                     "processing_restricted_at": {
-                      "$ref": "#/$defs/S2"
+                      "$ref": "#/$defs/S3"
                     },
                     "profile_image_id": {
-                      "$ref": "#/$defs/S2"
+                      "$ref": "#/$defs/S3"
                     },
                     "profile_image_placement": {
                       "anyOf": [
@@ -34321,7 +34524,7 @@
                       "type": "string"
                     },
                     "rewards_program_statuses_visibility": {
-                      "$ref": "#/$defs/S3"
+                      "$ref": "#/$defs/S2"
                     },
                     "roles": {
                       "items": {
@@ -34330,28 +34533,28 @@
                       "type": "array"
                     },
                     "rss_feed_follows_visibility": {
-                      "$ref": "#/$defs/S3"
+                      "$ref": "#/$defs/S2"
                     },
                     "should_receive_third_party_marketing": {
                       "$ref": "#/$defs/S5"
                     },
                     "spending_categories_visibility": {
-                      "$ref": "#/$defs/S3"
+                      "$ref": "#/$defs/S2"
                     },
                     "suspended_at": {
-                      "$ref": "#/$defs/S2"
-                    },
-                    "suspended_by_id": {
-                      "$ref": "#/$defs/S2"
-                    },
-                    "suspended_reason": {
-                      "$ref": "#/$defs/S2"
-                    },
-                    "topic_follows_visibility": {
                       "$ref": "#/$defs/S3"
                     },
-                    "ui_locale": {
+                    "suspended_by_id": {
+                      "$ref": "#/$defs/S3"
+                    },
+                    "suspended_reason": {
+                      "$ref": "#/$defs/S3"
+                    },
+                    "topic_follows_visibility": {
                       "$ref": "#/$defs/S2"
+                    },
+                    "ui_locale": {
+                      "$ref": "#/$defs/S3"
                     },
                     "use_display_name_from": {
                       "anyOf": [
@@ -34388,10 +34591,10 @@
                       "$ref": "#/$defs/S4"
                     },
                     "verification_completed_at": {
-                      "$ref": "#/$defs/S2"
+                      "$ref": "#/$defs/S3"
                     },
                     "verification_provider": {
-                      "$ref": "#/$defs/S2"
+                      "$ref": "#/$defs/S3"
                     },
                     "verification_status": {
                       "anyOf": [
@@ -34422,13 +34625,13 @@
                       "$ref": "#/$defs/S4"
                     },
                     "verified_first_name": {
-                      "$ref": "#/$defs/S2"
+                      "$ref": "#/$defs/S3"
                     },
                     "verified_full_name": {
-                      "$ref": "#/$defs/S2"
+                      "$ref": "#/$defs/S3"
                     },
                     "verified_last_name_initial": {
-                      "$ref": "#/$defs/S2"
+                      "$ref": "#/$defs/S3"
                     },
                     "x_account": {
                       "$ref": "#/$defs/S1"
@@ -34449,6 +34652,7 @@
                     "is_engagement_emails_enabled",
                     "is_fediverse_federation_enabled",
                     "is_moderation_emails_enabled",
+                    "shares_visibility",
                     "likes_visibility",
                     "moderation_email_cadence",
                     "moderation_email_days_of_week",
@@ -34505,6 +34709,10 @@
                   ]
                 },
                 "S2": {
+                  "enum": ["everyone", "followers", "mutual_followers", "nobody", "users"],
+                  "type": "string"
+                },
+                "S3": {
                   "anyOf": [
                     {
                       "type": "null"
@@ -34513,10 +34721,6 @@
                       "type": "string"
                     }
                   ]
-                },
-                "S3": {
-                  "enum": ["everyone", "followers", "mutual_followers", "nobody", "users"],
-                  "type": "string"
                 },
                 "S4": {
                   "anyOf": [

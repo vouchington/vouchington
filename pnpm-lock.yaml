@@ -137,8 +137,8 @@ importers:
         specifier: ^1.66.1
         version: 1.66.1
       squawk-cli:
-        specifier: ^2.75.0
-        version: 2.75.0
+        specifier: ^2.77.0
+        version: 2.77.0
       syncpack:
         specifier: ^15.6.0
         version: 15.6.0
@@ -2385,8 +2385,8 @@ importers:
         specifier: ^0.6.0
         version: 0.6.0
       '@atproto/oauth-client-node':
-        specifier: ^0.6.1
-        version: 0.6.1
+        specifier: ^0.7.0
+        version: 0.7.0
       '@modules/api-egress-proxy':
         specifier: workspace:^
         version: link:../api-egress-proxy
@@ -2394,8 +2394,8 @@ importers:
         specifier: workspace:^
         version: link:../utils
       '@vouchington/oauth-client':
-        specifier: ^0.4.1
-        version: 0.4.1(@atproto/oauth-client-node@0.6.1)
+        specifier: ^0.5.0
+        version: 0.5.0(@atproto/oauth-client-node@0.7.0)
 
   backend/modules/csv:
     dependencies:
@@ -3724,6 +3724,9 @@ importers:
         specifier: workspace:^
         version: link:../api
     devDependencies:
+      '@services/follower-distributions':
+        specifier: workspace:^
+        version: link:../services/follower-distributions
       '@voucha/test-helpers':
         specifier: workspace:^
         version: link:../test-helpers
@@ -7807,6 +7810,9 @@ importers:
       '@services/follower-distributions':
         specifier: workspace:^
         version: link:../follower-distributions
+      '@services/notifications':
+        specifier: workspace:^
+        version: link:../notifications
       '@services/pagination':
         specifier: workspace:^
         version: link:../pagination
@@ -7859,12 +7865,24 @@ importers:
       '@data-stores/valkey':
         specifier: workspace:^
         version: link:../../data-stores/valkey
+      '@modules/feed-query-builders':
+        specifier: workspace:^
+        version: link:../../modules/feed-query-builders
+      '@modules/pagination':
+        specifier: workspace:^
+        version: link:../../modules/pagination
       '@modules/utils':
         specifier: workspace:^
         version: link:../../modules/utils
       '@services/notifications':
         specifier: workspace:^
         version: link:../notifications
+      '@services/openai-moderation':
+        specifier: workspace:^
+        version: link:../openai-moderation
+      '@services/pagination':
+        specifier: workspace:^
+        version: link:../pagination
       '@services/posts':
         specifier: workspace:^
         version: link:../posts
@@ -7874,6 +7892,9 @@ importers:
       '@services/rss-feed-items':
         specifier: workspace:^
         version: link:../rss-feed-items
+      '@services/user-deletions':
+        specifier: workspace:^
+        version: link:../user-deletions
       '@services/user-product-limits':
         specifier: workspace:^
         version: link:../user-product-limits
@@ -7893,6 +7914,9 @@ importers:
         specifier: ^1.0.1
         version: 1.0.1
     devDependencies:
+      '@modules/openai-utils':
+        specifier: workspace:^
+        version: link:../../modules/openai-utils
       '@services/bookmarks':
         specifier: workspace:^
         version: link:../bookmarks
@@ -11743,6 +11767,9 @@ importers:
       '@services/entity-fetch':
         specifier: workspace:^
         version: link:../entity-fetch
+      '@services/follower-distributions':
+        specifier: workspace:^
+        version: link:../follower-distributions
       '@services/markdown':
         specifier: workspace:^
         version: link:../markdown
@@ -15740,8 +15767,8 @@ importers:
         specifier: ^0.2.1
         version: 0.2.1(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))
       mailparser:
-        specifier: ^3.15.9
-        version: 3.15.9
+        specifier: ^3.15.10
+        version: 3.15.10
     devDependencies:
       '@voucha/test-helpers':
         specifier: workspace:^
@@ -16025,7 +16052,7 @@ importers:
     dependencies:
       '@sentry/cloudflare':
         specifier: ^11.29.0
-        version: 11.29.0(@cloudflare/workers-types@5.20261217.1)(rollup@4.63.4)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))(wrangler@4.177.0(@types/node@26.6.12)(vitest@5.1.2))
+        version: 11.29.0(@cloudflare/workers-types@5.20261223.1)(rollup@4.63.4)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))(wrangler@4.177.0(@types/node@26.6.12)(vitest@5.1.2))
       '@ts-shared/cache':
         specifier: workspace:^
         version: link:../ts-shared/cache
@@ -16070,8 +16097,8 @@ importers:
         version: 5.2.6
     devDependencies:
       '@cloudflare/workers-types':
-        specifier: ^5.20261217.1
-        version: 5.20261217.1
+        specifier: ^5.20261223.1
+        version: 5.20261223.1
       '@types/node':
         specifier: ^26.6.12
         version: 26.6.12
@@ -16761,32 +16788,28 @@ packages:
     engines: {node: '>= 20.0.0'}
     hasBin: true
 
-  '@atproto-labs/did-resolver@0.4.1':
-    resolution: {integrity: sha512-LTcYyFyUTEkXCGEmNnRVXxJhTT2h/wmkTCWUustPYc7wM/qauRCjlJpVP3TGSkBIJW4BxXhhY5Mn0xOiR7R4AA==}
+  '@atproto-labs/did-resolver@0.5.0':
+    resolution: {integrity: sha512-3s1yqm/LtoZYAvO0uWCy9lDC0kG1G6M+3wzJuRM5lUkr+YXl6rJ27twTrhrchY/SgIHSlVipqIkq0j3jUpos6g==}
     engines: {node: '>=22'}
 
-  '@atproto-labs/fetch-node@0.6.1':
-    resolution: {integrity: sha512-FRifRqCeVFEaHJ0ecp7IP3RYozdY9wYuxsF/KWOrmkOqk3IKg6XZnwpgaCZM3ojsKOX/4px/kU2mOZobJmzNdQ==}
-    engines: {node: '>=22'}
-
-  '@atproto-labs/fetch@0.5.1':
-    resolution: {integrity: sha512-dmd+KCiF+oKYPgZRLfCYbQlNOMWMZv3t2ShDGKe0k+LJlxHb8yqgdOvE6mANRJ4YjXMMFybsXWwLUrA/7szeNg==}
+  '@atproto-labs/fetch-node@0.7.0':
+    resolution: {integrity: sha512-WxQ/hKL9RN5fpcBA6HvC15opOWvDFKqCkr3PKcn7XK+ZDg9/ATsECJRyh6DmY+tvcURr+YmiXg7Hn8V3DeToBQ==}
     engines: {node: '>=22'}
 
   '@atproto-labs/fetch@0.6.0':
     resolution: {integrity: sha512-6AfGKcyLVsfL+MDA+cxjQBfBbfx0FhKtKjWMlwpCH/ytxqpCpu/5kjKVLTYQp/sg5srgTZf2U3Y+HiBgdnYAWg==}
     engines: {node: '>=22'}
 
-  '@atproto-labs/handle-resolver-node@0.2.22':
-    resolution: {integrity: sha512-auHP5QQtrqc5orgb93VHqolrQgzPLrrbZuwbZJ19xTM2YW1b30s4MjaZXy4vfalJpboW7fs3IKGZREo9iKzwhA==}
+  '@atproto-labs/handle-resolver-node@0.3.0':
+    resolution: {integrity: sha512-bmnuSCvzFyzLVnND+kSuJQ3okoRc5dIJsuThlYdJR+jhv2x3KRA20WZYnpux3KcjPOkTz5FAt2YZRgizq7mdKg==}
     engines: {node: '>=22'}
 
-  '@atproto-labs/handle-resolver@0.4.12':
-    resolution: {integrity: sha512-T0GRnq5CGPuE1XtFFWbZfdP/sfB8hgcKlBVI/9K9z5pFm/9M6S/EhmGwZqI9wwSAOqXIQBBuHN+XQY+iCplJHQ==}
+  '@atproto-labs/handle-resolver@0.5.0':
+    resolution: {integrity: sha512-DOKbKzO1ws/AD9RTuKpCJjr8TmPIMoTrIvhi56kPhqKQ2jqK4ebp6ukXp/DdT+dSGG3oVS+BsFeDJm2gHiL+mw==}
     engines: {node: '>=22'}
 
-  '@atproto-labs/identity-resolver@0.5.1':
-    resolution: {integrity: sha512-WnRxUzR5y9VdYfpgV1oZ2N64lKsYUeXm1TNX+7zrWpONO2IbxraZ34KaAJls2P8ZRAWLS9GDkmStOPrhdx9Wfg==}
+  '@atproto-labs/identity-resolver@0.6.0':
+    resolution: {integrity: sha512-RDTCOYpC5hGUpxfQYPaddol9qGLAggyfniBYRp34itHNC8njqvqhBQcbHmAf703YCB61hPIa4TF4ofwPPKaltA==}
     engines: {node: '>=22'}
 
   '@atproto-labs/pipe@0.2.5':
@@ -16833,16 +16856,16 @@ packages:
     resolution: {integrity: sha512-4pj6sAnpQNWWXQske/4GNRSj3NOfnoDSZ7LtbrM/K1Hv023QqpBP8z3J3PraMJnITj8lCQpBlSMDHIfK6WntHA==}
     engines: {node: '>=22'}
 
-  '@atproto/oauth-client-node@0.6.1':
-    resolution: {integrity: sha512-6fr+yt72mAV8V858jwt/f+2ABnyveD7TWnvGhRHxr6btiHlaEyrm6GA5by41GB8wRl/SUHuLz01C6vkRya0YHA==}
+  '@atproto/oauth-client-node@0.7.0':
+    resolution: {integrity: sha512-ZfBaQLhK2LEOEyaodmyKXFn+tzDdPX7qdlyOrNHfJLuiURbVB3qBdisqAlGwz5N2oe7lWNFMzcJExwTFMd1tUg==}
     engines: {node: '>=22'}
 
-  '@atproto/oauth-client@0.11.1':
-    resolution: {integrity: sha512-8srmqn/4MtEqW2zO9i8bXxJxlSlcnEKGAJ9iId7mknBMlW0B67i2+UKL/g0fEODTu4I7Pz2QfYaHfGeoA/1btg==}
+  '@atproto/oauth-client@0.12.0':
+    resolution: {integrity: sha512-YOfLT3oT+ajdfXAKMvuH9Ncyxu5cMeYFy1LHGfHhflNA2v56emApi9lNaYu6a2eM84UK3ISpyLInt7yru5c7MQ==}
     engines: {node: '>=22'}
 
-  '@atproto/oauth-resolver@0.0.8':
-    resolution: {integrity: sha512-XrOdivijg+g4G2NDDbQBasHhnqUkD/15BVuFu9eCv7VWuSXvsGCrQJdhf7DEddwoSsDqv79Msia1hLFPhADhnQ==}
+  '@atproto/oauth-resolver@0.1.0':
+    resolution: {integrity: sha512-g7JJgShWZ9uEgar2DobZoCJw8cuIrDdtjVaWDIxeIwG3PB7XwA4Sro7rYSFjSFX/djL8RkJz3X1ruCRwyb68tQ==}
     engines: {node: '>=22'}
 
   '@atproto/oauth-types@0.9.1':
@@ -17099,6 +17122,9 @@ packages:
 
   '@cloudflare/workers-types@5.20261217.1':
     resolution: {integrity: sha512-0Mav2trcrOoKasQhMZ23WjvmwMMRGfM2obbKsn24dWEq6i/75pZHy/4qNLkqrPQZjNG1N02o3zZokwbw74Zdqg==}
+
+  '@cloudflare/workers-types@5.20261223.1':
+    resolution: {integrity: sha512-PEjuRkN/BvRDV2Wi56s2LQLjmQplNfApEa9eA27NLV+Nk5NGjSpoharpasnc16Dxs7TesTsu+fsN3FOqXdGiHA==}
 
   '@cloudflare/workers-utils@0.67.1':
     resolution: {integrity: sha512-VOobtXfJ3bn1+SxNNywwKzP/I0hxteHygZI8hPjoxqXSBgsIARDrhCuLE3pkhiMCjSep/I9BBhaKjHKqW85otA==}
@@ -20748,42 +20774,42 @@ packages:
   '@speed-highlight/core@1.2.24':
     resolution: {integrity: sha512-qeW2e1l78afw8VhRPfPQ1Gjj+KU5XFQ/OFV5ti6eTa9bruO7mJyZtA4vw0ofqmA3tKCkROE9xLk3VZoeRc98nw==}
 
-  '@squawk-cli/darwin-arm64@2.75.0':
-    resolution: {integrity: sha512-Ffwk/7iQ8fI0cTDmn0t79vDmwzk8ZTMuWnmwlECZbrB78akNdGePdhdGxFhWMfXlzZBuoqKuTZU+XKGZCbstEA==}
+  '@squawk-cli/darwin-arm64@2.77.0':
+    resolution: {integrity: sha512-xchPazYQOGeYL84G+agdXZduQj3he0qDLjl6P4FuYNJsTwxI+YLshXl1utOQyy1zWlAbUq0tLEFWXYylgpqYbA==}
     cpu: [arm64]
     os: [darwin]
 
-  '@squawk-cli/darwin-x64@2.75.0':
-    resolution: {integrity: sha512-f+yV3yUMhyFC2ADAGKtHD1OnSmnCbdvef1zZR8S2rTIffBASJZei0l0MW/sP0F/uJWixdFTXyRFzpyKnFKE/iA==}
+  '@squawk-cli/darwin-x64@2.77.0':
+    resolution: {integrity: sha512-AGlBI0omxlDns/Vqj0Ls2+6CeZ5TNKbV46dt463dxGrN9J9bEtBhh98iPuWTtY64b1s6pRuVpHJqjxFYFNyXjw==}
     cpu: [x64]
     os: [darwin]
 
-  '@squawk-cli/linux-arm64-musl@2.75.0':
-    resolution: {integrity: sha512-DtNMzH/drLYsmUEquyuhjcnzSNvuJAYOFzhwiGz89lAvE9EQxC/RB/IhRa/32zbIKwX/+bRfYg02zAHUtRRT7Q==}
+  '@squawk-cli/linux-arm64-musl@2.77.0':
+    resolution: {integrity: sha512-e2BKT6bV5x2If5fj5yJAmk7UWu0Ed6SMz+e/KigkVnaTLyppoLzsSgehrTwQBUea5/aEbZx9ITTRi30oJhn+ig==}
     cpu: [arm64]
     os: [linux]
     libc: [musl]
 
-  '@squawk-cli/linux-arm64@2.75.0':
-    resolution: {integrity: sha512-v3G7D2Y4xuuKmgqHwTmZWI4upk6LM+UykVTThFBG+L6qOXlj+3iGVH8LSRcMb90G2JzW3Bx6fN7bG8H+Xa1Tfg==}
+  '@squawk-cli/linux-arm64@2.77.0':
+    resolution: {integrity: sha512-tMMnBch6LgD3NIaUNDsrCA3yg+3cSpw2eR08mEy3+1haLd4UpT8LeWe0b7TzFqzgUjPboRMAAynYZMj++InD0A==}
     cpu: [arm64]
     os: [linux]
     libc: [glibc]
 
-  '@squawk-cli/linux-x64-musl@2.75.0':
-    resolution: {integrity: sha512-E3iZSAh3WklPeolw29ilbfXaLeYtqy7LLf7zYA4ABJNYvBx2Q37DoJWnoJOJ7g/XoEdm2dDd74xCQksTVCTNuQ==}
+  '@squawk-cli/linux-x64-musl@2.77.0':
+    resolution: {integrity: sha512-ipUqJzk796kDsrZF/C5udbl5Htv9q0pb/ohKqDBckSfvNv0X0Q2fWfQR14x2xKZY79jupU8C7uclVpk8hb4c7w==}
     cpu: [x64]
     os: [linux]
     libc: [musl]
 
-  '@squawk-cli/linux-x64@2.75.0':
-    resolution: {integrity: sha512-R8uvtwJdCYVeP2R+n0VntZAfHgMuVdjVEUZ+SeQErqUuq2hhZxPUQ9tW7JfQkRWgmSCd+5VODHbuqyocs9GGvQ==}
+  '@squawk-cli/linux-x64@2.77.0':
+    resolution: {integrity: sha512-Yfgx1zQlQxbDPDXLeC5EmcygeaLt7iwQ3T92qvX9HVE/AHoeCKNdYVIKUtEmomSR+a5y2ivDErTCZ++QvIrogQ==}
     cpu: [x64]
     os: [linux]
     libc: [glibc]
 
-  '@squawk-cli/win32-x64@2.75.0':
-    resolution: {integrity: sha512-DHsD6J1acGQh6LLEoDpzh8FEgrEIMpUSxetXTTKgif21man7/BcIpOl8D2kao2EsSBZCeLEJkjpTXa8DpUqZ5A==}
+  '@squawk-cli/win32-x64@2.77.0':
+    resolution: {integrity: sha512-NkEU2k6arl4K4i2kr9vFtmucTX5ur/CLdjrV1T6z+wH4lIALLHxcLPkqth9O5Y08I+2idMK9x7lUmIAwQluwmQ==}
     cpu: [x64]
     os: [win32]
 
@@ -21692,11 +21718,11 @@ packages:
     resolution: {integrity: sha512-I46h8Se7jv81xCD5/4CvRb1BtCcQYjHscEy8BjxmSga1LGi4KiHmeNC0KVqxLSmypi4aUQmrsldij5BhStTkog==}
     engines: {node: '>=24.0.0'}
 
-  '@vouchington/oauth-client@0.4.1':
-    resolution: {integrity: sha512-DssRpDWjl8w6tSZ16wrqbtCXvWzajpX7zCmdz6wLusNq9eOrOdbC9pn3dqT5s2XIuocI75p5r62l+TVYxdeTSQ==}
+  '@vouchington/oauth-client@0.5.0':
+    resolution: {integrity: sha512-iVRPcFLSMSsXeM6fZlNzsnVH4jccAVeE9RcSY0WoHyGLaEuTHcdZiMQqrA8oJay86aRDYCK8jOd35/ndKQ+vHw==}
     engines: {node: '>=24.0.0'}
     peerDependencies:
-      '@atproto/oauth-client-node': ^0.6.0
+      '@atproto/oauth-client-node': ^0.7.0
 
   '@vouchington/oauth-server@0.13.0':
     resolution: {integrity: sha512-48sEbt/AfFykZL0oi2Lf/qOIMhRwC4wG7Dqv3amuZ7oibR+/SOe6pU7qKxfkSMkyxmPrW2sgvhvRR2Yr4ATjYg==}
@@ -21826,8 +21852,8 @@ packages:
       vitest:
         optional: true
 
-  '@zone-eu/mailsplit@5.4.32':
-    resolution: {integrity: sha512-rgc7rw0RKULHxjPA5Y6wObazknb9vWAPmx2+wkF5WiDcQ8NIQHLcLyJ0lNYL4NeSiAc8LRngrJougu4T5BneFg==}
+  '@zone-eu/mailsplit@5.4.33':
+    resolution: {integrity: sha512-KG45rlPJ35syyKl7mnCEKIkdiKE5+zc5T64zj1DY5zOPO/3cCPn+wWU8k8xopAJoB/n6B7w/CH4m6TmtJ3rgPQ==}
     engines: {node: '>=20.0.0'}
 
   accepts@1.3.8:
@@ -23469,8 +23495,8 @@ packages:
   magicast@0.5.5:
     resolution: {integrity: sha512-UicdXN8zQ3JHlxVq+28afMXPr1z7WNY6+7EJnzTdQWkTAlMLF5fNCCKxJHBQwGaNGR11581EiQmQzx73+MvszA==}
 
-  mailparser@3.15.9:
-    resolution: {integrity: sha512-XbzTSwignX8vTfWoRLMxpTAwyMzM8Sr+cwhfYnXyvCcj6Qi6Snbm7Qu7OA74qE7CksxFLkT/5e9GjoDlXzu14Q==}
+  mailparser@3.15.10:
+    resolution: {integrity: sha512-JqxLhwo5Zus83ZFlunxoWXM9JqOBW68Xz7U5LVPC1o2XYgefnEV8YcYWF5l+R3bJKobCgxuIHOnOc3QcrX+Vfg==}
     engines: {node: '>=20.0.0'}
 
   markdown-table@3.0.4:
@@ -24541,8 +24567,8 @@ packages:
     resolution: {integrity: sha512-UXhXR2869FQaD+GMly8jAMCRZ94nU5KcrFetZfWEMd+LVVG6y0ExgHAhatEcKZ/wk8YcKPdi+hiD2wm75lq3/Q==}
     engines: {node: '>=4.0.0'}
 
-  squawk-cli@2.75.0:
-    resolution: {integrity: sha512-pv/FK5NK+QnppN2SOI6Zbr+RLlrLQfOxaQDBj4+sQwxTNiaWSTvtmc8iKSOMzr5KjyzEttlQZz7zAQzAg0xxnA==}
+  squawk-cli@2.77.0:
+    resolution: {integrity: sha512-zF1FK2rc1RHhJmXLOftQ4eYxcAXkZ9mpqOMIvU4+KD1zRZhenoAE5MT0bQVCJom9efTS6h7FfXdoyH+QTuh8bA==}
     hasBin: true
 
   ssrf-guard@2.3.0:
@@ -25331,49 +25357,46 @@ snapshots:
       '@ast-grep/cli-win32-ia32-msvc': 0.51.4
       '@ast-grep/cli-win32-x64-msvc': 0.51.4
 
-  '@atproto-labs/did-resolver@0.4.1':
+  '@atproto-labs/did-resolver@0.5.0':
     dependencies:
-      '@atproto-labs/fetch': 0.5.1
+      '@atproto-labs/fetch': 0.6.0
       '@atproto-labs/pipe': 0.2.5
       '@atproto-labs/simple-store': 0.5.2
       '@atproto-labs/simple-store-memory': 0.2.7
       '@atproto/did': 0.5.7
       zod: 3.25.76
 
-  '@atproto-labs/fetch-node@0.6.1':
+  '@atproto-labs/fetch-node@0.7.0':
     dependencies:
-      '@atproto-labs/fetch': 0.5.1
+      '@atproto-labs/fetch': 0.6.0
       '@atproto-labs/pipe': 0.2.5
       ipaddr.js: 2.5.0
       undici_v6: undici@6.29.1
       undici_v7: undici@7.30.2
       undici_v8: undici@8.14.1
 
-  '@atproto-labs/fetch@0.5.1':
-    dependencies:
-      '@atproto-labs/pipe': 0.2.5
-
   '@atproto-labs/fetch@0.6.0':
     dependencies:
       '@atproto-labs/pipe': 0.2.5
 
-  '@atproto-labs/handle-resolver-node@0.2.22':
+  '@atproto-labs/handle-resolver-node@0.3.0':
     dependencies:
-      '@atproto-labs/fetch-node': 0.6.1
-      '@atproto-labs/handle-resolver': 0.4.12
+      '@atproto-labs/fetch-node': 0.7.0
+      '@atproto-labs/handle-resolver': 0.5.0
       '@atproto/did': 0.5.7
 
-  '@atproto-labs/handle-resolver@0.4.12':
+  '@atproto-labs/handle-resolver@0.5.0':
     dependencies:
+      '@atproto-labs/fetch': 0.6.0
       '@atproto-labs/simple-store': 0.5.2
       '@atproto-labs/simple-store-memory': 0.2.7
       '@atproto/did': 0.5.7
       zod: 3.25.76
 
-  '@atproto-labs/identity-resolver@0.5.1':
+  '@atproto-labs/identity-resolver@0.6.0':
     dependencies:
-      '@atproto-labs/did-resolver': 0.4.1
-      '@atproto-labs/handle-resolver': 0.4.12
+      '@atproto-labs/did-resolver': 0.5.0
+      '@atproto-labs/handle-resolver': 0.5.0
 
   '@atproto-labs/pipe@0.2.5': {}
 
@@ -25429,38 +25452,40 @@ snapshots:
       multiformats: 13.4.2
       zod: 3.25.76
 
-  '@atproto/oauth-client-node@0.6.1':
+  '@atproto/oauth-client-node@0.7.0':
     dependencies:
-      '@atproto-labs/did-resolver': 0.4.1
-      '@atproto-labs/handle-resolver-node': 0.2.22
+      '@atproto-labs/did-resolver': 0.5.0
+      '@atproto-labs/fetch-node': 0.7.0
+      '@atproto-labs/handle-resolver-node': 0.3.0
       '@atproto-labs/simple-store': 0.5.2
       '@atproto/did': 0.5.7
       '@atproto/jwk': 0.9.0
       '@atproto/jwk-jose': 0.3.0
       '@atproto/jwk-webcrypto': 0.4.0
-      '@atproto/oauth-client': 0.11.1
+      '@atproto/oauth-client': 0.12.0
       '@atproto/oauth-types': 0.9.1
 
-  '@atproto/oauth-client@0.11.1':
+  '@atproto/oauth-client@0.12.0':
     dependencies:
-      '@atproto-labs/did-resolver': 0.4.1
-      '@atproto-labs/fetch': 0.5.1
-      '@atproto-labs/handle-resolver': 0.4.12
-      '@atproto-labs/identity-resolver': 0.5.1
+      '@atproto-labs/did-resolver': 0.5.0
+      '@atproto-labs/fetch': 0.6.0
+      '@atproto-labs/handle-resolver': 0.5.0
+      '@atproto-labs/identity-resolver': 0.6.0
       '@atproto-labs/simple-store': 0.5.2
       '@atproto-labs/simple-store-memory': 0.2.7
       '@atproto/did': 0.5.7
       '@atproto/jwk': 0.9.0
-      '@atproto/oauth-resolver': 0.0.8
+      '@atproto/oauth-resolver': 0.1.0
       '@atproto/oauth-types': 0.9.1
       '@atproto/xrpc': 0.9.1
       multiformats: 13.4.2
       zod: 3.25.76
 
-  '@atproto/oauth-resolver@0.0.8':
+  '@atproto/oauth-resolver@0.1.0':
     dependencies:
-      '@atproto-labs/fetch': 0.5.1
-      '@atproto-labs/identity-resolver': 0.5.1
+      '@atproto-labs/fetch': 0.6.0
+      '@atproto-labs/identity-resolver': 0.6.0
+      '@atproto-labs/pipe': 0.2.5
       '@atproto-labs/simple-store': 0.5.2
       '@atproto-labs/simple-store-memory': 0.2.7
       '@atproto/did': 0.5.7
@@ -25898,6 +25923,8 @@ snapshots:
     optional: true
 
   '@cloudflare/workers-types@5.20261217.1': {}
+
+  '@cloudflare/workers-types@5.20261223.1': {}
 
   '@cloudflare/workers-utils@0.67.1(vitest@5.1.2)':
     dependencies:
@@ -28881,6 +28908,23 @@ snapshots:
       - rollup
       - webpack
 
+  '@sentry/cloudflare@11.29.0(@cloudflare/workers-types@5.20261223.1)(rollup@4.63.4)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))(wrangler@4.177.0(@types/node@26.6.12)(vitest@5.1.2))':
+    dependencies:
+      '@opentelemetry/api': 1.10.0
+      '@sentry/bundler-plugins': 11.29.0(rollup@4.63.4)
+      '@sentry/conventions': 0.38.0
+      '@sentry/core': 11.29.0
+      '@sentry/opentelemetry': 11.29.0(@opentelemetry/api@1.10.0)
+      '@sentry/server-utils': 11.29.0
+      magic-string: 0.30.21
+    optionalDependencies:
+      '@cloudflare/workers-types': 5.20261223.1
+      vite: 8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1)
+      wrangler: 4.177.0(@types/node@26.6.12)(vitest@5.1.2)
+    transitivePeerDependencies:
+      - rollup
+      - webpack
+
   '@sentry/conventions@0.38.0': {}
 
   '@sentry/core@11.29.0':
@@ -29085,25 +29129,25 @@ snapshots:
 
   '@speed-highlight/core@1.2.24': {}
 
-  '@squawk-cli/darwin-arm64@2.75.0':
+  '@squawk-cli/darwin-arm64@2.77.0':
     optional: true
 
-  '@squawk-cli/darwin-x64@2.75.0':
+  '@squawk-cli/darwin-x64@2.77.0':
     optional: true
 
-  '@squawk-cli/linux-arm64-musl@2.75.0':
+  '@squawk-cli/linux-arm64-musl@2.77.0':
     optional: true
 
-  '@squawk-cli/linux-arm64@2.75.0':
+  '@squawk-cli/linux-arm64@2.77.0':
     optional: true
 
-  '@squawk-cli/linux-x64-musl@2.75.0':
+  '@squawk-cli/linux-x64-musl@2.77.0':
     optional: true
 
-  '@squawk-cli/linux-x64@2.75.0':
+  '@squawk-cli/linux-x64@2.77.0':
     optional: true
 
-  '@squawk-cli/win32-x64@2.75.0':
+  '@squawk-cli/win32-x64@2.77.0':
     optional: true
 
   '@stablelib/base64@1.0.1': {}
@@ -29890,15 +29934,15 @@ snapshots:
 
   '@vouchington/memberships@0.2.0': {}
 
-  '@vouchington/oauth-client@0.4.1(@atproto/oauth-client-node@0.6.1)':
+  '@vouchington/oauth-client@0.5.0(@atproto/oauth-client-node@0.7.0)':
     dependencies:
-      '@atproto-labs/fetch': 0.5.1
-      '@atproto-labs/fetch-node': 0.6.1
-      '@atproto-labs/handle-resolver-node': 0.2.22
+      '@atproto-labs/fetch': 0.6.0
+      '@atproto-labs/fetch-node': 0.7.0
+      '@atproto-labs/handle-resolver-node': 0.3.0
       '@atproto-labs/pipe': 0.2.5
       '@atproto/jwk': 0.9.0
       '@atproto/jwk-jose': 0.3.0
-      '@atproto/oauth-client-node': 0.6.1
+      '@atproto/oauth-client-node': 0.7.0
       undici_v8: undici@8.14.1
 
   '@vouchington/oauth-server@0.13.0':
@@ -30007,7 +30051,7 @@ snapshots:
       '@aws-sdk/client-sqs': 3.1197.0
       vitest: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0(@noble/hashes@2.4.0))(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
 
-  '@zone-eu/mailsplit@5.4.32':
+  '@zone-eu/mailsplit@5.4.33':
     dependencies:
       libbase64: 1.4.1
       libmime: 5.6.5
@@ -31625,9 +31669,9 @@ snapshots:
       '@babel/types': 7.29.8
       source-map-js: 1.3.0
 
-  mailparser@3.15.9:
+  mailparser@3.15.10:
     dependencies:
-      '@zone-eu/mailsplit': 5.4.32
+      '@zone-eu/mailsplit': 5.4.33
       he: 1.2.0
       html-to-text: 10.0.1
       htmlparser2: 10.1.0
@@ -33126,15 +33170,15 @@ snapshots:
 
   sql-template-strings@2.2.2: {}
 
-  squawk-cli@2.75.0:
+  squawk-cli@2.77.0:
     optionalDependencies:
-      '@squawk-cli/darwin-arm64': 2.75.0
-      '@squawk-cli/darwin-x64': 2.75.0
-      '@squawk-cli/linux-arm64': 2.75.0
-      '@squawk-cli/linux-arm64-musl': 2.75.0
-      '@squawk-cli/linux-x64': 2.75.0
-      '@squawk-cli/linux-x64-musl': 2.75.0
-      '@squawk-cli/win32-x64': 2.75.0
+      '@squawk-cli/darwin-arm64': 2.77.0
+      '@squawk-cli/darwin-x64': 2.77.0
+      '@squawk-cli/linux-arm64': 2.77.0
+      '@squawk-cli/linux-arm64-musl': 2.77.0
+      '@squawk-cli/linux-x64': 2.77.0
+      '@squawk-cli/linux-x64-musl': 2.77.0
+      '@squawk-cli/win32-x64': 2.77.0
 
   ssrf-guard@2.3.0:
     dependencies:

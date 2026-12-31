@@ -140,6 +140,7 @@ function NewsItemCards({
                   embed={allEmbeds[item.id]}
                   sharedByUser={result.shared_by_id ? allUsers[result.shared_by_id] : undefined}
                   sharedAt={result.shared_at}
+                  shareNote={result.note}
                   footer={modalHref => (
                     <NewsItemActions
                       item={item}

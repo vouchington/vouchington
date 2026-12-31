@@ -12,6 +12,17 @@ export function processUserDeletionAccountDataBatch(
 
 function processAccountDataBatchOnce(userId: string, requestId: string, batchSize: number) {
   return withUserDeletionTransaction(async query => {
+    const notes = await query(sql`/* processUserDeletionAccountData:followerNotes */
+      WITH candidates AS (
+        SELECT id FROM follower_distributions
+        WHERE sender_user_id = ${userId} AND note IS NOT NULL
+        ORDER BY id LIMIT ${batchSize}
+      )
+      UPDATE follower_distributions SET note = NULL
+      FROM candidates WHERE follower_distributions.id = candidates.id
+    `)
+    if ((notes.rowCount ?? 0) > 0) return { hasMore: true }
+
     const referrals = await query(sql`/* processUserDeletionAccountData:referrals */
       WITH candidates AS (
         SELECT id FROM session_referral_attributions

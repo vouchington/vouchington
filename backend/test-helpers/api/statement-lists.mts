@@ -1,3 +1,4 @@
+import { shareRssFeedItemWithFollowers } from '../../services/follower-distributions/index.mts'
 import { clearTopicMarkers, createTestUser } from './statement-actor.mts'
 import { setApplicationQuestions, setPinnedPosts } from '../../services/communities/index.mts'
 import type { PrivateUser } from '../../services/users/types.mts'
@@ -22,7 +23,8 @@ export async function seedLists(user: PrivateUser, communityId: string) {
   const topic = await createTestTopic({ user })
   const feedId = await insertTestRssFeed({ topicId: topic.id, title: 'Community news' })
   await clearTopicMarkers(topic.id)
-  await createTestRssFeedItemWithUrl(feedId)
+  const news = await createTestRssFeedItemWithUrl(feedId)
+  await shareRssFeedItemWithFollowers(user, news.id)
   await followTopic(user, topic)
   await followRssFeed(user, feedId)
   const followed = await createTestUser()

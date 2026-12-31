@@ -143,6 +143,8 @@ describe('backend uncredentialed Docker test workflow', () => {
             encoding: 'utf8',
             env: {
               ...process.env,
+              GITHUB_EVENT_NAME: 'workflow_dispatch',
+              VITEST_STORE_CONTROL: 'true',
               CI_SHARD: '1/1',
               CI_BUDGET_SHARD: '0',
               CI_SHARD_FILES: files,
@@ -209,6 +211,8 @@ describe('backend uncredentialed Docker test workflow', () => {
       encoding: 'utf8',
       env: {
         ...process.env,
+        GITHUB_EVENT_NAME: 'workflow_dispatch',
+        VITEST_STORE_CONTROL: 'true',
         CI_SHARD_FILES: '',
         CI_BUDGET_SHARD: '0',
         ...env,

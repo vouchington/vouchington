@@ -96,6 +96,7 @@ export const SETTINGS_CLAIMS = [
   { key: 'settings.passkeyRegistrationCheckFailed', consumers: ['dotnet', 'swift'], pending: true },
   { key: 'settings.passkeyRegistrationRefused', consumers: ['dotnet', 'swift'], pending: true },
   { key: 'settings.passkeyRegistrationUnknown', consumers: ['dotnet', 'swift'], pending: true },
+  { key: 'settings.privacy.seeShares', consumers: ['dotnet', 'swift'], pending: true },
   { key: 'settings.topics.merge.checkStatus', consumers: ['dotnet', 'swift'] },
   { key: 'settings.topics.merge.completed', consumers: ['dotnet', 'swift'] },
   { key: 'settings.topics.merge.failed', consumers: ['dotnet', 'swift'] },

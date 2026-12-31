@@ -27,6 +27,7 @@ export async function getUserPrivacySettings(userId: string): Promise<UserPrivac
       community_memberships_visibility,
       followers_visibility,
       likes_visibility,
+      shares_visibility,
       default_post_broadcast,
       default_post_privacy,
       is_engagement_emails_enabled,

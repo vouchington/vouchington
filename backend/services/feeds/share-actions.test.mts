@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { createTestPost, createTestUser, followUser } from '@voucha/test-helpers'
 import { getPostFeedIds } from './posts/get-ids.mts'
 import {
+  deleteShare,
   sharePostWithFollowers,
   processFollowerDistributionChunk,
 } from '@services/follower-distributions'
@@ -39,6 +40,9 @@ describe('share-actions', () => {
 
     expect(sharedEvent?.shared_by_id).toBe(sharer.id)
     expect(sharedEvent?.shared_at).toBeInstanceOf(Date)
+    await deleteShare(sharer.id, shareResult.distribution_id)
+    const withdrawn = await getPostFeedIds(followerAtShare, { feed_type: 'follow_users' })
+    expect(withdrawn.results.some(row => row.id === sharedEvent?.id)).toBe(false)
     expect(
       futureFollowerFeed.results.some(
         row => row.entity_id === post.id && row.delivery_type === 'share',

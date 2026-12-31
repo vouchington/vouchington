@@ -61,5 +61,19 @@ export async function seedFollowerDistributions(): Promise<void> {
      SELECT $1, recipient FROM unnest($2::uuid[]) AS recipient ON CONFLICT DO NOTHING`,
     [seedUuidAtTimestamp(postSeedTimestampMs(0), 600_001), recipients.slice(0, 99)],
   )
+  // A profile with a deep public history and no per-recipient deliveries.
+  const history = Array.from({ length: 1000 }, (_, index) => seedUuid(index + 1000, '05'))
+  await transaction(
+    `/* seedExplainData */ INSERT INTO follower_distributions
+      (id, sender_user_id, action, audience, post_id, completed_at)
+     SELECT id, $1, 'post_share', 'all_followers', post_id, CURRENT_TIMESTAMP
+     FROM unnest($2::uuid[], $3::uuid[]) AS history(id, post_id)
+     ON CONFLICT DO NOTHING`,
+    [
+      seedUuid(10_000, '01'),
+      history.map((_, index) => seedUuidAtTimestamp(postSeedTimestampMs(index), 650_000 + index)),
+      history,
+    ],
+  )
   await transaction.commit()
 }

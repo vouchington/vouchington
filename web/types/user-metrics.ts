@@ -58,7 +58,7 @@ export interface UserMetrics {
   }
   /** Whether this viewer may open each list. The matching profile page is "not found" when false. */
   lists_visible: Record<
-    Exclude<keyof UserMetrics['count'], 'reviews' | 'discussions' | 'comments'>,
+    Exclude<keyof UserMetrics['count'], 'reviews' | 'discussions' | 'comments'> | 'shares',
     boolean
   >
   private_count?: UserPrivateMetricsCount

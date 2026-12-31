@@ -6,11 +6,11 @@ import {
 import { buildActiveCommunityMemberClause } from '@modules/feed-query-builders/active-community-member'
 import sql from 'sql-template-strings'
 import { hydratePublicTexts } from './hydrate-public-texts.mts'
+import { readNotificationActors } from './delivery-notes.mts'
 import { readRssFeedItems } from './hydrate-rss-feed-items.mts'
 import { truncateText } from './shared.mts'
 import type {
   Notification,
-  NotificationActor,
   NotificationCommunity,
   NotificationCopyrightNotice,
   NotificationHydration,
@@ -33,7 +33,7 @@ type HydrationSource = Pick<
   | 'user_warning_id'
   | 'community_application_id'
   | 'copyright_notice_delivery_work_item_id'
->
+> & { id?: string }
 
 function unique(values: Array<string | null>): string[] {
   return [...new Set(values.flatMap(value => value ?? []))]
@@ -148,7 +148,7 @@ export async function hydrateNotifications(
     ...notifications.map(n => n.community_id),
     ...posts.map(post => post.community_id),
   ])
-  const [communities, actors] = await Promise.all([
+  const [communities, { actors, notes }] = await Promise.all([
     readCommunities(
       userId,
       communityIds,
@@ -161,16 +161,12 @@ export async function hydrateNotifications(
       ),
       options,
     ),
-    actorIds.length === 0
-      ? []
-      : read<NotificationActor>(
-          sql`/* hydrateNotificationActors */
-          SELECT id, username FROM users
-          WHERE id = ANY(${actorIds}::uuid[]) AND deleted_at IS NULL
-        `,
-          undefined,
-          options,
-        ).then(result => result.rows),
+    readNotificationActors(
+      userId,
+      actorIds,
+      notifications.flatMap(n => (n.sent_by_id && n.id ? [n.id] : [])),
+      options,
+    ),
   ])
 
   const byId = <T extends { id: string }>(rows: T[]) =>
@@ -181,6 +177,6 @@ export async function hydrateNotifications(
     posts: byId(posts),
     rss_feed_items: byId(rssItems),
     copyright_notices: byId(notices),
-    public_texts: publicTexts,
+    public_texts: { ...publicTexts, ...notes },
   }
 }

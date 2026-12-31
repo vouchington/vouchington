@@ -116,7 +116,7 @@ describe('FollowerShareActions', () => {
         entityId='post-1'
       />,
     )
-    fireEvent.click(screen.getByRole('button', { name: 'Share with followers' }))
+    fireEvent.click(screen.getByRole('button', { name: /^Share with followers/ }))
     expect(sharePostWithFollowers).toHaveBeenCalledTimes(1)
 
     rerender(
@@ -125,7 +125,7 @@ describe('FollowerShareActions', () => {
         entityId='post-2'
       />,
     )
-    fireEvent.click(screen.getByRole('button', { name: 'Share with followers' }))
+    fireEvent.click(screen.getByRole('button', { name: /^Share with followers/ }))
     expect(sharePostWithFollowers).toHaveBeenCalledWith('post-2')
     await act(async () => {
       await vi.mocked(sharePostWithFollowers).mock.results[1]!.value

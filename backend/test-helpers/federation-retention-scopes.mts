@@ -29,7 +29,10 @@ export function scopeFederationRetentionQueryForTest<Query extends TransactionQu
         ) {
           throw new Error('Federation retention selector lost its reviewed table/order/limit')
         }
-        const where = ` AND id = ANY($3::uuid[]) ORDER BY`
+        const where =
+          source === 'followers'
+            ? ' AND id = ANY($4::uuid[]) ORDER BY'
+            : ' AND id = ANY($3::uuid[]) ORDER BY'
         return Reflect.apply(target, thisArgument, [
           statement.replace(' ORDER BY', where),
           [...(values ?? []), ids],

@@ -2,12 +2,50 @@ import {
   markFollowerDistributionFailed,
   type FollowerDistributionAccepted,
 } from '@services/follower-distributions'
-import { FOLLOWER_DISTRIBUTION_RECIPIENTS_MAX } from '@services/user-product-limits'
+import {
+  FOLLOWER_DISTRIBUTION_NOTE_MAX,
+  FOLLOWER_DISTRIBUTION_RECIPIENTS_MAX,
+} from '@services/user-product-limits'
 import { enqueueProcessFollowerDistribution } from '@queues/follower-distributions/enqueues'
-import { objectSchema } from '@vouchington/mcp-server/schema'
+import { objectSchema, successSchema } from '@vouchington/mcp-server/schema'
 import { userReferenceSchema } from '../entity-reference-schema.mts'
+import { deleteShare } from '@services/follower-distributions/delete'
+import { requireActiveToolUser } from '../private-user.mts'
+import { getDelegatedToolAuthority } from '../delegated-authority.mts'
+import type { MergedToolSource } from '../create-merged-tool.mts'
 
 const UUID_SCHEMA = { type: 'string', format: 'uuid' }
+
+export function deleteShareSource(
+  target: 'post_share' | 'rss_feed_item_share',
+): MergedToolSource<{ distribution_id: string }, { success: true }> {
+  return {
+    schema: {
+      description: 'Delete your share and its note from followers’ feeds.',
+      parameters: objectSchema({ distribution_id: UUID_SCHEMA }),
+    },
+    meta: {
+      audience: 'user',
+      title: target === 'post_share' ? 'Act on Post' : 'Share RSS Feed Item',
+      plan: 'plus',
+      requiredScopes:
+        target === 'post_share'
+          ? ['posts:read', 'posts:write']
+          : ['rss-feed-items:read', 'rss-feed-items:write'],
+      annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false },
+      api: [{ method: 'DELETE', path: '/api/v1/shares/:distributionId' }],
+      outputSchema: successSchema({}),
+    },
+    function:
+      currentUser =>
+      async ({ distribution_id }, context) => {
+        const user = await requireActiveToolUser(currentUser)
+        getDelegatedToolAuthority(user, context)
+        await deleteShare(user.id, distribution_id, target)
+        return { success: true }
+      },
+  }
+}
 
 export const DISTRIBUTION_OUTPUT_SCHEMA = objectSchema({
   status: { const: 'accepted' },
@@ -20,10 +58,16 @@ export function distributionParameters(
   targetSchema: Record<string, unknown>,
   send: boolean,
 ) {
+  const note = {
+    type: 'string',
+    minLength: 1,
+    maxLength: FOLLOWER_DISTRIBUTION_NOTE_MAX,
+    description: 'Optional plain-text note to followers.',
+  }
   if (!send) {
     return {
       type: 'object',
-      properties: { [targetField]: targetSchema },
+      properties: { [targetField]: targetSchema, note },
       required: [targetField],
     }
   }
@@ -32,13 +76,14 @@ export function distributionParameters(
     oneOf: [
       {
         type: 'object',
-        properties: { [targetField]: targetSchema, audience: { const: 'all_followers' } },
+        properties: { [targetField]: targetSchema, note, audience: { const: 'all_followers' } },
         required: [targetField, 'audience'],
       },
       {
         type: 'object',
         properties: {
           [targetField]: targetSchema,
+          note,
           audience: { const: 'selected_followers' },
           recipient_user_ids: {
             type: 'array',

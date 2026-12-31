@@ -40,9 +40,9 @@ export function ModQueueReportCardActions({
   const t = useTranslations()
   const showClaims = useFeatureFlags().moderationQueueClaims === true
   const {
-    claimingId,
-    discussingId,
-    escalatingId,
+    claims,
+    discussions,
+    escalations,
     handleClaim,
     handleDeEscalate,
     handleDiscuss,
@@ -106,8 +106,8 @@ export function ModQueueReportCardActions({
             <Button
               size='sm'
               variant='outline'
-              disabled={claimingId === report.id}
-              loading={claimingId === report.id}
+              disabled={claims.has(report.id)}
+              loading={claims.has(report.id)}
               onClick={() => {
                 void handleRelease(report.id)
               }}
@@ -119,8 +119,8 @@ export function ModQueueReportCardActions({
             <Button
               size='sm'
               variant='outline'
-              disabled={claimingId === report.id}
-              loading={claimingId === report.id}
+              disabled={claims.has(report.id)}
+              loading={claims.has(report.id)}
               onClick={() => {
                 void handleClaim(report.id)
               }}
@@ -132,8 +132,8 @@ export function ModQueueReportCardActions({
           <Button
             size='sm'
             variant='outline'
-            disabled={discussingId === report.id}
-            loading={discussingId === report.id}
+            disabled={discussions.has(report.id)}
+            loading={discussions.has(report.id)}
             onClick={() => {
               void handleDiscuss(report.id)
             }}
@@ -146,8 +146,8 @@ export function ModQueueReportCardActions({
             <Button
               size='sm'
               variant='outline'
-              disabled={escalatingId === report.id}
-              loading={escalatingId === report.id}
+              disabled={escalations.has(report.id)}
+              loading={escalations.has(report.id)}
               onClick={() => {
                 void handleDeEscalate(report.id)
               }}
@@ -160,8 +160,8 @@ export function ModQueueReportCardActions({
             <Button
               size='sm'
               variant='outline'
-              disabled={escalatingId === report.id}
-              loading={escalatingId === report.id}
+              disabled={escalations.has(report.id)}
+              loading={escalations.has(report.id)}
               onClick={() => {
                 void handleEscalate(report.id)
               }}

@@ -40,6 +40,7 @@ import read_posts_search from '../search-posts.mts'
 import read_topic_experience_insights from '../get-topic-insights.mts'
 import read_users_details from '../get-user.mts'
 import read_users_search from '../search-users.mts'
+import read_users_shares from '../user-shares.mts'
 export const userMergedReadingGroups = [
   {
     name: 'read_community',
@@ -122,6 +123,7 @@ export const userMergedReadingGroups = [
     options: [
       { option: 'details', source: read_users_details },
       { option: 'search', source: read_users_search },
+      { option: 'shares', source: read_users_shares },
     ],
   },
 ] as const

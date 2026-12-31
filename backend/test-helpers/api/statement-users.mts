@@ -45,6 +45,7 @@ export async function userPaths(owner?: Awaited<ReturnType<typeof createTestUser
     '/api/v1/users': `/api/v1/users?username=${user.username}`,
     '/.well-known/webfinger': `/.well-known/webfinger?resource=${encodeURIComponent(getWebfingerAcct(user.username!))}`,
     '/ap/users/:userId': `/ap/users/${user.id}`,
+    '/api/v1/users/:idOrSlug/shares': `${profile}/shares`,
     '/api/v1/users/:idOrSlug': profile,
     '/api/v1/users/:username/landing-page': `${profile}/landing-page`,
     '/api/v1/users/:username/landing-pages/:slug': `${profile}/landing-pages/${page.slug}`,

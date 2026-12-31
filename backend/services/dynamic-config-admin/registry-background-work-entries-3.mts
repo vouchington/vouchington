@@ -80,6 +80,7 @@ export const backgroundWorkEntries3 = [
     descriptions: {
       backfill_batch_size: 'Backfill batch size for follower distributions processing.',
       recipient_chunk_size: 'Recipient chunk size for follower distributions processing.',
+      shares_rss_entries: 'Maximum public shares in a profile RSS feed.',
     },
   }),
   defineBoundedWorkNamespace({

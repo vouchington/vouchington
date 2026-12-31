@@ -10,6 +10,7 @@ import {
   getClassifierRetentionDays,
   getCopyrightTrustedFlaggerChangeRetentionDays,
   getDataRetentionLimits,
+  getProfileShareRetentionDays,
   getLongWindowLockRetryLimit,
   getMcpCallAuditRetentionDays,
   getSesBounceRetentionDays,
@@ -18,6 +19,15 @@ import {
 } from '../config.mts'
 
 describe('getDataRetentionLimits', () => {
+  it('bounds the profile share history without shortening delivery retention', () => {
+    expect(getProfileShareRetentionDays()).toBe(365)
+    overrideDynamicConfigFieldsForTest(dataRetentionConfig, { profile_share_retention_days: 1 })
+    expect(getProfileShareRetentionDays()).toBe(7)
+    overrideDynamicConfigFieldsForTest(dataRetentionConfig, { profile_share_retention_days: 730 })
+    expect(getProfileShareRetentionDays()).toBe(730)
+    overrideDynamicConfigFieldsForTest(dataRetentionConfig, { profile_share_retention_days: 731 })
+    expect(getProfileShareRetentionDays()).toBe(365)
+  })
   it('never shortens classifier retention below the owner window', () => {
     overrideDynamicConfigFieldsForTest(dataRetentionConfig, { classifier_retention_days: 1 })
     expect(getClassifierRetentionDays()).toBe(90)

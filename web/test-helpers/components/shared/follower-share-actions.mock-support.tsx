@@ -17,6 +17,7 @@ vi.mock(
   import('@/lib/auth/context'),
   () =>
     ({
+      useOptionalAuth: () => ({ currentUser }),
       useAuth: () => ({
         currentUser,
         isAuthenticated: true,

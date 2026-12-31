@@ -44,7 +44,7 @@ export async function getRssFeedItemFeedIds(
   // A matching lookahead must stay reachable. Otherwise continue past the last inspected key.
   const continuation =
     matches.length > safeLimit ? pageRows.at(-1) : tail?.reached_scan_cap ? tail : undefined
-  return {
+  const page: RssFeedItemFeedResponse = {
     results: pageRows.map(row => ({
       __entity_type: 'rss_feed_item' as const,
       id: row.result_id,
@@ -52,6 +52,7 @@ export async function getRssFeedItemFeedIds(
       published_at: row.published_at,
       story_id: row.story_id,
       delivery_type: row.delivery_type,
+      ...(row.note ? { note: row.note } : {}),
       ...(row.shared_by_id ? { shared_by_id: row.shared_by_id } : {}),
       ...(row.shared_at ? { shared_at: row.shared_at } : {}),
     })),
@@ -68,4 +69,5 @@ export async function getRssFeedItemFeedIds(
       },
     ),
   }
+  return page
 }

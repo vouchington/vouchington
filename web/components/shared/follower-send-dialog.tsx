@@ -1,6 +1,12 @@
 'use client'
+import { ShareAudience } from './share-audience'
 
 import { Button } from '@/components/ui/button'
+import { Label } from '@/components/ui/label'
+import { useGuardedDismissal } from '@/hooks/use-guarded-dismissal'
+import { UnsavedChangesGuard } from './unsaved-changes-guard'
+import { Textarea } from '@/components/ui/textarea'
+import { useContentLimits } from '@/hooks/use-content-limits'
 import {
   Dialog,
   DialogContent,
@@ -16,6 +22,9 @@ import { FollowerSendPicker } from './follower-send-picker'
 import { useTranslations } from '@/lib/i18n/use-translations'
 
 interface FollowerSendDialogProps {
+  sharing?: boolean
+  note?: string
+  onNoteChange?: (note: string) => void
   open: boolean
   audience: Audience
   currentUserId: string
@@ -28,6 +37,9 @@ interface FollowerSendDialogProps {
 }
 
 export function FollowerSendDialog({
+  sharing,
+  note,
+  onNoteChange,
   open,
   audience,
   currentUserId,
@@ -39,27 +51,58 @@ export function FollowerSendDialog({
   onToggleFollowerSelection,
 }: FollowerSendDialogProps) {
   const t = useTranslations()
+  const limit = useContentLimits()?.follower_distribution_note_max
+  const length = Array.from(note ?? '').length
+  const dismiss = useGuardedDismissal(onOpenChange)
   return (
     <Dialog
       open={open}
-      onOpenChange={onOpenChange}
+      onOpenChange={dismiss.handleOpenChange}
     >
-      <DialogContent>
+      <DialogContent onFocusCapture={dismiss.handleFocusCapture}>
+        <UnsavedChangesGuard
+          dismissal={dismiss.guard}
+          dirty={open && length > 0}
+        />
         <DialogHeader>
           <DialogTitle data-pw='follower-send-dialog-title'>
-            {t('extracted.shared.followerSendDialog.sendToFollowers_2359fc98')}
+            {sharing
+              ? t('shared.shareWithNote')
+              : t('extracted.shared.followerSendDialog.sendToFollowers_2359fc98')}
           </DialogTitle>
           <DialogDescription>
-            {t(
-              'extracted.shared.followerSendDialog.notificationsAreOnlyDeliveredToPeople_ffe546a1',
-            )}
+            {sharing
+              ? t(
+                  'extracted.shared.followerShareActionButtons.shareAppearsInYourFollowersFeed_3bcbcbb1',
+                )
+              : t(
+                  'extracted.shared.followerSendDialog.notificationsAreOnlyDeliveredToPeople_ffe546a1',
+                )}
           </DialogDescription>
+          {sharing && <ShareAudience />}
         </DialogHeader>
         <div className='space-y-4'>
-          <FollowerSendAudienceToggle
-            audience={audience}
-            onAudienceChange={onAudienceChange}
-          />
+          <Label className='block text-sm'>
+            {t('extracted.admin.membershipRefundForm.noteOptional_f9b73e1a')}
+            <Textarea
+              className='mt-2 block min-h-24 w-full rounded-md border p-2'
+              data-pw='follower-note'
+              value={note}
+              onChange={event => onNoteChange?.(event.target.value)}
+              disabled={isSendPending}
+            />
+            {limit && (
+              <span>
+                {length} / {limit}
+              </span>
+            )}
+          </Label>
+          {!sharing && (
+            <FollowerSendAudienceToggle
+              audience={audience}
+              onAudienceChange={onAudienceChange}
+            />
+          )}
 
           {audience === 'selected_followers' ? (
             <FollowerSendPicker
@@ -74,20 +117,22 @@ export function FollowerSendDialog({
             data-pw='follower-send-dialog-cancel'
             type='button'
             variant='outline'
-            onClick={() => onOpenChange(false)}
+            onClick={() => dismiss.handleOpenChange(false)}
           >
             {t('extracted.shared.followerSendDialog.cancel_19766ed6')}
           </Button>
           <Button
             type='button'
             loading={isSendPending}
-            disabled={isSendPending}
+            disabled={isSendPending || Boolean(limit && length > limit)}
             onClick={onSend}
             data-pw='follower-send-dialog-send-button'
           >
-            {isSendPending
-              ? t('extracted.shared.followerSendDialog.sending_286a3af7')
-              : t('extracted.shared.followerSendDialog.sendNow_58803287')}
+            {sharing
+              ? t('shared.shareWithNote')
+              : isSendPending
+                ? t('extracted.shared.followerSendDialog.sending_286a3af7')
+                : t('extracted.shared.followerSendDialog.sendNow_58803287')}
           </Button>
         </DialogFooter>
       </DialogContent>

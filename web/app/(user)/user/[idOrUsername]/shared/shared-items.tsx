@@ -1,0 +1,91 @@
+'use client'
+
+import { useState } from 'react'
+import { useRemovalFocus } from '@vouchington/react-focus'
+import Link from 'next/link'
+import { useRouter } from 'next/navigation'
+import { Button } from '@/components/ui/button'
+import { deleteShare } from '@/lib/api/client/post-follower-distributions'
+import type { SharesPage } from '@/lib/api/server/user-shares'
+import { useTranslations } from '@/lib/i18n/use-translations'
+import onError, { onSuccess } from '@/lib/on-error'
+
+export function SharedItems({
+  items,
+  owner,
+  emptyMessage,
+}: {
+  items: SharesPage['results']
+  owner: boolean
+  emptyMessage: string
+}) {
+  const t = useTranslations()
+  const router = useRouter()
+  const [removing, setRemoving] = useState<string | null>(null)
+  const [removed, setRemoved] = useState<ReadonlySet<string>>(new Set())
+  const listFocus = useRemovalFocus(removing)
+  const visible = items.filter(item => !removed.has(item.id))
+
+  async function remove(id: string) {
+    setRemoving(id)
+    try {
+      await deleteShare(id)
+      setRemoved(previous => new Set(previous).add(id))
+      onSuccess(t('shared.promptHistory.deleted'))
+      router.refresh()
+    } catch (err) {
+      onError(err, { fallback: t('extracted.api.errorHelpers.somethingWentWrong_ab827e3f') })
+    } finally {
+      setRemoving(null)
+    }
+  }
+
+  return (
+    <div
+      ref={listFocus}
+      className='space-y-4'
+    >
+      {visible.length === 0 && (
+        <p
+          data-focus-fallback
+          tabIndex={-1}
+        >
+          {emptyMessage}
+        </p>
+      )}
+      {visible.map(item => (
+        <article
+          key={item.id}
+          data-focus-row={item.id}
+          className='space-y-2 rounded-md border p-4'
+        >
+          {item.note && <p className='whitespace-pre-wrap wrap-anywhere'>{item.note}</p>}
+          <Link
+            data-focus-return
+            className='block font-medium underline'
+            href={item.path}
+          >
+            {item.title}
+          </Link>
+          <time
+            className='text-sm text-muted-foreground'
+            dateTime={item.shared_at}
+          >
+            {item.shared_at.slice(0, 10)}
+          </time>
+          {owner && (
+            <Button
+              type='button'
+              variant='ghost'
+              size='sm'
+              disabled={removing !== null}
+              onClick={() => remove(item.id)}
+            >
+              {t('shared.deleteShare')}
+            </Button>
+          )}
+        </article>
+      ))}
+    </div>
+  )
+}

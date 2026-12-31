@@ -17,11 +17,12 @@ import { useDidHydrate } from '@/hooks/use-did-hydrate'
 import { useTranslations } from '@/lib/i18n/use-translations'
 
 interface ItemProps {
+  initialNote?: string
   entityType: ReportableEntityType
   entityId: string
 }
 
-export function ReportMenuItem({ entityType, entityId }: ItemProps) {
+export function ReportMenuItem({ entityType, entityId, initialNote }: ItemProps) {
   const t = useTranslations()
   const { canFlagForProof, canReportOrdinary } = useAvailableReportReasons(entityType, entityId)
   const reported = !canFlagForProof && !canReportOrdinary
@@ -34,6 +35,7 @@ export function ReportMenuItem({ entityType, entityId }: ItemProps) {
       onSelect={() =>
         menu.open(
           <ReportDialog
+            initialNote={initialNote}
             entityType={entityType}
             entityId={entityId}
             open
@@ -111,12 +113,14 @@ function ReportInlineButtonContent({
 }
 
 interface KebabProps {
+  initialNote?: string
   entityType: ReportableEntityType
   entityId: string
   'data-pw'?: string
 }
 
 export function ReportMenuKebab({
+  initialNote,
   entityType,
   entityId,
   'data-pw': dataPw = 'report-menu-kebab-trigger',
@@ -142,6 +146,7 @@ export function ReportMenuKebab({
       </DropdownMenuTrigger>
       <DropdownMenuContent align='end'>
         <ReportMenuItem
+          initialNote={initialNote}
           entityType={entityType}
           entityId={entityId}
         />
