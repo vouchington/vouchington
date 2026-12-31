@@ -18,10 +18,11 @@ type SpendCapBreachContext = {
  * (`backend/workers/ai-agents/workers/core.mts`).
  *
  * Several jobs can independently breach around the same time, so Sentry reporting is throttled to
- * once per minute — console/dev logging stays unthrottled since it is low-volume there.
+ * once per minute — development logging stays unthrottled since it is low-volume there.
  */
 export function recordSpendCapBreach(context: SpendCapBreachContext): void {
-  if (shouldLogToConsole()) {
+  const capture = shouldCaptureSentryMessage()
+  if (shouldLogToConsole(capture)) {
     console.warn(
       '[ai-usage] daily AI spend cap breached',
       consoleContext(
@@ -35,7 +36,7 @@ export function recordSpendCapBreach(context: SpendCapBreachContext): void {
       ),
     )
   }
-  if (!shouldCaptureSentryMessage()) return
+  if (!capture) return
   Sentry.captureMessage('ai_spend_cap_breach', {
     level: 'warning',
     tags: {
