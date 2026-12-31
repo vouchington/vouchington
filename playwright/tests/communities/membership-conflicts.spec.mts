@@ -157,6 +157,19 @@ test('a declined invitation retires the owner’s stale revoke action and copy l
   await expect(copy).toBeEnabled()
   await expect(revoke).toBeEnabled()
 
+  // A failed send must leave the original, still usable invitation available to copy.
+  const originalLink = page.getByText(/\/communities\/invite\//)
+  const link = await originalLink.innerText()
+  await field.pressSequentially(`unknown-${randomSuffix()}`)
+  const rejected = page.waitForResponse(
+    r => r.request().method() === 'POST' && r.url().endsWith('/invites') && r.status() === 404,
+  )
+  await page.getByTestId('community-invites-send-button').click()
+  await rejected
+  await expect(page.getByRole('alert')).toBeVisible()
+  await expect(originalLink).toHaveText(link)
+  await expect(copy).toBeEnabled()
+
   await withMonitoredPage(async other => {
     await loginAsUser(other, recipient.id)
     await navigateTo(other, `/communities/invite/id-${invite.id}`)
