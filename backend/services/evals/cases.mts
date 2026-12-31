@@ -37,7 +37,6 @@ export async function addEvalCase(
     capture,
     captureStoryPost,
     captureStoryChoice,
-    set.classifier_primitive,
   )
   await using query = await beginTransaction()
   const { caseId, jobId } = await insertCase(
@@ -104,12 +103,10 @@ export async function addCommunityRevisionCase(
       isRevisionCase: true,
       // Freezing drops `ruleQuestion`, since it also takes caller-supplied candidates, so the
       // question read with each revision is attached afterwards, in the same order.
-      candidates: freezeClassifierCandidates(candidates, set.classifier_primitive).map(
-        (candidate, index) => {
-          const { ruleQuestion } = candidates[index]!
-          return ruleQuestion ? { ...candidate, ruleQuestion } : candidate
-        },
-      ),
+      candidates: freezeClassifierCandidates(candidates).map((candidate, index) => {
+        const { ruleQuestion } = candidates[index]!
+        return ruleQuestion ? { ...candidate, ruleQuestion } : candidate
+      }),
     },
   )
   assert(jobId, 500, 'Missing community pilot')
