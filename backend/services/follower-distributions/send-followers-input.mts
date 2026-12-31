@@ -5,6 +5,9 @@ import {
   getFollowerDistributionNoteMax,
 } from '@services/user-product-limits'
 
+// Escaped surrogate pairs take 12 bytes each, plus the JSON object around the note.
+export const SHARE_NOTE_BODY_LIMIT = '24kb'
+
 export type SendFollowersInput =
   | { audience: 'all_followers'; note?: string }
   | { audience: 'selected_followers'; recipient_user_ids: string[]; note?: string }

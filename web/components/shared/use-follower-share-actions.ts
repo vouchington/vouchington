@@ -35,8 +35,9 @@ export const useFollowerShareActions = ({
   const maxSelectedFollowers = useContentLimits()?.follower_distribution_recipients_max
   const [isSharePending, setIsSharePending] = useState(false)
   const [isSendPending, setIsSendPending] = useState(false)
-  const [isDialogOpen, setIsDialogOpen] = useState(false)
-  const [sharing, setSharing] = useState(false)
+  const [dialog, setDialog] = useState<'share' | 'send' | null>(null)
+  const sharing = dialog === 'share'
+  const dialogGenerationRef = useRef(0)
   const [shareId, setShareId] = useState<string>()
   const [note, setNote] = useState('')
   const [audience, setAudience] = useState<Audience>('all_followers')
@@ -52,8 +53,7 @@ export const useFollowerShareActions = ({
     setShareId(undefined)
     setIsSharePending(false)
     setIsSendPending(false)
-    setIsDialogOpen(false)
-    setSharing(false)
+    setDialog(null)
     setNote('')
     setAudience('all_followers')
     setSelectedFollowers([])
@@ -69,6 +69,7 @@ export const useFollowerShareActions = ({
   async function changeShare(removeId?: string) {
     if (sharePendingRef.current) return
     const contextGeneration = contextGenerationRef.current
+    const dialogGeneration = dialogGenerationRef.current
     sharePendingRef.current = true
     setIsSharePending(true)
 
@@ -88,7 +89,7 @@ export const useFollowerShareActions = ({
       if (contextGeneration === contextGenerationRef.current) {
         setShareId(result.distribution_id)
         onSuccess(t('extracted.shared.useFollowerShareActions.shareQueued_d32e8704'))
-        if (sharing) resetDialogState(false)
+        if (sharing && dialogGeneration === dialogGenerationRef.current) resetDialogState(false)
       }
     } catch (err) {
       if (contextGeneration === contextGenerationRef.current) {
@@ -120,6 +121,7 @@ export const useFollowerShareActions = ({
     }
 
     const contextGeneration = contextGenerationRef.current
+    const dialogGeneration = dialogGenerationRef.current
     sendPendingRef.current = true
     setIsSendPending(true)
 
@@ -133,7 +135,7 @@ export const useFollowerShareActions = ({
 
       if (contextGeneration === contextGenerationRef.current) {
         onSuccess(t('extracted.shared.useFollowerShareActions.sendQueued_11badc4f'))
-        resetDialogState(false)
+        if (dialogGeneration === dialogGenerationRef.current) resetDialogState(false)
       }
     } catch (err) {
       if (contextGeneration === contextGenerationRef.current) {
@@ -164,11 +166,10 @@ export const useFollowerShareActions = ({
     setSelectedFollowers(next)
   }
 
-  function resetDialogState(open: boolean) {
-    setIsDialogOpen(open)
-
+  function resetDialogState(open: boolean, mode: 'share' | 'send' = dialog ?? 'send') {
+    dialogGenerationRef.current += 1
+    setDialog(open ? mode : null)
     if (!open) {
-      setSharing(false)
       setNote('')
       setAudience('all_followers')
       setSelectedFollowers([])
@@ -179,17 +180,14 @@ export const useFollowerShareActions = ({
     audience,
     currentUserId,
     handleSend,
-    handleSendDialogOpen: () => resetDialogState(true),
-    handleShareDialogOpen: () => {
-      setSharing(true)
-      resetDialogState(true)
-    },
+    handleSendDialogOpen: () => resetDialogState(true, 'send'),
+    handleShareDialogOpen: () => resetDialogState(true, 'share'),
     sharing,
     note,
     handleNoteChange: setNote,
     handleShare: () => changeShare(),
     handleDeleteShare: shareId ? () => changeShare(shareId) : undefined,
-    isDialogOpen,
+    isDialogOpen: dialog !== null,
     isSendPending,
     isSharePending,
     resetDialogState,

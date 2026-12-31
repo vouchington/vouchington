@@ -39,10 +39,23 @@ describe('follower notes', () => {
       .spyOn(provider, 'requestOpenAIModeration')
       .mockResolvedValueOnce(createOpenAIModerationResponse())
     onTestFinished(() => check.mockRestore())
-    const response = await request.post(path).send({ note }).expect(202)
+    const response = await request
+      .post(path)
+      .set('Content-Type', 'application/json')
+      .send(`{"note":"${'\\ud83d\\ude03'.repeat(2_000)}"}`)
+      .expect(202)
+    expect(check).toHaveBeenCalled()
     const withdrawal = `/api/v1/shares/${response.body.distribution_id}`
     await request.delete(withdrawal).expect(204)
     await request.delete(withdrawal).expect(404)
+  })
+
+  it('counts a share withdrawn before the first delivery toward the daily cap', async () => {
+    const [sender, creator] = await Promise.all([createTestUser(), createTestUser()])
+    const post = await createTestPost({ user: creator, privacy: 'public' })
+    const { distribution_id } = await sharePostWithFollowers(sender, post.id)
+    await deleteShare(sender.id, distribution_id)
+    await expect(sharePostWithFollowers(sender, post.id)).rejects.toMatchObject({ status: 429 })
   })
 
   it('holds delivery for moderation, excludes a later block and lets only the sender remove the share', async () => {

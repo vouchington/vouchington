@@ -5,6 +5,7 @@ import {
   markFollowerDistributionFailed,
   deleteShare,
   parseShareNote,
+  SHARE_NOTE_BODY_LIMIT,
   parseSendFollowersInput,
   sendPostToFollowers,
   sharePostWithFollowers,
@@ -55,7 +56,7 @@ app.route('/api/v1/posts/:idOrSlug/shares').post(async (ctx: Context) => {
   assertNotSuspended(currentUser)
   validateRequestContract(ctx, 'POST:/api/v1/posts/:idOrSlug/shares', { path: ctx.params })
 
-  const body = await readOptionalJsonBody(ctx, '8kb')
+  const body = await readOptionalJsonBody(ctx, SHARE_NOTE_BODY_LIMIT)
   if (body !== undefined) {
     ctx.assert(
       ctx.req.headers['content-type']?.split(';')[0]?.trim() === 'application/json',

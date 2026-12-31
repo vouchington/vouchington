@@ -129,7 +129,8 @@ function recentDistributionQuery(
       AND action = ${action}
       AND id > ${recentCutoffId}
       AND (
-        (failed_at IS NULL AND completed_at IS NULL)
+        deleted_at IS NOT NULL
+        OR (failed_at IS NULL AND completed_at IS NULL)
         OR EXISTS (
           SELECT 1
           FROM follower_distribution_deliveries
