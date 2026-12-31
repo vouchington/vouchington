@@ -1,8 +1,8 @@
+import { withPostgresPoolTransactionForTest } from '@voucha/test-helpers/postgres-transaction'
 import { createPlanSettingsProbeForTest } from '@voucha/test-helpers/sql-query-inputs'
 import { describe, expect, it } from 'vitest'
 import { HNSW_SEARCH_DEFAULT_SETTINGS, readWithHnswSettings } from './hnsw-search.mts'
 import { Pool, read, readPool, writePool } from './runtime.mts'
-import { beginTransaction } from './setup.mts'
 
 type PlanSettings = { plan_cache_mode: string; jit: string }
 
@@ -24,18 +24,20 @@ describe('read pool plan mode', () => {
   it('is overridden by HNSW searches and serializable transactions', async () => {
     await using reads = createStartupOptionsPool(readPool)
 
-    await using transaction = await beginTransaction({ client: reads.pool })
-    const hnsw = await readWithHnswSettings<PlanSettings>(
-      createPlanSettingsProbeForTest(),
-      HNSW_SEARCH_DEFAULT_SETTINGS,
-      transaction,
+    const hnsw = await withPostgresPoolTransactionForTest({ client: reads.pool }, query =>
+      readWithHnswSettings<PlanSettings>(
+        createPlanSettingsProbeForTest(),
+        HNSW_SEARCH_DEFAULT_SETTINGS,
+        query,
+      ),
     )
     expect(hnsw.rows[0]?.plan_cache_mode).toBe('force_custom_plan')
 
-    await using serializable = await beginTransaction({ client: reads.pool, serializable: true })
-    expect((await readPlanSettings({ query: serializable }))?.plan_cache_mode).toBe(
-      'force_custom_plan',
+    const serializable = await withPostgresPoolTransactionForTest(
+      { client: reads.pool, serializable: true },
+      query => readPlanSettings({ query }),
     )
+    expect(serializable?.plan_cache_mode).toBe('force_custom_plan')
   })
 })
 
