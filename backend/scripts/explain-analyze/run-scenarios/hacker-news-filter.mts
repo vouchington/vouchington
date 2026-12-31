@@ -31,6 +31,7 @@ export async function runHackerNewsFilterScenarios(): Promise<void> {
         postCount: POST_COUNT,
         rssCount: RSS_COUNT,
       })
+      const captureOptions = { decisionInstant: fixture.decisionInstant }
       await postsWorkConfig.waitForInitialization()
       const hackerNewsHotLeaves = await partitionIndexLeaves(
         'idx_posts__hacker_news_references__stable_hot_rank__id',
@@ -76,18 +77,22 @@ export async function runHackerNewsFilterScenarios(): Promise<void> {
                     max: 2000,
                   },
                 ],
-                allowEmptyResult: true,
                 crossPartition: {
                   posts: 'HN searches may span UUIDv7 post ranges within the selected window.',
                 },
               })
-              await runAndCapture(id, () =>
-                readPostSearchQuery(viewer.user, {
-                  has_hacker_news_references: true,
-                  time_range: timeRange,
-                  sort,
-                  limit: 26,
-                }),
+              await runAndCapture(
+                id,
+                () =>
+                  readPostSearchQuery(viewer.user, {
+                    has_hacker_news_references: true,
+                    time_range: timeRange,
+                    sort,
+                    limit: 26,
+                  }),
+                undefined,
+                undefined,
+                captureOptions,
               )
             }
           }
@@ -104,8 +109,12 @@ export async function runHackerNewsFilterScenarios(): Promise<void> {
             rss_feed_items: 'Production RSS search orders published dates across item ID ranges.',
           },
         })
-        await runAndCapture(id, () =>
-          searchRssFeedItems({ has_hacker_news_references: true, limit: 25 }),
+        await runAndCapture(
+          id,
+          () => searchRssFeedItems({ has_hacker_news_references: true, limit: 25 }),
+          undefined,
+          undefined,
+          captureOptions,
         )
         for (const timeRange of ['1m', '1y', 'all'] as const) {
           const feedId = `hacker-news-rss-feed-new-${timeRange}-${density}`
@@ -120,13 +129,18 @@ export async function runHackerNewsFilterScenarios(): Promise<void> {
               rss_feed_items: 'Personalized RSS windows rank eligible followed-source deliveries.',
             },
           })
-          await runAndCapture(feedId, () =>
-            getRssFeedItemFeedIds(user, {
-              feed_type: 'follow_rss_feeds',
-              has_hacker_news_references: true,
-              time_range: timeRange,
-              limit: 25,
-            }),
+          await runAndCapture(
+            feedId,
+            () =>
+              getRssFeedItemFeedIds(user, {
+                feed_type: 'follow_rss_feeds',
+                has_hacker_news_references: true,
+                time_range: timeRange,
+                limit: 25,
+              }),
+            undefined,
+            undefined,
+            captureOptions,
           )
         }
       }
