@@ -120,11 +120,12 @@ the final handshake sample. The detector can select an earlier sample while a
 socket is unresolved, so the two TCP totals can differ. Neither history discounts
 idle clients from the leak check.
 
-After a Bun `TCPSocketWrap` failure the worker waits 200 ms and samples once
-more, so the test pools' 100 ms idle timers have a chance to run. The follow-up
-compares socket identities with the final handshake sample and reports current
-pool counts. A drop is evidence of turnover. It cannot clear the failure or
-advance the detector's history.
+The consecutive sample counts group currently active sockets by their latest
+PostgreSQL ownership. Each column counts identities seen in at least that many
+consecutive final samples, starting with one. For example, `pg 6, 2, 1` means
+six registered sockets are active, two also appeared in the preceding sample
+and one appeared in all three. Late registration keeps the same identity.
+A missing sample breaks continuity. Persistence alone does not prove a leak.
 
 ## Fake timers must be restored after every test
 

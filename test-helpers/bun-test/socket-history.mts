@@ -1,5 +1,4 @@
 import { performance } from 'node:perf_hooks'
-import { setTimeout as delay } from 'node:timers/promises'
 import type { PoolMetrics, PoolSocketHandles as Handles } from '@vouchington/vitest/diagnostics'
 
 // Distinguish an established socket becoming pool-owned from a new connection.
@@ -36,20 +35,43 @@ function detectorCounts(tcpSockets: number, pools: PoolMetrics | null) {
   return `${tcpSockets}/${idle}/${busy}/${waiting}`
 }
 
-// Compare the last sample of each test, retaining identities for just one
-// interval. The detector can use an earlier sample during a handshake.
+const windowSize = 8
+
+// Count consecutive final samples, even when pool ownership arrives late.
+// Classify each identity by its current owner. A missing sample breaks a streak.
+function describeSurvivors(streaks: Map<object, number>, latest: Handles | null) {
+  if (!latest) return 'unknown'
+  const pg = Array<number>(windowSize).fill(0)
+  const other = Array<number>(windowSize).fill(0)
+  for (const [socket, length] of streaks) {
+    const counts = latest.owned.has(socket) ? pg : other
+    for (let i = 0; i < length; i++) counts[i]!++
+  }
+  return `pg ${pg.join(', ')} other ${other.join(', ')}`
+}
+
+// Retain identities only for the most recent final sample. The detector can
+// use an earlier sample during a handshake.
 export function trackBunSocketOwnership(read: () => Handles | null) {
   const recent: { counts: string; changes: string; detector: string }[] = []
   let previous: Handles | null = null
   let previousTime = 0
   let latest: Handles | null = null
+  let streaks = new Map<object, number>()
   return {
     sample() {
       latest = read()
       return latest
     },
     checkpoint(tcpSockets: number, pools: PoolMetrics | null) {
-      if (recent.length === 8) recent.shift()
+      if (recent.length === windowSize) recent.shift()
+      const next = new Map<object, number>()
+      if (latest) {
+        for (const socket of latest.active) {
+          next.set(socket, Math.min(windowSize, (streaks.get(socket) ?? 0) + 1))
+        }
+      }
+      streaks = next
       const now = performance.now()
       recent.push({
         detector: detectorCounts(tcpSockets, pools),
@@ -60,23 +82,9 @@ export function trackBunSocketOwnership(read: () => Handles | null) {
       previousTime = now
       latest = null
     },
-    async followUp(readPools: () => PoolMetrics | null) {
-      // Only after a TCP verdict. Give the test pools' 100 ms idle timers a
-      // chance to run without introducing another detector checkpoint.
-      try {
-        await delay(200)
-        const current = read()
-        if (!current || !previous) return 'Bun TCP follow-up unavailable'
-        const changes = describeChanges(previous, current, performance.now() - previousTime)
-        const counts = detectorCounts(current.active.size, readPools())
-        return `Bun TCP follow-up since last sample: ${changes}; TCP/PG idle/non-idle or connecting/waiting: ${counts}`
-      } catch {
-        // A secondary diagnostic must never replace the original failure.
-        return 'Bun TCP follow-up unavailable'
-      }
-    },
     describe() {
       return [
+        `Bun current sockets present in at least 1 through ${windowSize} consecutive final samples: ${describeSurvivors(streaks, previous)}`,
         `Bun last samples (registered PostgreSQL/active TCP, oldest first): ${recent.map(row => row.counts).join(' -> ')}`,
         `Bun detector checkpoints (TCP/PG idle/non-idle or connecting/waiting, oldest first): ${recent.map(row => row.detector).join(', ')}`,
         `Bun TCP changes since prior checkpoint (reclassified +into/-out of pg): ${recent.map(row => row.changes).join(' | ')}`,

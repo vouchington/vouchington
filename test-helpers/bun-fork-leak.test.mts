@@ -174,17 +174,11 @@ describe('Bun Linux fork leak guard', () => {
     const retained = {
       status: 1,
       output: expect.stringMatching(
-        /type: TCPSocketWrap[\s\S]*PostgreSQL pool metrics:[\s\S]*type: TCPServerWrap[\s\S]*Bun last samples[\s\S]*Bun detector checkpoints/,
+        /type: TCPSocketWrap[\s\S]*PostgreSQL pool metrics:[\s\S]*type: TCPServerWrap[\s\S]*Bun current sockets present[\s\S]*Bun last samples[\s\S]*Bun detector checkpoints/,
       ),
       junit: expect.stringContaining('tests="15" assertions="0" failures="2" skipped="0"'),
     }
-    const result = runGuard(false)
-    expect(result).toMatchObject(supported ? retained : unsupported)
-    expect(result.output).toMatch(
-      supported
-        ? /Bun TCP follow-up since last sample: \d+ms pg \+0\/-0 other \+0\/-0/
-        : /require Linux procfs/,
-    )
+    expect(runGuard(false)).toMatchObject(supported ? retained : unsupported)
   })
 
   it('does not report promptly closed endpoints on supported platforms', () => {
