@@ -38,7 +38,7 @@
     "@services/analytics": "workspace:^",
     "@services/bloom-filter-config": "workspace:^",
     "@voucha/types": "workspace:^",
-    "@vouchington/postgres": "^0.13.0",
+    "@vouchington/postgres": "^0.14.0",
     "@vouchington/queue-errors": "^0.2.1",
     "pg-copy-streams": "^7.0.0",
     "pgvector": "^0.3.0",
