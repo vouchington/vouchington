@@ -116,10 +116,9 @@ describe('onFatalError console reporting', () => {
       vi.stubEnv('CI', '')
       vi.stubEnv('SENTRY_DSN', enabled ? 'https://public@example.test/123' : '')
       const { onFatalError } = await import('./index.mts')
-      const { sentryEnabled } = await import('./sentry.mts')
       const consoleSpy = vi.spyOn(console, 'error').mockReturnValue(undefined)
       const err = new TypeError('private-deployed-fatal')
-      expect(sentryEnabled).toBe(enabled)
+      expect(sentryMocks.init).toHaveBeenCalledTimes(enabled ? 1 : 0)
 
       onFatalError(err)
 
