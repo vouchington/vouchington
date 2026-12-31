@@ -1,11 +1,10 @@
 import { clampLimit } from '@services/pagination'
 import { getEntityRelationsWorkLimit } from '@services/entity-relations/work-limits'
-import { read, withPrimaryReads, write } from '@data-stores/psql'
+import { read, withPrimaryReads } from '@data-stores/psql'
 import assert from 'http-assert'
 import { buildPageInfo, decodeUuidCursor, encodeCursor, isSimpleCursor } from '@modules/pagination'
 import { sliceRawKeysetPage } from '@vouchington/pagination'
 import sql from 'sql-template-strings'
-import { getListItemStorageConfig } from './catalog.mts'
 import type { ListItemType } from './types.mts'
 import { rowToListItem } from './item-row.mts'
 import { listPostDiscoveryFilter } from './listable.mts'
@@ -25,35 +24,7 @@ type ListItemPageRow = Record<string, unknown> & {
   raw_end_id?: string | null
 }
 
-export async function removeListItem(
-  listId: string,
-  itemType: ListItemType,
-  entityId: string,
-): Promise<void> {
-  const { table } = getListItemStorageConfig(itemType)
-
-  const { rows } = await write(
-    table === 'user_list_posts'
-      ? `/* removeListItem */
-    UPDATE user_list_posts
-    SET removed_at = NOW()
-    WHERE user_list_id = $1
-      AND post_id = $2
-      AND removed_at IS NULL
-    RETURNING id
-    `
-      : `/* removeListItem */
-    UPDATE user_list_rss_feed_items
-    SET removed_at = NOW()
-    WHERE user_list_id = $1
-      AND rss_feed_item_id = $2
-      AND removed_at IS NULL
-    RETURNING id
-    `,
-    [listId, entityId],
-  )
-  assert(rows.length > 0, 404, 'List item not found')
-}
+export { removeListItem } from './remove-item.mts'
 
 export async function searchListItems(
   listId: string,

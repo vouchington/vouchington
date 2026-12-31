@@ -8,6 +8,7 @@ import { getList, getListItems } from '@/lib/api/server/lists'
 import { getCurrentUser } from '@/lib/auth/get-current-user'
 import { ProvenanceBadges } from '@/components/provenance/provenance-badges'
 import { ListPageActions } from './list-page-actions'
+import { getTabs, TAB_MEDIA_TYPES } from './list-tabs'
 import { ListItemsAccumulator } from './list-items-accumulator'
 import { getTranslations } from '@/lib/i18n/get-translations'
 import { listHref } from '@/lib/links/entity-href'
@@ -20,23 +21,6 @@ import type { EntityBookmarkButtonProps } from '@/components/shared/entity-bookm
 const EntityBookmarkButton = nextDynamic<EntityBookmarkButtonProps>(() =>
   import('@/components/shared/entity-bookmark-button').then(mod => mod.EntityBookmarkButton),
 )
-
-type Translate = Awaited<ReturnType<typeof getTranslations>>
-
-const TAB_MEDIA_TYPES: Record<string, string | undefined> = {
-  reading: 'article',
-  watch: 'video',
-  listen: 'audio',
-}
-
-function getTabs(t: Translate) {
-  return [
-    { key: 'all', label: t('extracted.id.page.all_1d2e3f4a') },
-    { key: 'reading', label: t('extracted.id.page.reading_5b6c7d8e') },
-    { key: 'watch', label: t('extracted.id.page.watch_9f0a1b2c') },
-    { key: 'listen', label: t('extracted.id.page.listen_3d4e5f6a') },
-  ] as const
-}
 
 export async function generateMetadata({
   params,
