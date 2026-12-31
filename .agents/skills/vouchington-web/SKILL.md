@@ -1,6 +1,6 @@
 ---
 name: vouchington-web
-description: Vouchington web UI rules - server rendering, request batching, page shell, gated titles, signed-out requests, keyboard focus, phone fields, layout shift, and the browser route sweep. Use when adding or changing a page, layout, list, dialog, menu, mutation, or form under web/.
+description: Vouchington web UI rules - server rendering, request batching, page shell, gated titles, signed-out requests, keyboard focus, overlapping saves, phone fields, layout shift, and the browser route sweep. Use when adding or changing a page, layout, list, dialog, menu, mutation, or form under web/.
 ---
 
 # Vouchington web UI
@@ -51,6 +51,13 @@ When a pressed button disappears or is disabled, the browser drops the focus to 
 - Inside a list item, group fields with `<fieldset aria-label>`. A labelled `<section>` is a landmark, and a second item repeats it under the same name.
 - In a unit test, wait for the focus itself: `await waitFor(() => expect(row).toHaveFocus())`. The row leaves the page before the hook moves the focus, so waiting for the row and then reading the focus fails now and then.
 
+## Overlapping saves
+
+A user can start a second row before the first row's request finishes.
+
+- Either disable every row while one request runs (`disabled={deletingId !== null}`), or track each row with `useLoadingIds` and use `loadingIds.has(row.id)`. One id cannot track two rows: the second start unlocks the first row, and the first finish clears the second. The `web-row-request-tracks-each-row` ast-grep rule reports `disabled={deletingId === row.id}`; it cannot see an id compared in a child component or a reducer, so check those by hand.
+- When rows can overlap, test it: start two, finish the second, and expect the first to stay disabled.
+
 ## Phones
 
 - Field text is at least 16px on phones, or iPhones zoom the page in when the field is tapped. The shared fields do this; set another size from a breakpoint up, such as `md:text-xs` (lint checks this).
@@ -63,6 +70,7 @@ Content that has painted must not move when more HTML arrives or the page hydrat
 - Reserve the width of a column that streams in later, such as the aside.
 - Resolve state that changes the shell, such as the sidebar section, on the server. Correcting it after hydration moves everything below it.
 - Keep viewport values such as `isMobile` out of shared context. A context change during hydration makes React delete and rebuild server HTML it has not hydrated yet. Read them in the component that needs them.
+- `TimeAgo` gets narrower when the page hydrates. Reserve its width (`w-28`) in a row that can wrap.
 - Animate opening only after the reader toggles something, never on first paint.
 - A right-aligned row stays invisible until its last item is parsed, as the navbar does. Otherwise its first item paints at the edge and jumps.
 - `expectStableLayout` misses shifts under 0.01. For a small control, also assert its position.

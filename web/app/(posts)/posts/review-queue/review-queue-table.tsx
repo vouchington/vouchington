@@ -22,7 +22,7 @@ import { PostContentText } from '@/components/posts/post-content-text'
 interface Props {
   posts: AdminReviewQueuePost[]
   pageOnly: boolean
-  actionPostId: string | null
+  updatingPostIds: ReadonlySet<string>
   onUpdate: (post: AdminReviewQueuePost, status: 'approved' | 'rejected' | 'in_review') => void
   onReveal: (postId: string) => void
   revealDisabled: boolean
@@ -56,7 +56,7 @@ function ReviewQueuePostTitle({
 export function ReviewQueueTable({
   posts,
   pageOnly,
-  actionPostId,
+  updatingPostIds,
   onUpdate,
   onReveal,
   revealDisabled,
@@ -137,7 +137,7 @@ export function ReviewQueueTable({
                         },
                       )}
                       data-pw='review-queue-approve'
-                      disabled={actionPostId === post.id}
+                      disabled={updatingPostIds.has(post.id)}
                       onClick={() => onUpdate(post, 'approved')}
                     >
                       <Check className='h-4 w-4' />
@@ -153,7 +153,7 @@ export function ReviewQueueTable({
                         },
                       )}
                       data-pw='review-queue-reject'
-                      disabled={actionPostId === post.id}
+                      disabled={updatingPostIds.has(post.id)}
                       onClick={() => onUpdate(post, 'rejected')}
                     >
                       <X className='h-4 w-4' />
@@ -167,7 +167,9 @@ export function ReviewQueueTable({
                         { postLabel: post.post_label },
                       )}
                       data-pw='mark-for-review'
-                      disabled={actionPostId === post.id || post.clearance_status === 'in_review'}
+                      disabled={
+                        updatingPostIds.has(post.id) || post.clearance_status === 'in_review'
+                      }
                       onClick={() => onUpdate(post, 'in_review')}
                     >
                       <RefreshCw className='h-4 w-4' />
