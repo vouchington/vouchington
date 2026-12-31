@@ -3,6 +3,7 @@
 import { useRef, useState } from 'react'
 import { UnsavedChangesGuard } from '@/components/shared/unsaved-changes-guard'
 import onError, { onSuccess } from '@/lib/on-error'
+import { reportCardEditError } from '@/lib/api/financial-edit-errors'
 import { reportMissingEntry } from './report-missing-entry'
 import { useAddOnce } from '@/hooks/use-add-once'
 import { useLoadingIds } from '@/hooks/use-loading-ids'
@@ -26,11 +27,7 @@ import type { ListResponse } from '@/types/api-responses'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { useUiLocale } from '@/lib/i18n/ui-locale-context'
 
-interface Props {
-  initialData: ListResponse<IndividualCard>
-}
-
-export function CardsManager({ initialData }: Props) {
+export function CardsManager({ initialData }: { initialData: ListResponse<IndividualCard> }) {
   const t = useTranslations()
   const uiLocale = useUiLocale()
   const { pages, hasNextPage, endCursor, loadMore, loadingMore, fetchError, clearError, resetKey } =
@@ -95,7 +92,7 @@ export function CardsManager({ initialData }: Props) {
       })
     } catch (err) {
       if (reportMissingEntry(err, t)) return
-      onError(err, { fallback: t('extracted.my.cardsManager.failedToUpdateCard_595f6bd2') })
+      reportCardEditError(err, t)
     }
   }
 

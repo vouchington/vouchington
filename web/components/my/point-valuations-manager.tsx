@@ -13,8 +13,9 @@ import {
   updateMyRewardsProgramPointValuation,
 } from '@/lib/api/client'
 import onError from '@/lib/on-error'
-import { reportMissingEntry } from './report-missing-entry'
+import { reportValuationAddError } from '@/lib/api/financial-edit-errors'
 import { onSuccess } from '@/lib/on-error/on-success'
+import { reportMissingEntry } from './report-missing-entry'
 import { AddValuationForm } from './point-valuations-manager/add-valuation-form'
 import { deletePointValuationWithMutationGuard } from './point-valuations-manager/delete-point-valuation'
 import {
@@ -91,9 +92,7 @@ export function PointValuationsManager({
         onSuccess(t('extracted.my.pointValuationsManager.pointValuationAdded_e529b3a3'))
       })
     } catch (err) {
-      onError(err, {
-        fallback: t('extracted.my.pointValuationsManager.failedToAddPointValuation_f5379775'),
-      })
+      reportValuationAddError(err, t)
     } finally {
       activeMutationsRef.current.delete('add')
     }

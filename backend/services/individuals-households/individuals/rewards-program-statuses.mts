@@ -1,3 +1,5 @@
+import { REWARDS_STATUS_DATE_ORDER_INVALID } from '@modules/on-error/error-codes'
+import { createCodedError } from '@vouchington/sentry'
 import { assertReplayedTopic, type IdempotentAddOptions } from '../idempotent-add.mts'
 import { isCheckViolation, isForeignKeyViolation } from '@vouchington/postgres'
 import { getOrCreateIndividual } from './individuals.mts'
@@ -129,9 +131,14 @@ export async function updateIndividualRewardsProgramStatusById(
     data.started_on !== undefined &&
     data.started_on !== null &&
     data.expires_on !== undefined &&
-    data.expires_on !== null
+    data.expires_on !== null &&
+    data.started_on > data.expires_on
   )
-    assert(data.started_on <= data.expires_on, 422, 'started_on must be <= expires_on')
+    throw createCodedError(
+      422,
+      'started_on must be <= expires_on',
+      REWARDS_STATUS_DATE_ORDER_INVALID,
+    )
   assert(sets.length > 0, 422, 'No valid fields provided')
   let rows: { id: string }[]
   try {
@@ -140,7 +147,12 @@ export async function updateIndividualRewardsProgramStatusById(
       values,
     ))
   } catch (err) {
-    if (isCheckViolation(err)) assert(false, 422, 'started_on must be <= expires_on')
+    if (isCheckViolation(err))
+      throw createCodedError(
+        422,
+        'started_on must be <= expires_on',
+        REWARDS_STATUS_DATE_ORDER_INVALID,
+      )
     throw err
   }
   assert(rows[0], 404, 'Not found')
