@@ -123,8 +123,15 @@ detector replays earlier files to reach a verdict. Each checkpoint shows total T
 non-idle or connecting clients and waiting requests. An unknown pool count means
 metrics were unavailable. The separate socket ownership and turnover history uses
 the final handshake sample. The detector can select an earlier sample while a
-socket is unresolved, so the two TCP totals can differ. Neither history discounts
-idle clients from the leak check.
+socket is unresolved, so the two TCP totals can differ. Both histories show idle
+clients.
+
+The leak check itself does not count an idle client of a registered pool. A pool
+opens connections when queries run in parallel and keeps them for reuse, up to its
+size limit, so their number says nothing about a leak. The `baseline` and `current`
+values in a failure leave these sockets out and can be lower than the history
+totals. Clients that were never returned, sockets that no registered pool owns and
+other resource types still count.
 
 The consecutive sample counts group currently active sockets by their latest
 PostgreSQL ownership. Each column counts identities seen in at least that many

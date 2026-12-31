@@ -166,11 +166,12 @@ export async function closeTestDynamicConfigContext(): Promise<void> {
   await closeDynamicConfigValkeySubscriptionClient()
 }
 
+// The subscription client belongs to the whole process and closes at shutdown. Closing it here would
+// stop updates for every other config, and each closed client keeps its socket for up to 3 seconds.
 export async function closeScopedDynamicConfigContext(
   configs: Array<{ close(): Promise<void> }>,
 ): Promise<void> {
   await Promise.all(configs.map(config => config.close()))
-  await closeDynamicConfigValkeySubscriptionClient()
 }
 
 function validateOverrides(
