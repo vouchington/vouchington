@@ -1,6 +1,8 @@
 import type { MessageKey, Translator } from '@ts-shared/ui-messages'
 import { ApiError } from '@vouchington/api-client'
 
+export const IMAGE_NOT_READY = 'IMAGE_NOT_READY'
+export const IMAGE_NOT_READY_MESSAGE: MessageKey = 'shared.imageUpload.notReady'
 export const IMAGE_PLACEMENT_LIMIT_REACHED = 'IMAGE_PLACEMENT_LIMIT_REACHED'
 export const IMAGE_PLACEMENT_LIMIT_MESSAGE: MessageKey = 'shared.imageUpload.placementLimit'
 

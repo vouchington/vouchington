@@ -13,6 +13,8 @@ import { IdentityUsernameSection } from './identity-username-section'
 import { useAvailabilityCheck } from '@/hooks/use-availability-check'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import {
+  IMAGE_NOT_READY,
+  IMAGE_NOT_READY_MESSAGE,
   IMAGE_PLACEMENT_LIMIT_MESSAGE,
   IMAGE_PLACEMENT_LIMIT_REACHED,
 } from '@/lib/api/image-placement-limit'
@@ -125,7 +127,10 @@ export function IdentityForm({
     } catch (err) {
       onError(err, {
         fallback: t('extracted.my.identityForm.failedToUpdateProfileImage_6fb576f7'),
-        displayMessageByCode: { [IMAGE_PLACEMENT_LIMIT_REACHED]: t(IMAGE_PLACEMENT_LIMIT_MESSAGE) },
+        displayMessageByCode: {
+          [IMAGE_NOT_READY]: t(IMAGE_NOT_READY_MESSAGE),
+          [IMAGE_PLACEMENT_LIMIT_REACHED]: t(IMAGE_PLACEMENT_LIMIT_MESSAGE),
+        },
         tags: { form: 'my-identity' },
       })
     }

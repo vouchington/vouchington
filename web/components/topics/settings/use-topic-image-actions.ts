@@ -3,6 +3,8 @@ import onError, { onSuccess } from '@/lib/on-error'
 import { updateTopic } from '@/lib/api/client/topics'
 import type { TopicEditState } from './topic-edit-model'
 import {
+  IMAGE_NOT_READY,
+  IMAGE_NOT_READY_MESSAGE,
   IMAGE_PLACEMENT_LIMIT_MESSAGE,
   IMAGE_PLACEMENT_LIMIT_REACHED,
 } from '@/lib/api/image-placement-limit'
@@ -47,7 +49,10 @@ export function useTopicImageActions({ dispatch, id }: { dispatch: Dispatch; id:
           imageId === null
             ? t('shared.topicImage.removeFailed')
             : t('shared.topicImage.updateFailed'),
-        displayMessageByCode: { [IMAGE_PLACEMENT_LIMIT_REACHED]: t(IMAGE_PLACEMENT_LIMIT_MESSAGE) },
+        displayMessageByCode: {
+          [IMAGE_NOT_READY]: t(IMAGE_NOT_READY_MESSAGE),
+          [IMAGE_PLACEMENT_LIMIT_REACHED]: t(IMAGE_PLACEMENT_LIMIT_MESSAGE),
+        },
         tags: { form: 'admin-topic-images' },
       })
     } finally {
