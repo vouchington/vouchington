@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { afterEach, beforeAll, describe, expect, it, onTestFinished } from 'vitest'
+import { afterAll, afterEach, beforeAll, describe, expect, it, onTestFinished } from 'vitest'
 import { createTestUser, softDeleteUser } from '@voucha/test-helpers'
 import { rejectPostgresWriteForTest } from '@voucha/test-helpers/injected-failures'
 import { sentryCaptureExceptionMock } from '../../../test-helpers/vitest.setup.sentry-mock.mts'
@@ -13,9 +13,14 @@ type Progress = Parameters<typeof publishImportProgress>[1]
 
 const captureException = sentryCaptureExceptionMock
 
+// Share the real Valkey pattern subscriber across the suite. Closing the last
+// batch after each case forces GLIDE to reconnect while old sockets drain.
+const subscriptions = new AsyncDisposableStack()
+
 async function watchProgress(batchId: string): Promise<{ next: () => Promise<Progress> }> {
   const subscription = await subscribeImportProgress(batchId)
-  onTestFinished(() => subscription.close())
+  subscriptions.defer(() => subscription.close())
+  onTestFinished(() => subscription.setHandler(null))
   const received: Progress[] = []
   const waiting: Array<(chunk: Progress) => void> = []
   subscription.setHandler(chunk => {
@@ -44,6 +49,8 @@ describe('processImportRow', () => {
   afterEach(() => {
     captureException.mockClear()
   })
+
+  afterAll(() => subscriptions.disposeAsync())
 
   it('creates the topic, completes the row, and publishes progress', async () => {
     const slug = `import-processor-${randomUUID()}`
