@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { write } from '@data-stores/psql'
-import sql from 'sql-template-strings'
 import { addVerifiedEmailForUser, createTestUser } from '@voucha/test-helpers'
+import { clearPrimaryEmailForUser } from '../../test-helpers/entities/email-addresses-clear.mts'
 import {
   getPrimaryEmailAddress,
   listEmailAddressesPage,
@@ -13,9 +12,7 @@ describe('setPrimaryEmailAddress', () => {
     const user = await createTestUser()
     const email = `no-primary-${user.id}@example.test`
     await addVerifiedEmailForUser(user.id, email)
-    await write(
-      sql`/* testClearPrimaryEmail */ UPDATE user_email_addresses SET is_primary = FALSE WHERE user_id = ${user.id}`,
-    )
+    await clearPrimaryEmailForUser(user.id)
 
     await setPrimaryEmailAddress(user.id, email)
 

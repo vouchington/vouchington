@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { write } from '@data-stores/psql'
-import sql from 'sql-template-strings'
 import { createTestUser } from '@voucha/test-helpers'
 import { createMyLandingPage } from './create.mts'
 import { listLandingPagesForUser } from './list.mts'
 import { setMyLandingPageDefault } from './set-default.mts'
-import { insertTestLandingPagesInPromotionOrder } from '@voucha/test-helpers/landing-page-default'
+import {
+  clearTestLandingPageDefault,
+  insertTestLandingPagesInPromotionOrder,
+} from '@voucha/test-helpers/landing-page-default'
 
 describe('setMyLandingPageDefault', () => {
   it('promotes a heap row preceding the current default without a unique-index collision', async () => {
@@ -22,9 +23,7 @@ describe('setMyLandingPageDefault', () => {
   it('promotes a page when no default is currently set', async () => {
     const user = await createTestUser()
     const page = await createMyLandingPage(user.id, { title: 'Only', slug: 'only' })
-    await write(
-      sql`/* testClearLandingPageDefault */ UPDATE user_landing_pages SET is_default = FALSE WHERE user_id = ${user.id}`,
-    )
+    await clearTestLandingPageDefault(user.id)
     const updated = await setMyLandingPageDefault(user.id, page.id)
     expect(updated.id).toBe(page.id)
     expect(updated.is_default).toBe(true)
