@@ -1,17 +1,18 @@
 import { DynamicConfig } from '@data-stores/valkey'
 import { getBoundedPositiveIntegerField } from 'valkyries/dynamic-config'
 
-export const LIST_RSS_ENTRY_LIMIT_MAX = 100
+const DEFAULT_ENTRIES = 100
+export const LIST_RSS_ENTRY_LIMIT_MAX = 200
 
 export const listRssConfig = new DynamicConfig({
   key: 'list-rss-config',
   fieldTypes: { entry_limit: 'number' },
-  defaultFields: { entry_limit: LIST_RSS_ENTRY_LIMIT_MAX },
+  defaultFields: { entry_limit: DEFAULT_ENTRIES },
 })
 
 export function getListRssEntryLimit(): number {
   return getBoundedPositiveIntegerField(listRssConfig, 'entry_limit', {
-    defaultValue: LIST_RSS_ENTRY_LIMIT_MAX,
+    defaultValue: DEFAULT_ENTRIES,
     maxValue: LIST_RSS_ENTRY_LIMIT_MAX,
   })
 }
