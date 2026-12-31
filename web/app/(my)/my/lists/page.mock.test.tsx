@@ -63,6 +63,7 @@ describe('MyListsPage', () => {
     mockRequireCurrentUser.mockReset()
     mockGetMyLists.mockReset()
     mockGetFollowedLists.mockReset().mockResolvedValue({
+      unavailable_list_ids: [],
       results: [],
       lists: {},
       page_info: { has_next_page: false, start_cursor: null, end_cursor: null },
@@ -120,6 +121,7 @@ describe('MyListsPage', () => {
     mockRequireCurrentUser.mockResolvedValue(baseUser)
     mockGetMyLists.mockResolvedValue(emptyListsResponse)
     mockGetFollowedLists.mockResolvedValue({
+      unavailable_list_ids: ['unavailable-id'],
       results: [{ __entity_type: 'list', id: 'list-2' }],
       lists: {
         'list-2': { __entity_type: 'list', id: 'list-2', name: 'Friend list', description: null },
@@ -128,6 +130,7 @@ describe('MyListsPage', () => {
     })
     render(await MyListsPage())
     expect(screen.getByRole('heading', { name: 'Lists you follow' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Unfollow unavailable list 1' })).toBeVisible()
     expect(screen.getByRole('link', { name: 'Friend list' })).toHaveAttribute(
       'href',
       '/list/list-2',
