@@ -768,6 +768,11 @@
     "warm": 1,
     "isolation": { "owned": "Fixture RSS item ID" }
   },
+  "GET /api/v1/lists/following": {
+    "cold": 3,
+    "warm": 1,
+    "isolation": { "owned": "Fixture reader follows the author's public list" }
+  },
   "GET /api/v1/localization": {
     "cold": 0,
     "warm": 0,

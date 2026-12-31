@@ -83,6 +83,7 @@ const collections: Record<string, string> = {
   '/api/v1/lists': 'results',
   '/api/v1/lists/:id/items': 'results',
   '/api/v1/lists/contains': 'list_ids',
+  '/api/v1/lists/following': 'results',
   '/api/v1/memberships/history/:userId': 'results',
   '/api/v1/memberships/plans': 'products',
   '/api/v1/my/api-keys': 'results',
