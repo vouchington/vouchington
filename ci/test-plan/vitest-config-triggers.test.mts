@@ -23,6 +23,35 @@ describe('test-plan triggers', () => {
   const dataRunner = './test-helpers/vitest.runner.backend-data-guards.mts'
   const cacheRunner = './test-helpers/vitest.runner.platform-stats-cache.mts'
 
+  it('selects backend-data-stores when its Bun launcher, preload or shared guards change', () => {
+    const triggers = loadTriggers('vitest')
+    const files = [
+      'data-stores',
+      'data-store-batches',
+      'register-backend-aliases',
+      'run-with-aws-emulator',
+      'web-child',
+      'junit',
+      'preload',
+      'resettable-workers',
+      'store-cleanup',
+      'shared-store-guard',
+      'shared-file-hooks',
+      'worker-attachment-baseline',
+      'worker-attachment-checks',
+      'fork-leak',
+      'fork-leak-history',
+      'socket-history',
+    ]
+    const unselected = files.filter(file => {
+      const path = `test-helpers/bun-test/${file}.mts`
+      return !triggers.some(
+        ({ paths, targets }) => paths.includes(path) && targets?.includes('backend-data-stores'),
+      )
+    })
+    expect(unselected).toEqual([])
+  })
+
   it.each([
     { file: sharedRunner, runners: [sharedRunner, dataRunner, cacheRunner] },
     { file: dataRunner, runners: [dataRunner] },
