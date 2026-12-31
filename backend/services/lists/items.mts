@@ -13,8 +13,8 @@ import { listPostDiscoveryFilter } from './listable.mts'
 import { candidatePostFacts } from './item-facts.mts'
 import {
   appendReadPredicate,
-  appendUnreadListPage,
-  listRowReadFlag,
+  unreadListWindow,
+  appendListReadState,
   type ListItemReadOptions,
 } from './read-bookmark-sql.mts'
 export { addListItem, addListItems } from './add-item.mts'
@@ -84,29 +84,33 @@ export async function searchListItems(
   }
 
   // Merge the bounded index walks before checking read state for the unread view.
-  const query = sql`/* searchListItems */ WITH candidate_page AS MATERIALIZED (
+  const query = sql`/* searchListItems */ WITH `
+  if (unread && options.currentUserId) {
+    query.append(
+      unreadListWindow(listId, options.currentUserId, afterId, candidateLimit, !!options.mediaType),
+    )
+  }
+  query.append(sql`candidate_page AS MATERIALIZED (
     SELECT page.id, page.list_id, page.item_type, page.entity_id, page.order_index,
            page.created_at, page.media_type, page.entity_label, page.label_markdown,
            page.label_summary
-    FROM (`
-  const candidates = unread ? { ...options, read: undefined } : options
+    FROM `)
+  // Walk survivors in cursor order so a full page stops further visibility and label probes.
+  if (unread) query.append(sql`(SELECT * FROM unread_keys ORDER BY id DESC) k CROSS JOIN LATERAL `)
+  query.append(sql`(`)
+  const candidates = unread ? { ...options, read: undefined, unreadKeys: true } : options
   if (!options.mediaType) {
     appendPostListArm(query, listId, afterId, rawLimit, candidates)
     query.append(sql` UNION ALL `)
   }
   appendRssListArm(query, listId, afterId, rawLimit, candidates)
-  query.append(sql`) page
-    ORDER BY page.id DESC
-    LIMIT ${rawLimit}
-  ),
-  marked_page AS (`)
+  query.append(sql`) page `)
+  query.append(unread ? sql`ORDER BY k.id DESC` : sql`ORDER BY page.id DESC`)
+  query.append(sql` LIMIT ${limit + 1}
+  )`)
 
   const viewer = options.currentUserId
-  query.append(sql`SELECT candidate_page.*, `)
-  query.append(viewer ? listRowReadFlag(viewer) : sql`NULL::boolean`)
-  query.append(sql` AS is_read FROM candidate_page`)
-  if (unread) appendUnreadListPage(query, candidateLimit, limit)
-  else query.append(sql`) SELECT * FROM marked_page ORDER BY id DESC`)
+  appendListReadState(query, viewer, unread)
 
   const readPage = () => read<ListItemPageRow>(query)
   const { rows: pageRows } = await (viewer ? withPrimaryReads(readPage) : readPage())
@@ -144,6 +148,7 @@ function appendPostListArm(
     JOIN posts root_post ON root_post.id = COALESCE(candidate_post.root_post_id, candidate_post.id)
     WHERE li.user_list_id = ${listId}::uuid
       AND li.removed_at IS NULL`)
+  if (options.unreadKeys) query.append(sql` AND li.id = k.id AND li.post_id = k.post_id`)
   if (afterId) query.append(sql` AND li.id < ${afterId}::uuid`)
   query
     .append(sql` AND `)
@@ -180,6 +185,8 @@ function appendRssListArm(
         WHERE source.rss_feed_item_id = rfi.id
       )`)
   if (afterId) query.append(sql` AND li.id < ${afterId}::uuid`)
+  if (options.unreadKeys)
+    query.append(sql` AND li.id = k.id AND li.rss_feed_item_id = k.rss_feed_item_id`)
   if (options.mediaType) query.append(sql` AND rfi.media_type::text = ${options.mediaType}`)
   appendReadPredicate(query, 'rss_feed_item', options)
   query.append(sql`

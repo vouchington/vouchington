@@ -1,4 +1,5 @@
 import { primaryTopicOf } from './primary-topic'
+import { postBookmarkState } from './post-bookmark-state'
 import { getPostTitle } from '@/lib/post-title'
 import { getTopicDisplayTitle } from '@/lib/topics/display-name'
 import { getPostCollectionLabel } from './post-collection-label'
@@ -50,7 +51,6 @@ export function createPostDetailPage(postType: PostType, slug: string) {
     if (!postResponse) notFound()
     const post = postResponse.post
     if (post.post_type !== postType) notFound()
-    const bookmark = postResponse.bookmarks?.[post.id] ?? {}
     const schemaKind = getPostSchemaKind(slug)
     const isDiscussionPost = schemaKind === 'discussion' || schemaKind === 'experience'
     const firstRating = post.review_topic_ratings?.[0]
@@ -155,10 +155,7 @@ export function createPostDetailPage(postType: PostType, slug: string) {
             existingVoteChoice={postResponse.election_vote?.choice}
             html={postResponse.html}
             hideDownCount={!canCurrentUserSeeDownvotes(currentUser)}
-            initialSubscribed={bookmark.subscribe === true}
-            initialSaved={bookmark.save === true}
-            initialHidden={bookmark.hide === true}
-            initialRead={bookmark.read === true}
+            {...postBookmarkState(postResponse)}
             community={postCommunity}
             pinState={pinState}
             linkEmbed={postResponse.link_embed}
