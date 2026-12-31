@@ -81,6 +81,7 @@ export function InlineNewsItem({
             <SharedByline
               sharedByUser={page.users?.[result.shared_by_id]}
               sharedAt={result.shared_at}
+              shareNote={result.note}
             />
           )}
           <h2 className='text-xl font-semibold leading-tight'>
