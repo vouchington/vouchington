@@ -1,11 +1,8 @@
 'use client'
 
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
-import {
-  getMyEmailPreferences,
-  updateMyEmailPreferences,
-  type EmailPreferenceUpdate,
-} from '@/lib/api/client/email-preferences'
+import { getMyEmailPreferences, updateMyEmailPreferences } from '@/lib/api/client/email-preferences'
+import { ApiError } from '@vouchington/api-client'
 import { broadcastChange } from '@/lib/preferences/cross-tab'
 import onError, { onSuccess } from '@/lib/on-error'
 import { useTranslations } from '@/lib/i18n/use-translations'
@@ -17,10 +14,13 @@ import type {
 import { autoResolveModerationTimezone } from './notification-settings-timezone-initialization'
 import {
   getTimeZoneOptions,
+  initialFieldGenerations,
+  notificationPatch,
   notificationFieldsToApply,
   hasSavedTimeZone,
   settingsValueEquals,
   toNotificationSettings,
+  toggleDay,
 } from './notification-settings-utils'
 
 export function useNotificationSettings(initialSettings: NotificationSettingsState) {
@@ -33,10 +33,7 @@ export function useNotificationSettings(initialSettings: NotificationSettingsSta
   const savedSettings = useRef<NotificationSettingsState>(initialSettings)
   const pendingFields = useRef<Set<NotificationSettingsField>>(new Set())
   const generations = useRef<Record<NotificationSettingsField, number>>(
-    Object.fromEntries(Object.keys(initialSettings).map(field => [field, 0])) as Record<
-      NotificationSettingsField,
-      number
-    >,
+    initialFieldGenerations(initialSettings),
   )
   const dirtyDraftFields = useRef<Set<NotificationSettingsField>>(new Set())
   const autoResolvedModerationTimezone = useRef(false)
@@ -58,9 +55,7 @@ export function useNotificationSettings(initialSettings: NotificationSettingsSta
     optimistic = true,
     allowSavedDuplicate = false,
   ) => {
-    if (pendingFields.current.has(field)) {
-      return false
-    }
+    if (pendingFields.current.has(field)) return false
     if (!allowSavedDuplicate && settingsValueEquals(savedSettings.current[field], value)) {
       dirtyDraftFields.current.delete(field)
       return false
@@ -75,7 +70,7 @@ export function useNotificationSettings(initialSettings: NotificationSettingsSta
     if (optimistic) setCurrentSettings(current => ({ ...current, [field]: value }))
 
     try {
-      const patch = { [field]: value } as unknown as EmailPreferenceUpdate
+      const patch = notificationPatch(field, value, previousValue)
       const response = await updateMyEmailPreferences(patch)
       broadcastChange('settings')
       if (generations.current[field] !== generation) return false
@@ -92,8 +87,13 @@ export function useNotificationSettings(initialSettings: NotificationSettingsSta
       if (generations.current[field] !== generation) return false
 
       setCurrentSettings(current => ({ ...current, [field]: savedSettings.current[field] }))
+      const stale =
+        field === 'moderation_email_days_of_week' && err instanceof ApiError && err.status === 409
       onError(err, {
-        fallback: t('extracted.actions.failedToUpdateNotificationSetting_069cb184'),
+        fallback: stale
+          ? t('settings.contentChanged')
+          : t('extracted.actions.failedToUpdateNotificationSetting_069cb184'),
+        ...(stale && { useServerMessage: false }),
         tags: { form: 'my-notification-settings', field },
       })
       return false
@@ -177,12 +177,8 @@ export function useNotificationSettings(initialSettings: NotificationSettingsSta
   }, [])
 
   function handleDayToggle(day: number, checked: boolean) {
-    const selectedDays = settingsRef.current.moderation_email_days_of_week
-    if (!checked && selectedDays.length === 1 && selectedDays.includes(day)) return
-    const nextDays = checked
-      ? [...new Set([...selectedDays, day])].toSorted((a, b) => a - b)
-      : selectedDays.filter(value => value !== day)
-    void updateNotificationSetting('moderation_email_days_of_week', nextDays)
+    const days = toggleDay(settingsRef.current.moderation_email_days_of_week, day, checked)
+    if (days.length) void updateNotificationSetting('moderation_email_days_of_week', days)
   }
 
   return {

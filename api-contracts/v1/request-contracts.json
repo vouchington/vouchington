@@ -30133,6 +30133,16 @@
           "enum": ["daily", "none", "weekly"],
           "type": "string"
         },
+        "expected_moderation_email_days_of_week": {
+          "items": {
+            "maximum": 7,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "maxItems": 7,
+          "minItems": 1,
+          "type": "array"
+        },
         "is_engagement_emails_enabled": {
           "type": "boolean"
         },
