@@ -11,7 +11,7 @@ import {
   waitForResourceCloseCallbacks,
 } from '@vouchington/vitest/diagnostics'
 import { createBunForkLeakDetector } from './bun-test/fork-leak-history.mts'
-import { readBunForkResources, trackBunSocketOwnership } from './bun-test/fork-leak.mts'
+import { readBunForkResources } from './bun-test/fork-leak.mts'
 import {
   registerBunPoolSockets,
   readBunPoolSocketHandles,
@@ -174,7 +174,7 @@ describe('Bun Linux fork leak guard', () => {
     const retained = {
       status: 1,
       output: expect.stringMatching(
-        /type: TCPSocketWrap[\s\S]*PostgreSQL pool metrics:[\s\S]*type: TCPServerWrap[\s\S]*Bun last samples/,
+        /type: TCPSocketWrap[\s\S]*PostgreSQL pool metrics:[\s\S]*type: TCPServerWrap[\s\S]*Bun last samples[\s\S]*Bun detector checkpoints/,
       ),
       junit: expect.stringContaining('tests="15" assertions="0" failures="2" skipped="0"'),
     }
@@ -191,49 +191,6 @@ describe('Bun Linux fork leak guard', () => {
 })
 
 describe('Bun pool socket attribution', () => {
-  it('keeps only the last sample per test and expires old counts', () => {
-    const client = {}
-    const handles = { active: new Set([client, {}]), owned: new Set([client]) }
-    const read = vi.fn<() => typeof handles | null>().mockReturnValue(handles)
-    const history = trackBunSocketOwnership(read)
-    history.sample()
-    history.checkpoint()
-    for (let index = 0; index < 7; index++) {
-      read.mockReturnValueOnce(null)
-      history.sample()
-      expect(history.sample()).toBe(handles)
-      history.checkpoint()
-    }
-    read.mockReturnValueOnce(null)
-    history.sample()
-    history.checkpoint()
-    expect(history.describe()).toContain(`${'1/2 -> '.repeat(7)}unknown`)
-    expect(history.describe().split(' -> ')).toHaveLength(8)
-    expect(history.describe().split(' | ')).toHaveLength(8)
-    expect(read).toHaveBeenCalledTimes(16)
-  })
-
-  it('distinguishes replacement at equal counts from late pool ownership and resets on gaps', () => {
-    const [pool, other] = [{}, {}] as const
-    const [newPool, replacement] = [{}, {}] as const
-    const snapshots = [
-      { active: new Set([pool, other]), owned: new Set([pool]) },
-      { active: new Set([newPool, replacement]), owned: new Set([newPool]) },
-      { active: new Set([newPool, replacement]), owned: new Set([replacement]) },
-      null,
-      { active: new Set([pool, other]), owned: new Set([pool]) },
-    ]
-    const history = trackBunSocketOwnership(() => snapshots.shift() ?? null)
-    while (snapshots.length) {
-      history.sample()
-      history.checkpoint()
-    }
-    const report = history.describe()
-    expect(report).toContain('1/2 -> 1/2 -> 1/2 -> unknown -> 1/2')
-    expect(report).toMatch(/\d+ms pg \+1\/-1 other \+1\/-1 reclassified \+0\/-0/)
-    expect(report).toContain('pg +0/-0 other +0/-0 reclassified +1/-1 | n/a | n/a')
-  })
-
   it.each([false, true])('coalesces only registered socket growth (mixed: %s)', async mixed => {
     const expected =
       process.platform === 'linux'

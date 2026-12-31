@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync, readlinkSync } from 'node:fs'
 import { performance } from 'node:perf_hooks'
+import type { PoolMetrics } from '@vouchington/vitest/diagnostics'
 
 type Handles = { active: ReadonlySet<object>; owned: ReadonlySet<object> }
 
@@ -24,10 +25,23 @@ function describeChanges(before: Handles, after: Handles, elapsed: number) {
   return `${Math.round(elapsed)}ms pg +${added.registered}/-${removed.registered} other +${added.other}/-${removed.other} reclassified +${added.reclassified}/-${removed.reclassified}`
 }
 
+function detectorCounts(tcpSockets: number, pools: PoolMetrics | null) {
+  if (!pools) return `${tcpSockets}/unknown`
+  let idle = 0
+  let busy = 0
+  let waiting = 0
+  for (const pool of Object.values(pools)) {
+    idle += pool.idle
+    busy += pool.nonIdleOrConnecting
+    waiting += pool.waiting
+  }
+  return `${tcpSockets}/${idle}/${busy}/${waiting}`
+}
+
 // Compare the last sample of each test, retaining identities for just one
 // interval. The detector can use an earlier sample during a handshake.
 export function trackBunSocketOwnership(read: () => Handles | null) {
-  const recent: { counts: string; changes: string }[] = []
+  const recent: { counts: string; changes: string; detector: string }[] = []
   let previous: Handles | null = null
   let previousTime = 0
   let latest: Handles | null = null
@@ -36,10 +50,11 @@ export function trackBunSocketOwnership(read: () => Handles | null) {
       latest = read()
       return latest
     },
-    checkpoint() {
+    checkpoint(tcpSockets: number, pools: PoolMetrics | null) {
       if (recent.length === 8) recent.shift()
       const now = performance.now()
       recent.push({
+        detector: detectorCounts(tcpSockets, pools),
         counts: latest ? `${latest.owned.size}/${latest.active.size}` : 'unknown',
         changes: latest && previous ? describeChanges(previous, latest, now - previousTime) : 'n/a',
       })
@@ -50,6 +65,7 @@ export function trackBunSocketOwnership(read: () => Handles | null) {
     describe() {
       return [
         `Bun last samples (registered PostgreSQL/active TCP, oldest first): ${recent.map(row => row.counts).join(' -> ')}`,
+        `Bun detector checkpoints (TCP/PG idle/non-idle or connecting/waiting, oldest first): ${recent.map(row => row.detector).join(', ')}`,
         `Bun TCP changes since prior checkpoint (reclassified +into/-out of pg): ${recent.map(row => row.changes).join(' | ')}`,
       ].join('\n')
     },

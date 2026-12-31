@@ -122,8 +122,8 @@ afterEach(async ({ task }) => {
 
   // The detector's evidence windows are test checkpoints. Handshake turns are
   // diagnostic history within this test and must not advance those windows.
-  socketHistory?.checkpoint()
   const checkpoint = settlement.coalesced ? settlement.snapshot : settlement.detectorSnapshot
+  socketHistory?.checkpoint(checkpoint.tcpSockets, checkpoint.poolMetrics)
   const counts = countResourcesByType(checkpoint.resources)
   const findings = detector.record(counts, task.file.filepath).map(verdict => ({
     verdict,
