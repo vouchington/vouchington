@@ -34,7 +34,7 @@ function makeState(
     handleBan: vi.fn<
       (userId: string, opts?: { reason?: string; expiresAt?: string }) => Promise<void>
     >(() => Promise.resolve()),
-    loading: null,
+    loading: new Map(),
     ...overrides,
   } as unknown as CommunityMembersManagerState
 }

@@ -145,6 +145,7 @@ export function ApplicationReviewCard({
                   : t('extracted.communities.applicationReview.confirmReject_48426f9f')}
               </Button>
               <Button
+                disabled={isLoading}
                 data-pw='application-review-cancel'
                 size='sm'
                 variant='outline'

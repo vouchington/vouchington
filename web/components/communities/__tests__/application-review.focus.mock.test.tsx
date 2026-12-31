@@ -66,6 +66,53 @@ describe('ApplicationReview focus', () => {
     vi.mocked(rejectApplication).mockResolvedValue(undefined as never)
   })
 
+  it.each(['first', 'second'])(
+    'keeps each application busy when the %s request settles first',
+    async order => {
+      const first = Promise.withResolvers<void>()
+      const second = Promise.withResolvers<void>()
+      vi.mocked(approveApplication)
+        .mockReturnValueOnce(first.promise)
+        .mockReturnValueOnce(second.promise)
+      render(review(['a', 'b', 'c']))
+      const [a, b, c] = screen.getAllByRole('button', { name: 'Approve' })
+      const [rejectA, rejectB] = screen.getAllByRole('button', { name: 'Reject' })
+      fireEvent.click(a!)
+      fireEvent.click(b!)
+      expect(a).toBeDisabled()
+      expect(b).toBeDisabled()
+      expect(rejectA).toBeDisabled()
+      expect(rejectB).toBeDisabled()
+      expect(c).toBeEnabled()
+      fireEvent.click(a!)
+      expect(approveApplication).toHaveBeenCalledTimes(2)
+      const [done, remaining] =
+        order === 'first' ? ([first, second] as const) : ([second, first] as const)
+      await act(async () => done.reject(new Error('offline')))
+      expect(order === 'first' ? a : b).toBeEnabled()
+      expect(order === 'first' ? b : a).toBeDisabled()
+      await act(async () => remaining.resolve())
+      expect(screen.getByText('Approved')).toBeVisible()
+      expect(screen.getAllByRole('button', { name: 'Approve' })).toHaveLength(2)
+    },
+  )
+
+  it('keeps separate reasons while a rejection is pending', async () => {
+    const saving = Promise.withResolvers<void>()
+    vi.mocked(rejectApplication).mockReturnValueOnce(saving.promise)
+    render(review(['a', 'b']))
+    press('Reject')
+    fireEvent.change(screen.getByLabelText('Rejection reason'), { target: { value: 'First' } })
+    press('Confirm Reject')
+    expect(firstButton('Cancel')).toBeDisabled()
+    press('Reject')
+    const reasons = screen.getAllByLabelText('Rejection reason')
+    fireEvent.change(reasons[1]!, { target: { value: 'Second' } })
+    await act(async () => saving.reject(new Error('offline')))
+    expect(reasons[0]).toHaveValue('First')
+    expect(reasons[1]).toHaveValue('Second')
+  })
+
   it('moves to the reason when Reject opens it, and back on Cancel', () => {
     render(review(['a', 'b']))
     press('Reject')

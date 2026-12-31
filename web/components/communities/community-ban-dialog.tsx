@@ -63,6 +63,7 @@ export function BanDialog({ banLoading, community, member, state, username }: Pr
         <Button
           size='sm'
           variant='destructive'
+          disabled={state.loading.has(member.user_id)}
           data-pw='community-ban-button'
         >
           {t('extracted.communities.communityBanDialog.ban_520ed297')}
