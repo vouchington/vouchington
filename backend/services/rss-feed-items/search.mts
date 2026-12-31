@@ -15,7 +15,8 @@ import {
   getRssFeedItemSearchCursorScope,
 } from './search-cursor.mts'
 import type { PageInfo } from '@voucha/types/pagination'
-import { buildRssFeedItemFilters, appendWhereClauses } from './search-filters.mts'
+import { buildRssFeedItemFilters, buildRssSearchWindowFilters } from './search-filters.mts'
+import { appendWhereClauses } from './search-filter-sql.mts'
 import { andStoryMemberEligibility } from '@modules/feed-query-builders/story-member-eligibility-sql'
 import { storyMemberRankedAboveSql } from '@modules/feed-query-builders/story-member-ranked-above-sql'
 import { storyOfficialItemIdSql } from '@modules/feed-query-builders/story-official-item-sql'
@@ -56,9 +57,11 @@ export async function searchRssFeedItems(
   const safeLimit = clampLimit(limit)
   const unreadViewer = options.read === false ? options.currentUserId : undefined
   const unreadCandidateLimit = getEntityRelationsWorkLimit('unread_candidate_limit')
-  const filters = buildRssFeedItemFilters(
+  const { filters, discovery } = buildRssSearchWindowFilters(
     unreadViewer ? { ...options, read: undefined, after: undefined } : options,
+    unreadViewer ? 'unread' : 'recency',
   )
+  if (!unreadViewer) filters.push(...discovery)
   if (unreadViewer && options.after) {
     const cursor = getRssFeedItemSearchCursor(options)!
     filters.push(sql`(rss_feed_items.published_at, rss_feed_items.id)
@@ -89,12 +92,19 @@ export async function searchRssFeedItems(
       SELECT * FROM raw_rss_feed_items ORDER BY published_at DESC, id DESC
       LIMIT ${unreadCandidateLimit}
     ),
+    read_candidates AS MATERIALIZED (
+      SELECT object_id FROM relation__user__read__rss_feed_item
+      WHERE subject_id = ${unreadViewer}::uuid AND deleted_at IS NULL
+        AND object_id = ANY(ARRAY(SELECT id FROM unread_candidate_window))
+    ),
+    unread_survivors AS MATERIALIZED (
+      SELECT * FROM unread_candidate_window
+      WHERE id NOT IN (SELECT object_id FROM read_candidates)
+      ORDER BY published_at DESC, id DESC
+    ),
     eligible_rss_feed_items AS (
-      SELECT * FROM unread_candidate_window candidate
-      WHERE NOT (SELECT EXISTS (
-        SELECT 1 FROM relation__user__read__rss_feed_item
-        WHERE subject_id = ${unreadViewer}::uuid AND object_id = candidate.id AND deleted_at IS NULL
-      ))`)
+      SELECT * FROM unread_survivors rss_feed_items`)
+    appendWhereClauses(query, discovery)
   }
   query.append(sql`
     ),
