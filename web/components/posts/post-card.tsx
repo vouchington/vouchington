@@ -2,13 +2,12 @@
 
 import dynamic from 'next/dynamic'
 import { HoverableCard } from '@/components/shared/hoverable-card'
-import { SharedByline } from '@/components/shared/shared-byline'
+import { SharedByline, type ShareAttribution } from '@/components/shared/shared-byline'
 import { getEffectiveContentLanguage } from '@ts-shared/languages/content-languages'
 import { postRouteConfigs } from '@/lib/route-configs'
 import { useAuth } from '@/lib/auth/context'
 import { isModerationStaff } from '@/lib/auth/account-type'
 import type { AgentModeration, AgentModerationElection } from '@/types/agents'
-import type { PublicUser } from '@/types/user'
 import type { ElectionVote, Post, PostCommunity, PostElection, PostMetrics } from '@/types/posts'
 import type { UrlEmbed } from '@/types/api-responses'
 import { LinkPostMedia } from './link-post-media'
@@ -29,7 +28,7 @@ const FollowerShareActions = dynamic(() =>
   import('@/components/shared/follower-share-actions').then(mod => mod.FollowerShareActions),
 )
 
-interface PostCardProps {
+interface PostCardProps extends ShareAttribution {
   post: Post
   metrics?: PostMetrics
   election?: PostElection
@@ -40,9 +39,6 @@ interface PostCardProps {
   electionVote?: ElectionVote
   view?: 'card' | 'compact'
   filterReviewTopicIds?: string[]
-  sharedByUser?: PublicUser
-  sharedAt?: string
-  shareNote?: string
   priority?: boolean
   hideDownCount?: boolean
   initialSaved?: boolean

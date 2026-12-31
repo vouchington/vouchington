@@ -8,10 +8,13 @@ import { UserAccountBadge } from '@/components/shared/user-account-badge'
 import { userHref } from '@/lib/links/entity-href'
 import { useTranslations } from '@/lib/i18n/use-translations'
 
-interface SharedBylineProps {
+export interface ShareAttribution {
   sharedByUser?: Pick<PublicUser, 'id' | 'username' | 'account_type'>
   sharedAt?: string
   shareNote?: string
+}
+
+interface SharedBylineProps extends ShareAttribution {
   className?: string
 }
 
