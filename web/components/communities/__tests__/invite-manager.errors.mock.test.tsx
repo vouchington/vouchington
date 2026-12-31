@@ -99,7 +99,7 @@ describe('InviteManager errors', () => {
       .mockResolvedValueOnce(undefined)
     renderManager(['invite-1', 'invite-2'])
     fireEvent.change(screen.getByLabelText('Email address'), {
-      target: { value: 'recipient@example.com' },
+      target: { value: 'tests+ac1b3d0e@voucha.ai' },
     })
     fireEvent.click(screen.getByRole('button', { name: 'Send Invite' }))
     const notice = await screen.findByText('temporary-code')
