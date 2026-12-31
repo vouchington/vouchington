@@ -296,6 +296,12 @@
     },
     {
       "target": "read_my_lists",
+      "option": "following",
+      "args": {},
+      "routes": ["GET:/api/v1/lists/following"]
+    },
+    {
+      "target": "read_my_lists",
       "option": "list",
       "args": {},
       "routes": ["GET:/api/v1/lists"]
