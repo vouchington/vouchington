@@ -1,9 +1,9 @@
 import app from '../../app.mts'
-import { deleteShare } from '@services/follower-distributions/delete'
 import { readOptionalJsonBody } from '../auth/optional-json-body.mts'
 import type { Context } from '@jongleberry/api-server'
 import {
   markFollowerDistributionFailed,
+  deleteShare,
   parseShareNote,
   parseSendFollowersInput,
   sendPostToFollowers,
