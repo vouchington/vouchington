@@ -96,4 +96,6 @@ export const EXPERIENCE_CLAIMS = [
   { key: 'shared.topicExperiences.summary', consumers: ['dotnet', 'swift'] },
   { key: 'shared.topicExperiences.timeline', consumers: ['dotnet', 'swift'] },
   { key: 'shared.topicExperiences.untitled', consumers: ['dotnet', 'swift'] },
+  { key: 'shared.topicHierarchy.children', consumers: ['dotnet', 'swift'], pending: true },
+  { key: 'shared.topicHierarchy.parents', consumers: ['dotnet', 'swift'], pending: true },
 ] as const satisfies readonly NativeConsumerManifestEntry[]

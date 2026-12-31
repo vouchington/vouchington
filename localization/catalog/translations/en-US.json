@@ -8100,6 +8100,8 @@
 {"id":"copy.shared.topicExperiences.summary","value":"Recent public outcomes"},
 {"id":"copy.shared.topicExperiences.timeline","value":"Experience timeline"},
 {"id":"copy.shared.topicExperiences.untitled","value":"Untitled experience"},
+{"id":"copy.shared.topicHierarchy.children","value":"Subtopics"},
+{"id":"copy.shared.topicHierarchy.parents","value":"Parent topics"},
 {"id":"copy.shared.topicImage.heroRemoved","value":"Hero image removed"},
 {"id":"copy.shared.topicImage.heroUpdated","value":"Hero image updated"},
 {"id":"copy.shared.topicImage.logoRemoved","value":"Logo removed"},

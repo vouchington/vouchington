@@ -8094,6 +8094,8 @@
 {"id":"copy.shared.topicExperiences.summary","value":"Resultados públicos recentes"},
 {"id":"copy.shared.topicExperiences.timeline","value":"Linha do tempo das experiências"},
 {"id":"copy.shared.topicExperiences.untitled","value":"Experiência sem título"},
+{"id":"copy.shared.topicHierarchy.children","value":"Subtópicos"},
+{"id":"copy.shared.topicHierarchy.parents","value":"Tópicos superiores"},
 {"id":"copy.shared.topicImage.heroRemoved","value":"Imagem principal removida"},
 {"id":"copy.shared.topicImage.heroUpdated","value":"Imagem principal atualizada"},
 {"id":"copy.shared.topicImage.logoRemoved","value":"Logotipo removido"},

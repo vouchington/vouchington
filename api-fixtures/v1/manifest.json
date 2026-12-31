@@ -126262,6 +126262,87 @@
     },
     {
       "auth": "fixture-user",
+      "backendResponseContractKey": "GET:/api/v1/topics/:idOrSlug",
+      "bodyFile": "responses/native.topics.hierarchy.json",
+      "consumers": ["swift-core", "swift-ui", "dotnet-core"],
+      "id": "native.topics.hierarchy",
+      "method": "GET",
+      "migratedFrom": ["backend/api/v1/topics/__tests__/topic-page-cache.test.mts"],
+      "path": "/api/v1/topics/test-topic",
+      "pending": true,
+      "responseSchema": {
+        "hash": "24a82b545c432bcd48a9d30e3ceff6422d4dfef37c06d80bffdbc5b81fecf37e",
+        "key": "native.topics.hierarchy"
+      },
+      "route": {
+        "pathParams": {
+          "idOrSlug": "test-topic"
+        },
+        "routeTemplate": "/api/v1/topics/:idOrSlug"
+      },
+      "source": {
+        "caseFile": "backend/test-helpers/api-fixtures/web-cases.mts"
+      },
+      "status": 200
+    },
+    {
+      "auth": "fixture-user",
+      "backendResponseContractKey": "GET:/api/v1/topics/:idOrSlug",
+      "bodyFile": "responses/native.topics.hierarchy.parents.json",
+      "consumers": ["swift-core", "swift-ui", "dotnet-core"],
+      "id": "native.topics.hierarchy.parents",
+      "method": "GET",
+      "migratedFrom": ["backend/api/v1/topics/__tests__/topic-page-cache.test.mts"],
+      "path": "/api/v1/topics/test-topic",
+      "pending": true,
+      "query": {
+        "parents_after": "parent+/="
+      },
+      "responseSchema": {
+        "hash": "0778da8d7b1176c4648093c514dc117825a7195df182862a714a99c4e08f4094",
+        "key": "native.topics.hierarchy.parents"
+      },
+      "route": {
+        "pathParams": {
+          "idOrSlug": "test-topic"
+        },
+        "routeTemplate": "/api/v1/topics/:idOrSlug"
+      },
+      "source": {
+        "caseFile": "backend/test-helpers/api-fixtures/web-cases.mts"
+      },
+      "status": 200
+    },
+    {
+      "auth": "fixture-user",
+      "backendResponseContractKey": "GET:/api/v1/topics/:idOrSlug",
+      "bodyFile": "responses/native.topics.hierarchy.children.json",
+      "consumers": ["swift-core", "swift-ui", "dotnet-core"],
+      "id": "native.topics.hierarchy.children",
+      "method": "GET",
+      "migratedFrom": ["backend/api/v1/topics/__tests__/topic-page-cache.test.mts"],
+      "path": "/api/v1/topics/test-topic",
+      "pending": true,
+      "query": {
+        "children_after": "child+/="
+      },
+      "responseSchema": {
+        "hash": "1337eaa4dad54eafaebe3ceed17f7ec863a05f42aa34ae91ab0fe6b244ccd969",
+        "key": "native.topics.hierarchy.children"
+      },
+      "route": {
+        "pathParams": {
+          "idOrSlug": "test-topic"
+        },
+        "routeTemplate": "/api/v1/topics/:idOrSlug"
+      },
+      "source": {
+        "caseFile": "backend/test-helpers/api-fixtures/web-cases.mts"
+      },
+      "status": 200
+    },
+    {
+      "auth": "fixture-user",
       "backendResponseContractKey": "POST:/api/v1/topics",
       "bodyFile": "responses/web.topics.mutation.default.json",
       "consumers": ["web", "dotnet-core", "swift-ui"],
