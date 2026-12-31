@@ -1,7 +1,7 @@
 import { clampLimit } from '@services/pagination'
 import type { PrivateUser } from '@services/users/types'
 import type { PostFeedOptions, PostFeedResponse } from '../types.mts'
-import { read, withCustomPlan, type QueryOptions } from '@data-stores/psql'
+import { read, type QueryOptions } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import { getTimeRangeLowerBoundDate } from '../time-range-utils.mts'
 import type { PostFeedWalkSort } from './get-ids/eligible-posts-cte.mts'
@@ -84,7 +84,6 @@ export async function getPostFeedIds(
   const query = sql`/* getPostFeedIds */
     `
   query.append(body)
-  // The generic plan of this optional-filter query can execute many times slower than a custom one.
-  const { rows } = await read(query, withCustomPlan(queryOptions))
+  const { rows } = await read(query, queryOptions)
   return mapPostFeedResponse(rows, safeLimit, sort, decisionInstant)
 }

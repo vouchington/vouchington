@@ -1,11 +1,7 @@
 import sql, { type SQLStatement } from 'sql-template-strings'
 import { primaryReadScope } from './primary-read-scope.mts'
 import { query, read, readPool, write, writePool } from './runtime.mts'
-import {
-  isTransactionQuery,
-  runInSettingsSavepoint,
-  runInSettingsTransaction,
-} from './transaction-local-settings.mts'
+import { beginTransaction } from './setup.mts'
 import type { QueryExecutor, TransactionQuery } from './types.mts'
 
 export type HnswSearchSettings = {
@@ -36,6 +32,10 @@ export const HNSW_SEARCH_DEFAULT_SETTINGS = {
   'hnsw.ef_search': '40',
 } as const satisfies HnswSearchSettings
 
+function isTransactionQuery(executor: QueryExecutor): executor is TransactionQuery {
+  return 'client' in executor
+}
+
 function resolveHnswPool(executor: QueryExecutor) {
   if (executor === write || executor === query) return writePool
   if (executor === read) return primaryReadScope.getStore() ? writePool : readPool
@@ -57,6 +57,11 @@ async function runHnswSearchInTransaction<Row extends object>(
   return transaction<Row>(statement)
 }
 
+async function restoreHnswSavepoint(executor: TransactionQuery): Promise<void> {
+  await executor(sql`/* readWithHnswSettingsRestore */ ROLLBACK TO SAVEPOINT hnsw_search_settings`)
+  await executor(sql`/* readWithHnswSettingsRelease */ RELEASE SAVEPOINT hnsw_search_settings`)
+}
+
 /**
  * Runs an HNSW search query with transaction-local `set_config` parameters and
  * `plan_cache_mode = 'force_custom_plan'`.
@@ -73,18 +78,25 @@ export async function readWithHnswSettings<Row extends object = Record<string, u
   settings: HnswSearchSettings,
   executor: QueryExecutor = read,
 ) {
-  const run = (transaction: TransactionQuery) =>
-    runHnswSearchInTransaction<Row>(transaction, statement, settings)
-  if (!isTransactionQuery(executor)) {
-    return runInSettingsTransaction(resolveHnswPool(executor), run)
+  if (isTransactionQuery(executor)) {
+    await executor(sql`/* readWithHnswSettingsSavepoint */ SAVEPOINT hnsw_search_settings`)
+    let result: Awaited<ReturnType<typeof runHnswSearchInTransaction<Row>>>
+    try {
+      result = await runHnswSearchInTransaction<Row>(executor, statement, settings)
+    } catch (err) {
+      try {
+        await restoreHnswSavepoint(executor)
+      } catch {
+        // Preserve the original query error when savepoint rollback also fails.
+      }
+      throw err
+    }
+    await restoreHnswSavepoint(executor)
+    return result
   }
-  return runInSettingsSavepoint(
-    executor,
-    {
-      open: sql`/* readWithHnswSettingsSavepoint */ SAVEPOINT hnsw_search_settings`,
-      rollback: sql`/* readWithHnswSettingsRestore */ ROLLBACK TO SAVEPOINT hnsw_search_settings`,
-      release: sql`/* readWithHnswSettingsRelease */ RELEASE SAVEPOINT hnsw_search_settings`,
-    },
-    () => run(executor),
-  )
+  const client = resolveHnswPool(executor)
+  await using transaction = await beginTransaction({ client })
+  const result = await runHnswSearchInTransaction<Row>(transaction, statement, settings)
+  await transaction.commit()
+  return result
 }

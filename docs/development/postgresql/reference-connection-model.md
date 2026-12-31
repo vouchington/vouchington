@@ -37,11 +37,11 @@ including reads moved there by `withPrimaryReads`, so a statement can run differ
 pools.
 
 A generic plan can execute far worse than a custom one, typically for optional filters or skewed
-values. Opt such a statement out with `withCustomPlan(options)`, which runs it in a short transaction
-that sets `force_custom_plan` and so costs three extra round trips. `readWithHnswSettings` and
-serializable transactions already set that mode. Compare both modes with the EXPLAIN ANALYZE harness
-before adding or removing an opt-out. The harness gate fails only on very large regressions, so read
-its timings.
+values. To opt one statement out, run it in a transaction on `readPool` that first runs
+`SET LOCAL plan_cache_mode = 'force_custom_plan'`, so the mode ends with the transaction. That costs
+extra round trips. `readWithHnswSettings` and serializable transactions already set that mode.
+Compare both modes with the EXPLAIN ANALYZE harness before opting a statement out. The harness gate
+fails only on very large regressions, so read its timings.
 
 ## Pipelining
 

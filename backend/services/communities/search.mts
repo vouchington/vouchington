@@ -1,5 +1,5 @@
 import { appendMatchedPageCounts } from './search/text-filter.mts'
-import { read, withPrimaryReads, withCustomPlan } from '@data-stores/psql'
+import { read, withPrimaryReads } from '@data-stores/psql'
 import type { QueryOptions } from '@data-stores/psql/types'
 import sql from 'sql-template-strings'
 import assert from 'http-assert'
@@ -167,7 +167,7 @@ export type AnonymousCommunitySearchOptions = Omit<CommunitySearchOptions, 'curr
 
 export async function searchCommunityIds(options: AnonymousCommunitySearchOptions) {
   const { searchQuery, sort, limit } = buildCommunitySearch(options, 'references')
-  const { rows } = await read<CommunitySearchRef>(searchQuery, withCustomPlan(options))
+  const { rows } = await read<CommunitySearchRef>(searchQuery, options)
   const { results, page_info, community_metrics } = communitySearchPage(rows, limit, sort)
   return { ids: results.map(row => row.id), page_info, community_metrics }
 }
@@ -177,8 +177,7 @@ export async function searchCommunities(
 ): Promise<SearchCommunitiesResult> {
   const { searchQuery, sort, limit } = buildCommunitySearch(options, 'full')
   // Private discovery depends on the current ban state before reconciliation.
-  // The generic plan of this optional-filter search executes worse than a custom one.
-  const readPage = () => read<CommunitySearchRow>(searchQuery, withCustomPlan(options))
+  const readPage = () => read<CommunitySearchRow>(searchQuery, options)
   const viewer = options?.currentUser
   const { rows } = await (viewer && !isAdminUser(viewer) ? withPrimaryReads(readPage) : readPage())
   return mapCommunitySearchResult(rows, limit, sort)
