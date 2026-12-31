@@ -59,7 +59,7 @@ export async function runDataStores(args: string[], run = runWebChild) {
   // A fresh directory prevents stale reports from hiding an incomplete run.
   const reports = resolve(values.reports)
   mkdirSync(reports)
-  console.warn('Diagnostic only. Each batch starts new workers with fresh leak history.')
+  console.warn('Each batch starts new workers with fresh leak history.')
   if (values.shared)
     console.warn(
       'Shared workers retain module state across files. Verify results against isolated runs.',

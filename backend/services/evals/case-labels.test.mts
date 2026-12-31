@@ -109,6 +109,13 @@ describe('eval case expected labels', () => {
         status: 422,
       })
     }
+    await expect(
+      addEvalCase(admin, {
+        ...base,
+        expectedLabels: [],
+        candidates: [{ key: 'none', title: 'T', body: 'B' }],
+      }),
+    ).rejects.toMatchObject({ status: 422 })
     const choiceSetId = await createEvalSet(admin, {
       classifierId: storyClassifierId,
       communityId: null,

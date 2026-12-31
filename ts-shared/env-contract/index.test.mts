@@ -32,6 +32,30 @@ describe('environment contract', () => {
     ['DSA_TRANSPARENCY_DATABASE_URL', ['ecs-worker-environment'], [], 'worker'],
     ['LOCAL', [], ['backend/scripts/local.mts'], undefined],
     ['WORKER_QUEUE_CLASS', [], ['backend/modules/queues/config.mts'], 'worker'],
+    [
+      'WORKER_QUEUE_CLASS',
+      ['ecs-worker-environment'],
+      ['backend/worker-runtime/lifecycle.mts'],
+      'optional',
+    ],
+    [
+      'WORKER_QUEUE_REQUEST_TIMEOUT_MS',
+      [],
+      ['backend/data-stores/valkey-glide-mq/glide-mq-command-client.mts'],
+      'optional',
+    ],
+    [
+      'WORKER_QUEUE_INFLIGHT_REQUESTS_LIMIT',
+      [],
+      ['backend/data-stores/valkey-glide-mq/glide-mq-command-client.mts'],
+      'optional',
+    ],
+    [
+      'DSA_TRANSPARENCY_DATABASE_TOKEN',
+      ['ecs-worker-secret'],
+      ['backend/api/replay.mts'],
+      'optional',
+    ],
     ['QUEUES', [], ['backend/entrypoints/worker-io/serve.mts'], 'worker'],
     ['LOG_LEVEL', [], ['backend/entrypoints/api/serve.mts'], 'optional'],
   ] as const)(
