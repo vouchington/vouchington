@@ -20,9 +20,13 @@ export async function getRssFeedItemFeedIds(
     }
   }
   const { safeLimit } = pageOptions
+  const feedCap = getRssFeedItemsWorkLimit('feed_inspected_row_cap')
   const query = buildRssFeedItemPageQuery({
     ...pageOptions,
-    inspectedRowCap: getRssFeedItemsWorkLimit('feed_inspected_row_cap'),
+    inspectedRowCap:
+      options.read === false && currentUser
+        ? Math.min(feedCap, getRssFeedItemsWorkLimit('unread_candidate_limit'))
+        : feedCap,
   })
   const readPage = () =>
     read<RssFeedItemPageRow>(
