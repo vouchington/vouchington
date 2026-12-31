@@ -127,6 +127,7 @@ vitest:
           - test-helpers/bun-test/shared-store-guard.mts
           - test-helpers/bun-test/shared-file-hooks.mts
           - test-helpers/bun-test/worker-attachment-baseline.mts
+          - test-helpers/bun-test/worker-attachment-guard.mts
           - test-helpers/bun-test/worker-attachment-checks.mts
           - test-helpers/bun-test/fork-leak.mts
           - test-helpers/bun-test/fork-leak-history.mts
