@@ -1,4 +1,5 @@
 import { createRequest } from '@voucha/test-helpers/api/server'
+import { callStructuredMcpTool, optionArgs } from '@voucha/test-helpers/mcp-tool-contract'
 import { createTestUser, insertTestList, insertTestPost } from '@voucha/test-helpers'
 import { describe, expect, it, onTestFinished } from 'vitest'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
@@ -64,6 +65,20 @@ describe('GET /api/v1/lists/feed', () => {
       .expect(200)
     expect(gap.body.results).toEqual([])
     expect(gap.body.page_info.has_next_page).toBe(true)
+    const fromTool = (after: string) =>
+      callStructuredMcpTool(
+        { ...viewer, membership_plan: null },
+        'read_my_lists',
+        optionArgs('feed', { after }),
+        ['lists:read'],
+      )
+    expect(await fromTool(page.body.page_info.end_cursor)).toMatchObject({
+      results: [],
+      page_info: gap.body.page_info,
+    })
+    expect(await fromTool(gap.body.page_info.end_cursor)).toMatchObject({
+      results: [expect.objectContaining({ entity_id: newer, list_name: 'First' })],
+    })
     const resumed = await reader
       .get('/api/v1/lists/feed')
       .query({ after: gap.body.page_info.end_cursor })
