@@ -153,6 +153,10 @@ already frozen that invoice's cap. This rare commit-order inversion is accepted:
 not rewrite a financial snapshot or increase an already allocated refund. Staff can inspect
 the retained evidence rather than treating provider timestamps as a global commit order.
 
+## DSA statement replay
+
+After an administrator rearms a submission, the API queues its ID when the submission switch and start date are set. Only the notifications worker needs the provider credentials. The pending row remains recoverable by the scheduled sweep.
+
 ## Copyright case purge
 
 A failed storage delete leaves its claim for the normal retry policy, and the monthly admission

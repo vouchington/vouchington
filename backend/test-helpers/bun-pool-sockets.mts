@@ -74,3 +74,14 @@ export function readBunPoolSocketHandles() {
   }
   return { active: new Set(active.values()), owned }
 }
+
+// pg-pool removes an idle client before its socket finishes closing. Give
+// already-ended writes two more close turns, never wait for an idle timeout.
+// The next procfs scan still counts every socket that remains open.
+export async function settleBunPoolCloses(waitForTurn: () => Promise<void>) {
+  for (let turn = 0; turn < 2; turn++) {
+    if (![...registry.streams.keys()].some(stream => stream.writableEnded && !stream.destroyed))
+      return
+    await waitForTurn()
+  }
+}

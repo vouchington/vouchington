@@ -87,9 +87,12 @@ describe('POST copyright DSA statement replay with operator submission gate enab
   useDsaStatementSubmissions()
   afterEach(() => vi.unstubAllEnvs())
 
-  it('enqueues the rearmed item once when provider credentials are configured', async () => {
-    vi.stubEnv('DSA_TRANSPARENCY_DATABASE_URL', 'https://transparency.dsa.ec.europa.eu/api/v1')
-    vi.stubEnv('DSA_TRANSPARENCY_DATABASE_TOKEN', 'synthetic-token')
+  it.each([
+    ['configured', 'https://transparency.dsa.ec.europa.eu/api/v1', 'synthetic-token'],
+    ['absent', undefined, undefined],
+  ] as const)('enqueues the rearmed item once with credentials %s', async (_, url, token) => {
+    vi.stubEnv('DSA_TRANSPARENCY_DATABASE_URL', url)
+    vi.stubEnv('DSA_TRANSPARENCY_DATABASE_TOKEN', token)
     const id = await deadLetter()
     const { request } = await requestAs({ extraRoles: ['administrator'] })
     expect((await request.post(path(id)).expect(200)).body).toEqual({ replayed: true })
