@@ -9,7 +9,7 @@ import { LocaleProvider } from '@/lib/i18n/ui-locale-context'
 // Components use data-pw (not data-testid) per project conventions.
 configure({ testIdAttribute: 'data-pw' })
 import { makeCommunity } from '@/test-helpers/api-responses/communities'
-import type { CommunityMembersManagerState } from '../use-community-members-manager'
+import type { ComponentProps } from 'react'
 import { BanDialog } from '../community-ban-dialog'
 
 const member: CommunityMember = {
@@ -25,9 +25,9 @@ const member: CommunityMember = {
   removed_by_id: null,
 }
 
-function makeState(
-  overrides: Partial<CommunityMembersManagerState> = {},
-): CommunityMembersManagerState {
+type BanState = ComponentProps<typeof BanDialog>['state']
+
+function makeState(overrides: Partial<BanState> = {}): BanState {
   return {
     banDialogUserId: member.user_id,
     setBanDialogUserId: vi.fn<(id: string | null) => void>(),
@@ -35,8 +35,9 @@ function makeState(
       (userId: string, opts?: { reason?: string; expiresAt?: string }) => Promise<void>
     >(() => Promise.resolve()),
     loading: new Map(),
+    dialogError: null,
     ...overrides,
-  } as unknown as CommunityMembersManagerState
+  }
 }
 
 describe('BanDialog', () => {

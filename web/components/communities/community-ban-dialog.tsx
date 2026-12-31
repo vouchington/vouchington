@@ -34,7 +34,10 @@ interface Props {
   banLoading: boolean
   community: Community
   member: Pick<CommunityMember, 'user_id'>
-  state: CommunityMembersManagerState
+  state: Pick<
+    CommunityMembersManagerState,
+    'loading' | 'dialogError' | 'handleBan' | 'banDialogUserId' | 'setBanDialogUserId'
+  >
   username?: string | null
 }
 

@@ -9,7 +9,6 @@ import type {
   CommunityBansResponseBody,
   CommunityMember,
 } from '@/types/api-responses'
-import type { CommunityMembersManagerState } from '@/components/communities/use-community-members-manager'
 import { EntityStoryFrame } from './entity-story-frame'
 
 const meta = {
@@ -63,13 +62,14 @@ const mockState = {
   setBanDialogUserId: fn<(id: string | null) => void>(),
   handleBan:
     fn<(userId: string, opts?: { reason?: string; expiresAt?: string }) => Promise<void>>(),
-  loading: null,
-} as unknown as CommunityMembersManagerState
+  loading: new Map(),
+  dialogError: null,
+}
 
 const mockStateOpen = {
   ...mockState,
   banDialogUserId: member.user_id,
-} as unknown as CommunityMembersManagerState
+}
 
 export const BanDialogClosed: Story = {
   render: () => (
