@@ -1,4 +1,5 @@
 'use client'
+import { ShareAudience } from './share-audience'
 
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
@@ -78,6 +79,7 @@ export function FollowerSendDialog({
                   'extracted.shared.followerSendDialog.notificationsAreOnlyDeliveredToPeople_ffe546a1',
                 )}
           </DialogDescription>
+          {sharing && <ShareAudience />}
         </DialogHeader>
         <div className='space-y-4'>
           <Label className='block text-sm'>

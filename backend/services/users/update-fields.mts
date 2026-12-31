@@ -25,6 +25,7 @@ const userMetricsVisibilityFields = [
   'followers_visibility',
   'follows_visibility',
   'rss_feed_follows_visibility',
+  'shares_visibility',
   'topic_follows_visibility',
 ] as const satisfies ReadonlyArray<keyof UpdateUserOptions>
 
@@ -104,6 +105,7 @@ export async function updateUserFields(
     followers_visibility,
     follows_visibility,
     likes_visibility,
+    shares_visibility: options.shares_visibility,
     rewards_program_statuses_visibility,
     rss_feed_follows_visibility,
     spending_categories_visibility,

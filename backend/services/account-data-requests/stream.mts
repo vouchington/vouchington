@@ -20,6 +20,7 @@ export function streamProfile(userId: string) {
       community_memberships_visibility,
       followers_visibility,
       likes_visibility,
+      shares_visibility,
       direct_messages_audience,
       default_post_broadcast,
       default_post_privacy,

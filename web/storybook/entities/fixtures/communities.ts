@@ -26,6 +26,7 @@ export const userMetrics: UserMetrics = {
     communities_member: false,
   },
   lists_visible: {
+    shares: true,
     users_following: true,
     users_followers: true,
     topics_following: true,

@@ -11,6 +11,7 @@ import {
 } from '../../helpers/follower-distribution.mts'
 
 let sharerId = ''
+let originalSharer: NonNullable<Awaited<ReturnType<typeof createTestUser>>>
 let followerId = ''
 let sharerUsername = ''
 let sharedPostId = ''
@@ -44,6 +45,7 @@ test.beforeAll(async () => {
   }
 
   sharerId = sharer.id
+  originalSharer = sharer
   followerId = follower.id
   sharerUsername = sharer.username ?? ''
   if (!sharerId || !followerId || !sharerUsername) {
@@ -80,6 +82,7 @@ test.describe('Feed Share And Send', () => {
       await sharerPage.getByTestId('post-detail-overflow-trigger').click()
       await expect(sharerPage.getByTestId('post-detail-share-button')).toBeEnabled()
       await sharerPage.getByRole('menuitem', { name: 'Share with a note' }).click()
+      await expect(sharerPage.getByRole('dialog')).toContainText('On your profile: Everyone')
       const note = sharerPage.getByTestId('follower-note')
       await expect(note).toBeEnabled()
       await note.pressSequentially('The final paragraph is worth reading.')
@@ -89,6 +92,27 @@ test.describe('Feed Share And Send', () => {
       )
     })
     await processLatestPostDistribution('post_share', sharedPostId)
+
+    const newcomer = await createTestUser({ username: `new-reader-${randomSuffix()}` })
+    await followUser(newcomer, originalSharer)
+    await withMonitoredPage(async reader => {
+      await loginAsUser(reader, newcomer.id)
+      await navigateTo(reader, `/user/${sharerUsername}`)
+      const about = reader.getByTestId('user-profile-tab-about')
+      await expect(about).toHaveAttribute('data-active', 'true')
+      const selectedColor = await about.evaluate(tab => getComputedStyle(tab).backgroundColor)
+      const shared = reader.getByTestId('user-profile-tab-shared')
+      await shared.click()
+      await expect(reader).toHaveURL(`/user/${sharerUsername}/shared`)
+      await expect(shared).toHaveAttribute('aria-current', 'page')
+      await expect(shared).toHaveCSS('background-color', selectedColor)
+      await expect(reader.getByRole('link', { name: sharedPostTitle })).toBeVisible()
+      await expect(reader.getByText('The final paragraph is worth reading.')).toBeVisible()
+      await expect(reader.getByRole('link', { name: 'RSS feed' })).toHaveAttribute(
+        'href',
+        `/rss/users/${sharerId}/shared`,
+      )
+    })
 
     await expect
       .poll(() => countPostFeedShares(followerId, sharerId, sharedPostId))

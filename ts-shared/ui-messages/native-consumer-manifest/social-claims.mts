@@ -122,6 +122,8 @@ export const SOCIAL_CLAIMS = [
   { key: 'shared.accountType.official', consumers: ['dotnet', 'swift'] },
   { key: 'shared.accountType.system', consumers: ['dotnet', 'swift'] },
   { key: 'shared.deleteShare', consumers: ['dotnet', 'swift'], pending: true },
+  { key: 'shared.profile.audience', consumers: ['dotnet', 'swift'], pending: true },
+  { key: 'shared.profile.shares', consumers: ['dotnet', 'swift'], pending: true },
   { key: 'shared.relationBlocked.follow', consumers: ['dotnet', 'swift'], pending: true },
   { key: 'shared.relationBlocked.reply', consumers: ['dotnet', 'swift'], pending: true },
   { key: 'shared.relationLimit.follow', consumers: ['dotnet', 'swift'] },

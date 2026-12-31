@@ -56,6 +56,7 @@ describe('settings in Spanish', () => {
           community_memberships_visibility: 'everyone',
           followers_visibility: 'everyone',
           likes_visibility: 'everyone',
+          shares_visibility: 'everyone',
           direct_messages_audience: 'everyone',
           default_post_broadcast: 'mutual_followers',
           default_post_privacy: 'private',

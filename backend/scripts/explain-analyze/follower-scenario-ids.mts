@@ -1,0 +1,10 @@
+export const FOLLOWER_SCENARIO_IDS = [
+  'follower-distribution-rate-limit-post_share',
+  'follower-distribution-rate-limit-post_send',
+  'follower-distribution-rate-limit-rss_feed_item_share',
+  'follower-distribution-rate-limit-rss_feed_item_send',
+  'profile-shares-newest',
+  'follower-distribution-selected-recipients',
+  'follower-retention-deliveries',
+  'follower-retention-selected',
+] as const

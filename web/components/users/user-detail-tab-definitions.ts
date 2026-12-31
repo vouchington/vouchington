@@ -17,6 +17,7 @@ export function buildUserProfileDropdownItems(
 ): UserDetailTab[] | null {
   if (
     tabName === 'about' ||
+    tabName === 'shared' ||
     tabName === 'topics' ||
     tabName === 'communities' ||
     tabName === 'referral-links'

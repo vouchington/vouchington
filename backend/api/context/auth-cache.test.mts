@@ -97,7 +97,7 @@ describe('signed-in request cache', () => {
     const { user } = await warmIdentity()
     const stale = await settleCacheFills(() => getUserPrivateByAnyCached(user.id))
     expect(stale?.suspended_at).toBeNull()
-    using eviction = vi.spyOn(invalidate, 'users').mockResolvedValueOnce(undefined)
+    using eviction = vi.spyOn(invalidate, 'usersWithMetrics').mockResolvedValueOnce(undefined)
     await suspendUser(admin, user.id, 'refuse')
     expect(eviction).toHaveBeenCalledWith(user.id)
     expect((await getUserPrivateByAnyCached(user.id))?.suspended_at).toBeNull()

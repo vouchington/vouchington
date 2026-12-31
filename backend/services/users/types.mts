@@ -69,6 +69,7 @@ export type UpdateUserOptions = {
   community_memberships_visibility?: UserPrivacyAudience
   followers_visibility?: UserPrivacyAudience
   likes_visibility?: UserPrivacyAudience
+  shares_visibility?: UserPrivacyAudience
   direct_messages_audience?: UserPrivacyAudience
   default_post_broadcast?: 'everyone' | 'users' | 'followers' | 'mutual_followers'
   default_post_privacy?: 'public' | 'private'

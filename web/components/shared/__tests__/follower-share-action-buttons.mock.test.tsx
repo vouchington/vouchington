@@ -57,7 +57,7 @@ describe('FollowerShareActionButtons', () => {
     expect(screen.getByRole('button', { name: 'More actions' })).toContainElement(
       screen.getByTestId('more-horizontal-icon'),
     )
-    for (const name of ['Share with followers', 'Share with a note']) {
+    for (const name of [/^Share with followers/, 'Share with a note']) {
       expect(
         within(screen.getByRole('button', { name })).getByTestId('share-2-icon'),
       ).toBeInTheDocument()

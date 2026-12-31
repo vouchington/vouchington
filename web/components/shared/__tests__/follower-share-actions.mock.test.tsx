@@ -27,6 +27,7 @@ vi.mock(
   import('@/lib/auth/context'),
   () =>
     ({
+      useOptionalAuth: () => ({ currentUser: mockCurrentUser }),
       useAuth: () => ({
         currentUser: mockCurrentUser,
         isAuthenticated: mockCurrentUser !== null,
@@ -182,7 +183,7 @@ describe('FollowerShareActions', () => {
       />,
     )
 
-    fireEvent.click(screen.getByRole('button', { name: 'Share with followers' }))
+    fireEvent.click(screen.getByRole('button', { name: /^Share with followers/ }))
 
     await act(async () => {
       await vi.mocked(sharePostWithFollowers).mock.results.at(-1)!.value
@@ -203,7 +204,7 @@ describe('FollowerShareActions', () => {
       />,
     )
 
-    fireEvent.click(screen.getByRole('button', { name: 'Share with followers' }))
+    fireEvent.click(screen.getByRole('button', { name: /^Share with followers/ }))
 
     await act(async () => {
       await vi.mocked(shareRssFeedItemWithFollowers).mock.results.at(-1)!.value
@@ -222,7 +223,7 @@ describe('FollowerShareActions', () => {
       />,
     )
 
-    fireEvent.click(screen.getByRole('button', { name: 'Share with followers' }))
+    fireEvent.click(screen.getByRole('button', { name: /^Share with followers/ }))
 
     await act(async () => {
       await vi

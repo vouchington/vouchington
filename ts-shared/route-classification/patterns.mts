@@ -101,6 +101,9 @@ const PRIVATE_USER_PROFILE_COLLECTIONS_RE = new RegExp(
 
 /** All other private dynamic routes (edit/create/settings/admin sub-pages). */
 export const PRIVATE_DYNAMIC_ROUTE_PATTERNS: readonly RegExp[] = [
+  /^\/user\/[^/]+\/shared(?:\/|$)/,
+  /^\/rss\/users\/[^/]+\/shared(?:\/|$)/,
+  /^\/api\/v1\/users\/[^/]+\/shares(?:\/|$)/,
   /^\/(article|blog-post|experience|discussion|review|story)\/[^/]+\/(edit|tags)(?:\/|$)/,
   /^\/(articles|blog|experiences|discussions|links|reviews)\/create(?:\/|$)/,
   /^\/communities\/[^/]+\/settings(?:\/|$)/,

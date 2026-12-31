@@ -15,6 +15,10 @@ vi.mock(import('@/lib/on-error'), async original => ({
   onSuccess: vi.fn<VitestLooseMock>(),
 }))
 vi.mock(import('@/lib/auth/context'), () => ({
+  useOptionalAuth: vi.fn<VitestLooseMock>().mockReturnValue({
+    currentUser: { id: 'me', shares_visibility: 'followers' },
+    isAuthenticated: true,
+  }),
   useAuth: vi
     .fn<VitestLooseMock>()
     .mockReturnValue({ currentUser: { id: 'me' }, isAuthenticated: true }),

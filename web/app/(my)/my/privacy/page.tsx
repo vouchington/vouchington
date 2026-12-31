@@ -35,6 +35,7 @@ export default async function PrivacyPage() {
           community_memberships_visibility: currentUser.community_memberships_visibility,
           followers_visibility: currentUser.followers_visibility,
           likes_visibility: currentUser.likes_visibility,
+          shares_visibility: currentUser.shares_visibility,
           direct_messages_audience: currentUser.direct_messages_audience,
           default_post_broadcast: currentUser.default_post_broadcast,
           default_post_privacy: currentUser.default_post_privacy,

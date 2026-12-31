@@ -627,6 +627,16 @@
     "coldPrimary": 4,
     "isolation": { "owned": "Fixture idOrSlug path parameter" }
   },
+  "GET /api/v1/users/:idOrSlug/shares": {
+    "cold": 1,
+    "warm": 1,
+    "coldPrimary": 1,
+    "warmPrimary": 1,
+    "reason": "getUserShares checks live visibility and published items on the primary.",
+    "httpCache": "bypass",
+    "cacheReason": "Withdrawing a share or restricting visibility must take effect immediately.",
+    "isolation": { "owned": "Fixture idOrSlug path parameter" }
+  },
   "GET /api/v1/users/:idOrSlug/topics/:listType": {
     "cold": 6,
     "warm": 2,

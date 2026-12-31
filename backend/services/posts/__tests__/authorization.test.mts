@@ -17,6 +17,7 @@ function makeUser(overrides: Partial<PrivateUser> = {}): PrivateUser {
     community_memberships_visibility: 'everyone',
     followers_visibility: 'everyone',
     likes_visibility: 'everyone',
+    shares_visibility: 'everyone',
     direct_messages_audience: 'everyone',
     default_post_broadcast: 'everyone',
     default_post_privacy: 'public',

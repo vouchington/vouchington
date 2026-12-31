@@ -3,6 +3,7 @@
 import { DropdownMenuItem } from '@/components/ui/dropdown-menu'
 import * as Sentry from '@sentry/nextjs'
 import { EntityActionIcons } from '@/components/shared/entity-action-icons'
+import { ShareAudience } from '@/components/shared/share-audience'
 import { useTranslations } from '@/lib/i18n/use-translations'
 
 interface FollowerShareMenuItemsProps {
@@ -34,6 +35,7 @@ export function FollowerShareMenuItems({
       >
         <ShareIcon />
         {t('extracted.posts.followerShareMenuItems.shareWithFollowers_17e9713e')}
+        <ShareAudience />
       </DropdownMenuItem>
       {onDeleteShare && (
         <DropdownMenuItem
