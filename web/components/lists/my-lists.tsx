@@ -1,8 +1,11 @@
 'use client'
 
 import Link from 'next/link'
+import { useUnavailableFollows } from './use-unavailable-follows'
+import { Button } from '@/components/ui/button'
 import { ProvenanceBadges } from '@/components/provenance/provenance-badges'
 import { InfiniteScroll } from '@/components/shared/infinite-scroll'
+import { ListEnd } from '@/components/shared/list-end'
 import { usePaginatedList } from '@/hooks/use-paginated-list'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { listHref } from '@/lib/links/entity-href'
@@ -14,6 +17,7 @@ type MyListsPage = Pick<ListsSearchResponseBody, 'results' | 'page_info'> & {
   lists: Record<string, MyList>
 }
 type FollowedListsPage = Pick<ListsSearchResponseBody, 'results' | 'page_info'> & {
+  unavailable_list_ids: string[]
   lists: Record<string, FollowedList>
 }
 
@@ -55,20 +59,52 @@ export function MyLists({
       ),
     ).values(),
   ]
-  const hasFollowedSection = followedLists.length > 0 || followedPagination.hasNextPage
+  const { focus, pending, failed, rows, unfollow } = useUnavailableFollows(
+    followedPagination.pages[0]!.unavailable_list_ids,
+  )
+  const hasFollowedSection =
+    followedLists.length > 0 || followedPagination.hasNextPage || rows.length > 0
+
   return (
     <div className='space-y-6'>
+      {!hasFollowedSection && followedData.unavailable_list_ids.length > 0 && <ListEnd />}
       {hasFollowedSection && (
         <section
           aria-labelledby='followed-lists-heading'
           data-pw='followed-lists'
         >
-          <h2
-            id='followed-lists-heading'
-            className='mb-2 text-lg font-semibold'
-          >
-            {t('extracted.lists.myLists.listsYouFollow')}
-          </h2>
+          <div ref={focus}>
+            <h2
+              id='followed-lists-heading'
+              data-focus-fallback
+              tabIndex={-1}
+              className='mb-2 text-lg font-semibold'
+            >
+              {t('extracted.lists.myLists.listsYouFollow')}
+            </h2>
+            {rows.length > 0 && (
+              <ul className='mb-3 flex flex-wrap gap-2'>
+                {rows.map(({ id, number }) => (
+                  <li
+                    key={id}
+                    data-focus-row={number}
+                  >
+                    <Button
+                      type='button'
+                      variant='outline'
+                      size='sm'
+                      disabled={pending !== null}
+                      loading={pending === String(number)}
+                      onClick={() => unfollow(id, number)}
+                    >
+                      {t('extracted.lists.myLists.unfollowUnavailable', { number })}
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {failed && <p role='alert'>{t('extracted.app.error.somethingWentWrong_ab827e3f')}</p>}
+          </div>
           <InfiniteScroll
             hasNextPage={followedPagination.hasNextPage}
             endCursor={followedPagination.endCursor}

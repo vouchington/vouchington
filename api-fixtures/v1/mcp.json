@@ -7195,7 +7195,7 @@
                       "additionalProperties": false
                     },
                     {
-                      "$ref": "#/$defs/S2"
+                      "$ref": "#/$defs/S3"
                     }
                   ]
                 },
@@ -7267,14 +7267,14 @@
                           }
                         },
                         "page_info": {
-                          "$ref": "#/$defs/S3"
+                          "$ref": "#/$defs/S2"
                         }
                       },
                       "required": ["success", "results", "page_info"],
                       "additionalProperties": false
                     },
                     {
-                      "$ref": "#/$defs/S2"
+                      "$ref": "#/$defs/S3"
                     }
                   ]
                 },
@@ -7295,7 +7295,7 @@
                       "additionalProperties": false
                     },
                     {
-                      "$ref": "#/$defs/S2"
+                      "$ref": "#/$defs/S3"
                     }
                   ]
                 },
@@ -7315,14 +7315,49 @@
                           }
                         },
                         "page_info": {
-                          "$ref": "#/$defs/S3"
+                          "$ref": "#/$defs/S2"
                         }
                       },
                       "required": ["success", "results", "page_info"],
                       "additionalProperties": false
                     },
                     {
-                      "$ref": "#/$defs/S2"
+                      "$ref": "#/$defs/S3"
+                    }
+                  ]
+                },
+                {
+                  "type": "object",
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "success": {
+                          "const": true
+                        },
+                        "results": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/$defs/S1"
+                          }
+                        },
+                        "page_info": {
+                          "$ref": "#/$defs/S2"
+                        },
+                        "unavailable_list_ids": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "description": "On the first page, IDs of unavailable lists you can unfollow."
+                        }
+                      },
+                      "required": ["success", "results", "page_info", "unavailable_list_ids"],
+                      "additionalProperties": false
+                    },
+                    {
+                      "$ref": "#/$defs/S3"
                     }
                   ]
                 }
@@ -7435,19 +7470,6 @@
                 "S2": {
                   "type": "object",
                   "properties": {
-                    "success": {
-                      "const": false
-                    },
-                    "error": {
-                      "type": "string"
-                    }
-                  },
-                  "required": ["success", "error"],
-                  "additionalProperties": false
-                },
-                "S3": {
-                  "type": "object",
-                  "properties": {
                     "has_next_page": {
                       "type": "boolean"
                     },
@@ -7474,6 +7496,19 @@
                   },
                   "required": ["has_next_page", "start_cursor", "end_cursor"],
                   "additionalProperties": false
+                },
+                "S3": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "const": false
+                    },
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": ["success", "error"],
+                  "additionalProperties": false
                 }
               }
             },
@@ -7488,7 +7523,7 @@
                 "items": "#/anyOf/1",
                 "get": "#/anyOf/2",
                 "list": "#/anyOf/3",
-                "following": "#/anyOf/3"
+                "following": "#/anyOf/4"
               }
             }
           },

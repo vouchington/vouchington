@@ -38,6 +38,7 @@ app.route('/api/v1/lists/following').get(async (ctx: Context) => {
   await ctx.pipeline(
     streamJsonObject({
       results: lists.map(list => ({ __entity_type: 'list' as const, id: list.id })),
+      unavailable_list_ids: result.unavailable_list_ids,
       page_info: result.page_info,
       lists: Object.fromEntries(lists.map(list => [list.id, list])),
     }),

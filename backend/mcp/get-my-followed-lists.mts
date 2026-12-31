@@ -12,7 +12,7 @@ type ToolArgs = {
   after?: string
 }
 
-type ToolResult = McpPage<McpList> | InvalidCursorResult
+type ToolResult = (McpPage<McpList> & { unavailable_list_ids: string[] }) | InvalidCursorResult
 
 const { default: defaultLimit, max } = LIST_PAGE_LIMIT
 
@@ -32,7 +32,14 @@ const tool: MergedToolSource<ToolArgs, ToolResult> = {
     requiredScopes: ['lists:read'],
     annotations: { readOnlyHint: true },
     api: [{ method: 'GET', path: '/api/v1/lists/following' }],
-    outputSchema: outcomeSchema('success', pageProperties(mcpListSchema())),
+    outputSchema: outcomeSchema('success', {
+      ...pageProperties(mcpListSchema()),
+      unavailable_list_ids: {
+        type: 'array',
+        items: { type: 'string', format: 'uuid' },
+        description: 'On the first page, IDs of unavailable lists you can unfollow.',
+      },
+    }),
   },
   function:
     (currentUser: BasicUser) =>
@@ -46,6 +53,7 @@ const tool: MergedToolSource<ToolArgs, ToolResult> = {
       if (!page) return INVALID_CURSOR_RESULT
       return {
         success: true,
+        unavailable_list_ids: page.unavailable_list_ids,
         results: await toMcpLists(page.results),
         page_info: page.page_info,
       }

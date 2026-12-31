@@ -33,6 +33,7 @@ export default async function MyListsPage() {
       <CreateListButton />
       <MyLists
         followedData={{
+          unavailable_list_ids: followedData.unavailable_list_ids,
           results: followedData.results,
           page_info: followedData.page_info,
           lists: Object.fromEntries(

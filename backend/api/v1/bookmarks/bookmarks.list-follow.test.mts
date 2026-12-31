@@ -65,11 +65,21 @@ describe('list follow bookmarks', () => {
     await request.get(`/api/v1/lists/${list.id}`).expect(404)
     const hidden = await request.get('/api/v1/lists/following').expect(200)
     expect(hidden.body.results).toEqual([])
+    expect(hidden.body.unavailable_list_ids).toEqual([list.id])
+    expect(hidden.body.lists).toEqual({})
+    const tool = await callStructuredMcpTool(
+      { ...follower, membership_plan: 'plus' },
+      'read_my_lists',
+      optionArgs('following', {}),
+      ['lists:read'],
+    )
+    expect(tool).toMatchObject({ results: [], unavailable_list_ids: [list.id] })
 
     await setTestListVisibility(list.id, 'public')
     await request.get(`/api/v1/lists/${list.id}`).expect(200)
     const restored = await request.get('/api/v1/lists/following').expect(200)
     expect(restored.body.results).toEqual([{ __entity_type: 'list', id: list.id }])
+    expect(restored.body.unavailable_list_ids).toEqual([])
   })
 
   it('allows an explicit unfollow while the followed list is private', async () => {

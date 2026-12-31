@@ -59,6 +59,8 @@ describe('GET /api/v1/lists/following', () => {
     await setTestListVisibility(list.id, 'unlisted')
     const hidden = await request.get('/api/v1/lists/following').expect(200)
     expect(hidden.body.results).toEqual([])
+    expect(hidden.body.unavailable_list_ids).toEqual([list.id])
+    expect(hidden.body.lists).toEqual({})
   })
 })
 

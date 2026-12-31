@@ -3003,6 +3003,7 @@
 {"id":"copy.extracted.lists.listsSidebarGroup.createNewList_3fb9aa9b","value":"Criar nova lista"},
 {"id":"copy.extracted.lists.listsSidebarGroup.myLists_94de1d96","value":"Minhas listas"},
 {"id":"copy.extracted.lists.myLists.listsYouFollow","value":"Listas que você segue"},
+{"id":"copy.extracted.lists.myLists.unfollowUnavailable","value":"Deixar de seguir a lista indisponível {number}"},
 {"id":"copy.extracted.lists.page.manageYourCuratedLists_1a2b3c4d","value":"Gerencie suas listas curadas"},
 {"id":"copy.extracted.lists.page.youHaveNoListsYet_7ef3cbb9","value":"Você ainda não tem listas."},
 {"id":"copy.extracted.lists.quickCreateList.createAndAdd_1f0cce16","value":"Criar e adicionar"},
