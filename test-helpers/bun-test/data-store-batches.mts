@@ -24,6 +24,9 @@ export async function runStoreBatches(
   // With --parallel > 1 Bun 1.5 reuses modules but runs the shutdown hook
   // after every file, closing the shared pools. Give each process its own batch.
   const size = shared ? 16 : count * 8
+  // Local diagnostics collect coverage by default. CI explicitly disables
+  // it on shards that only consume JUnit and timings.
+  const coverage = process.env.VITEST_COVERAGE_ENABLED !== 'false'
   // Bun executes preload afterAll hooks in reverse. Keep the setup graph alive
   // for the attachment check and the shared queues' final drain.
   const setup = [...backendDataStoreTestDefaults.setupFiles]
@@ -54,9 +57,9 @@ export async function runStoreBatches(
           : './test-helpers/bun-test/worker-attachment-guard.mts',
         '--reporter=junit',
         `--reporter-outfile=${junit}`,
-        '--coverage',
-        '--coverage-reporter=lcov',
-        `--coverage-dir=${directory}`,
+        ...(coverage
+          ? ['--coverage', '--coverage-reporter=lcov', `--coverage-dir=${directory}`]
+          : []),
         ...files.slice(offset, offset + size).map(file => `./${file}`),
       ],
       {
@@ -72,7 +75,7 @@ export async function runStoreBatches(
       },
     )
     if (result.status !== 0) return result.status
-    for (const path of [junit, join(directory, 'lcov.info')]) {
+    for (const path of coverage ? [junit, join(directory, 'lcov.info')] : [junit]) {
       if (!statSync(path).size) throw new Error(`Empty batch report: ${path}`)
     }
     checkBunSkips(junit)
