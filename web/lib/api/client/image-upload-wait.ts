@@ -42,7 +42,7 @@ export async function pollImageUntilUploaded(
       if (state.blocked) throw new ImageBlockedError(imageId)
       if (state.upload_status === 'failed')
         throw imageUploadFailedError(state.upload_error ?? 'Image processing failed', 422)
-      return state.upload_status === 'complete' || state.ready
+      return state.ready
     },
   })
 }

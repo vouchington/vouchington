@@ -7841,6 +7841,7 @@
 {"id":"copy.shared.household.sharedNumbered","value":"Shared household {index}"},
 {"id":"copy.shared.household.yours","value":"Your household"},
 {"id":"copy.shared.imageUpload.change","value":"Change image"},
+{"id":"copy.shared.imageUpload.notReady","value":"This image is still being processed. Wait a moment and try again."},
 {"id":"copy.shared.imageUpload.placementLimit","value":"This image is already used in many places. Remove it from another profile, topic, community, or post before adding it here."},
 {"id":"copy.shared.imageUpload.postSavedNoImages","value":"Post saved, but images could not be updated. Please try again."},
 {"id":"copy.shared.imageUpload.postSavedReason","value":"Post saved, but images failed: {reason}"},

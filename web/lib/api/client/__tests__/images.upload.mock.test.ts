@@ -44,7 +44,7 @@ describe('images', () => {
   })
 
   describe('uploadImageFile', () => {
-    it('resolves with image id after REST reports upload complete while moderation is pending', async () => {
+    it('waits until ready after REST reports upload complete while moderation is pending', async () => {
       mockPost
         .mockResolvedValueOnce({
           upload: {
@@ -65,11 +65,24 @@ describe('images', () => {
       vi.stubGlobal('fetch', fetchMock)
 
       const file = new File(['x'], 'a.png', { type: 'image/png' })
-      const id = await uploadImageFile(file)
+      let settled = false
+      const uploadPromise = uploadImageFile(file).then(id => {
+        settled = true
+        return id
+      })
+      await flushMicrotasks()
+      await vi.advanceTimersByTimeAsync(0)
+      expect(settled).toBe(false)
+      opened.mock.calls[0]![0].emit(
+        'state',
+        makeState({ id: 'new-id', upload_status: 'complete', ready: true }),
+      )
+
+      const id = await uploadPromise
       expect(id).toBe('new-id')
     })
 
-    it('streams until upload complete when completion returns processing', async () => {
+    it('streams until ready when completion returns processing', async () => {
       mockPost
         .mockResolvedValueOnce({
           upload: {
@@ -90,7 +103,10 @@ describe('images', () => {
       const uploadPromise = uploadImageFile(file)
       await flushMicrotasks()
       await vi.advanceTimersByTimeAsync(0)
-      opened.mock.calls[0]![0].emit('state', makeState({ id: 'new-id', upload_status: 'complete' }))
+      opened.mock.calls[0]![0].emit(
+        'state',
+        makeState({ id: 'new-id', upload_status: 'complete', ready: true }),
+      )
 
       const id = await uploadPromise
       expect(id).toBe('new-id')

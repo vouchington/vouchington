@@ -7835,6 +7835,7 @@
 {"id":"copy.shared.household.sharedNumbered","value":"Foyer partagé {index}"},
 {"id":"copy.shared.household.yours","value":"Votre foyer"},
 {"id":"copy.shared.imageUpload.change","value":"Changer l’image"},
+{"id":"copy.shared.imageUpload.notReady","value":"Cette image est encore en cours de traitement. Attendez un instant et réessayez."},
 {"id":"copy.shared.imageUpload.placementLimit","value":"Cette image est déjà utilisée à de nombreux endroits. Retirez-la d’un autre profil, sujet, communauté ou publication avant de l’ajouter ici."},
 {"id":"copy.shared.imageUpload.postSavedNoImages","value":"La publication est enregistrée, mais les images n’ont pas pu être mises à jour. Veuillez réessayer."},
 {"id":"copy.shared.imageUpload.postSavedReason","value":"La publication est enregistrée, mais les images ont échoué : {reason}"},

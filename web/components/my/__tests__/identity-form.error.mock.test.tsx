@@ -169,6 +169,23 @@ describe('IdentityForm error handling', () => {
     })
   })
 
+  it('explains to wait when the image is still being processed', async () => {
+    mockUpdateMyIdentity.mockRejectedValueOnce(
+      new ApiError('Image is not ready for a public surface', 409, {
+        code: 'IMAGE_NOT_READY',
+      }),
+    )
+
+    render(<IdentityForm {...baseProps} />)
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Upload image' }))
+    })
+
+    expect(toastMock.error).toHaveBeenCalledWith(
+      'This image is still being processed. Wait a moment and try again.',
+    )
+  })
+
   it('explains how to recover when an image placement limit is reached', async () => {
     mockUpdateMyIdentity.mockRejectedValueOnce(
       new ApiError('Image placement limit reached', 409, {

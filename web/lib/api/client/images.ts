@@ -54,7 +54,7 @@ export async function uploadImageFile(file: File, options: UploadOptions = {}): 
       if (state.upload_status === 'failed') {
         throw imageUploadFailedError(state.upload_error ?? 'Image processing failed', 422)
       }
-      if (state.upload_status === 'complete' || state.ready) return result.id
+      if (state.ready) return result.id
     } catch (err) {
       if (err instanceof ApiError && err.status === 404) {
         throw new ImageUnavailableError(result.id)
