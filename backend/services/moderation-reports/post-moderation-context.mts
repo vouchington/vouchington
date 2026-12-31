@@ -101,18 +101,13 @@ export async function getPostModerationContextBatch(
       AND t.deleted_at IS NULL
   `)
 
+  const readPosts = () => read(postsQuery, options)
+  const readAgents = () => read(agentQuery, options)
+  const readTags = () => read(tagsQuery, options)
   const [postsResult, agentResult, tagsResult] =
     options.query || options.client
-      ? [
-          await read(postsQuery, options),
-          await read(agentQuery, options),
-          await read(tagsQuery, options),
-        ]
-      : await Promise.all([
-          read(postsQuery, options),
-          read(agentQuery, options),
-          read(tagsQuery, options),
-        ])
+      ? [await readPosts(), await readAgents(), await readTags()]
+      : await Promise.all([readPosts(), readAgents(), readTags()])
 
   // Build agent_added_tags map
   const tagsByPost = new Map<string, string[]>()
