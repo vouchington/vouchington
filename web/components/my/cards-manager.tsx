@@ -8,6 +8,7 @@ import { useAddOnce } from '@/hooks/use-add-once'
 import { useLoadingIds } from '@/hooks/use-loading-ids'
 import { useRowDrafts } from '@/hooks/use-row-drafts'
 import { useRowFocus } from '@vouchington/react-focus'
+import { useCardRemovalPrompts } from './cards-manager/use-card-removal-prompts'
 import { usePaginatedList } from '@/hooks/use-paginated-list'
 import { createMyCard, deleteMyCard, updateMyCard } from '@/lib/api/client'
 import { InfiniteScroll } from '@/components/shared/infinite-scroll'
@@ -39,8 +40,8 @@ export function CardsManager({ initialData }: Props) {
   const [deletedIds, setDeletedIds] = useState(new Set<string>())
   const cards = mergeCardPages(pages, { upserts, deletedIds })
   const edits = useRowDrafts(EMPTY_CARD_EDIT_FORM)
-  const [confirmingDeleteId, setConfirmingDeleteId] = useState<string | null>(null)
-  const rowFocus = useRowFocus({ editingId: edits.editingId, confirmingId: confirmingDeleteId })
+  const removals = useCardRemovalPrompts()
+  const rowFocus = useRowFocus({ editingId: edits.editingId, confirmingId: removals.confirmingId })
   const { loadingIds, runWithLoadingId } = useLoadingIds()
   const addOnce = useAddOnce(createMyCard)
   const addingRef = useRef(false)
@@ -82,10 +83,7 @@ export function CardsManager({ initialData }: Props) {
       })
       return
     }
-    if (payload === null) {
-      edits.discard(id)
-      return
-    }
+    if (payload === null) return edits.discard(id)
     try {
       await runWithLoadingId(id, async () => {
         const { card: updated } = await updateMyCard(id, payload)
@@ -114,7 +112,7 @@ export function CardsManager({ initialData }: Props) {
             ? { ...prev, authorized_user_of_card_id: '' }
             : prev,
         )
-        setConfirmingDeleteId(current => (current === id ? null : current))
+        removals.close(id)
         onSuccess(t('extracted.my.cardsManager.cardRemoved_0e75e7b8'))
       })
     } catch (err) {
@@ -143,6 +141,7 @@ export function CardsManager({ initialData }: Props) {
             <li
               key={card.id}
               data-focus-row={card.id}
+              onFocusCapture={() => removals.focus(card.id)}
               className='rounded-md border p-3 sm:p-4'
             >
               {edits.editingId === card.id ? (
@@ -166,14 +165,14 @@ export function CardsManager({ initialData }: Props) {
                 <CardDisplayRow
                   card={card}
                   cards={cards}
-                  confirmingDeleteId={confirmingDeleteId}
+                  confirmingDelete={removals.has(card.id)}
                   loading={loadingIds.has(card.id)}
                   onEdit={() => startEdit(card)}
                   onConfirmDelete={() => {
                     void handleDelete(card.id)
                   }}
-                  onCancelDelete={() => setConfirmingDeleteId(null)}
-                  onStartDelete={() => setConfirmingDeleteId(card.id)}
+                  onCancelDelete={() => removals.close(card.id)}
+                  onStartDelete={() => removals.open(card.id)}
                 />
               )}
             </li>

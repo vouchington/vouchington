@@ -31,7 +31,7 @@ describe('money summaries', () => {
         <CardDisplayRow
           card={card}
           cards={[card]}
-          confirmingDeleteId={null}
+          confirmingDelete={false}
           loading={false}
           onEdit={noOp}
           onConfirmDelete={noOp}
