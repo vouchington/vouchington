@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useTransition } from 'react'
+import { ApiError } from '@vouchington/api-client'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { EntityActionIcons } from '@/components/shared/entity-action-icons'
@@ -20,6 +21,7 @@ interface CommunityListItemCardProps {
   data: CommunityListPageData
   communitySlug: string
   canManage?: boolean
+  onRemoved?: (id: string) => void
 }
 
 export function CommunityListItemCard({
@@ -28,6 +30,7 @@ export function CommunityListItemCard({
   data,
   communitySlug,
   canManage = false,
+  onRemoved,
 }: CommunityListItemCardProps) {
   const t = useTranslations()
   const { refresh } = useRouter()
@@ -41,11 +44,21 @@ export function CommunityListItemCard({
     setIsRemoving(true)
     try {
       await removeCommunityListItem(communitySlug, itemType, item.id)
+      onRemoved?.(item.id)
       startTransition(() => refresh())
       onSuccess(
         t('extracted.communities.communityListItemCard.labelRemovedFromList_02b1f933', { label }),
       )
     } catch (err) {
+      if (err instanceof ApiError && err.status === 404) {
+        onRemoved?.(item.id)
+        startTransition(() => refresh())
+        onError(err, {
+          fallback: t('extracted.api.errorHelpers.thisResourceIsNoLongerAvailable_fe97b81d'),
+          useServerMessage: false,
+        })
+        return
+      }
       onError(err, {
         fallback: t(
           'extracted.communities.communityListItemCard.failedToRemoveLabelFromList_fc3847da',
