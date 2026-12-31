@@ -32,7 +32,7 @@ describe('FollowerShareMenuItems', () => {
     )
 
     expect(
-      within(screen.getByRole('button', { name: 'Share with followers' })).getByTestId(
+      within(screen.getByRole('button', { name: /^Share with followers/ })).getByTestId(
         'share-2-icon',
       ),
     ).toBeInTheDocument()
