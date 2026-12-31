@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import { getStoryMemberPage } from '@/lib/api/client/stories'
 import { useTranslations } from '@/lib/i18n/use-translations'
@@ -30,7 +31,6 @@ export function InlineStorySources({
   const [loading, setLoading] = useState(false)
   const [loadError, setLoadError] = useState(false)
   if (!storyId || !preview) return null
-  const currentStoryId = storyId
 
   const items = new Map(Object.entries(initialItems))
   const bookmarks: Record<string, Record<string, boolean>> = { ...initialBookmarks }
@@ -45,12 +45,12 @@ export function InlineStorySources({
   const pageInfo = lastPage?.page_info ?? preview.page_info
   const hasNextPage = pageInfo.has_next_page && pageInfo.end_cursor !== null
 
-  async function loadMore() {
+  const loadMore = async () => {
     if (loading || !hasNextPage || !pageInfo.end_cursor) return
     setLoading(true)
     setLoadError(false)
     try {
-      const page = await getStoryMemberPage(currentStoryId, {
+      const page = await getStoryMemberPage(storyId, {
         after: pageInfo.end_cursor,
         excludeItemId: primaryItemId,
       })
@@ -69,9 +69,14 @@ export function InlineStorySources({
   return (
     <details className='rounded-md border px-3 py-2'>
       <summary className='cursor-pointer text-sm font-medium'>
-        {t('extracted.news.newsItemClusterRelatedItems.relatedArticles', {
-          count: memberIds.length,
-        })}
+        {t(
+          hasNextPage
+            ? 'extracted.news.newsItemClusterRelatedItems.relatedArticlesMore'
+            : 'extracted.news.newsItemClusterRelatedItems.relatedArticles',
+          {
+            count: memberIds.length,
+          },
+        )}
       </summary>
       <ul className='mt-2 space-y-2'>
         {memberIds.map(id => {
@@ -98,7 +103,13 @@ export function InlineStorySources({
           {loadError && (
             <p role='alert'>{t('extracted.news.newsItemClusterRelatedItems.loadError')}</p>
           )}
-          <Button type='button' variant='ghost' size='sm' disabled={loading} onClick={loadMore}>
+          <Button
+            type='button'
+            variant='ghost'
+            size='sm'
+            disabled={loading}
+            onClick={loadMore}
+          >
             {loading
               ? t('extracted.news.newsItemClusterRelatedItems.loading')
               : loadError
@@ -129,10 +140,10 @@ function InlineStorySourceLink({
   const { setRead } = useReadBookmark('rss_feed_item', id, initialRead)
   return (
     <li>
-      <a
+      <Link
         href={href}
         {...articleLink(id)}
-        onClick={() => void setRead(true)}
+        onClick={() => setRead(true)}
         target='_blank'
         rel='nofollow noopener noreferrer'
         className='hover:underline'
@@ -142,7 +153,7 @@ function InlineStorySourceLink({
           detectedLanguage={item.lingua_rs_detected_language}
           fallback={fallback}
         />
-      </a>
+      </Link>
     </li>
   )
 }

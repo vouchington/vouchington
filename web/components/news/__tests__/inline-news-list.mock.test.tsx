@@ -5,7 +5,9 @@ import { projectMediaListing } from '@/lib/view-models/media-listing'
 import { getStoryMemberPage } from '@/lib/api/client/stories'
 import { InlineNewsList } from '../inline-news-list'
 
-vi.mock(import('@/lib/api/client/stories'), () => ({ getStoryMemberPage: vi.fn() }))
+vi.mock(import('@/lib/api/client/stories'), () => ({
+  getStoryMemberPage: vi.fn<typeof getStoryMemberPage>(),
+}))
 
 vi.mock(import('../news-item-actions'), () => ({
   NewsItemActions: () => <button type='button'>Actions</button>,
@@ -13,9 +15,6 @@ vi.mock(import('../news-item-actions'), () => ({
 vi.mock(import('../news-item-header'), () => ({ NewsItemHeader: () => <div /> }))
 vi.mock(import('@/components/shared/markdown-content'), () => ({
   MarkdownContent: ({ html }) => <div>{html}</div>,
-}))
-vi.mock(import('@/components/rss-feed-items/near-viewport-media'), () => ({
-  NearViewportMedia: ({ children }) => <>{children}</>,
 }))
 
 describe('inline article list', () => {
@@ -121,13 +120,16 @@ describe('inline article list', () => {
       />,
     )
 
+    const details = document.querySelector('details')
+    expect(details).not.toBeNull()
+    details!.open = true
     expect(screen.getByRole('link', { name: 'Member article' })).toHaveAttribute(
       'href',
       'https://example.org/member?utm_source=voucha.ai&utm_medium=referral',
     )
-    const continuationButton = screen.getAllByRole('button').find(button =>
-      button.textContent?.toLowerCase().includes('load'),
-    )
+    const continuationButton = screen
+      .getAllByRole('button')
+      .find(button => button.textContent?.toLowerCase().includes('load'))
     expect(continuationButton).toBeDefined()
     continuationButton?.click()
     expect(await screen.findByRole('link', { name: 'Continued article' })).toBeVisible()

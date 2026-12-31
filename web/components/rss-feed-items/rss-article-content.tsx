@@ -94,6 +94,7 @@ export function RssArticleContent({
               html={contentHtml}
               className='prose prose-sm max-w-none [overflow-wrap:anywhere] dark:prose-invert prose-img:max-w-full prose-pre:max-w-full prose-pre:overflow-x-auto'
               features={MARKDOWN_CONTENT_FEATURES_RICH}
+              lazyImages={deferMedia}
               lang={contentLanguage}
             />
           ) : preview.description ? (
