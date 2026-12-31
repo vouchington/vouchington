@@ -111,6 +111,15 @@ On Linux, run `bun --no-env-file test-helpers/bun-test/run.mts ci-tools test-hel
 
 Coordinators that preload `vitest.setup.fork-leak-detection.mts` under Bun must pass a fresh private directory as an absolute `BUN_TEST_FORK_LEAK_DIR` and remove it after the child exits. Each worker replays its own completed checkpoints after file isolation resets the detector. Use bounded batches since replay time grows with the history. A worker fails if its journal would exceed 4 MiB. A failed append rolls back to the last completed newline and fails the checkpoint. On Linux, the Bun guard matches registered PostgreSQL streams to active TCP socket inodes using the stream handle's file descriptor. It checks the descriptor again on each sample to avoid claiming a reused descriptor. Missing identities and unrelated socket growth remain visible to the detector. This does not change which runner owns CI.
 
+The diagnostic history covers up to eight checkpoints. Shared Bun workers keep it
+across files. With `--isolate`, it covers only the current file, even when the
+detector replays earlier files to reach a verdict. Each checkpoint shows total TCP sockets, idle PostgreSQL clients,
+non-idle or connecting clients and waiting requests. An unknown pool count means
+metrics were unavailable. The separate socket ownership and turnover history uses
+the final handshake sample. The detector can select an earlier sample while a
+socket is unresolved, so the two TCP totals can differ. Neither history discounts
+idle clients from the leak check.
+
 ## Fake timers must be restored after every test
 
 Fake timers are process-global. Under `isolate: false` a missing `vi.useRealTimers()` leaks into every later file in the fork. A root `afterEach` guard fails the test and restores real timers. When a spy wraps a fake timer global, call `vi.restoreAllMocks()` before `vi.useRealTimers()`, or the spy's restore callback reinstalls the fake later.
