@@ -47,7 +47,7 @@ export function MyLists({
             id='followed-lists-heading'
             className='mb-2 text-lg font-semibold'
           >
-            Lists you follow
+            {t('extracted.lists.myLists.listsYouFollow')}
           </h2>
           <ul className='wrap-anywhere space-y-2'>
             {followedLists.map(list => (
