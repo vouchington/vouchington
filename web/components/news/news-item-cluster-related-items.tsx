@@ -103,6 +103,7 @@ export function NewsItemClusterRelatedItems({
               className='border-t border-border/50'
             >
               <NewsItemCard
+                initialRead={context?.viewerBookmarks?.read === true}
                 item={item}
                 view={view}
                 bare

@@ -66,7 +66,7 @@ describe('ListImportCommunityDialog', () => {
     expect(screen.queryByTestId('dialog')).toBeNull()
   })
 
-  it('renders dialog with data-pw when open', () => {
+  it('explains how to find the slug and which lists are imported', () => {
     render(
       <ListImportCommunityDialog
         listId='list-1'
@@ -74,7 +74,13 @@ describe('ListImportCommunityDialog', () => {
         onOpenChange={vi.fn<VitestLooseMock>()}
       />,
     )
-    expect(document.querySelector('[data-pw="import-community-dialog"]')).not.toBeNull()
+    expect(screen.getByRole('textbox', { name: 'Community slug' })).toHaveAttribute(
+      'placeholder',
+      'mountain-walks',
+    )
+    expect(screen.getByTestId('dialog')).toHaveTextContent(
+      'Enter the part after /communities/ in the community URL. This copies posts from the Posts list and recent items from the Sources list.',
+    )
   })
 
   it('submit button is disabled when input is empty', () => {
@@ -188,7 +194,7 @@ describe('ListImportCommunityDialog', () => {
     fireEvent.click(document.querySelector('[data-pw="import-community-submit"]')!)
     await waitFor(() => {
       expect(mockToastError).toHaveBeenCalledWith(
-        'Import failed. Check the community name and try again.',
+        'Import failed. Check the community slug and try again.',
       )
     })
   })

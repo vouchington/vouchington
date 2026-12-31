@@ -1,6 +1,19 @@
 import type { ListResponse } from '@/types/api-responses'
 import type { RewardsProgramStatus } from '@/types/my'
 
+export function statusDatePatch(
+  original: RewardsProgramStatus | undefined,
+  draft: { started_on: string; expires_on: string },
+  retry: ReadonlySet<string> | undefined,
+) {
+  const payload: Record<string, string | null> = {}
+  for (const field of ['started_on', 'expires_on'] as const) {
+    const date = draft[field] || null
+    if (!original || retry?.has(field) || date !== original[field]) payload[field] = date
+  }
+  return payload
+}
+
 export function mergeRewardsProgramStatusPages(
   pages: Array<ListResponse<RewardsProgramStatus>>,
   upserts: Map<string, RewardsProgramStatus>,

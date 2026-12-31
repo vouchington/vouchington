@@ -21,8 +21,10 @@ import { RssItemNavProvider } from '@/lib/rss-item-nav-provider'
 import { RSS_ITEM_HIDDEN_EVENT } from '@/lib/rss-item-modal'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { HackerNewsReferencesProvider } from '@/components/hacker-news/hacker-news-references-context'
+import { InlineNewsList } from '@/components/news/inline-news-list'
 
 interface NewsItemListProps {
+  inline?: boolean
   impressions?: ReadingList
   data: MediaListing
   nextPageEndpoint?: string
@@ -33,7 +35,11 @@ interface NewsItemListProps {
 
 const EMPTY_PAGE_PARAMS: PaginatedListParams = {}
 
-export function NewsItemList({
+export function NewsItemList(props: NewsItemListProps) {
+  return props.inline ? <InlineNewsList {...props} /> : <NewsItemCards {...props} />
+}
+
+function NewsItemCards({
   impressions,
   data,
   nextPageEndpoint = '',
@@ -128,6 +134,7 @@ export function NewsItemList({
                 <NewsItemCard
                   key={result.id}
                   item={item}
+                  initialRead={viewerBookmarks?.read === true}
                   view={feedStyle}
                   thumbnailUrl={allThumbnailUrls[item.id]}
                   embed={allEmbeds[item.id]}

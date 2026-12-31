@@ -158,6 +158,7 @@ export function PostList({
                   hideDownCount={hideDownCount}
                   initialSaved={allBookmarks[post.id]?.save ?? false}
                   initialHidden={allBookmarks[post.id]?.hide ?? false}
+                  initialRead={allBookmarks[post.id]?.read === true}
                   onHide={handlePostHidden}
                 />
               )

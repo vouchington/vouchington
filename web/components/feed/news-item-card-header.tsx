@@ -35,6 +35,7 @@ export function NewsItemCardHeader({
   isAuthenticated,
   outboundUrl,
   authoredTitle,
+  onOpen,
 }: {
   item: Pick<
     RssFeedItem,
@@ -47,6 +48,7 @@ export function NewsItemCardHeader({
   isAuthenticated: boolean
   outboundUrl: string
   authoredTitle: string | null
+  onOpen?: () => void
 }) {
   const t = useTranslations()
   return (
@@ -61,6 +63,7 @@ export function NewsItemCardHeader({
         <Link
           href={outboundUrl}
           {...articleLink(item.id)}
+          onClick={onOpen}
           target='_blank'
           rel='nofollow noopener noreferrer'
           prefetch={false}

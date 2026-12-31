@@ -4423,7 +4423,7 @@
           "tool": {
             "name": "read_rss_feed_item",
             "title": "Read Rss Feed Item",
-            "description": "list: Search and page RSS feed items by keyword, semantic text, similar item, feed, media type or read state. Returns at most 100 items per page and page_info.end_cursor for the next page.\ndetails: Get an RSS feed item by UUID, with article text marked as external content.\nfollow_context: For an RSS item, list up to five users you follow who voted positively or negatively, with the total for each side. Uses the same follow and vote visibility policy as REST.\nvotes: List votes on an RSS item. As on REST, administrators see all votes and other callers see only their own. Returns at most 100 per page with page_info.end_cursor.",
+            "description": "list: Search and page RSS feed items by keyword, semantic text, similar item, feed, media type or read state. Returns at most 100 items per page. Follow page_info.end_cursor when has_next_page is true, even if the current page is empty.\ndetails: Get an RSS feed item by UUID, with article text marked as external content.\nfollow_context: For an RSS item, list up to five users you follow who voted positively or negatively, with the total for each side. Uses the same follow and vote visibility policy as REST.\nvotes: List votes on an RSS item. As on REST, administrators see all votes and other callers see only their own. Returns at most 100 per page with page_info.end_cursor.",
             "inputSchema": {
               "type": "object",
               "$defs": {
@@ -5105,6 +5105,10 @@
                         },
                         "has_related_posts": {
                           "type": "boolean"
+                        },
+                        "read": {
+                          "type": "boolean",
+                          "description": "Filter by your own read bookmarks."
                         },
                         "media_type": {
                           "type": "array",
@@ -7069,7 +7073,7 @@
           "tool": {
             "name": "read_my_lists",
             "title": "Read My Lists",
-            "description": "containing: Find which of the current user's lists contain a post or RSS item; read their ids with read_my_lists (option get). Public and unlisted lists are included. Private lists require post-relations.owned-private:write consent; mcp.user:write alone does not grant it. Without consent they are hidden. Removed lists are omitted.\nitems: List a readable list's posts and RSS items, newest first. entity_label identifies each item in presentation; read entity_id with read_posts (option details) or read_rss_feed_item (option details). Access follows read_my_lists (option get). Unreadable posts are omitted. A page is short only at the end. media_type filters RSS items only.\nget: Get a list by UUID, including name, owner and visibility. Anyone with the id can read public or unlisted lists. Private lists require ownership and post-relations.owned-private:write consent; mcp.user:write alone does not grant it. Unknown, removed and inaccessible lists return List not found. Use read_my_lists (option items) for contents.\nlist: List the current user's lists, newest first. Public and unlisted lists are included. Private lists require post-relations.owned-private:write consent; mcp.user:write alone does not grant it. Without consent they are hidden. Use read_my_lists (option items) for contents.",
+            "description": "containing: Find which of the current user's lists contain a post or RSS item; read their ids with read_my_lists (option get). Public and unlisted lists are included. Private lists require post-relations.owned-private:write consent; mcp.user:write alone does not grant it. Without consent they are hidden. Removed lists are omitted.\nitems: List a readable list's posts and RSS items, newest first. entity_label identifies each item in presentation; read entity_id with read_posts (option details) or read_rss_feed_item (option details). Access follows read_my_lists (option get). Unreadable posts are omitted. Follow page_info even when a page is short or empty. media_type filters RSS items only.\nget: Get a list by UUID, including name, owner and visibility. Anyone with the id can read public or unlisted lists. Private lists require ownership and post-relations.owned-private:write consent; mcp.user:write alone does not grant it. Unknown, removed and inaccessible lists return List not found. Use read_my_lists (option items) for contents.\nlist: List the current user's lists, newest first. Public and unlisted lists are included. Private lists require post-relations.owned-private:write consent; mcp.user:write alone does not grant it. Without consent they are hidden. Use read_my_lists (option items) for contents.",
             "inputSchema": {
               "type": "object",
               "properties": {
@@ -7108,7 +7112,7 @@
                         },
                         "read": {
                           "type": "boolean",
-                          "description": "Filter RSS feed items by your read state."
+                          "description": "Filter posts and RSS items by your read bookmarks."
                         },
                         "limit": {
                           "type": "integer",
@@ -7221,6 +7225,9 @@
                                     "type": "string"
                                   }
                                 ]
+                              },
+                              "is_read": {
+                                "type": "boolean"
                               },
                               "order_index": {
                                 "type": "number"
@@ -9277,7 +9284,7 @@
           "tool": {
             "name": "manage_bookmark",
             "title": "Manage Bookmark",
-            "description": "remove: Remove one bookmark. Missing relations stay unset.\nset: Follow, save, mute, or block up to 500 targets.",
+            "description": "remove: Remove one bookmark. Missing relations stay unset.\nset: Set a bookmark on up to 500 targets. Use read to mark posts or RSS items read.",
             "inputSchema": {
               "type": "object",
               "$defs": {
@@ -9297,7 +9304,7 @@
                 },
                 "S2": {
                   "type": "string",
-                  "enum": ["save", "follow", "mute", "block"]
+                  "enum": ["save", "follow", "mute", "block", "read"]
                 }
               },
               "properties": {
@@ -9441,6 +9448,10 @@
             {
               "method": "PUT",
               "path": "/api/v1/bookmarks/:entityType/:entityId/:predicate"
+            },
+            {
+              "method": "PUT",
+              "path": "/api/v1/bookmarks/batch"
             },
             {
               "method": "POST",
@@ -10412,7 +10423,7 @@
           "tool": {
             "name": "act_on_post",
             "title": "Act on Post",
-            "description": "edit: Edit a post or comment when you have the same edit permission as on the website. Send only fields to change; archive true archives it and archive false restores it. Content edits retain the REST edit window and per-type rules.\nadd_rating: Rate a topic on a review you may edit. Ratings may not all match when several topics are rated.\nedit_rating: Change the rating or order_index of a topic already rated on a review you may edit. Send at least one.\ndelete_rating: Remove a topic rating from a review you may edit.\nshare: Share a post with your followers, at most once per day.\ndelete_share: Delete your share and its note from followers’ feeds.\nsend: Send a post to all or selected current followers, at most once per day.\nread: Mark a post you can see read.\nunread: Mark a post you can see unread.",
+            "description": "edit: Edit a post or comment when you have the same edit permission as on the website. Send only fields to change; archive true archives it and archive false restores it. Content edits retain the REST edit window and per-type rules.\nadd_rating: Rate a topic on a review you may edit. Ratings may not all match when several topics are rated.\nedit_rating: Change the rating or order_index of a topic already rated on a review you may edit. Send at least one.\ndelete_rating: Remove a topic rating from a review you may edit.\nshare: Share a post with your followers, at most once per day.\ndelete_share: Delete your share and its note from followers’ feeds.\nsend: Send a post to all or selected current followers, at most once per day.",
             "inputSchema": {
               "type": "object",
               "$defs": {
@@ -10427,20 +10438,10 @@
                   "description": "Optional plain-text note to followers."
                 },
                 "S3": {
-                  "type": "object",
-                  "properties": {
-                    "id": {
-                      "$ref": "#/$defs/S1"
-                    }
-                  },
-                  "required": ["id"],
-                  "additionalProperties": false
-                },
-                "S4": {
                   "type": "string",
                   "description": "Topic id, slug, or exact name"
                 },
-                "S5": {
+                "S4": {
                   "items": {
                     "type": "string"
                   },
@@ -10457,9 +10458,7 @@
                     "delete_rating",
                     "share",
                     "delete_share",
-                    "send",
-                    "read",
-                    "unread"
+                    "send"
                   ]
                 },
                 "arguments": {
@@ -10561,16 +10560,16 @@
                           "type": "string"
                         },
                         "landing_page_urls": {
-                          "$ref": "#/$defs/S5"
+                          "$ref": "#/$defs/S4"
                         },
                         "topic_aliases": {
-                          "$ref": "#/$defs/S5"
+                          "$ref": "#/$defs/S4"
                         },
                         "topic_hostname": {
                           "type": "string"
                         },
                         "topic_hostnames": {
-                          "$ref": "#/$defs/S5"
+                          "$ref": "#/$defs/S4"
                         },
                         "topic_markdown": {
                           "type": "string"
@@ -10600,7 +10599,7 @@
                           "$ref": "#/$defs/S1"
                         },
                         "topic_id": {
-                          "$ref": "#/$defs/S4"
+                          "$ref": "#/$defs/S3"
                         },
                         "rating": {
                           "type": "integer",
@@ -10623,7 +10622,7 @@
                           "$ref": "#/$defs/S1"
                         },
                         "topic_id": {
-                          "$ref": "#/$defs/S4"
+                          "$ref": "#/$defs/S3"
                         },
                         "rating": {
                           "type": "integer",
@@ -10646,7 +10645,7 @@
                           "$ref": "#/$defs/S1"
                         },
                         "topic_id": {
-                          "$ref": "#/$defs/S4"
+                          "$ref": "#/$defs/S3"
                         }
                       },
                       "required": ["id", "topic_id"],
@@ -10725,10 +10724,6 @@
                           "additionalProperties": false
                         }
                       ]
-                    },
-                    {
-                      "title": "read | unread",
-                      "$ref": "#/$defs/S3"
                     }
                   ]
                 }
@@ -10861,9 +10856,7 @@
                 "delete_rating": "#/anyOf/1",
                 "share": "#/anyOf/2",
                 "delete_share": "#/anyOf/1",
-                "send": "#/anyOf/2",
-                "read": "#/anyOf/1",
-                "unread": "#/anyOf/1"
+                "send": "#/anyOf/2"
               }
             }
           },
@@ -10897,14 +10890,6 @@
             {
               "method": "POST",
               "path": "/api/v1/posts/:idOrSlug/sends"
-            },
-            {
-              "method": "PUT",
-              "path": "/api/v1/posts/:id/read"
-            },
-            {
-              "method": "DELETE",
-              "path": "/api/v1/posts/:id/read"
             }
           ]
         },
@@ -12178,75 +12163,6 @@
             {
               "method": "POST",
               "path": "/api/v1/appeals"
-            }
-          ]
-        },
-        {
-          "tool": {
-            "name": "set_rss_feed_item_read",
-            "title": "Set RSS Feed Item Read State",
-            "description": "read: Mark an existing RSS item read.\nunread: Mark an existing RSS item unread.",
-            "inputSchema": {
-              "type": "object",
-              "$defs": {
-                "S1": {
-                  "type": "object",
-                  "properties": {
-                    "rss_feed_item_id": {
-                      "type": "string",
-                      "format": "uuid"
-                    }
-                  },
-                  "required": ["rss_feed_item_id"],
-                  "additionalProperties": false
-                }
-              },
-              "properties": {
-                "option": {
-                  "type": "string",
-                  "enum": ["read", "unread"]
-                },
-                "arguments": {
-                  "title": "read | unread",
-                  "$ref": "#/$defs/S1"
-                }
-              },
-              "required": ["option", "arguments"],
-              "additionalProperties": false
-            },
-            "outputSchema": {
-              "type": "object",
-              "properties": {
-                "success": {
-                  "const": true
-                }
-              },
-              "required": ["success"],
-              "additionalProperties": false
-            },
-            "annotations": {
-              "readOnlyHint": false,
-              "destructiveHint": false,
-              "idempotentHint": true
-            },
-            "_meta": {
-              "voucha/requiredScopes": ["rss-feed-items:read", "rss-feed-items:write"],
-              "voucha/optionOutputPointers": {
-                "read": "#",
-                "unread": "#"
-              }
-            }
-          },
-          "plan": "plus",
-          "roles": null,
-          "api": [
-            {
-              "method": "PUT",
-              "path": "/api/v1/rss-feed-items/:id/read"
-            },
-            {
-              "method": "DELETE",
-              "path": "/api/v1/rss-feed-items/:id/read"
             }
           ]
         },

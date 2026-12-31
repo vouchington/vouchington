@@ -5,7 +5,7 @@ import type { submitJsonBatch, pollJsonBatch } from '@modules/model-providers/ba
 import type { generateJson, JsonBatchResult, ModelSelection } from '@modules/model-providers'
 import { checkpointEvalJob, type EvalJob } from '@services/evals/job-store'
 import { evalProvider } from './provider.mts'
-import { reportFailure } from './failures.mts'
+import { reportFailure } from './report-failure.mts'
 import { evalPilotFailure, type prepareBatchItems } from './execution.mts'
 import type { planRequests } from './rounds.mts'
 import type { DecisionDependencies } from './synchronous.mts'

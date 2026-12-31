@@ -10,7 +10,7 @@ import { MODEL_PRICES } from '@modules/model-providers/pricing-table'
 import { getUsageCostMicrounits } from '@vouchington/ai/usage'
 import type { Dependencies } from './dispatch.mts'
 import { evalPilotFailure } from './execution.mts'
-import { reportFailure } from './failures.mts'
+import { reportFailure } from './report-failure.mts'
 import { advanceRound, checkpointImmediateStep } from './history.mts'
 import type { EvalSnapshot } from './render.mts'
 import { decideStoryPostJudgeVotes } from './story-post.mts'
@@ -22,6 +22,42 @@ import {
 } from './story-post-judge-votes.mts'
 import { prepareStoryPostJudgeRequest } from './story-post-requests.mts'
 import { checkpointPaidAttempt } from './usage.mts'
+
+async function callJudge(
+  job: EvalJob,
+  judgePrompt: LoadedJudgePrompt,
+  request: Awaited<ReturnType<typeof prepareStoryPostJudgeRequest>>,
+  signal: AbortSignal,
+  deps: Dependencies,
+) {
+  const judgeSelection = { provider: judgePrompt.provider, model: judgePrompt.model }
+  const bgSession =
+    !deps.judge && judgeSelection.provider === 'openai'
+      ? createBackgroundResponseSession({
+          agentSlug: 'eval-judge',
+          promptVersionId: judgePrompt.id,
+          resolvedModel: judgePrompt.model,
+          communityId: job.community_id,
+          postId: null,
+          createdAt: new Date(),
+        })
+      : undefined
+  let result: JsonBatchResult<unknown>
+  let detail: ReturnType<typeof reportFailure> | undefined
+  try {
+    if (deps.judge) {
+      result = { result: await deps.judge(judgeSelection, request, { signal }) }
+    } else {
+      if (judgeSelection.provider === 'gemini') await assertGeminiEnabled()
+      const invoke = () => createJsonProvider(judgeSelection).generate(request, { signal })
+      result = { result: await (bgSession ? bgSession.run(invoke) : invoke()) }
+    }
+  } catch (err) {
+    detail = reportFailure(job, 'judge', err, judgeSelection)
+    result = evalPilotFailure(err, signal)
+  }
+  return { result, detail, bgSession }
+}
 
 /** Grade pending story-post generations via a majority of 3 judge votes, stopping early once 2 agree. */
 export async function judgePendingAttempts(
@@ -37,7 +73,6 @@ export async function judgePendingAttempts(
     return true
   }
   const caseById = new Map(cases.map(snapshot => [snapshot.id, snapshot]))
-  const judgeSelection = { provider: judgePrompt.provider, model: judgePrompt.model }
   const { decisionsPageSize, pilotTimeoutSeconds } = getEvalConfig()
   let count = 0
 
@@ -98,32 +133,8 @@ export async function judgePendingAttempts(
     // no-mistakes-disable-next-line query-reached-per-item: fence each paid judge vote before provider dispatch
     if (!(await checkpointEvalJob(job, 600))) return false
     const signal = AbortSignal.timeout(p.pilot ? pilotTimeoutSeconds * 1000 : 30_000)
-    const bgSession =
-      !deps.judge && judgeSelection.provider === 'openai'
-        ? createBackgroundResponseSession({
-            agentSlug: 'eval-judge',
-            promptVersionId: judgePrompt.id,
-            resolvedModel: judgePrompt.model,
-            communityId: job.community_id,
-            postId: null,
-            createdAt: new Date(),
-          })
-        : undefined
-    let result: JsonBatchResult<unknown>
-    let detail: ReturnType<typeof reportFailure> | undefined
     count++
-    try {
-      if (deps.judge) {
-        result = { result: await deps.judge(judgeSelection, request, { signal }) }
-      } else {
-        if (judgeSelection.provider === 'gemini') await assertGeminiEnabled()
-        const invoke = () => createJsonProvider(judgeSelection).generate(request, { signal })
-        result = { result: await (bgSession ? bgSession.run(invoke) : invoke()) }
-      }
-    } catch (err) {
-      detail = reportFailure(job, 'judge', err)
-      result = evalPilotFailure(err, signal)
-    }
+    const { result, detail, bgSession } = await callJudge(job, judgePrompt, request, signal, deps)
     const billed = 'result' in result ? result.result : result.billed
     const voteCost = billed ? getUsageCostMicrounits(billed, MODEL_PRICES) : 0
     const microunits = voteCost ?? 0

@@ -12,33 +12,42 @@ import { useTranslations } from '@/lib/i18n/use-translations'
 interface Props {
   invite: CommunityInvite
   recipient?: { id: string; username?: string | null }
+  decision?: 'revoked' | 'unavailable' | undefined
   loading: boolean
   onRevoke: (inviteId: string) => void
 }
 
-export function InviteItem({ invite, recipient, loading, onRevoke }: Props) {
+export function InviteItem({ invite, recipient, loading, decision, onRevoke }: Props) {
   const t = useTranslations()
   const uiLocale = useUiLocale()
-  const isPending = !invite.revoked_at && !invite.accepted_at && !invite.declined_at
+  const pendingOnPage = !invite.revoked_at && !invite.accepted_at && !invite.declined_at
+  const isPending = pendingOnPage && !decision
   const status = isPending
     ? { label: t('extracted.communities.inviteItem.pending_331551b0'), variant: 'outline' as const }
-    : invite.revoked_at
-      ? {
-          label: t('extracted.communities.inviteItem.revoked_f6f738d0'),
-          variant: 'destructive' as const,
-        }
-      : invite.accepted_at
+    : pendingOnPage && decision === 'unavailable'
+      ? { label: t('shared.membership.invitationUnavailable'), variant: 'secondary' as const }
+      : invite.revoked_at || (pendingOnPage && decision === 'revoked')
         ? {
-            label: t('extracted.communities.inviteItem.accepted_a00fb0c5'),
-            variant: 'default' as const,
+            label: t('extracted.communities.inviteItem.revoked_f6f738d0'),
+            variant: 'destructive' as const,
           }
-        : {
-            label: t('extracted.communities.inviteItem.declined_dce083a2'),
-            variant: 'secondary' as const,
-          }
+        : invite.accepted_at
+          ? {
+              label: t('extracted.communities.inviteItem.accepted_a00fb0c5'),
+              variant: 'default' as const,
+            }
+          : {
+              label: t('extracted.communities.inviteItem.declined_dce083a2'),
+              variant: 'secondary' as const,
+            }
 
   return (
-    <div className='flex items-center justify-between rounded-md border bg-card p-4'>
+    <div
+      data-focus-row={invite.id}
+      data-focus-return={isPending ? undefined : true}
+      tabIndex={-1}
+      className='flex flex-wrap items-center justify-between gap-2 rounded-md border bg-card p-4'
+    >
       <div>
         <p className='text-sm font-medium'>
           {invite.invited_email ??
@@ -64,6 +73,7 @@ export function InviteItem({ invite, recipient, loading, onRevoke }: Props) {
         {isPending && (
           <Button
             data-pw='invite-item-revoke'
+            data-focus-action='revoke'
             size='sm'
             variant='outline'
             loading={loading}

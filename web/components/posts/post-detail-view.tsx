@@ -12,6 +12,7 @@ import { PostDetailBody } from './post-detail-body'
 import { PostDetailHeading } from './post-detail-heading'
 import { PostProofControls } from './post-proof-controls'
 import { serializePostProofFacts } from '@ts-shared/utils/post-proof-facts'
+import { OpenedReadBookmark } from '@/components/shared/read-bookmark'
 
 export interface PostDetailViewProps {
   post: Post
@@ -22,6 +23,7 @@ export interface PostDetailViewProps {
   initialSubscribed?: boolean
   initialSaved?: boolean
   initialHidden?: boolean
+  initialRead?: boolean
   isOwner?: boolean
   isAdmin?: boolean
   currentUserId?: string | null
@@ -51,6 +53,7 @@ export function PostDetailView({
   initialSubscribed,
   initialSaved = false,
   initialHidden = false,
+  initialRead,
   isOwner = false,
   isAdmin = false,
   isModerator,
@@ -162,6 +165,13 @@ export function PostDetailView({
             initialSubscribed={initialSubscribed}
             initialSaved={initialSaved}
             initialHidden={initialHidden}
+          />
+        )}
+        {!communityReviewState && initialRead !== undefined && (
+          <OpenedReadBookmark
+            type='post'
+            id={post.id}
+            initialRead={initialRead}
           />
         )}
       </PostDetailHeading>

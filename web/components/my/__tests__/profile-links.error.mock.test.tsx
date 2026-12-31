@@ -172,8 +172,14 @@ describe('ProfileLinks error handling', () => {
     })
   })
 
-  it('reports reorder failures via onError fallback and reverts ordering', async () => {
-    mockReorder.mockRejectedValueOnce(new Error('Reorder failed'))
+  it.each([
+    [new Error('Reorder failed'), 'Failed to reorder links'],
+    [
+      new ApiError('All profile links must be included in the reorder', 400),
+      'This page changed elsewhere. Copy your edits and reload before saving again.',
+    ],
+  ] as const)('restores the previous order after %s', async (error, message) => {
+    mockReorder.mockRejectedValueOnce(error)
 
     render(
       <ProfileLinks
@@ -184,7 +190,8 @@ describe('ProfileLinks error handling', () => {
     fireEvent.click(screen.getAllByRole('button', { name: 'Move down' })[0]!)
 
     await waitFor(() => {
-      expect(toastMock.error).toHaveBeenCalledWith('Failed to reorder links')
+      expect(toastMock.error).toHaveBeenCalledWith(message)
+      expect(screen.getAllByRole('listitem')[0]).toHaveTextContent('https://a.com')
     })
   })
 })

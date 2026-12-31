@@ -23,7 +23,7 @@ describe('buildLandingPageAnalyticsSql', () => {
     expect(sql).toContain("(kind = 'item' AND position_in_kind <= 1000)")
   })
 
-  it('reads each event table once, bounded on the event_date partition column', () => {
+  it('reads each event table once, bounded on event_date', () => {
     for (const table of ['web_page_view', 'web_click']) {
       expect(sql.split(table)).toHaveLength(2)
       expect(sql).toContain(`FROM ${table}

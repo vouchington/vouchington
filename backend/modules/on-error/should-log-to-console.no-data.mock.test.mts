@@ -49,13 +49,13 @@ describe('shouldLogToConsole', () => {
   )
 
   it.each(['staging', 'production'])(
-    'keeps deployed %s quiet with enabled Sentry unless CI is set',
+    'logs in deployed %s with enabled Sentry',
     async environment => {
       vi.stubEnv('NODE_ENV', environment)
       vi.stubEnv('ENVIRONMENT', environment)
       vi.stubEnv('SENTRY_DSN', 'https://public@example.test/123')
       const { shouldLogToConsole } = await import('./should-log-to-console.mts')
-      expect(shouldLogToConsole()).toBe(false)
+      expect(shouldLogToConsole()).toBe(true)
       vi.stubEnv('CI', 'true')
       expect(shouldLogToConsole()).toBe(true)
     },

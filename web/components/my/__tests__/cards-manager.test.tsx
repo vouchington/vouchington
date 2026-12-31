@@ -1,7 +1,7 @@
 import '@/test-helpers/next-navigation.mock-support'
 import { describe, it, expect, beforeEach } from 'vitest'
 
-import { render, screen, fireEvent, waitFor, act } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor, act, within } from '@testing-library/react'
 
 import { initialCards, makeCardsPage } from '@/test-helpers/cards-manager-test-data'
 import {
@@ -112,7 +112,11 @@ describe('CardsManager adding and removing cards', () => {
     fireEvent.click(remove[0]!)
     fireEvent.click(screen.getByRole('button', { name: 'Confirm' }))
     await waitFor(() => expect(mockDelete).toHaveBeenCalledOnce())
+    expect(screen.getByRole('button', { name: 'Confirm', busy: true })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Cancel' })).toBeDisabled()
     fireEvent.click(remove[1]!)
+    expect(screen.getByRole('button', { name: 'Confirm', busy: true })).toBeDisabled()
+    expect(screen.getAllByRole('button', { name: 'Cancel' })).toHaveLength(2)
     await act(async () => {
       deletion.resolve()
       await deletion.promise
@@ -122,6 +126,29 @@ describe('CardsManager adding and removing cards', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
     expect(screen.getByText('Chase Freedom Flex')).toBeVisible()
     expect(mockDelete).toHaveBeenCalledOnce()
+  })
+
+  it('keeps a failed removal available after cancelling another card’s prompt', async () => {
+    const deletion = Promise.withResolvers<void>()
+    mockDelete.mockReturnValueOnce(deletion.promise)
+    const CardsManager = await loadCardsManager()
+    render(<CardsManager initialData={makeCardsPage(initialCards)} />)
+    const rows = screen.getAllByRole('listitem')
+    const first = within(rows[0]!)
+    const second = within(rows[1]!)
+    fireEvent.click(first.getByRole('button', { name: 'Remove' }))
+    fireEvent.click(first.getByRole('button', { name: 'Confirm' }))
+    await waitFor(() => expect(mockDelete).toHaveBeenCalledOnce())
+    fireEvent.click(second.getByRole('button', { name: 'Remove' }))
+    expect(first.getByRole('button', { name: 'Confirm', busy: true })).toBeDisabled()
+    expect(first.getByRole('button', { name: 'Cancel' })).toBeDisabled()
+    fireEvent.click(second.getByRole('button', { name: 'Cancel' }))
+    expect(first.getByRole('button', { name: 'Cancel' })).toBeDisabled()
+    deletion.reject(new Error('Network error'))
+    await waitFor(() => expect(first.getByRole('button', { name: 'Confirm' })).toBeEnabled())
+    fireEvent.click(first.getByRole('button', { name: 'Cancel' }))
+    expect(first.getByRole('button', { name: 'Remove' })).toBeEnabled()
+    expect(second.getByRole('button', { name: 'Remove' })).toBeEnabled()
   })
 
   it('handles API error when deleting a card', async () => {
@@ -142,5 +169,8 @@ describe('CardsManager adding and removing cards', () => {
     })
     expect(screen.getByText('Chase Sapphire Preferred')).toBeInTheDocument()
     expect(screen.getByText('Remove card?')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Confirm' })).toBeEnabled()
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(screen.queryByText('Remove card?')).not.toBeInTheDocument()
   })
 })

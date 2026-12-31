@@ -12,6 +12,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { createPostDetailPage } from '../post-route-factories'
 import { getPost, getPostDescendants } from '@/lib/api/server'
 import { getCurrentUser } from '@/lib/auth/get-current-user'
+import { AuthContext } from '@/lib/auth/context'
 
 vi.mock(
   import('@/components/posts/post-detail-aside'),
@@ -83,26 +84,38 @@ vi.mock(
   () => ({ Breadcrumbs: () => null }) as unknown as typeof import('@/components/ui/breadcrumb'),
 )
 
-describe('post detail route Subscribe state', () => {
+describe('post detail route bookmark state', () => {
   it.each([
-    ['true', { [basePost.id]: { subscribe: true } }, 'true'],
-    ['absent', undefined, 'false'],
-  ])('seeds Subscribe when the bookmark map value is %s', async (_case, bookmarks, active) => {
-    vi.mocked(getPost).mockResolvedValue({ ...basePostResponse, bookmarks } as never)
-    vi.mocked(getPostDescendants).mockResolvedValue(emptyDescendants as never)
-    vi.mocked(getCurrentUser).mockResolvedValue({ id: 'viewer', roles: [] } as never)
-    const { default: Page } = createPostDetailPage('review', 'review')
+    ['subscribed', { [basePost.id]: { subscribe: true } }, 'true', false],
+    ['read only', { [basePost.id]: { read: true } }, 'false', true],
+    ['absent', undefined, 'false', false],
+  ])(
+    'seeds the viewer controls when the bookmark map is %s',
+    async (_case, bookmarks, active, read) => {
+      vi.mocked(getPost).mockResolvedValue({ ...basePostResponse, bookmarks } as never)
+      vi.mocked(getPostDescendants).mockResolvedValue(emptyDescendants as never)
+      vi.mocked(getCurrentUser).mockResolvedValue({ id: 'viewer', roles: [] } as never)
+      const { default: Page } = createPostDetailPage('review', 'review')
 
-    // The detail body is an async server component, so it needs the server renderer.
-    const stream = await renderToReadableStream(
-      await Page({ params: Promise.resolve({ id: basePost.id }) }),
-    )
-    await stream.allReady
-    document.body.innerHTML = await new Response(stream).text()
+      // The detail body is an async server component, so it needs the server renderer.
+      const stream = await renderToReadableStream(
+        <AuthContext
+          value={{
+            currentUser: { id: 'viewer', roles: [], account_type: null },
+            isAuthenticated: true,
+          }}
+        >
+          {await Page({ params: Promise.resolve({ id: basePost.id }) })}
+        </AuthContext>,
+      )
+      await stream.allReady
+      document.body.innerHTML = await new Response(stream).text()
 
-    expect(screen.getByRole('button', { name: 'Subscribe' })).toHaveAttribute(
-      'aria-pressed',
-      active,
-    )
-  })
+      expect(screen.getByRole('button', { name: 'Subscribe' })).toHaveAttribute(
+        'aria-pressed',
+        active,
+      )
+      expect(screen.queryByRole('button', { name: 'Mark unread' }) !== null).toBe(read)
+    },
+  )
 })

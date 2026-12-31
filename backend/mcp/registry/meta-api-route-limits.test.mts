@@ -62,8 +62,19 @@ function routePickingCalls(schema: unknown): Record<string, unknown>[] {
     ...Object.keys(properties ?? {}).map(name => ({ [name]: 'present' })),
   ]
 }
-const selectedRoutes = (tool: Tool) =>
-  routePickingCalls(tool.schema.parameters).flatMap(args => tool.meta!.selectApi!(args))
+const selectedRoutes = (tool: Tool) => {
+  const calls = routePickingCalls(tool.schema.parameters)
+  // The news batch endpoint needs a predicate and a nested target together.
+  if (tool.schema.name === 'manage_bookmark')
+    calls.push({
+      option: 'set',
+      arguments: {
+        predicate: 'read',
+        targets: [{ entity_type: 'rss_feed_item', entity: randomUUID() }],
+      },
+    })
+  return calls.flatMap(args => tool.meta!.selectApi!(args))
+}
 
 describe('MCP tools and their REST routes', () => {
   it('declares meta.api on every MCP tool that has a REST twin', () => {

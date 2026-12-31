@@ -35,8 +35,12 @@ export async function getEmailPreferences(userId: string): Promise<EmailPreferen
 export async function updateEmailPreferences(
   userId: string,
   preferences: Partial<EmailPreferences>,
+  expectedDays?: number[],
 ): Promise<EmailPreferences> {
-  await updateUserFields(userId, toUpdateUserOptions(preferences))
+  await updateUserFields(userId, {
+    ...toUpdateUserOptions(preferences),
+    expectedModerationDays: expectedDays,
+  })
   // A lagging replica would return the preferences from before the update.
   return withPrimaryReads(() => getEmailPreferences(userId))
 }

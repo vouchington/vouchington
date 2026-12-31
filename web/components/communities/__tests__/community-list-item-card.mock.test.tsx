@@ -1,3 +1,4 @@
+import { ApiError } from '@vouchington/api-client'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ReactNode } from 'react'
@@ -225,12 +226,38 @@ describe('CommunityListItemCard', () => {
     resolveRemove()
   })
 
+  it('drops only the obsolete membership after a missing-item response', async () => {
+    const error = new ApiError('List item not found', 404)
+    const onRemoved = vi.fn<(id: string) => void>()
+    mockRemoveCommunityListItem.mockRejectedValueOnce(error)
+    render(
+      <CommunityListItemCard
+        item={item}
+        itemType='topic'
+        data={data}
+        communitySlug='test-community'
+        canManage
+        onRemoved={onRemoved}
+      />,
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'Remove Travel from list' }))
+    await waitFor(() => expect(onRemoved).toHaveBeenCalledWith(item.id))
+    expect(mockOnError).toHaveBeenCalledWith(error, {
+      fallback: 'This resource is no longer available.',
+      useServerMessage: false,
+    })
+    expect(mockOnSuccess).not.toHaveBeenCalled()
+  })
+
   it('shows a fallback error when removal fails', async () => {
+    const onRemoved = vi.fn<(id: string) => void>()
     const error = new Error('failed')
     mockRemoveCommunityListItem.mockRejectedValueOnce(error)
 
     render(
       <CommunityListItemCard
+        onRemoved={onRemoved}
         item={item}
         itemType='topic'
         data={data}
@@ -246,6 +273,7 @@ describe('CommunityListItemCard', () => {
         fallback: 'Failed to remove Travel from list',
       })
     })
+    expect(onRemoved).not.toHaveBeenCalled()
   })
 
   it.each([

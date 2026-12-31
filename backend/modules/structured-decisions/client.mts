@@ -1,3 +1,4 @@
+import { ModelProviderError } from '@vouchington/ai/providers'
 import type { Response } from 'undici'
 import {
   StructuredDecisionError,
@@ -34,6 +35,12 @@ export function createStructuredDecisionClient(
     throw new StructuredDecisionError(
       'invalid-request',
       'A structured-decision API key is required.',
+      undefined,
+      {
+        cause: new ModelProviderError('client-unavailable', 'Missing Decisions credential.', {
+          retryClass: 'permanent',
+        }),
+      },
     )
   const fetch = options.fetch ?? fetchStructuredDecisionProvider
   return {

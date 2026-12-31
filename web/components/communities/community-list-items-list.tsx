@@ -1,10 +1,8 @@
 'use client'
 
-import { usePaginatedList } from '@/hooks/use-paginated-list'
-import { InfiniteScroll } from '@/components/shared/infinite-scroll'
-import { EmptyState } from '@/components/shared/empty-state'
+import { RelationPages } from '@/components/users/relation-pages'
+import { RelationRow } from '@/components/users/relation-row'
 import { CommunityListItemCard } from './community-list-item-card'
-import { mergePageResultsById } from '@ts-shared/utils/collections'
 import type { CommunityListItemType } from '@/types/api-responses'
 import type { CommunityListPageData } from '@/types/api-responses/community-list-pages'
 import { useTranslations } from '@/lib/i18n/use-translations'
@@ -25,55 +23,55 @@ export function CommunityListItemsList({
   canManage = false,
 }: CommunityListItemsListProps) {
   const t = useTranslations()
-  const { pages, hasNextPage, endCursor, loadMore, loadingMore, fetchError, clearError, resetKey } =
-    usePaginatedList(initialData, endpoint, {})
-
-  const mergedData = mergePages(pages)
-  const items = mergedData.results.flatMap(r =>
-    mergedData.community_list_items[r.id] != null ? [mergedData.community_list_items[r.id]!] : [],
-  )
-
   return (
-    <InfiniteScroll
-      hasNextPage={hasNextPage}
-      endCursor={endCursor}
-      onLoadMore={loadMore}
-      loadingMore={loadingMore}
-      fetchError={fetchError}
-      clearError={clearError}
-      resetKey={resetKey}
-      itemCount={items.length}
-      emptyState={
-        <EmptyState
-          icon='inbox'
-          title={t('extracted.communities.communityListItemsList.noItemsYet_2e5bdbbd')}
-          description={t(
-            'extracted.communities.communityListItemsList.noItemsHaveBeenAddedTo_fe8e8105',
-          )}
-        />
-      }
+    <RelationPages
+      initialData={initialData}
+      endpoint={endpoint}
+      emptyIcon='inbox'
+      emptyTitle={t('extracted.communities.communityListItemsList.noItemsYet_2e5bdbbd')}
+      emptyDescription={t(
+        'extracted.communities.communityListItemsList.noItemsHaveBeenAddedTo_fe8e8105',
+      )}
     >
-      <div className='space-y-3'>
-        {items.map(item => (
-          <CommunityListItemCard
-            key={item.id}
-            item={item}
-            itemType={itemType}
-            data={mergedData}
-            communitySlug={communitySlug}
-            canManage={canManage}
-          />
-        ))}
-      </div>
-    </InfiniteScroll>
+      {(rows, remove, pages) => {
+        const data = mergePages(pages, rows)
+        return (
+          <div className='space-y-3'>
+            {rows.map(({ id }) => {
+              const item = data.community_list_items[id]
+              return (
+                item && (
+                  <RelationRow
+                    key={id}
+                    id={id}
+                  >
+                    <CommunityListItemCard
+                      item={item}
+                      itemType={itemType}
+                      data={data}
+                      communitySlug={communitySlug}
+                      canManage={canManage}
+                      onRemoved={remove}
+                    />
+                  </RelationRow>
+                )
+              )
+            })}
+          </div>
+        )
+      }}
+    </RelationPages>
   )
 }
 
-function mergePages(pages: CommunityListPageData[]): CommunityListPageData {
+function mergePages(
+  pages: CommunityListPageData[],
+  results: CommunityListPageData['results'],
+): CommunityListPageData {
   const last = pages.at(-1)!
   const merged: CommunityListPageData = {
     page_info: last.page_info,
-    results: [],
+    results,
     community_list_items: {},
     topics: {},
     topics_metrics: {},
@@ -84,7 +82,6 @@ function mergePages(pages: CommunityListPageData[]): CommunityListPageData {
     urls: {},
   }
 
-  merged.results = mergePageResultsById(pages)
   for (const page of pages) {
     Object.assign(merged.community_list_items, page.community_list_items)
     if (page.topics) Object.assign(merged.topics!, page.topics)

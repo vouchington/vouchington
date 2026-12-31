@@ -5,8 +5,8 @@
     "user": {
       "all": {
         "on": {
-          "count": 71,
-          "list": 235000,
+          "count": 70,
+          "list": 234000,
           "core": 95000,
           "output": 219000
         }
@@ -21,7 +21,7 @@
       },
       "Plus": {
         "on": {
-          "count": 63,
+          "count": 62,
           "list": 236000,
           "core": 110000,
           "output": 240000

@@ -1,3 +1,5 @@
+import { CARD_PARENT_UNAVAILABLE } from '@modules/on-error/error-codes'
+import { createCodedError } from '@vouchington/sentry'
 import { getOrCreateIndividual } from './individuals.mts'
 import { getIndividualCardById } from './cards-get.mts'
 import { normalizeIndividualCardDate } from './card-values.mts'
@@ -33,7 +35,12 @@ async function assertAuthorizedUserOfCard(
   const { rows: authRows } = await write<{ id: string }>(
     sql`/* assertAuthorizedUserOfCard */ SELECT id FROM individual_cards WHERE id = ${value} AND individual_id = ${individualId} LIMIT 1`,
   )
-  assert(authRows[0], 422, 'authorized_user_of_card_id must be a card belonging to you')
+  if (!authRows[0])
+    throw createCodedError(
+      422,
+      'authorized_user_of_card_id must be a card belonging to you',
+      CARD_PARENT_UNAVAILABLE,
+    )
   let effectiveIsAuthorizedUser = isAuthorizedUser
   if (effectiveIsAuthorizedUser === undefined) {
     const { rows: existing } = await write<{ is_authorized_user: boolean }>(

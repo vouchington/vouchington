@@ -35,6 +35,7 @@ export function buildRssFeedItemPageQuery(
   )`
   const query = appendPersonalizedExclusionCTEs(sql``, options.currentUserId, options.communityId)
   const canUseFollowLinks = appendFollowWalkStrategy(query, options)
+  const unreadViewer = options.filters.read === false ? options.currentUserId : undefined
   query
     .append(sql`
   SELECT walk.result_id, walk.entity_id, matched.published_at, matched.story_id, walk.delivery_type,
@@ -44,7 +45,9 @@ export function buildRssFeedItemPageQuery(
     matched.id IS NOT NULL AS matches_filters,
     walk.inspected_position = `)
   query.append(cap).append(sql` AS reached_scan_cap
-  FROM (
+  FROM (`)
+  if (unreadViewer) query.append(sql`WITH inspected AS MATERIALIZED (`)
+  query.append(sql`
     SELECT delivery.result_id, delivery.entity_id, delivery.delivery_type, delivery.shared_by_id,
       delivery.shared_at, delivery.sort_at,
       row_number() OVER (ORDER BY delivery.sort_at DESC, delivery.result_id DESC) AS inspected_position
@@ -55,12 +58,16 @@ export function buildRssFeedItemPageQuery(
     ) delivery
     ORDER BY delivery.sort_at DESC, delivery.result_id DESC
     LIMIT `)
-    .append(cap).append(sql`
+    .append(cap)
+  if (unreadViewer) appendUnreadDeliveries(query, unreadViewer, cap)
+  query.append(sql`
   ) walk
   LEFT JOIN LATERAL (
     SELECT rss_feed_items.id, rss_feed_items.published_at, rss_feed_items.story_id
     FROM rss_feed_items
-    WHERE rss_feed_items.id = walk.entity_id
+    WHERE `)
+  if (unreadViewer) query.append(sql`walk.unread AND `)
+  query.append(sql`rss_feed_items.id = walk.entity_id
       AND rss_feed_items.published_at >= ${cutoffDate}
       AND rss_feed_items.id >= ${itemCutoffId}::uuid
       AND `)
@@ -81,7 +88,7 @@ export function buildRssFeedItemPageQuery(
     options.minScoreFollowTopics,
   )
   query.append(sql`) END THEN (`)
-  appendRelatedEligibility(query, sql`rss_feed_items`, options)
+  appendRelatedEligibility(query, sql`rss_feed_items`, options, !!unreadViewer)
   // A newer eligible member suppresses a direct delivery even above the cursor.
   query.append(sql`
       AND (walk.delivery_type = 'share' OR rss_feed_items.story_id IS NULL OR NOT EXISTS (
@@ -104,11 +111,35 @@ export function buildRssFeedItemPageQuery(
   return query
 }
 
+// A read delivery at the cap carries the raw cursor but must never yield a match.
+function appendUnreadDeliveries(query: SQLStatement, viewer: string, cap: SQLStatement) {
+  query
+    .append(sql`
+    ), read_ids AS MATERIALIZED (
+      SELECT object_id FROM relation__user__read__rss_feed_item
+      WHERE subject_id = ${viewer}::uuid AND deleted_at IS NULL
+        AND object_id = ANY(ARRAY(SELECT entity_id FROM inspected))
+    )
+    SELECT inspected.*, read_ids.object_id IS NULL AS unread
+    FROM inspected LEFT JOIN read_ids ON read_ids.object_id = inspected.entity_id
+    WHERE read_ids.object_id IS NULL OR inspected.inspected_position = `)
+    .append(cap)
+    .append(sql` ORDER BY inspected.sort_at DESC, inspected.result_id DESC`)
+}
+
 function appendRelatedEligibility(
   query: SQLStatement,
   item: SQLStatement,
   options: FeedPageQueryOptions,
+  readAlreadyChecked = false,
 ): void {
+  if (!readAlreadyChecked && options.currentUserId && options.filters.read !== undefined) {
+    query.append(sql`(SELECT EXISTS (
+      SELECT 1 FROM relation__user__read__rss_feed_item
+      WHERE subject_id = ${options.currentUserId}::uuid AND object_id = `)
+    query.append(item).append(sql`.id AND deleted_at IS NULL
+    )) = ${options.filters.read} AND `)
+  }
   appendRssFeedItemRelatedFilters(query, {
     currentUserId: options.currentUserId,
     currentUserIsAdministrator: options.currentUserIsAdministrator,

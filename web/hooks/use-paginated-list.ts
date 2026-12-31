@@ -6,7 +6,7 @@ import {
   type PaginatedListParams,
   type PaginatedPageFetcher,
 } from '@vouchington/api-client/paginated-list'
-import { useLayoutEffect, useRef } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { getPaginatedPage } from '@/lib/api/client'
 import { useOptionalAuth } from '@/lib/auth/context'
 
@@ -29,6 +29,48 @@ export function usePaginatedList<T extends PaginatedData>(
     fetchPage:
       fetchPage ?? (loadPage ? undefined : (path, query) => getPaginatedPage<T>(path, query)),
   } as Parameters<typeof usePackagePaginatedList<T>>[3])
+  // The package shares fetchError between continuation and refresh. Retain the first-page
+  // loader for a refresh retry, including when the error came from a later cursor.
+  const query = pagination.resetKey
+  const currentQuery = useRef(query)
+  const latestRefresh = useRef<symbol | null>(null)
+  const retryRefresh = useRef<(() => Promise<T>) | null>(null)
+  const [retrying, setRetrying] = useState<symbol | null>(null)
+
+  useLayoutEffect(() => {
+    currentQuery.current = query
+    latestRefresh.current = null
+    retryRefresh.current = null
+  }, [query])
+
+  async function runRefresh(first: () => Promise<T>) {
+    const request = Symbol('loaded page refresh')
+    latestRefresh.current = request
+    await pagination.refreshLoadedPages(first)
+    if (latestRefresh.current !== request) return false
+    retryRefresh.current = first
+    return true
+  }
+
+  async function refreshLoadedPages(first: () => Promise<T>) {
+    if (currentQuery.current !== query) return
+    setRetrying(null)
+    await runRefresh(first)
+  }
+
+  async function loadMore() {
+    if (currentQuery.current !== query || retrying === query) return false
+    const retry = pagination.fetchError && retryRefresh.current
+    if (!retry) {
+      retryRefresh.current = null
+      return pagination.loadMore()
+    }
+    setRetrying(query)
+    if (await runRefresh(retry)) setRetrying(null)
+    // A refresh did not consume the continuation cursor.
+    return false
+  }
+
   const viewerId = useOptionalAuth()?.currentUser?.id ?? null
   const previousViewerId = useRef(viewerId)
   const pendingViewerRefresh = useRef(false)
@@ -46,9 +88,14 @@ export function usePaginatedList<T extends PaginatedData>(
     }
     if (pendingViewerRefresh.current && pagination.resetKey !== resetKeyBeforeViewerReset.current) {
       pendingViewerRefresh.current = false
-      if (endpoint && (!loadPage || fetchPage)) void pagination.refreshLoadedPages(fetchFirstPage)
+      if (endpoint && (!loadPage || fetchPage)) void runRefresh(fetchFirstPage)
     }
   })
 
-  return pagination
+  return {
+    ...pagination,
+    loadMore,
+    refreshLoadedPages,
+    loadingMore: pagination.loadingMore || retrying === query,
+  }
 }

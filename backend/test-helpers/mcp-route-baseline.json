@@ -4302,6 +4302,19 @@
         "decision": false
       }
     ],
+    "PUT:/api/v1/bookmarks/batch": [
+      {
+        "audience": "user",
+        "facts": "F34",
+        "inputFields": "I183",
+        "requestBodyFields": ["entity_ids", "entity_type", "predicate"],
+        "operation": {
+          "tool": "manage_bookmark",
+          "option": "set"
+        },
+        "decision": false
+      }
+    ],
     "PUT:/api/v1/my/financial-profile": [
       {
         "audience": "user",
@@ -4429,32 +4442,6 @@
         },
         "decision": false,
         "inputFields": "I001",
-        "requestBodyFields": null
-      }
-    ],
-    "PUT:/api/v1/rss-feed-items/:id/read": [
-      {
-        "audience": "user",
-        "facts": "F90",
-        "operation": {
-          "tool": "set_rss_feed_item_read",
-          "option": "read"
-        },
-        "decision": false,
-        "inputFields": "I086",
-        "requestBodyFields": null
-      }
-    ],
-    "DELETE:/api/v1/rss-feed-items/:id/read": [
-      {
-        "audience": "user",
-        "facts": "F90",
-        "operation": {
-          "tool": "set_rss_feed_item_read",
-          "option": "unread"
-        },
-        "decision": false,
-        "inputFields": "I086",
         "requestBodyFields": null
       }
     ],
@@ -5657,32 +5644,6 @@
         "decision": false,
         "inputFields": "I179",
         "requestBodyFields": ["audience", "note", "recipient_user_ids"]
-      }
-    ],
-    "PUT:/api/v1/posts/:id/read": [
-      {
-        "audience": "user",
-        "facts": "F74",
-        "operation": {
-          "tool": "act_on_post",
-          "option": "read"
-        },
-        "decision": false,
-        "inputFields": "I001",
-        "requestBodyFields": null
-      }
-    ],
-    "DELETE:/api/v1/posts/:id/read": [
-      {
-        "audience": "user",
-        "facts": "F74",
-        "operation": {
-          "tool": "act_on_post",
-          "option": "unread"
-        },
-        "decision": false,
-        "inputFields": "I001",
-        "requestBodyFields": null
       }
     ],
     "POST:/api/v1/my/import/topics": [

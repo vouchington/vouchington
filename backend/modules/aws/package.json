@@ -29,6 +29,7 @@
     "@aws-sdk/client-dynamodb": "^3.1197.0",
     "@aws-sdk/client-firehose": "^3.1197.0",
     "@aws-sdk/client-s3": "^3.1197.0",
+    "@aws-sdk/client-s3tables": "^3.1197.0",
     "@aws-sdk/client-ses": "^3.1197.0",
     "@aws-sdk/client-sqs": "^3.1197.0",
     "@aws-sdk/s3-request-presigner": "^3.1197.0",

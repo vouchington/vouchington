@@ -3,11 +3,13 @@
 import { useRef, useState } from 'react'
 import { UnsavedChangesGuard } from '@/components/shared/unsaved-changes-guard'
 import onError, { onSuccess } from '@/lib/on-error'
+import { reportCardEditError } from '@/lib/api/financial-edit-errors'
 import { reportMissingEntry } from './report-missing-entry'
 import { useAddOnce } from '@/hooks/use-add-once'
 import { useLoadingIds } from '@/hooks/use-loading-ids'
 import { useRowDrafts } from '@/hooks/use-row-drafts'
 import { useRowFocus } from '@vouchington/react-focus'
+import { useCardRemovalPrompts } from './cards-manager/use-card-removal-prompts'
 import { usePaginatedList } from '@/hooks/use-paginated-list'
 import { createMyCard, deleteMyCard, updateMyCard } from '@/lib/api/client'
 import { InfiniteScroll } from '@/components/shared/infinite-scroll'
@@ -26,11 +28,7 @@ import type { ListResponse } from '@/types/api-responses'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { useUiLocale } from '@/lib/i18n/ui-locale-context'
 
-interface Props {
-  initialData: ListResponse<IndividualCard>
-}
-
-export function CardsManager({ initialData }: Props) {
+export function CardsManager({ initialData }: { initialData: ListResponse<IndividualCard> }) {
   const t = useTranslations()
   const uiLocale = useUiLocale()
   const { pages, hasNextPage, endCursor, loadMore, loadingMore, fetchError, clearError, resetKey } =
@@ -39,8 +37,8 @@ export function CardsManager({ initialData }: Props) {
   const [deletedIds, setDeletedIds] = useState(new Set<string>())
   const cards = mergeCardPages(pages, { upserts, deletedIds })
   const edits = useRowDrafts(EMPTY_CARD_EDIT_FORM)
-  const [confirmingDeleteId, setConfirmingDeleteId] = useState<string | null>(null)
-  const rowFocus = useRowFocus({ editingId: edits.editingId, confirmingId: confirmingDeleteId })
+  const removals = useCardRemovalPrompts()
+  const rowFocus = useRowFocus({ editingId: edits.editingId, confirmingId: removals.confirmingId })
   const { loadingIds, runWithLoadingId } = useLoadingIds()
   const addOnce = useAddOnce(createMyCard)
   const addingRef = useRef(false)
@@ -74,6 +72,7 @@ export function CardsManager({ initialData }: Props) {
       cards.find(c => c.id === id),
       edits.draft,
       uiLocale,
+      edits.retryFields(id),
     )
     if (payload === 'invalid-credit-limit') {
       onError(new Error('Credit limit must be a non-negative number'), {
@@ -82,20 +81,17 @@ export function CardsManager({ initialData }: Props) {
       })
       return
     }
-    if (payload === null) {
-      edits.discard(id)
-      return
-    }
+    if (payload === null) return edits.discard(id)
     try {
       await runWithLoadingId(id, async () => {
-        const { card: updated } = await updateMyCard(id, payload)
+        const { card: updated } = await edits.savePatch(id, payload, updateMyCard)
         setUpserts(prev => new Map(prev).set(id, updated))
         edits.discard(id)
         onSuccess(t('extracted.my.cardsManager.cardUpdated_59f297ef'))
       })
     } catch (err) {
       if (reportMissingEntry(err, t)) return
-      onError(err, { fallback: t('extracted.my.cardsManager.failedToUpdateCard_595f6bd2') })
+      reportCardEditError(err, t)
     }
   }
 
@@ -114,7 +110,7 @@ export function CardsManager({ initialData }: Props) {
             ? { ...prev, authorized_user_of_card_id: '' }
             : prev,
         )
-        setConfirmingDeleteId(current => (current === id ? null : current))
+        removals.close(id)
         onSuccess(t('extracted.my.cardsManager.cardRemoved_0e75e7b8'))
       })
     } catch (err) {
@@ -143,6 +139,7 @@ export function CardsManager({ initialData }: Props) {
             <li
               key={card.id}
               data-focus-row={card.id}
+              onFocusCapture={() => removals.focus(card.id)}
               className='rounded-md border p-3 sm:p-4'
             >
               {edits.editingId === card.id ? (
@@ -166,14 +163,14 @@ export function CardsManager({ initialData }: Props) {
                 <CardDisplayRow
                   card={card}
                   cards={cards}
-                  confirmingDeleteId={confirmingDeleteId}
+                  confirmingDelete={removals.has(card.id)}
                   loading={loadingIds.has(card.id)}
                   onEdit={() => startEdit(card)}
                   onConfirmDelete={() => {
                     void handleDelete(card.id)
                   }}
-                  onCancelDelete={() => setConfirmingDeleteId(null)}
-                  onStartDelete={() => setConfirmingDeleteId(card.id)}
+                  onCancelDelete={() => removals.close(card.id)}
+                  onStartDelete={() => removals.open(card.id)}
                 />
               )}
             </li>

@@ -20,6 +20,8 @@ vi.mock(import('@/lib/i18n/get-resolved-ui-locale'), () => ({
 
 vi.mock(import('@sentry/nextjs'), () => ({ captureException: vi.fn<VitestLooseMock>() }))
 
+vi.mock(import('@/components/feed/feed-view-toggle'), () => ({ FeedViewToggle: () => <div /> }))
+
 vi.mock(import('@/lib/api/server'), () => ({
   getRssFeedItems: mockGetRssFeedItems,
 }))

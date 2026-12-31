@@ -30,6 +30,7 @@ interface NewsItemStoryCardProps {
   storyLoadError?: boolean
   onLoadStoryMore?: () => void | Promise<void>
   primary: RssFeedItem
+  initialRead?: boolean
   view: FeedStyle
   sharedByUser?: PublicUser
   sharedAt?: string
@@ -55,6 +56,7 @@ export function NewsItemStoryCard({
   storyLoadError = false,
   onLoadStoryMore,
   primary,
+  initialRead,
   view,
   sharedByUser,
   sharedAt,
@@ -126,6 +128,7 @@ export function NewsItemStoryCard({
         <div className='border-t border-border/50'>
           <NewsItemCard
             item={primary}
+            initialRead={initialRead}
             view={view}
             bare
             badge={renderOfficialBadge(primary)}

@@ -65,15 +65,17 @@ export function pointValuationUpdatePayload(
   original: PointValuation | undefined,
   valuePerPoint: ScaledMoney,
   note: string | null,
+  retry?: ReadonlySet<string>,
 ): { value_per_point?: ScaledMoney; note?: string | null } {
   const payload: { value_per_point?: ScaledMoney; note?: string | null } = {}
   if (
     !original ||
+    retry?.has('value_per_point') ||
     valuePerPoint.amount !== original.value_per_point.amount ||
     valuePerPoint.currency !== original.value_per_point.currency
   ) {
     payload.value_per_point = valuePerPoint
   }
-  if (!original || note !== original.note) payload.note = note
+  if (!original || retry?.has('note') || note !== original.note) payload.note = note
   return payload
 }

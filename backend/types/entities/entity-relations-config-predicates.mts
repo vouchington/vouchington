@@ -49,6 +49,10 @@ export const entityRelationPredicates: Record<string, EntityRelationPredicate> =
     description: '<subject> hid <object>',
     is_bookmark: true,
   },
+  read: {
+    description: '<subject> read <object>',
+    is_bookmark: true,
+  },
   follow: {
     description: '<subject> follows <object>',
     is_bookmark: true,

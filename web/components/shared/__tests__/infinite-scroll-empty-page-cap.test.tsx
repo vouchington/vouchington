@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { InfiniteScroll } from '../infinite-scroll'
+import { RuntimePublicConfigContext } from '@/lib/runtime-public-config-context'
 import { MAX_CONSECUTIVE_EMPTY_PAGES } from '../use-consecutive-empty-pages'
 import { setupInfiniteScrollObserverHarness } from '@/test-helpers/infinite-scroll-observer-harness'
 
@@ -94,6 +95,19 @@ describe('InfiniteScroll consecutive empty pages', () => {
     await intersect()
 
     expect(onLoadMore).toHaveBeenCalledTimes(MAX_CONSECUTIVE_EMPTY_PAGES)
+  })
+
+  it('respects a lower runtime limit and keeps manual continuation available', async () => {
+    render(
+      <RuntimePublicConfigContext value={{ readerEmptyPageLimit: 1 }}>
+        {list(1)}
+      </RuntimePublicConfigContext>,
+    )
+    await intersect()
+    expect(onLoadMore).not.toHaveBeenCalled()
+    expect(screen.queryByText('Nothing here')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Load more' }))
+    expect(onLoadMore).toHaveBeenCalledOnce()
   })
 
   it('does not count the same page twice', async () => {

@@ -11,6 +11,7 @@ export async function PostDetail({
   initialSubscribed,
   initialSaved = false,
   initialHidden = false,
+  initialRead,
   community,
   isCommunityMod,
   isPostPinned,
@@ -31,6 +32,7 @@ export async function PostDetail({
       initialSubscribed={initialSubscribed}
       initialSaved={initialSaved}
       initialHidden={initialHidden}
+      initialRead={initialRead}
       community={community}
       isCommunityMod={isCommunityMod}
       isPostPinned={isPostPinned}

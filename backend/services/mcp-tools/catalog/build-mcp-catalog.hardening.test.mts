@@ -23,9 +23,9 @@ const names = [
 ]
 // Pin the exact-grant listing including explicit message and household grants.
 const PLUS_WITHOUT_MODERATION_DIGEST =
-  '07f4f1b9783731aca6d10b13f19c5fe3314586d4b44ded16025be8512091499c'
-const PRE_MESSAGE_DIGEST = '0e7945f76a2219b5d9f2615f9b14780fb1de71d3cba42b87cf61ac6db80923d9'
-const UMBRELLA_ONLY_DIGEST = '5498720d2ac4d4509059c332123b0be02f177e9a4400857cddf24e653bc1224f'
+  '9f7907d5531e59f1eb88457feb979e2e18b3906a8701129236789709e0ef83b1'
+const PRE_MESSAGE_DIGEST = 'dec24de5c7b96890aa82ef704153c34c5efb0676d40270e7e4d12a295ad5c5a2'
+const UMBRELLA_ONLY_DIGEST = '431c56129da1080d6bb08ff7eaf22e8bbbc7e4533778a40e4674b31def4a7f04'
 // Released native MCP bridges (.NET MemberMcpInputSchema, Swift NativeChatMCPInputSchema) reject
 // the whole catalog when an array has `uniqueItems: true` and `maxItems` above this bound.
 const NATIVE_UNIQUE_ITEMS_MAX_ITEMS = 256
@@ -52,7 +52,7 @@ const digest = (tools: unknown) => createHash('sha256').update(JSON.stringify(to
 describe('community moderation exact-grant catalog boundaries', () => {
   it('adds exact-grant tools to the existing Plus listing without moderation grants', () => {
     const tools = listMcpToolsForUser(plus, nonModerationScopes, USER_MCP_SERVER_CONFIG)
-    expect(tools).toHaveLength(71)
+    expect(tools).toHaveLength(70)
     expect(digest(tools)).toBe(PLUS_WITHOUT_MODERATION_DIGEST)
     expect(
       digest(
@@ -76,18 +76,18 @@ describe('community moderation exact-grant catalog boundaries', () => {
       ['mcp.user:read', 'mcp.user:write'],
       USER_MCP_SERVER_CONFIG,
     )
-    expect(tools).toHaveLength(63)
+    expect(tools).toHaveLength(62)
     expect(digest(tools)).toBe(UMBRELLA_ONLY_DIGEST)
     expect(tools.some(tool => names.includes(tool.name))).toBe(false)
   })
 
-  it('has exactly 71 tools when every user tool is authorized', () => {
+  it('has exactly 70 tools when every user tool is authorized', () => {
     const caller = {
       ...plus,
       membership_plan: 'pro' as const,
       roles: [...new Set(ALL_TOOLS.flatMap(tool => Object.keys(tool.roles ?? {})))],
     }
-    expect(listMcpToolsForUser(caller, allScopes, USER_MCP_SERVER_CONFIG, true)).toHaveLength(71)
+    expect(listMcpToolsForUser(caller, allScopes, USER_MCP_SERVER_CONFIG, true)).toHaveLength(70)
   })
 
   it('keeps moderation scopes off the user listing and serves the free reader on its audience', () => {

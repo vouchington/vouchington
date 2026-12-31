@@ -2,6 +2,7 @@ import 'server-only'
 
 import { getSentryRuntimeDsn } from '@ts-shared/utils/sentry-deployment-gate'
 import { featureFlagCookieMaxLengthFromEnv } from './feature-flags/cookie-max-length'
+import { readerEmptyPageLimit } from './reader-empty-page-limit'
 import { SITE_ORIGIN } from './seo/constants'
 import { TURNSTILE_TEST_SITE_KEY, TURNSTILE_TEST_SITE_KEYS } from './turnstile-config'
 import { escapeInlineScriptJson } from './utils/inline-script-json'
@@ -45,6 +46,7 @@ export function getServerRuntimePublicConfig(
     linkedinClientId: firstClean(env.NEXT_PUBLIC_LINKEDIN_CLIENT_ID, env.LINKEDIN_CLIENT_ID),
     microsoftClientId: firstClean(env.NEXT_PUBLIC_MICROSOFT_CLIENT_ID, env.MICROSOFT_CLIENT_ID),
     microsoftTenantId: firstClean(env.NEXT_PUBLIC_MICROSOFT_TENANT_ID, env.MICROSOFT_TENANT_ID),
+    readerEmptyPageLimit: readerEmptyPageLimit(env.READER_EMPTY_PAGE_LIMIT),
     recaptchaSiteKey: firstClean(
       env.NEXT_PUBLIC_GOOGLE_RECAPTCHA_SITE_KEY,
       env.GOOGLE_RECAPTCHA_SITE_KEY,

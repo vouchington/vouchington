@@ -41,6 +41,25 @@ async function getBookmarks(user: { id: string }, entityType: string, entityId: 
 }
 
 describe('manage_bookmark.set and manage_bookmark.remove contract — real DB', () => {
+  it('sets a private read bookmark and clears it through the same tool', async () => {
+    const caller = await createCaller()
+    const other = await createCaller()
+    const post = await createTestPost({ user: other, privacy: 'public' })
+    const args = { entity_type: 'post', entity_id: post.id, predicate: 'read' }
+    await callStructuredMcpTool(
+      caller,
+      'manage_bookmark',
+      optionArgs('set', setTarget('post', post.id, 'read')),
+      SCOPES,
+    )
+    expect(await getBookmarks(caller, 'post', post.id)).toEqual({ read: true })
+    expect(await getBookmarks(other, 'post', post.id)).toEqual({})
+    expect(
+      await callStructuredMcpTool(caller, 'manage_bookmark', optionArgs('remove', args), SCOPES),
+    ).toEqual({ success: true })
+    expect(await getBookmarks(caller, 'post', post.id)).toEqual({})
+  })
+
   it('sets the relation the REST route sets, and setting it again changes nothing', async () => {
     const caller = await createCaller()
     const topicId = await createTopic(caller.id)

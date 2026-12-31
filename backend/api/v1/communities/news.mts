@@ -3,7 +3,7 @@ import {
   getCommunityNewsIdsCached,
   getStoriesCached,
   getStoryPreviewsCached,
-  getNewsMedia,
+  getNewsListingSidecars,
 } from '@services/stories/news-caches'
 import { parseRuntimePagination } from '@voucha/api/runtime-pagination'
 import { streamJsonObject, type Context } from '@jongleberry/api-server'
@@ -35,6 +35,8 @@ import { indexById } from '@modules/utils'
 import { rssItemResponse } from '@voucha/api/rss-response'
 import { proxyThumbnailUrls } from '@services/rss-feed-items'
 import { resolveHashtagTopicSearch } from '@services/search-params'
+import { getRssFeedPageContent } from '@services/markdown/rss-feed-items'
+import { parseBooleanish } from '@ts-shared/utils/query'
 import {
   VALID_COMMUNITY_NEWS_FEED_TYPES,
   isCatalogValue,
@@ -94,11 +96,13 @@ app.route('/api/v1/communities/:idOrSlug/news').get(async (ctx: Context) => {
     ),
     has_unknown_hashtag: hashtagSearchOptions.hasUnknown,
     ...(has_related_posts !== undefined && { has_related_posts }),
+    ...(currentUser && ctx.query.read !== undefined && { read: parseBooleanish(ctx.query.read) }),
   }
   const result = cachePublicNews
     ? await getCommunityNewsIdsCached(options)
     : await getRssFeedItemFeedIds(currentUser, options)
   const rssFeedItemIds = result.results.map(r => r.entity_id)
+  const includeContent = parseBooleanish(ctx.query.include_content)
   const sharedByUserIds = [
     ...new Set(result.results.flatMap(r => (r.shared_by_id ? [r.shared_by_id] : []))),
   ]
@@ -130,6 +134,7 @@ app.route('/api/v1/communities/:idOrSlug/news').get(async (ctx: Context) => {
   )
 
   const output: Record<string, unknown> = {
+    ...getRssFeedPageContent(itemsPromise, rssFeedItemIds, includeContent),
     results: result.results,
     page_info: result.page_info,
     stories: indexById(storiesArr),
@@ -141,7 +146,7 @@ app.route('/api/v1/communities/:idOrSlug/news').get(async (ctx: Context) => {
     rss_feed_item_thumbnail_url: itemsPromise.then(items =>
       proxyThumbnailUrls(items.filter((item): item is NonNullable<typeof item> => item != null)),
     ),
-    ...getNewsMedia(currentUser, itemsPromise, cachePublicNews),
+    ...getNewsListingSidecars(currentUser, itemsPromise, cachePublicNews),
     users: usersPromise.then(users => indexById(users.filter(Boolean))),
     rss_feed_item_elections: getRssFeedItemElectionByIdCachedBatch(allItemIds).then(indexById),
     related_posts_by_url_id: relatedPostsPromise.then(r => r.related_posts_by_url_id),

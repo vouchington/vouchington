@@ -144,6 +144,19 @@ describe('MarkdownContent', () => {
     expect(enhancer).toHaveAttribute('data-images', 'true')
   })
 
+  it('adds native lazy loading to images before rendering the enhancer', () => {
+    const { container } = render(
+      <MarkdownContent
+        lang={null}
+        html='<p><img src="/sideload/example" alt="test" loading="eager" /></p>'
+        features={{ images: true }}
+        lazyImages
+      />,
+    )
+
+    expect(container.querySelector('img')).toHaveAttribute('loading', 'lazy')
+  })
+
   it('renders MarkdownContentEnhancer with both features when both are true', () => {
     render(
       <MarkdownContent
