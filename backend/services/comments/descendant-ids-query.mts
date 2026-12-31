@@ -195,6 +195,6 @@ export async function readCommentDescendantRows(input: {
   )
   statement.append(sql`
     ORDER BY an.head_ordinal, an.depth, an.id`)
-  const { rows } = await read<DescendantRow>(statement.text, statement.values)
+  const { rows } = await read<DescendantRow>(statement)
   return rows
 }

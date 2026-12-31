@@ -98,7 +98,6 @@
 {"file":"backend/services/account-data-requests/stream-relation-votes.mts","key":"25ca07afd96c5b0bed7880264bcb5159#1","reason":"executor SQL could not be resolved","count":1}
 {"key":"268f57298c7c75a0209d040f487c7b2c#1","file":"backend/services/data-retention/cleanup-operational-tombstone-candidates.mts","category":"for-update"}
 {"file":"backend/services/language-detection/backfill.mts","key":"26ebf8c625ad8ec6d44279a3ec476daa#1","reason":"executor SQL could not be resolved","count":1}
-{"file":"backend/services/comments/descendant-ids-query.mts","key":"275a3c91eb5e63c3309416387ea1e890#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/crawlers/update-crawler.mts","key":"277cb4594dc056c8a7c813259733d7cd#1","reason":"executor SQL alternatives are incomplete","count":1}
 {"key":"280a97709bf8066266c085e2de45071f#1","file":"backend/services/data-retention/cleanup-auth-session-candidates.mts","category":"for-update"}
 {"file":"backend/services/moderation-appeals/get.mts","key":"283e96ef88b530dafe9efb10e3eb0207#1","reason":"executor SQL could not be resolved","count":1}
@@ -642,6 +641,7 @@
 {"key":"e0882802522cd83319967592e098a523#1","file":"backend/services/data-retention/cleanup-oauth-friend-edges.mts","category":"skip-locked"}
 {"file":"backend/services/feeds/posts/get-ids.mts","key":"e0f015b096d43b584dfc4d896818e16b#1","reason":"executor SQL could not be resolved","count":1}
 {"key":"e102e1c89a477be1a1c7ac2bae1afb1e#1","file":"backend/services/copyright-notices/case-write-lock.mts","category":"for-update"}
+{"file":"backend/services/comments/descendant-ids-query.mts","key":"e1c1c01d9aaa8c8ab4d2a6e72aee25b2#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/moderation-reports/close-pending.mts","key":"e1c6b894ab96b7c51c09f733a377cdbb#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/feeds/rss-feed-items/get-ids.mts","key":"e2b20000a49bbbdd7506c3c7a8cd8a04#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/entity-cache/url-keys.mts","key":"e376d68595231a2c614cfd0c589b706f#1","reason":"executor SQL could not be resolved","count":1}
