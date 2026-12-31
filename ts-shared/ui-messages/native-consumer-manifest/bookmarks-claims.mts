@@ -1,6 +1,7 @@
 import type { NativeConsumerManifestEntry } from './types.mts'
 
 export const BOOKMARKS_CLAIMS = [
+  { key: 'extracted.lists.myLists.listsYouFollow', consumers: ['dotnet', 'swift'], pending: true },
   { key: 'native.dotnet.bookmarks.blockedDomains', consumers: ['dotnet', 'swift'] },
   { key: 'native.dotnet.bookmarks.blockedTopics', consumers: ['dotnet', 'swift'] },
   { key: 'native.dotnet.bookmarks.blockedUsers', consumers: ['dotnet', 'swift'] },
