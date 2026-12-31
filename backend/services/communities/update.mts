@@ -18,7 +18,7 @@ import type { CommunityMember } from './types.mts'
 import { addEntityBloomKeys } from '@services/entity-cache/bloom-filter-repair'
 import { enqueueCommunityMemberMetricInvalidationBestEffort } from './members/invalidate-user-metrics.mts'
 import { enqueueRefreshTopHashtags } from '@queues/psql/enqueues'
-import { enqueueReconcileMediaDeliveryRegistry } from '@queues/notifications/enqueues'
+import { enqueueSyncMediaDeliveryRegistryImages } from '@queues/notifications/enqueues'
 import { enqueueCommunityImageListener } from './image-listener.mts'
 import { buildCommunityUpdateStatement, validateCommunityUpdateInput } from './update-input.mts'
 import { communityUpdateReturning } from './community-update-returning.mts'
@@ -63,9 +63,15 @@ export async function updateCommunity(
       await using transaction = await beginTransaction()
       outcome = await run(transaction)
       await transaction.commit()
-      if ('profile_image_id' in input || 'banner_image_id' in input) {
-        void enqueueReconcileMediaDeliveryRegistry()
-      }
+      const changedImageIds = [
+        ...('profile_image_id' in input
+          ? [outcome.prior?.profileImageId, outcome.updated?.profile_image_id]
+          : []),
+        ...('banner_image_id' in input
+          ? [outcome.prior?.bannerImageId, outcome.updated?.banner_image_id]
+          : []),
+      ].filter((id): id is string => Boolean(id))
+      if (changedImageIds.length > 0) void enqueueSyncMediaDeliveryRegistryImages(changedImageIds)
     }
   } catch (err) {
     if (isUniqueViolation(err)) {

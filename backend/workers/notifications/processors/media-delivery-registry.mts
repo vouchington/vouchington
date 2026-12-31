@@ -4,11 +4,15 @@ import {
   type ReplayMediaDeliveryRegistryData,
   enqueueContinueMediaDeliveryRegistryStaging,
   enqueueBulkApplyMediaDeliveryRegistryRecords,
+  enqueueBulkApplyMediaDeliveryRegistryRecordGenerations,
   enqueueContinueMediaDeliveryRegistryReconciliation,
+  enqueueContinueSyncMediaDeliveryRegistryImage,
   type ReconcileMediaDeliveryRegistryData,
+  type SyncMediaDeliveryRegistryImageData,
 } from '@queues/notifications/enqueues'
 import {
   replayFailedMediaDeliveryRegistryRecords,
+  listClaimableMediaDeliveryRegistryRecordsForImage,
   listRecoverableMediaDeliveryRegistryIds,
   processMediaDeliveryRegistryRecord,
   stageImagePlacementDeliveryRecordPage,
@@ -66,6 +70,46 @@ export async function processReconcileMediaDeliveryRegistry(
       scanBefore,
       after: page.page_info.end_cursor,
     })
+  return { enqueued: page.results.length }
+}
+
+export async function processSyncMediaDeliveryRegistryImage(
+  data: SyncMediaDeliveryRegistryImageData,
+  batchSize?: number,
+  stagingBatchSize?: number,
+): Promise<{ enqueued: number }> {
+  if (!data.afterRecordId) {
+    const staged = await stageImagePlacementDeliveryRecordPage(
+      { imageIds: [data.imageId], scanBefore: data.scanBefore, after: data.after },
+      stagingBatchSize,
+    )
+    if (staged.hasMore && staged.after) {
+      await enqueueContinueSyncMediaDeliveryRegistryImage({
+        imageId: data.imageId,
+        scanBefore: staged.scanBefore,
+        after: staged.after,
+      })
+    }
+  }
+  const applyScanBefore = await getMediaDeliveryRegistryScanBefore()
+  const pageSize = batchSize ?? getMediaDeliverySafetyWorkLimit('recovery_page_size')
+  const page = await listClaimableMediaDeliveryRegistryRecordsForImage({
+    imageId: data.imageId,
+    scanBefore: applyScanBefore,
+    limit: pageSize,
+    afterRecordId: data.afterRecordId,
+  })
+  try {
+    await enqueueBulkApplyMediaDeliveryRegistryRecordGenerations(page.results)
+  } catch (err) {
+    throw new AggregateError([err], 'Media delivery image apply enqueue failed', { cause: err })
+  }
+  if (page.hasMore && page.afterRecordId) {
+    await enqueueContinueSyncMediaDeliveryRegistryImage({
+      imageId: data.imageId,
+      afterRecordId: page.afterRecordId,
+    })
+  }
   return { enqueued: page.results.length }
 }
 

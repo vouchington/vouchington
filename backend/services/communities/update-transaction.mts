@@ -18,7 +18,12 @@ export async function updateCommunityInTransaction(input: {
   statement: { text: string; values: unknown[] }
   query: TransactionQuery
 }): Promise<{
-  prior: { visibility: CommunityVisibility; slug: string } | null
+  prior: {
+    visibility: CommunityVisibility
+    slug: string
+    profileImageId: string | null
+    bannerImageId: string | null
+  } | null
   updated: CommunityWithOwner | null
 }> {
   const surfaces = changedCommunitySurfaces(input.communityId, input.update)
@@ -34,12 +39,23 @@ export async function updateCommunityInTransaction(input: {
   const {
     rows: [row],
   } = await input.query<
-    CommunityRowWithOwner & { prior_visibility: CommunityVisibility; prior_slug: string }
+    CommunityRowWithOwner & {
+      prior_visibility: CommunityVisibility
+      prior_slug: string
+      prior_profile_image_id: string | null
+      prior_banner_image_id: string | null
+    }
   >(input.statement.text, input.statement.values)
   if (!row) return { prior: null, updated: null }
 
-  const { prior_visibility: visibility, prior_slug: slug, ...updatedRow } = row
-  const prior = { visibility, slug }
+  const {
+    prior_visibility: visibility,
+    prior_slug: slug,
+    prior_profile_image_id: profileImageId,
+    prior_banner_image_id: bannerImageId,
+    ...updatedRow
+  } = row
+  const prior = { visibility, slug, profileImageId, bannerImageId }
   const updated = mapCommunityWithOwner(updatedRow)
   // Evict the id, the slug this update replaced and the new slug once the write is durable.
   registerPostCommitAction(input.query, () =>

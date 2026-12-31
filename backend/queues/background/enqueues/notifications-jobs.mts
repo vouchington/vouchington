@@ -1,4 +1,5 @@
 import { NOTIFICATIONS_POST_PROOF_EXPIRY_JOB } from './post-proof-expiry-job.mts'
+import { NOTIFICATIONS_SYNC_MEDIA_REGISTRY_IMAGE_JOB } from './sync-media-registry-image-job.mts'
 import { pagedDispatchJobOptions } from '@data-stores/valkey-glide-mq/paged-dispatcher'
 import { defineBackgroundJob } from './define-job.mts'
 import { BULK_ORDERING, DISPATCH, RETRY, TASK, VISIBILITY } from './notifications-job-options.mts'
@@ -192,5 +193,6 @@ export const NOTIFICATIONS_JOBS = [
   NOTIFICATIONS_RECONCILE_DSA_JOB,
   NOTIFICATIONS_REPLAY_MEDIA_REGISTRY_JOB,
   NOTIFICATIONS_APPLY_MEDIA_REGISTRY_RECORD_JOB,
+  NOTIFICATIONS_SYNC_MEDIA_REGISTRY_IMAGE_JOB,
   NOTIFICATIONS_RECONCILE_MEDIA_REGISTRY_JOB,
 ] as const

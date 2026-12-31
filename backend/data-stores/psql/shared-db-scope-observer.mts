@@ -24,6 +24,7 @@ const sharedDbScopeTables = {
   searchRecoverableDsaStatementSubmissionIds: 'copyright_dsa_statement_submissions',
   replayFailedMediaDeliveryRegistryRecords: 'media_delivery_registry_records',
   listRecoverableMediaDeliveryRegistryIds: 'media_delivery_registry_records',
+  listClaimableMediaDeliveryRegistryRecordsForImage: 'media_delivery_registry_records',
   stageAllCurrentImagePlacementDeliveryRecords: 'media_delivery_registry_records',
   reconcileMediaDeliveryRepairMarkers: 'media_delivery_repair_markers',
   cleanupRetainedMediaBindings: 'retained_image_placement_bindings',
