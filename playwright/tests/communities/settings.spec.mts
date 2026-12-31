@@ -1,12 +1,13 @@
 import { navigateTo, reloadPage } from '../../helpers/hydration.mts'
 import { test, expect, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
 import { apiRequest } from '../../helpers/api-request.mts'
-import { loginAsAdmin, loginAsUser } from '../../helpers/auth.mts'
+import { loginAsAdmin, loginAsUser, withCleanUser } from '../../helpers/auth.mts'
 import { randomSuffix } from '@vouchington/playwright'
 import {
   createTestUserWithAge,
   getTestCommunityMember,
   insertTestCommunityMember,
+  insertTestCommunity,
   CONTRIBUTING_USER_AGE_MS,
 } from '../../../backend/test-helpers/index.mts'
 import { TEST_USER_ID } from '../../../integration-tests/web/helpers/constants.mts'
@@ -207,4 +208,44 @@ test.describe('Community Settings', () => {
       await expect(page.getByTestId('community-moderation-heading')).toBeVisible()
     })
   })
+})
+
+test('a draft survives a change to the community slug in another browser', async ({
+  page,
+  withMonitoredPage,
+}) => {
+  const owner = await withCleanUser(page)
+  const { slug, name } = createCommunityFixture()
+  const community = await insertTestCommunity({
+    createdById: owner.id,
+    slug,
+    name,
+    visibility: 'public',
+  })
+  await insertTestCommunityMember({ communityId: community.id, userId: owner.id, role: 'owner' })
+  const path = `/communities/${slug}/settings`
+  const newSlug = `new-${randomSuffix()}`
+  const newPath = `/communities/${newSlug}/settings`
+  await navigateTo(page, path)
+  const field = page.getByTestId('community-settings-name-input')
+  await expect(field).toBeEnabled()
+  await field.clear()
+  await field.pressSequentially(`${name} renamed`)
+  await expect(field).toHaveValue(`${name} renamed`)
+  await withMonitoredPage(async other => {
+    await loginAsUser(other, owner.id)
+    await navigateTo(other, path)
+    const slugField = other.getByTestId('community-settings-slug-input')
+    await expect(slugField).toBeEnabled()
+    await slugField.clear()
+    await slugField.pressSequentially(newSlug)
+    await other.getByTestId('community-settings-save-button').click()
+    await expect(other).toHaveURL(newPath)
+  })
+
+  await page.getByTestId('community-settings-save-button').click()
+  await expect(page).toHaveURL(newPath)
+  await reloadPage(page)
+  await expect(field).toHaveValue(`${name} renamed`)
+  await expect(page.getByTestId('community-settings-slug-input')).toHaveValue(newSlug)
 })

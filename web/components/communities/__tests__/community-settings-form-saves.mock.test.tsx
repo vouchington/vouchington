@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { makeCommunityResponse } from '@/test-helpers/api-responses'
-import { updateCommunity } from '@/lib/api/client'
+import { archiveCommunity, updateCommunity } from '@/lib/api/client'
 import type { Community } from '@/types/api-responses'
 import { CommunitySettingsForm } from '../community-settings-form'
 
@@ -47,7 +47,7 @@ describe('CommunitySettingsForm saves', () => {
     fireEvent.change(name, { target: { value: 'Second name' } })
     fireEvent.click(screen.getByRole('button', { name: 'Save Settings' }))
     await waitFor(() =>
-      expect(mockUpdateCommunity).toHaveBeenCalledExactlyOnceWith('my-community', {
+      expect(mockUpdateCommunity).toHaveBeenCalledExactlyOnceWith(community.id, {
         name: 'Second name',
       }),
     )
@@ -56,7 +56,7 @@ describe('CommunitySettingsForm saves', () => {
     fireEvent.change(screen.getByLabelText('Description'), { target: { value: 'New text' } })
     fireEvent.click(screen.getByRole('button', { name: 'Save Settings' }))
     await waitFor(() =>
-      expect(mockUpdateCommunity).toHaveBeenLastCalledWith('my-community', {
+      expect(mockUpdateCommunity).toHaveBeenLastCalledWith(community.id, {
         markdown: 'New text',
       }),
     )
@@ -76,7 +76,7 @@ describe('CommunitySettingsForm saves', () => {
 
     await waitFor(() => expect(visibility).toHaveTextContent('Private'))
     expect(screen.getByLabelText('Community Name')).toHaveValue('Second name')
-    expect(mockUpdateCommunity).toHaveBeenCalledExactlyOnceWith('my-community', {
+    expect(mockUpdateCommunity).toHaveBeenCalledExactlyOnceWith(community.id, {
       name: 'Second name',
     })
   })
@@ -85,14 +85,37 @@ describe('CommunitySettingsForm saves', () => {
     const save = Promise.withResolvers<Awaited<ReturnType<typeof updateCommunity>>>()
     mockUpdateCommunity.mockReturnValueOnce(save.promise)
     render(<CommunitySettingsForm community={community} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Archive Community' }))
     const description = screen.getByLabelText('Description')
     fireEvent.change(description, { target: { value: 'New text' } })
     fireEvent.click(screen.getByRole('button', { name: 'Save Settings' }))
 
     await waitFor(() => expect(description).toBeDisabled())
     expect(screen.getByLabelText('Community Name')).toBeDisabled()
+    const archive = screen.getByRole('button', { name: 'Confirm Archive' })
+    expect(archive).toBeDisabled()
+    expect(archive).not.toHaveAttribute('aria-busy')
+    expect(screen.getByRole('button', { name: 'Saving...' })).toHaveAttribute('aria-busy', 'true')
+    expect(archiveCommunity).not.toHaveBeenCalled()
     save.reject(new Error('Offline'))
     await waitFor(() => expect(description).toBeEnabled())
     expect(description).toHaveValue('New text')
+  })
+
+  it('disables Save without announcing a settings save during archive', async () => {
+    const archive = Promise.withResolvers<Awaited<ReturnType<typeof archiveCommunity>>>()
+    vi.mocked(archiveCommunity).mockReturnValueOnce(archive.promise)
+    render(<CommunitySettingsForm community={community} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Archive Community' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm Archive' }))
+    const save = screen.getByRole('button', { name: 'Save Settings' })
+    expect(save).toBeDisabled()
+    expect(save).not.toHaveAttribute('aria-busy')
+    expect(screen.getByRole('button', { name: 'Archiving...' })).toHaveAttribute(
+      'aria-busy',
+      'true',
+    )
+    archive.reject(new Error('Offline'))
+    await waitFor(() => expect(save).toBeEnabled())
   })
 })
