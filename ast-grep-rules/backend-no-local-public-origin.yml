@@ -53,9 +53,9 @@ examples:
   - code: const origin = process.env.SITE_ORIGIN ?? process.env.SITEMAP_BASE_URL ?? 'https://example.org'
     file: backend/modules/utils/site-origin.mts
     isValid: true
-  - code: const host = process.env.DB_HOST ?? process.env.DOCKER_HOST_IP ?? 'localhost'
+  - code: const host = process.env.DATABASE_HOST ?? process.env.DOCKER_HOST_IP ?? 'localhost'
     file: backend/config/db.mts
     isValid: true
-  - code: const origin = process.env.OTHER ?? process.env.SITE_ORIGIN ?? fallback ?? 'localhost'
+  - code: const origin = process.env.DOCKER_HOST_IP ?? process.env.SITE_ORIGIN ?? fallback ?? 'localhost'
     file: backend/config/origin.mts
     isValid: false
