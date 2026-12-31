@@ -75,10 +75,18 @@ export async function listCommunityPendingModerationReports(options: {
   const mergedRows = sortMergedReports([...postCommentRows, ...banEvasionRows], sort)
   const hasNextPage = mergedRows.length > limit
   const pageRows = mergedRows.slice(0, limit).map(applyDeletedTargetLabel)
-  const reports = (await attachJudgements(pageRows)
-    .then(rows => attachPostModerationContext(rows, 'staff'))
-    .then(rows => attachBanEvasionContext(rows, { communityId: options.communityId }))
-    .then(rows => attachEnabledReportClaims(rows))) as CommunityPendingModerationReport[]
+  const [withJudgements, withContext, withBanEvasion, withClaims] = await Promise.all([
+    attachJudgements(pageRows),
+    attachPostModerationContext(pageRows, 'staff'),
+    attachBanEvasionContext(pageRows, { communityId: options.communityId }),
+    attachEnabledReportClaims(pageRows),
+  ])
+  const reports = pageRows.map((_, i) => ({
+    ...withBanEvasion[i]!,
+    judgement: withJudgements[i]!.judgement,
+    post_moderation_context: withContext[i]!.post_moderation_context,
+    claim: withClaims[i]!.claim,
+  })) as CommunityPendingModerationReport[]
   return { reports, hasNextPage }
 }
 
@@ -91,33 +99,19 @@ async function fetchPostCommentReports(
   excludeAuthorUserId?: string | null,
 ): Promise<PendingModerationReport[]> {
   const query = sql`/* listCommunityPendingModerationReports */
-    SELECT
-      r.id,
-      r.created_at,
+    SELECT r.id, r.created_at,
       to_char(r.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS cursor_created_at,
-      r.reviewed_at,
-      r.reporter_user_id,
+      r.reviewed_at, r.reporter_user_id,
       reporter_profile.username AS reporter_username,
       reporter_profile.verified_display_name AS reporter_display_name,
       CASE WHEN r.reporter_user_id IS NULL THEN NULL ELSE reporter_profile.id IS NULL END AS reporter_is_deleted,
-      r.entity_type,
-      r.entity_id,
-  `
+      r.entity_type, r.entity_id,`
   appendReportTargetColumns(query, { includePreview: true })
-  query.append(sql`,
-      r.reason,
-      r.note,
-      r.status,
-      r.resolved_by_id,
-      NULL::text AS resolver_username,
-      NULL::text AS resolver_display_name,
-      NULL::boolean AS resolver_is_deleted,
-      r.escalated_at,
-      r.escalated_by_id,
-      false AS is_system_generated,
-      report_counts.report_count,
-      report_counts.report_count AS cursor_report_count,
-      `)
+  query.append(sql`, r.reason, r.note, r.status, r.resolved_by_id,
+      NULL::text AS resolver_username, NULL::text AS resolver_display_name,
+      NULL::boolean AS resolver_is_deleted, r.escalated_at, r.escalated_by_id,
+      false AS is_system_generated, report_counts.report_count,
+      report_counts.report_count AS cursor_report_count,`)
   query.append(reportAutomaticJudgementEnabledSql())
   query.append(sql` AS automatic_judgement_enabled,
       `)
