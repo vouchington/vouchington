@@ -11,9 +11,10 @@ interface Props {
   initialData: ListItemsResponseBody
   listId: string
   mediaType?: string
+  unread: boolean
 }
 
-export function ListItemsAccumulator({ activeTab, initialData, listId, mediaType }: Props) {
+export function ListItemsAccumulator({ activeTab, initialData, listId, mediaType, unread }: Props) {
   const t = useTranslations()
   const emptyMessages = {
     all: t('extracted.id.page.thisListIsEmpty_7c8d9e0f'),
@@ -22,7 +23,10 @@ export function ListItemsAccumulator({ activeTab, initialData, listId, mediaType
     listen: t('shared.feedEmpty.noEpisodes'),
   }
   const { pages, hasNextPage, endCursor, loadMore, loadingMore, fetchError, clearError, resetKey } =
-    usePaginatedList(initialData, `/api/v1/lists/${listId}/items`, { media_type: mediaType })
+    usePaginatedList(initialData, `/api/v1/lists/${listId}/items`, {
+      media_type: mediaType,
+      read: unread ? false : undefined,
+    })
   const items = uniqueItems(
     pages.flatMap(page =>
       page.results.flatMap(result => {

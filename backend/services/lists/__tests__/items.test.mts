@@ -14,7 +14,6 @@ import {
 import type { PrivateUser } from '@voucha/types/entities/user'
 import { createList } from '../lists.mts'
 import { addListItem, removeListItem, searchListItems } from '../items.mts'
-import { markRead } from '../../read-states/mutations.mts'
 import { updateRssFeedById } from '../../rss-feeds/update.mts'
 
 describe('items service', () => {
@@ -245,53 +244,6 @@ describe('items service', () => {
       })
       expect(second.results.map(item => item.entity_id)).toEqual([older])
       expect(second.page_info.has_next_page).toBe(false)
-    })
-  })
-
-  describe('read filter', () => {
-    beforeAll(async () => {
-      // addListItem is idempotent (INSERT ... ON CONFLICT falls back to SELECT of the
-      // existing row), so this is safe whether or not the 'addListItem' describe block above
-      // already ran. Without it, running this describe block (or a single test inside it) via
-      // a Vitest title filter skips those earlier tests, listId ends up with no items at all,
-      // and every assertion below observes an empty result regardless of the read-state logic
-      // under test.
-      await addListItem(listId, 'rss_feed_item', rssFeedItemId)
-      await addListItem(listId, 'post', postId)
-    })
-
-    it('returns only read items when read=true', async () => {
-      await markRead(user.id, 'rss_feed_item', rssFeedItemId)
-      const { results } = await searchListItems(listId, {
-        read: true,
-        currentUserId: user.id,
-      })
-      const ids = results.map(r => r.entity_id)
-      expect(ids).toContain(rssFeedItemId)
-      expect(ids).not.toContain(postId)
-    })
-
-    it('excludes read items when read=false', async () => {
-      await markRead(user.id, 'rss_feed_item', rssFeedItemId)
-      const { results } = await searchListItems(listId, {
-        read: false,
-        currentUserId: user.id,
-      })
-      const ids = results.map(r => r.entity_id)
-      expect(ids).not.toContain(rssFeedItemId)
-    })
-
-    it('applies no filter when currentUserId is absent', async () => {
-      // Mark rssFeedItemId read here (idempotent) rather than relying on an earlier test's
-      // side effect, so this test's own read/unread precondition holds regardless of whether
-      // the preceding tests in this describe block ran (e.g. under a Vitest title filter).
-      // postId stays unread; without currentUserId the read/unread clause must not be
-      // applied, so both items should still be returned.
-      await markRead(user.id, 'rss_feed_item', rssFeedItemId)
-      const { results } = await searchListItems(listId, { read: true })
-      const ids = results.map(r => r.entity_id)
-      expect(ids).toContain(rssFeedItemId)
-      expect(ids).toContain(postId)
     })
   })
 })

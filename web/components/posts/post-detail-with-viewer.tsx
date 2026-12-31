@@ -15,6 +15,7 @@ export interface PostDetailProps {
   initialSubscribed?: boolean
   initialSaved?: boolean
   initialHidden?: boolean
+  initialRead?: boolean
   community?: PostCommunity | null
   isCommunityMod?: boolean
   isPostPinned?: boolean
@@ -47,6 +48,7 @@ export function PostDetailWithViewer({
   initialSubscribed,
   initialSaved,
   initialHidden,
+  initialRead,
   community,
   isCommunityMod,
   isPostPinned,
@@ -68,6 +70,7 @@ export function PostDetailWithViewer({
       initialSubscribed={initialSubscribed}
       initialSaved={initialSaved}
       initialHidden={initialHidden}
+      initialRead={initialRead}
       isOwner={currentUser?.id != null && currentUser.id === post.created_by_id}
       isAdmin={currentUser?.roles.includes('administrator') ?? false}
       isModerator={isModerationStaff(currentUser) || isCommunityMod === true}

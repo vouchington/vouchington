@@ -15,6 +15,8 @@ import type { UrlEmbed } from '@/types/api-responses/posts-topics-and-feeds'
 import { appendUtm, isExternalHref, OUTBOUND_UTM } from '@/lib/url/utm'
 import { NewsItemCardHeader } from './news-item-card-header'
 import { NewsItemCardMedia } from './news-item-card-media'
+import { MarkUnreadButton } from '@/components/shared/read-bookmark'
+import { useReadBookmark } from '@/components/shared/use-read-bookmark'
 
 interface NewsItemCardProps {
   item: Pick<
@@ -44,6 +46,7 @@ interface NewsItemCardProps {
    * member items nested inside a story Card. Internal padding and layout are unchanged.
    */
   bare?: boolean
+  initialRead?: boolean
 }
 
 export function NewsItemCard({
@@ -57,10 +60,12 @@ export function NewsItemCard({
   shareNote,
   footer,
   bare = false,
+  initialRead = false,
 }: NewsItemCardProps) {
   const pathname = usePathname()
   const currentSearchParams = useSearchParams()
   const { isAuthenticated } = useAuth()
+  const { read, setRead } = useReadBookmark('rss_feed_item', item.id, initialRead)
 
   const preview = selectEmbedPreview(embed, {
     title: item.data.title,
@@ -98,6 +103,7 @@ export function NewsItemCard({
         isAuthenticated={isAuthenticated}
         outboundUrl={outboundUrl}
         authoredTitle={authoredTitle}
+        onOpen={() => setRead(true)}
       />
       <NewsItemCardMedia
         item={item}
@@ -115,6 +121,14 @@ export function NewsItemCard({
       {footerContent !== undefined && (
         <CardContent className='pt-0 pb-2'>{footerContent}</CardContent>
       )}
+      {read && (
+        <CardContent className='pt-0 pb-2'>
+          <MarkUnreadButton
+            read={read}
+            onClear={() => setRead(false)}
+          />
+        </CardContent>
+      )}
     </>
   )
 
@@ -124,7 +138,8 @@ export function NewsItemCard({
       data-pw='news-item-card'
       data-rss-item-id={item.id}
       data-shortcut-row=''
-      className='relative'
+      data-read={read || undefined}
+      className={read ? 'relative bg-muted/30' : 'relative'}
     >
       {inner}
     </Root>

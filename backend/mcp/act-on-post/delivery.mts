@@ -5,8 +5,6 @@ import {
   type FollowerDistributionAccepted,
   type SendFollowersInput,
 } from '@services/follower-distributions'
-import { markRead, markUnread } from '@services/read-states'
-import { assertPostReadStateTarget } from '@services/posts/authorization'
 import type { MergedToolSource } from '../create-merged-tool.mts'
 import { postReferenceSchema, postActionMeta } from './meta.mts'
 import { getDelegatedToolAuthority } from '../delegated-authority.mts'
@@ -17,7 +15,6 @@ import {
 } from '../follower-distribution/tool-support.mts'
 import { requireActiveToolUser } from '../private-user.mts'
 import { canonicalEntityIds, MISSING_REFERENCE_ID } from '@services/entity-references'
-import { successSchema } from '@vouchington/mcp-server/schema'
 
 type DistributionArgs = { id: string } & Partial<SendFollowersInput>
 
@@ -60,30 +57,3 @@ function distributionSource(
 
 export const sharePostSource = distributionSource(false)
 export const sendPostSource = distributionSource(true)
-
-function readStateSource(read: boolean): MergedToolSource<{ id: string }, { success: true }> {
-  return {
-    schema: {
-      description: read ? 'Mark a post you can see read.' : 'Mark a post you can see unread.',
-      parameters: {
-        type: 'object',
-        properties: { id: postReferenceSchema },
-        required: ['id'],
-      },
-    },
-    meta: postActionMeta(
-      [{ method: read ? 'PUT' : 'DELETE', path: '/api/v1/posts/:id/read' }],
-      successSchema({}),
-    ),
-    function: currentUser => async (args, invocationContext) => {
-      const user = await requireActiveToolUser(currentUser)
-      getDelegatedToolAuthority(user, invocationContext)
-      await assertPostReadStateTarget(user, args.id)
-      await (read ? markRead : markUnread)(user.id, 'post', args.id)
-      return { success: true }
-    },
-  }
-}
-
-export const markPostReadSource = readStateSource(true)
-export const markPostUnreadSource = readStateSource(false)

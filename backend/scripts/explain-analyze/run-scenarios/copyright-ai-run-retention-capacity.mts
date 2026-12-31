@@ -17,15 +17,19 @@ const scenario = 'copyright-ai-run-retention-at-cap'
 const queryName = 'deleteOldCopyrightAiRunBatch'
 const pageSize = DEFAULT_DATA_RETENTION_CONFIG.batch_size
 const cutoffId = getMinUuidv7ForDate(new Date('2001-01-01'))
+const payloadBearingIds = Array.from({ length: pageSize * 20 }, (_, index) =>
+  seedUuidAtTimestamp(Date.UTC(1999, 0, 1), index),
+)
 const expiredIds = Array.from({ length: pageSize * 10 + 1 }, (_, index) =>
   seedUuidAtTimestamp(Date.UTC(2000, 0, 1), index),
 )
-const recentIds = Array.from({ length: pageSize * 20 }, (_, index) =>
+const recentIds = Array.from({ length: pageSize * 10 }, (_, index) =>
   seedUuidAtTimestamp(Date.UTC(2002, 0, 1), index),
 )
+const payloadlessIds = [...expiredIds, ...recentIds]
 const deleteIds = expiredIds.slice(0, pageSize)
-const survivorIds = [...expiredIds.slice(pageSize), ...recentIds]
-const fixtureIds = [...deleteIds, ...survivorIds]
+const survivorIds = [...payloadBearingIds, ...expiredIds.slice(pageSize), ...recentIds]
+const fixtureIds = [...payloadBearingIds, ...payloadlessIds]
 
 export async function runCopyrightAiRunRetentionCapacityScenario(): Promise<void> {
   const { appealSubmissionId, counterNoticeSubmissionId } =
@@ -92,7 +96,8 @@ export async function runCopyrightAiRunRetentionCapacityScenario(): Promise<void
           .append(sql` WHERE id < ${cutoffId}::uuid LIMIT 1`),
       )
       assert.deepEqual(rows, [])
-      await insertRuns(transaction, fixture, fixtureIds)
+      await insertPayloadBearingRuns(transaction, fixture, payloadBearingIds)
+      await insertRuns(transaction, fixture, payloadlessIds)
       await transaction(`/* analyzeCopyrightAiRunRetentionCapacity */ ANALYZE ${fixture.table}`)
     }
 
@@ -134,6 +139,47 @@ export async function runCopyrightAiRunRetentionCapacityScenario(): Promise<void
   } finally {
     for (const { table } of fixtures)
       await write(`/* restoreCopyrightAiRunRetentionStats */ ANALYZE ${table}`)
+  }
+}
+
+async function insertPayloadBearingRuns(
+  transaction: TransactionQuery,
+  fixture: {
+    kind: 'appeal_recommendation' | 'submission_guidance' | 'email_intake_recommendation'
+    subjectId: string
+  },
+  ids: readonly string[],
+): Promise<void> {
+  // Leading payload-bearing rows older than cutoffId give the partial payloadless index real
+  // selectivity under force_generic_plan and verify retention leaves non-null digests untouched.
+  const digest = `decode(md5(id::text) || md5(id::text), 'hex')`
+  switch (fixture.kind) {
+    case 'appeal_recommendation':
+      await transaction(
+        sql`/* seedCopyrightAiRunRetentionPayloadBearing */
+        INSERT INTO copyright_notice_appeal_recommendations (id, copyright_notice_submission_id, input_sha256, prompt_version, model, recommendation, rationale_ciphertext, completed_at)
+        SELECT id, ${fixture.subjectId}::uuid, `.append(digest)
+          .append(sql`, 'explain-fixture', 'explain-fixture', 'confirm', 'x', CURRENT_TIMESTAMP
+        FROM unnest(${ids}::uuid[]) AS fixture(id)`),
+      )
+      break
+    case 'submission_guidance':
+      await transaction(
+        sql`/* seedCopyrightAiRunRetentionPayloadBearing */
+        INSERT INTO copyright_notice_submission_guidance (id, copyright_notice_submission_id, input_sha256, prompt_version, model, guidance_ciphertext, completed_at)
+        SELECT id, ${fixture.subjectId}::uuid, `.append(digest)
+          .append(sql`, 'explain-fixture', 'explain-fixture', 'x', CURRENT_TIMESTAMP
+        FROM unnest(${ids}::uuid[]) AS fixture(id)`),
+      )
+      break
+    case 'email_intake_recommendation':
+      await transaction(
+        sql`/* seedCopyrightAiRunRetentionPayloadBearing */
+        INSERT INTO copyright_notice_email_intake_recommendation_identities (id, copyright_notice_email_intake_id, input_sha256, prompt_version, model, structured_output_ciphertext, completed_at)
+        SELECT id, ${fixture.subjectId}::uuid, `.append(digest)
+          .append(sql`, 'explain-fixture', 'explain-fixture', 'x', CURRENT_TIMESTAMP
+        FROM unnest(${ids}::uuid[]) AS fixture(id)`),
+      )
   }
 }
 

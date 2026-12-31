@@ -39,7 +39,7 @@ jobs:
         timeout-minutes: 1
         with:
           persist-credentials: false
-      - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@276ad68092f6b8794fc5f65c72ad55d7abb8af9e # v10.0.0
+      - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@e3f1927c88a7b36a27195303e40361a0d4e47452 # v11.0.0
         timeout-minutes: 2
         with:
           deadline-seconds: '60'
@@ -114,7 +114,7 @@ jobs:
         timeout-minutes: 1
         with:
           persist-credentials: false
-      - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@276ad68092f6b8794fc5f65c72ad55d7abb8af9e # v10.0.0
+      - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@e3f1927c88a7b36a27195303e40361a0d4e47452 # v11.0.0
         timeout-minutes: 2
         with:
           deadline-seconds: '60'
@@ -175,7 +175,7 @@ jobs:
         timeout-minutes: 1
         with:
           persist-credentials: false
-      - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@276ad68092f6b8794fc5f65c72ad55d7abb8af9e # v10.0.0
+      - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@e3f1927c88a7b36a27195303e40361a0d4e47452 # v11.0.0
         timeout-minutes: 2
         with:
           deadline-seconds: '60'
@@ -241,7 +241,7 @@ jobs:
           persist-credentials: false
           fetch-depth: 2 # the baseline check diffs a pull request against HEAD^1
         timeout-minutes: 1
-      - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@276ad68092f6b8794fc5f65c72ad55d7abb8af9e # v10.0.0
+      - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@e3f1927c88a7b36a27195303e40361a0d4e47452 # v11.0.0
         timeout-minutes: 2
         with:
           deadline-seconds: '90'
@@ -397,7 +397,7 @@ jobs:
         with:
           persist-credentials: false
         timeout-minutes: 1
-      - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@276ad68092f6b8794fc5f65c72ad55d7abb8af9e # v10.0.0
+      - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@e3f1927c88a7b36a27195303e40361a0d4e47452 # v11.0.0
         timeout-minutes: 2
         with:
           deadline-seconds: '90'

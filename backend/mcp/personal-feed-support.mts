@@ -39,6 +39,7 @@ export type PostArgs = CommonArgs & {
   min_score_follow_users?: number
 }
 export type ItemArgs = CommonArgs & {
+  read?: boolean
   has_hacker_news_references?: boolean
   feed_type: RssFeedItemFeedType
   min_score_follow_rss_feeds?: number

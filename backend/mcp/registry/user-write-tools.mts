@@ -1,5 +1,4 @@
 import voteTool from '../vote.mts'
-import setRssFeedItemReadTool from '../set-rss-feed-item-read.mts'
 import shareRssFeedItemTool from '../share-rss-feed-item.mts'
 import submitRssFeedTool from '../submit-rss-feed.mts'
 import { communityReportAppealWriteTools } from './community-report-appeal-write-tools.mts'
@@ -10,7 +9,6 @@ export const userWriteTools = [
   ...postWriteTools,
   voteTool,
   ...communityReportAppealWriteTools,
-  setRssFeedItemReadTool,
   shareRssFeedItemTool,
   submitRssFeedTool,
 ]

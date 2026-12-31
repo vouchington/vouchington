@@ -106,8 +106,6 @@ const PARTITION_POLICY_ENTRIES: [string, PartitionPolicy][] = [
   ],
   ['post_feed_shares', defaultRange('recipient_user_id')],
   ['rss_feed_item_feed_shares', defaultRange('recipient_user_id')],
-  ['post_read_states', defaultRange('user_id')],
-  ['rss_feed_item_read_states', defaultRange('user_id')],
   ['crawls', monthlyRange('id')],
   ['crawl_chunks', monthlyRange('crawl_id')],
   ...VOTE_SCHEMA_CONFIGS.map(({ voteTable, entityIdColumn }): [string, PartitionPolicy] => [

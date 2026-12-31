@@ -1,8 +1,8 @@
 import { entityRelationMetadatum } from '@services/entity-relations/metadata'
 
 // Series actions use a visible member post as the REST reference. MCP batches use direct targets
-// and support the save, follow, mute, and block predicates.
-export const BOOKMARK_TOOL_PREDICATES = ['save', 'follow', 'mute', 'block'] as const
+// and support the save, follow, mute, block, and read predicates.
+export const BOOKMARK_TOOL_PREDICATES = ['save', 'follow', 'mute', 'block', 'read'] as const
 
 const BOOKMARK_TOOL_RELATIONS = entityRelationMetadatum.filter(
   relation =>

@@ -65,17 +65,18 @@ describe('recordScheduledJobConfigMissing', () => {
     }
   })
 
-  it('logs in production outside CI when Sentry is disabled and retains Sentry capture', () => {
+  it('throttles repeated deployed warnings independently of Sentry', () => {
     vi.stubEnv('NODE_ENV', 'production')
     vi.stubEnv('CI', '')
     const consoleWarn = vi.spyOn(console, 'warn').mockImplementation(() => {})
     try {
       recordScheduledJobConfigMissing('reconcile', 'S3_BUCKET_SES_INBOUND')
+      recordScheduledJobConfigMissing('reconcile', 'S3_BUCKET_SES_INBOUND')
       expect(consoleWarn).toHaveBeenCalledExactlyOnceWith(
         '[scheduled-job] skipping run, missing required config',
         { jobName: 'reconcile', missingEnvVar: 'S3_BUCKET_SES_INBOUND' },
       )
-      expect(captureMessage).toHaveBeenCalledOnce()
+      expect(captureMessage).toHaveBeenCalledTimes(2)
     } finally {
       consoleWarn.mockRestore()
       vi.unstubAllEnvs()

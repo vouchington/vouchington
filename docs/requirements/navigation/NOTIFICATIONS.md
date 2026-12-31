@@ -72,6 +72,10 @@
   disabled; other fields remain independently mutable. Success reconciles that field from the
   server response, while failure rolls back only that field to its last saved value. A stale load or
   mutation response must not overwrite a newer field mutation.
+- Weekday edits include the last saved weekday array as `expected_moderation_email_days_of_week`.
+  The server compares that snapshot in the write. On a mismatch it rejects the entire PATCH
+  with HTTP 409. The editor explains the conflict and refreshes the controls without retrying
+  the rejected edit or discarding unrelated drafts. The user can retry with the current days.
 - The notification inbox exposes a Settings action that reaches this same preference state without
   duplicating its model.
 - Native route activation moves accessibility focus to the notification-settings heading and emits

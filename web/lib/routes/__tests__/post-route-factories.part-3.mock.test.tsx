@@ -168,6 +168,25 @@ describe('createPostDetailPage — ReviewDisputeEntry gate', () => {
     vi.mocked(getPostDescendants).mockResolvedValue(emptyDescendants as never)
   })
 
+  it('keeps an anonymous reviewer hidden while showing a typed rating', async () => {
+    vi.mocked(getPost).mockResolvedValueOnce({
+      ...basePostResponse,
+      post: {
+        ...basePost,
+        is_anonymous: true,
+        review_topic_ratings: [{ ...baseReviewRating, category_slug: 'books' }],
+      },
+    } as never)
+    await ReviewDetailPage({ params: Promise.resolve({ id: 'post-1' }) })
+    expect(createPostSchema).toHaveBeenCalledWith(
+      expect.objectContaining({
+        authorName: undefined,
+        itemReviewedType: 'Thing',
+        reviewRating: 4,
+      }),
+    )
+  })
+
   it('renders ReviewDisputeEntry when user is logged in and post has a reviewed topic', async () => {
     vi.mocked(getCurrentUser).mockResolvedValue({ id: 'user-1', roles: [] } as never)
     vi.mocked(getPost).mockResolvedValue({

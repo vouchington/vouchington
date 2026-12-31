@@ -1,6 +1,10 @@
 import { createElement, Fragment, type ReactNode } from 'react'
-import { parseFragment, type DefaultTreeAdapterMap } from 'parse5'
-import { HTML_FRAGMENT_VOID_TAGS, type SafeHtmlFragment } from '@vouchington/html-sanitizer'
+import { defaultTreeAdapter, parseFragment, serialize, type DefaultTreeAdapterMap } from 'parse5'
+import {
+  HTML_FRAGMENT_VOID_TAGS,
+  sanitizeHtmlFragment,
+  type SafeHtmlFragment,
+} from '@vouchington/html-sanitizer'
 
 type HtmlAttribute = DefaultTreeAdapterMap['element']['attrs'][number]
 type HtmlChildNode = DefaultTreeAdapterMap['childNode']
@@ -12,6 +16,25 @@ export function renderHtmlFragment(html: SafeHtmlFragment): ReactNode {
     null,
     fragment.childNodes.map((child, index) => renderHtmlNode(child, index)),
   )
+}
+
+export function addLazyLoadingToImages(html: SafeHtmlFragment): SafeHtmlFragment {
+  if (!html.includes('<img')) return html
+  const fragment = parseFragment(html)
+  markImagesLazy(fragment.childNodes)
+  return sanitizeHtmlFragment(serialize(fragment))
+}
+
+function markImagesLazy(nodes: DefaultTreeAdapterMap['childNode'][]) {
+  for (const node of nodes) {
+    if (!('tagName' in node)) continue
+    if (node.tagName === 'img') {
+      const loading = node.attrs.find(attribute => attribute.name === 'loading')
+      if (loading) loading.value = 'lazy'
+      else defaultTreeAdapter.adoptAttributes(node, [{ name: 'loading', value: 'lazy' }])
+    }
+    markImagesLazy(node.childNodes)
+  }
 }
 
 function renderHtmlNode(node: HtmlChildNode, key: number): ReactNode {

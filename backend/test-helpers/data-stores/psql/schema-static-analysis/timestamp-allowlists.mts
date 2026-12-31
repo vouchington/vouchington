@@ -15,8 +15,6 @@ export const ALLOWED_MISSING_CREATED_AT = new Map<string, string>([
     'rss_feed_item_guids',
     'Permanent identity lookup; creation time remains derivable from its UUIDv7 id and is never queried from the lookup.',
   ],
-  ['rss_feed_item_read_states', 'Composite PK; read_at is the sole lifecycle timestamp.'],
-  ['post_read_states', 'Composite PK; read_at is the sole lifecycle timestamp.'],
   ...postModeration.POST_MODERATION_TABLES_WITHOUT_CREATED_AT,
   ...CLASSIFIER_RUN_TABLES_WITHOUT_CREATED_AT,
   [

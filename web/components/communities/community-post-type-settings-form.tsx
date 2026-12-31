@@ -1,6 +1,7 @@
 'use client'
 
 import { changedFields } from '@/lib/changed-fields'
+import { createCommunityPathname } from '@/lib/links/entity-href'
 import { useRef, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
@@ -12,7 +13,10 @@ import type { Community } from '@/types/api-responses'
 import { useTranslations } from '@/lib/i18n/use-translations'
 
 interface CommunityPostTypeSettingsFormProps {
-  community: Pick<Community, 'slug' | 'should_allow_review_posts' | 'should_allow_experience_posts'>
+  community: Pick<
+    Community,
+    'id' | 'slug' | 'should_allow_review_posts' | 'should_allow_experience_posts'
+  >
 }
 
 export function CommunityPostTypeSettingsForm({ community }: CommunityPostTypeSettingsFormProps) {
@@ -36,6 +40,7 @@ export function CommunityPostTypeSettingsForm({ community }: CommunityPostTypeSe
     event.preventDefault()
     if (isBusy) return
 
+    const form = event.currentTarget
     setIsSaving(true)
     try {
       const draft = {
@@ -43,7 +48,7 @@ export function CommunityPostTypeSettingsForm({ community }: CommunityPostTypeSe
         should_allow_experience_posts: allowExperiencePosts,
       }
       const { community: updated } = await updateCommunityPostTypeSettings(
-        community.slug,
+        community.id,
         changedFields(saved.current, draft),
       )
       saved.current = updated
@@ -56,7 +61,13 @@ export function CommunityPostTypeSettingsForm({ community }: CommunityPostTypeSe
       onSuccess(
         t('extracted.communities.communityPostTypeSettingsForm.postTypeSettingsSaved_56838c16'),
       )
-      startNavigation(() => router.refresh())
+      // A late response must not take the moderator back after they leave.
+      if (!form.isConnected) return
+      startNavigation(() => {
+        if (updated.slug === community.slug) return router.refresh()
+        const path = createCommunityPathname(updated.slug, '/settings/moderation')
+        router.replace(path + window.location.search + window.location.hash, { scroll: false })
+      })
     } catch (err) {
       onError(err, {
         fallback: t(

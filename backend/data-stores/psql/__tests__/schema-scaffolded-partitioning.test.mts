@@ -16,8 +16,6 @@ const USER_KEY_RANGE_TABLES = [
   ['web_push_subscriptions', 'user_id'],
   ['post_feed_shares', 'recipient_user_id'],
   ['rss_feed_item_feed_shares', 'recipient_user_id'],
-  ['rss_feed_item_read_states', 'user_id'],
-  ['post_read_states', 'user_id'],
 ] as const
 
 describe('deferred-partition scaffolding', () => {

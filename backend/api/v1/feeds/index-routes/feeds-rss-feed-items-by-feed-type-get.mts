@@ -1,9 +1,9 @@
 import { validateTopicSearchTerms } from '@services/search-params'
+import { getNewsListingSidecars } from '@services/stories/news-caches'
 import { streamJsonObject, type Context } from '@jongleberry/api-server'
-import { getRssFeedItemHackerNewsSummaries } from '@services/urls/hacker-news-sidecars'
 import { indexById } from '@modules/utils'
 import { rssItemResponse } from '@voucha/api/rss-response'
-import { getRssFeedItemEmbedsByItems, proxyThumbnailUrls } from '@services/rss-feed-items'
+import { proxyThumbnailUrls } from '@services/rss-feed-items'
 import { electionVotesMapToRecord } from '@modules/utils/collections'
 import { getBookmarkMapsForEntityGroups } from '@services/bookmarks/get'
 import { getRssFeedItemElectionVotesByUser } from '@services/elections-votes/rss-feed-item'
@@ -24,8 +24,8 @@ import {
   getVisiblePostStoryIdsByStoryIds,
   getStoriesByIdBatch,
 } from '@services/stories'
-import { isAdminUser } from '@services/users'
 import { parseBooleanish, parseNumberParams } from '@ts-shared/utils/query'
+import { getRssFeedPageContent } from '@services/markdown/rss-feed-items'
 import app from '../../../app.mts'
 import { requireAuth } from '../../../response-helpers.mts'
 import { collectNonPrimaryStoryItemIds } from './story-member-item-ids.mts'
@@ -79,9 +79,11 @@ app.route('/api/v1/feeds/rss_feed_items/:feed_type').get(async (ctx: Context) =>
     ...(ctx.query.has_hacker_news_references !== undefined && {
       has_hacker_news_references: parseBooleanish(ctx.query.has_hacker_news_references),
     }),
+    ...(ctx.query.read !== undefined && { read: parseBooleanish(ctx.query.read) }),
   }
 
   const result = await getRssFeedItemFeedIds(currentUser, options)
+  const includeContent = parseBooleanish(ctx.query.include_content)
   const rssFeedItemIds = result.results.map(r => r.entity_id)
   const storyIds = [
     ...new Set(result.results.flatMap(r => (r.story_id !== null ? [r.story_id] : []))),
@@ -119,15 +121,11 @@ app.route('/api/v1/feeds/rss_feed_items/:feed_type').get(async (ctx: Context) =>
     return { related_posts_by_url_id, postIds }
   })
 
-  const storiesRecord: Record<string, unknown> = {}
-  for (const story of storiesArr) {
-    if (story) storiesRecord[story.id] = story
-  }
-
   const output: Record<string, unknown> = {
+    ...getRssFeedPageContent(itemsPromise, rssFeedItemIds, includeContent),
     results: result.results,
     page_info: result.page_info,
-    stories: storiesRecord,
+    stories: indexById(storiesArr),
     story_member_pages: storyMemberPages,
     story_expansions: storyExpansions,
     story_post_ids: storyPostIds,
@@ -137,16 +135,7 @@ app.route('/api/v1/feeds/rss_feed_items/:feed_type').get(async (ctx: Context) =>
     rss_feed_item_thumbnail_url: itemsPromise.then(items =>
       proxyThumbnailUrls(items.filter((item): item is NonNullable<typeof item> => item != null)),
     ),
-    rss_feed_item_embeds: itemsPromise.then(items =>
-      getRssFeedItemEmbedsByItems(
-        items.filter((item): item is NonNullable<typeof item> => item != null),
-        {},
-        isAdminUser(currentUser) ? 'administrator' : 'public',
-      ),
-    ),
-    rss_feed_item_hacker_news_references: itemsPromise.then(items =>
-      getRssFeedItemHackerNewsSummaries(items),
-    ),
+    ...getNewsListingSidecars(currentUser, itemsPromise, false),
     rss_feed_item_elections: getRssFeedItemElectionByIdCachedBatch(allItemIds).then(indexById),
     users: usersPromise.then(users => indexById(users.filter(Boolean))),
     related_posts_by_url_id: relatedPostsPromise.then(r => r.related_posts_by_url_id),

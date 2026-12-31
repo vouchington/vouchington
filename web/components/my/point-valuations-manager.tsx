@@ -13,8 +13,9 @@ import {
   updateMyRewardsProgramPointValuation,
 } from '@/lib/api/client'
 import onError from '@/lib/on-error'
-import { reportMissingEntry } from './report-missing-entry'
+import { reportValuationAddError } from '@/lib/api/financial-edit-errors'
 import { onSuccess } from '@/lib/on-error/on-success'
+import { reportMissingEntry } from './report-missing-entry'
 import { AddValuationForm } from './point-valuations-manager/add-valuation-form'
 import { deletePointValuationWithMutationGuard } from './point-valuations-manager/delete-point-valuation'
 import {
@@ -29,7 +30,7 @@ import { mergePointValuationPages } from './point-valuations-manager/valuations-
 import type { ListResponse } from '@/types/api-responses'
 import type { PointValuation } from '@/types/my'
 import { useTranslations } from '@/lib/i18n/use-translations'
-import type { CurrencyCode, ScaledMoney } from '@ts-shared/money'
+import type { CurrencyCode } from '@ts-shared/money'
 import { useUiLocale } from '@/lib/i18n/ui-locale-context'
 
 export function PointValuationsManager({
@@ -42,11 +43,12 @@ export function PointValuationsManager({
   const pagination = usePaginatedList(initialData, '/api/v1/my/rewards-program-point-valuations', {
     limit: 25,
   })
-  const handleLoadMore = pagination.loadMore
   const [upserts, setUpserts] = useState(new Map<string, PointValuation>())
   const [deletedIds, setDeletedIds] = useState(new Set<string>())
   const valuations = mergePointValuationPages(pagination.pages, upserts, deletedIds)
   const edits = useRowDrafts(emptyPointValuationEditForm)
+  const handleCancelEdit = edits.discard
+  const handleLoadMore = pagination.loadMore
   const [confirmingDeleteId, setConfirmingDeleteId] = useState<string | null>(null)
   const rowFocus = useRowFocus({ editingId: edits.editingId, confirmingId: confirmingDeleteId })
   const { loadingIds, runWithLoadingId } = useLoadingIds()
@@ -56,6 +58,17 @@ export function PointValuationsManager({
   const [newValuePerPoint, setNewValuePerPoint] = useState('')
   const [newCurrency, setNewCurrency] = useState<CurrencyCode>('usd')
   const [newNote, setNewNote] = useState('')
+  function parseValue(value: string, currency: CurrencyCode) {
+    try {
+      return parsePointValuationInput(value, currency, uiLocale)
+    } catch {
+      onError(new Error('Please enter a valid value per point'), {
+        fallback: t('extracted.my.pointValuationsManager.pleaseEnterAValidValuePerPoint_67b38bc3'),
+        skipSentry: true,
+      })
+      return null
+    }
+  }
   async function handleAdd() {
     if (activeMutationsRef.current.has('add')) return
     if (!newProgramId) {
@@ -65,16 +78,8 @@ export function PointValuationsManager({
       })
       return
     }
-    let valuePerPoint: ScaledMoney
-    try {
-      valuePerPoint = parsePointValuationInput(newValuePerPoint, newCurrency, uiLocale)
-    } catch {
-      onError(new Error('Please enter a valid value per point'), {
-        fallback: t('extracted.my.pointValuationsManager.pleaseEnterAValidValuePerPoint_67b38bc3'),
-        skipSentry: true,
-      })
-      return
-    }
+    const valuePerPoint = parseValue(newValuePerPoint, newCurrency)
+    if (!valuePerPoint) return
     try {
       activeMutationsRef.current.add('add')
       await runWithLoadingId('add', async () => {
@@ -91,39 +96,31 @@ export function PointValuationsManager({
         onSuccess(t('extracted.my.pointValuationsManager.pointValuationAdded_e529b3a3'))
       })
     } catch (err) {
-      onError(err, {
-        fallback: t('extracted.my.pointValuationsManager.failedToAddPointValuation_f5379775'),
-      })
+      reportValuationAddError(err, t)
     } finally {
       activeMutationsRef.current.delete('add')
     }
   }
   async function handleSave(id: string) {
     if (activeMutationsRef.current.has(id)) return
-    let valuePerPoint: ScaledMoney
-    try {
-      valuePerPoint = parsePointValuationInput(
-        edits.draft.value_per_point,
-        edits.draft.currency,
-        uiLocale,
-      )
-    } catch {
-      onError(new Error('Please enter a valid value per point'), {
-        fallback: t('extracted.my.pointValuationsManager.pleaseEnterAValidValuePerPoint_67b38bc3'),
-        skipSentry: true,
-      })
-      return
-    }
+    const valuePerPoint = parseValue(edits.draft.value_per_point, edits.draft.currency)
+    if (!valuePerPoint) return
     const original = valuations.find(v => v.id === id)
-    const payload = pointValuationUpdatePayload(original, valuePerPoint, edits.draft.note || null)
-    if (Object.keys(payload).length === 0) {
-      edits.discard(id)
-      return
-    }
+    const payload = pointValuationUpdatePayload(
+      original,
+      valuePerPoint,
+      edits.draft.note || null,
+      edits.retryFields(id),
+    )
+    if (Object.keys(payload).length === 0) return edits.discard(id)
     try {
       activeMutationsRef.current.add(id)
       await runWithLoadingId(id, async () => {
-        const { point_valuation: updated } = await updateMyRewardsProgramPointValuation(id, payload)
+        const { point_valuation: updated } = await edits.savePatch(
+          id,
+          payload,
+          updateMyRewardsProgramPointValuation,
+        )
         setUpserts(prev => new Map(prev).set(id, updated))
         edits.discard(id)
         onSuccess(t('extracted.my.pointValuationsManager.pointValuationUpdated_fd959a9b'))
@@ -137,7 +134,6 @@ export function PointValuationsManager({
       activeMutationsRef.current.delete(id)
     }
   }
-  const handleCancelEdit = edits.discard
   async function handleDelete(id: string) {
     await deletePointValuationWithMutationGuard({
       activeIds: activeMutationsRef.current,

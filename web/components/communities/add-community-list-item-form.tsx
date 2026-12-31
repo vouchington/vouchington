@@ -33,6 +33,8 @@ export function AddCommunityListItemForm({
       startTransition(() => refresh())
       onSuccess(t('shared.communityList.added'))
     } catch (err) {
+      // Both duplicate additions and archival conflicts mean the open page is stale.
+      if (err instanceof ApiError && err.status === 409) startTransition(() => refresh())
       const limit =
         err instanceof ApiError &&
         itemType === 'rss_feed' &&

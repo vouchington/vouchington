@@ -3,6 +3,7 @@
 import { ListFilters } from '@/components/shared/list-filters'
 import { HackerNewsFilterToggle } from '@/components/hacker-news/hacker-news-filter-toggle'
 import { useTranslations } from '@/lib/i18n/use-translations'
+import { UnreadFilter } from '@/components/shared/unread-filter'
 
 export function NewsFilters({
   searchKind,
@@ -23,6 +24,7 @@ export function NewsFilters({
       showSort={false}
       enableHashtagSearch
     >
+      <UnreadFilter />
       {showHackerNewsFilter ? <HackerNewsFilterToggle searchKind={searchKind} /> : null}
     </ListFilters>
   )

@@ -36,14 +36,15 @@ function renderActions(overrides: {
   const onUnfurl = overrides.onUnfurl ?? vi.fn<VitestLooseMock>()
   render(
     <ReferralLinkActions
-      confirmingDeleteId={null}
+      confirmingDelete={false}
       hasPlusTier={overrides.hasPlusTier ?? true}
       link={link}
       loadingIds={new Set()}
       onDelete={vi.fn<VitestLooseMock>()}
       onToggleActive={vi.fn<VitestLooseMock>()}
       onUnfurl={onUnfurl}
-      setConfirmingDeleteId={vi.fn<VitestLooseMock>()}
+      onRequestDelete={vi.fn<VitestLooseMock>()}
+      onCancelDelete={vi.fn<VitestLooseMock>()}
       onStartEdit={vi.fn<VitestLooseMock>()}
     />,
   )

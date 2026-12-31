@@ -12,13 +12,7 @@ trap 'kill "$receiver_pid" 2>/dev/null || true' EXIT
 events="$SENTRY_LOCAL_STATE/events.ndjson"
 
 send_probe() {
-  timeout 10s node --input-type=module <<'JS'
-import sentry, { sentryEnabled } from './backend/modules/on-error/sentry.mts'
-if (!sentryEnabled) throw new Error('The backend SDK did not enable CI capture')
-const id = sentry.captureException(new Error('Sentry Local CI capture probe'))
-if (!await sentry.flush(3000)) throw new Error('The backend SDK did not flush the CI capture probe')
-console.log(id)
-JS
+  timeout 10s node ci/sentry-local/send-probe.mts
 }
 
 wait_for_probe() {

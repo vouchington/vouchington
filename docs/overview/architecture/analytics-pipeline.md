@@ -5,6 +5,33 @@ Application code emits typed events to local JSONL files or Firehose for S3 Tabl
 Scheduled PostgreSQL maintenance must start from captured telemetry, not source-code guessing; when
 the operational tables are absent or empty there is no actionable signal and the run stops.
 
+## Table ownership
+
+The app owns each table's columns. A definition sits beside its record type in
+`backend/data-stores/analytics`, and `tsc` fails when the two differ. A definition may list a known
+difference; `tsc` also fails once that difference is gone. Infrastructure owns the table bucket, the
+namespace, permissions and the Firehose streams, and still manages the tables that exist today.
+
+The one-off deploy migration task creates missing tables, partitioned by `event_date`, after the
+PostgreSQL migrations succeed and when `ANALYTICS_TABLE_BUCKET_ARN` is set. API and worker startup
+never do. It never alters or drops a table. A column difference on an existing table is logged and
+fails the task; so does any other error in this step, although the PostgreSQL migrations have
+already applied. A missing partition is only logged.
+
+To add a table:
+
+1. Add the record type and definition, and release them so the migration creates the table.
+2. Add its Firehose stream in infrastructure.
+3. Deploy the code that writes to it.
+
+Do not set `ANALYTICS_TABLE_BUCKET_ARN` in any environment until these are settled
+([#11362](https://github.com/vouchington/vouchington/issues/11362)):
+
+- Infrastructure sets encryption, compaction and snapshot retention on each table it manages. A table
+  the app creates gets none of them, so bucket defaults or this step must supply them.
+- The migration task needs permission to list, create and read tables, including reading and writing
+  each table's metadata. No other task should have it.
+
 ## Reader events
 
 The browser sends page views, clicks, interactions and list impressions together in batches. Each

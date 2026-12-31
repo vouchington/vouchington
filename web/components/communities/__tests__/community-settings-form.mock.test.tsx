@@ -85,6 +85,12 @@ const community = {
   member_invites_allowed_at: null,
 } as Community
 
+const archivedCommunity = {
+  ...community,
+  archived_at: '2026-01-01T00:00:00Z',
+  archived_by_id: 'user-1',
+}
+
 describe('CommunitySettingsForm', () => {
   beforeEach(() => {
     vi.clearAllMocks()
@@ -125,7 +131,7 @@ describe('CommunitySettingsForm', () => {
 
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Settings saved successfully.'))
     expect(mockUpdateCommunity).toHaveBeenCalledWith(
-      'my-community',
+      community.id,
       expect.objectContaining({ markdown: null }),
     )
   })
@@ -162,7 +168,7 @@ describe('CommunitySettingsForm', () => {
 
     await waitFor(() => {
       expect(mockUpdateCommunity).toHaveBeenCalledWith(
-        'my-community',
+        community.id,
         expect.objectContaining({ member_roster_visibility: 'moderators' }),
       )
     })
@@ -214,7 +220,7 @@ describe('CommunitySettingsForm', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Confirm Archive' }))
 
     await waitFor(() => {
-      expect(mockArchiveCommunity).toHaveBeenCalledWith('my-community')
+      expect(mockArchiveCommunity).toHaveBeenCalledWith(community.id)
       expect(mockRouterPush).toHaveBeenCalledWith('/communities')
     })
   })
@@ -233,11 +239,6 @@ describe('CommunitySettingsForm', () => {
   })
 
   it('shows restore failures in the danger zone', async () => {
-    const archivedCommunity = {
-      ...community,
-      archived_at: '2026-01-01T00:00:00Z',
-      archived_by_id: 'user-1',
-    } as Community
     mockUnarchiveCommunity.mockRejectedValue(new Error('Restore failed'))
 
     render(<CommunitySettingsForm community={archivedCommunity} />)
@@ -251,11 +252,6 @@ describe('CommunitySettingsForm', () => {
   })
 
   it('restores archived communities after danger zone confirmation', async () => {
-    const archivedCommunity = {
-      ...community,
-      archived_at: '2026-01-01T00:00:00Z',
-      archived_by_id: 'user-1',
-    } as Community
     mockUnarchiveCommunity.mockResolvedValue({
       community: {
         ...community,
@@ -270,9 +266,21 @@ describe('CommunitySettingsForm', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Confirm Restore' }))
 
     await waitFor(() => {
-      expect(mockUnarchiveCommunity).toHaveBeenCalledWith('my-community')
+      expect(mockUnarchiveCommunity).toHaveBeenCalledWith(community.id)
       expect(mockRouterRefresh).toHaveBeenCalled()
     })
+  })
+
+  it('follows the stored slug when restoring a renamed community', async () => {
+    mockUnarchiveCommunity.mockResolvedValueOnce({
+      community: { ...community, slug: 'new-slug' },
+    })
+    render(<CommunitySettingsForm community={archivedCommunity} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Restore Community' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm Restore' }))
+    await waitFor(() =>
+      expect(mockRouterPush).toHaveBeenCalledWith('/communities/new-slug/settings'),
+    )
   })
 
   it('asks before leaving only while a setting differs from the saved one', () => {

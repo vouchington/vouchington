@@ -13,12 +13,12 @@ import { useTranslations } from '@/lib/i18n/use-translations'
 import onError from '@/lib/on-error'
 import { reportMissingEntry } from '../report-missing-entry'
 import { onSuccess } from '@/lib/on-error/on-success'
-import { majorUnitsInputValue, parseMajorUnitMoneyDraft } from '@/lib/money'
+import { parseMajorUnitMoneyDraft } from '@/lib/money'
 import type { SpendingCategory } from '@/types/my'
 import type { CurrencyCode, Money } from '@ts-shared/money'
 import { useUiLocale } from '@/lib/i18n/ui-locale-context'
 import type { EditForm } from './category-list'
-import { buildSpendingCategoryUpdatePayload } from './categories-state'
+import { buildSpendingCategoryUpdatePayload, spendingCategoryEditForm } from './categories-state'
 import type { SpendingFrequency } from './frequency-select'
 type ManagementOptions = {
   categories: SpendingCategory[]
@@ -98,12 +98,7 @@ export function useSpendingCategoryManagement({
     }
   }
   function startEdit(category: SpendingCategory) {
-    edits.open(category.id, {
-      amount: majorUnitsInputValue(category.amount, uiLocale),
-      currency: category.amount.currency,
-      spending_frequency: category.spending_frequency,
-      note: category.note ?? '',
-    })
+    edits.open(category.id, spendingCategoryEditForm(category, uiLocale))
   }
   async function handleSave(id: string) {
     if (activeMutationsRef.current.has(id)) return
@@ -116,12 +111,17 @@ export function useSpendingCategoryManagement({
       amount,
       edits.draft.spending_frequency,
       note,
+      edits.retryFields(id),
     )
     if (!payload) return edits.discard(id)
     try {
       activeMutationsRef.current.add(id)
       await runWithLoadingId(id, async () => {
-        const { spending_category: updated } = await updateMySpendingCategory(id, payload)
+        const { spending_category: updated } = await edits.savePatch(
+          id,
+          payload,
+          updateMySpendingCategory,
+        )
         setUpserts(previous => new Map(previous).set(id, updated))
         edits.discard(id)
         onSuccess(t('extracted.my.spendingCategoriesManager.spendingCategoryUpdated_60051d4b'))

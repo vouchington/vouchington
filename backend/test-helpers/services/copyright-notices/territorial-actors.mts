@@ -27,12 +27,11 @@ export type TerritorialActors = TerritorialUsers & {
  * starts the shared API test server, which a Playwright runner must never host. */
 export async function createTerritorialActors(): Promise<TerritorialActors> {
   const users = await createTerritorialUsers()
-  const [claimantRequest, strangerRequest, staffRequest, administratorRequest] = await Promise.all([
-    agentFor(users.claimant),
-    agentFor(users.stranger),
-    agentFor(users.staff),
-    agentFor(users.administrator),
-  ])
+  // Sign in one at a time for the same reason createTerritorialUsers creates one at a time.
+  const claimantRequest = await agentFor(users.claimant)
+  const strangerRequest = await agentFor(users.stranger)
+  const staffRequest = await agentFor(users.staff)
+  const administratorRequest = await agentFor(users.administrator)
   return {
     ...users,
     anonymousRequest: createRequest(),

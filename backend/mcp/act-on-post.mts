@@ -6,12 +6,7 @@ import {
   deletePostRatingSource,
   editPostRatingSource,
 } from './act-on-post/ratings.mts'
-import {
-  markPostReadSource,
-  markPostUnreadSource,
-  sendPostSource,
-  sharePostSource,
-} from './act-on-post/delivery.mts'
+import { sendPostSource, sharePostSource } from './act-on-post/delivery.mts'
 
 /** One MCP name for the Plus member's actions on a post that share the post write grant. */
 export const actOnPostGroup = {
@@ -24,8 +19,6 @@ export const actOnPostGroup = {
     { option: 'share', source: sharePostSource },
     { option: 'delete_share', source: deleteShareSource('post_share') },
     { option: 'send', source: sendPostSource },
-    { option: 'read', source: markPostReadSource },
-    { option: 'unread', source: markPostUnreadSource },
   ],
 } as const
 

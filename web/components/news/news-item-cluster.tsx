@@ -132,19 +132,15 @@ export function NewsItemCluster({
     />
   )
 
-  const renderPrimaryActions = (modalHref: string) => (
-    <NewsItemActions
-      item={primary}
-      election={primaryElection}
-      electionVote={primaryElectionVote}
-      relatedPosts={filteredRelatedPosts}
-      communityDiscussionTarget={communityDiscussionTarget}
-      communityDiscussionUrls={allStoryRelatedUrls}
-      viewerBookmarks={viewerBookmarks}
-      leadingHref={modalHref}
-      hasStoryPost={!!storyPost}
-    />
-  )
+  const renderPrimaryActions = (modalHref: string) =>
+    renderActions({
+      item: primary,
+      election: primaryElection,
+      electionVote: primaryElectionVote,
+      itemRelatedPosts: filteredRelatedPosts,
+      itemViewerBookmarks: viewerBookmarks,
+      modalHref,
+    })
 
   const storyPostHref = storyPost
     ? getPostPath(getPostSlugFromType(storyPost.post_type), storyPost)
@@ -154,6 +150,7 @@ export function NewsItemCluster({
   if (storyItems.length === 0 && !hasStoryHeader && !hasMoreStoryItems) {
     return (
       <NewsItemCard
+        initialRead={viewerBookmarks?.read === true}
         item={primary}
         view={view}
         badge={story ? renderOfficialBadge(primary) : null}
@@ -169,6 +166,7 @@ export function NewsItemCluster({
 
   return (
     <NewsItemStoryCard
+      initialRead={viewerBookmarks?.read === true}
       filteredStoryItemActionContexts={filteredStoryItemActionContexts}
       isExpanded={isExpanded}
       primary={primary}

@@ -177,8 +177,8 @@ export function currentOperationCases(): OperationCase[] {
     ...audiences.flatMap(audience => singleCases(audience, mergedNames)),
   ]
   if (
-    cases.length !== 336 ||
-    new Set(cases.map(row => `${row.name}.${row.option ?? ''}`)).size !== 331
+    cases.length !== 332 ||
+    new Set(cases.map(row => `${row.name}.${row.option ?? ''}`)).size !== 327
   )
     throw new Error('current operation inventory drift')
   for (const audience of audiences) {
