@@ -80,7 +80,9 @@ test.describe('Feed Share And Send', () => {
       await sharerPage.getByTestId('post-detail-overflow-trigger').click()
       await expect(sharerPage.getByTestId('post-detail-share-button')).toBeEnabled()
       await sharerPage.getByRole('menuitem', { name: 'Share with a note' }).click()
-      await sharerPage.getByTestId('follower-note').fill('The final paragraph is worth reading.')
+      const note = sharerPage.getByTestId('follower-note')
+      await expect(note).toBeEnabled()
+      await note.pressSequentially('The final paragraph is worth reading.')
       await sharerPage.getByTestId('follower-send-dialog-send-button').click()
       await expect(sharerPage.locator('[data-sonner-toast][data-type="success"]')).toContainText(
         'Share queued',

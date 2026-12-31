@@ -4,6 +4,7 @@ import type { Context } from '@jongleberry/api-server'
 import {
   markFollowerDistributionFailed,
   parseShareNote,
+  SHARE_NOTE_BODY_LIMIT,
   parseSendFollowersInput,
   sendRssFeedItemToFollowers,
   shareRssFeedItemWithFollowers,
@@ -49,7 +50,7 @@ app.route('/api/v1/rss-feed-items/:rssFeedItemId/shares').post(async (ctx: Conte
   })
   const rssFeedItemId = validateUUIDParam(ctx, 'rssFeedItemId')
 
-  const body = await readOptionalJsonBody(ctx, '8kb')
+  const body = await readOptionalJsonBody(ctx, SHARE_NOTE_BODY_LIMIT)
   if (body !== undefined) {
     ctx.assert(
       ctx.req.headers['content-type']?.split(';')[0]?.trim() === 'application/json',

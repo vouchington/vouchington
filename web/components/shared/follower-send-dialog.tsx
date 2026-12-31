@@ -61,7 +61,7 @@ export function FollowerSendDialog({
       <DialogContent onFocusCapture={dismiss.handleFocusCapture}>
         <UnsavedChangesGuard
           dismissal={dismiss.guard}
-          dirty={open && !isSendPending && length > 0}
+          dirty={open && length > 0}
         />
         <DialogHeader>
           <DialogTitle data-pw='follower-send-dialog-title'>
@@ -115,7 +115,7 @@ export function FollowerSendDialog({
             data-pw='follower-send-dialog-cancel'
             type='button'
             variant='outline'
-            onClick={() => onOpenChange(false)}
+            onClick={() => dismiss.handleOpenChange(false)}
           >
             {t('extracted.shared.followerSendDialog.cancel_19766ed6')}
           </Button>
