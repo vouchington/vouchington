@@ -63,6 +63,7 @@ export async function runStoreBatches(
         env: {
           ...process.env,
           BUN_TEST_FORK_LEAK_DIR: history.path,
+          ...(shared ? { PG_TEST_POOL_MAX: process.env.PG_TEST_POOL_MAX ?? '8' } : {}),
           BUN_TEST_SHARED_STORES: shared ? '1' : '0',
         },
       },
