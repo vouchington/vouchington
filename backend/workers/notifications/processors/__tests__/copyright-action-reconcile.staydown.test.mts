@@ -11,6 +11,7 @@ import {
   readImageSha256ForStaydownTest,
 } from '@voucha/test-helpers/data-stores/psql/copyright-staydown'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
+import { rejectNextPostgresTransactionForTest } from '@voucha/test-helpers/injected-failures'
 import { readAllQueueJobs } from '@voucha/test-helpers/queue-jobs'
 import { createRestrictedStaydownCase } from '@voucha/test-helpers/services/copyright-notices/staydown-fixture'
 import { removeQueuedJobsById } from '@voucha/test-helpers/shared-queue-cleanup'
@@ -25,12 +26,20 @@ async function readStaydownContinuations(evaluatedAt: string) {
 }
 
 describe('copyright action reconcile staydown stage', () => {
-  it('completes a pending staydown entry and records exact copy matches', async () => {
+  it('keeps a failed staydown entry pending and records exact copy matches on retry', async () => {
     const staydownCase = await createRestrictedStaydownCase()
     const [entry] = await readCopyrightStaydownEntries(staydownCase.noticeId)
     const sha = await readImageSha256ForStaydownTest(staydownCase.imageIds[0]!)
     const uploader = await createTestUser()
     const copy = await insertTestImageForStaydownSha256(uploader.id, sha)
+
+    const failure = new Error('staydown backfill transaction failed')
+    onTestFinished(rejectNextPostgresTransactionForTest(failure))
+    const failed = await stages.staydown({}, [entry!.id]).catch((err: unknown) => err)
+    expect(failed).toBeInstanceOf(AggregateError)
+    expect((failed as AggregateError).errors).toEqual([failure])
+    const [pending] = await readCopyrightStaydownEntries(staydownCase.noticeId)
+    expect(pending?.exact_backfill_completed_at).toBeNull()
 
     const result = await stages.staydown({}, [entry!.id])
     expect(result).toEqual({ enqueued: 0, hasMore: false })
