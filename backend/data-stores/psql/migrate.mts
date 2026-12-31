@@ -153,6 +153,8 @@ async function applyMigrationsInSession(
 
 export async function runAllMigrations(
   options: {
+    /** Runs once every migration has applied, before the process exits. Its failure exits 1. */
+    afterApply?: () => Promise<void>
     apply?: typeof applyAllMigrations
     exit?: typeof process.exit
     logger?: Pick<Console, 'error' | 'log'>
@@ -161,15 +163,20 @@ export async function runAllMigrations(
   const apply = options.apply ?? applyAllMigrations
   const exit = options.exit ?? process.exit
   const logger = options.logger ?? console
+  let applied = false
   try {
     const applyOptions: Parameters<typeof apply>[1] = {
       forced: process.argv.includes('--forced'),
     }
     await apply(__dirname, applyOptions)
+    applied = true
     logger.log('Migrations complete!')
+    await options.afterApply?.()
   } catch (err) {
     const failure = new Error(
-      'Migration application did not complete; previously applied schema changes may have committed.',
+      applied
+        ? 'PostgreSQL migrations completed, but the step that runs after them failed.'
+        : 'Migration application did not complete; previously applied schema changes may have committed.',
       { cause: err },
     )
     onError(failure)

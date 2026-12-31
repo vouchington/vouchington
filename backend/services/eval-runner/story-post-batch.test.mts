@@ -1,20 +1,15 @@
-import { randomUUID } from 'node:crypto'
+import { createStoryPostSuite } from '@voucha/test-helpers/entities/eval-story-post'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
-import { createEvalSet, listEvalAttempts, listEvalRuns, scoreEvalRun } from '@services/evals'
-import { evalConfig } from '@services/evals/config'
+import { listEvalAttempts, listEvalRuns, scoreEvalRun } from '@services/evals'
 import { claimEvalJob, checkpointEvalJob } from '@services/evals/job-store'
-import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
-import { createTestUser } from '@voucha/test-helpers/entities/users'
 import { removeEvalSet } from '@voucha/test-helpers/data-stores/psql/eval-runs'
 import { makeEvalDue, retireEvalPrompt } from '@voucha/test-helpers/data-stores/psql/eval-runner'
 import {
-  createStoryPostTestClassifier,
   createStoryPostTestJudgePrompt,
   removeClassifierPromptVersion,
-  removeStoryPostTestClassifier,
 } from '@voucha/test-helpers/data-stores/psql/eval-runner-story-post'
 import { response } from '@voucha/test-helpers/entities/eval-worker'
-import { addEvalCaseWithStoryPost, processEvalJob, requestEvalRun } from './index.mts'
+import { processEvalJob, requestEvalRun } from './index.mts'
 import { STORY_POST_RUBRIC, type StoryPostRubricRuleKey } from './story-post.mts'
 
 const validGeneration = {
@@ -39,39 +34,6 @@ function judgeResponse(overrides: Partial<Record<StoryPostRubricRuleKey, boolean
 }
 
 type JudgeMock = ReturnType<typeof judgeResponse>
-
-async function createStoryPostSuite(provider: 'anthropic' | 'openai' | 'gemini' = 'anthropic') {
-  onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { global_enabled: true }))
-  const admin = await createTestUser({ administrator: true })
-  const { classifierId, promptVersionId } = await createStoryPostTestClassifier(
-    `story-post-batch-${randomUUID()}`,
-    provider,
-  )
-  const evalSetId = await createEvalSet(admin, {
-    classifierId,
-    communityId: null,
-    graderKind: 'story_post',
-  })
-  onTestFinished(async () => {
-    await removeEvalSet(evalSetId)
-    await removeStoryPostTestClassifier(classifierId, promptVersionId)
-  })
-  const caseId = await addEvalCaseWithStoryPost(admin, {
-    evalSetId,
-    source: { kind: 'custom', title: 'City Grid Plan', publishedAt: '2026-10-01T12:00:00Z' },
-    expectedLabels: [],
-    candidates: [
-      {
-        key: 'article_1',
-        title: 'City Approves Grid Plan',
-        body: 'Officials approved a grid upgrade.',
-      },
-    ],
-    priority: 'medium',
-    required: false,
-  })
-  return { admin, classifierId, promptVersionId, evalSetId, caseId }
-}
 
 describe('story_post batch runs, failure handling, and rubric scoring', () => {
   it('stops early on 2 judge errors and respects mid-judge spend cap and replay fence', async () => {

@@ -1205,6 +1205,7 @@
           "@aws-sdk/client-firehose",
           "@aws-sdk/client-iam",
           "@aws-sdk/client-s3",
+          "@aws-sdk/client-s3tables",
           "@aws-sdk/client-ses",
           "@aws-sdk/client-sqs",
           "@data-stores/analytics",

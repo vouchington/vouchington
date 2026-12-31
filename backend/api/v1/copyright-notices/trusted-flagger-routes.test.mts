@@ -62,7 +62,12 @@ describe('copyright trusted-flagger registry routes', () => {
     expect(list.body.page_info).toEqual(
       expect.objectContaining({ has_next_page: expect.any(Boolean) }),
     )
-    await moderatorRequest.get(`${path}/${id}`).expect(200)
+    const detail = await moderatorRequest.get(`${path}/${id}`).expect(200)
+    expect(detail.body.copyright_trusted_flagger).toMatchObject({
+      id,
+      user_id: linked.id,
+      status: 'active',
+    })
     await moderatorRequest
       .post(`${path}/${id}/status-changes`)
       .send({

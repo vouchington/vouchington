@@ -1,7 +1,8 @@
-import { isStructuredDecisionError } from '@vouchington/ai/structured-decisions'
+import { errorStatus } from '@agents/_shared/alarm-provider-failure'
+import { alarmReceiptFailure } from './report-failure.mts'
+import type { ModelSelection } from '@modules/model-providers/types'
 import { collectBatchUsage, checkpointPaidAttempt, type UsageWriter } from './usage.mts'
 import { GoogleBatchApiError } from '@services/embeddings-batch/google-http'
-import onError from '@modules/on-error'
 import type { pollJsonBatch } from '@modules/model-providers/batch'
 import { evalProvider } from './provider.mts'
 import {
@@ -10,45 +11,21 @@ import {
   hasPendingReceipts,
   type EvalJob,
 } from '@services/evals/job-store'
-import { isModelProviderError } from '@vouchington/ai/providers'
 import { finishEvalAttempt, prepareEvalRequest } from './execution.mts'
-
-function errorStatus(error: unknown) {
-  return error instanceof Error && 'status' in error && typeof error.status === 'number'
-    ? error.status
-    : undefined
-}
-
-// SDK exceptions can include request bodies. Report only machine-readable metadata.
-export function reportFailure(job: EvalJob, stage: string, error: unknown) {
-  const arm = job.progress.arms[job.progress.armIndex]!
-  const status = errorStatus(error)
-  const code =
-    isModelProviderError(error) || isStructuredDecisionError(error)
-      ? error.code
-      : error instanceof TypeError
-        ? 'type_error'
-        : error instanceof Error && error.name === 'TimeoutError'
-          ? 'timeout'
-          : 'unknown'
-  const detail = { stage, status, code, jobId: job.id, provider: arm.provider, model: arm.model }
-  const report: Error & { extra?: typeof detail } = new Error(
-    `Eval ${stage} failed (${status ?? code})`,
-  )
-  report.extra = detail
-  if (stage !== 'personal' || ![401, 403, 429].includes(status ?? 0)) onError(report)
-  return detail
-}
 
 // Keep transient and unclassified failures retryable. Only handle errors from
 // receipt retrieval here, never failures writing usage or publishing history.
-export function unavailableReceipt(error: unknown): undefined {
+export function unavailableReceipt(
+  job: EvalJob,
+  selection: ModelSelection,
+  error: unknown,
+): undefined {
   // A missing GCS generation is not evidence that the Vertex receipt expired.
-  if (error instanceof GoogleBatchApiError && error.storage) throw error
+  const storage = error instanceof GoogleBatchApiError && error.storage
   // A permanent client or credential error says nothing about receipt lifetime.
   const status = errorStatus(error)
-  if (status === 404 || status === 410) return undefined
-  throw error
+  if (!storage && (status === 404 || status === 410)) return undefined
+  return alarmReceiptFailure(job, selection, error)
 }
 
 // After refusal no more content may leave the service. Poll one existing receipt
@@ -102,7 +79,7 @@ export async function reconcileRefusal(
   const items = entries.map(({ id }) => ({ id, request }))
   const results = await (
     poll ? poll(selection, batch, items) : evalProvider(job, arm, selection).poll(batch, items)
-  ).catch(unavailableReceipt)
+  ).catch((err: unknown) => unavailableReceipt(job, selection, err))
   if (results !== null) {
     const record = collectBatchUsage(job)
     for (const { id, caseId, ordinal } of entries) {
@@ -133,17 +110,4 @@ export async function reconcileRefusal(
   if (results === null && alreadyRefused) await deferEvalPoll(job)
   else await checkpointEvalJob(job, results === null ? 60 : 0)
   return false
-}
-
-export function isAdmissionFailure(
-  err: unknown,
-): err is Error & { expose: unknown; status: number } {
-  return (
-    err instanceof Error &&
-    'expose' in err &&
-    'status' in err &&
-    typeof err.status === 'number' &&
-    err.status >= 400 &&
-    err.status < 500
-  )
 }
