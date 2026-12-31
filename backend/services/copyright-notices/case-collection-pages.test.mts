@@ -15,7 +15,6 @@ function summarizeTransactions(queries: readonly { text: string }[]) {
     begins: texts.filter(text => text.trimEnd().endsWith('BEGIN')).length,
     commits: texts.filter(text => text.trimEnd().endsWith('COMMIT')).length,
     rollbacks: texts.filter(text => text.trimEnd().endsWith('ROLLBACK')).length,
-    caseQueries: texts.filter(text => text.includes('listCopyrightEuSettlements:case')).length,
     viewerRoleQueries: texts.filter(text => text.includes('getCopyrightNoticeViewerRole')).length,
     settlementQueries: texts.filter(text => text.includes('selectSettlementRows')).length,
   }
@@ -60,8 +59,7 @@ describe('listCopyrightEuSettlements', () => {
       begins: 1,
       commits: 1,
       rollbacks: 0,
-      caseQueries: 1,
-      viewerRoleQueries: 0,
+      viewerRoleQueries: 1,
       settlementQueries: 1,
     })
     expect(claimantRun.result.results.map(row => row.id)).toEqual([claimantReferral.id])
@@ -86,8 +84,7 @@ describe('listCopyrightEuSettlements', () => {
       begins: 1,
       commits: 1,
       rollbacks: 0,
-      caseQueries: 1,
-      viewerRoleQueries: 0,
+      viewerRoleQueries: 1,
       settlementQueries: 1,
     })
     expect(posterRun.result.results.map(row => row.id)).toEqual([posterReferral.id])
@@ -112,8 +109,7 @@ describe('listCopyrightEuSettlements', () => {
       begins: 1,
       commits: 1,
       rollbacks: 0,
-      caseQueries: 1,
-      viewerRoleQueries: 0,
+      viewerRoleQueries: 1,
       settlementQueries: 1,
     })
     expect(staffParticipantRun.result.results.map(row => row.id)).toEqual(
@@ -140,8 +136,7 @@ describe('listCopyrightEuSettlements', () => {
       begins: 1,
       commits: 1,
       rollbacks: 0,
-      caseQueries: 1,
-      viewerRoleQueries: 0,
+      viewerRoleQueries: 1,
       settlementQueries: 1,
     })
     expect(staffAuditRun.result.results).toEqual(
@@ -208,8 +203,7 @@ describe('listCopyrightEuSettlements', () => {
       begins: 1,
       commits: 0,
       rollbacks: 1,
-      caseQueries: 1,
-      viewerRoleQueries: 0,
+      viewerRoleQueries: 1,
       settlementQueries: 0,
     })
 
