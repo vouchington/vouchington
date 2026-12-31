@@ -135,8 +135,10 @@ vitest_status=0
       echo '::error::Dispatch the store trial separately from the budget trial'
       exit 1
     fi
-    plan_options=(--include-stores)
     export VITEST_COVERAGE_ENABLED=true
+  fi
+  if [ "${BUN_STORE_TRIAL:-false}" = true ] || [ "${BUN_SELECTED_STORES:-false}" = true ]; then
+    plan_options=(--include-stores)
   fi
   if [ "${BUN_BUDGET_TRIAL:-false}" = true ]; then
     if [ "${GITHUB_EVENT_NAME:-}" != workflow_dispatch ] || [ "$CI_SHARD" != 1/1 ] || [ "${CI_BUDGET_SHARD:-0}" != 1 ] || [ -n "${CI_SHARD_FILES:-}" ]; then
@@ -176,7 +178,7 @@ vitest_status=0
       native_count=$((native_count + ${#assigned[@]}))
     done <<<"$native_plan"
     mixed=0
-    if [ "${BUN_STORE_TRIAL:-false}" = true ]; then
+    if (( ${#plan_options[@]} )); then
       project=backend-data-stores
       read -r -a stores <<<"${native_files[$project]?Missing store assignment}"
       if (( ${#stores[@]} )); then

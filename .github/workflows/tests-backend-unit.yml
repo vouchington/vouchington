@@ -143,6 +143,10 @@ jobs:
 
   backend-tests:
     needs: [prep, prepare-postgres]
+    # Use the same mode on every shard, including a reserved budget shard
+    # that supplies the zero-line records for coverage.
+    env:
+      BUN_SELECTED_STORES: ${{ github.event_name == 'pull_request' && inputs.publish_coverage && needs.prep.outputs.full-suite == 'false' && needs.prep.outputs.shard-files != '{}' }}
     if: ${{ !cancelled() && !failure() }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -359,8 +363,8 @@ jobs:
           workflow-file: .github/workflows/tests-backend-unit.yml
           job-id: backend-tests
           github-token: ${{ github.token }}
-      - name: Include zero-line V8 records once in the shared Bun store trial
-        if: ${{ github.event_name == 'workflow_dispatch' && inputs.bun_store_trial && matrix.shard == 1 }}
+      - name: Include zero-line V8 records once for Bun stores
+        if: ${{ matrix.shard == 1 && (env.BUN_SELECTED_STORES == 'true' || (github.event_name == 'workflow_dispatch' && inputs.bun_store_trial)) }}
         timeout-minutes: 2
         run: node ci/bun-store-empty-coverage.mts
       - name: Upload shared Bun store trial evidence

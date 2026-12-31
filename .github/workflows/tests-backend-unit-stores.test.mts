@@ -25,7 +25,7 @@ function runTrial(directory: string, mode: string) {
             --input-type=module) echo 3 ;;
             */backend-bun.mts) command node "$@" ;;
             */data-stores.mts)
-              [[ "$2" == --shared && "$7" == "$FIRST" && "$8" == "$SECOND" ]] || return 9
+              [[ "$2" == --shared && "$7" == "$FIRST" && "$8" == "$SECOND" && "$#" == 8 ]] || return 9
               for i in 1 2; do
                 file=$FIRST
                 skipped=0
@@ -58,8 +58,10 @@ function runTrial(directory: string, mode: string) {
         CI_BUDGET_SHARD: '0',
         CI_SHARD_FILES: `${ordinary} backend/services/second.test.mts`,
         GITHUB_WORKSPACE: process.cwd(),
-        GITHUB_EVENT_NAME: mode === 'push' ? 'push' : 'workflow_dispatch',
-        BUN_STORE_TRIAL: 'true',
+        GITHUB_EVENT_NAME: mode === 'selected' ? 'pull_request' : mode === 'push' ? 'push' : 'workflow_dispatch',
+        BUN_STORE_TRIAL: String(mode !== 'selected'),
+        BUN_SELECTED_STORES: String(mode === 'selected'),
+        VITEST_COVERAGE_ENABLED: String(mode === 'selected'),
         VITEST_DIAGNOSTICS: '0',
         VITEST_JUNIT_OUTPUT_FILE: 'report.xml',
         VITEST_TIMINGS_REPORT_FILE: 'timings.json',
@@ -84,9 +86,9 @@ describe('shared Bun data-store trial', () => {
       ).if,
     ).toContain('!inputs.bun_store_trial')
   })
-  it('merges both store batches with coverage', () => {
+  it.each(['ok', 'selected'])('merges both assigned store batches with coverage (%s)', mode => {
     using root = mkdtempDisposableSync(join(tmpdir(), 'store-trial-'))
-    expect(runTrial(root.path, 'ok')).toBe(0)
+    expect(runTrial(root.path, mode)).toBe(0)
     const directory = root.path
     expect(readFileSync(join(directory, 'report.xml'), 'utf8')).toContain('tests="2"')
     expect(readFileSync(join(directory, 'coverage/lcov.info'), 'utf8')).toBe(
