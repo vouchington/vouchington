@@ -1,48 +1,37 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { bookmarkEntity, unbookmarkEntity } from '@/lib/api/client/bookmarks'
 import { useOptionalAuth } from '@/lib/auth/context'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import onError from '@/lib/on-error'
-
-export type ReadEntity = 'post' | 'rss_feed_item'
-const READ_BOOKMARK_EVENT = 'read-bookmark-change'
-
-class ReadBookmarkChange extends Event {
-  readonly detail: { key: string; read: boolean }
-
-  constructor(detail: { key: string; read: boolean }) {
-    super(READ_BOOKMARK_EVENT)
-    this.detail = detail
-  }
-}
+import {
+  saveReadBookmark,
+  subscribeReadBookmarks,
+  type ReadEntity,
+  type ReadChange,
+} from './read-bookmark-updates'
+export type { ReadEntity } from './read-bookmark-updates'
 
 export function useReadBookmark(type: ReadEntity, id: string, initialRead: boolean) {
   const currentUser = useOptionalAuth()?.currentUser
   const t = useTranslations()
-  const key = `${currentUser?.id}:${type}:${id}`
-  const [local, setLocal] = useState<{ key: string; read: boolean }>()
+  const viewerId = currentUser?.id
+  const [local, setLocal] = useState<ReadChange>()
   const pending = useRef(false)
-  const read = !!currentUser && (local?.key === key ? local.read : initialRead)
+  const changed = local?.viewerId === viewerId && local?.type === type && local.id === id
+  const read = !!currentUser && (changed ? local.read : initialRead)
 
   useEffect(() => {
-    function receive(event: Event) {
-      if (event instanceof ReadBookmarkChange && event.detail.key === key) setLocal(event.detail)
-    }
-    window.addEventListener(READ_BOOKMARK_EVENT, receive)
-    return () => window.removeEventListener(READ_BOOKMARK_EVENT, receive)
-  }, [key])
+    return subscribeReadBookmarks(change => {
+      if (change.viewerId === viewerId && change.type === type && change.id === id) setLocal(change)
+    })
+  }, [viewerId, type, id])
 
   async function setRead(next: boolean) {
     if (!currentUser || pending.current || read === next) return
     pending.current = true
     try {
-      if (next) await bookmarkEntity(type, id, 'read')
-      else await unbookmarkEntity(type, id, 'read')
-      const detail = { key, read: next }
-      setLocal(detail)
-      window.dispatchEvent(new ReadBookmarkChange(detail))
+      await saveReadBookmark({ viewerId: currentUser.id, type, id, read: next })
     } catch (err) {
       onError(err, {
         fallback: t('extracted.api.errorHelpers.anErrorOccurredPleaseTryAgain_9c170dda'),
@@ -52,5 +41,5 @@ export function useReadBookmark(type: ReadEntity, id: string, initialRead: boole
     }
   }
 
-  return { read, setRead, isAuthenticated: !!currentUser }
+  return { read, setRead, manuallyUnread: changed && !read, isAuthenticated: !!currentUser }
 }

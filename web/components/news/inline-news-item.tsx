@@ -18,6 +18,7 @@ import type { MediaListing } from '@/lib/view-models/media-listing'
 import type { NewsCommunityDiscussionTarget } from './community-discussion-types'
 import { NewsItemActions } from './news-item-actions'
 import { NewsItemHeader } from './news-item-header'
+import { InlineStorySources } from './inline-story-sources'
 
 export function InlineNewsItem({
   page,
@@ -35,7 +36,7 @@ export function InlineNewsItem({
   const id = result.entity_id ?? result.id
   const item = page.rss_feed_items[id]!
   const bookmarks = page.bookmarks?.[id]
-  const { read, setRead, isAuthenticated } = useReadBookmark(
+  const { read, setRead, isAuthenticated, manuallyUnread } = useReadBookmark(
     'rss_feed_item',
     id,
     marked || bookmarks?.read === true,
@@ -58,9 +59,11 @@ export function InlineNewsItem({
   })
   const endRef = useCallback(
     (target: HTMLDivElement | null) => {
-      return target && isAuthenticated && !read ? observeEnd(id, target) : undefined
+      return target && isAuthenticated && !read && !manuallyUnread
+        ? observeEnd(id, target)
+        : undefined
     },
-    [id, isAuthenticated, observeEnd, read],
+    [id, isAuthenticated, observeEnd, read, manuallyUnread],
   )
 
   return (
@@ -107,6 +110,14 @@ export function InlineNewsItem({
             t={t}
             uiLocale={uiLocale}
             deferMedia
+          />
+          <InlineStorySources
+            key={result.story_id ?? id}
+            storyId={result.story_id}
+            primaryItemId={id}
+            preview={result.story_id ? page.story_member_pages?.[result.story_id] : undefined}
+            initialItems={page.rss_feed_items}
+            initialBookmarks={page.bookmarks}
           />
           <NewsItemActions
             item={item}

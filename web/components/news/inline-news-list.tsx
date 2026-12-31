@@ -51,7 +51,7 @@ function InlineNewsPages({
 }: InlineNewsListProps & { viewerId?: string }) {
   const t = useTranslations()
   const pagination = usePaginatedList(data, nextPageEndpoint, nextPageParams)
-  const { marked, enqueue } = useInlineReadBatches()
+  const { marked, enqueue } = useInlineReadBatches(viewerId, data.bookmark_batch_limit)
   const observeEnd = useInlineReadTracking(!!viewerId, enqueue)
   const rows = new Map<string, { page: MediaListing; result: MediaListing['results'][number] }>()
   for (const page of pagination.pages) {

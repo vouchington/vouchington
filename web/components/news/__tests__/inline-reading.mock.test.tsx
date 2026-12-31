@@ -47,7 +47,7 @@ describe('inline reading', () => {
   it('coalesces repeated crossings and marks only acknowledged items', async () => {
     vi.useFakeTimers()
     vi.mocked(authRecoveryFetch).mockResolvedValueOnce(Response.json({ entity_ids: ['first'] }))
-    const { result } = renderHook(useInlineReadBatches)
+    const { result } = renderHook(() => useInlineReadBatches('viewer'))
     result.current.enqueue('first')
     result.current.enqueue('first')
     result.current.enqueue('second')
@@ -61,6 +61,7 @@ describe('inline reading', () => {
       expect.objectContaining({
         method: 'PUT',
         keepalive: true,
+        headers: expect.objectContaining({ 'X-Expected-Viewer-Id': 'viewer' }),
         body: JSON.stringify({
           entity_type: 'rss_feed_item',
           predicate: 'read',
@@ -73,6 +74,6 @@ describe('inline reading', () => {
 
   it('does not treat a failed batch as read', async () => {
     vi.mocked(authRecoveryFetch).mockResolvedValueOnce(new Response(null, { status: 503 }))
-    await expect(markRssItemsRead(['first'])).rejects.toThrow('503')
+    await expect(markRssItemsRead(['first'], 'viewer')).rejects.toThrow('503')
   })
 })

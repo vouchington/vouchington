@@ -1,15 +1,14 @@
 import { getBookmarksWorkLimit } from '@services/bookmarks/work-limits'
 import type { PrivateUser } from '@services/users/types'
-import assert from 'http-assert'
 import { isHttpError } from 'http-errors'
 import { prepareBookmarkActions, upsertPreparedBookmarkActions } from './bookmark.mts'
 
 export async function upsertBookmarkBatch(
   currentUser: PrivateUser,
   input: { entity_type: string; predicate: string; entity_ids: string[] },
-): Promise<string[]> {
+): Promise<string[] | { limit: number }> {
   const limit = getBookmarksWorkLimit('set_bookmark_max_targets')
-  assert(input.entity_ids.length <= limit, 422, `At most ${limit} targets`)
+  if (input.entity_ids.length > limit) return { limit }
   const targets = [...new Set(input.entity_ids.map(id => id.toLowerCase()))].map(entityId => ({
     entityId,
     entityType: input.entity_type,
