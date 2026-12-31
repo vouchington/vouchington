@@ -19,6 +19,18 @@ async function checkDismissal(page: Page, triggerId: string, fieldId: string) {
   await expect(question.getByRole('button', { name: 'Keep editing' })).toBeFocused()
   await page.keyboard.press('Escape')
   await expect(field).toBeFocused()
+  await expect(question).toBeHidden()
+  // Radix DismissableLayer re-attaches its document pointerdown listener in a
+  // setTimeout(..., 0) inside a passive effect after the parent layer re-enables
+  // pointer events. Wait for pointer-events to restore, the effect to flush, and
+  // a zero-delay macrotask to drain behind it before clicking outside.
+  await expect(field).toHaveCSS('pointer-events', 'auto')
+  await page.evaluate(
+    () =>
+      new Promise<void>(resolve => {
+        requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(resolve, 0)))
+      }),
+  )
   await page.mouse.click(3, 3)
   await expect(question).toBeVisible()
   await expect(field).toHaveValue('Unfinished')
