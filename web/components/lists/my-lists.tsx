@@ -30,7 +30,11 @@ export function MyLists({
   const t = useTranslations()
   const { pages, hasNextPage, endCursor, loadMore, loadingMore, fetchError, clearError, resetKey } =
     usePaginatedList(initialData, '/api/v1/lists', NO_PARAMS)
-  const followedPagination = usePaginatedList(followedData, '/api/v1/lists/following', NO_PARAMS)
+  const { loadMore: handleLoadMoreFollowed, ...followedPagination } = usePaginatedList(
+    followedData,
+    '/api/v1/lists/following',
+    NO_PARAMS,
+  )
   const lists = [
     ...new Map(
       pages.flatMap(page =>
@@ -68,7 +72,7 @@ export function MyLists({
           <InfiniteScroll
             hasNextPage={followedPagination.hasNextPage}
             endCursor={followedPagination.endCursor}
-            onLoadMore={followedPagination.loadMore}
+            onLoadMore={handleLoadMoreFollowed}
             loadingMore={followedPagination.loadingMore}
             fetchError={followedPagination.fetchError}
             clearError={followedPagination.clearError}

@@ -3,10 +3,9 @@ import { read, write } from '@data-stores/psql'
 import assert from 'http-assert'
 import { buildPageInfo, decodeUuidCursor, isSimpleCursor } from '@modules/pagination'
 import { sliceRawKeysetPage } from '@vouchington/pagination'
-import type { PageInfo } from '@voucha/types/pagination'
 import sql from 'sql-template-strings'
 import { getListItemStorageConfig } from './catalog.mts'
-import type { ListItem, ListItemType } from './types.mts'
+import type { ListItemType } from './types.mts'
 import { rowToListItem } from './item-row.mts'
 import { listPostDiscoveryFilter } from './listable.mts'
 import { candidatePostFacts } from './item-facts.mts'
@@ -18,11 +17,8 @@ type ListItemPageRow = Record<string, unknown> & {
   root_post_type?: string | null
 }
 
-export type ListItemWithRootPostType = ListItem & {
-  root_post_type?: string
-}
-
 type ListItemReadOptions = {
+  includeRootPostType?: boolean
   read?: boolean
   currentUserId?: string
 }
@@ -68,7 +64,7 @@ export async function searchListItems(
     isAdministrator?: boolean
     includeRootPostType?: boolean
   } = {},
-): Promise<{ results: ListItemWithRootPostType[]; page_info: PageInfo }> {
+) {
   const requestedLimit = options.limit ?? clampLimit(undefined, 20)
   assert(Number.isInteger(requestedLimit), 422, 'limit must be an integer')
   assert(requestedLimit > 0 && requestedLimit <= 100, 422, 'limit must be between 1 and 100')
@@ -93,10 +89,10 @@ export async function searchListItems(
   if (options.includeRootPostType) query.append(sql`, page.root_post_type`)
   query.append(sql` FROM (`)
   if (!options.mediaType) {
-    appendPostListArm(query, listId, afterId, rawLimit, options, options.includeRootPostType)
+    appendPostListArm(query, listId, afterId, rawLimit, options)
     query.append(sql` UNION ALL `)
   }
-  appendRssListArm(query, listId, afterId, rawLimit, options, options.includeRootPostType)
+  appendRssListArm(query, listId, afterId, rawLimit, options)
   query.append(sql`) page
     ORDER BY page.id DESC
     LIMIT ${rawLimit}`)
@@ -125,13 +121,12 @@ function appendPostListArm(
   afterId: string | undefined,
   rawLimit: number,
   options: ListItemReadOptions & { isAdministrator?: boolean },
-  includeRootPostType = false,
 ): void {
   query.append(sql`(
     SELECT li.id, ${listId}::uuid AS list_id, 'post'::user_list_item_types AS item_type,
            li.post_id AS entity_id, li.order_index, li.created_at, NULL::text AS media_type, `)
   query.append(candidatePostFacts)
-  if (includeRootPostType) query.append(sql`, root_post.post_type::text AS root_post_type`)
+  if (options.includeRootPostType) query.append(sql`, root_post.post_type::text AS root_post_type`)
   query.append(sql`
     FROM user_list_posts li
     JOIN posts candidate_post ON candidate_post.id = li.post_id
@@ -155,7 +150,6 @@ function appendRssListArm(
   afterId: string | undefined,
   rawLimit: number,
   options: ListItemReadOptions & { mediaType?: string },
-  includeRootPostType = false,
 ): void {
   query.append(sql`(
     SELECT li.id, ${listId}::uuid AS list_id, 'rss_feed_item'::user_list_item_types AS item_type,
@@ -163,7 +157,7 @@ function appendRssListArm(
            rfi.media_type::text AS media_type,
            COALESCE(NULLIF(BTRIM(rfi.data->>'title'), ''), article_url.url) AS entity_label,
            NULL::text AS label_markdown, NULL::text AS label_summary`)
-  if (includeRootPostType) query.append(sql`, NULL::text AS root_post_type`)
+  if (options.includeRootPostType) query.append(sql`, NULL::text AS root_post_type`)
   query.append(sql`
     FROM user_list_rss_feed_items li
     JOIN rss_feed_items rfi ON rfi.id = li.rss_feed_item_id AND rfi.deleted_at IS NULL
