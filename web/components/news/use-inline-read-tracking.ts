@@ -2,8 +2,8 @@
 
 import { useCallback, useEffect, useEffectEvent, useRef } from 'react'
 import { passedInlineReadBoundary } from './inline-read-boundary'
+import { createInlineScrollIntent } from './inline-scroll-intent'
 
-const SCROLL_INTENT_MS = 800
 type Boundary = Parameters<typeof passedInlineReadBoundary>[1]
 type TrackedEnd = { id: string; previous?: Boundary }
 
@@ -15,28 +15,24 @@ export function useInlineReadTracking(enabled: boolean, onRead: (id: string) => 
   useEffect(() => {
     if (!enabled) return
     const tracked = ends.current
-    let intentAt = Number.NEGATIVE_INFINITY
-    const recordIntent = (event: Event) => {
-      if (!event.isTrusted) return
-      intentAt = event.timeStamp
-    }
+    const intent = createInlineScrollIntent()
+    const touch = (event: TouchEvent) => intent.start(event, window.scrollY)
+    const scroll = (event: Event) => intent.scroll(event, window.scrollY, window.innerHeight)
     const wheel = (event: WheelEvent) => {
-      if (!event.ctrlKey && event.deltaY > 0) recordIntent(event)
+      if (!event.ctrlKey && event.deltaY > 0) intent.start(event)
+      else intent.reset()
     }
     const keydown = (event: KeyboardEvent) => {
       // Arrow Down is continuous scrolling. Page jumps and list shortcuts clear the gesture.
-      intentAt = Number.NEGATIVE_INFINITY
-      if (event.key === 'ArrowDown') recordIntent(event)
-    }
-    const disarm = () => {
-      intentAt = Number.NEGATIVE_INFINITY
+      intent.reset()
+      if (event.key === 'ArrowDown') intent.start(event)
     }
     const observer = new IntersectionObserver(entries => {
       for (const entry of entries) {
         const end = tracked.get(entry.target)
         if (!end) continue
         const current = { visible: entry.isIntersecting, bottom: entry.boundingClientRect.bottom }
-        const fromUserScroll = entry.time >= intentAt && entry.time - intentAt <= SCROLL_INTENT_MS
+        const fromUserScroll = intent.recent(entry.time)
         if (passedInlineReadBoundary(end.previous, current, fromUserScroll, window.innerHeight)) {
           markRead(end.id)
         }
@@ -46,18 +42,22 @@ export function useInlineReadTracking(enabled: boolean, onRead: (id: string) => 
     reader.current = observer
     for (const target of tracked.keys()) observer.observe(target)
     window.addEventListener('wheel', wheel, { passive: true })
-    window.addEventListener('touchmove', recordIntent, { passive: true })
+    window.addEventListener('touchmove', touch, { passive: true })
+    window.addEventListener('scroll', scroll, { passive: true })
+    window.addEventListener('scrollend', intent.finish)
     // ast-grep-ignore: web-page-wide-keydown-uses-shared-check -- Observes native ArrowDown scrolling without binding a shortcut or cancelling input.
     window.addEventListener('keydown', keydown, { capture: true })
-    window.addEventListener('popstate', disarm)
+    window.addEventListener('popstate', intent.reset)
     return () => {
       observer.disconnect()
       reader.current = null
       for (const end of tracked.values()) end.previous = undefined
       window.removeEventListener('wheel', wheel)
-      window.removeEventListener('touchmove', recordIntent)
+      window.removeEventListener('touchmove', touch)
+      window.removeEventListener('scroll', scroll)
+      window.removeEventListener('scrollend', intent.finish)
       window.removeEventListener('keydown', keydown, { capture: true })
-      window.removeEventListener('popstate', disarm)
+      window.removeEventListener('popstate', intent.reset)
     }
   }, [enabled])
 

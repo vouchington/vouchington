@@ -1,6 +1,6 @@
 import type { RssFeedItemsFeedResponseBody } from '@/types/rss-feed-items'
 
-// The modal loads its own article body. Keep only the maps the cards and story controls read.
+// Inline pages keep article bodies. Compact cards fetch the body when the modal opens.
 export function projectMediaListing(page: RssFeedItemsFeedResponseBody, includeContent = false) {
   const {
     rss_feed_item_content_html,
