@@ -166,7 +166,7 @@ test('a declined invitation retires the owner’s stale revoke action and copy l
   )
   await page.getByTestId('community-invites-send-button').click()
   await rejected
-  await expect(page.getByRole('alert')).toBeVisible()
+  await expect(page.getByRole('main').getByRole('alert')).toBeVisible()
   await expect(originalLink).toHaveText(link)
   await expect(copy).toBeEnabled()
 
