@@ -67,7 +67,6 @@ describe('reportFailure', () => {
       providerMessage: `Bad parameter ${'x'.repeat(286)}`,
     })
     expect(detail).not.toHaveProperty('providerMessage')
-    expect(console.warn).not.toHaveBeenCalled()
   })
 
   it.each([
@@ -133,7 +132,7 @@ describe('reportFailure', () => {
     const personal = { ...job, progress: { ...job.progress, keyId: 'key-id' } }
     reportFailure(personal, 'personal', failure(400, 'private-personal'))
     reportFailure(job, 'agent', failure(429, 'private-transient'))
-    reportFailure(job, 'agent', failure(401, 'Incorrect API key provided: sk-private-key'))
+    reportFailure(job, 'agent', failure(400, 'Incorrect API key provided: sk-private-key'))
     reportFailure(
       personal,
       'personal',

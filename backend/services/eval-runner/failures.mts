@@ -1,4 +1,6 @@
-import { errorStatus } from './report-failure.mts'
+import { errorStatus } from '@agents/_shared/alarm-provider-failure'
+import { alarmReceiptFailure } from './report-failure.mts'
+import type { ModelSelection } from '@modules/model-providers/types'
 import { collectBatchUsage, checkpointPaidAttempt, type UsageWriter } from './usage.mts'
 import { GoogleBatchApiError } from '@services/embeddings-batch/google-http'
 import type { pollJsonBatch } from '@modules/model-providers/batch'
@@ -13,13 +15,17 @@ import { finishEvalAttempt, prepareEvalRequest } from './execution.mts'
 
 // Keep transient and unclassified failures retryable. Only handle errors from
 // receipt retrieval here, never failures writing usage or publishing history.
-export function unavailableReceipt(error: unknown): undefined {
+export function unavailableReceipt(
+  job: EvalJob,
+  selection: ModelSelection,
+  error: unknown,
+): undefined {
   // A missing GCS generation is not evidence that the Vertex receipt expired.
-  if (error instanceof GoogleBatchApiError && error.storage) throw error
+  const storage = error instanceof GoogleBatchApiError && error.storage
   // A permanent client or credential error says nothing about receipt lifetime.
   const status = errorStatus(error)
-  if (status === 404 || status === 410) return undefined
-  throw error
+  if (!storage && (status === 404 || status === 410)) return undefined
+  return alarmReceiptFailure(job, selection, error)
 }
 
 // After refusal no more content may leave the service. Poll one existing receipt
@@ -73,7 +79,7 @@ export async function reconcileRefusal(
   const items = entries.map(({ id }) => ({ id, request }))
   const results = await (
     poll ? poll(selection, batch, items) : evalProvider(job, arm, selection).poll(batch, items)
-  ).catch(unavailableReceipt)
+  ).catch((err: unknown) => unavailableReceipt(job, selection, err))
   if (results !== null) {
     const record = collectBatchUsage(job)
     for (const { id, caseId, ordinal } of entries) {

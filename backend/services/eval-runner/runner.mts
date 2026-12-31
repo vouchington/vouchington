@@ -67,7 +67,7 @@ async function advance(job: EvalJob, deps: Dependencies) {
       deps.poll
         ? deps.poll(selection, receipt, items)
         : evalProvider(job, arm, selection).poll(receipt, items)
-    ).catch(unavailableReceipt)
+    ).catch((err: unknown) => unavailableReceipt(job, selection, err))
     if (polled === null) {
       await deferEvalPoll(job)
       return

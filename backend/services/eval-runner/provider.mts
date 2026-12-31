@@ -1,3 +1,4 @@
+import { alarmReceiptFailure } from './report-failure.mts'
 import { findVertexBatch } from '@services/embeddings-batch/provider'
 import {
   createJsonProvider,
@@ -25,7 +26,9 @@ export async function recoverVertexReceipt(job: EvalJob) {
     !p.pending?.[arm.prompt_version_id]?.length
   )
     return true
-  const receipt = await findVertexBatch(`text-${submissionId(job, arm)}`)
+  const receipt = await findVertexBatch(`text-${submissionId(job, arm)}`).catch((err: unknown) =>
+    alarmReceiptFailure(job, { provider: 'gemini', model: arm.model }, err),
+  )
   if (!receipt) return false
   arm.provider_batch_ids.push(receipt.name)
   p.phase = 'polling'

@@ -6,12 +6,11 @@ const throttleMs = 60 * 60 * 1000
 const lastReportedAt = new Map<string, number>()
 
 /**
- * A model provider needs an operator, and a retry will not fix it:
- * - `client-unavailable`: neither of the provider's credentials is set.
+ * Provider failures worth investigating across services:
+ * - `client-unavailable`: a credential is missing or unavailable. Token acquisition may succeed on retry.
  * - `credit-balance-too-low`: Anthropic's included credits ran out. Switch to OpenAI through
  *   `ai-model-routing`. For versioned agents set the override to openai/luna.
- * - `provider-rejected`: the provider permanently rejected the request (a rejected key, a
- *   permission problem, a malformed request).
+ * - `provider-rejected`: the provider rejected authentication or denied permission.
  */
 export type ModelProviderAlarmContext = {
   kind: 'client-unavailable' | 'credit-balance-too-low' | 'provider-rejected'
@@ -22,10 +21,10 @@ export type ModelProviderAlarmContext = {
 }
 
 /**
- * Record that a model provider needs an operator. One fixed message and a per-kind, per-provider
+ * Record a provider alarm. One fixed message and a per-kind, per-provider
  * fingerprint group every failing service into one Sentry issue; the service and status stay in
- * `extra`. Reporting is throttled to once per hour per kind and provider, since every job of every
- * service fails the same way until the operator acts. Never carries a key, a prompt or a provider
+ * `extra`. Reporting is throttled to once per hour per kind and provider, so repeated failures
+ * across services do not flood Sentry. Never carries a key, a prompt or a provider
  * message.
  */
 export function recordModelProviderAlarm(context: ModelProviderAlarmContext): void {

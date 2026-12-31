@@ -1,3 +1,6 @@
+import Anthropic from '@anthropic-ai/sdk'
+import { APIError, OpenAIError } from 'openai'
+import assert from 'http-assert'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { StructuredDecisionError } from '@vouchington/ai/structured-decisions'
 import { createStructuredDecisionClient } from '@modules/structured-decisions'
@@ -34,6 +37,59 @@ describe('platform eval alarms', () => {
   afterEach(() => {
     vi.restoreAllMocks()
     vi.unstubAllEnvs()
+  })
+  it.each(['agent', 'pilot', 'judge', 'submit'])(
+    'alarms for raw OpenAI authentication at %s',
+    stage => {
+      reportFailure(job('openai'), stage, new APIError(401, {}, 'rejected', new Headers()))
+      expect(console.warn).toHaveBeenCalledExactlyOnceWith('[model-providers] provider alarm', {
+        kind: 'provider-rejected',
+        provider: 'openai',
+        service: stage === 'judge' ? 'eval-judge' : 'eval',
+        status: 401,
+      })
+    },
+  )
+  it.each([
+    [401, 'Unauthorized', 'provider-rejected'],
+    [400, 'Your credit balance is too low to access the Anthropic API.', 'credit-balance-too-low'],
+  ] as const)('classifies Anthropic submit HTTP %i', (status, message, kind) => {
+    reportFailure(
+      job('anthropic'),
+      'submit',
+      new Anthropic.APIError(status, undefined, message, new Headers()),
+    )
+    expect(console.warn).toHaveBeenCalledExactlyOnceWith('[model-providers] provider alarm', {
+      kind,
+      provider: 'anthropic',
+      service: 'eval',
+      status,
+    })
+  })
+  it('identifies missing OpenAI SDK credentials without matching arbitrary errors', () => {
+    reportFailure(job('openai'), 'submit', new Error('Missing credentials.'))
+    expect(console.warn).not.toHaveBeenCalled()
+    reportFailure(
+      job('openai'),
+      'submit',
+      new OpenAIError('Missing credentials. Please pass an apiKey.'),
+    )
+    expect(console.warn).toHaveBeenCalledExactlyOnceWith('[model-providers] provider alarm', {
+      kind: 'client-unavailable',
+      provider: 'openai',
+      service: 'eval',
+      status: undefined,
+    })
+  })
+  it('ignores a local authorization refusal', () => {
+    let status
+    try {
+      assert(false, 403, 'Eval access denied')
+    } catch (err) {
+      status = reportFailure(job('openai'), 'agent', err).status
+    }
+    expect(status).toBe(403)
+    expect(console.warn).not.toHaveBeenCalled()
   })
   it.each([401, 403])('alarms for a cause-free Decisions %i', status => {
     reportFailure(
