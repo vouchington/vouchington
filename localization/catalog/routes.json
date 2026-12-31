@@ -43816,6 +43816,7 @@
 {"alias":"extracted.components.asideDrawer.pageSidebar_e6a5a26e","consumer":"web","pattern":"/my/lists"},
 {"alias":"extracted.components.asideDrawer.togglePageSidebar_d151700b","consumer":"web","pattern":"/my/lists"},
 {"alias":"extracted.components.asideDrawer.toggleSidebarShortcuthint_f1704b4a","consumer":"web","pattern":"/my/lists"},
+{"alias":"extracted.lists.myLists.listsYouFollow","consumer":"web","pattern":"/my/lists"},
 {"alias":"extracted.lists.page.manageYourCuratedLists_1a2b3c4d","consumer":"web","pattern":"/my/lists"},
 {"alias":"extracted.lists.page.myLists_94de1d96","consumer":"web","pattern":"/my/lists"},
 {"alias":"extracted.lists.page.youHaveNoListsYet_7ef3cbb9","consumer":"web","pattern":"/my/lists"},
