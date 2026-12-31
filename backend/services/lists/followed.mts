@@ -46,7 +46,7 @@ export async function searchFollowedLists(
   // bookmark targets for unavailable lists, without owner, title or visibility.
   const { rows } = await write(
     `/* searchFollowedLists */
-    WITH followed AS MATERIALIZED (
+    WITH followed AS (
       SELECT f.object_id AS id, l.visibility = 'public' AS available
       FROM relation__user__follow__list f
       JOIN user_lists l ON l.id = f.object_id
