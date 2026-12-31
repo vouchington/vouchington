@@ -143,7 +143,8 @@ describe('Vitest project ownership <-> workflow --project commands', () => {
         ({ paths, targets }) => (paths.includes(file) ? (targets ?? []) : []),
       )
       const expected = [...planned]
-      if (file === 'test-helpers/bun-test/preload.mts') expected.push(budgetProject)
+      if (file === 'test-helpers/bun-test/preload.mts')
+        expected.push(budgetProject, 'backend-data-stores')
       expect(selectedProjects.toSorted()).toEqual(expected.toSorted())
     }
   })

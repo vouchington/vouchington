@@ -1,7 +1,10 @@
-import { readFileSync } from 'node:fs'
+import { mkdtempDisposableSync, readFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join, relative } from 'node:path'
 import picomatch from 'picomatch'
 import { describe, expect, it } from 'vitest'
 import { parse } from 'yaml'
+import { runStoreBatches } from '../../test-helpers/bun-test/data-store-batches.mts'
 import vitestConfig from '../../vitest.config.mts'
 import { trackedFiles } from '../tracked-files.mts'
 
@@ -22,6 +25,58 @@ describe('test-plan triggers', () => {
   const sharedRunner = './test-helpers/vitest.runner.shared-db-scope-guard.mts'
   const dataRunner = './test-helpers/vitest.runner.backend-data-guards.mts'
   const cacheRunner = './test-helpers/vitest.runner.platform-stats-cache.mts'
+
+  it.each([false, true])('covers store worker preloads (shared=%s)', async shared => {
+    using root = mkdtempDisposableSync(join(tmpdir(), 'store-triggers-'))
+    const paths = loadTriggers('vitest')
+      .filter(trigger => trigger.targets?.includes('backend-data-stores'))
+      .flatMap(trigger => trigger.paths)
+    const status = await runStoreBatches(
+      root.path,
+      ['backend/fixture.test.mts'],
+      async (_, args) => {
+        const files = args
+          .flatMap((arg, i) => (arg === '--preload' ? [relative(process.cwd(), args[i + 1]!)] : []))
+          .filter(file => file.startsWith('test-helpers/bun-test/'))
+        expect(files.length).toBeGreaterThan(0)
+        expect(paths).toEqual(expect.arrayContaining(files))
+        return { status: 1 }
+      },
+      2,
+      shared,
+    )
+    expect(status).toBe(1)
+  })
+
+  it('selects backend-data-stores when its Bun launcher, preload or shared guards change', () => {
+    const triggers = loadTriggers('vitest')
+    const files = [
+      'data-stores',
+      'data-store-batches',
+      'register-backend-aliases',
+      'run-with-aws-emulator',
+      'web-child',
+      'junit',
+      'preload',
+      'resettable-workers',
+      'store-cleanup',
+      'shared-store-guard',
+      'shared-file-hooks',
+      'worker-attachment-baseline',
+      'worker-attachment-guard',
+      'worker-attachment-checks',
+      'fork-leak',
+      'fork-leak-history',
+      'socket-history',
+    ]
+    const unselected = files.filter(file => {
+      const path = `test-helpers/bun-test/${file}.mts`
+      return !triggers.some(
+        ({ paths, targets }) => paths.includes(path) && targets?.includes('backend-data-stores'),
+      )
+    })
+    expect(unselected).toEqual([])
+  })
 
   it.each([
     { file: sharedRunner, runners: [sharedRunner, dataRunner, cacheRunner] },

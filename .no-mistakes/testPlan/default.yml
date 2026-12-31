@@ -112,6 +112,27 @@ vitest:
           - web-storybook
           - web-api
           - backend-aws
+      # The store coordinator starts its own Bun children, outside run.mts.
+      - name: bun-data-stores
+        paths:
+          - test-helpers/bun-test/data-stores.mts
+          - test-helpers/bun-test/data-store-batches.mts
+          - test-helpers/bun-test/register-backend-aliases.mts
+          - test-helpers/bun-test/run-with-aws-emulator.mts
+          - test-helpers/bun-test/web-child.mts
+          - test-helpers/bun-test/junit.mts
+          - test-helpers/bun-test/preload.mts
+          - test-helpers/bun-test/resettable-workers.mts
+          - test-helpers/bun-test/store-cleanup.mts
+          - test-helpers/bun-test/shared-store-guard.mts
+          - test-helpers/bun-test/shared-file-hooks.mts
+          - test-helpers/bun-test/worker-attachment-baseline.mts
+          - test-helpers/bun-test/worker-attachment-guard.mts
+          - test-helpers/bun-test/worker-attachment-checks.mts
+          - test-helpers/bun-test/fork-leak.mts
+          - test-helpers/bun-test/fork-leak-history.mts
+          - test-helpers/bun-test/socket-history.mts
+        targets: [backend-data-stores]
       - name: bun-presigner
         paths:
           - test-helpers/bun-test/run-with-stores.mts
