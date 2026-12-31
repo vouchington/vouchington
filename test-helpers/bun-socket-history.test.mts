@@ -2,31 +2,25 @@ import { describe, expect, it, vi } from 'vitest'
 import { trackBunSocketOwnership } from './bun-test/socket-history.mts'
 
 describe('Bun socket checkpoint history', () => {
-  it('reports drained clients without changing the checkpoint history', async () => {
+  it('tracks surviving identities through turnover and late registration, resetting on gaps', () => {
     const client = {}
-    const other = {}
-    const history = trackBunSocketOwnership(
-      vi
-        .fn()
-        .mockReturnValueOnce({ active: new Set([client, other]), owned: new Set([client]) })
-        .mockReturnValueOnce({ active: new Set([other]), owned: new Set() }),
-    )
+    const stable = {}
+    let snapshot: { active: Set<object>; owned: Set<object> } | null = null
+    const history = trackBunSocketOwnership(() => snapshot)
+    for (let i = 0; i < 9; i++) {
+      snapshot = { active: new Set([stable, client, {}]), owned: new Set(i === 8 ? [client] : []) }
+      history.sample()
+      history.checkpoint(3, null)
+    }
+    expect(history.describe()).toContain('pg 1, 1, 1, 1, 1, 1, 1, 1 other 2, 1, 1, 1, 1, 1, 1, 1')
+    snapshot = null
     history.sample()
-    history.checkpoint(2, null)
-    const before = history.describe()
-    const followUp = await history.followUp(() => ({
-      write: { total: 0, idle: 0, nonIdleOrConnecting: 0, waiting: 0 },
-    }))
-    expect(followUp).toContain('pg +0/-1 other +0/-0')
-    expect(followUp).toContain('waiting: 1/0/0/0')
-    expect(history.describe()).toBe(before)
-  })
-
-  it('preserves evidence if the follow-up fails', async () => {
-    const history = trackBunSocketOwnership(() => {
-      throw new Error('sample failed')
-    })
-    await expect(history.followUp(() => null)).resolves.toBe('Bun TCP follow-up unavailable')
+    history.checkpoint(3, null)
+    expect(history.describe()).toContain('consecutive final samples: unknown')
+    snapshot = { active: new Set([client]), owned: new Set([client]) }
+    history.sample()
+    history.checkpoint(1, null)
+    expect(history.describe()).toContain('pg 1, 0, 0, 0, 0, 0, 0, 0')
   })
 
   it('keeps only the last sample per test and expires old counts', () => {

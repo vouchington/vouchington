@@ -133,10 +133,6 @@ afterEach(async ({ task }) => {
     observations: settlement.observations,
   }))
   if (findings.length > 0) {
-    const followUp =
-      socketHistory && findings.some(({ verdict }) => verdict.type === 'TCPSocketWrap')
-        ? await socketHistory.followUp(getRegisteredPoolMetrics)
-        : undefined
     throw new Error(
       findings
         .map(
@@ -150,9 +146,7 @@ afterEach(async ({ task }) => {
               )
               .join(' -> ')}`,
         )
-        .join('\n\n') +
-        (socketHistory ? `\n${socketHistory.describe()}` : '') +
-        (followUp ? `\n${followUp}` : ''),
+        .join('\n\n') + (socketHistory ? `\n${socketHistory.describe()}` : ''),
     )
   }
 })
