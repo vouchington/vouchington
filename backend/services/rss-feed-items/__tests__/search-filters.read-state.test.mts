@@ -162,7 +162,7 @@ describe('searchRssFeedItems read filter', () => {
   it('continues past a hidden official source to its visible unread story sibling', async () => {
     const { userId, feedId, unreadItemId } = await insertReadStateFilterFixture('unread')
     const topicId = await insertTestTopic({
-      name: 'Private source',
+      name: `Private source ${unreadItemId}`,
       slug: `hidden-unread-${unreadItemId}`,
       createdById: userId,
     })
