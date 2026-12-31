@@ -42,6 +42,7 @@ interface NewsItemClusterProps {
   storyItemActionContexts?: Record<string, NewsItemActionContext>
   sharedByUser?: PublicUser
   sharedAt?: string
+  shareNote?: string
 }
 
 const EMPTY_STORY_ITEM_ACTION_CONTEXTS: NonNullable<
@@ -72,6 +73,7 @@ export function NewsItemCluster({
   storyItemActionContexts = EMPTY_STORY_ITEM_ACTION_CONTEXTS,
   sharedByUser,
   sharedAt,
+  shareNote,
 }: NewsItemClusterProps) {
   const t = useTranslations()
   const [localExpanded, setLocalExpanded] = useState(false)
@@ -161,6 +163,7 @@ export function NewsItemCluster({
         embed={embeds?.[primary.id]}
         sharedByUser={sharedByUser}
         sharedAt={sharedAt}
+        shareNote={shareNote}
         footer={renderPrimaryActions}
       />
     )
@@ -176,6 +179,7 @@ export function NewsItemCluster({
       renderPrimaryActions={renderPrimaryActions}
       setExpanded={setExpanded}
       sharedAt={sharedAt}
+      shareNote={shareNote}
       sharedByUser={sharedByUser}
       story={story}
       storyItems={storyItems}

@@ -23,6 +23,7 @@ export const userProductLimitsConfig = new DynamicConfig({
     oauth_app_scopes_max: 'number',
     message_recipients_max: 'number',
     follower_distribution_recipients_max: 'number',
+    follower_distribution_note_max: 'number',
   },
   defaultFields: {
     email_addresses_max: 10,
@@ -31,6 +32,7 @@ export const userProductLimitsConfig = new DynamicConfig({
     oauth_app_scopes_max: 32,
     message_recipients_max: 25,
     follower_distribution_recipients_max: 100,
+    follower_distribution_note_max: 500,
   },
 })
 
@@ -75,6 +77,13 @@ export function getMessageRecipientsMax(): number {
 }
 
 /** Selected followers one post or feed-item send may name. */
+export function getFollowerDistributionNoteMax(): number {
+  return getBoundedPositiveIntegerField(userProductLimitsConfig, 'follower_distribution_note_max', {
+    defaultValue: 500,
+    maxValue: 500,
+  })
+}
+
 export function getFollowerDistributionRecipientsMax(): number {
   return getBoundedPositiveIntegerField(
     userProductLimitsConfig,

@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { formatUtcDate } from '@ts-shared/utils/format'
-import { cn } from '@/lib/utils'
+import { ReportMenuKebab } from './report-menu-item'
 import type { PublicUser } from '@/types/user'
 import { UserAccountBadge } from '@/components/shared/user-account-badge'
 import { userHref } from '@/lib/links/entity-href'
@@ -11,28 +11,46 @@ import { useTranslations } from '@/lib/i18n/use-translations'
 interface SharedBylineProps {
   sharedByUser?: Pick<PublicUser, 'id' | 'username' | 'account_type'>
   sharedAt?: string
+  shareNote?: string
   className?: string
 }
 
-export function SharedByline({ sharedByUser, sharedAt, className }: SharedBylineProps) {
+export function SharedByline({ sharedByUser, sharedAt, shareNote, className }: SharedBylineProps) {
   const t = useTranslations()
   if (!sharedByUser?.username) return null
 
   return (
-    <div className={cn('flex items-center gap-1 text-xs text-muted-foreground', className)}>
-      <span data-pw='shared-byline-label'>
-        {t('extracted.shared.sharedByline.sharedBy_09e58975')}
-      </span>
-      <Link
-        prefetch={false}
-        href={userHref(sharedByUser)}
-        className='font-medium hover:text-foreground'
-        data-pw='shared-byline-user-link'
-      >
-        @{sharedByUser.username}
-      </Link>
-      <UserAccountBadge accountType={sharedByUser.account_type} />
-      {sharedAt ? <span>· {formatUtcDate(sharedAt)}</span> : null}
+    <div className={className}>
+      <div className='flex items-center gap-1 text-xs text-muted-foreground'>
+        <span data-pw='shared-byline-label'>
+          {t('extracted.shared.sharedByline.sharedBy_09e58975')}
+        </span>
+        <Link
+          prefetch={false}
+          href={userHref(sharedByUser)}
+          className='font-medium hover:text-foreground'
+          data-pw='shared-byline-user-link'
+        >
+          @{sharedByUser.username}
+        </Link>
+        <UserAccountBadge accountType={sharedByUser.account_type} />
+        {sharedAt ? <span>· {formatUtcDate(sharedAt)}</span> : null}
+        {shareNote && (
+          <ReportMenuKebab
+            entityType='user'
+            entityId={sharedByUser.id}
+            initialNote={shareNote}
+          />
+        )}
+      </div>
+      {shareNote && (
+        <p
+          className='whitespace-pre-wrap wrap-anywhere text-sm'
+          data-pw='share-note'
+        >
+          {shareNote}
+        </p>
+      )}
     </div>
   )
 }

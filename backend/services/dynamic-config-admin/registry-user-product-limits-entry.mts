@@ -47,6 +47,12 @@ export const userProductLimitsRegistryEntry = defineDynamicConfigNamespace({
       maxValue: MESSAGE_RECIPIENTS_MAX,
       integer: true,
     },
+    follower_distribution_note_max: {
+      description: 'Maximum characters in a note shared or sent to followers.',
+      minValue: 1,
+      maxValue: 500,
+      integer: true,
+    },
     follower_distribution_recipients_max: {
       description: 'Maximum selected followers one post or RSS feed item send may name.',
       minValue: 1,

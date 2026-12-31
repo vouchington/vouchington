@@ -1,3 +1,4 @@
+import { attachShareNotes } from '@services/notifications/delivery-notes'
 import type { PrivateUser } from '@services/users/types'
 import type { RssFeedItemFeedOptions, RssFeedItemFeedResponse } from '../types.mts'
 import { read, type QueryOptions } from '@data-stores/psql'
@@ -35,7 +36,7 @@ export async function getRssFeedItemFeedIds(
   // A matching lookahead must stay reachable. Otherwise continue past the last inspected key.
   const continuation =
     matches.length > safeLimit ? pageRows.at(-1) : tail?.reached_scan_cap ? tail : undefined
-  return {
+  const page: RssFeedItemFeedResponse = {
     results: pageRows.map(row => ({
       __entity_type: 'rss_feed_item' as const,
       id: row.result_id,
@@ -59,4 +60,6 @@ export async function getRssFeedItemFeedIds(
       },
     ),
   }
+  if (currentUser) await attachShareNotes(currentUser.id, page.results, queryOptions)
+  return page
 }

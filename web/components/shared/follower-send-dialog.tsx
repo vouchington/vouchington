@@ -1,6 +1,7 @@
 'use client'
 
 import { Button } from '@/components/ui/button'
+import { useContentLimits } from '@/hooks/use-content-limits'
 import {
   Dialog,
   DialogContent,
@@ -16,6 +17,9 @@ import { FollowerSendPicker } from './follower-send-picker'
 import { useTranslations } from '@/lib/i18n/use-translations'
 
 interface FollowerSendDialogProps {
+  sharing?: boolean
+  note?: string
+  onNoteChange?: (note: string) => void
   open: boolean
   audience: Audience
   currentUserId: string
@@ -28,6 +32,9 @@ interface FollowerSendDialogProps {
 }
 
 export function FollowerSendDialog({
+  sharing,
+  note,
+  onNoteChange,
   open,
   audience,
   currentUserId,
@@ -39,6 +46,7 @@ export function FollowerSendDialog({
   onToggleFollowerSelection,
 }: FollowerSendDialogProps) {
   const t = useTranslations()
+  const limit = useContentLimits()?.follower_distribution_note_max
   return (
     <Dialog
       open={open}
@@ -47,19 +55,42 @@ export function FollowerSendDialog({
       <DialogContent>
         <DialogHeader>
           <DialogTitle data-pw='follower-send-dialog-title'>
-            {t('extracted.shared.followerSendDialog.sendToFollowers_2359fc98')}
+            {sharing
+              ? t('shared.shareWithNote')
+              : t('extracted.shared.followerSendDialog.sendToFollowers_2359fc98')}
           </DialogTitle>
           <DialogDescription>
-            {t(
-              'extracted.shared.followerSendDialog.notificationsAreOnlyDeliveredToPeople_ffe546a1',
-            )}
+            {sharing
+              ? t(
+                  'extracted.shared.followerShareActionButtons.shareAppearsInYourFollowersFeed_3bcbcbb1',
+                )
+              : t(
+                  'extracted.shared.followerSendDialog.notificationsAreOnlyDeliveredToPeople_ffe546a1',
+                )}
           </DialogDescription>
         </DialogHeader>
         <div className='space-y-4'>
-          <FollowerSendAudienceToggle
-            audience={audience}
-            onAudienceChange={onAudienceChange}
-          />
+          <label className='block text-sm'>
+            {t('extracted.admin.membershipRefundForm.noteOptional_f9b73e1a')}
+            <textarea
+              className='mt-2 block min-h-24 w-full rounded-md border p-2'
+              data-pw='follower-note'
+              value={note}
+              onChange={event => onNoteChange?.(event.target.value)}
+              disabled={isSendPending}
+            />
+            {limit && (
+              <span>
+                {[...(note ?? '')].length} / {limit}
+              </span>
+            )}
+          </label>
+          {!sharing && (
+            <FollowerSendAudienceToggle
+              audience={audience}
+              onAudienceChange={onAudienceChange}
+            />
+          )}
 
           {audience === 'selected_followers' ? (
             <FollowerSendPicker
@@ -81,13 +112,15 @@ export function FollowerSendDialog({
           <Button
             type='button'
             loading={isSendPending}
-            disabled={isSendPending}
+            disabled={isSendPending || Boolean(limit && [...(note ?? '')].length > limit)}
             onClick={onSend}
             data-pw='follower-send-dialog-send-button'
           >
-            {isSendPending
-              ? t('extracted.shared.followerSendDialog.sending_286a3af7')
-              : t('extracted.shared.followerSendDialog.sendNow_58803287')}
+            {sharing
+              ? t('shared.shareWithNote')
+              : isSendPending
+                ? t('extracted.shared.followerSendDialog.sending_286a3af7')
+                : t('extracted.shared.followerSendDialog.sendNow_58803287')}
           </Button>
         </DialogFooter>
       </DialogContent>

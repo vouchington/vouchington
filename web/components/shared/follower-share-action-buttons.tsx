@@ -20,6 +20,8 @@ interface FollowerShareActionButtonsProps {
   compact: boolean
   isSharePending: boolean
   onSendOpen: () => void
+  onShareOpen?: () => void
+  onDeleteShare?: () => Promise<void>
   onShare: () => Promise<void>
   /**
    * Additional menu items rendered at the top of the compact dropdown, before the share actions.
@@ -37,6 +39,8 @@ export function FollowerShareActionButtons({
   compact,
   isSharePending,
   onSendOpen,
+  onShareOpen,
+  onDeleteShare,
   onShare,
   menuLeadingItems,
   dataPw = 'follower-share-more-actions-button',
@@ -80,6 +84,21 @@ export function FollowerShareActionButtons({
               <ShareIcon />
               {t('extracted.shared.followerShareActionButtons.shareWithFollowers_17e9713e')}
             </DropdownMenuItem>
+            {onDeleteShare && (
+              <DropdownMenuItem
+                disabled={isSharePending}
+                onSelect={() => onDeleteShare().catch(Sentry.captureException)}
+              >
+                {t('shared.deleteShare')}
+              </DropdownMenuItem>
+            )}
+            <DropdownMenuItem
+              disabled={isSharePending}
+              onSelect={onShareOpen}
+            >
+              <ShareIcon />
+              {t('shared.shareWithNote')}
+            </DropdownMenuItem>
             <DropdownMenuItem
               onSelect={onSendOpen}
               title={t(
@@ -110,6 +129,26 @@ export function FollowerShareActionButtons({
         )}
       >
         {t('extracted.shared.followerShareActionButtons.shareWithFollowers_17e9713e')}
+      </Button>
+      {onDeleteShare && (
+        <Button
+          type='button'
+          variant='outline'
+          size='sm'
+          disabled={isSharePending}
+          onClick={() => onDeleteShare().catch(Sentry.captureException)}
+        >
+          {t('shared.deleteShare')}
+        </Button>
+      )}
+      <Button
+        type='button'
+        variant='outline'
+        size='sm'
+        disabled={isSharePending}
+        onClick={onShareOpen}
+      >
+        {t('shared.shareWithNote')}
       </Button>
       <Button
         data-pw='follower-share-action-buttons-send-to-followers'

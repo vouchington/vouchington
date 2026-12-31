@@ -1,7 +1,9 @@
 import app from '../../app.mts'
+import { readOptionalJsonBody } from '../auth/optional-json-body.mts'
 import type { Context } from '@jongleberry/api-server'
 import {
   markFollowerDistributionFailed,
+  parseShareNote,
   parseSendFollowersInput,
   sendRssFeedItemToFollowers,
   shareRssFeedItemWithFollowers,
@@ -16,7 +18,6 @@ import {
   validateUUIDParam,
 } from '../../response-helpers.mts'
 import {
-  apiNoRequestBody,
   apiRequestContract,
   apiResponse,
   type ApiArrayContract,
@@ -24,9 +25,10 @@ import {
 import type { ApiUuidContract } from '../../request-contract-types.mts'
 
 type SendFollowersRequestContract =
-  | { audience: 'all_followers' }
+  | { audience: 'all_followers'; note?: string }
   | {
       audience: 'selected_followers'
+      note?: string
       recipient_user_ids: ApiArrayContract<
         ApiUuidContract,
         1,
@@ -36,7 +38,9 @@ type SendFollowersRequestContract =
     }
 
 app.route('/api/v1/rss-feed-items/:rssFeedItemId/shares').post(async (ctx: Context) => {
-  apiNoRequestBody('POST:/api/v1/rss-feed-items/:rssFeedItemId/shares')
+  apiRequestContract<'POST:/api/v1/rss-feed-items/:rssFeedItemId/shares', { note?: string }>(
+    'POST:/api/v1/rss-feed-items/:rssFeedItemId/shares',
+  )
 
   const currentUser = await requireAuth(ctx, 'POST:/api/v1/rss-feed-items/:rssFeedItemId/shares')
   assertNotSuspended(currentUser)
@@ -45,7 +49,20 @@ app.route('/api/v1/rss-feed-items/:rssFeedItemId/shares').post(async (ctx: Conte
   })
   const rssFeedItemId = validateUUIDParam(ctx, 'rssFeedItemId')
 
-  const result = await shareRssFeedItemWithFollowers(currentUser, rssFeedItemId)
+  const body = await readOptionalJsonBody(ctx, '8kb')
+  if (body !== undefined) {
+    ctx.assert(
+      ctx.req.headers['content-type']?.split(';')[0]?.trim() === 'application/json',
+      415,
+      'Expected JSON',
+    )
+    validateRequestContract(ctx, 'POST:/api/v1/rss-feed-items/:rssFeedItemId/shares', { body })
+  }
+  const result = await shareRssFeedItemWithFollowers(
+    currentUser,
+    rssFeedItemId,
+    body === undefined ? undefined : parseShareNote(body).note,
+  )
   await enqueueDistributionOrMarkFailed(result.distribution_id)
   ctx.setStatus(202)
   ctx.json(apiResponse('POST:/api/v1/rss-feed-items/:rssFeedItemId/shares', result))

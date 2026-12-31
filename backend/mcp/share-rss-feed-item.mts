@@ -12,6 +12,7 @@ import { getDelegatedToolAuthority } from './delegated-authority.mts'
 import {
   DISTRIBUTION_OUTPUT_SCHEMA,
   distributionParameters,
+  deleteShareSource,
   enqueueDistributionOrMarkFailed,
 } from './follower-distribution/tool-support.mts'
 
@@ -35,7 +36,7 @@ function source(
       title: 'Share RSS Feed Item',
       plan: 'plus',
       requiredScopes: ['rss-feed-items:read', 'rss-feed-items:write'],
-      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false },
+      annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false },
       api: [
         {
           method: 'POST',
@@ -62,7 +63,7 @@ function source(
           ? await sendRssFeedItemToFollowers(user, rss_feed_item_id, () =>
               parseSendFollowersInput(resolvedBody),
             )
-          : await shareRssFeedItemWithFollowers(user, rss_feed_item_id),
+          : await shareRssFeedItemWithFollowers(user, rss_feed_item_id, body.note),
       )
     },
   }
@@ -71,6 +72,7 @@ export const shareRssFeedItemGroup = {
   name: 'share_rss_feed_item',
   options: [
     { option: 'share', source: source(false) },
+    { option: 'delete_share', source: deleteShareSource('rss_feed_item_share') },
     { option: 'send', source: source(true) },
   ],
 } as const

@@ -7770,6 +7770,9 @@ importers:
       '@services/follower-distributions':
         specifier: workspace:^
         version: link:../follower-distributions
+      '@services/notifications':
+        specifier: workspace:^
+        version: link:../notifications
       '@services/pagination':
         specifier: workspace:^
         version: link:../pagination
@@ -7828,6 +7831,9 @@ importers:
       '@services/notifications':
         specifier: workspace:^
         version: link:../notifications
+      '@services/openai-moderation':
+        specifier: workspace:^
+        version: link:../openai-moderation
       '@services/posts':
         specifier: workspace:^
         version: link:../posts
@@ -7837,6 +7843,9 @@ importers:
       '@services/rss-feed-items':
         specifier: workspace:^
         version: link:../rss-feed-items
+      '@services/user-deletions':
+        specifier: workspace:^
+        version: link:../user-deletions
       '@services/user-product-limits':
         specifier: workspace:^
         version: link:../user-product-limits
@@ -7856,6 +7865,9 @@ importers:
         specifier: ^1.0.1
         version: 1.0.1
     devDependencies:
+      '@modules/openai-utils':
+        specifier: workspace:^
+        version: link:../../modules/openai-utils
       '@services/bookmarks':
         specifier: workspace:^
         version: link:../bookmarks

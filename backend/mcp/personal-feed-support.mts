@@ -1,3 +1,4 @@
+import { wrapExternalContent } from '@jongleberry/vurst-prompt'
 import {
   getPostHackerNewsSummaries,
   getRssFeedItemHackerNewsSummaries,
@@ -56,6 +57,7 @@ type FeedItem = {
   entity_id: string
   delivery_type: 'direct' | 'share'
   shared_by_id: string | null
+  note?: string
   shared_at: string | null
 }
 export type FeedResult =
@@ -98,9 +100,10 @@ export function feedItemSchema(component: 'Post' | 'ViewRssFeedItem') {
       entity_id: pickProperties(component, ['id']).id!,
       delivery_type: { type: 'string', enum: ['direct', 'share'] },
       shared_by_id: { type: ['string', 'null'] },
+      note: { type: 'string' },
       shared_at: { type: ['string', 'null'], format: 'date-time' },
     },
-    ['hacker_news_references'],
+    ['hacker_news_references', 'note'],
   )
 }
 export const referralSchema = objectSchema(
@@ -173,6 +176,9 @@ function projectMcpFeedItems(
     entity_id: row.entity_id,
     delivery_type: row.delivery_type,
     shared_by_id: row.shared_by_id ?? null,
+    ...(row.note && {
+      note: wrapExternalContent(row.note, { source: 'user', contentType: 'note' }),
+    }),
     shared_at: row.shared_at ? new Date(row.shared_at).toISOString() : null,
   }))
 }

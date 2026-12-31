@@ -57,6 +57,7 @@ type PostFeedResult = PaginatedResult<'post'> & {
   post_type: string
   delivery_type: 'direct' | 'share'
   shared_by_id?: string
+  note?: string
   shared_at?: Date
 }
 
@@ -64,6 +65,7 @@ type RssFeedItemFeedResult = RssFeedItemsResult & {
   entity_id: string
   delivery_type: 'direct' | 'share'
   shared_by_id?: string
+  note?: string
   shared_at?: Date
 }
 

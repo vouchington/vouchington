@@ -4,6 +4,18 @@ import { userProductLimitsConfig } from '@services/user-product-limits'
 import { parseSendFollowersInput } from './send-followers-input.mts'
 
 describe('parseSendFollowersInput', () => {
+  it('limits plain-text notes by Unicode characters', () => {
+    onTestFinished(
+      overrideDynamicConfigFieldsForTest(userProductLimitsConfig, {
+        follower_distribution_note_max: 2,
+      }),
+    )
+    const parse = (note: unknown) => parseSendFollowersInput({ audience: 'all_followers', note })
+    expect(parse('😃!').note).toBe('😃!')
+    expect(() => parse('abc')).toThrow('2 characters')
+    expect(() => parse(' ')).toThrow()
+    expect(() => parse(false)).toThrow()
+  })
   it('accepts all followers sends', () => {
     expect(parseSendFollowersInput({ audience: 'all_followers' })).toEqual({
       audience: 'all_followers',

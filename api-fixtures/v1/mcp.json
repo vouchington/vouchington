@@ -5184,6 +5184,9 @@
                               "shared_by_id": {
                                 "type": ["string", "null"]
                               },
+                              "note": {
+                                "type": "string"
+                              },
                               "shared_at": {
                                 "type": ["string", "null"],
                                 "format": "date-time"
@@ -10409,7 +10412,7 @@
           "tool": {
             "name": "act_on_post",
             "title": "Act on Post",
-            "description": "edit: Edit a post or comment when you have the same edit permission as on the website. Send only fields to change; archive true archives it and archive false restores it. Content edits retain the REST edit window and per-type rules.\nadd_rating: Rate a topic on a review you may edit. Ratings may not all match when several topics are rated.\nedit_rating: Change the rating or order_index of a topic already rated on a review you may edit. Send at least one.\ndelete_rating: Remove a topic rating from a review you may edit.\nshare: Share a post with your followers, at most once per day.\nsend: Send a post to all or selected current followers, at most once per day.\nread: Mark a post you can see read.\nunread: Mark a post you can see unread.",
+            "description": "edit: Edit a post or comment when you have the same edit permission as on the website. Send only fields to change; archive true archives it and archive false restores it. Content edits retain the REST edit window and per-type rules.\nadd_rating: Rate a topic on a review you may edit. Ratings may not all match when several topics are rated.\nedit_rating: Change the rating or order_index of a topic already rated on a review you may edit. Send at least one.\ndelete_rating: Remove a topic rating from a review you may edit.\nshare: Share a post with your followers, at most once per day.\ndelete_share: Delete your share and its note from followers’ feeds.\nsend: Send a post to all or selected current followers, at most once per day.\nread: Mark a post you can see read.\nunread: Mark a post you can see unread.",
             "inputSchema": {
               "type": "object",
               "$defs": {
@@ -10418,6 +10421,12 @@
                   "description": "Post id or slug"
                 },
                 "S2": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 500,
+                  "description": "Optional plain-text note to followers."
+                },
+                "S3": {
                   "type": "object",
                   "properties": {
                     "id": {
@@ -10427,11 +10436,11 @@
                   "required": ["id"],
                   "additionalProperties": false
                 },
-                "S3": {
+                "S4": {
                   "type": "string",
                   "description": "Topic id, slug, or exact name"
                 },
-                "S4": {
+                "S5": {
                   "items": {
                     "type": "string"
                   },
@@ -10447,6 +10456,7 @@
                     "edit_rating",
                     "delete_rating",
                     "share",
+                    "delete_share",
                     "send",
                     "read",
                     "unread"
@@ -10551,16 +10561,16 @@
                           "type": "string"
                         },
                         "landing_page_urls": {
-                          "$ref": "#/$defs/S4"
+                          "$ref": "#/$defs/S5"
                         },
                         "topic_aliases": {
-                          "$ref": "#/$defs/S4"
+                          "$ref": "#/$defs/S5"
                         },
                         "topic_hostname": {
                           "type": "string"
                         },
                         "topic_hostnames": {
-                          "$ref": "#/$defs/S4"
+                          "$ref": "#/$defs/S5"
                         },
                         "topic_markdown": {
                           "type": "string"
@@ -10590,7 +10600,7 @@
                           "$ref": "#/$defs/S1"
                         },
                         "topic_id": {
-                          "$ref": "#/$defs/S3"
+                          "$ref": "#/$defs/S4"
                         },
                         "rating": {
                           "type": "integer",
@@ -10613,7 +10623,7 @@
                           "$ref": "#/$defs/S1"
                         },
                         "topic_id": {
-                          "$ref": "#/$defs/S3"
+                          "$ref": "#/$defs/S4"
                         },
                         "rating": {
                           "type": "integer",
@@ -10636,15 +10646,37 @@
                           "$ref": "#/$defs/S1"
                         },
                         "topic_id": {
-                          "$ref": "#/$defs/S3"
+                          "$ref": "#/$defs/S4"
                         }
                       },
                       "required": ["id", "topic_id"],
                       "additionalProperties": false
                     },
                     {
-                      "title": "share | read | unread",
-                      "$ref": "#/$defs/S2"
+                      "title": "share",
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "$ref": "#/$defs/S1"
+                        },
+                        "note": {
+                          "$ref": "#/$defs/S2"
+                        }
+                      },
+                      "required": ["id"],
+                      "additionalProperties": false
+                    },
+                    {
+                      "title": "delete_share",
+                      "type": "object",
+                      "properties": {
+                        "distribution_id": {
+                          "type": "string",
+                          "format": "uuid"
+                        }
+                      },
+                      "required": ["distribution_id"],
+                      "additionalProperties": false
                     },
                     {
                       "title": "send",
@@ -10655,6 +10687,9 @@
                           "properties": {
                             "id": {
                               "$ref": "#/$defs/S1"
+                            },
+                            "note": {
+                              "$ref": "#/$defs/S2"
                             },
                             "audience": {
                               "const": "all_followers"
@@ -10668,6 +10703,9 @@
                           "properties": {
                             "id": {
                               "$ref": "#/$defs/S1"
+                            },
+                            "note": {
+                              "$ref": "#/$defs/S2"
                             },
                             "audience": {
                               "const": "selected_followers"
@@ -10687,6 +10725,10 @@
                           "additionalProperties": false
                         }
                       ]
+                    },
+                    {
+                      "title": "read | unread",
+                      "$ref": "#/$defs/S3"
                     }
                   ]
                 }
@@ -10818,6 +10860,7 @@
                 "edit_rating": "#/anyOf/1",
                 "delete_rating": "#/anyOf/1",
                 "share": "#/anyOf/2",
+                "delete_share": "#/anyOf/1",
                 "send": "#/anyOf/2",
                 "read": "#/anyOf/1",
                 "unread": "#/anyOf/1"
@@ -10846,6 +10889,10 @@
             {
               "method": "POST",
               "path": "/api/v1/posts/:idOrSlug/shares"
+            },
+            {
+              "method": "DELETE",
+              "path": "/api/v1/shares/:distributionId"
             },
             {
               "method": "POST",
@@ -12207,13 +12254,21 @@
           "tool": {
             "name": "share_rss_feed_item",
             "title": "Share RSS Feed Item",
-            "description": "share: Share an RSS item with followers, at most once per day.\nsend: Send an RSS item to all or selected current followers, at most once per day.",
+            "description": "share: Share an RSS item with followers, at most once per day.\ndelete_share: Delete your share and its note from followers’ feeds.\nsend: Send an RSS item to all or selected current followers, at most once per day.",
             "inputSchema": {
               "type": "object",
+              "$defs": {
+                "S1": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 500,
+                  "description": "Optional plain-text note to followers."
+                }
+              },
               "properties": {
                 "option": {
                   "type": "string",
-                  "enum": ["share", "send"]
+                  "enum": ["share", "delete_share", "send"]
                 },
                 "arguments": {
                   "anyOf": [
@@ -12224,9 +12279,24 @@
                         "rss_feed_item_id": {
                           "type": "string",
                           "format": "uuid"
+                        },
+                        "note": {
+                          "$ref": "#/$defs/S1"
                         }
                       },
                       "required": ["rss_feed_item_id"],
+                      "additionalProperties": false
+                    },
+                    {
+                      "title": "delete_share",
+                      "type": "object",
+                      "properties": {
+                        "distribution_id": {
+                          "type": "string",
+                          "format": "uuid"
+                        }
+                      },
+                      "required": ["distribution_id"],
                       "additionalProperties": false
                     },
                     {
@@ -12239,6 +12309,9 @@
                             "rss_feed_item_id": {
                               "type": "string",
                               "format": "uuid"
+                            },
+                            "note": {
+                              "$ref": "#/$defs/S1"
                             },
                             "audience": {
                               "const": "all_followers"
@@ -12253,6 +12326,9 @@
                             "rss_feed_item_id": {
                               "type": "string",
                               "format": "uuid"
+                            },
+                            "note": {
+                              "$ref": "#/$defs/S1"
                             },
                             "audience": {
                               "const": "selected_followers"
@@ -12281,28 +12357,44 @@
             },
             "outputSchema": {
               "type": "object",
-              "properties": {
-                "status": {
-                  "const": "accepted"
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "const": "accepted"
+                    },
+                    "distribution_id": {
+                      "type": "string",
+                      "format": "uuid"
+                    }
+                  },
+                  "required": ["status", "distribution_id"],
+                  "additionalProperties": false
                 },
-                "distribution_id": {
-                  "type": "string",
-                  "format": "uuid"
+                {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "const": true
+                    }
+                  },
+                  "required": ["success"],
+                  "additionalProperties": false
                 }
-              },
-              "required": ["status", "distribution_id"],
-              "additionalProperties": false
+              ]
             },
             "annotations": {
               "readOnlyHint": false,
-              "destructiveHint": false,
+              "destructiveHint": true,
               "idempotentHint": false
             },
             "_meta": {
               "voucha/requiredScopes": ["rss-feed-items:read", "rss-feed-items:write"],
               "voucha/optionOutputPointers": {
-                "share": "#",
-                "send": "#"
+                "share": "#/anyOf/0",
+                "delete_share": "#/anyOf/1",
+                "send": "#/anyOf/0"
               }
             }
           },
@@ -12312,6 +12404,10 @@
             {
               "method": "POST",
               "path": "/api/v1/rss-feed-items/:rssFeedItemId/shares"
+            },
+            {
+              "method": "DELETE",
+              "path": "/api/v1/shares/:distributionId"
             },
             {
               "method": "POST",

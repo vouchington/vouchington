@@ -35941,11 +35941,17 @@
       "required": ["alias", "topic", "topic_id"],
       "type": "object"
     },
+    "ShareFollowersRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": { "note": { "type": "string", "minLength": 1, "maxLength": 500 } }
+    },
     "SendFollowersRequestContract": {
       "anyOf": [
         {
           "additionalProperties": false,
           "properties": {
+            "note": { "type": "string", "minLength": 1, "maxLength": 500 },
             "audience": {
               "const": "all_followers"
             }
@@ -35956,6 +35962,7 @@
         {
           "additionalProperties": false,
           "properties": {
+            "note": { "type": "string", "minLength": 1, "maxLength": 500 },
             "audience": {
               "const": "selected_followers"
             },
@@ -43876,6 +43883,7 @@
           "delivery_type": {
             "enum": ["direct", "share"]
           },
+          "note": { "type": "string" },
           "shared_by_id": {
             "type": "string"
           },
@@ -45156,6 +45164,13 @@
           }
         },
         "required": ["linkId"],
+        "type": "object"
+      }
+    },
+    "DELETE:/api/v1/shares/:distributionId": {
+      "path": {
+        "properties": { "distributionId": { "type": "string", "format": "uuid" } },
+        "required": ["distributionId"],
         "type": "object"
       }
     },
@@ -55465,6 +55480,7 @@
       }
     },
     "POST:/api/v1/posts/:idOrSlug/shares": {
+      "body": { "$ref": "#/components/schemas/ShareFollowersRequest" },
       "path": {
         "properties": {
           "idOrSlug": {
@@ -55626,6 +55642,7 @@
       }
     },
     "POST:/api/v1/rss-feed-items/:rssFeedItemId/shares": {
+      "body": { "$ref": "#/components/schemas/ShareFollowersRequest" },
       "path": {
         "properties": {
           "rssFeedItemId": {
@@ -57474,6 +57491,7 @@
               "delivery_type": {
                 "enum": ["direct", "share"]
               },
+              "note": { "type": "string" },
               "shared_by_id": {
                 "type": "string"
               },

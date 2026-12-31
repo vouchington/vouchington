@@ -18,6 +18,8 @@ CREATE TABLE IF NOT EXISTS follower_distributions (
   sender_user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   action follower_distribution_actions NOT NULL,
   audience follower_distribution_audiences NOT NULL,
+  note TEXT CHECK (length(note) BETWEEN 1 AND 500),
+  deleted_at TIMESTAMPTZ,
   post_id UUID REFERENCES posts(id) ON DELETE CASCADE,
   rss_feed_item_id UUID REFERENCES rss_feed_items(id) ON DELETE CASCADE,
   cursor_recipient_id UUID,
@@ -42,6 +44,10 @@ CREATE TABLE IF NOT EXISTS follower_distributions (
   CONSTRAINT chk_follower_distributions__terminal_state
     CHECK (completed_at IS NULL OR failed_at IS NULL)
 );
+
+CREATE INDEX IF NOT EXISTS idx_follower_distributions__sender_notes
+ON follower_distributions (sender_user_id, id)
+WHERE note IS NOT NULL;
 
 CREATE INDEX IF NOT EXISTS idx_follower_distributions__sender_action_post
 ON follower_distributions (sender_user_id, action, post_id, id DESC)

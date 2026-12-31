@@ -1,10 +1,32 @@
 import { isUUID } from '@modules/utils'
 import createError from 'http-errors'
-import { getFollowerDistributionRecipientsMax } from '@services/user-product-limits'
+import {
+  getFollowerDistributionRecipientsMax,
+  getFollowerDistributionNoteMax,
+} from '@services/user-product-limits'
 
 export type SendFollowersInput =
-  | { audience: 'all_followers' }
-  | { audience: 'selected_followers'; recipient_user_ids: string[] }
+  | { audience: 'all_followers'; note?: string }
+  | { audience: 'selected_followers'; recipient_user_ids: string[]; note?: string }
+
+export function parseShareNote(body: unknown): { note?: string } {
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+    throw createError(400, 'Invalid request body')
+  }
+  const input = body as Record<string, unknown>
+  assertOnlyFields(input, ['note'])
+  if (input.note === undefined) return {}
+  const limit = getFollowerDistributionNoteMax()
+  if (
+    typeof input.note !== 'string' ||
+    !input.note.trim() ||
+    [...input.note].length > limit ||
+    input.note.includes('\0')
+  ) {
+    throw createError(400, `Enter a note between 1 and ${limit} characters.`)
+  }
+  return { note: input.note.trim() }
+}
 
 export function parseSendFollowersInput(body: unknown): SendFollowersInput {
   if (!body || typeof body !== 'object') {
@@ -18,7 +40,7 @@ export function parseSendFollowersInput(body: unknown): SendFollowersInput {
   }
 
   if (input.audience === 'selected_followers') {
-    assertOnlyFields(input, ['audience', 'recipient_user_ids'])
+    assertOnlyFields(input, ['audience', 'recipient_user_ids', 'note'])
 
     if (!Array.isArray(input.recipient_user_ids)) {
       throw createError(400, 'recipient_user_ids is required for selected_followers')
@@ -48,11 +70,12 @@ export function parseSendFollowersInput(body: unknown): SendFollowersInput {
     return {
       audience: input.audience,
       recipient_user_ids: recipientUserIds,
+      ...parseShareNote({ note: input.note }),
     }
   }
 
-  assertOnlyFields(input, ['audience'])
-  return { audience: input.audience }
+  assertOnlyFields(input, ['audience', 'note'])
+  return { audience: input.audience, ...parseShareNote({ note: input.note }) }
 }
 
 function assertOnlyFields(input: Record<string, unknown>, allowedFields: string[]): void {

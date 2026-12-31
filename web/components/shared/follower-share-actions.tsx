@@ -46,6 +46,8 @@ export function FollowerShareActions({
         isSharePending={actions.isSharePending}
         onSendOpen={actions.handleSendDialogOpen}
         onShare={actions.handleShare}
+        onDeleteShare={actions.deleteShare}
+        onShareOpen={actions.handleShareDialogOpen}
         menuLeadingItems={menuLeadingItems}
         dataPw={dataPw}
       />
@@ -53,11 +55,18 @@ export function FollowerShareActions({
         open={actions.isDialogOpen}
         audience={actions.audience}
         currentUserId={currentUserId}
-        isSendPending={actions.isSendPending}
+        sharing={actions.sharing}
+        note={actions.note}
+        onNoteChange={actions.setNote}
+        isSendPending={actions.sharing ? actions.isSharePending : actions.isSendPending}
         selectedFollowers={actions.selectedFollowers}
         onAudienceChange={actions.handleAudienceChange}
         onOpenChange={open => actions.resetDialogState(open)}
-        onSend={() => actions.handleSend().catch(Sentry.captureException)}
+        onSend={() =>
+          (actions.sharing ? actions.handleShare() : actions.handleSend()).catch(
+            Sentry.captureException,
+          )
+        }
         onToggleFollowerSelection={follower => actions.toggleFollowerSelection(follower)}
       />
     </>

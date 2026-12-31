@@ -1,3 +1,4 @@
+import { attachShareNotes } from '@services/notifications/delivery-notes'
 import { clampLimit } from '@services/pagination'
 import type { PrivateUser } from '@services/users/types'
 import type { PostFeedOptions, PostFeedResponse } from '../types.mts'
@@ -85,5 +86,7 @@ export async function getPostFeedIds(
     `
   query.append(body)
   const { rows } = await read(query, queryOptions)
-  return mapPostFeedResponse(rows, safeLimit, sort, decisionInstant)
+  const page = mapPostFeedResponse(rows, safeLimit, sort, decisionInstant)
+  await attachShareNotes(currentUser.id, page.results, queryOptions)
+  return page
 }

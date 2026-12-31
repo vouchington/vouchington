@@ -1,11 +1,11 @@
 import { isUUID } from '@ts-shared/utils/validation-core'
 
 export type FollowerDistributionSendBody =
-  | { audience: 'all_followers' }
-  | { audience: 'selected_followers'; recipient_user_ids: readonly string[] }
+  | { audience: 'all_followers'; note?: string }
+  | { audience: 'selected_followers'; recipient_user_ids: readonly string[]; note?: string }
 
 export function assertFollowerDistributionSendBody(body: FollowerDistributionSendBody): void {
-  const keys = Object.keys(body)
+  const keys = Object.keys(body).filter(key => key !== 'note')
   if (body.audience === 'all_followers') {
     if (keys.length !== 1 || keys[0] !== 'audience') {
       throw new TypeError('All-followers sends cannot include recipient IDs')

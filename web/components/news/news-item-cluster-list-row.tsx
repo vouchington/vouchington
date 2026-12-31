@@ -106,6 +106,7 @@ export function NewsItemClusterListRow({
           : undefined
       }
       sharedAt={cluster.primaryResult.shared_at}
+      shareNote={cluster.primaryResult.note}
     />
   )
 }

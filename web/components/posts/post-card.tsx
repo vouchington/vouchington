@@ -41,6 +41,7 @@ interface PostCardProps {
   filterReviewTopicIds?: string[]
   sharedByUser?: PublicUser
   sharedAt?: string
+  shareNote?: string
   priority?: boolean
   hideDownCount?: boolean
   initialSaved?: boolean
@@ -64,6 +65,7 @@ export function PostCard({
   filterReviewTopicIds,
   sharedByUser,
   sharedAt,
+  shareNote,
   priority,
   hideDownCount = false,
   initialSaved = false,
@@ -118,6 +120,7 @@ export function PostCard({
             <SharedByline
               sharedByUser={sharedByUser}
               sharedAt={sharedAt}
+              shareNote={shareNote}
               className={view === 'card' && shareable ? 'pr-14' : undefined}
             />
           ) : null}

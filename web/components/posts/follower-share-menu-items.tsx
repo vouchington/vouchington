@@ -9,12 +9,16 @@ interface FollowerShareMenuItemsProps {
   isSharePending: boolean
   onShare: () => Promise<void>
   onSendOpen: () => void
+  onShareOpen?: () => void
+  onDeleteShare?: () => Promise<void>
 }
 
 export function FollowerShareMenuItems({
   isSharePending,
   onShare,
   onSendOpen,
+  onShareOpen,
+  onDeleteShare,
 }: FollowerShareMenuItemsProps) {
   const t = useTranslations()
   const SendIcon = EntityActionIcons.sendToFollowers
@@ -30,6 +34,21 @@ export function FollowerShareMenuItems({
       >
         <ShareIcon />
         {t('extracted.posts.followerShareMenuItems.shareWithFollowers_17e9713e')}
+      </DropdownMenuItem>
+      {onDeleteShare && (
+        <DropdownMenuItem
+          disabled={isSharePending}
+          onSelect={() => onDeleteShare().catch(Sentry.captureException)}
+        >
+          {t('shared.deleteShare')}
+        </DropdownMenuItem>
+      )}
+      <DropdownMenuItem
+        disabled={isSharePending}
+        onSelect={onShareOpen}
+      >
+        <ShareIcon />
+        {t('shared.shareWithNote')}
       </DropdownMenuItem>
       <DropdownMenuItem
         onSelect={onSendOpen}

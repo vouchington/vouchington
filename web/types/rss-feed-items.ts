@@ -134,6 +134,7 @@ type RssFeedItemSearchResult = PaginatedResult<'rss_feed_item'> & {
   entity_id?: string
   delivery_type?: 'direct' | 'share'
   shared_by_id?: string
+  note?: string
   shared_at?: string
 }
 

@@ -6,6 +6,7 @@ import {
 import { buildActiveCommunityMemberClause } from '@modules/feed-query-builders/active-community-member'
 import sql from 'sql-template-strings'
 import { hydratePublicTexts } from './hydrate-public-texts.mts'
+import { getDeliveryNotes } from './delivery-notes.mts'
 import { readRssFeedItems } from './hydrate-rss-feed-items.mts'
 import { truncateText } from './shared.mts'
 import type {
@@ -33,7 +34,7 @@ type HydrationSource = Pick<
   | 'user_warning_id'
   | 'community_application_id'
   | 'copyright_notice_delivery_work_item_id'
->
+> & { id?: string }
 
 function unique(values: Array<string | null>): string[] {
   return [...new Set(values.flatMap(value => value ?? []))]
@@ -125,7 +126,7 @@ export async function hydrateNotifications(
   )
   const noticeIds = unique(notifications.map(n => n.copyright_notice_id))
 
-  const [posts, rssItems, publicTexts, notices] = await Promise.all([
+  const [posts, rssItems, publicTexts, notices, notes] = await Promise.all([
     readPosts(userId, manualPostIds, subscribedPostIds, options),
     readRssFeedItems(unique(notifications.map(n => n.rss_feed_item_id)), options),
     hydratePublicTexts(userId, notifications, options),
@@ -138,6 +139,11 @@ export async function hydrateNotifications(
           undefined,
           options,
         ).then(result => result.rows),
+    getDeliveryNotes(
+      userId,
+      notifications.flatMap(n => (n.sent_by_id && n.id ? [n.id] : [])),
+      options,
+    ),
   ])
 
   const actorIds = unique([
@@ -181,6 +187,6 @@ export async function hydrateNotifications(
     posts: byId(posts),
     rss_feed_items: byId(rssItems),
     copyright_notices: byId(notices),
-    public_texts: publicTexts,
+    public_texts: { ...publicTexts, ...notes },
   }
 }

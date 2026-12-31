@@ -1,6 +1,9 @@
 import createError from 'http-errors'
+import { checkMessageSafety } from '@services/openai-moderation/message-safety'
+import { createOpenAIModeration } from '@services/openai-moderation/request'
 import { checkFollowerDistributionSenderRateLimit } from '@services/route-rate-limits/follower-distributions'
 import { beginTransaction } from '@data-stores/psql'
+import { lockActiveUserSubjectsForMutation } from '@services/user-deletions/active-user-mutation-lock'
 import type { PrivateUser } from '@services/users/types'
 import sql from 'sql-template-strings'
 import {
@@ -14,19 +17,19 @@ import { parseSendFollowersInput, type SendFollowersInput } from './send-followe
 export type FollowerDistributionOptions = SendFollowersInput
 
 /**
- * Options resolved by a function run after the target exists: a missing target answers 404 before
- * an invalid body answers its own error, with no separate read of the target.
+ * Preserve target-error precedence when a deferred body is invalid.
  */
 export type DeferredFollowerDistributionOptions = () => FollowerDistributionOptions
 
 export function sharePostWithFollowers(
   currentUser: PrivateUser,
   postIdOrSlug: string,
+  note?: string,
 ): Promise<FollowerDistributionAccepted> {
   return createDistribution(currentUser, {
     action: 'post_share',
     postIdOrSlug,
-    options: { audience: 'all_followers' },
+    options: { audience: 'all_followers', note },
   })
 }
 
@@ -41,11 +44,12 @@ export function sendPostToFollowers(
 export function shareRssFeedItemWithFollowers(
   currentUser: PrivateUser,
   rssFeedItemId: string,
+  note?: string,
 ): Promise<FollowerDistributionAccepted> {
   return createDistribution(currentUser, {
     action: 'rss_feed_item_share',
     rssFeedItemId,
-    options: { audience: 'all_followers' },
+    options: { audience: 'all_followers', note },
   })
 }
 
@@ -67,11 +71,19 @@ async function createDistribution(
       retryAfterSeconds: senderLimit.retryAfterSeconds,
     })
   }
-  const eagerOptions =
-    typeof input.options === 'function' ? null : parseSendFollowersInput(input.options)
+  const options = await resolveOptions(currentUser, input)
+  if (options.note) {
+    await checkMessageSafety(options.note, {
+      createTextModeration: async texts => {
+        const results = await createOpenAIModeration(texts, undefined, { apiSafetyCheck: true })
+        if (results.length !== 1) throw createError(503, 'Could not check your note. Try again.')
+        return results
+      },
+    })
+  }
   await using query = await beginTransaction()
+  if (options.note) await lockActiveUserSubjectsForMutation(query, [currentUser.id])
   const target = await validateTarget(currentUser, input, query)
-  const options = eagerOptions ?? parseSendFollowersInput((input.options as () => unknown)())
   const selectedRecipientIds = await assertCanDistribute(
     currentUser.id,
     input.action,
@@ -85,6 +97,7 @@ async function createDistribution(
       sender_user_id,
       action,
       audience,
+      note,
       post_id,
       rss_feed_item_id
     )
@@ -92,6 +105,7 @@ async function createDistribution(
       ${currentUser.id},
       ${input.action},
       ${options.audience},
+      ${options.note ?? null},
       ${target.kind === 'post' ? target.id : null},
       ${target.kind === 'rss_feed_item' ? target.id : null}
     )
@@ -113,4 +127,16 @@ async function createDistribution(
   const result = { status: 'accepted', distribution_id: distributionId }
   await query.commit()
   return result as FollowerDistributionAccepted
+}
+
+async function resolveOptions(currentUser: PrivateUser, input: CreateDistributionInput) {
+  if (typeof input.options !== 'function') return parseSendFollowersInput(input.options)
+  try {
+    return parseSendFollowersInput(input.options())
+  } catch (error) {
+    // A missing target takes precedence over an invalid deferred request.
+    await using query = await beginTransaction()
+    await validateTarget(currentUser, input, query)
+    throw error
+  }
 }

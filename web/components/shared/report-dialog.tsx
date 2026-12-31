@@ -23,6 +23,7 @@ import { signedOutMessageOr } from '@/lib/api/signed-out-error'
 import { useTranslations } from '@/lib/i18n/use-translations'
 
 interface Props {
+  initialNote?: string
   entityType: ReportableEntityType
   entityId: string
   open: boolean
@@ -41,6 +42,7 @@ export function ReportDialog(props: Props) {
 }
 
 function ViewerReportDialog({
+  initialNote = '',
   viewerId,
   canFlagForProof,
   canReportOrdinary,
@@ -53,7 +55,7 @@ function ViewerReportDialog({
   const dismiss = useGuardedDismissal(handleOpenChange)
 
   const [reason, setReason] = useState<ReportReason | null>(null)
-  const [note, setNote] = useState('')
+  const [note, setNote] = useState(initialNote)
   const [submitting, setSubmitting] = useState(false)
   const [success, setSuccess] = useState(false)
   const [inlineError, setInlineError] = useState<string | null>(null)
@@ -65,7 +67,7 @@ function ViewerReportDialog({
     if (!v) {
       setSuccess(false)
       setReason(null)
-      setNote('')
+      setNote(initialNote)
       setInlineError(null)
       turnstile.reset()
     }

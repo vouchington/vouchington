@@ -27,9 +27,11 @@
     "@data-stores/valkey": "workspace:^",
     "@modules/utils": "workspace:^",
     "@services/notifications": "workspace:^",
+    "@services/openai-moderation": "workspace:^",
     "@services/posts": "workspace:^",
     "@services/route-rate-limits": "workspace:^",
     "@services/rss-feed-items": "workspace:^",
+    "@services/user-deletions": "workspace:^",
     "@services/user-product-limits": "workspace:^",
     "@services/users": "workspace:^",
     "@ts-shared/utils": "workspace:^",
@@ -38,6 +40,7 @@
     "valkyries": "^1.0.1"
   },
   "devDependencies": {
+    "@modules/openai-utils": "workspace:^",
     "@services/bookmarks": "workspace:^",
     "@types/http-errors": "^2.0.5",
     "@voucha/test-helpers": "workspace:^"

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import {
   sharePostWithFollowers,
+  deleteShare,
   sendPostToFollowers,
 } from '@/lib/api/client/post-follower-distributions'
 import {
@@ -35,6 +36,9 @@ export const useFollowerShareActions = ({
   const [isSharePending, setIsSharePending] = useState(false)
   const [isSendPending, setIsSendPending] = useState(false)
   const [isDialogOpen, setIsDialogOpen] = useState(false)
+  const [sharing, setSharing] = useState(false)
+  const [shareId, setShareId] = useState<string>()
+  const [note, setNote] = useState('')
   const [audience, setAudience] = useState<Audience>('all_followers')
   const [selectedFollowers, setSelectedFollowers] = useState<PublicUser[]>([])
   const contextKey = `${currentUserId ?? ''}\u0000${entityType}\u0000${entityId}`
@@ -45,9 +49,12 @@ export const useFollowerShareActions = ({
 
   if (stateContextKey !== contextKey) {
     setStateContextKey(contextKey)
+    setShareId(undefined)
     setIsSharePending(false)
     setIsSendPending(false)
     setIsDialogOpen(false)
+    setSharing(false)
+    setNote('')
     setAudience('all_followers')
     setSelectedFollowers([])
   }
@@ -66,14 +73,14 @@ export const useFollowerShareActions = ({
     setIsSharePending(true)
 
     try {
-      if (entityType === 'post') {
-        await sharePostWithFollowers(entityId)
-      } else {
-        await shareRssFeedItemWithFollowers(entityId)
-      }
+      const share = entityType === 'post' ? sharePostWithFollowers : shareRssFeedItemWithFollowers
+      const result =
+        sharing && note.trim() ? await share(entityId, note.trim()) : await share(entityId)
 
       if (contextGeneration === contextGenerationRef.current) {
+        setShareId(result.distribution_id)
         onSuccess(t('extracted.shared.useFollowerShareActions.shareQueued_d32e8704'))
+        if (sharing) resetDialogState(false)
       }
     } catch (err) {
       if (contextGeneration === contextGenerationRef.current) {
@@ -85,6 +92,28 @@ export const useFollowerShareActions = ({
       }
     } finally {
       if (contextGeneration === contextGenerationRef.current) {
+        sharePendingRef.current = false
+        setIsSharePending(false)
+      }
+    }
+  }
+
+  async function handleDeleteShare() {
+    if (!shareId || sharePendingRef.current) return
+    const generation = contextGenerationRef.current
+    sharePendingRef.current = true
+    setIsSharePending(true)
+    try {
+      await deleteShare(shareId)
+      if (generation === contextGenerationRef.current) {
+        setShareId(undefined)
+        onSuccess(t('shared.promptHistory.deleted'))
+      }
+    } catch (error) {
+      if (generation === contextGenerationRef.current)
+        onError(error, { fallback: t('extracted.api.errorHelpers.somethingWentWrong_ab827e3f') })
+    } finally {
+      if (generation === contextGenerationRef.current) {
         sharePendingRef.current = false
         setIsSharePending(false)
       }
@@ -110,10 +139,12 @@ export const useFollowerShareActions = ({
 
     try {
       const selectedFollowerIds = selectedFollowers.map(follower => follower.id)
+      const body = buildSendOptions(audience, selectedFollowerIds)
+      if (note.trim()) body.note = note.trim()
       if (entityType === 'post') {
-        await sendPostToFollowers(entityId, buildSendOptions(audience, selectedFollowerIds))
+        await sendPostToFollowers(entityId, body)
       } else {
-        await sendRssFeedItemToFollowers(entityId, buildSendOptions(audience, selectedFollowerIds))
+        await sendRssFeedItemToFollowers(entityId, body)
       }
 
       if (contextGeneration === contextGenerationRef.current) {
@@ -153,6 +184,8 @@ export const useFollowerShareActions = ({
     setIsDialogOpen(open)
 
     if (!open) {
+      setSharing(false)
+      setNote('')
       setAudience('all_followers')
       setSelectedFollowers([])
     }
@@ -167,7 +200,15 @@ export const useFollowerShareActions = ({
     currentUserId,
     handleSend,
     handleSendDialogOpen,
+    handleShareDialogOpen: () => {
+      setSharing(true)
+      resetDialogState(true)
+    },
+    sharing,
+    note,
+    setNote,
     handleShare,
+    deleteShare: shareId ? handleDeleteShare : undefined,
     isDialogOpen,
     isSendPending,
     isSharePending,

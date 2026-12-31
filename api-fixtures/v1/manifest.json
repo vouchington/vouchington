@@ -15890,7 +15890,7 @@
     },
     "GET:/api/v1/communities/:communitySlug/news": {
       "bodyKind": "content",
-      "hash": "1694b0ade5fd2f894e3e14f02f858bc8d4a6c1eb82170d15e7a5a1a87da39ad3",
+      "hash": "66ba3cf8f71407e058d64fe4595789d6cbfa64b6d1420021493cfbcbdba1452e",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "GET",
@@ -16027,6 +16027,12 @@
                     },
                     "id": {
                       "required": true,
+                      "schema": {
+                        "type": "string"
+                      }
+                    },
+                    "note": {
+                      "required": false,
                       "schema": {
                         "type": "string"
                       }
@@ -18997,7 +19003,7 @@
     },
     "GET:/api/v1/content-limits": {
       "bodyKind": "content",
-      "hash": "b32bca2c9f4f17d8cdb6a61ba0369dc9e68686af43939d8de41e354bd18676f7",
+      "hash": "731b62d9f725bd92c8c2ef2223cc899d8fbf2a633eb3a6f69ab09ca6249a81a2",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "GET",
@@ -19008,6 +19014,12 @@
             "additionalProperties": false,
             "properties": {
               "copyright_claimant_targets_max": {
+                "required": true,
+                "schema": {
+                  "type": "number"
+                }
+              },
+              "follower_distribution_note_max": {
                 "required": true,
                 "schema": {
                   "type": "number"
@@ -30416,7 +30428,7 @@
     },
     "GET:/api/v1/feeds/posts/:feed_type": {
       "bodyKind": "content",
-      "hash": "2271f4ee6db96716f6d54e7b5917c2110dbfededdbc475db6f569deca95e50cf",
+      "hash": "53f93003da09bb866db949661ae6a2a366aa1601665bba0afe1eaf6d11c90a33",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "GET",
@@ -30574,6 +30586,12 @@
                     },
                     "id": {
                       "required": true,
+                      "schema": {
+                        "type": "string"
+                      }
+                    },
+                    "note": {
+                      "required": false,
                       "schema": {
                         "type": "string"
                       }
@@ -30839,7 +30857,7 @@
     },
     "GET:/api/v1/feeds/rss_feed_items/:feed_type": {
       "bodyKind": "content",
-      "hash": "48df5a0ec932eecea6f31677a78dac7163beec60f7c64dda86321b2da5ccc782",
+      "hash": "23046ba27703979aae6a4dc30babee847c2995eda9f51ed8552d671ff977c34e",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "GET",
@@ -30976,6 +30994,12 @@
                     },
                     "id": {
                       "required": true,
+                      "schema": {
+                        "type": "string"
+                      }
+                    },
+                    "note": {
+                      "required": false,
                       "schema": {
                         "type": "string"
                       }
@@ -123991,7 +124015,7 @@
       "migratedFrom": ["backend/api/v1/content-limits/content-limits.mts"],
       "path": "/api/v1/content-limits",
       "responseSchema": {
-        "hash": "3a5013c7bddef9f9653db35de137f00cbf5f791bbb3f324239048f07f9aacc26",
+        "hash": "51dad9979b8e520df4ddda6a20d7a31ecabc9d2335f8b9f25a6f72cf7b782a82",
         "key": "native.content-limits.default"
       },
       "route": {
