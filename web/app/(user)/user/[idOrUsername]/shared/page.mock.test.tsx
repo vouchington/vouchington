@@ -1,19 +1,15 @@
 import '@/test-helpers/i18n/mock-json-messages'
+import { get } from '@/test-helpers/lib/api/user-shares-requests'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import SharedPage, { generateMetadata } from './page'
 
-const { get, viewer, remove, refresh, error } = vi.hoisted(() => ({
-  get: vi.fn<VitestLooseMock>(),
+const { viewer, remove, refresh, error } = vi.hoisted(() => ({
   viewer: vi.fn<VitestLooseMock>(),
   remove: vi.fn<VitestLooseMock>(),
   refresh: vi.fn<VitestLooseMock>(),
   error: vi.fn<VitestLooseMock>(),
 }))
-vi.mock(
-  import('@/lib/api/server/instance'),
-  () => ({ serverApi: { get } }) as unknown as typeof import('@/lib/api/server/instance'),
-)
 vi.mock(import('@/lib/auth/get-current-user'), () => ({ getCurrentUser: viewer }))
 vi.mock(import('@/lib/api/server/users'), async original => ({
   ...(await original()),
