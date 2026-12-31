@@ -1,6 +1,8 @@
 'use client'
 
 import { useState } from 'react'
+import { formatUtcDate } from '@ts-shared/utils/format'
+import { useUiLocale } from '@/lib/i18n/ui-locale-context'
 import { UnsavedChangesGuard } from '@/components/shared/unsaved-changes-guard'
 import { useRemovalFocus } from '@vouchington/react-focus'
 import { Button } from '@/components/ui/button'
@@ -22,6 +24,7 @@ interface MyBansClientProps {
 
 export function MyBansClient({ initialData }: MyBansClientProps) {
   const t = useTranslations()
+  const uiLocale = useUiLocale()
   const { pages, hasNextPage, endCursor, loadMore, loadingMore, fetchError, clearError, resetKey } =
     usePaginatedList(initialData, '/api/v1/my/bans', {}, { loadPage: listMyBans })
   const [unavailable, setUnavailable] = useState<Record<string, string | null>>({})
@@ -126,7 +129,12 @@ export function MyBansClient({ initialData }: MyBansClientProps) {
                       data-pw='my-ban-expires'
                     >
                       {t('extracted.bans.myBansClient.expires_8353d67b')}{' '}
-                      <TimeAgo date={ban.expires_at} />
+                      <time
+                        dateTime={ban.expires_at}
+                        title={ban.expires_at}
+                      >
+                        {formatUtcDate(ban.expires_at, uiLocale)}
+                      </time>
                     </p>
                   ) : null}
                 </div>

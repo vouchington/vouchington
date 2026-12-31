@@ -1,3 +1,4 @@
+import { renderToString } from 'react-dom/server'
 import { ApiError } from '@vouchington/api-client'
 import { nativeSelectMock } from '@/test-helpers/native-select-mock'
 import { navMockModule } from '@/test-helpers/next-navigation-mock'
@@ -11,14 +12,6 @@ import { MyBansClient } from './my-bans-client'
 const { mockListMyBans } = vi.hoisted(() => ({ mockListMyBans: vi.fn<VitestLooseMock>() }))
 
 vi.mock(import('@/lib/api/client/bans'), () => ({ listMyBans: mockListMyBans }))
-
-vi.mock(
-  import('@/components/shared/time-ago'),
-  () =>
-    ({
-      TimeAgo: ({ date }: { date: string }) => <time data-testid='time-ago'>{date}</time>,
-    }) as unknown as typeof import('@/components/shared/time-ago'),
-)
 
 vi.mock(import('next/navigation'), () => navMockModule)
 vi.mock(import('@/components/ui/select'), () => nativeSelectMock())
@@ -102,6 +95,7 @@ describe('MyBansClient', () => {
 
     expect(screen.getByRole('list')).toBeInTheDocument()
     expect(screen.getByText('Violation of community rules.')).toBeVisible()
+    expect(screen.queryByText(/^Expires/)).not.toBeInTheDocument()
   })
 
   it('renders the appeal dialog trigger for each ban', () => {
@@ -128,14 +122,22 @@ describe('MyBansClient', () => {
     expect(screen.getByText('No reason was provided.')).toBeVisible()
   })
 
-  it('shows expiry when expires_at is set', () => {
-    const data: MyBansResponse = {
-      bans: [{ ...dataWithBan.bans[0]!, expires_at: '2027-01-01T00:00:00.000Z' }],
-      page_info: { has_next_page: false, end_cursor: null, start_cursor: null },
+  it('keeps the future expiry date visible through hydration', () => {
+    const expiresAt = '2099-01-14T00:00:00.000Z'
+    const data = {
+      ...dataWithBan,
+      bans: [{ ...dataWithBan.bans[0]!, expires_at: expiresAt }],
     }
-    const { container } = render(<MyBansClient initialData={data} />)
+    const page = <MyBansClient initialData={data} />
+    const container = document.createElement('div')
+    document.body.append(container)
+    container.innerHTML = renderToString(page)
+    expect(screen.getByText('Expires:')).toHaveTextContent('Expires: Jan 14, 2099')
 
-    expect(container.querySelector('[data-pw="my-ban-expires"]')).not.toBeNull()
+    render(page, { container, hydrate: true })
+
+    expect(screen.getByText('Expires:')).toHaveTextContent('Expires: Jan 14, 2099')
+    expect(screen.getByText('Jan 14, 2099')).toHaveAttribute('datetime', expiresAt)
   })
 
   it('shows load-more button when has_next_page is true', () => {
