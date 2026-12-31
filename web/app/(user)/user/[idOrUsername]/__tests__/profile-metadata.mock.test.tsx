@@ -77,6 +77,9 @@ describe('user profile metadata', () => {
 
     expect(metadata.robots?.basic ?? '').not.toContain('noindex')
     expect(String(metadata.alternates?.canonical?.url)).toContain('/user/alice')
+    expect(metadata.alternates?.types?.['application/rss+xml']).toMatchObject([
+      { url: expect.stringMatching(/\/rss\/posts\?user=alice$/) },
+    ])
   })
 
   it('returns noindex without a canonical when the profile is not search-indexable', async () => {

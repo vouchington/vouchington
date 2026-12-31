@@ -32,7 +32,7 @@
     "@voucha/config": "workspace:^",
     "@vouchington/crawler-html": "^0.2.0",
     "@vouchington/embeds": "^0.4.0",
-    "@vouchington/postgres": "^0.13.0",
+    "@vouchington/postgres": "^0.14.0",
     "http-errors": "^2.0.1",
     "sql-template-strings": "^2.2.2",
     "ssrf-guard": "^2.3.0",

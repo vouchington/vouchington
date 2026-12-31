@@ -23,7 +23,11 @@ type Row = {
   title: string
 }
 
-/** One primary snapshot covers both audience and current publication state. */
+/**
+ * One primary snapshot covers both audience and current publication state.
+ * Eligibility is a correlated `LIMIT 1` probe per share so the planner cannot merge-join or
+ * hash-join the content side, which reads every share the sender has before the page limit.
+ */
 export async function getUserShares(
   currentUser: BasicUser | null,
   idOrSlug: string,
@@ -35,32 +39,27 @@ export async function getUserShares(
     : undefined
   const viewer = currentUser?.id ?? null
   const statement = sql`/* getUserShares */
-    WITH sharer AS MATERIALIZED (`.append(visibleSharerQuery(currentUser, idOrSlug)).append(sql`)
+    WITH sharer AS MATERIALIZED (`
+    .append(visibleSharerQuery(currentUser, idOrSlug))
+    .append(sql`)
     SELECT sharer.shares_visibility, page.*
     FROM sharer
     LEFT JOIN LATERAL (
       SELECT d.id, d.created_at AS shared_at, d.note,
-        COALESCE(d.post_id,d.rss_feed_item_id) AS entity_id, post.post_type,
-        COALESCE(post.title,item.data->>'title','') AS title
+        COALESCE(d.post_id,d.rss_feed_item_id) AS entity_id, entity.post_type, entity.title
       FROM follower_distributions d
-      LEFT JOIN posts post ON post.id = d.post_id
-      LEFT JOIN posts root_post ON root_post.id = COALESCE(post.root_post_id, post.id)
-      LEFT JOIN rss_feed_items item ON item.id = d.rss_feed_item_id
-      WHERE d.sender_user_id = sharer.id
-        AND d.action IN ('post_share','rss_feed_item_share')
-        AND d.audience = 'all_followers'
-        AND d.deleted_at IS NULL AND d.failed_at IS NULL`)
-  if (after) statement.append(sql` AND d.id < ${after}::uuid`)
-  statement
-    .append(sql`
-        AND (
-          (post.id IS NOT NULL AND post.post_type NOT IN ('comment','topic_recommendation')
-            AND NOT EXISTS (SELECT 1 FROM relation__user__block__user
-              WHERE deleted_at IS NULL AND (
-                (subject_id = post.created_by_id AND object_id = ${viewer})
-                OR (subject_id = ${viewer} AND object_id = post.created_by_id)
-              ))
-            AND `)
+      CROSS JOIN LATERAL (
+        SELECT post.post_type, COALESCE(post.title,'') AS title
+        FROM posts post
+        JOIN posts root_post ON root_post.id = COALESCE(post.root_post_id, post.id)
+        WHERE post.id = d.post_id
+          AND post.post_type NOT IN ('comment','topic_recommendation')
+          AND NOT EXISTS (SELECT 1 FROM relation__user__block__user
+            WHERE deleted_at IS NULL AND (
+              (subject_id = post.created_by_id AND object_id = ${viewer})
+              OR (subject_id = ${viewer} AND object_id = post.created_by_id)
+            ))
+          AND `)
     .append(
       currentUser
         ? buildViewerPostDiscoveryEligibilityFilter('post', 'root_post', {
@@ -68,10 +67,20 @@ export async function getUserShares(
             isAdministrator: currentUser.roles.includes('administrator'),
           })
         : buildPublicPostEligibilityFilter('post', 'root_post'),
-    )
-    .append(sql`) OR (item.id IS NOT NULL AND item.deleted_at IS NULL AND `)
-    .append(itemHasDiscoverableSourceSql('item.id')).append(sql`)
-        )
+    ).append(sql`
+        UNION ALL
+        SELECT NULL, COALESCE(item.data->>'title','')
+        FROM rss_feed_items item
+        WHERE item.id = d.rss_feed_item_id AND item.deleted_at IS NULL AND `)
+  statement.append(itemHasDiscoverableSourceSql('item.id')).append(sql`
+        LIMIT 1
+      ) entity
+      WHERE d.sender_user_id = sharer.id
+        AND d.action IN ('post_share','rss_feed_item_share')
+        AND d.audience = 'all_followers'
+        AND d.deleted_at IS NULL AND d.failed_at IS NULL`)
+  if (after) statement.append(sql` AND d.id < ${after}::uuid`)
+  statement.append(sql`
       ORDER BY d.id DESC LIMIT ${limit + 1}
     ) page ON TRUE
     ORDER BY page.id DESC`)

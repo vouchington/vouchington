@@ -7841,6 +7841,7 @@
 {"descriptor":null,"id":"copy.shared.household.sharedNumbered"},
 {"descriptor":null,"id":"copy.shared.household.yours"},
 {"descriptor":null,"id":"copy.shared.imageUpload.change"},
+{"descriptor":null,"id":"copy.shared.imageUpload.notReady"},
 {"descriptor":null,"id":"copy.shared.imageUpload.placementLimit"},
 {"descriptor":null,"id":"copy.shared.imageUpload.postSavedNoImages"},
 {"descriptor":null,"id":"copy.shared.imageUpload.postSavedReason"},

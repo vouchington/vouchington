@@ -27,60 +27,24 @@ describe('worker fetch handler - machine-readable discovery', () => {
     vi.restoreAllMocks()
   })
 
-  it('skips route-specific RSS Link headers for UUID topic route segments', async () => {
-    globalThis.fetch = vi.fn<VitestLooseMock>(() =>
-      Promise.resolve(new Response('ok')),
-    ) as unknown as typeof fetch
+  // The web app adds each page's feed to its metadata; it knows which profiles are unlisted.
+  it.each(['/user/jongle', '/card/chase-sapphire-reserve/reviews'])(
+    'advertises only site-wide resources on %s, leaving its RSS feed to the page',
+    async path => {
+      globalThis.fetch = vi.fn<VitestLooseMock>(() =>
+        Promise.resolve(new Response('ok')),
+      ) as unknown as typeof fetch
 
-    const response = await worker.fetch(
-      new Request('https://voucha.ai/topic/550e8400-e29b-41d4-a716-446655440000/posts'),
-      baseEnv,
-      createContext(),
-    )
+      const response = await worker.fetch(
+        new Request(`https://voucha.ai${path}`),
+        baseEnv,
+        createContext(),
+      )
 
-    expect(response.headers.get('link')).toContain('<https://voucha.ai/llms.txt>')
-    expect(response.headers.get('link')).not.toContain('/rss/posts?topics=')
-  })
-
-  it('adds a route-specific anonymous RSS Link header for public user profiles', async () => {
-    globalThis.fetch = vi.fn<VitestLooseMock>(() =>
-      Promise.resolve(new Response('ok')),
-    ) as unknown as typeof fetch
-
-    const response = await worker.fetch(
-      new Request('https://voucha.ai/user/jongle'),
-      baseEnv,
-      createContext(),
-    )
-
-    expect(response.headers.get('link')).toContain(
-      '</rss/posts?user=jongle>; rel="alternate"; type="application/rss+xml"',
-    )
-  })
-
-  it('skips route-specific RSS Link headers for malformed public path segments', async () => {
-    globalThis.fetch = vi.fn<VitestLooseMock>(() =>
-      Promise.resolve(new Response('ok')),
-    ) as unknown as typeof fetch
-
-    const topicResponse = await worker.fetch(
-      new Request('https://voucha.ai/topic/%E0%A4%A/posts'),
-      baseEnv,
-      createContext(),
-    )
-    const userResponse = await worker.fetch(
-      new Request('https://voucha.ai/user/%E0%A4%A'),
-      baseEnv,
-      createContext(),
-    )
-
-    expect(topicResponse.status).toBe(200)
-    expect(userResponse.status).toBe(200)
-    expect(topicResponse.headers.get('link')).toContain('<https://voucha.ai/llms.txt>')
-    expect(userResponse.headers.get('link')).toContain('<https://voucha.ai/llms.txt>')
-    expect(topicResponse.headers.get('link')).not.toContain('/rss/posts?topics=')
-    expect(userResponse.headers.get('link')).not.toContain('/rss/posts?user=')
-  })
+      expect(response.headers.get('link')).toContain('<https://voucha.ai/llms.txt>')
+      expect(response.headers.get('link')).not.toContain('application/rss+xml')
+    },
+  )
 
   it('does not add discovery Link headers to private or authenticated surfaces', async () => {
     globalThis.fetch = vi.fn<VitestLooseMock>(() =>

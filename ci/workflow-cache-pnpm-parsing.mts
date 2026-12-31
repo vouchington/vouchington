@@ -40,9 +40,15 @@ const ACTION_CACHE_PATHS: Readonly<Record<string, readonly (readonly string[])[]
     ['${{ runner.temp }}/no-mistakes-${{ steps.planner.outputs.version }}'],
   ],
 }
-export const SCRIPT_FREE = ['ci-area-coverage.yml#coverage', 'plan-completion.yml#audit'].map(
-  owner => `${WORKFLOW}${owner}`,
-)
+export const SCRIPT_FREE = [
+  'ci-area-coverage.yml#coverage',
+  // These four need pnpm itself, to compare an area's resolved dependencies.
+  'docs-publish.yml#detect-changes',
+  'main-cloudflare-worker.yml#detect-changes',
+  'main-lambdas.yml#detect-changes',
+  'main-storybook.yml#detect-changes',
+  'plan-completion.yml#audit',
+].map(owner => `${WORKFLOW}${owner}`)
 
 export function runsPnpmInstall(body: string | undefined): boolean {
   if (!body) return false

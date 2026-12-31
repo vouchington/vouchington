@@ -37,7 +37,7 @@
     "@services/topics": "workspace:^",
     "@services/urls-hostnames": "workspace:^",
     "@services/users": "workspace:^",
-    "@vouchington/postgres": "^0.13.0",
+    "@vouchington/postgres": "^0.14.0",
     "http-assert": "^1.5.0",
     "http-errors": "^2.0.1"
   },

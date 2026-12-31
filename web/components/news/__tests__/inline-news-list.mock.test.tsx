@@ -149,4 +149,34 @@ describe('inline article list', () => {
     expect(screen.queryByText('Member article')).not.toBeInTheDocument()
     expect(screen.getByText('Continued article')).toBeVisible()
   })
+
+  it('shows the sender’s note and its report control on a shared item', () => {
+    const item = makeRssFeedItem({ id: 'shared' })
+    render(
+      <InlineNewsList
+        data={projectMediaListing({
+          results: [
+            {
+              id: 'delivery',
+              entity_id: item.id,
+              __entity_type: 'rss_feed_item',
+              delivery_type: 'share',
+              published_at: '2025-01-15T10:00:00Z',
+              story_id: null,
+              shared_by_id: 'sender',
+              note: 'Read the second half',
+            },
+          ],
+          rss_feed_items: { shared: item },
+          rss_feed_item_elections: {},
+          users: { sender: { id: 'sender', username: 'sender', account_type: null } },
+          page_info: { has_next_page: false, start_cursor: null, end_cursor: null },
+        })}
+      />,
+    )
+
+    const article = within(screen.getByRole('article'))
+    expect(article.getByText('Read the second half')).toBeVisible()
+    expect(article.getByRole('button', { name: /report/i })).toBeVisible()
+  })
 })

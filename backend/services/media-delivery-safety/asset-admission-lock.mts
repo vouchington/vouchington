@@ -1,4 +1,6 @@
 import type { QueryExecutor } from '@data-stores/psql/types'
+import { IMAGE_NOT_READY } from '@modules/on-error/error-codes'
+import { createCodedError } from '@vouchington/sentry'
 import sql from 'sql-template-strings'
 import { assertImageDeliveryTransaction } from './transaction-contract.mts'
 
@@ -41,5 +43,5 @@ export async function assertImagesReadyForSurface(
   `)
   const { rows } = await query<{ id: string; expected: string }>(statement)
   if (!rows.length || rows.length !== Number(rows[0]!.expected))
-    throw new Error('Image is not ready for a public surface')
+    throw createCodedError(409, 'Image is not ready for a public surface', IMAGE_NOT_READY)
 }

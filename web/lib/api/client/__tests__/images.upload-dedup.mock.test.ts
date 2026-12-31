@@ -130,7 +130,7 @@ describe('images', () => {
         .mockResolvedValueOnce({
           upload_state: makeState({
             id: 'existing-id',
-            ready: false,
+            ready: true,
             upload_status: 'complete',
           }),
         })
@@ -166,14 +166,14 @@ describe('images', () => {
         .mockResolvedValueOnce({
           upload_state: makeState({
             id: 'existing-id',
-            ready: false,
+            ready: true,
             upload_status: 'complete',
           }),
         })
         .mockResolvedValueOnce({
           upload_state: makeState({
             id: 'existing-id',
-            ready: false,
+            ready: true,
             upload_status: 'complete',
           }),
         })

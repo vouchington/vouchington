@@ -16,7 +16,7 @@ let cachePlaceholderNonceTooShortLogged = false
 let sentryConfigurationInvalidLogged = false
 
 // Below this length the placeholder is guessable enough that a cached page's CSP nonce
-// stops being meaningfully secret. Shared with request-handler.mts's canUseCachedOriginForWeb
+// stops being meaningfully secret. Shared with cache-dispatch-decision.mts's canUseCachedOriginForWeb
 // gate so a short-but-truthy secret can't slip past that fail-closed check.
 const MIN_CACHE_PLACEHOLDER_NONCE_LENGTH = 32
 
@@ -59,7 +59,7 @@ export function warnIfCspAssetOriginInvalid(env: { CSP_ASSET_ORIGIN?: string }):
 
 /**
  * Warn once if CACHE_PLACEHOLDER_NONCE is missing or too short. Without it, the gateway
- * never dispatches target==='web' requests to CachedOrigin (see request-handler.mts's
+ * never dispatches target==='web' requests to CachedOrigin (see cache-dispatch-decision.mts's
  * canDispatchToCache) — every web HTML response falls back to the uncached bypass path,
  * silently disabling the cache for the highest-traffic audience rather than failing loudly.
  */

@@ -2,6 +2,8 @@
 
 - Load skills: `http-api-design`, `security-rules`.
 - Worker docs: [Cloudflare Worker index](../docs/overview/infrastructure/cloudflare-worker/README.md).
+- Keep app logic out: the Worker owns routing, caching, security and limits. What a page contains or
+  links to, such as its RSS feed, comes from the web app or backend, which know the record's state.
 - Rate-limit staging Basic Auth before validating credentials. Exempt path/method pairs belong in
   `src/basic-auth.mts`; strip both Basic headers before origin/cache RPCs.
 - `/infra/edge-cache-canary` and fault-control headers are undiscoverable, stripped before origins,

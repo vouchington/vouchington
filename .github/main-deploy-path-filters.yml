@@ -1,85 +1,46 @@
 # Path filters for the deploy workflows that run after Main tests (main-cloudflare-worker.yml,
 # main-lambdas.yml, main-storybook.yml, docs-publish.yml, sync-articles.yml). Each key lists the
-# inputs of one area; the workflow deploys only when one changed since the last deployed commit.
-# main-backend.yml and main-web.yml use the runtime-build-* keys of ci-path-filters.yml instead.
+# inputs of one area's deployed artifact; the workflow deploys only when one changed since the last
+# deployed commit. main-backend.yml and main-web.yml use the runtime-build-* keys of
+# ci-path-filters.yml instead.
+#
+# List only what changes the artifact. Files that only choose or run tests belong in
+# ci-path-filters.yml: Main tests has already passed when these filters run. A dependency change
+# always reaches pnpm-lock.yaml, so the root package.json and pnpm-workspace.yaml are not listed.
+# The workflows use `predicate-quantifier: every`: a file counts only when it matches the first
+# pattern and none of the `!` patterns.
 
+# ts-shared packages here are the ones in the Worker bundle. user-profile-collections comes in
+# through route-classification; its ui-messages import is type-only, so ui-messages is not an input.
 cloudflare-worker:
-  - '.github/workflows/main-cloudflare-worker.yml'
-  - '.github/workflows/main-cloudflare-worker/build.sh'
-  - '.github/workflows/tests-cloudflare-worker.yml'
-  - '.github/workflows/checks-static.yml'
-  - '.github/workflows/checks-static-*.sh'
-  - '.github/actions/**'
-  - 'ci/build-infra/validate-shared-build-cache-mode.sh'
-  - 'ci/build-infra/validate-restored-web-targets.sh'
-  - 'ci/build-infra/build-web-targets.sh'
-  - 'cloudflare-worker/**'
-  - 'backend/config/**'
-  - 'ci/cloudflare-worker-staging-*.mts'
-  - 'ci/write-private-json.mts'
-  - 'ts-shared/**'
-  - 'vitest.config.mts'
-  - 'package.json'
-  - 'pnpm-lock.yaml'
-  - 'pnpm-workspace.yaml'
+  - '{.github/workflows/main-cloudflare-worker.yml,.github/workflows/main-cloudflare-worker/build.sh,cloudflare-worker/src/**,cloudflare-worker/package.json,cloudflare-worker/tsconfig.json,backend/config/package.json,backend/config/sitemap-types.mts,ts-shared/{cache,feed-capabilities,languages,request-client-info,route-classification,session-jwt,url-signing,user-profile-collections,utils}/**,pnpm-lock.yaml}'
+  - '!**/*.md'
+  - '!**/*.test.mts'
+  - '!**/__tests__/**'
+  - '!**/test-helpers/**'
 
 lambdas:
-  - '.github/workflows/main-lambdas.yml'
-  - '.github/workflows/main-lambdas/build.sh'
-  - '.github/workflows/tests-lambdas.yml'
-  - '.github/workflows/checks-static.yml'
-  - '.github/workflows/checks-static-*.sh'
-  - '.github/actions/**'
-  - 'ci/build-infra/validate-shared-build-cache-mode.sh'
-  - 'ci/build-infra/validate-restored-web-targets.sh'
-  - 'ci/build-infra/build-web-targets.sh'
-  - 'lambdas/**'
-  - 'ts-shared/url-signing/**'
-  - 'ts-shared/utils/**'
-  - 'vitest.config.mts'
-  - 'package.json'
-  - 'pnpm-lock.yaml'
-  - 'pnpm-workspace.yaml'
+  - '{.github/workflows/main-lambdas.yml,.github/workflows/main-lambdas/build.sh,lambdas/image-resize/**,lambdas/shared/**,lambdas/tsconfig.json,ts-shared/{deploy-environment,url-signing,utils}/**,pnpm-lock.yaml}'
+  - '!**/*.md'
+  - '!**/*.test.mts'
+  - '!**/__tests__/**'
+  - '!**/test-helpers/**'
+  - '!lambdas/image-resize/scripts/tests/**'
 
+# Stories import web/test-helpers, so it stays selected. ts-shared is left out on purpose: a
+# change there reaches Storybook with the next web change instead of deploying on its own.
 storybook:
-  - '.github/workflows/main-storybook.yml'
-  - '.github/workflows/main-storybook/build.sh'
-  - '.github/workflows/storybook.yml'
-  - '.github/workflows/storybook/*.sh'
-  - '.github/actions/**'
-  - 'ci/build-infra/validate-shared-build-cache-mode.sh'
-  - 'ci/build-infra/validate-restored-web-targets.sh'
-  - 'ci/build-infra/build-web-targets.sh'
-  - 'ci/storybook-pages*.mts'
-  - 'cloudflare-worker/package.json'
-  - 'cloudflare-worker/src/basic-auth-credentials.mts'
-  - 'cloudflare-worker/src/storybook-pages-auth.mts'
-  - 'cloudflare-worker/src/timing-safe-credential-match.mts'
-  - 'localization/catalog/routes.json'
-  - 'web/**'
-  - 'vitest.config.mts'
-  - 'test-helpers/vitest-config/environment.mts'
-  - 'test-helpers/vitest-config/storybook-browser-project.mts'
-  - 'test-helpers/vitest-config/storybook-browser-optimize-deps.mts'
-  - 'test-helpers/vitest-config/web-projects.mts'
-  - 'pnpm-lock.yaml'
+  - '{.github/workflows/main-storybook.yml,.github/workflows/main-storybook/build.sh,ci/storybook-pages.mts,ci/storybook-pages-artifact.mts,cloudflare-worker/package.json,cloudflare-worker/src/internal-reference-basic-auth-challenge.mts,cloudflare-worker/src/storybook-pages-auth.mts,localization/catalog/routes.json,web/**,pnpm-lock.yaml}'
+  - '!**/*.md'
+  - '!**/*.test.{ts,tsx,mts}'
+  - '!**/*.spec.{ts,tsx,mts}'
+  - '!**/__tests__/**'
 
 docs:
-  - 'api-fixtures/v1/mcp.json'
-  - 'ci/render-docs-cli.mts'
-  - 'ci/render-docs-page.mts'
-  - 'ci/render-mcp-docs.mts'
-  - '.github/workflows/docs-publish.yml'
-  - '.github/workflows/docs-publish-build-and-validate.sh'
-  - '.github/actions/**'
-  - 'ci/build-infra/validate-shared-build-cache-mode.sh'
-  - 'ci/build-infra/validate-restored-web-targets.sh'
-  - 'ci/build-infra/build-web-targets.sh'
-  - 'package.json'
-  - 'pnpm-lock.yaml'
+  - '{.github/workflows/docs-publish.yml,.github/workflows/docs-publish-build-and-validate.sh,api-fixtures/v1/mcp.json,ci/render-docs-cli.mts,ci/render-docs-page.mts,ci/render-mcp-docs.mts,pnpm-lock.yaml}'
 
+# The delivery ships articles/*.md except README.md; the parser decides what a sync stores.
 articles:
-  - 'articles/**'
-  - 'backend/services/articles/**'
-  - '.github/workflows/sync-articles.yml'
-  - '.github/workflows/sync-articles-package-delivery.sh'
+  - '{.github/workflows/sync-articles.yml,.github/workflows/sync-articles-package-delivery.sh,articles/*.md,backend/services/articles/*.mts}'
+  - '!articles/README.md'
+  - '!**/*.test.mts'
