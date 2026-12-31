@@ -1,12 +1,16 @@
 import { primaryCacheValkeyClient } from '@data-stores/valkey/clients'
 import { runWithRequestContext } from '@modules/utils/request-context'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   advanceAnonymousCacheGeneration,
   getAnonymousCacheGeneration,
 } from './anonymous-cache-generation.mts'
 
 describe('anonymous cache generation request memo', () => {
+  beforeEach(async () => {
+    await getAnonymousCacheGeneration()
+  })
+
   afterEach(() => {
     vi.restoreAllMocks()
   })
