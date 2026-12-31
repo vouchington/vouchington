@@ -6,7 +6,7 @@ import type { Post } from '@services/posts/types'
 const loadPosts = fillFromPrimary((ids: string[]) => getPostsByAnyBatch(ids))
 
 /** Coalesce this cache read's synchronous stale refresh and foreground miss callbacks. */
-async function getPosts(identifiers: string[]): Promise<Array<Post | null | undefined>> {
+async function getPosts(identifiers: string[]): Promise<Array<Post | null>> {
   if (identifiers.length === 0) return []
   const pending = new Set<string>()
   let collecting = true
