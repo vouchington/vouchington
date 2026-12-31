@@ -1,23 +1,12 @@
-import { read } from '@data-stores/psql'
 import { isUUID } from '@modules/utils'
 import { isModerationStaff } from '@services/users'
 import type { PrivateUser } from '@services/users/types'
 import createError from 'http-errors'
-import { buildCommentDescendantIdsStatement } from './descendant-ids-query.mts'
+import { readCommentDescendantRows, type DescendantRow } from './descendant-ids-query.mts'
 import {
   getCommentDescendantMaxDepth,
   getCommentDescendantReadLimits,
 } from './placeholder-config.mts'
-
-type DescendantRow = {
-  head_ordinal: number
-  id: string
-  parent_post_id: string
-  depth: number
-  is_valid: boolean
-  is_sentinel: boolean
-  boundary_keep: boolean
-}
 
 function buildKeptPreviewIds(nodes: readonly DescendantRow[]): string[] {
   const byId = new Map(nodes.map(node => [node.id, node]))
@@ -62,7 +51,7 @@ export async function getVisibleCommentDescendantIdsPage(
   const limits = getCommentDescendantReadLimits()
   const maxDepth = getCommentDescendantMaxDepth()
   const headLimit = Math.min(options.limit, limits.maxHeads)
-  const statement = buildCommentDescendantIdsStatement({
+  const rows = await readCommentDescendantRows({
     rootId,
     startId,
     headLimit,
@@ -73,7 +62,6 @@ export async function getVisibleCommentDescendantIdsPage(
     maxChildrenPerHead: limits.maxChildrenPerHead,
     maxRows: limits.maxRows,
   })
-  const { rows } = await read<DescendantRow>(statement.text, statement.values)
 
   const hasSentinel = rows.some(row => row.is_sentinel)
   const inspectedRows = rows.filter(row => !row.is_sentinel)

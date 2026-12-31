@@ -1,3 +1,4 @@
+import { read } from '@data-stores/psql'
 import {
   buildDirectPostEligibilityFilter,
   type DirectPostEligibilityOptions,
@@ -6,26 +7,32 @@ import sql, { type SQLStatement } from 'sql-template-strings'
 import { getCommentLookDownLimits } from './placeholder-config.mts'
 import { buildCommentIsValidSql, buildLookDownKeepLateral } from './placeholder-sql.mts'
 
+export type DescendantRow = {
+  head_ordinal: number
+  id: string
+  parent_post_id: string
+  depth: number
+  is_valid: boolean
+  is_sentinel: boolean
+  boundary_keep: boolean
+}
+
 function appendIsHiddenSql(
   statement: SQLStatement,
   alias: string,
   currentUserId: string | null,
 ): void {
-  if (currentUserId) {
-    statement.append(sql`EXISTS (
-      SELECT 1 FROM relation__user__hide__post hidden
-      WHERE hidden.subject_id = ${currentUserId}
-        AND hidden.object_id = `)
-    statement.append(alias)
-    statement.append(sql`.id
-        AND hidden.deleted_at IS NULL
-    )`)
-  } else {
+  if (!currentUserId) {
     statement.append(sql`false`)
+    return
   }
+  statement.append(sql`EXISTS (SELECT 1 FROM relation__user__hide__post hidden
+      WHERE hidden.subject_id = ${currentUserId} AND hidden.object_id = `)
+  statement.append(alias)
+  statement.append(sql`.id AND hidden.deleted_at IS NULL)`)
 }
 
-export function buildCommentDescendantIdsStatement(input: {
+export async function readCommentDescendantRows(input: {
   rootId: string
   startId: string
   headLimit: number
@@ -35,7 +42,7 @@ export function buildCommentDescendantIdsStatement(input: {
   maxDepth: number
   maxChildrenPerHead: number
   maxRows: number
-}): SQLStatement {
+}): Promise<DescendantRow[]> {
   const {
     rootId,
     startId,
@@ -188,5 +195,6 @@ export function buildCommentDescendantIdsStatement(input: {
   )
   statement.append(sql`
     ORDER BY an.head_ordinal, an.depth, an.id`)
-  return statement
+  const { rows } = await read<DescendantRow>(statement.text, statement.values)
+  return rows
 }
