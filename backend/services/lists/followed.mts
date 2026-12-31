@@ -1,4 +1,4 @@
-import { read, type QueryOptions } from '@data-stores/psql'
+import { write, type QueryOptions } from '@data-stores/psql'
 import assert from 'http-assert'
 import { buildPageInfo, decodeUuidCursor, isSimpleCursor } from '@modules/pagination'
 import type { PageInfo } from '@voucha/types/pagination'
@@ -17,7 +17,8 @@ export async function getFollowableListIds(
   listIds: readonly string[],
 ): Promise<string[]> {
   if (listIds.length === 0) return []
-  const { rows } = await read(
+  // Admission must observe visibility changes that have already committed on the primary.
+  const { rows } = await write(
     `/* getFollowableListIds */
       SELECT id
       FROM user_lists
@@ -63,7 +64,8 @@ export async function searchFollowedLists(
   sql += ` ORDER BY l.id DESC LIMIT (SELECT $${params.length + 1}::bigint)`
   params.push(limit + 1)
 
-  const { rows } = await read(sql, params, options)
+  // Followed-list visibility is mutable; do not let a lagging replica show a newly private list.
+  const { rows } = await write(sql, params, options)
   const hasNextPage = rows.length > limit
   const results = rows.slice(0, limit).map(rowToList)
   return {

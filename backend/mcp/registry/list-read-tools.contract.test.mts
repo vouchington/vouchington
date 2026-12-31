@@ -51,6 +51,7 @@ async function makeInOrder(ownerUserId: string, label: string, visibilities: Vis
 describe('read_my_lists.get and read_my_lists.list — real DB', () => {
   let owner: McpContractCaller
   let stranger: McpContractCaller
+  let strangerUser: Awaited<ReturnType<typeof createTestUser>>
   let lists: Record<'public' | 'unlisted' | 'private' | 'strangers' | 'removed', string>
 
   const getList = (list_id: string, who = owner, scopes: Scopes = READ) =>
@@ -66,9 +67,10 @@ describe('read_my_lists.get and read_my_lists.list — real DB', () => {
     ) as Promise<Page>
 
   beforeAll(async () => {
-    ;[owner, stranger] = (await Promise.all([createTestUser(), createTestUser()])).map(
-      asCaller,
-    ) as McpContractCaller[]
+    const [ownerUser, createdStranger] = await Promise.all([createTestUser(), createTestUser()])
+    strangerUser = createdStranger
+    owner = asCaller(ownerUser)
+    stranger = asCaller(createdStranger)
     const pub = await make(owner.id, 'Public', 'public', 'Open reading')
     const unlisted = await make(owner.id, 'Unlisted', 'unlisted')
     const priv = await make(owner.id, 'Private', 'private', 'Secret plans')
@@ -234,7 +236,7 @@ describe('read_my_lists.get and read_my_lists.list — real DB', () => {
   describe('read_my_lists.following', () => {
     it('returns only followed public lists', async () => {
       const request = createRequest()
-      await request.authenticateAs(stranger)
+      await request.authenticateAs(strangerUser)
       await request.put(`/api/v1/bookmarks/list/${lists.public}/follow`).expect(200)
 
       const page = await followedLists({}, stranger)

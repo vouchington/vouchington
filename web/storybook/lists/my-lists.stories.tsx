@@ -35,9 +35,10 @@ export const Default: Story = {
       },
       page_info,
     },
+    followedLists: [],
   },
 }
 
 export const Empty: Story = {
-  args: { initialData: { results: [], lists: {}, page_info } },
+  args: { initialData: { results: [], lists: {}, page_info }, followedLists: [] },
 }

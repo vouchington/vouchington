@@ -24,8 +24,11 @@
     "@modules/utils": "workspace:^",
     "@services/api-keys": "workspace:^",
     "@services/lists": "workspace:^",
+    "@services/posts": "workspace:^",
+    "@services/rss-feed-items": "workspace:^",
     "@services/rss-xml": "workspace:^",
     "@ts-shared/cache": "workspace:^",
+    "@ts-shared/utils": "workspace:^",
     "@voucha/api": "workspace:^"
   },
   "devDependencies": {
