@@ -1,3 +1,4 @@
+import { shareNoteColumn } from '@services/notifications/delivery-notes'
 import { activeShare } from '../../active-share.mts'
 import sql, { type SQLStatement } from 'sql-template-strings'
 import { getMinUuidv7ForDate } from '@modules/utils/ids'
@@ -40,7 +41,9 @@ export function buildTopicPostFeedPageQueryBody(
   )
   SELECT page.result_id, page.entity_id, page.post_type, page.delivery_type,
     page.shared_by_id, page.shared_at, page.hot_score, page.best_score, page.cursor_sort_at,
-    tail.inspected_has_more,
+    `)
+    .append(shareNoteColumn(options.currentUserId, 'page'))
+    .append(sql`, tail.inspected_has_more,
     tail.result_id AS inspected_result_id, tail.entity_id AS inspected_entity_id,
     tail.hot_score AS inspected_hot_score, tail.best_score AS inspected_best_score,
     to_char(tail.sort_at AT TIME ZONE 'UTC', `)

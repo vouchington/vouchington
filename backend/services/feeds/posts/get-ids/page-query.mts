@@ -1,3 +1,4 @@
+import { shareNoteColumn } from '@services/notifications/delivery-notes'
 import { activeShare } from '../../active-share.mts'
 import sql, { type SQLStatement } from 'sql-template-strings'
 import { getMinUuidv7ForDate } from '@modules/utils/ids'
@@ -29,9 +30,11 @@ export function buildPostFeedPageQueryBody(options: PostFeedPageQueryOptions): S
  * The page is the first `limit + 1` rows of the merged order, so each walk needs at most that many.
  */
 function appendDeliveryWalk(query: SQLStatement, options: PostFeedPageQueryOptions): void {
-  query.append(sql`
+  query
+    .append(sql`
     SELECT deliveries.result_id, deliveries.entity_id, deliveries.post_type, deliveries.sort_at,
-      deliveries.delivery_type, deliveries.shared_by_id, deliveries.shared_at`)
+      deliveries.delivery_type, deliveries.shared_by_id, deliveries.shared_at,`)
+    .append(shareNoteColumn(options.currentUserId, 'deliveries'))
   query
     .append(sql`, to_char(deliveries.sort_at AT TIME ZONE 'UTC', `)
     .append(CURSOR_TIME_FORMAT)

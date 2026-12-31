@@ -1,3 +1,4 @@
+import { shareNoteColumn } from '@services/notifications/delivery-notes'
 import { activeShare } from '../../active-share.mts'
 import sql, { type SQLStatement } from 'sql-template-strings'
 import { getMinUuidv7ForDate } from '@modules/utils/ids'
@@ -17,7 +18,9 @@ export function appendBestWalk(
     .append(sql`
     SELECT delivery.result_id, eligible_posts.id AS entity_id, eligible_posts.post_type,
       delivery.delivery_type, delivery.shared_by_id, delivery.shared_at,
-      eligible_posts.votes_score_sort AS best_score
+      `)
+    .append(shareNoteColumn(currentUserId, 'delivery'))
+    .append(sql`, eligible_posts.votes_score_sort AS best_score
     FROM eligible_posts
     CROSS JOIN LATERAL (
       SELECT eligible_posts.id AS result_id, 'direct'::text AS delivery_type,
