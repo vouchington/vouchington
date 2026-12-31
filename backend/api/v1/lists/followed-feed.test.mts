@@ -10,6 +10,46 @@ describe('GET /api/v1/lists/feed', () => {
     await createRequest().get('/api/v1/lists/feed').expect(401)
   })
 
+  it('links to comments under their root on REST and MCP', async () => {
+    const [owner, viewer] = await Promise.all([createTestUser(), createTestUser()])
+    const list = await insertTestList({
+      ownerUserId: owner.id,
+      name: 'Replies',
+      visibility: 'public',
+    })
+    const root = await insertTestPost({
+      createdById: owner.id,
+      title: 'Reading',
+      slug: `reading-${owner.id}`,
+      markdown: 'Books',
+      postType: 'article',
+    })
+    const comment = await insertTestPost({
+      createdById: owner.id,
+      title: '',
+      slug: `reply-${owner.id}`,
+      markdown: 'My choice',
+      postType: 'comment',
+      rootId: root,
+      parentId: root,
+    })
+    const writer = createRequest()
+    const reader = createRequest()
+    await Promise.all([writer.authenticateAs(owner), reader.authenticateAs(viewer)])
+    await reader.put(`/api/v1/bookmarks/list/${list.id}/follow`).expect(200)
+    await writer.post(`/api/v1/lists/${list.id}/items/posts`).send({ post_id: comment }).expect(201)
+    const page = await reader.get('/api/v1/lists/feed').expect(200)
+    const path = `/article/${root}/comment/${comment}`
+    expect(Object.values(page.body.list_items)).toEqual([expect.objectContaining({ path })])
+    const tool = await callStructuredMcpTool(
+      { ...viewer, membership_plan: null },
+      'read_my_lists',
+      optionArgs('feed', {}),
+      ['lists:read'],
+    )
+    expect(tool).toMatchObject({ results: [expect.objectContaining({ path })] })
+  })
+
   it('attributes the most recent addition and skips older copies across pages', async () => {
     const [owner, viewer] = await Promise.all([createTestUser(), createTestUser()])
     const [first, second] = await Promise.all(
