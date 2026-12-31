@@ -3309,6 +3309,19 @@
         "decision": false
       }
     ],
+    "GET:/api/v1/lists/following": [
+      {
+        "audience": "user",
+        "facts": "F51",
+        "inputFields": "I005",
+        "requestBodyFields": null,
+        "operation": {
+          "tool": "read_my_lists",
+          "option": "following"
+        },
+        "decision": false
+      }
+    ],
     "GET:/api/v1/memberships/plans": [
       {
         "audience": "user",

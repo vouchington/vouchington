@@ -165,11 +165,11 @@
       },
       "read_my_lists": {
         "measured": {
-          "list": 5826,
-          "core": 2560
+          "list": 6241,
+          "core": 2951
         },
         "max": {
-          "list": 6000,
+          "list": 7000,
           "core": 3000
         }
       },
@@ -235,8 +235,8 @@
       },
       "manage_bookmark": {
         "measured": {
-          "list": 2093,
-          "core": 1253
+          "list": 2100,
+          "core": 1260
         },
         "max": {
           "list": 3000,
