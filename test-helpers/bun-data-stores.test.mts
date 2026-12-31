@@ -126,7 +126,9 @@ describe('Bun data-store diagnostic', () => {
           const dir = join(root.path, String(sizes.length))
           const junit = join(dir, 'junit.xml')
           expect(args).toContain(`--reporter-outfile=${junit}`)
-          expect(args).toContain(`--coverage-dir=${dir}`)
+          expect(args.includes(`--coverage-dir=${dir}`)).toBe(
+            process.env.VITEST_COVERAGE_ENABLED !== 'false',
+          )
           writeFileSync(junit, '<testsuites skipped="0"/>')
           writeFileSync(join(dir, 'lcov.info'), 'end_of_record')
           return { status: 0 }
