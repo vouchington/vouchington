@@ -1,4 +1,4 @@
-import { primaryTopicOf } from './primary-topic'
+import { primaryTopicOf, reviewedTopicsOf } from './primary-topic'
 import { postBookmarkState } from './post-bookmark-state'
 import { getPostTitle } from '@/lib/post-title'
 import { getTopicDisplayTitle } from '@/lib/topics/display-name'
@@ -76,10 +76,7 @@ export function createPostDetailPage(postType: PostType, slug: string) {
     const metrics = postResponse.post_metrics
     const election = postResponse.post_election
     const authorAside = postResponse.author_aside ?? null
-    const reviewedTopics =
-      postType === 'review'
-        ? (post.review_topic_ratings ?? []).flatMap(r => (r.topic ? [r.topic] : []))
-        : []
+    const reviewedTopics = reviewedTopicsOf(post)
     const primaryTopic = primaryTopicOf(post)
     // Community posts use the community crumb as the intent slot. Home stays for anonymous visitors.
     const breadcrumbItems = buildBreadcrumbsForPath(getPostPath(slug, post), {
