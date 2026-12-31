@@ -1,4 +1,4 @@
-import { beginTransaction } from '@data-stores/psql'
+import { withPostgresTransactionForTest } from '@voucha/test-helpers/postgres-transaction'
 import { describe, it, expect, beforeAll } from 'vitest'
 import {
   createTestUser,
@@ -157,12 +157,13 @@ describe('searchCommunityModerationQueue — post_moderation_context', () => {
       entityId: postId,
       reason: 'spam',
     })
-    await using tx = await beginTransaction()
-    const result = await searchCommunityModerationQueue(community.id, {
-      limit: 50,
-      viewerTier: 'moderator',
-      query: tx,
-    })
+    const result = await withPostgresTransactionForTest(tx =>
+      searchCommunityModerationQueue(community.id, {
+        limit: 50,
+        viewerTier: 'moderator',
+        query: tx,
+      }),
+    )
     expect(result.entries).toHaveLength(1)
     expect(result.entries[0]!.judgement).toBeNull()
     expect(result.entries[0]!.post_moderation_context).not.toBeNull()
