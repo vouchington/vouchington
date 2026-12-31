@@ -12,7 +12,9 @@ const configDrivenDir = fileURLToPath(new URL('..', import.meta.url))
 
 // Checked in, not written to a temp directory: coverage reports every imported module, and the
 // patch coverage gate rejects a report that names a file outside the repository.
-const invalidGeneratorsDir = fileURLToPath(new URL('fixtures/ddl-guards/', import.meta.url))
+const invalidGeneratorsDir = fileURLToPath(
+  new URL('../../../../test-helpers/fixtures/ddl-guards/', import.meta.url),
+)
 
 // Outside a guarded DO block, these change or remove data on every deploy, even when a repeat succeeds.
 async function readUnguardedChanges(sql: string): Promise<string[]> {
