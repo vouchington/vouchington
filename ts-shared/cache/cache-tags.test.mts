@@ -116,6 +116,7 @@ describe('deriveCacheTags entity routes', () => {
 
   it('tags a domain detail page with the hostname family, since it renders hostname data', () => {
     expect(deriveCacheTags('/domain/example.com', noContext)).toEqual(['hostname:example.com'])
+    expect(deriveCacheTags('/domain/point.md', noContext)).toEqual(['hostname:point.md'])
   })
 
   it('tags a community detail page with the community family', () => {

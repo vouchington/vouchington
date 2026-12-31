@@ -18,32 +18,6 @@ describe('worker fetch handler - discovery headers and aliases', () => {
     vi.restoreAllMocks()
   })
 
-  it('rewrites plural .md aliases with matching post type filters', async () => {
-    let capturedRequest: Request | undefined
-    globalThis.fetch = vi.fn<VitestLooseMock>((request: Request) => {
-      capturedRequest = request
-      return Promise.resolve(new Response('markdown'))
-    }) as unknown as typeof fetch
-
-    const env: Env = {
-      BACKEND_ORIGIN: 'https://backend.example.com',
-      WEB_ORIGIN: 'https://web.example.com',
-    }
-
-    await worker.fetch(
-      new Request('https://voucha.ai/reviews.md?limit=10&after=cursor&post_types=story'),
-      env,
-      createContext(env),
-    )
-
-    const capturedUrl = new URL(capturedRequest?.url ?? '')
-    expect(capturedUrl.origin).toBe('https://backend.example.com')
-    expect(capturedUrl.pathname).toBe('/md/posts')
-    expect(capturedUrl.searchParams.get('limit')).toBe('10')
-    expect(capturedUrl.searchParams.get('after')).toBe('cursor')
-    expect(capturedUrl.searchParams.get('post_types')).toBe('review')
-  })
-
   it.each(['credit-cards', '%63redit-cards'])(
     'varies agent-facing experience Markdown for %s by supported language',
     async slug => {
@@ -74,64 +48,24 @@ describe('worker fetch handler - discovery headers and aliases', () => {
     },
   )
 
-  it('rewrites markdown alias families to backend markdown routes', async () => {
+  it('passes a .md URL and its query to the backend unchanged', async () => {
     const fetchOrigin = vi.fn<(request: Request) => Promise<Response>>(() =>
       Promise.resolve(new Response('markdown')),
     )
     globalThis.fetch = fetchOrigin as unknown as typeof fetch
-
     const env: Env = {
       BACKEND_ORIGIN: 'https://backend.example.com',
       WEB_ORIGIN: 'https://web.example.com',
     }
 
-    const cases = [
-      ['/articles.md', '/md/posts', 'post_types=article'],
-      ['/blog.md', '/md/posts', 'post_types=blog_post'],
-      ['/experiences.md', '/md/posts', 'post_types=experience'],
-      ['/discussions.md', '/md/posts', 'post_types=discussion'],
-      ['/reviews.md', '/md/posts', 'post_types=review'],
-      ['/stories.md', '/md/posts', 'post_types=story'],
-      ['/topics.md', '/md/topics', ''],
-      ['/review/amex-gold.md', '/md/posts/amex-gold', 'post_types=review'],
-      ['/blog-post/points-news.md', '/md/posts/points-news', 'post_types=blog_post'],
-      ['/card/amex-gold.md', '/md/topics/amex-gold', 'topic_types=card'],
-      [
-        '/rewards-program/chase-ultimate-rewards.md',
-        '/md/topics/chase-ultimate-rewards',
-        'topic_types=rewards_program',
-      ],
-      ['/user/jong.md', '/md/users/jong', ''],
-    ] as const
+    await worker.fetch(
+      new Request('https://voucha.ai/reviews.md?after=cursor&limit=10'),
+      env,
+      createContext(env),
+    )
 
-    for (const [path] of cases) {
-      await worker.fetch(new Request(`https://voucha.ai${path}`), env, createContext(env))
-    }
-
-    const capturedRequests = fetchOrigin.mock.calls.map(([request]) => request)
-    expect(capturedRequests).toHaveLength(cases.length)
-    cases.forEach(([, expectedPath, expectedSearch], index) => {
-      const capturedUrl = new URL(capturedRequests[index]?.url ?? '')
-      expect(capturedUrl.origin).toBe('https://backend.example.com')
-      expect(capturedUrl.pathname).toBe(expectedPath)
-      expect(capturedUrl.searchParams.toString()).toBe(expectedSearch)
-    })
-  })
-
-  it('does not rewrite unsafe dot-segment markdown aliases to the backend', async () => {
-    const fetchSpy = vi.fn<VitestLooseMock>(() => Promise.resolve(new Response('web')))
-    globalThis.fetch = fetchSpy as unknown as typeof fetch
-
-    const env: Env = {
-      BACKEND_ORIGIN: 'https://backend.example.com',
-      WEB_ORIGIN: 'https://web.example.com',
-    }
-
-    await worker.fetch(new Request('https://voucha.ai/review/..md'), env, createContext(env))
-    await worker.fetch(new Request('https://voucha.ai/topic/.md'), env, createContext(env))
-
-    const origins = fetchSpy.mock.calls.map(([request]) => new URL((request as Request).url).origin)
-    expect(origins).toEqual(['https://web.example.com', 'https://web.example.com'])
+    const [request] = requiredMockCall(fetchOrigin.mock.calls, 0)
+    expect(request.url).toBe('https://backend.example.com/reviews.md?after=cursor&limit=10')
   })
 
   it('appends discovery links to origin link headers', async () => {

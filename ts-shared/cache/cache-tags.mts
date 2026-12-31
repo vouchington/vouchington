@@ -106,10 +106,9 @@ const API_FAMILY_STATIC_SUBROUTES: Readonly<Record<string, ReadonlySet<string>>>
   'rss-feeds': new Set(['recommended']),
 }
 
-// `.md` alias routes (`cloudflare-worker/src/markdown-aliases.mts`) rewrite web paths like
-// `/discussion/abc.md` to a markdown origin path, but the *client-facing* pathname this module
-// classifies still ends in `.md`. Strip it before matching so the minted tag matches the real
-// entity id/slug (e.g. `post:abc`, not the unpurgeable `post:abc.md`).
+// The backend serves Markdown at the page's path plus `.md` (`/discussion/abc.md`,
+// `backend/md/{posts,topics,users}.mts`). Strip it before matching so the minted tag matches the
+// real entity id/slug (e.g. `post:abc`, not the unpurgeable `post:abc.md`).
 function stripMarkdownExtension(idOrSlug: string): string {
   return idOrSlug.endsWith('.md') && idOrSlug.length > 3 ? idOrSlug.slice(0, -3) : idOrSlug
 }
@@ -118,7 +117,7 @@ function stripMarkdownExtension(idOrSlug: string): string {
 // route shapes:
 //   - web: first segment selects the entity family (user / domain / post-type slug /
 //     topic-type slug), second segment is the id-or-slug (e.g. `/discussion/slug`,
-//     `/user/alice`, `/domain/example.com`), which may carry a `.md` alias suffix (see
+//     `/user/alice`, `/domain/example.com`), which may carry a `.md` suffix (see
 //     `stripMarkdownExtension`).
 //   - backend API: `/api/v1/<family>/<idOrSlug>` (e.g. `/api/v1/posts/:idOrSlug`) — anon/bot
 //     GETs to these are cacheable (see cache-policy.mts's getCachePolicy, no /api/* exemption),
@@ -165,7 +164,8 @@ function deriveEntityCacheTags(pathname: string): string[] {
   // web/app/(topics)/domain/[id]/page.tsx renders hostname data (domainHref() links to it by
   // hostname string, e.g. `/domain/example.com`), so it shares the hostname family with the
   // `/api/v1/hostnames/:id` API route rather than falling through to the coarse HTML_TAG.
-  if (family === 'domain') return [hostnameTag(idOrSlug)]
+  // A hostname can end in `.md` itself (`/domain/point.md`), so it keeps the suffix.
+  if (family === 'domain') return [hostnameTag(rawIdOrSlug)]
   if (POST_TYPE_SLUGS.has(family)) return [postTag(idOrSlug)]
   if (TOPIC_TYPE_SLUGS.has(family)) return [topicTag(idOrSlug)]
   return []
