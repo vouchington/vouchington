@@ -121,6 +121,9 @@ describe('createMissingAnalyticsTables', () => {
       'analytics.queue_workers: column queue is missing from the table',
     )
     expect(warn).toHaveBeenCalledWith('analytics.queue_workers has no event_date partition')
+    expect(warn).toHaveBeenCalledWith(
+      expect.stringContaining('analytics.queue_workers: column queue is missing from the table'),
+    )
     await expect(
       getS3Table({ tableBucketARN, namespace: 'analytics', name: 'pg_vote_drift' }),
     ).resolves.toMatchObject({ name: 'pg_vote_drift' })

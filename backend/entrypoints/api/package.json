@@ -52,6 +52,8 @@
     "glide-mq": "^0.20.0"
   },
   "devDependencies": {
+    "@aws-sdk/client-s3tables": "^3.1197.0",
+    "@modules/aws": "workspace:^",
     "@ts-shared/session-jwt": "workspace:^",
     "@types/express": "^5.0.6",
     "@types/node": "^26.6.12",

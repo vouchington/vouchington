@@ -12,9 +12,11 @@ The app owns each table's columns. A definition sits beside its record type in
 difference; `tsc` also fails once that difference is gone. Infrastructure owns the table bucket, the
 namespace, permissions and the Firehose streams, and still manages the tables that exist today.
 
-The one-off deploy migration task creates missing tables, partitioned by `event_date`, when
-`ANALYTICS_TABLE_BUCKET_ARN` is set. API and worker startup never do. It never alters or drops a
-table. A column difference on an existing table fails the task. A missing partition is only logged.
+The one-off deploy migration task creates missing tables, partitioned by `event_date`, after the
+PostgreSQL migrations succeed and when `ANALYTICS_TABLE_BUCKET_ARN` is set. API and worker startup
+never do. It never alters or drops a table. A column difference on an existing table is logged and
+fails the task; so does any other error in this step, although the PostgreSQL migrations have
+already applied. A missing partition is only logged.
 
 To add a table:
 

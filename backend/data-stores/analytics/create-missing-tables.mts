@@ -61,7 +61,10 @@ export async function createMissingAnalyticsTables({
   }
 
   if (failures.length > 0) {
-    throw new Error(`Analytics tables differ from their definitions:\n${failures.join('\n')}`)
+    const report = `Analytics tables differ from their definitions:\n${failures.join('\n')}`
+    // Production console output drops error messages, and this names only tables and columns.
+    console.warn(report)
+    throw new Error(report)
   }
   return { status: 'ok', created }
 }
