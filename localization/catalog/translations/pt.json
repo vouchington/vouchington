@@ -2993,7 +2993,7 @@
 {"id":"copy.extracted.lists.listFormDialog.onlyYou_c080649d","value":"Só você"},
 {"id":"copy.extracted.lists.listFormDialog.saveChanges_dd0ae7a5","value":"Salvar alterações"},
 {"id":"copy.extracted.lists.listFormDialog.whoCanSeeIt_5d34a0f3","value":"Quem pode vê-la"},
-{"id":"copy.extracted.lists.listImportCommunityDialog.enterACommunityNameToCopy_a27d6bf6","value":"Digite a parte após /communities/ na URL da comunidade. As postagens da lista Postagens e os itens recentes da lista Fontes serão copiados."},
+{"id":"copy.extracted.lists.listImportCommunityDialog.enterACommunityNameToCopy_a27d6bf6","value":"Digite a parte após /communities/ na URL da comunidade. As publicações da lista Publicações e os itens recentes da lista Fontes serão copiados."},
 {"id":"copy.extracted.lists.listImportCommunityDialog.importFailedCheckTheCommunityName_1468d134","value":"Falha na importação. Verifique o identificador de URL da comunidade e tente novamente."},
 {"id":"copy.extracted.lists.listImportCommunityDialog.importFromCommunity_0078950b","value":"Importar da comunidade"},
 {"id":"copy.extracted.lists.listImportCommunityDialog.import_2cff9baa","value":"Importar"},
