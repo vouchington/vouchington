@@ -35,10 +35,17 @@ export const Default: Story = {
       },
       page_info,
     },
-    followedLists: [],
+    followedData: {
+      results: [{ __entity_type: 'list', id: 'list-essays' }],
+      lists: { 'list-essays': { id: 'list-essays', name: 'Essays', description: null } },
+      page_info,
+    },
   },
 }
 
 export const Empty: Story = {
-  args: { initialData: { results: [], lists: {}, page_info }, followedLists: [] },
+  args: {
+    initialData: { results: [], lists: {}, page_info },
+    followedData: { results: [], lists: {}, page_info },
+  },
 }
