@@ -25,10 +25,14 @@ describe('follower notes', () => {
     const post = await createTestPost({ user: creator, privacy: 'public' })
     const target = { sharedByUserId: sender.id, postId: post.id }
     const gate = Promise.withResolvers<ReturnType<typeof createOpenAIModerationResponse>>()
-    const check = vi.spyOn(provider, 'requestOpenAIModeration').mockReturnValueOnce(gate.promise)
+    const started = Promise.withResolvers<void>()
+    const check = vi.spyOn(provider, 'requestOpenAIModeration').mockImplementationOnce(() => {
+      started.resolve()
+      return gate.promise
+    })
     onTestFinished(() => check.mockRestore())
     const request = sharePostWithFollowers(sender, post.id, 'Read this')
-    await vi.waitFor(() => expect(check).toHaveBeenCalledOnce())
+    await started.promise
     expect(await getPostShareRecipientIdsForTest(target)).toEqual([])
     gate.resolve(createOpenAIModerationResponse())
     const { distribution_id } = await request
@@ -37,7 +41,7 @@ describe('follower notes', () => {
     expect(await getPostShareRecipientIdsForTest(target)).toEqual([recipient.id])
     await expect(deleteShare(recipient.id, distribution_id)).rejects.toMatchObject({ status: 404 })
     await deleteShare(sender.id, distribution_id)
-    expect(await getPostShareRecipientIdsForTest(target)).toEqual([])
+    await expect(sharePostWithFollowers(sender, post.id)).rejects.toMatchObject({ status: 429 })
   })
 
   it('rejects a flagged send and only delivers the approved retry with its note', async () => {

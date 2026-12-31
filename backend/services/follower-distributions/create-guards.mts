@@ -17,6 +17,23 @@ export type CreateDistributionInput = {
   options: SendFollowersInput | (() => SendFollowersInput)
 }
 
+export async function validateDistribution(
+  currentUser: PrivateUser,
+  input: CreateDistributionInput,
+  options: SendFollowersInput,
+  query: TransactionQuery,
+) {
+  const target = await validateTarget(currentUser, input, query)
+  const selectedRecipientIds = await assertCanDistribute(
+    currentUser.id,
+    input.action,
+    target.id,
+    options.audience === 'selected_followers' ? options.recipient_user_ids.toSorted() : null,
+    query,
+  )
+  return { target, selectedRecipientIds }
+}
+
 export async function validateTarget(
   currentUser: PrivateUser,
   input: CreateDistributionInput,

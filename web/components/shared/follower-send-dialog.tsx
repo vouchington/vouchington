@@ -2,6 +2,8 @@
 
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
+import { useGuardedDismissal } from '@/hooks/use-guarded-dismissal'
+import { UnsavedChangesGuard } from './unsaved-changes-guard'
 import { Textarea } from '@/components/ui/textarea'
 import { useContentLimits } from '@/hooks/use-content-limits'
 import {
@@ -50,12 +52,17 @@ export function FollowerSendDialog({
   const t = useTranslations()
   const limit = useContentLimits()?.follower_distribution_note_max
   const length = Array.from(note ?? '').length
+  const dismiss = useGuardedDismissal(onOpenChange)
   return (
     <Dialog
       open={open}
-      onOpenChange={onOpenChange}
+      onOpenChange={dismiss.handleOpenChange}
     >
-      <DialogContent>
+      <DialogContent onFocusCapture={dismiss.handleFocusCapture}>
+        <UnsavedChangesGuard
+          dismissal={dismiss.guard}
+          dirty={open && !isSendPending && length > 0}
+        />
         <DialogHeader>
           <DialogTitle data-pw='follower-send-dialog-title'>
             {sharing

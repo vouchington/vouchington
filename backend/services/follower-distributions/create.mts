@@ -7,7 +7,7 @@ import { lockActiveUserSubjectsForMutation } from '@services/user-deletions/acti
 import type { PrivateUser } from '@services/users/types'
 import sql from 'sql-template-strings'
 import {
-  assertCanDistribute,
+  validateDistribution,
   type CreateDistributionInput,
   validateTarget,
 } from './create-guards.mts'
@@ -83,12 +83,10 @@ async function createDistribution(
   }
   await using query = await beginTransaction()
   if (options.note) await lockActiveUserSubjectsForMutation(query, [currentUser.id])
-  const target = await validateTarget(currentUser, input, query)
-  const selectedRecipientIds = await assertCanDistribute(
-    currentUser.id,
-    input.action,
-    target.id,
-    options.audience === 'selected_followers' ? options.recipient_user_ids.toSorted() : null,
+  const { target, selectedRecipientIds } = await validateDistribution(
+    currentUser,
+    input,
+    options,
     query,
   )
 

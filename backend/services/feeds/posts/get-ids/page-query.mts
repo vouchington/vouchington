@@ -1,3 +1,4 @@
+import { activeShare } from '../../active-share.mts'
 import sql, { type SQLStatement } from 'sql-template-strings'
 import { getMinUuidv7ForDate } from '@modules/utils/ids'
 import { appendEligiblePostsCTE, appendEligiblePostsSelect } from './eligible-posts-cte.mts'
@@ -107,7 +108,9 @@ function appendShareArm(
     .append(sql`
         LIMIT 1
       ) eligible_target
-      WHERE post_feed_shares.recipient_user_id = ${currentUserId}
+      WHERE post_feed_shares.recipient_user_id = ${currentUserId}`)
+    .append(activeShare('post_feed_shares'))
+    .append(sql`
         AND eligible_target.community_id IS NULL
         AND post_feed_shares.shared_by_id IS NOT NULL
         AND (NOT EXISTS (

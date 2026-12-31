@@ -1,3 +1,4 @@
+import { activeShare } from '../../active-share.mts'
 import sql, { type SQLStatement } from 'sql-template-strings'
 import { getMinUuidv7ForDate } from '@modules/utils/ids'
 import { buildStablePostHotRankExpression } from '@services/posts/search/stable-hot-rank'
@@ -24,7 +25,7 @@ export function buildRankedPostFeedPageQueryBody(
           THEN ${cursor.id}::uuid ELSE ${BEFORE_FIRST_DELIVERY_ID}::uuid END`
       : sql`${BEFORE_FIRST_DELIVERY_ID}::uuid`
   const shareRecipient = options.includeSharedPosts
-    ? sql`share.recipient_user_id = ${options.currentUserId}`
+    ? sql`share.recipient_user_id = ${options.currentUserId}`.append(activeShare('share'))
     : sql`FALSE`
   const query = sql`WITH RECURSIVE `
   appendPostFeedRelationCTEs(query, options)

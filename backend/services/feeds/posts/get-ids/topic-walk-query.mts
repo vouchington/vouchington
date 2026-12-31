@@ -1,3 +1,4 @@
+import { activeShare } from '../../active-share.mts'
 import sql, { type SQLStatement } from 'sql-template-strings'
 import { getMinUuidv7ForDate } from '@modules/utils/ids'
 import { appendPostFeedRelationCTEs } from './relation-ctes.mts'
@@ -139,7 +140,7 @@ function appendNewArm(
           post_feed_shares.created_at AS shared_at
         FROM post_feed_shares
         WHERE post_feed_shares.recipient_user_id = ${options.currentUserId}
-          AND post_feed_shares.shared_by_id IS NOT NULL`
+          AND post_feed_shares.shared_by_id IS NOT NULL`.append(activeShare('post_feed_shares'))
         : sql`'direct'::text AS delivery_type, NULL::uuid AS shared_by_id,
           NULL::timestamptz AS shared_at FROM posts WHERE posts.deleted_at IS NULL`,
     )
