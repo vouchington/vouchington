@@ -172,6 +172,7 @@
 {"file":"backend/services/hostname-blocking/delete-url-relation-page.mts","key":"486d6940615fdd11f5124ddcee342906#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/copyright-notices/delivery-inputs.mts","key":"498aa1ba7ac4b4dd643297b3b5920fa9#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/communities/load-with-viewer.mts","key":"4994bae1b956ccf0c421d0042a925ca0#1","reason":"executor SQL could not be resolved","count":1}
+{"file":"backend/services/stories/story-expansions.mts","key":"4a1366014229234d600ce1bfe939bd61#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/user-import-export/topic-import-attempts.mts","key":"4a924162f373998e4d74ad5457661d01#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/report-integrity/detect.mts","key":"4abac99d9146cb8167be56a7775afea3#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/evals/calibration.mts","key":"4b067bc35bf9c1cc3e6331e3caa17b6c#1","reason":"executor SQL could not be resolved","count":1}
@@ -338,7 +339,6 @@
 {"file":"backend/services/comments/placeholder-state.mts","key":"84e7bef082c73c43666d68fdf764b699#1","reason":"executor SQL could not be resolved","count":1}
 {"key":"84eb48291bb1117669687f03a31b7edf#1","file":"backend/services/copyright-notices/storage-objects.mts","category":"for-update"}
 {"key":"855897fc110119d7ddad2ac70c2f40e4#1","file":"backend/services/data-retention/cleanup-operational-tombstone-candidates.mts","category":"skip-locked"}
-{"file":"backend/services/stories/story-expansions.mts","key":"8619577452c3189c60c2b27e389701b7#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/review-disputes/annotations.mts","key":"861c6bcf3568a3e23c700db98a2b7b7d#1","reason":"executor SQL could not be resolved","count":1}
 {"key":"86e074aa29f451e9fbd45faa017fa522#1","file":"backend/services/data-retention/cleanup-unlinked-friend-edges.mts","category":"for-update"}
 {"file":"backend/services/copyright-notices/action-delivery-state.mts","key":"872c23a4db7f89516ea382f3eb17b7df#1","reason":"executor SQL could not be resolved","count":1}

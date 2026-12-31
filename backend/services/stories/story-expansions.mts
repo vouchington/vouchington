@@ -1,4 +1,4 @@
-import { read } from '@data-stores/psql'
+import { read, withGenericPlan } from '@data-stores/psql'
 import type { QueryOptions } from '@data-stores/psql/types'
 import { storyOfficialItemIdSql } from '@modules/feed-query-builders/story-official-item-sql'
 import { getStoryRelatedItemsConfig } from './story-related-items-config.mts'
@@ -68,7 +68,7 @@ export async function getFeedStoryExpansions(
   const { rows } = await read<{ story_id: string; id: string }>(
     `/* getFeedStoryExpansions */ WITH ${query.text}`,
     query.values,
-    queryOptions,
+    withGenericPlan(queryOptions),
   )
   const expansions: FeedStoryExpansions = {}
   for (const row of rows) (expansions[row.story_id] ??= { item_ids: [] }).item_ids.push(row.id)

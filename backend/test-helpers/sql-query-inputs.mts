@@ -42,3 +42,7 @@ export function createReadHnswSettingsProbeForTest(): SQLStatement {
            current_setting('hnsw.ef_search', true) AS ef_search,
            current_setting('hnsw.max_scan_tuples', true) AS max_scan_tuples`
 }
+
+export function createFailingStatementForTest(): SQLStatement {
+  return sql`/* failingStatementProbe */ SELECT 1 / 0 AS value`
+}
