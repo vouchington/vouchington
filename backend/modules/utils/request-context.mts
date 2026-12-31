@@ -1,5 +1,6 @@
 import { AsyncLocalStorage } from 'node:async_hooks'
 import type { IncomingMessage, ServerResponse } from 'node:http'
+import { addRequestQueryTiming, type RequestQueryStats } from './request-query-stats.mts'
 
 type HttpListener<Result> = (request: IncomingMessage, response: ServerResponse) => Result
 
@@ -10,6 +11,7 @@ type HttpListener<Result> = (request: IncomingMessage, response: ServerResponse)
 export type RequestContextStore = {
   currentUser?: unknown
   userAgentStringIds?: Map<string, string>
+  queryStats?: RequestQueryStats
 }
 
 const requestContext = new AsyncLocalStorage<RequestContextStore>()
@@ -32,9 +34,25 @@ export function createRequestContextListener<Result>(
   return (request, response) => requestContext.run({}, () => listener(request, response))
 }
 
-/** Runs `fn` inside an empty request store. Workers and scripts stay outside it. */
+/**
+ * Runs `fn` inside an empty request store. Workers and scripts stay outside it. A store nested in a
+ * request (an MCP tool call) still counts its queries towards that request.
+ */
 export function runWithRequestContext<T>(fn: () => T): T {
-  return requestContext.run({}, fn)
+  return requestContext.run({ queryStats: requestContext.getStore()?.queryStats }, fn)
+}
+
+/** Starts collecting this request's query timing. Absent outside a request. */
+export function startRequestQueryStats(): RequestQueryStats | undefined {
+  const store = requestContext.getStore()
+  if (!store) return undefined
+  store.queryStats = new Map()
+  return store.queryStats
+}
+
+export function recordRequestQueryTiming(annotation: string | null, durationMs: number): void {
+  const stats = requestContext.getStore()?.queryStats
+  if (stats) addRequestQueryTiming(stats, annotation, durationMs)
 }
 
 export function hasRequestContext(): boolean {
