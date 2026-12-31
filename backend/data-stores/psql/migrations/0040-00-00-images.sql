@@ -1,8 +1,6 @@
 -- Coalesced pre-launch domain baseline.
 -- Merged from: 0003-00-00-images.sql, 0140-00-00-post-images.sql
 
--- ===================================================================-- 0003-00-00-images.sql
--- =====================================================================
 CREATE TABLE IF NOT EXISTS images (
   id UUID PRIMARY KEY DEFAULT uuidv7(),
 
@@ -41,6 +39,7 @@ CREATE TABLE IF NOT EXISTS images (
   is_flagged_by_openai_omni_moderation BOOLEAN,
   openai_omni_moderation_created_at TIMESTAMPTZ,
   flagged_hash_deletion_completed_at TIMESTAMPTZ,
+  flagged_recovery_attempted_at TIMESTAMPTZ,
 
   quarantine_pending_at TIMESTAMPTZ, -- A sensitive-image transfer remains blocked until its permanent evidence copy succeeds.
   quarantined_at TIMESTAMPTZ, -- moderation-history-guard-allow: permanent evidence retention — quarantine is irreversible; no lifted_at needed
@@ -110,26 +109,23 @@ BEFORE INSERT ON images
 FOR EACH ROW EXECUTE FUNCTION fn_register_retained_image_identity();
 
 CREATE OR REPLACE TRIGGER trigger_images_updated_at
-BEFORE UPDATE ON images
-FOR EACH ROW
+BEFORE UPDATE ON images FOR EACH ROW
 EXECUTE FUNCTION fn_update_updated_at();
 
 CREATE OR REPLACE TRIGGER trigger_images_guard_terminal_lifecycle
-BEFORE UPDATE ON images
-FOR EACH ROW
+BEFORE UPDATE ON images FOR EACH ROW
 EXECUTE FUNCTION fn_reject_terminal_lifecycle('upload_completed_at', 'upload_failed_at');
 
 -- Index for cleanup job to find in-flight uploads (upload_completed_at and upload_failed_at both null = pending or processing)
 CREATE INDEX IF NOT EXISTS idx_images__upload_in_flight
-ON images (id)
-WHERE upload_completed_at IS NULL AND upload_failed_at IS NULL;
+ON images (id) WHERE upload_completed_at IS NULL AND upload_failed_at IS NULL;
 
 CREATE INDEX IF NOT EXISTS idx_images__quarantine_pending
-ON images (quarantine_pending_at, id)
+ON images (flagged_recovery_attempted_at NULLS FIRST, quarantine_pending_at, id)
 WHERE quarantine_pending_at IS NOT NULL AND quarantined_at IS NULL;
 
 CREATE INDEX IF NOT EXISTS idx_images__flagged_hash_deletion_pending
-ON images (openai_omni_moderation_created_at, id)
+ON images (flagged_recovery_attempted_at NULLS FIRST, openai_omni_moderation_created_at, id)
 WHERE is_flagged_by_openai_omni_moderation IS TRUE
   AND flagged_hash_deletion_completed_at IS NULL
   AND sha_256 IS NOT NULL;
@@ -138,15 +134,12 @@ CREATE INDEX IF NOT EXISTS idx_images__gemini_embedding_2_embedding
 ON images USING hnsw (gemini_embedding_2_embedding halfvec_cosine_ops)
 WHERE gemini_embedding_2_embedding IS NOT NULL;
 
--- Add FK from users.profile_image_id to images (column defined in 0010)
-ALTER TABLE users
-ADD CONSTRAINT fk_users_profile_image_id FOREIGN KEY (profile_image_id) REFERENCES images(id) ON DELETE SET NULL NOT VALID;
+ALTER TABLE users ADD CONSTRAINT fk_users_profile_image_id FOREIGN KEY (profile_image_id) REFERENCES images(id) ON DELETE SET NULL NOT VALID;
 
 ALTER TABLE users VALIDATE CONSTRAINT fk_users_profile_image_id;
 
 CREATE INDEX IF NOT EXISTS idx_users__profile_image_id
-ON users (profile_image_id)
-WHERE profile_image_id IS NOT NULL;
+ON users (profile_image_id) WHERE profile_image_id IS NOT NULL;
 
 COMMENT ON COLUMN users.profile_image_id IS 'The user''s profile image. NULL if no profile image is set.';
 
@@ -166,6 +159,7 @@ COMMENT ON COLUMN images.openai_omni_moderation_results IS 'Raw JSONB results fr
 COMMENT ON COLUMN images.is_flagged_by_openai_omni_moderation IS 'Whether OpenAI moderation flagged this image.';
 COMMENT ON COLUMN images.openai_omni_moderation_created_at IS 'When the moderation check was performed.';
 COMMENT ON COLUMN images.flagged_hash_deletion_completed_at IS 'When all live copies sharing this flagged image hash finished being deleted; NULL keeps unfinished hashes eligible for bounded reconciliation.';
+COMMENT ON COLUMN images.flagged_recovery_attempted_at IS 'Last selection for quarantine or flagged hash recovery, recorded before work starts. NULL gives untried images priority.';
 COMMENT ON COLUMN images.quarantine_pending_at IS 'When CSAM quarantine began. Pending images are unavailable until permanent copy and deletion complete.';
 COMMENT ON COLUMN images.quarantined_at IS 'When the image was copied to the CSAM quarantine bucket. NULL until the permanent copy succeeds.';
 COMMENT ON COLUMN images.quarantine_s3_key IS 'S3 key in the permanent quarantine bucket. NULL until the copy succeeds.';
@@ -203,5 +197,4 @@ CREATE INDEX IF NOT EXISTS idx_images__abandoned_uploads
       AND upload_promoted_at IS NOT NULL);
 COMMENT ON COLUMN images.deletion_post_cursor IS 'Opaque post-id keyset position committed atomically with image deletion post resets; never joined.';
 COMMENT ON COLUMN images.deletion_posts_completed_at IS 'All image deletion post pages and their post-updated admissions completed; storage may now be deleted.';
-CREATE INDEX IF NOT EXISTS idx_images__unfinished_deletion ON images (id)
-WHERE deleted_at IS NOT NULL AND deletion_posts_completed_at IS NULL;
+CREATE INDEX IF NOT EXISTS idx_images__unfinished_deletion ON images (id) WHERE deleted_at IS NOT NULL AND deletion_posts_completed_at IS NULL;

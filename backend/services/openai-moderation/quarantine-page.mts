@@ -161,7 +161,7 @@ export async function listPendingImageQuarantinePage({
     WHERE quarantine_pending_at IS NOT NULL AND quarantined_at IS NULL`
   if (imageIds) statement.append(sql` AND id = ANY(${imageIds}::uuid[])`)
   statement.append(sql`
-    ORDER BY quarantine_pending_at, id
+    ORDER BY flagged_recovery_attempted_at NULLS FIRST, quarantine_pending_at, id
     LIMIT ${batchSize}`)
   const { rows } = await query<{ id: string }>(statement)
   return rows
@@ -179,7 +179,7 @@ export async function listPendingFlaggedHashDeletionPage({
       AND sha_256 IS NOT NULL`
   if (imageIds) statement.append(sql` AND id = ANY(${imageIds}::uuid[])`)
   statement.append(sql`
-    ORDER BY openai_omni_moderation_created_at, id
+    ORDER BY flagged_recovery_attempted_at NULLS FIRST, openai_omni_moderation_created_at, id
     LIMIT ${batchSize}`)
   const { rows } = await query<{ id: string; sha_256: Buffer }>(statement)
   return rows
