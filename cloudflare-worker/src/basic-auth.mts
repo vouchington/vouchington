@@ -1,7 +1,13 @@
-import { createBasicAuthGate, type BasicAuthGate } from '@vouchington/edge'
+import {
+  basicAuthorizationMatches,
+  createBasicAuthGate,
+  readBasicAuthCredentialList,
+  type BasicAuthGate,
+} from '@vouchington/edge'
 import { getIdentityRateLimitRejection } from './identity-rate-limit-rejection.mts'
 import { STAGING_AUTHORIZATION_HEADER } from './staging-control-headers.mts'
 import { isExternalServerToServerIngress } from './external-server-ingress.mts'
+import { createStagingLoginSetCookie, hasValidStagingLogin } from './staging-login-cookie.mts'
 import type { Env } from './types.mts'
 
 export { STAGING_AUTHORIZATION_HEADER }
@@ -123,4 +129,49 @@ export async function getBasicAuthRateLimitRejection(
  */
 export function getBasicAuthResponse(request: Request, env: Env, _url: URL): Response | null {
   return basicAuthGate(env.BASIC_AUTH_CREDENTIALS).check(request)
+}
+
+/**
+ * The gate plus the remembered login. A valid login cookie stands in for credentials only when the
+ * request carries neither authorization header, so wrong explicit credentials are still rejected.
+ * `setCookie` is set after an ordinary Basic login on a page navigation that brought no valid
+ * cookie.
+ */
+export async function checkStagingAccess(
+  request: Request,
+  env: Env,
+  url: URL,
+  loginCookies: readonly string[],
+): Promise<{ denial: Response | null; setCookie: string | null }> {
+  const denial = getBasicAuthResponse(request, env, url)
+  if (!appliesBasicAuthGate(request, env)) return { denial, setCookie: null }
+  const list = readBasicAuthCredentialList(env.BASIC_AUTH_CREDENTIALS)
+  // The same fail-closed rule as the gate: a malformed list accepts no credential and no cookie.
+  const credentials =
+    list.status === 'configured' && !list.hasMalformedEntries ? list.credentials : new Set<string>()
+  const authorization = request.headers.get('authorization')
+  const hasSecondary = request.headers.has(STAGING_AUTHORIZATION_HEADER)
+
+  if (denial) {
+    const remembered =
+      authorization === null &&
+      !hasSecondary &&
+      (await hasValidStagingLogin(loginCookies, credentials))
+    return { denial: remembered ? null : denial, setCookie: null }
+  }
+
+  if (
+    hasSecondary ||
+    request.headers.get('sec-fetch-mode') !== 'navigate' ||
+    (await hasValidStagingLogin(loginCookies, credentials))
+  ) {
+    return { denial, setCookie: null }
+  }
+  const credential = [...credentials].find(candidate =>
+    basicAuthorizationMatches(authorization, new Set([candidate])),
+  )
+  return {
+    denial,
+    setCookie: credential ? await createStagingLoginSetCookie(credential) : null,
+  }
 }

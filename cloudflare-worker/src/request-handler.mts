@@ -1,31 +1,12 @@
-import { verifyBackendSessionTokens } from './auth/jwt.mts'
-import { ensureSession } from './auth/session-mint.mts'
+import { routeAdmittedRequest } from './admitted-request.mts'
 import type { BotTier } from './bot-tier.mts'
-import { dispatchToCachedOrigin } from './cache-dispatch.mts'
-import { decideCacheDispatch } from './cache-dispatch-decision.mts'
-import { getCacheDispatchUrl } from './cache-dispatch-url.mts'
-import { parseCookies, withHeaders } from '@vouchington/edge'
-import { handleCachePurgeRequest } from './cache-purge-route.mts'
-import { resolveCacheUiLocale } from './edge-ui-locale.mts'
-import {
-  getIdentityRateLimitRejection,
-  getUnknownBotRateLimitRejection,
-  getServerActionRateLimitRejection,
-} from './identity-rate-limit-rejection.mts'
-import { getBasicAuthRateLimitRejection, getBasicAuthResponse } from './basic-auth.mts'
-import { isExternalServerToServerIngress } from './external-server-ingress.mts'
-import {
-  getGeoBlockedResponse,
-  getStaticInlineResponse,
-  getUnservableSitemapResponse,
-  handleWebSocketRequest,
-} from './inline-responses.mts'
+import { appendHeaders, NO_STORE_HEADERS, withHeaders } from '@vouchington/edge'
+import { checkStagingAccess, getBasicAuthRateLimitRejection } from './basic-auth.mts'
+import { takeStagingLoginCookie } from './staging-login-cookie.mts'
+import { getGeoBlockedResponse, handleWebSocketRequest } from './inline-responses.mts'
 import { getMaintenanceResponse } from './maintenance.mts'
-import { runOriginBypass } from './origin-bypass.mts'
-import { isProductionMode } from './production-mode.mts'
-import { getCanonicalSitemapUrl, getRouteTarget, rejectRemovedSideloadRoute } from './routing.mts'
-import { handleSentryTunnel } from './sentry-tunnel.mts'
-import { EDGE_CACHE_CANARY_PATH, resolveStagingCanaryControl } from './staging-canary.mts'
+import { getCanonicalSitemapUrl, rejectRemovedSideloadRoute } from './routing.mts'
+import { resolveStagingCanaryControl } from './staging-canary.mts'
 import type { EdgeExecutionContext, Env } from './types.mts'
 
 export async function fetchInner(
@@ -37,7 +18,9 @@ export async function fetchInner(
   cspNonce: string,
   webCsp: string,
 ): Promise<Response> {
-  let request = incomingRequest
+  // Taken off first, so nothing below (WebSockets included) can forward it.
+  const staging = takeStagingLoginCookie(incomingRequest)
+  let request = staging.request
   const url = new URL(request.url)
   const canonicalSitemapUrl = getCanonicalSitemapUrl(url)
   const websocketResponse = await handleWebSocketRequest(request, url, env)
@@ -50,120 +33,27 @@ export async function fetchInner(
   const preAuthResponse = getPreAuthResponse(request, url, env)
   if (preAuthResponse) return preAuthResponse
   const ip = request.headers.get('cf-connecting-ip')
-  const method = request.method
-  const pathname = url.pathname
-  const isExternalIngress = isExternalServerToServerIngress(method, pathname)
   const basicAuthRateLimit = await getBasicAuthRateLimitRejection(request, env, url, ip)
   if (basicAuthRateLimit.response) return basicAuthRateLimit.response
-  const getRejection = (exempt: boolean, serverAction = false) =>
-    basicAuthRateLimit.applies
-      ? Promise.resolve(null)
-      : getIdentityRateLimitRejection(env, method, pathname, ip, exempt, botTier, serverAction)
-  const basicAuthResponse = getBasicAuthResponse(request, env, url)
-  if (basicAuthResponse) return basicAuthResponse
-  if (canaryFault === 'unexpected-throw') throw new Error('Injected staging canary failure')
-  // Serve Worker-owned responses before session, cache-dispatch, and rate-limit decisions.
-  const staticInlineResponse = getStaticInlineResponse(request, url, env)
-  if (staticInlineResponse) return staticInlineResponse
-  // Early in-worker interceptions must rate-limit before getRouteTarget(). Cache purge calls
-  // CachedOrigin.purge() directly; other /infra/* routes proxy to the backend.
-  const getInterceptResponse = async (handler: () => Promise<Response>) =>
-    (await getRejection(false)) ?? handler()
-  if (pathname === '/monitoring' && method === 'POST') {
-    return getInterceptResponse(() => handleSentryTunnel(request, env))
-  }
-  if (pathname === '/infra/cache-purge' && method === 'POST') {
-    // Secret-gated internal purge route. It must not share the public anonymous POST
-    // rate-limit bucket, or a burst of legitimate purges is 429'd before the secret check
-    // and leaves stale Workers Cache entries until TTL or retry.
-    return handleCachePurgeRequest(request, env, context, canaryFault)
-  }
-  const target = getRouteTarget(url.pathname)
-  const unservableSitemap = getUnservableSitemapResponse(pathname)
-  if (unservableSitemap) {
-    const rejection = await getRejection(false)
-    return (
-      rejection ??
-      (await getUnknownBotRateLimitRejection(env, method, pathname, ip, botTier)) ??
-      unservableSitemap
-    )
-  }
-  const countryCode = request.headers.get('cf-ipcountry')
-  const cookieHeader = request.headers.get('cookie')
-  const cookies = parseCookies(cookieHeader)
-  const deviceToken = cookies.get('dt') ?? null
-  const sessionToken = cookies.get('st') ?? null
-  const tokenPayloads = await verifyBackendSessionTokens(deviceToken, sessionToken, env)
-  const { devicePayload, sessionPayload, sessionCachePayload } = tokenPayloads
-  const { cachePolicy, canDispatchToCache, isEffectivelyFullyCachedRoute, isRsc } =
-    decideCacheDispatch({
-      botTier,
-      deviceToken,
-      env,
-      hasFeatureFlagOverrideCookie: cookies.has('ff'),
-      isAuthenticated: Boolean(sessionCachePayload),
-      request,
-      sessionToken,
-      target,
-      url,
-    })
-
-  const isServerAction = target === 'web' && method === 'POST' && request.headers.has('next-action')
-  const rateLimitRejection =
-    basicAuthRateLimit.applies && isServerAction
-      ? await getServerActionRateLimitRejection(env, method, pathname, ip)
-      : await getRejection(cachePolicy.fullyCachedRoute && canDispatchToCache, isServerAction)
-  if (rateLimitRejection) return rateLimitRejection
-
-  const edgeSession =
-    botTier !== null || isExternalIngress
-      ? ({ kind: 'anon-passthrough' } as const)
-      : await ensureSession(cookies, sessionCachePayload, devicePayload, sessionPayload, env)
-  const isProduction = isProductionMode(env)
-
-  if (canDispatchToCache && cachePolicy.audience) {
-    const dispatchUrl = getCacheDispatchUrl(canonicalSitemapUrl ?? url)
-    const dispatchedResponse = await dispatchToCachedOrigin({
-      audience: cachePolicy.audience,
-      botTier,
-      canaryFault,
-      context,
-      cspNonce,
-      dispatchUrl,
-      ifNoneMatch: request.headers.get('if-none-match'),
-      edgeSession,
-      env,
-      ip,
-      isProduction,
-      isRsc,
-      lang: resolveCacheUiLocale(request, pathname, cachePolicy.audience),
-      method,
-      requestId,
-      target,
-    })
-    return pathname === EDGE_CACHE_CANARY_PATH
-      ? withHeaders(dispatchedResponse, { 'cache-control': 'no-store, max-age=0, must-revalidate' })
-      : dispatchedResponse
-  }
-
-  return runOriginBypass({
+  const access = await checkStagingAccess(request, env, url, staging.loginCookies)
+  if (access.denial) return access.denial
+  const response = await routeAdmittedRequest({
     botTier,
-    cachePolicy,
+    canaryFault,
     canonicalSitemapUrl,
-    countryCode,
+    context,
     cspNonce,
-    edgeSession,
     env,
-    forceStripAllCookies: isExternalIngress,
+    gateConsumedRateLimit: basicAuthRateLimit.applies,
     ip,
-    isEffectivelyFullyCachedRoute,
-    isProduction,
     request,
     requestId,
-    target,
     url,
     webCsp,
   })
+  if (!access.setCookie) return response
+  // A response that carries the login cookie belongs to one browser.
+  return withHeaders(appendHeaders(response, [['set-cookie', access.setCookie]]), NO_STORE_HEADERS)
 }
 
 /** Responses that need no credentials and must not consume a rate limit, in order of precedence. */
