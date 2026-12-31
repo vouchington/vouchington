@@ -1,6 +1,6 @@
 import '@/test-helpers/next-navigation.mock-support'
-import { describe, it, vi, beforeEach } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { describe, expect, it, vi, beforeEach } from 'vitest'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { expectTextareaCmdEnterSubmits } from '@/test-helpers/form-keyboard'
 import { ProfileForm } from '../profile-form'
 
@@ -30,9 +30,11 @@ describe('ProfileForm keyboard submit', () => {
     mockUpdateMyProfile.mockResolvedValue(undefined as never)
   })
 
-  it('Cmd+Enter and Ctrl+Enter in the textarea call updateMyProfile; plain Enter does not', () => {
+  it('Cmd+Enter and Ctrl+Enter in the textarea call updateMyProfile; plain Enter does not', async () => {
     render(<ProfileForm initialMarkdown='hello' />)
     const textarea = screen.getByLabelText('About (Markdown)') as HTMLTextAreaElement
+    fireEvent.change(textarea, { target: { value: 'edited' } })
     expectTextareaCmdEnterSubmits({ textarea, onSubmit: mockUpdateMyProfile })
+    await waitFor(() => expect(textarea).toBeEnabled())
   })
 })

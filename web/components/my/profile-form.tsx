@@ -2,6 +2,7 @@
 
 import { UnsavedChangesGuard } from '@/components/shared/unsaved-changes-guard'
 import { useState } from 'react'
+import { ApiError } from '@vouchington/api-client'
 import onError, { onSuccess } from '@/lib/on-error'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
@@ -16,17 +17,23 @@ interface Props {
 export function ProfileForm({ initialMarkdown }: Props) {
   const t = useTranslations()
   const [markdown, setMarkdown] = useState(initialMarkdown)
-  const [savedMarkdown, setSavedMarkdown] = useState(initialMarkdown)
+  const [savedMarkdown, setSavedMarkdown] = useState<string | null>(initialMarkdown)
+  const dirty = markdown !== savedMarkdown
   const [loading, setLoading] = useState(false)
 
   async function handleSubmit(e: React.SubmitEvent<HTMLFormElement>) {
     e.preventDefault()
+    if (!dirty || loading) return
     setLoading(true)
     try {
       await updateMyProfile({ markdown })
       setSavedMarkdown(markdown)
       onSuccess(t('extracted.my.profileForm.profileUpdated_9c5551e8'))
     } catch (err) {
+      // A lost response can hide a committed write. Allow an explicit revert.
+      if (!(err instanceof ApiError && err.status >= 400 && err.status < 500)) {
+        setSavedMarkdown(null)
+      }
       onError(err, {
         fallback: t('extracted.my.profileForm.failedToUpdateProfile_eeb7276d'),
         tags: { form: 'my-profile' },
@@ -59,11 +66,11 @@ export function ProfileForm({ initialMarkdown }: Props) {
             />
           </div>
         </fieldset>
-        <UnsavedChangesGuard dirty={markdown !== savedMarkdown} />
+        <UnsavedChangesGuard dirty={dirty} />
         <Button
           type='submit'
           loading={loading}
-          disabled={loading}
+          disabled={loading || !dirty}
           data-pw='profile-save-button'
         >
           {loading
