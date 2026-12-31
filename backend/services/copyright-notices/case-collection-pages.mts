@@ -3,7 +3,6 @@ import { decodeScopedUuidCursor } from '@modules/pagination'
 import { assertNotSuspended } from '@services/users'
 import type { PrivateUser } from '@services/users/types'
 import assert from 'http-assert'
-import sql from 'sql-template-strings'
 import { currentUserCanReviewCopyrightNotices } from './authorization.mts'
 import { selectTerritorialParent } from './case-collection-parent.mts'
 import {
@@ -11,7 +10,7 @@ import {
   selectEuParticipantSettlements,
   selectEuStaffSettlements,
 } from './read-models-eu-settlements.mts'
-import { getCopyrightNoticeViewerRole } from './read-models-participant.mts'
+import { selectCopyrightNoticeViewerRole } from './read-models-participant.mts'
 import {
   selectTerritorialStaffComplaints,
   territorialComplaintCursorScope,
@@ -66,11 +65,11 @@ export async function listCopyrightEuSettlements(
 ) {
   assertNotSuspended(currentUser)
   await using transaction = await beginTransaction()
-  const { rows: parents } = await transaction<{ id: string }>(sql`
-    /* listCopyrightEuSettlements:case */
-    SELECT id FROM copyright_notices WHERE id = ${noticeId} AND jurisdiction = 'eu_dsa'
-  `)
-  assert(parents[0], 404, 'EU copyright notice not found')
+  const parent = await selectCopyrightNoticeViewerRole(noticeId, currentUser, transaction, {
+    jurisdiction: 'eu_dsa',
+    skipRole: staffAudit,
+  })
+  assert(parent, 404, 'EU copyright notice not found')
   if (staffAudit) {
     assert(
       currentUserCanReviewCopyrightNotices(currentUser),
@@ -91,7 +90,7 @@ export async function listCopyrightEuSettlements(
     await transaction.commit()
     return page
   }
-  const role = await getCopyrightNoticeViewerRole(noticeId, currentUser)
+  const role = parent.role
   assert(role, 403, 'You are not a participant in this copyright notice')
   const staff = role === 'staff'
   const afterId = options.after
