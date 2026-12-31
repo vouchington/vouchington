@@ -1,3 +1,4 @@
+import { measureRequest } from '@voucha/test-helpers/api/request-query-profile'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createRequest } from '@voucha/test-helpers/api/server'
 import {
@@ -67,7 +68,7 @@ describe('membership management routes', () => {
         .expect(400)
     })
 
-    it('creates billing portal session', async () => {
+    it('creates a billing portal session using the primary for the subscription', async () => {
       const portalUser = await createTestUser()
       await createTestMembership({
         user_id: portalUser.id,
@@ -79,12 +80,17 @@ describe('membership management routes', () => {
 
       const request = createRequest()
       await request.authenticateAs(portalUser)
-      const response = await request
-        .post('/api/v1/memberships/billing-portal-sessions')
-        .send({ return_url: '/my/membership' })
-        .expect(200)
+      const profile = await measureRequest(async id => {
+        const response = await request
+          .post('/api/v1/memberships/billing-portal-sessions')
+          .set('x-test-profile', id)
+          .send({ return_url: '/my/membership' })
+          .expect(200)
+        expect(response.body.portal_session).toHaveProperty('url')
+      }, true)
 
-      expect(response.body.portal_session).toHaveProperty('url')
+      expect(profile.annotations).toContain('getManageableStripeSubscriptionByUserId')
+      expect(profile.replica).toBe(0)
       expect(stripePortal.createBillingPortalSession).toHaveBeenCalledOnce()
     })
 
