@@ -4,7 +4,6 @@ import { listFeedConfig } from './feed-config.mts'
 import { buildPageInfo, decodeUuidCursor, encodeCursor, isSimpleCursor } from '@modules/pagination'
 import { getRelationTypeLimit } from '@services/entity-relations/relation-limits-config'
 import { clampLimit } from '@services/pagination'
-import { sliceRawKeysetPage } from '@vouchington/pagination'
 import sql from 'sql-template-strings'
 import { getBoundedPositiveIntegerField } from 'valkyries/dynamic-config'
 import { candidatePostFacts } from './item-facts.mts'
@@ -12,12 +11,22 @@ import { rowToListItem } from './item-row.mts'
 import { listPostDiscoveryFilter } from './listable.mts'
 import type { ListItemType } from './types.mts'
 
-function followedFeedQuery(currentUserId: string, isAdministrator: boolean, after?: string) {
+function followedFeedQuery(
+  currentUserId: string,
+  isAdministrator: boolean,
+  pageSize: number,
+  after?: string,
+) {
   const follows = getRelationTypeLimit('relation__user__follow__list') ?? 0
-  const candidates = getBoundedPositiveIntegerField(listFeedConfig, 'max_feed_candidates', {
-    defaultValue: 100,
-    maxValue: 500,
-  })
+  // Seek at most one requested page plus a continuation row from each index.
+  // The cursor advances across raw additions even if every entry is a duplicate.
+  const candidates = Math.min(
+    pageSize,
+    getBoundedPositiveIntegerField(listFeedConfig, 'max_feed_candidates', {
+      defaultValue: 100,
+      maxValue: 100,
+    }),
+  )
   const before = after ? sql` AND id < ${after}::uuid` : sql``
   const query = sql`/* followedFeedQuery */
     WITH followed AS MATERIALIZED (
@@ -89,25 +98,27 @@ export async function searchFollowedFeed(
     ? decodeUuidCursor(options.after, isSimpleCursor, 'Invalid list feed cursor').id
     : undefined
   // A newly private list must disappear even while the replica lags.
-  const { query, candidates } = followedFeedQuery(currentUserId, options.isAdministrator, after)
+  const { query, candidates } = followedFeedQuery(
+    currentUserId,
+    options.isAdministrator,
+    limit,
+    after,
+  )
   const { rows } = await write<{
     scanned_id: string
-    id: string
+    id: string | null
     item_type: ListItemType
     list_name: string
     post_type: string | null
     entity_id: string
   }>(query)
   const scanned = rows.slice(0, candidates)
-  const { window, hasMore } = sliceRawKeysetPage(
-    scanned.filter(row => row.id),
-    limit,
-  )
+  const window = scanned.flatMap(row => (row.id ? [{ ...row, id: row.id }] : []))
   const page_info = buildPageInfo(window, {
-    hasNextPage: hasMore,
+    hasNextPage: false,
     getCursor: row => ({ id: row.id }),
   })
-  if (!hasMore && rows.length > candidates) {
+  if (rows.length > candidates) {
     page_info.has_next_page = true
     page_info.end_cursor = encodeCursor({ id: scanned.at(-1)!.scanned_id })
   }

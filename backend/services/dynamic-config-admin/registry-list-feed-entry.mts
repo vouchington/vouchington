@@ -11,7 +11,7 @@ export const listFeedRegistryEntry = defineDynamicConfigNamespace({
     max_feed_candidates: {
       description: 'Newest list additions considered before duplicate and visibility checks.',
       minValue: 1,
-      maxValue: 500,
+      maxValue: 100,
       integer: true,
     },
   },

@@ -97,9 +97,10 @@ export async function runViewDrivenReadScenarios(): Promise<void> {
   registerScenarioContract('followed-list-feed', {
     expectations: [
       { kind: 'maxProcessedRows', relation: 'user_list_posts', max: 5000 },
+      { kind: 'maxProcessedRows', relation: 'relation__user__follow__list', max: 50 },
       { kind: 'maxProcessedRows', relation: 'posts', max: 200 },
     ],
-    seededRows: { user_list_posts: 8580 },
+    seededRows: { user_list_posts: 8580, relation__user__follow__list: 50 },
   })
   await runAndCapture('followed-list-feed', () =>
     searchFollowedFeed(seedUuid(1, '01'), { isAdministrator: false, limit: 20 }),
