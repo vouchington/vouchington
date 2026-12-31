@@ -18,6 +18,9 @@ const URL_COUNT = paginationMaxima.max_limit * 4
 const HOT_POSTS_PER_SOURCE = POSTS_PER_URL * 10
 // Request 50 alias URLs so both canonical branches stay non-empty and pay their real join cost.
 const ALIAS_URL_COUNT = 50
+// These requested URLs are all aliases of the busiest URL, so a read repeated for each requested
+// URL, instead of once for the shared URL, processes far more rows than the bounds below allow.
+const SHARED_ALIAS_URL_COUNT = 100
 // Populate idx_urls__canonical_url_id__id with 5k aliases across 15k roots so walking the
 // partial index instead of seeking urls_pkey pays for thousands of unrelated canonical rows.
 const BACKGROUND_CANONICAL_ROOTS = 15_000
@@ -68,7 +71,7 @@ async function seedPosts(
 }
 
 async function seedFixture(query: TransactionQuery) {
-  const directUrlCount = URL_COUNT - ALIAS_URL_COUNT
+  const directUrlCount = URL_COUNT - ALIAS_URL_COUNT - SHARED_ALIAS_URL_COUNT
   const prefix = `related-post-capacity-${randomUUID()}`
   const { rows: rootRows } = await query<{ id: string }>(
     `/* seedRelatedPostUrlCapacityRoots */ INSERT INTO urls (url, hostname_id, pathname, search_params)
@@ -79,7 +82,8 @@ async function seedFixture(query: TransactionQuery) {
   )
   const rootIds = rootRows.map(row => row.id)
   const directUrls = rootIds.slice(0, directUrlCount)
-  const aliasTargets = rootIds.slice(directUrlCount, URL_COUNT)
+  const aliasTargets = rootIds.slice(directUrlCount, directUrlCount + ALIAS_URL_COUNT)
+  const sharedTargets = Array<string>(SHARED_ALIAS_URL_COUNT).fill(directUrls[0]!)
   // Spread background aliases across the 15k roots so canonical_url_id keeps realistic ndistinct.
   const bgTargets = Array.from(
     { length: BACKGROUND_CANONICAL_ALIASES },
@@ -91,15 +95,17 @@ async function seedFixture(query: TransactionQuery) {
     ) SELECT 'https://seed-host-0.example.com/' || $1::text || '/a/' || ordinal,
       $2::uuid, '/' || $1::text || '/a/' || ordinal, '{}'::jsonb, target_id
     FROM unnest($3::uuid[]) WITH ORDINALITY AS input(target_id, ordinal) RETURNING id`,
-    [prefix, seedHostnameIds[0], [...aliasTargets, ...bgTargets]],
+    [prefix, seedHostnameIds[0], [...aliasTargets, ...sharedTargets, ...bgTargets]],
   )
   const aliasIds = aliasRows.map(row => row.id)
   const aliasUrls = aliasIds.slice(0, ALIAS_URL_COUNT)
+  const sharedAliasUrls = aliasIds.slice(ALIAS_URL_COUNT, ALIAS_URL_COUNT + SHARED_ALIAS_URL_COUNT)
   const { posts, aliasRelatedPostId } = await seedPosts(query, directUrls, aliasTargets)
   return {
-    urlIds: [...directUrls, ...aliasUrls],
+    urlIds: [...directUrls, ...aliasUrls, ...sharedAliasUrls],
     directUrls,
     aliasUrls,
+    sharedAliasUrls,
     aliasTargets,
     posts,
     aliasRelatedPostId,
@@ -138,17 +144,18 @@ export async function runRelatedPostUrlCapacityScenario(): Promise<void> {
           .slice(-POSTS_PER_URL),
       ]),
     )
+    for (const aliasUrlId of fixture.sharedAliasUrls) expected[aliasUrlId] = expected[hotUrlId]!
     registerScenarioContract(scenario, {
       expectations: [
         { kind: 'noSeqScan', relation: 'urls' },
         { kind: 'usesIndexes', indexes: ['urls_pkey'] },
         { kind: 'maxProcessedRows', relation: 'urls', max: URL_COUNT },
-        // Each candidate and its visibility root: one post for each URL, and at most the limit
-        // from each source of the busiest URL.
+        // Each candidate and its visibility root: one post for each URL with its own posts, and at
+        // most the limit from each source of the busiest URL, however many aliases request it.
         {
           kind: 'maxProcessedRows',
           relation: 'posts',
-          max: (URL_COUNT + POSTS_PER_URL * 2) * 2,
+          max: (URL_COUNT - SHARED_ALIAS_URL_COUNT + POSTS_PER_URL * 2) * 2,
         },
         {
           kind: 'maxProcessedRows',

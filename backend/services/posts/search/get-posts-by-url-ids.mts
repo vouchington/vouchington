@@ -32,9 +32,11 @@ export async function getPostIdsByUrlIds(
 
   // The ID semijoin lets both plan modes probe urls_pkey when the batch array comparison
   // would choose a sequential scan. Keep the canonical filter outside the materialized lookup.
-  // canonical_urls pairs each requested URL with itself and its canonical URL. Each pair reads
-  // both post sources newest first and stops at the limit, with eligibility inside the read so
-  // hidden posts do not use it up. The newest posts of the union are among those of each source.
+  // canonical_urls pairs each requested URL with itself and its canonical URL. url_posts reads each
+  // distinct URL once, both post sources newest first up to the limit, with eligibility inside the
+  // read so hidden posts do not use it up. It is MATERIALIZED so a URL shared by several requested
+  // URLs is read once: the planner cannot join them in first and repeat the read for each. The
+  // newest posts of any requested URL are among those of its URLs and their sources.
   const query = sql`/* getPostIdsByUrlIds */
     WITH requested_urls AS MATERIALIZED (
       SELECT id AS origin_url_id, canonical_url_id
@@ -49,47 +51,52 @@ export async function getPostIdsByUrlIds(
       FROM requested_urls
       WHERE canonical_url_id IS NOT NULL
     ),
-    ranked_posts AS (
-      SELECT
-        origin_url_id,
-        post_id,
-        ROW_NUMBER() OVER (PARTITION BY origin_url_id ORDER BY post_id DESC) AS rn
-      FROM (
-        SELECT DISTINCT cu.origin_url_id, candidate.post_id
-        FROM canonical_urls cu
-        CROSS JOIN LATERAL (
-          (
-            SELECT posts.id AS post_id
-            FROM "relation__post__related__url" rel
-            INNER JOIN posts ON posts.id = rel.subject_id
-            INNER JOIN posts root_post ON root_post.id = COALESCE(posts.root_post_id, posts.id)
-            WHERE rel.object_id = cu.id
-              AND rel.deleted_at IS NULL
-              AND rel.votes_score_net > 0
-              AND posts.deleted_at IS NULL
-              AND posts.post_type != 'topic_recommendation'
+    url_posts AS MATERIALIZED (
+      SELECT url.id, candidate.post_id
+      FROM (SELECT DISTINCT id FROM canonical_urls) url
+      CROSS JOIN LATERAL (
+        (
+          SELECT posts.id AS post_id
+          FROM "relation__post__related__url" rel
+          INNER JOIN posts ON posts.id = rel.subject_id
+          INNER JOIN posts root_post ON root_post.id = COALESCE(posts.root_post_id, posts.id)
+          WHERE rel.object_id = url.id
+            AND rel.deleted_at IS NULL
+            AND rel.votes_score_net > 0
+            AND posts.deleted_at IS NULL
+            AND posts.post_type != 'topic_recommendation'
   `
 
   query.append(sql` AND `).append(eligibilityFilter)
 
   query
     .append(sql`
-            ORDER BY rel.subject_id DESC
-            LIMIT ${maxPostsPerUrl}
-          )
-          UNION ALL
-          (
-            SELECT posts.id AS post_id
-            FROM posts
-            INNER JOIN posts root_post ON root_post.id = COALESCE(posts.root_post_id, posts.id)
-            WHERE posts.url_id = cu.id
-              AND posts.post_type = 'link'
-              AND `)
+          ORDER BY rel.subject_id DESC
+          LIMIT ${maxPostsPerUrl}
+        )
+        UNION ALL
+        (
+          SELECT posts.id AS post_id
+          FROM posts
+          INNER JOIN posts root_post ON root_post.id = COALESCE(posts.root_post_id, posts.id)
+          WHERE posts.url_id = url.id
+            AND posts.post_type = 'link'
+            AND `)
     .append(eligibilityFilter).append(sql`
-            ORDER BY posts.id DESC
-            LIMIT ${maxPostsPerUrl}
-          )
-        ) candidate
+          ORDER BY posts.id DESC
+          LIMIT ${maxPostsPerUrl}
+        )
+      ) candidate
+    ),
+    ranked_posts AS (
+      SELECT
+        origin_url_id,
+        post_id,
+        ROW_NUMBER() OVER (PARTITION BY origin_url_id ORDER BY post_id DESC) AS rn
+      FROM (
+        SELECT DISTINCT cu.origin_url_id, url_posts.post_id
+        FROM url_posts
+        INNER JOIN canonical_urls cu ON cu.id = url_posts.id
       ) combined
     )
     SELECT origin_url_id, post_id
