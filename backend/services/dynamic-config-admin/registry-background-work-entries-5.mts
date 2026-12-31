@@ -49,6 +49,8 @@ export const backgroundWorkRegistryEntries5 = {
     maxValues: rssFeedItemsWorkMaxValues,
     descriptions: {
       feed_inspected_row_cap: 'Maximum delivery rows inspected per RSS feed page.',
+      unread_candidate_limit:
+        'Maximum candidates inspected for read bookmarks per RSS search page.',
       feed_alias_key_cap:
         'Maximum keys in each followed topic and alias batch before the RSS feed switches to publication order.',
       semantic_rss_item_candidate_limit:

@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeAll } from 'vitest'
 import {
   createTestUser,
+  insertEntityRelation,
   createRandomString,
   insertTestPost,
   insertTestTopic,
@@ -14,7 +15,6 @@ import {
 import type { PrivateUser } from '@voucha/types/entities/user'
 import { createList } from '../lists.mts'
 import { addListItem, removeListItem, searchListItems } from '../items.mts'
-import { markRead } from '../../read-states/mutations.mts'
 import { updateRssFeedById } from '../../rss-feeds/update.mts'
 
 describe('items service', () => {
@@ -261,7 +261,7 @@ describe('items service', () => {
     })
 
     it('returns only read items when read=true', async () => {
-      await markRead(user.id, 'rss_feed_item', rssFeedItemId)
+      await insertEntityRelation('relation__user__read__rss_feed_item', user.id, rssFeedItemId)
       const { results } = await searchListItems(listId, {
         read: true,
         currentUserId: user.id,
@@ -272,7 +272,7 @@ describe('items service', () => {
     })
 
     it('excludes read items when read=false', async () => {
-      await markRead(user.id, 'rss_feed_item', rssFeedItemId)
+      await insertEntityRelation('relation__user__read__rss_feed_item', user.id, rssFeedItemId)
       const { results } = await searchListItems(listId, {
         read: false,
         currentUserId: user.id,
@@ -287,7 +287,7 @@ describe('items service', () => {
       // the preceding tests in this describe block ran (e.g. under a Vitest title filter).
       // postId stays unread; without currentUserId the read/unread clause must not be
       // applied, so both items should still be returned.
-      await markRead(user.id, 'rss_feed_item', rssFeedItemId)
+      await insertEntityRelation('relation__user__read__rss_feed_item', user.id, rssFeedItemId)
       const { results } = await searchListItems(listId, { read: true })
       const ids = results.map(r => r.entity_id)
       expect(ids).toContain(rssFeedItemId)

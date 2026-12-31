@@ -373,16 +373,6 @@
           "core": 1000
         }
       },
-      "set_rss_feed_item_read": {
-        "measured": {
-          "list": 896,
-          "core": 512
-        },
-        "max": {
-          "list": 1000,
-          "core": 1000
-        }
-      },
       "share_rss_feed_item": {
         "measured": {
           "list": 1596,

@@ -8,7 +8,8 @@ export async function readStateExists(
 ): Promise<boolean> {
   if (type !== 'post' && type !== 'rss_feed_item') throw new Error('Invalid read state type')
   const { rows } = await read(
-    `/* testReadStates */ SELECT 1 FROM ${type}_read_states WHERE user_id = $1 AND ${type}_id = $2`,
+    `/* testReadBookmarks */ SELECT 1 FROM relation__user__read__${type}
+      WHERE subject_id = $1 AND object_id = $2 AND deleted_at IS NULL`,
     [userId, entityId],
   )
   return rows.length > 0

@@ -1,10 +1,13 @@
-import { read } from '@data-stores/psql'
+import { beginTransaction, read } from '@data-stores/psql'
+import { itemHasDiscoverableSourceSql } from '@modules/feed-query-builders/discoverability-sql'
+import { getRssFeedItemsWorkLimit } from '@services/rss-feed-items/work-limits'
+import sql from 'sql-template-strings'
 import {
   buildRssFeedItemSearchPageInfo,
   getRssFeedItemSearchCursorScope,
   searchRssFeedItems,
 } from '../run-services.mts'
-import { runAndCapture } from '../run-support.mts'
+import { runAndCapture, seedUser } from '../run-support.mts'
 import { registerScenarioContract } from '../plan-expectations.mts'
 
 import { RSS_RECENCY_LATE_CURSOR_PAGE_SIZE } from '../seed-data/common.mts'
@@ -45,4 +48,43 @@ export async function runPreciseRssRecencyCursorScenario(): Promise<void> {
       throw new Error('RSS late cursor must return a full page with lookahead')
     }
   })
+  await runUnreadSearchScenario()
+}
+
+async function runUnreadSearchScenario(): Promise<void> {
+  const cap = getRssFeedItemsWorkLimit('unread_candidate_limit')
+  await using transaction = await beginTransaction()
+  const seedQuery = sql`/* seedMostlyReadRssSearch */
+    INSERT INTO relation__user__read__rss_feed_item (subject_id, object_id)
+    SELECT ${seedUser.id}::uuid, item.id
+    FROM rss_feed_items item
+    WHERE item.deleted_at IS NULL AND `
+    .append(itemHasDiscoverableSourceSql('item.id'))
+    .append(sql` ORDER BY item.published_at DESC, item.id DESC LIMIT ${cap}`)
+  await transaction(seedQuery)
+
+  const scenario = 'rss-feed-items-search-unread-mostly-read'
+  registerScenarioContract(scenario, {
+    expectations: [
+      { kind: 'maxProcessedRows', relation: 'relation__user__read__rss_feed_item', max: cap },
+      { kind: 'maxProcessedRows', relation: 'rss_feed_items', max: cap + 1 },
+    ],
+    crossPartition: {
+      rss_feed_items: 'The bounded recency scan orders candidates across id ranges.',
+    },
+  })
+  await runAndCapture(
+    scenario,
+    async () => {
+      const page = await searchRssFeedItems(
+        { currentUserId: seedUser.id, read: false, limit: 25 },
+        { query: transaction },
+      )
+      if (page.results.length || !page.page_info.has_next_page || !page.page_info.end_cursor)
+        throw new Error('The read-only candidate window must return an empty page with a cursor')
+    },
+    undefined,
+    'searchRssFeedItems',
+    { exactCapturedNames: ['searchRssFeedItems'], transaction },
+  )
 }

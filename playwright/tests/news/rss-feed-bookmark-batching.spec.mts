@@ -85,6 +85,35 @@ test.describe('News page RSS feed bookmark batching', () => {
     await expect(page.getByTestId('rss-feed-item-modal')).toContainText(articleTitle)
   })
 
+  test('marks an opened article read and omits it from the unread view', async ({ page }) => {
+    await withCleanUser(page)
+    await navigateTo(page, '/news')
+    await searchNews(page, articleTitle)
+
+    const card = page.getByTestId('news-item-card').filter({ hasText: articleTitle })
+    await expect(card).toBeVisible()
+    await expect(card).not.toHaveAttribute('data-read', 'true')
+
+    const markedRead = page.waitForResponse(
+      response =>
+        response.request().method() === 'PUT' &&
+        new URL(response.url()).pathname === `/api/v1/bookmarks/rss_feed_item/${rssItemId}/read` &&
+        response.ok(),
+    )
+    await card.getByTestId('news-item-show-more-link').click()
+    const dialog = page.getByTestId('rss-feed-item-modal')
+    await expect(dialog).toContainText(articleTitle)
+    await markedRead
+    await expect(dialog.getByRole('button', { name: 'Mark unread' })).toBeVisible()
+
+    await page.keyboard.press('Escape')
+    await expect(dialog).toHaveCount(0)
+    await expect(card).toHaveAttribute('data-read', 'true')
+    await page.getByRole('checkbox', { name: 'Unread only' }).click()
+    await expect(page).toHaveURL(url => url.searchParams.get('unread') === '1')
+    await expect(card).toHaveCount(0)
+  })
+
   test('batches feed bookmarks on /news and persists saving and unsaving an article', async ({
     page,
   }) => {

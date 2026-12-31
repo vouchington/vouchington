@@ -161,15 +161,12 @@ export function buildRssFeedItemFilters(
   if (media_types.length) filters.push(rssMediaFilter(sql`rss_feed_items`, media_types))
 
   if (read !== undefined && currentUserId) {
-    if (read) {
-      filters.push(
-        sql`EXISTS (SELECT 1 FROM rss_feed_item_read_states WHERE user_id = ${currentUserId}::uuid AND rss_feed_item_id = rss_feed_items.id)`,
-      )
-    } else {
-      filters.push(
-        sql`NOT EXISTS (SELECT 1 FROM rss_feed_item_read_states WHERE user_id = ${currentUserId}::uuid AND rss_feed_item_id = rss_feed_items.id)`,
-      )
-    }
+    const markedRead = sql`(SELECT EXISTS (
+      SELECT 1 FROM relation__user__read__rss_feed_item
+      WHERE subject_id = ${currentUserId}::uuid AND object_id = rss_feed_items.id
+        AND deleted_at IS NULL
+    ))`
+    filters.push(read ? markedRead : sql`NOT `.append(markedRead))
   }
 
   if (after) {

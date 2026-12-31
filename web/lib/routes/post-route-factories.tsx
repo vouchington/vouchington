@@ -158,6 +158,7 @@ export function createPostDetailPage(postType: PostType, slug: string) {
             initialSubscribed={bookmark?.subscribe === true}
             initialSaved={bookmark?.save === true}
             initialHidden={bookmark?.hide === true}
+            initialRead={bookmark?.read === true}
             community={postCommunity}
             pinState={pinState}
             linkEmbed={postResponse.link_embed}

@@ -260,10 +260,6 @@
       "entry": ["**/*.mts"],
       "ignoreExportsUsedInFile": false,
     },
-    "backend/services/read-states": {
-      "entry": ["**/*.mts"],
-      "ignoreExportsUsedInFile": false,
-    },
     "backend/services/recently-viewed": {
       "entry": ["**/*.mts"],
       "ignoreExportsUsedInFile": false,

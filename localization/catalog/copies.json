@@ -8025,6 +8025,8 @@
 {"descriptor":{"kind":"plural","numberParameters":["seconds"],"valueParameter":"seconds"},"id":"copy.shared.rateLimit.retryAfter"},
 {"descriptor":null,"id":"copy.shared.rateLimit.retryLater"},
 {"descriptor":{"kind":"plural","numberParameters":["seconds"],"valueParameter":"seconds"},"id":"copy.shared.rateLimit.wait"},
+{"descriptor":null,"id":"copy.shared.readBookmark.markUnread"},
+{"descriptor":null,"id":"copy.shared.readBookmark.unreadOnly"},
 {"descriptor":null,"id":"copy.shared.reauthConfirmation.canceled"},
 {"descriptor":null,"id":"copy.shared.reauthConfirmation.chooseAnotherMethod"},
 {"descriptor":null,"id":"copy.shared.reauthConfirmation.expired"},

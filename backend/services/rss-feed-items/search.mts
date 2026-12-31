@@ -5,12 +5,13 @@ import { clampLimit } from '@services/pagination'
  * When `semantic_search_query` is provided, delegates to searchRssFeedItemsBySemantic
  * for embedding-ranked results with relevance cursor pagination.
  */
-import { read } from '@data-stores/psql'
+import { read, write, type QueryOptions } from '@data-stores/psql'
 import type { RssFeedItemsResult } from './types.mts'
 
-import sql, { type SQLStatement } from 'sql-template-strings'
+import sql from 'sql-template-strings'
 import {
   buildRssFeedItemSearchPageInfo,
+  getRssFeedItemSearchCursor,
   getRssFeedItemSearchCursorScope,
 } from './search-cursor.mts'
 import type { PageInfo } from '@voucha/types/pagination'
@@ -20,6 +21,8 @@ import { storyMemberRankedAboveSql } from '@modules/feed-query-builders/story-me
 import { storyOfficialItemIdSql } from '@modules/feed-query-builders/story-official-item-sql'
 import { searchRssFeedItemsBySemantic } from './search-semantic.mts'
 import type { SearchRssFeedItemsOptions } from './search-types.mts'
+import { getRssFeedItemsWorkLimit } from './work-limits.mts'
+import { appendRssFeedItemsPageClauses, appendUnreadPageClauses } from './search-page-sql.mts'
 export type { SearchRssFeedItemsOptions } from './search-types.mts'
 
 type RecencySearchRow = {
@@ -28,9 +31,14 @@ type RecencySearchRow = {
   cursor_published_at: string
   story_id: string | null
   has_next_page: boolean
+  raw_end_id?: string | null
+  raw_end_published_at?: string | null
 }
 
-export async function searchRssFeedItems(options: SearchRssFeedItemsOptions = {}): Promise<{
+export async function searchRssFeedItems(
+  options: SearchRssFeedItemsOptions = {},
+  queryOptions: QueryOptions = {},
+): Promise<{
   results: RssFeedItemsResult[]
   page_info: PageInfo
 }> {
@@ -46,9 +54,23 @@ export async function searchRssFeedItems(options: SearchRssFeedItemsOptions = {}
 
   const { limit = 10 } = options
   const safeLimit = clampLimit(limit)
-  const filters = buildRssFeedItemFilters(options)
-  const query = sql`/* searchRssFeedItems */
-    WITH eligible_rss_feed_items AS NOT MATERIALIZED (
+  const unreadViewer = options.read === false ? options.currentUserId : undefined
+  const unreadCandidateLimit = getRssFeedItemsWorkLimit('unread_candidate_limit')
+  const filters = buildRssFeedItemFilters(
+    unreadViewer ? { ...options, read: undefined, after: undefined } : options,
+  )
+  if (unreadViewer && options.after) {
+    const cursor = getRssFeedItemSearchCursor(options)!
+    filters.push(sql`(rss_feed_items.published_at, rss_feed_items.id)
+      < (${cursor.timestamp}::timestamptz, ${cursor.id}::uuid)`)
+  }
+  const query = sql`/* searchRssFeedItems */ WITH `
+  query.append(
+    unreadViewer
+      ? sql`raw_rss_feed_items AS MATERIALIZED (`
+      : sql`eligible_rss_feed_items AS NOT MATERIALIZED (`,
+  )
+  query.append(sql`
       SELECT
         rss_feed_items.id,
         rss_feed_items.published_at,
@@ -56,8 +78,24 @@ export async function searchRssFeedItems(options: SearchRssFeedItemsOptions = {}
         COALESCE(rss_feed_items.votes_score_sort, 0) AS story_rank_score,
         rss_feed_items.votes_score_net
       FROM rss_feed_items
-  `
+  `)
   appendWhereClauses(query, filters)
+  if (unreadViewer) {
+    query.append(sql`
+      ORDER BY rss_feed_items.published_at DESC, rss_feed_items.id DESC
+      LIMIT ${unreadCandidateLimit + 1}
+    ),
+    unread_candidate_window AS MATERIALIZED (
+      SELECT * FROM raw_rss_feed_items ORDER BY published_at DESC, id DESC
+      LIMIT ${unreadCandidateLimit}
+    ),
+    eligible_rss_feed_items AS (
+      SELECT * FROM unread_candidate_window candidate
+      WHERE NOT (SELECT EXISTS (
+        SELECT 1 FROM relation__user__read__rss_feed_item
+        WHERE subject_id = ${unreadViewer}::uuid AND object_id = candidate.id AND deleted_at IS NULL
+      ))`)
+  }
   query.append(sql`
     ),
     deduped_rss_feed_items AS (
@@ -101,10 +139,19 @@ export async function searchRssFeedItems(options: SearchRssFeedItemsOptions = {}
       SELECT deduped_rss_feed_items.*
       FROM deduped_rss_feed_items
   `)
-  appendRssFeedItemsPageClauses(query, safeLimit)
+  if (unreadViewer) appendUnreadPageClauses(query, safeLimit, unreadCandidateLimit)
+  else appendRssFeedItemsPageClauses(query, safeLimit)
 
-  const { rows } = await read<RecencySearchRow>(query)
-  const hasNextPage = rows.some(row => row.has_next_page)
+  const execute = unreadViewer ? write : read
+  const { rows: pageRows } = await execute<RecencySearchRow>(query, queryOptions)
+  const first = pageRows[0]
+  const rawEnd =
+    first?.raw_end_id && first.raw_end_published_at
+      ? { id: first.raw_end_id, cursor_published_at: first.raw_end_published_at }
+      : undefined
+  // An empty unread window still returns one row carrying its continuation.
+  const rows = pageRows.filter(row => row.id)
+  const hasMoreMatches = first?.has_next_page ?? false
 
   const results = rows.map(row => ({
     __entity_type: 'rss_feed_item' as const,
@@ -120,34 +167,9 @@ export async function searchRssFeedItems(options: SearchRssFeedItemsOptions = {}
         id: row.id,
         cursor_published_at: row.cursor_published_at,
       })),
-      hasNextPage,
+      hasMoreMatches || !!rawEnd,
       getRssFeedItemSearchCursorScope(options),
+      hasMoreMatches ? undefined : rawEnd,
     ),
   }
-}
-
-function appendRssFeedItemsPageClauses(query: SQLStatement, safeLimit: number) {
-  query.append(sql`
-      ORDER BY deduped_rss_feed_items.published_at DESC, deduped_rss_feed_items.id DESC
-      LIMIT `)
-  query.append(String(safeLimit + 1))
-  query.append(sql`
-    ),
-    rss_feed_items_page_info AS (
-      SELECT COUNT(*)::int > `)
-  query.append(String(safeLimit))
-  query.append(sql` AS has_next_page
-      FROM limited_rss_feed_items
-    )
-    SELECT
-      limited_rss_feed_items.id,
-      limited_rss_feed_items.published_at,
-      to_char(limited_rss_feed_items.published_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS cursor_published_at,
-      limited_rss_feed_items.story_id,
-      rss_feed_items_page_info.has_next_page
-    FROM limited_rss_feed_items
-    CROSS JOIN rss_feed_items_page_info
-    ORDER BY limited_rss_feed_items.published_at DESC, limited_rss_feed_items.id DESC
-    LIMIT `)
-  query.append(String(safeLimit))
 }

@@ -1,6 +1,6 @@
 import type { PrivateUser } from '@services/users/types'
 import type { RssFeedItemFeedOptions, RssFeedItemFeedResponse } from '../types.mts'
-import { read, type QueryOptions } from '@data-stores/psql'
+import { read, write, type QueryOptions } from '@data-stores/psql'
 import { getRssFeedItemsWorkLimit } from '@services/rss-feed-items/work-limits'
 import { buildRssFeedItemFeedPageInfo } from './cursor.mts'
 import { resolveRssFeedItemFeedPageOptions } from './get-ids/page-options.mts'
@@ -24,7 +24,8 @@ export async function getRssFeedItemFeedIds(
     ...pageOptions,
     inspectedRowCap: getRssFeedItemsWorkLimit('feed_inspected_row_cap'),
   })
-  const { rows } = await read<RssFeedItemPageRow>(
+  const execute = options.read !== undefined && currentUser ? write : read
+  const { rows } = await execute<RssFeedItemPageRow>(
     `/* getRssFeedItemFeedIds */ WITH ${query.text}`,
     query.values,
     queryOptions,

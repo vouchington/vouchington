@@ -91,7 +91,7 @@ export async function backfillUserBookmarkBloomFilter(userId: string): Promise<v
   }
 
   const allRelations = entityRelationMetadatum.filter(
-    r => r.subject_type === 'user' && r.is_bookmark,
+    r => r.subject_type === 'user' && r.is_bookmark && r.predicate !== 'read',
   )
 
   // Count all relations in parallel for capacity planning
@@ -147,7 +147,7 @@ export async function backfillUserBookmarkBloomFilter(userId: string): Promise<v
 // (retries, or a delayed manual replay after the user is already fully deleted) is safe.
 export async function deleteUserBookmarkBloomFilter(userId: string): Promise<void> {
   const allRelations = entityRelationMetadatum.filter(
-    r => r.subject_type === 'user' && r.is_bookmark,
+    r => r.subject_type === 'user' && r.is_bookmark && r.predicate !== 'read',
   )
   const readyKeys = allRelations.map(r => getBookmarkBloomReadyKey(userId, r.table_name))
   const filter = getBookmarkBloomFilter(userId)

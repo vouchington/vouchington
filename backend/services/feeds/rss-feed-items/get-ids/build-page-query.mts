@@ -105,6 +105,13 @@ function appendRelatedEligibility(
   item: SQLStatement,
   options: FeedPageQueryOptions,
 ): void {
+  if (options.currentUserId && options.filters.read !== undefined) {
+    query.append(sql`(SELECT EXISTS (
+      SELECT 1 FROM relation__user__read__rss_feed_item
+      WHERE subject_id = ${options.currentUserId}::uuid AND object_id = `)
+    query.append(item).append(sql`.id AND deleted_at IS NULL
+    )) = ${options.filters.read} AND `)
+  }
   appendRssFeedItemRelatedFilters(query, {
     currentUserId: options.currentUserId,
     currentUserIsAdministrator: options.currentUserIsAdministrator,

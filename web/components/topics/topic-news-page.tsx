@@ -25,7 +25,12 @@ export async function renderTopicNewsPage({
 }) {
   const translations = getTranslations()
   const q = typeof searchParams.q === 'string' ? searchParams.q : undefined
-  const queryParams = { category_topic: id, ...(q ? { q } : {}), limit: 25 }
+  const queryParams = {
+    category_topic: id,
+    ...(q ? { q } : {}),
+    ...(searchParams.unread === '1' ? { read: false } : {}),
+    limit: 25,
+  }
   const request = getRssFeedItems({ searchParams: queryParams }).catch((err: unknown) => {
     const message = getListSearchErrorMessage(err)
     if (!message) throw err

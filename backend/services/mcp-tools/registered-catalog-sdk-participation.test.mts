@@ -37,7 +37,6 @@ describe('registered participation write catalog SDK', () => {
         ['act_on_post', 'unread', { id: post.id }],
         ['participate_in_community', 'join', { community_id: community.id }],
         ['vote', 'set_topic', { id: topic.id, choice: 'like' }],
-        ['set_rss_feed_item_read', 'read', { rss_feed_item_id: item.id }],
         ['share_rss_feed_item', 'share', { rss_feed_item_id: item.id }],
         ['submit_rss_feed', 'submit', { rss_feed_url: feedUrl, follow: false }],
       ] as const) {

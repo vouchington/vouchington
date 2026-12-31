@@ -35649,7 +35649,7 @@
     },
     "GET:/api/v1/lists/:id/items": {
       "bodyKind": "content",
-      "hash": "fa48a686671b054db88646b504a18a58a4993b214e99d0540f0ac55f9cd1555e",
+      "hash": "2046780d75217b76ebfd74b1c82007fd2cf446b74c9864c9e402ec17f8b7178a",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "GET",
@@ -35696,6 +35696,12 @@
                 "required": true,
                 "schema": {
                   "type": "string"
+                }
+              },
+              "is_read": {
+                "required": false,
+                "schema": {
+                  "type": "boolean"
                 }
               },
               "item_type": {

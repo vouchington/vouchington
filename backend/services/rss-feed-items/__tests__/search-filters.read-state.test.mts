@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
 import {
   createTestUser,
+  insertEntityRelation,
   createTestUrlWithHostname,
   insertTestRssFeed,
   insertTestRssFeedItem,
@@ -9,8 +10,9 @@ import {
   insertTestTopic,
   setTestItemStoryId,
 } from '@voucha/test-helpers'
-import { markRead } from '@services/read-states'
 import { searchRssFeedItems } from '../search.mts'
+import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
+import { rssFeedItemsWorkConfig } from '../work-limits.mts'
 
 const readStateFilterLabels = {
   read: {
@@ -50,7 +52,7 @@ async function insertReadStateFilterFixture(filterCase: keyof typeof readStateFi
   const ownedCreatedAt = new Date(Date.now() - 60_000)
 
   const readItemId = await insertTestRssFeedItem({
-    createdAt: ownedCreatedAt,
+    createdAt: new Date(ownedCreatedAt.getTime() + 1000),
     rssFeedId: feedId,
     urlId: urlId1,
     guid: `${labels.slugPrefix}-read-${random}`,
@@ -66,7 +68,7 @@ async function insertReadStateFilterFixture(filterCase: keyof typeof readStateFi
     contentSha256: createHash('sha256').update(`${labels.unreadContentKey}-${random}`).digest(),
   })
 
-  await markRead(user.id, 'rss_feed_item', readItemId)
+  await insertEntityRelation('relation__user__read__rss_feed_item', user.id, readItemId)
 
   const peerTopicId = await insertTestTopic({
     name: `${labels.namePrefix} Peer Topic ${random}`,
@@ -92,7 +94,11 @@ async function insertReadStateFilterFixture(filterCase: keyof typeof readStateFi
     ),
   )
   if (labels.markPeersRead) {
-    await Promise.all(peerIds.map(peerId => markRead(user.id, 'rss_feed_item', peerId)))
+    await Promise.all(
+      peerIds.map(peerId =>
+        insertEntityRelation('relation__user__read__rss_feed_item', user.id, peerId),
+      ),
+    )
   }
 
   return { userId: user.id, feedId, readItemId, unreadItemId }
@@ -134,6 +140,24 @@ describe('searchRssFeedItems read filter', () => {
     expect(ids).not.toContain(readItemId)
   })
 
+  it('continues past an empty window of read items', async () => {
+    const { userId, feedId, unreadItemId } = await insertReadStateFilterFixture('unread')
+    const restore = overrideDynamicConfigFieldsForTest(rssFeedItemsWorkConfig, {
+      unread_candidate_limit: 1,
+    })
+    try {
+      const options = { rss_feed_ids: [feedId], read: false, currentUserId: userId }
+      const first = await searchRssFeedItems(options)
+      expect(first.results).toEqual([])
+      expect(first.page_info).toMatchObject({ has_next_page: true, end_cursor: expect.any(String) })
+      const next = await searchRssFeedItems({ ...options, after: first.page_info.end_cursor! })
+      expect(next.results.map(item => item.id)).toEqual([unreadItemId])
+      expect(next.page_info.has_next_page).toBe(false)
+    } finally {
+      restore()
+    }
+  })
+
   it('selects an eligible story sibling when the official item is filtered out', async () => {
     const user = await createTestUser()
     const random = Math.random().toString(36).slice(2, 8)
@@ -167,7 +191,7 @@ describe('searchRssFeedItems read filter', () => {
     await Promise.all([
       setTestItemStoryId(officialItemId, story.id),
       setTestItemStoryId(siblingItemId, story.id),
-      markRead(user.id, 'rss_feed_item', siblingItemId),
+      insertEntityRelation('relation__user__read__rss_feed_item', user.id, siblingItemId),
     ])
 
     const { results } = await searchRssFeedItems({

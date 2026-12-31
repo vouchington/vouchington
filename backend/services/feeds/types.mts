@@ -35,6 +35,7 @@ export type PostFeedOptions = {
 }
 
 export type RssFeedItemFeedOptions = {
+  read?: boolean
   feed_type?: RssFeedItemFeedType
   community_id?: string
   min_score_follow_rss_feeds?: number // default: -5

@@ -6,6 +6,7 @@ import { projectMediaListing } from '@/lib/view-models/media-listing'
 import { getRssFeedItems } from '@/lib/api/server'
 import { NewsItemList } from '@/components/feed/news-item-list'
 import { RssFeedItemModal } from '@/components/rss-feed-items/rss-feed-item-modal'
+import { UnreadFilter } from '@/components/shared/unread-filter'
 
 export async function renderTopicLatestPage({
   stream,
@@ -20,7 +21,11 @@ export async function renderTopicLatestPage({
   pathname: string
   searchParams: Record<string, string | string[] | undefined>
 }) {
-  const queryParams = { topic: id, limit: 25 }
+  const queryParams = {
+    topic: id,
+    ...(searchParams.unread === '1' ? { read: false } : {}),
+    limit: 25,
+  }
   const request = getRssFeedItems({
     searchParams: queryParams,
   })
@@ -48,6 +53,7 @@ export async function renderTopicLatestPage({
   return (
     <>
       <RecentlyViewedAside />
+      <UnreadFilter />
       {list}
     </>
   )

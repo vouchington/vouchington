@@ -53,13 +53,7 @@ const groups = [
 const mergedNames = new Set(groups.map(group => group.name))
 const hash = (value: unknown) => createHash('sha256').update(JSON.stringify(value)).digest('hex')
 const customer = { id: 'catalog-contract-caller', roles: [], membership_plan: null }
-const participationNames = [
-  'act_on_post',
-  'vote',
-  'set_rss_feed_item_read',
-  'share_rss_feed_item',
-  'submit_rss_feed',
-]
+const participationNames = ['act_on_post', 'vote', 'share_rss_feed_item', 'submit_rss_feed']
 const plusScopes = (Object.keys(SCOPE_DEFINITIONS) as ApiScope[]).filter(
   scope =>
     SCOPE_DEFINITIONS[scope].audience === 'user' &&

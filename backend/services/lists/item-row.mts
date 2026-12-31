@@ -18,6 +18,7 @@ export function rowToListItem(row: Record<string, unknown>, itemType: ListItemTy
     created_at: row.created_at as Date,
     media_type: (row.media_type as string | null) ?? null,
     entity_label: entityLabel ?? excerpt(row.label_markdown) ?? excerpt(row.label_summary),
+    ...(typeof row.is_read === 'boolean' && { is_read: row.is_read }),
   }
 }
 

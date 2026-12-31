@@ -1,7 +1,7 @@
 import { clampLimit } from '@services/pagination'
 import { read, write } from '@data-stores/psql'
 import assert from 'http-assert'
-import { buildPageInfo, decodeUuidCursor, isSimpleCursor } from '@modules/pagination'
+import { buildPageInfo, decodeUuidCursor, encodeCursor, isSimpleCursor } from '@modules/pagination'
 import { sliceRawKeysetPage } from '@vouchington/pagination'
 import type { PageInfo } from '@voucha/types/pagination'
 import sql from 'sql-template-strings'
@@ -10,17 +10,21 @@ import type { ListItem, ListItemType } from './types.mts'
 import { rowToListItem } from './item-row.mts'
 import { listPostDiscoveryFilter } from './listable.mts'
 import { candidatePostFacts } from './item-facts.mts'
+import {
+  appendReadPredicate,
+  appendUnreadListPage,
+  listRowReadFlag,
+  type ListItemReadOptions,
+} from './read-bookmark-sql.mts'
 export { addListItem, addListItems } from './add-item.mts'
 
 type ListItemPageRow = Record<string, unknown> & {
   id: string
   item_type: ListItemType
+  raw_end_id?: string | null
 }
 
-type ListItemReadOptions = {
-  read?: boolean
-  currentUserId?: string
-}
+const UNREAD_CANDIDATE_LIMIT = 1_000
 
 export async function removeListItem(
   listId: string,
@@ -68,7 +72,8 @@ export async function searchListItems(
   assert(requestedLimit > 0 && requestedLimit <= 100, 422, 'limit must be between 1 and 100')
   const limit = clampLimit(requestedLimit, 20)
 
-  const rawLimit = limit + 1
+  const unread = options.read === false && !!options.currentUserId
+  const rawLimit = (unread ? UNREAD_CANDIDATE_LIMIT : limit) + 1
   let afterId: string | undefined
   if (options.after) {
     afterId = decodeUuidCursor(
@@ -78,35 +83,50 @@ export async function searchListItems(
     ).id
   }
 
-  // Each arm is one index walk of eligible rows. The derived table merges those arms and
-  // limits the page once.
-  const query = sql`/* searchListItems */
+  // Merge the bounded index walks before checking read state for the unread view.
+  const query = sql`/* searchListItems */ WITH candidate_page AS MATERIALIZED (
     SELECT page.id, page.list_id, page.item_type, page.entity_id, page.order_index,
            page.created_at, page.media_type, page.entity_label, page.label_markdown,
            page.label_summary
     FROM (`
+  const candidates = unread ? { ...options, read: undefined } : options
   if (!options.mediaType) {
-    appendPostListArm(query, listId, afterId, rawLimit, options)
+    appendPostListArm(query, listId, afterId, rawLimit, candidates)
     query.append(sql` UNION ALL `)
   }
-  appendRssListArm(query, listId, afterId, rawLimit, options)
+  appendRssListArm(query, listId, afterId, rawLimit, candidates)
   query.append(sql`) page
     ORDER BY page.id DESC
-    LIMIT ${rawLimit}`)
+    LIMIT ${rawLimit}
+  ),
+  marked_page AS (`)
 
-  const { rows } = await read<ListItemPageRow>(query)
-  const { window, hasMore } = sliceRawKeysetPage(rows, limit)
+  const viewer = options.currentUserId
+  query.append(sql`SELECT candidate_page.*, `)
+  query.append(viewer ? listRowReadFlag(viewer) : sql`NULL::boolean`)
+  query.append(sql` AS is_read FROM candidate_page`)
+  if (unread) appendUnreadListPage(query, UNREAD_CANDIDATE_LIMIT, limit)
+  else query.append(sql`) SELECT * FROM marked_page ORDER BY id DESC`)
+
+  const execute = viewer ? write : read
+  const { rows: pageRows } = await execute<ListItemPageRow>(query)
+  const rawEndId = pageRows[0]?.raw_end_id
+  const { window, hasMore } = sliceRawKeysetPage(
+    pageRows.filter(row => row.id),
+    limit,
+  )
   const results = window.map(row => rowToListItem(row, row.item_type))
 
-  return {
-    results,
-    page_info: buildPageInfo(window, {
-      hasNextPage: hasMore,
-      getCursor: row => ({ id: row.id }),
-    }),
+  const pageInfo = buildPageInfo(window, {
+    hasNextPage: hasMore,
+    getCursor: row => ({ id: row.id }),
+  })
+  if (!hasMore && rawEndId) {
+    pageInfo.has_next_page = true
+    pageInfo.end_cursor = encodeCursor({ id: rawEndId })
   }
+  return { results, page_info: pageInfo }
 }
-
 function appendPostListArm(
   query: ReturnType<typeof sql>,
   listId: string,
@@ -166,22 +186,4 @@ function appendRssListArm(
     ORDER BY li.id DESC
     LIMIT ${rawLimit}
   )`)
-}
-
-function appendReadPredicate(
-  query: ReturnType<typeof sql>,
-  itemType: 'post' | 'rss_feed_item',
-  options: ListItemReadOptions,
-): void {
-  if (options.read === undefined || !options.currentUserId) return
-  const userId = options.currentUserId
-  const predicate =
-    itemType === 'post'
-      ? sql`EXISTS (
-          SELECT 1 FROM post_read_states
-          WHERE user_id = ${userId}::uuid AND post_id = li.post_id)`
-      : sql`EXISTS (
-          SELECT 1 FROM rss_feed_item_read_states
-          WHERE user_id = ${userId}::uuid AND rss_feed_item_id = li.rss_feed_item_id)`
-  query.append(options.read ? sql` AND ` : sql` AND NOT `).append(predicate)
 }

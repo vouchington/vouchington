@@ -32,7 +32,9 @@ export const getBookmarksForEntities = async (
     return queryBookmarksForAllRelations(user.id, entityTypeName, relations, objectIds)
   }
 
-  const relationTableNames = relations.map(relation => relation.table_name)
+  const relationTableNames = relations.flatMap(relation =>
+    relation.predicate === 'read' ? [] : [relation.table_name],
+  )
   const bloomCandidatesByRelation = await checkBookmarkBloomCandidatesByRelations(
     user.id,
     relationTableNames,
@@ -50,7 +52,7 @@ export const getBookmarksForEntities = async (
           objectIdsToQuery.push(objectIds[index]!)
         }
       }
-    } else {
+    } else if (relation.predicate !== 'read') {
       needsBackfill = true
     }
 
@@ -143,7 +145,13 @@ export async function getBookmarkMapsForEntityGroups(
   }
 
   const relationTableNames = [
-    ...new Set(plans.flatMap(plan => plan.relations.map(r => r.table_name))),
+    ...new Set(
+      plans.flatMap(plan =>
+        plan.relations.flatMap(relation =>
+          relation.predicate === 'read' ? [] : [relation.table_name],
+        ),
+      ),
+    ),
   ]
   const allObjectIds = [...new Set(plans.flatMap(plan => plan.objectIds))]
   // Bloom readiness describes committed bookmark data.
@@ -158,7 +166,7 @@ export async function getBookmarkMapsForEntityGroups(
     for (const relation of plan.relations) {
       const candidates = bloomCandidatesByRelation[relation.table_name]
       if (!candidates?.ready) {
-        needsBackfill = true
+        if (relation.predicate !== 'read') needsBackfill = true
         narrowedPlans.push({ ...plan, relations: [relation] })
         continue
       }

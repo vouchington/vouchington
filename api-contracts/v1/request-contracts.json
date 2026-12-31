@@ -24585,6 +24585,9 @@
         "item_type": {
           "$ref": "#/components/schemas/ListItemType"
         },
+        "is_read": {
+          "type": "boolean"
+        },
         "list_id": {
           "type": "string"
         },
@@ -45159,17 +45162,6 @@
         "type": "object"
       }
     },
-    "DELETE:/api/v1/posts/:id/read": {
-      "path": {
-        "properties": {
-          "id": {
-            "type": "string"
-          }
-        },
-        "required": ["id"],
-        "type": "object"
-      }
-    },
     "DELETE:/api/v1/posts/:id/vote": {
       "path": {
         "properties": {
@@ -45287,17 +45279,6 @@
     "DELETE:/api/v1/rss-feed-categories/rejections": {
       "body": {
         "$ref": "#/components/schemas/RejectionBody"
-      }
-    },
-    "DELETE:/api/v1/rss-feed-items/:id/read": {
-      "path": {
-        "properties": {
-          "id": {
-            "type": "string"
-          }
-        },
-        "required": ["id"],
-        "type": "object"
       }
     },
     "DELETE:/api/v1/rss-feed-items/:id/vote": {
@@ -47875,6 +47856,9 @@
           },
           "q": {
             "type": "string"
+          },
+          "read": {
+            "type": "boolean"
           },
           "semantic_search_query": {
             "type": "string"
@@ -56207,17 +56191,6 @@
         "type": "object"
       }
     },
-    "PUT:/api/v1/posts/:id/read": {
-      "path": {
-        "properties": {
-          "id": {
-            "type": "string"
-          }
-        },
-        "required": ["id"],
-        "type": "object"
-      }
-    },
     "PUT:/api/v1/posts/:id/vote": {
       "body": {
         "$ref": "#/components/schemas/ElectionVoteRequest__sentiment_____recommendation_"
@@ -56301,17 +56274,6 @@
           }
         },
         "required": ["idOrSlug"],
-        "type": "object"
-      }
-    },
-    "PUT:/api/v1/rss-feed-items/:id/read": {
-      "path": {
-        "properties": {
-          "id": {
-            "type": "string"
-          }
-        },
-        "required": ["id"],
         "type": "object"
       }
     },
