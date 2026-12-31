@@ -2,6 +2,7 @@
    afterEach hook must observe every test in the project's fork to build an accurate per-fork
    growth baseline, so it cannot be wrapped in a describe block. */
 import { afterAll, afterEach } from 'vitest'
+import { appendFileSync } from 'node:fs'
 import {
   getOrCreateQueue,
   settleRunnableQueueJobs,
@@ -125,6 +126,7 @@ afterEach(async ({ task }) => {
   socketHistory?.checkpoint()
   const checkpoint = settlement.coalesced ? settlement.snapshot : settlement.detectorSnapshot
   const counts = countResourcesByType(checkpoint.resources)
+  if (socketHistory) appendFileSync(process.env.GITHUB_WORKSPACE + '/replay57.jsonl', JSON.stringify({ file: task.file.filepath.split('/').at(-1), counts, pools: checkpoint.poolMetrics, observations: settlement.observations.map(({connectWraps,tcpSockets})=>[connectWraps,tcpSockets]), history: socketHistory.describe() }) + '\n')
   const findings = detector.record(counts, task.file.filepath).map(verdict => ({
     verdict,
     counts,
