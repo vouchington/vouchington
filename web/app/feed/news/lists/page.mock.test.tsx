@@ -1,13 +1,9 @@
 import '@/test-helpers/i18n/mock-json-messages'
+import { get } from '@/test-helpers/lib/api/followed-feed-requests'
 import { render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import FollowedListsPage, { generateMetadata } from './page'
 
-const get = vi.hoisted(() => vi.fn<VitestLooseMock>())
-vi.mock(
-  import('@/lib/api/server/instance'),
-  () => ({ serverApi: { get } }) as unknown as typeof import('@/lib/api/server/instance'),
-)
 vi.mock(import('@/lib/auth/require-current-user'), () => ({
   requireCurrentUser: vi.fn<VitestLooseMock>(),
 }))
