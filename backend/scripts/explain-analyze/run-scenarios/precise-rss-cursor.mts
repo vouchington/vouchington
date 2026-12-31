@@ -1,6 +1,6 @@
 import { beginTransaction, read } from '@data-stores/psql'
 import { itemHasDiscoverableSourceSql } from '@modules/feed-query-builders/discoverability-sql'
-import { getRssFeedItemsWorkLimit } from '@services/rss-feed-items/work-limits'
+import { getEntityRelationsWorkLimit } from '@services/entity-relations/work-limits'
 import sql from 'sql-template-strings'
 import {
   buildRssFeedItemSearchPageInfo,
@@ -52,7 +52,7 @@ export async function runPreciseRssRecencyCursorScenario(): Promise<void> {
 }
 
 async function runUnreadSearchScenario(): Promise<void> {
-  const cap = getRssFeedItemsWorkLimit('unread_candidate_limit')
+  const cap = getEntityRelationsWorkLimit('unread_candidate_limit')
   await using transaction = await beginTransaction()
   const seedQuery = sql`/* seedMostlyReadRssSearch */
     INSERT INTO relation__user__read__rss_feed_item (subject_id, object_id)
