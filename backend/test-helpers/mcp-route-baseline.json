@@ -1279,6 +1279,7 @@
         "follows_visibility",
         "likes_visibility",
         "rss_feed_follows_visibility",
+        "shares_visibility",
         "topic_follows_visibility",
         "ui_locale"
       ]
@@ -3771,6 +3772,16 @@
           "tool": "read_users",
           "option": "search"
         },
+        "decision": false
+      }
+    ],
+    "GET:/api/v1/users/:idOrSlug/shares": [
+      {
+        "audience": "user",
+        "facts": "F66",
+        "inputFields": "I010",
+        "requestBodyFields": null,
+        "operation": { "tool": "read_users", "option": "shares" },
         "decision": false
       }
     ],

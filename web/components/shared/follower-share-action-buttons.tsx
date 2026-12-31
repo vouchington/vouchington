@@ -13,6 +13,7 @@ import {
 import { useDidHydrate } from '@/hooks/use-did-hydrate'
 import { cn } from '@/lib/utils'
 import { EntityActionIcons } from './entity-action-icons'
+import { ShareAudience } from './share-audience'
 import { useTranslations } from '@/lib/i18n/use-translations'
 
 interface FollowerShareActionButtonsProps {
@@ -83,6 +84,7 @@ export function FollowerShareActionButtons({
             >
               <ShareIcon />
               {t('extracted.shared.followerShareActionButtons.shareWithFollowers_17e9713e')}
+              <ShareAudience />
             </DropdownMenuItem>
             {onDeleteShare && (
               <DropdownMenuItem
@@ -129,6 +131,7 @@ export function FollowerShareActionButtons({
         )}
       >
         {t('extracted.shared.followerShareActionButtons.shareWithFollowers_17e9713e')}
+        <ShareAudience />
       </Button>
       {onDeleteShare && (
         <Button

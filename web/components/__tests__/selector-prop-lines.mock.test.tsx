@@ -144,6 +144,7 @@ const baseVisibilitySettings = {
   community_memberships_visibility: 'everyone',
   followers_visibility: 'everyone',
   likes_visibility: 'everyone',
+  shares_visibility: 'everyone',
   direct_messages_audience: 'everyone',
   cards_visibility: 'everyone',
   rewards_program_statuses_visibility: 'everyone',

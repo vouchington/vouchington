@@ -16,6 +16,7 @@ export function appendVisibilityFields(
     | 'followers_visibility'
     | 'follows_visibility'
     | 'likes_visibility'
+    | 'shares_visibility'
     | 'rewards_program_statuses_visibility'
     | 'rss_feed_follows_visibility'
     | 'spending_categories_visibility'
@@ -51,6 +52,7 @@ function visibilityEntries(
     ['community_memberships_visibility', fields.community_memberships_visibility],
     ['followers_visibility', fields.followers_visibility],
     ['likes_visibility', fields.likes_visibility],
+    ['shares_visibility', fields.shares_visibility],
     ['direct_messages_audience', fields.direct_messages_audience],
   ]
 }
@@ -67,6 +69,8 @@ function visibilityAssignment(column: (typeof visibilityFieldNames)[number], val
       return sql`followers_visibility = ${value}`
     case 'follows_visibility':
       return sql`follows_visibility = ${value}`
+    case 'shares_visibility':
+      return sql`shares_visibility = ${value}`
     case 'likes_visibility':
       return sql`likes_visibility = ${value}`
     case 'rewards_program_statuses_visibility':
@@ -87,6 +91,7 @@ const visibilityFieldNames = [
   'followers_visibility',
   'follows_visibility',
   'likes_visibility',
+  'shares_visibility',
   'rewards_program_statuses_visibility',
   'rss_feed_follows_visibility',
   'spending_categories_visibility',

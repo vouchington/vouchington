@@ -43,6 +43,7 @@
     "lists_visible": {
       "communities_member": false,
       "rss_feeds_following": false,
+      "shares": false,
       "topics_following": false,
       "users_followers": false,
       "users_following": false

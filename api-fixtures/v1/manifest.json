@@ -40976,7 +40976,7 @@
     },
     "GET:/api/v1/my/identity": {
       "bodyKind": "content",
-      "hash": "b5842882ac43cb94fa24a3b2d3be4499001ca842b38ffc7ab0b646959f8831f6",
+      "hash": "7ecc3896c3731d835d7823df43b11a9d30513aae3bece50f7b954dd5abeecdc0",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "GET",
@@ -41535,6 +41535,13 @@
                 }
               },
               "rss_feed_follows_visibility": {
+                "required": true,
+                "schema": {
+                  "name": "UserPrivacyAudience",
+                  "type": "ref"
+                }
+              },
+              "shares_visibility": {
                 "required": true,
                 "schema": {
                   "name": "UserPrivacyAudience",
@@ -75753,7 +75760,7 @@
     },
     "GET:/api/v1/users#search": {
       "bodyKind": "content",
-      "hash": "be731b675b3c5dfda8a21af22592275c22deccdee0d469115236f8ff4c26c794",
+      "hash": "57b2ae05e77d17e6fe99086b566e3b5d6c8eb03c6e9eeef852c5b478ab2a4486",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "GET",
@@ -76582,6 +76589,13 @@
                 }
               },
               "rss_feed_follows_visibility": {
+                "required": true,
+                "schema": {
+                  "name": "UserPrivacyAudience",
+                  "type": "ref"
+                }
+              },
+              "shares_visibility": {
                 "required": true,
                 "schema": {
                   "name": "UserPrivacyAudience",
@@ -77634,7 +77648,7 @@
     },
     "GET:/api/v1/users/:idOrSlug": {
       "bodyKind": "content",
-      "hash": "64e8f2c14532a24dbf98e540f814eebdeb9163603b7ed2faff2f16d24b5a16c3",
+      "hash": "afaee6506accf59f913b7713de51c733c7ada81b09d876ddeef1636adc321dcf",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "GET",
@@ -78509,6 +78523,12 @@
                         "type": "boolean"
                       }
                     },
+                    "shares": {
+                      "required": true,
+                      "schema": {
+                        "type": "boolean"
+                      }
+                    },
                     "topics_following": {
                       "required": true,
                       "schema": {
@@ -79089,6 +79109,13 @@
                 }
               },
               "rss_feed_follows_visibility": {
+                "required": true,
+                "schema": {
+                  "name": "UserPrivacyAudience",
+                  "type": "ref"
+                }
+              },
+              "shares_visibility": {
                 "required": true,
                 "schema": {
                   "name": "UserPrivacyAudience",
@@ -79741,7 +79768,7 @@
     },
     "GET:/api/v1/users/:idOrSlug#self": {
       "bodyKind": "content",
-      "hash": "5daac173b3ae1fa049092badfffa0f9cfdd256fb09bff7ebf86f4b3b1896bec1",
+      "hash": "58802db25ea27c01afe25e43baab888a65d3e072828a855940b9e37e35ae2d49",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "GET",
@@ -80393,6 +80420,12 @@
                         "type": "boolean"
                       }
                     },
+                    "shares": {
+                      "required": true,
+                      "schema": {
+                        "type": "boolean"
+                      }
+                    },
                     "topics_following": {
                       "required": true,
                       "schema": {
@@ -80973,6 +81006,13 @@
                 }
               },
               "rss_feed_follows_visibility": {
+                "required": true,
+                "schema": {
+                  "name": "UserPrivacyAudience",
+                  "type": "ref"
+                }
+              },
+              "shares_visibility": {
                 "required": true,
                 "schema": {
                   "name": "UserPrivacyAudience",
@@ -128347,7 +128387,7 @@
       ],
       "path": "/api/v1/my/identity",
       "responseSchema": {
-        "hash": "84ce7b1cc7e4e19d964221876de510261ad84d5009cf59b5894d35253682c560",
+        "hash": "12bbfd4b01b60c85cc62991a6768b63f5140605d76cf76df9743bb471693f31b",
         "key": "swift.my.identity.default"
       },
       "route": {
@@ -132568,7 +132608,7 @@
         "include_bio": "1"
       },
       "responseSchema": {
-        "hash": "631fefa472cbf85cb6f95326d51cf3bab8981d784612343e4d98b8796c26a015",
+        "hash": "93a46a5d11b637a880889ba3c67f531b4d87340fe939f2420eae2ee1b4dad304",
         "key": "native.users.profile.default"
       },
       "route": {
@@ -132619,7 +132659,7 @@
         "include_bio": "1"
       },
       "responseSchema": {
-        "hash": "31bf08bc8c045aed0f81bdde4a46c6b65065f50e548cbb140b3ae79b23f50cf2",
+        "hash": "d63a69fdc29f428d8198c7cec8527df200c6a0483b34d7d2ee19ca13d7c3104e",
         "key": "native.users.profile.restricted"
       },
       "route": {
@@ -132646,7 +132686,7 @@
         "include_bio": "1"
       },
       "responseSchema": {
-        "hash": "a5c7cfcfdf176eaaa397179242d92ec0461ab6293a87539e41db7f0dab2a34d5",
+        "hash": "1b6bd77db76f031a4d307ecc4360d666cf34df8acac421e335f0c35c5487fb79",
         "key": "native.users.profile.private-counts.owner"
       },
       "route": {

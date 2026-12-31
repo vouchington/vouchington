@@ -25,9 +25,12 @@
   "dependencies": {
     "@data-stores/psql": "workspace:^",
     "@data-stores/valkey": "workspace:^",
+    "@modules/feed-query-builders": "workspace:^",
+    "@modules/pagination": "workspace:^",
     "@modules/utils": "workspace:^",
     "@services/notifications": "workspace:^",
     "@services/openai-moderation": "workspace:^",
+    "@services/pagination": "workspace:^",
     "@services/posts": "workspace:^",
     "@services/route-rate-limits": "workspace:^",
     "@services/rss-feed-items": "workspace:^",

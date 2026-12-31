@@ -1,3 +1,4 @@
+import { currentUserCanViewShares } from '@services/users/visible-sharer'
 import { read, withPrimaryReads } from '@data-stores/psql'
 import type { QueryOptions } from '@data-stores/psql/types'
 import { isUUID, isUsername } from '@modules/utils'
@@ -19,7 +20,7 @@ import onError from '@modules/on-error'
 
 type UserMetricsRow = CollectionSettings & { id: string; deleted_at: Date | null }
 
-const ALL_LISTS_VISIBLE: UserMetrics['lists_visible'] = {
+const ALL_LISTS_VISIBLE: Omit<UserMetrics['lists_visible'], 'shares'> = {
   users_following: true,
   users_followers: true,
   topics_following: true,
@@ -126,7 +127,10 @@ async function buildUserMetrics(
     counts_are_minimum: Boolean(currentUser),
     count: counts,
     count_capped: countsCapped,
-    lists_visible: listsVisible,
+    lists_visible: {
+      ...listsVisible,
+      shares: await currentUserCanViewShares(currentUser ?? null, id),
+    },
     ...privateCounts,
   }
 }

@@ -25,6 +25,7 @@ type PrivacyFormInitialUser = Pick<
   | 'community_memberships_visibility'
   | 'followers_visibility'
   | 'likes_visibility'
+  | 'shares_visibility'
   | 'direct_messages_audience'
   | 'default_post_broadcast'
   | 'default_post_privacy'
@@ -56,6 +57,7 @@ function PrivacyFields({ initialUser }: { initialUser: PrivacyFormInitialUser })
     community_memberships_visibility: initialUser.community_memberships_visibility ?? 'everyone',
     followers_visibility: initialUser.followers_visibility ?? 'everyone',
     likes_visibility: initialUser.likes_visibility ?? 'everyone',
+    shares_visibility: initialUser.shares_visibility ?? 'everyone',
     direct_messages_audience: initialUser.direct_messages_audience ?? 'everyone',
     default_post_broadcast: initialUser.default_post_broadcast ?? 'everyone',
     default_post_privacy: initialUser.default_post_privacy ?? 'public',

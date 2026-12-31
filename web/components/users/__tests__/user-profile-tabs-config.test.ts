@@ -10,6 +10,7 @@ function tabHrefs(listsVisible?: Partial<UserMetrics['lists_visible']>) {
     topics_following: true,
     rss_feeds_following: true,
     communities_member: true,
+    shares: true,
     ...listsVisible,
   }
   return Object.fromEntries(
