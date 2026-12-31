@@ -82,10 +82,14 @@ const tool: MergedToolSource<SetBookmarkArgs, { success: true; results: Bookmark
           const topicFollow =
             args['recommend_unknown_topics'] === true && args['predicate'] === 'follow'
           const importsTopics = topicFollow && targets.some(target => isImportedTopicTarget(target))
+          const readsNews =
+            args['predicate'] === 'read' &&
+            targets.some(target => target?.entity_type === 'rss_feed_item')
           const bookmarkTargetCount = targets.filter(
             target => !(topicFollow && isImportedTopicTarget(target)),
           ).length
           return [
+            ...(readsNews ? [{ method: 'PUT' as const, path: '/api/v1/bookmarks/batch' }] : []),
             ...(importsTopics ? [{ ...topicImport, weight: 1 }] : []),
             ...(bookmarkTargetCount > 0 ? [{ ...bookmark, weight: bookmarkTargetCount }] : []),
           ]
