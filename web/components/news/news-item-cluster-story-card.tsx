@@ -39,7 +39,7 @@ interface NewsItemStoryCardProps {
   setExpanded: (expanded: boolean) => void
   storyItemsId: string
   renderOfficialBadge: (item: RssFeedItem) => ReactNode | null
-  renderPrimaryActions: (modalHref: string) => ReactNode
+  renderPrimaryActions: (modalHref: string, readAction: ReactNode) => ReactNode
   renderActions: (args: RenderActionsParams) => ReactNode
   filteredStoryItemActionContexts: Record<string, NewsItemActionContext>
   thumbnailUrls?: Record<string, string>

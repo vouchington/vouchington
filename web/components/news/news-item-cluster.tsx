@@ -1,6 +1,6 @@
 'use client'
 
-import { useId, useState } from 'react'
+import { useId, useState, type ReactNode } from 'react'
 import { Badge } from '@/components/ui/badge'
 import { NewsItemCard } from '@/components/feed/news-item-card'
 import { NewsItemActions } from '@/components/news/news-item-actions'
@@ -118,6 +118,7 @@ export function NewsItemCluster({
     electionVote,
     itemRelatedPosts,
     itemViewerBookmarks,
+    readAction,
   }: RenderActionsParams) => (
     <NewsItemActions
       item={item}
@@ -128,11 +129,12 @@ export function NewsItemCluster({
       communityDiscussionUrls={allStoryRelatedUrls}
       viewerBookmarks={itemViewerBookmarks}
       leadingHref={modalHref}
+      readAction={readAction}
       hasStoryPost={!!storyPost}
     />
   )
 
-  const renderPrimaryActions = (modalHref: string) =>
+  const renderPrimaryActions = (modalHref: string, readAction: ReactNode) =>
     renderActions({
       item: primary,
       election: primaryElection,
@@ -140,6 +142,7 @@ export function NewsItemCluster({
       itemRelatedPosts: filteredRelatedPosts,
       itemViewerBookmarks: viewerBookmarks,
       modalHref,
+      readAction,
     })
 
   const storyPostHref = storyPost

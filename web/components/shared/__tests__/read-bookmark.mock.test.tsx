@@ -1,5 +1,5 @@
 import '@/test-helpers/i18n/mock-json-messages'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createNavMock, navMockModule } from '@/test-helpers/next-navigation-mock'
 import {
@@ -10,6 +10,8 @@ import { OpenedReadBookmark, MarkUnreadButton } from '../read-bookmark'
 import { UnreadFilter } from '../unread-filter'
 import { useReadBookmark } from '../use-read-bookmark'
 import { AuthContext } from '@/lib/auth/context'
+import { NewsItemCard } from '@/components/feed/news-item-card'
+import { makeRssFeedItem } from '@/test-helpers/api-responses'
 
 const nav = createNavMock()
 vi.mock(import('next/navigation'), () => navMockModule)
@@ -51,6 +53,33 @@ describe('read bookmarks', () => {
     fireEvent.click(buttons[0]!)
     await waitFor(() => expect(screen.queryAllByRole('button')).toHaveLength(0))
     expect(mockUnbookmarkEntity).toHaveBeenCalledExactlyOnceWith('post', 'post-a', 'read')
+  })
+
+  it('places Mark unread in a news card footer action row, and only there', () => {
+    render(
+      <AuthContext value={viewer}>
+        <NewsItemCard
+          item={makeRssFeedItem({ id: 'article' })}
+          initialRead
+          footer={(_href, readAction) => <div data-testid='action-row'>{readAction}</div>}
+        />
+      </AuthContext>,
+    )
+    expect(screen.getByRole('button', { name: 'Mark unread' })).toBe(
+      within(screen.getByTestId('action-row')).getByRole('button', { name: 'Mark unread' }),
+    )
+  })
+
+  it('keeps Mark unread on a read news card that has no footer', () => {
+    render(
+      <AuthContext value={viewer}>
+        <NewsItemCard
+          item={makeRssFeedItem({ id: 'article' })}
+          initialRead
+        />
+      </AuthContext>,
+    )
+    expect(screen.getByRole('button', { name: 'Mark unread' })).toBeVisible()
   })
 
   it.each([

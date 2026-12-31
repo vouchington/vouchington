@@ -39,8 +39,9 @@ interface NewsItemCardProps {
   sharedAt?: string
   shareNote?: string
   /** Optional content at the bottom of the card. Accepts a ReactNode or a render-prop
-   *  receiving `modalHref` (so callers can include a Show more link in the action row). */
-  footer?: ((modalHref: string) => ReactNode) | ReactNode
+   *  receiving `modalHref` and the Mark unread control, which the caller places in its action row.
+   *  Without a render-prop the card shows Mark unread on its own row. */
+  footer?: ((modalHref: string, readAction: ReactNode) => ReactNode) | ReactNode
   /**
    * When true, renders without the Card border/bg/shadow wrapper — suitable for
    * member items nested inside a story Card. Internal padding and layout are unchanged.
@@ -87,7 +88,13 @@ export function NewsItemCard({
   modalSearchParams.set(RSS_ITEM_PARAM, item.id)
   const modalHref = `${pathname}?${modalSearchParams.toString()}`
 
-  const footerContent = typeof footer === 'function' ? footer(modalHref) : footer
+  const readAction = (
+    <MarkUnreadButton
+      read={read}
+      onClear={() => setRead(false)}
+    />
+  )
+  const footerContent = typeof footer === 'function' ? footer(modalHref, readAction) : footer
   const outboundUrl = isExternalHref(item.url.url)
     ? appendUtm(item.url.url, OUTBOUND_UTM)
     : item.url.url
@@ -121,13 +128,8 @@ export function NewsItemCard({
       {footerContent !== undefined && (
         <CardContent className='pt-0 pb-2'>{footerContent}</CardContent>
       )}
-      {read && (
-        <CardContent className='pt-0 pb-2'>
-          <MarkUnreadButton
-            read={read}
-            onClear={() => setRead(false)}
-          />
-        </CardContent>
+      {read && typeof footer !== 'function' && (
+        <CardContent className='pt-0 pb-2'>{readAction}</CardContent>
       )}
     </>
   )

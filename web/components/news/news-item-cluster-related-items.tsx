@@ -25,6 +25,7 @@ export interface RenderActionsParams {
   itemRelatedPosts: Post[]
   itemViewerBookmarks?: Record<string, boolean>
   modalHref: string
+  readAction: React.ReactNode
 }
 
 interface NewsItemClusterRelatedItemsProps {
@@ -110,10 +111,11 @@ export function NewsItemClusterRelatedItems({
                 badge={renderOfficialBadge(item)}
                 thumbnailUrl={thumbnailUrls?.[item.id]}
                 embed={embeds?.[item.id]}
-                footer={modalHref =>
+                footer={(modalHref, readAction) =>
                   renderActions({
                     item,
                     modalHref,
+                    readAction,
                     election: context?.election,
                     electionVote: context?.electionVote,
                     itemRelatedPosts: context?.relatedPosts ?? [],

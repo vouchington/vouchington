@@ -79,7 +79,10 @@ describe('NewsItemCard rendering', () => {
         footer={footerFn}
       />,
     )
-    expect(footerFn).toHaveBeenCalledWith(expect.stringContaining('rss_item=item-1'))
+    expect(footerFn).toHaveBeenCalledWith(
+      expect.stringContaining('rss_item=item-1'),
+      expect.anything(),
+    )
     const showMore = screen.getByText('Show more')
     expect(showMore.getAttribute('href')).toContain('rss_item=item-1')
   })

@@ -66,6 +66,7 @@ function NewsItemCards({
   const allResults = mergePageResultsById(pages)
   const allItems = mergeRecords(pages, page => page.rss_feed_items)
   const allElections = mergeRecords(pages, page => page.rss_feed_item_elections)
+  const allElectionVotes = mergeRecords(pages, page => page.election_votes ?? {})
   const allThumbnailUrls = mergeRecords(pages, page => page.rss_feed_item_thumbnail_url ?? {})
   const allEmbeds = mergeRecords(pages, page => page.rss_feed_item_embeds ?? {})
   const allRelatedPostsByUrlId = mergeRecords(pages, page => page.related_posts_by_url_id ?? {})
@@ -141,10 +142,12 @@ function NewsItemCards({
                   sharedByUser={result.shared_by_id ? allUsers[result.shared_by_id] : undefined}
                   sharedAt={result.shared_at}
                   shareNote={result.note}
-                  footer={modalHref => (
+                  footer={(modalHref, readAction) => (
                     <NewsItemActions
                       item={item}
                       election={allElections[item.id]}
+                      electionVote={allElectionVotes[item.id]}
+                      readAction={readAction}
                       relatedPosts={relatedPosts}
                       viewerBookmarks={viewerBookmarks}
                       leadingHref={modalHref}

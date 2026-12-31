@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import { Maximize2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { formatUtcDate } from '@ts-shared/utils/format'
 import type { Story } from '@/types/rss-feed-items'
@@ -43,8 +44,15 @@ export function ShowMoreLink({ href }: { href: string }) {
         prefetch={false}
         onClick={preserveCurrentScrollPosition}
         data-pw='news-item-show-more-link'
+        title={t('extracted.news.newsItemClusterMeta.showMore_f5c9bd13')}
       >
-        {t('extracted.news.newsItemClusterMeta.showMore_f5c9bd13')}
+        <Maximize2
+          className='@md:hidden'
+          aria-hidden
+        />
+        <span className='sr-only @md:not-sr-only'>
+          {t('extracted.news.newsItemClusterMeta.showMore_f5c9bd13')}
+        </span>
       </Link>
     </Button>
   )

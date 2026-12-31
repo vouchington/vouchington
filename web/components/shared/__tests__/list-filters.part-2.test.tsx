@@ -172,7 +172,7 @@ describe('ListFilters', () => {
     expect(listFiltersNav.push).toHaveBeenCalledWith('?sort=best&q=hello', { scroll: false })
   })
 
-  it('renders the search submit button as the last interactive control in the row', () => {
+  it('keeps the search input and its submit button together, ahead of the other controls', () => {
     render(
       <ListFilters
         searchKind='topics'
@@ -181,15 +181,17 @@ describe('ListFilters', () => {
         sortOptions={[{ label: 'New', value: 'new' }]}
       />,
     )
-    const sortTrigger = screen.getByLabelText('Sort list')
     const submitButton = screen.getByRole('button', { name: 'Search' })
-    // Submit button must come after the sort trigger in DOM order
+    expect(submitButton.closest('form')).toContainElement(
+      screen.getByPlaceholderText('Search topics...'),
+    )
     expect(
-      sortTrigger.compareDocumentPosition(submitButton) & Node.DOCUMENT_POSITION_FOLLOWING,
+      submitButton.compareDocumentPosition(screen.getByLabelText('Sort list')) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy()
   })
 
-  it('renders children before the sort dropdown and submit button', () => {
+  it('renders children before the sort dropdown', () => {
     render(
       <ListFilters
         searchKind='topics'
@@ -202,14 +204,9 @@ describe('ListFilters', () => {
     )
     const child = screen.getByRole('button', { name: 'Custom child' })
     const sortTrigger = screen.getByLabelText('Sort list')
-    const submitButton = screen.getByRole('button', { name: 'Search' })
     // Child before sort
     expect(
       child.compareDocumentPosition(sortTrigger) & Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy()
-    // Child before submit
-    expect(
-      child.compareDocumentPosition(submitButton) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy()
   })
 })

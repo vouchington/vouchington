@@ -55,6 +55,26 @@ describe('inline article list', () => {
     expect(screen.getByText('Excerpt')).toBeVisible()
   })
 
+  it('says why an item matched when it has Hacker News references', () => {
+    const item = makeRssFeedItem({ id: 'referenced' })
+    const data = projectMediaListing({
+      results: [
+        {
+          id: item.id,
+          __entity_type: 'rss_feed_item',
+          published_at: item.published_at,
+          story_id: null,
+        },
+      ],
+      rss_feed_items: { referenced: item },
+      rss_feed_item_elections: {},
+      rss_feed_item_hacker_news_references: { referenced: { story_count: 1, comment_count: 2 } },
+      page_info: { has_next_page: false, start_cursor: null, end_cursor: null },
+    })
+    render(<InlineNewsList data={data} />)
+    expect(screen.getByText(/Seen on Hacker News/)).toBeVisible()
+  })
+
   it('opens the story members from the preview and loads continuation members', async () => {
     const primary = makeRssFeedItem({
       id: 'primary',

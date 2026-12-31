@@ -1,14 +1,11 @@
 'use client'
 
 import { useCallback } from 'react'
-import Link from 'next/link'
-import { Card, CardContent, CardHeader } from '@/components/ui/card'
+import { Card, CardContent } from '@/components/ui/card'
+import { NewsItemCardHeader } from '@/components/feed/news-item-card-header'
 import { MarkUnreadButton } from '@/components/shared/read-bookmark'
 import { useReadBookmark } from '@/components/shared/use-read-bookmark'
-import { SharedByline } from '@/components/shared/shared-byline'
 import { RssArticleContent } from '@/components/rss-feed-items/rss-article-content'
-import { RssFeedItemTitle } from '@/components/rss-feed-items/rss-feed-item-title'
-import { articleLink } from '@/lib/api/client/reader-click'
 import { appendUtm, isExternalHref, OUTBOUND_UTM } from '@/lib/url/utm'
 import { selectEmbedPreview } from '@/lib/embeds/embed-preview'
 import { useTranslations } from '@/lib/i18n/use-translations'
@@ -17,7 +14,6 @@ import { decodeHtmlEntities } from '@ts-shared/utils/html'
 import type { MediaListing } from '@/lib/view-models/media-listing'
 import type { NewsCommunityDiscussionTarget } from './community-discussion-types'
 import { NewsItemActions } from './news-item-actions'
-import { NewsItemHeader } from './news-item-header'
 import { InlineStorySources } from './inline-story-sources'
 
 export function InlineNewsItem({
@@ -75,35 +71,18 @@ export function InlineNewsItem({
       data-shortcut-row=''
       data-read={read || undefined}
     >
-      <Card className={read ? 'bg-muted/30' : undefined}>
-        <CardHeader>
-          {result.shared_by_id && (
-            <SharedByline
-              sharedByUser={page.users?.[result.shared_by_id]}
-              sharedAt={result.shared_at}
-              shareNote={result.note}
-            />
-          )}
-          <h2 className='text-xl font-semibold leading-tight'>
-            <Link
-              href={href}
-              {...articleLink(id)}
-              onClick={() => setRead(true)}
-              className='hover:underline'
-              rel='nofollow noopener noreferrer'
-              target='_blank'
-              prefetch={false}
-              data-shortcut-item=''
-            >
-              <RssFeedItemTitle
-                title={title}
-                detectedLanguage={item.lingua_rs_detected_language}
-                fallback={t('shared.sourceKind.untitled')}
-              />
-            </Link>
-          </h2>
-          <NewsItemHeader item={item} />
-        </CardHeader>
+      <Card className={read ? 'relative bg-muted/30' : 'relative'}>
+        <NewsItemCardHeader
+          item={item}
+          sharedByUser={result.shared_by_id ? page.users?.[result.shared_by_id] : undefined}
+          sharedAt={result.shared_at}
+          shareNote={result.note}
+          isAuthenticated={isAuthenticated}
+          outboundUrl={href}
+          authoredTitle={title}
+          onOpen={() => setRead(true)}
+          inline
+        />
         <CardContent className='space-y-4'>
           <RssArticleContent
             item={item}
@@ -113,6 +92,7 @@ export function InlineNewsItem({
             t={t}
             uiLocale={uiLocale}
             deferMedia
+            bare
           />
           <InlineStorySources
             key={result.story_id ?? id}
@@ -135,11 +115,12 @@ export function InlineNewsItem({
             viewerBookmarks={bookmarks}
             communityDiscussionTarget={communityDiscussionTarget}
             communityDiscussionUrls={[{ id: item.url.id, url: item.url.url }]}
-            variant='modal-footer'
-          />
-          <MarkUnreadButton
-            read={read}
-            onClear={() => setRead(false)}
+            readAction={
+              <MarkUnreadButton
+                read={read}
+                onClear={() => setRead(false)}
+              />
+            }
           />
         </CardContent>
       </Card>
