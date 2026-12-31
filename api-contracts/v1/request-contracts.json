@@ -46720,6 +46720,9 @@
           "has_related_posts": {
             "type": "boolean"
           },
+          "include_content": {
+            "type": "boolean"
+          },
           "limit": {
             "default": 25,
             "maximum": 100,
@@ -46728,6 +46731,9 @@
           },
           "q": {
             "type": "string"
+          },
+          "read": {
+            "type": "boolean"
           },
           "time_range": {
             "enum": ["1d", "1w", "1m", "1y", "all"],
@@ -47833,6 +47839,9 @@
             "type": "boolean"
           },
           "has_related_posts": {
+            "type": "boolean"
+          },
+          "include_content": {
             "type": "boolean"
           },
           "limit": {
@@ -55911,6 +55920,23 @@
         "type": "object"
       }
     },
+    "PUT:/api/v1/bookmarks/batch": {
+      "body": {
+        "additionalProperties": false,
+        "properties": {
+          "entity_ids": {
+            "items": { "format": "uuid", "type": "string" },
+            "minItems": 1,
+            "maxItems": 500,
+            "type": "array"
+          },
+          "entity_type": { "const": "rss_feed_item" },
+          "predicate": { "const": "read" }
+        },
+        "required": ["entity_type", "predicate", "entity_ids"],
+        "type": "object"
+      }
+    },
     "PUT:/api/v1/bookmarks/:entityType/:entityId/:predicate": {
       "path": {
         "properties": {
@@ -57188,6 +57214,9 @@
         "rss_feed_items": {
           "$ref": "#/components/schemas/Record_string_ViewRssFeedItem"
         },
+        "rss_feed_item_content_html": {
+          "$ref": "#/components/schemas/Record_string_string"
+        },
         "rss_feed_item_elections": {
           "$ref": "#/components/schemas/Record_string_ViewRssFeedItemElection"
         },
@@ -57511,6 +57540,9 @@
         },
         "rss_feed_items": {
           "$ref": "#/components/schemas/Record_string_ViewRssFeedItem"
+        },
+        "rss_feed_item_content_html": {
+          "$ref": "#/components/schemas/Record_string_string"
         },
         "rss_feed_item_elections": {
           "$ref": "#/components/schemas/Record_string_ViewRssFeedItemElection"
@@ -59132,6 +59164,17 @@
         }
       },
       "required": ["images"],
+      "type": "object"
+    },
+    "PUT:/api/v1/bookmarks/batch": {
+      "additionalProperties": false,
+      "properties": {
+        "entity_ids": {
+          "items": { "format": "uuid", "type": "string" },
+          "type": "array"
+        }
+      },
+      "required": ["entity_ids"],
       "type": "object"
     },
     "PUT:/api/v1/bookmarks/:entityType/:entityId/:predicate": {

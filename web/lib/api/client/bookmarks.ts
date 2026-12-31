@@ -2,6 +2,7 @@
 
 import { clientApi } from './instance'
 import type { BookmarkResponseBody, BookmarksResponseBody } from '@/types/api-responses'
+import { authRecoveryFetch } from './auth-recovery-fetch'
 
 const inflightBookmarkGets = new Map<string, Promise<BookmarksResponseBody>>()
 
@@ -42,4 +43,17 @@ export async function unbookmarkEntity(
   await clientApi.delete(
     `/api/v1/bookmarks/${encodeURIComponent(entityType)}/${encodeURIComponent(entityId)}/${encodeURIComponent(predicate)}`,
   )
+}
+
+export async function markRssItemsRead(ids: string[]): Promise<string[]> {
+  const response = await authRecoveryFetch('/api/v1/bookmarks/batch', {
+    method: 'PUT',
+    credentials: 'same-origin',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ entity_type: 'rss_feed_item', predicate: 'read', entity_ids: ids }),
+    keepalive: true,
+  })
+  if (!response.ok) throw new Error(`Read bookmark batch failed (${response.status})`)
+  const result = (await response.json()) as { entity_ids: string[] }
+  return result.entity_ids
 }

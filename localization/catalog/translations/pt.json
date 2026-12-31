@@ -7933,6 +7933,7 @@
 {"id":"copy.shared.navigation.communityNewsFilter","value":"Selecionar filtro de notícias da comunidade"},
 {"id":"copy.shared.navigation.findFriends","value":"Navegação para encontrar amigos"},
 {"id":"copy.shared.navigation.shortcutsHint","value":"Acesso rápido a ações comuns."},
+{"id":"copy.shared.newsReadingView.inline","value":"Artigos completos"},
 {"id":"copy.shared.nothingTagged","value":"Nada marcado ainda."},
 {"id":"copy.shared.oauth.consent.sensitivePermissionsHeading","value":"Permissões sensíveis: acesso explícito"},
 {"id":"copy.shared.oauthButton.connecting","value":"Conectando..."},

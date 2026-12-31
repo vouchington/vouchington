@@ -15,8 +15,10 @@ import { useNewsItemClusters } from './use-news-item-clusters'
 import type { NewsCommunityDiscussionTarget } from './community-discussion-types'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { HackerNewsReferencesProvider } from '@/components/hacker-news/hacker-news-references-context'
+import { InlineNewsList } from './inline-news-list'
 
 interface NewsItemClusterListProps {
+  inline?: boolean
   impressions?: ReadingList
   data: MediaListing
   nextPageEndpoint?: string
@@ -29,7 +31,11 @@ interface NewsItemClusterListProps {
 
 const EMPTY_PAGE_PARAMS: PaginatedListParams = {}
 
-export function NewsItemClusterList({
+export function NewsItemClusterList(props: NewsItemClusterListProps) {
+  return props.inline ? <InlineNewsList {...props} /> : <ArticleCardClusters {...props} />
+}
+
+function ArticleCardClusters({
   impressions,
   data,
   nextPageEndpoint = '',

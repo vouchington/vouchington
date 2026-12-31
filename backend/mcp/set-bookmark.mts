@@ -42,7 +42,7 @@ const TARGET = {
 const tool: MergedToolSource<SetBookmarkArgs, { success: true; results: BookmarkTargetResult[] }> =
   {
     schema: {
-      description: `Follow, save, mute, or block up to ${bookmarksWorkMaxValues.set_bookmark_max_targets} targets.`,
+      description: `Set a bookmark on up to ${bookmarksWorkMaxValues.set_bookmark_max_targets} targets. Use read to mark posts or RSS items read.`,
       parameters: {
         type: 'object',
         properties: {
@@ -68,6 +68,7 @@ const tool: MergedToolSource<SetBookmarkArgs, { success: true; results: Bookmark
       annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false },
       api: [
         { method: 'PUT', path: '/api/v1/bookmarks/:entityType/:entityId/:predicate' },
+        { method: 'PUT', path: '/api/v1/bookmarks/batch' },
         { method: 'POST', path: '/api/v1/my/import/topics' },
       ],
       selectApi: args => {

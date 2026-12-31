@@ -30839,7 +30839,7 @@
     },
     "GET:/api/v1/feeds/rss_feed_items/:feed_type": {
       "bodyKind": "content",
-      "hash": "48df5a0ec932eecea6f31677a78dac7163beec60f7c64dda86321b2da5ccc782",
+      "hash": "43dba34a8a3c517d208d285a18a45ff61e6ac524384572061759be33072b6b96",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "GET",
@@ -31023,6 +31023,16 @@
               "schema": {
                 "name": "Record<string,unknown>",
                 "type": "ref"
+              }
+            },
+            "rss_feed_item_content_html": {
+              "required": false,
+              "schema": {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "properties": {},
+                "type": "object"
               }
             },
             "rss_feed_item_elections": {

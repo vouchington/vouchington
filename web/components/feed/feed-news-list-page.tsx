@@ -21,6 +21,7 @@ import { RssFeedItemModal } from '@/components/rss-feed-items/rss-feed-item-moda
 import { getListSearchErrorMessage, isListSearchErrorResult } from '@/lib/api/list-search-error'
 import { getTranslations } from '@/lib/i18n/get-translations'
 import { type MediaFeedRouteConfig, getMediaFeedEmptyState } from './feed-media-empty-states'
+import { INLINE_READING_PAGE_SIZE, isInlineNewsReading } from '@/lib/preferences/news-reading-view'
 
 interface FeedNewsListPageProps {
   config: MediaFeedRouteConfig
@@ -36,13 +37,15 @@ const mediaTypeByCategory: Record<MediaFeedRouteConfig['category'], string> = {
 
 export async function FeedNewsListPage({ config, searchParams, action }: FeedNewsListPageProps) {
   const endpoint = `/api/v1/feeds/rss_feed_items/${config.feedType}`
+  const inline = isInlineNewsReading(searchParams)
   const query = typeof searchParams.q === 'string' ? searchParams.q : undefined
   const mediaType = mediaTypeByCategory[config.category]
   const configPromise = getHackerNewsConfig()
   async function loadItems() {
     const filter = searchParams[HACKER_NEWS_FILTER_PARAM] === '1' ? await configPromise : undefined
     const queryParams = {
-      limit: FEED_PAGE_LIMIT,
+      limit: inline ? INLINE_READING_PAGE_SIZE : FEED_PAGE_LIMIT,
+      ...(inline ? { include_content: true } : {}),
       ...(searchParams.unread === '1' ? { read: false } : {}),
       ...(query ? { q: query } : {}),
       ...(mediaType ? { media_type: mediaType } : {}),
@@ -84,7 +87,7 @@ export async function FeedNewsListPage({ config, searchParams, action }: FeedNew
               showHackerNewsFilter
             />
           }
-          viewToggle={<FeedViewToggle />}
+          viewToggle={<FeedViewToggle inline={inline} />}
           action={action}
         />
         {await renderStreamedSection(
@@ -99,7 +102,8 @@ export async function FeedNewsListPage({ config, searchParams, action }: FeedNew
             return data ? (
               <NewsItemClusterList
                 impressions={{ list_kind: 'feed_news' }}
-                data={projectMediaListing(data)}
+                data={projectMediaListing(data, inline)}
+                inline={inline}
                 nextPageEndpoint={endpoint}
                 nextPageParams={queryParams}
                 emptyState={emptyState}
