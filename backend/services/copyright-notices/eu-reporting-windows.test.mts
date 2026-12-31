@@ -34,13 +34,14 @@ describe('DSA copyright half-open recorded-time windows', () => {
     })
     const noticeAt = await readEuFactRecordedAt('notice', noticeId)
     const restrictionAt = await readEuFactRecordedAt('restriction', noticeId)
-    const [arrival, before, at, restrictionBefore, restriction] = await Promise.all([
-      readDsaCopyrightNoticeFigures(ARRIVED_AT, after(ARRIVED_AT, 1), [noticeId]),
-      readDsaCopyrightNoticeFigures(after(noticeAt, -1), noticeAt, [noticeId]),
-      readDsaCopyrightNoticeFigures(noticeAt, after(noticeAt, 1), [noticeId]),
-      readDsaCopyrightNoticeFigures(after(restrictionAt, -1), restrictionAt, [noticeId]),
-      readDsaCopyrightNoticeFigures(restrictionAt, after(restrictionAt, 1), [noticeId]),
-    ])
+    // Read one window at a time so these boundary checks reuse a pool client.
+    const noticesAt = (start: Date) =>
+      readDsaCopyrightNoticeFigures(start, after(start, 1), [noticeId])
+    const arrival = await noticesAt(ARRIVED_AT)
+    const before = await noticesAt(after(noticeAt, -1))
+    const at = await noticesAt(noticeAt)
+    const restrictionBefore = await noticesAt(after(restrictionAt, -1))
+    const restriction = await noticesAt(restrictionAt)
 
     expect(arrival.notices_received_count).toBe(0)
     expect(before.notices_received_count).toBe(0)
@@ -70,12 +71,12 @@ describe('DSA copyright half-open recorded-time windows', () => {
       rationale: 'The original no-action decision remains appropriate.',
     })
     const decisionAt = await readEuFactRecordedAt('redress_decision', requestId)
-    const [arrival, requestWindow, decisionBefore, decision] = await Promise.all([
-      readDsaCopyrightComplaintFigures(ARRIVED_AT, after(ARRIVED_AT, 1), [scene.noticeId]),
-      readDsaCopyrightComplaintFigures(requestAt, after(requestAt, 1), [scene.noticeId]),
-      readDsaCopyrightComplaintFigures(after(decisionAt, -1), decisionAt, [scene.noticeId]),
-      readDsaCopyrightComplaintFigures(decisionAt, after(decisionAt, 1), [scene.noticeId]),
-    ])
+    const complaintsAt = (start: Date) =>
+      readDsaCopyrightComplaintFigures(start, after(start, 1), [scene.noticeId])
+    const arrival = await complaintsAt(ARRIVED_AT)
+    const requestWindow = await complaintsAt(requestAt)
+    const decisionBefore = await complaintsAt(after(decisionAt, -1))
+    const decision = await complaintsAt(decisionAt)
 
     expect(arrival.complaints_by_submitter.notifier).toBe(0)
     expect(requestWindow.complaints_by_submitter.notifier).toBe(1)
