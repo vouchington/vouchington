@@ -98,8 +98,14 @@ test.describe('Feed Share And Send', () => {
     await withMonitoredPage(async reader => {
       await loginAsUser(reader, newcomer.id)
       await navigateTo(reader, `/user/${sharerUsername}`)
-      await reader.getByText('Shared', { exact: true }).click()
+      const about = reader.getByTestId('user-profile-tab-about')
+      await expect(about).toHaveAttribute('data-active', 'true')
+      const selectedColor = await about.evaluate(tab => getComputedStyle(tab).backgroundColor)
+      const shared = reader.getByTestId('user-profile-tab-shared')
+      await shared.click()
       await expect(reader).toHaveURL(`/user/${sharerUsername}/shared`)
+      await expect(shared).toHaveAttribute('aria-current', 'page')
+      await expect(shared).toHaveCSS('background-color', selectedColor)
       await expect(reader.getByRole('link', { name: sharedPostTitle })).toBeVisible()
       await expect(reader.getByText('The final paragraph is worth reading.')).toBeVisible()
       await expect(reader.getByRole('link', { name: 'RSS feed' })).toHaveAttribute(

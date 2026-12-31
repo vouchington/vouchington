@@ -88,6 +88,7 @@ export function UserProfileTabs({ usernameOrId, metrics }: UserProfileTabsProps)
               prefetch={false}
               scroll={false}
               aria-current={tab.name === activeTopLevel ? 'page' : undefined}
+              className='aria-[current=page]:focus:bg-primary aria-[current=page]:focus:text-primary-foreground aria-[current=page]:hover:bg-primary aria-[current=page]:hover:text-primary-foreground'
               // oxlint-disable-next-line no-mistakes/playwright-literals -- dynamic identifier from tab config
               data-pw={`user-profile-tab-${tab.name}`}
             >
