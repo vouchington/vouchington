@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { backendDataStoreTestDefaults } from '../vitest-config/backend-data-projects.mts'
+import { keepRepositoryCoverage } from './repository-coverage.mts'
 import { checkBunSkips } from './junit.mts'
 import { runWebChild } from './web-child.mts'
 
@@ -76,6 +77,7 @@ export async function runStoreBatches(
     )
     if (result.status !== 0) return result.status
     for (const path of coverage ? [junit, join(directory, 'lcov.info')] : [junit]) {
+      if (path !== junit) keepRepositoryCoverage(path)
       if (!statSync(path).size) throw new Error(`Empty batch report: ${path}`)
     }
     checkBunSkips(junit)

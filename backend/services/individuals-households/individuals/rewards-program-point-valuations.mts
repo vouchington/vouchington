@@ -1,3 +1,5 @@
+import { POINT_VALUATION_ALREADY_EXISTS } from '@modules/on-error/error-codes'
+import { createCodedError } from '@vouchington/sentry'
 import { isForeignKeyViolation, isUniqueViolation } from '@vouchington/postgres'
 import { getOrCreateIndividual } from './individuals.mts'
 import {
@@ -114,7 +116,8 @@ export const createIndividualRewardsProgramPointValuation = async (
     }
     if (isForeignKeyViolation(err)) assert(false, 422, 'Invalid rewards_program_id')
     if (isUniqueViolation(err, ...duplicatePointValuationConstraintNames)) {
-      assert(false, 409, 'You already have a valuation for this rewards program')
+      const message = 'You already have a valuation for this rewards program'
+      throw createCodedError(409, message, POINT_VALUATION_ALREADY_EXISTS)
     }
     throw err
   }

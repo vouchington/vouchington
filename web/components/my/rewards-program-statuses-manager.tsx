@@ -13,6 +13,7 @@ import {
   updateMyRewardsProgramStatus,
 } from '@/lib/api/client'
 import onError from '@/lib/on-error'
+import { reportStatusEditError } from '@/lib/api/financial-edit-errors'
 import { reportMissingEntry } from './report-missing-entry'
 import { onSuccess } from '@/lib/on-error/on-success'
 import { AddStatusForm } from './rewards-program-statuses-manager/add-status-form'
@@ -112,9 +113,7 @@ export function RewardsProgramStatusesManager({ initialPage }: Props) {
       })
     } catch (err) {
       if (reportMissingEntry(err, t)) return
-      onError(err, {
-        fallback: t('extracted.my.rewardsProgramStatusesManager.failedToUpdateStatus_9e93be01'),
-      })
+      reportStatusEditError(err, t)
     } finally {
       activeMutationIds.current.delete(id)
     }
