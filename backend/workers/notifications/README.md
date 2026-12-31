@@ -1,5 +1,9 @@
 # Notifications workers
 
+## DSA statement replay
+
+The worker checks the provider URL and token before claiming a replay. If either is missing, it returns `configuration_missing` without recording an attempt. The scheduled sweep can enqueue the pending submission once configuration is restored.
+
 ## Post proof expiry
 
 The five-minute schedule scans pending, unanswered deadlines in ascending deadline and report ID order. Each page carries the original evaluation time into its continuation. The worker rechecks the request and post under the post writer lock. Removal and report resolution commit together.

@@ -2,7 +2,7 @@ import { appendFileSync, readFileSync } from 'node:fs'
 import { coverageConfigForScope } from '../test-helpers/vitest-config/coverage-config.mts'
 import { withV8Report } from './filter-bun-coverage.mts'
 
-// The full store trial has no Vitest shard to report unimported files. Carry
+// Bun store runs have no Vitest shard to report unimported files. Carry
 // over only explicit zero-line records. Missing executable files must still fail.
 const report = 'coverage/lcov.info'
 if (!readFileSync(report, 'utf8').includes('\nDA:'))

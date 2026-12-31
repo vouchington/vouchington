@@ -41,6 +41,17 @@ export function classifyDeployedApiInput({
   if (required.has(name)) return 'required'
   if (platform.has(name)) return 'platform'
   if (runtimeSurfaces.some(surface => surface.startsWith('ecs-backend-'))) return 'optional'
+  // API producers share the GlideMQ command client with workers. Staging also
+  // reads the queue class through the pool environment to select API pool sizes.
+  if (
+    name === 'WORKER_QUEUE_REQUEST_TIMEOUT_MS' ||
+    name === 'WORKER_QUEUE_INFLIGHT_REQUESTS_LIMIT' ||
+    (name === 'WORKER_QUEUE_CLASS' && runtimeSurfaces.includes('ecs-worker-environment')) ||
+    readers.some(
+      path => path.startsWith('backend/api/') || path.startsWith('backend/entrypoints/api/'),
+    )
+  )
+    return 'optional'
   if (runtimeSurfaces.some(surface => surface.startsWith('ecs-worker-'))) return 'worker'
   const backend = readers.filter(
     path =>

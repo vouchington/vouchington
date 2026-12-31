@@ -457,11 +457,7 @@
     {
       // Policy: Bun 1.5 suggests <img> for named inline SVGs (#8811). Keep role="img"
       // and the accessible names. An img cannot contain the chart or wordmark paths.
-      "files": [
-        "components/evals/curve.tsx",
-        "components/evals/embedding-curve.tsx",
-        "components/icons/voucha-brand-icons.tsx"
-      ],
+      "files": ["components/evals/rate-chart.tsx", "components/icons/voucha-brand-icons.tsx"],
       "rules": {
         "jsx-a11y/prefer-tag-over-role": "off"
       }

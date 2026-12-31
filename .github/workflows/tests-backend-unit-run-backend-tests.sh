@@ -129,14 +129,18 @@ vitest_status=0
 (
   unset VITEST_MAX_WORKERS
   export VITEST_BACKEND_MAX_WORKERS="$vitest_workers"
+  use_bun_stores=false
   plan_options=()
   if [ "${BUN_STORE_TRIAL:-false}" = true ]; then
     if [ "${GITHUB_EVENT_NAME:-}" != workflow_dispatch ] || [ "${BUN_BUDGET_TRIAL:-false}" = true ]; then
       echo '::error::Dispatch the store trial separately from the budget trial'
       exit 1
     fi
-    plan_options=(--include-stores)
     export VITEST_COVERAGE_ENABLED=true
+  fi
+  if [ "${BUN_STORE_TRIAL:-false}" = true ] || [ "${BUN_SELECTED_STORES:-false}" = true ]; then
+    use_bun_stores=true
+    plan_options=(--include-stores)
   fi
   if [ "${BUN_BUDGET_TRIAL:-false}" = true ]; then
     if [ "${GITHUB_EVENT_NAME:-}" != workflow_dispatch ] || [ "$CI_SHARD" != 1/1 ] || [ "${CI_BUDGET_SHARD:-0}" != 1 ] || [ -n "${CI_SHARD_FILES:-}" ]; then
@@ -168,6 +172,10 @@ vitest_status=0
     # Both runners consume the same assignment. Do not start Vitest for a Bun-only list,
     # or Bun for an empty subset (it would run the whole project).
     declare -A native_files=()
+    if [ "${BUN_SELECTED_STORES:-false}" = true ] && [ -z "${CI_SHARD_FILES:-}" ]; then
+      echo '::error::Missing backend files for selected PR shard'
+      exit 1
+    fi
     native_count=0
     native_plan=$(node "$GITHUB_WORKSPACE/ci/vitest/backend-bun.mts" "${plan_options[@]}" "${shard_args[@]}") || exit 1
     while read -r project files; do
@@ -176,7 +184,7 @@ vitest_status=0
       native_count=$((native_count + ${#assigned[@]}))
     done <<<"$native_plan"
     mixed=0
-    if [ "${BUN_STORE_TRIAL:-false}" = true ]; then
+    if [ "$use_bun_stores" = true ]; then
       project=backend-data-stores
       read -r -a stores <<<"${native_files[$project]?Missing store assignment}"
       if (( ${#stores[@]} )); then
