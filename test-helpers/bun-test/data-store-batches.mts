@@ -63,6 +63,8 @@ export async function runStoreBatches(
         env: {
           ...process.env,
           BUN_TEST_FORK_LEAK_DIR: history.path,
+          // Three shared processes can hold both read and write pools. Bound
+          // idle bursts without changing the isolated comparison or the guard.
           ...(shared ? { PG_TEST_POOL_MAX: process.env.PG_TEST_POOL_MAX ?? '8' } : {}),
           BUN_TEST_SHARED_STORES: shared ? '1' : '0',
         },

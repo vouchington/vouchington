@@ -99,6 +99,12 @@ The diagnostic starts the data stores and AWS and GCS emulators once. It closes 
 
 To measure setup reuse, add `--shared` and choose a new report directory. Each process runs up to 16 files with `--parallel=1 --no-isolate`. The coordinator runs at most two processes at once, or three with `--workers 3`. As each process finishes, the coordinator starts a new one for the next 16 files. On failure it stops starting batches and waits for active processes to finish. Bun 1.5 runs preload teardown after each file with higher internal parallelism, which closes pools that later files still use.
 
+Shared children default to eight connections per PostgreSQL read or write pool.
+Three processes can therefore hold up to 48 read and write connections combined,
+excluding auxiliary pools. This bounds idle connections after concurrent work,
+but queries may queue sooner. Set `PG_TEST_POOL_MAX` explicitly to compare
+pool sizes. Isolated runs keep their existing defaults.
+
 The shared diagnostic checks worker attachments, drains queues and restores dynamic config fields at file boundaries. Store shutdown runs once per process. Module state can survive across files. Compare case names, coverage and SQL checks against the isolated run and repeat in a different order before drawing conclusions.
 
 Each batch starts with fresh leak history. Use the normal Vitest job for CI, including its shard-wide SQL checks and coverage gates. The diagnostic does not publish CI artifacts.
