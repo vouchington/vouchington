@@ -120,6 +120,12 @@ the final handshake sample. The detector can select an earlier sample while a
 socket is unresolved, so the two TCP totals can differ. Neither history discounts
 idle clients from the leak check.
 
+After a Bun `TCPSocketWrap` failure the worker waits 200 ms and samples once
+more, so the test pools' 100 ms idle timers have a chance to run. The follow-up
+compares socket identities with the final handshake sample and reports current
+pool counts. A drop is evidence of turnover. It cannot clear the failure or
+advance the detector's history.
+
 ## Fake timers must be restored after every test
 
 Fake timers are process-global. Under `isolate: false` a missing `vi.useRealTimers()` leaks into every later file in the fork. A root `afterEach` guard fails the test and restores real timers. When a spy wraps a fake timer global, call `vi.restoreAllMocks()` before `vi.useRealTimers()`, or the spy's restore callback reinstalls the fake later.

@@ -1,4 +1,5 @@
 import { performance } from 'node:perf_hooks'
+import { setTimeout as delay } from 'node:timers/promises'
 import type { PoolMetrics, PoolSocketHandles as Handles } from '@vouchington/vitest/diagnostics'
 
 // Distinguish an established socket becoming pool-owned from a new connection.
@@ -58,6 +59,21 @@ export function trackBunSocketOwnership(read: () => Handles | null) {
       previous = latest
       previousTime = now
       latest = null
+    },
+    async followUp(readPools: () => PoolMetrics | null) {
+      // Only after a TCP verdict. Give the test pools' 100 ms idle timers a
+      // chance to run without introducing another detector checkpoint.
+      try {
+        await delay(200)
+        const current = read()
+        if (!current || !previous) return 'Bun TCP follow-up unavailable'
+        const changes = describeChanges(previous, current, performance.now() - previousTime)
+        const counts = detectorCounts(current.active.size, readPools())
+        return `Bun TCP follow-up since last sample: ${changes}; TCP/PG idle/non-idle or connecting/waiting: ${counts}`
+      } catch {
+        // A secondary diagnostic must never replace the original failure.
+        return 'Bun TCP follow-up unavailable'
+      }
     },
     describe() {
       return [
