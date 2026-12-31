@@ -51,7 +51,7 @@ function press(name: string) {
   const button = screen
     .getAllByRole('button', { name })
     .find(candidate => !candidate.hasAttribute('disabled'))!
-  button.focus()
+  act(() => button.focus())
   fireEvent.click(button)
 }
 
@@ -64,6 +64,100 @@ describe('ApplicationReview focus', () => {
     vi.clearAllMocks()
     vi.mocked(approveApplication).mockResolvedValue(undefined as never)
     vi.mocked(rejectApplication).mockResolvedValue(undefined as never)
+  })
+
+  it.each(['first', 'second'])(
+    'keeps each application busy when the %s request settles first',
+    async order => {
+      const first = Promise.withResolvers<void>()
+      const second = Promise.withResolvers<void>()
+      vi.mocked(approveApplication)
+        .mockReturnValueOnce(first.promise)
+        .mockReturnValueOnce(second.promise)
+      render(review(['a', 'b', 'c']))
+      const [a, b, c] = screen.getAllByRole('button', { name: 'Approve' })
+      const [rejectA, rejectB] = screen.getAllByRole('button', { name: 'Reject' })
+      fireEvent.click(a!)
+      fireEvent.click(b!)
+      expect(a).toBeDisabled()
+      expect(b).toBeDisabled()
+      expect(rejectA).toBeDisabled()
+      expect(rejectB).toBeDisabled()
+      expect(c).toBeEnabled()
+      fireEvent.click(a!)
+      expect(approveApplication).toHaveBeenCalledTimes(2)
+      const [done, remaining] =
+        order === 'first' ? ([first, second] as const) : ([second, first] as const)
+      await act(async () => done.reject(new Error('offline')))
+      expect(order === 'first' ? a : b).toBeEnabled()
+      expect(order === 'first' ? b : a).toBeDisabled()
+      await act(async () => remaining.resolve())
+      expect(screen.getByText('Approved')).toBeVisible()
+      expect(screen.getAllByRole('button', { name: 'Approve' })).toHaveLength(2)
+    },
+  )
+
+  it('keeps separate reasons while a rejection is pending', async () => {
+    const saving = Promise.withResolvers<void>()
+    vi.mocked(rejectApplication).mockReturnValueOnce(saving.promise)
+    render(review(['a', 'b']))
+    press('Reject')
+    fireEvent.change(screen.getByLabelText('Rejection reason'), { target: { value: 'First' } })
+    press('Confirm Reject')
+    expect(firstButton('Cancel')).toBeDisabled()
+    press('Reject')
+    const reasons = screen.getAllByLabelText('Rejection reason')
+    fireEvent.change(reasons[1]!, { target: { value: 'Second' } })
+    await act(async () => saving.reject(new Error('offline')))
+    expect(reasons[0]).toHaveValue('First')
+    expect(reasons[1]).toHaveValue('Second')
+  })
+
+  it.each([
+    [0, 1],
+    [1, 0],
+  ])('returns to the right Reject button when cancelling draft %i then %i', (first, second) => {
+    render(review(['a', 'b']))
+    press('Reject')
+    press('Reject')
+    const cancelButtons = screen.getAllByRole('button', { name: 'Cancel' })
+    for (const index of [first, second]) {
+      const cancel = cancelButtons[index]!
+      const row = cancel.closest('[data-focus-row]')!
+      act(() => cancel.focus())
+      fireEvent.click(cancel)
+      expect(row.querySelector('[data-focus-return]')).toHaveFocus()
+    }
+  })
+
+  it('stays on the application just rejected with a different draft open', async () => {
+    render(review(['a', 'b']))
+    press('Reject')
+    press('Reject')
+    const confirm = screen.getAllByRole('button', { name: 'Confirm Reject' })[1]!
+    act(() => confirm.focus())
+    fireEvent.click(confirm)
+    await screen.findByText('Rejected')
+    await waitFor(() =>
+      expect(screen.getAllByRole('button', { name: 'Show details' })[1]).toHaveFocus(),
+    )
+  })
+
+  it('returns to the failed newer approval even while the older one is pending', async () => {
+    const older = Promise.withResolvers<void>()
+    const newer = Promise.withResolvers<void>()
+    vi.mocked(approveApplication)
+      .mockReturnValueOnce(older.promise)
+      .mockReturnValueOnce(newer.promise)
+    render(review(['a', 'b']))
+    const second = screen.getAllByRole('button', { name: 'Approve' })[1]!
+    press('Approve')
+    press('Approve')
+    act(() => second.blur())
+    await act(async () => newer.reject(new Error('offline')))
+    expect(second).toHaveFocus()
+    await act(async () => older.resolve())
+    expect(second).toHaveFocus()
   })
 
   it('moves to the reason when Reject opens it, and back on Cancel', () => {
