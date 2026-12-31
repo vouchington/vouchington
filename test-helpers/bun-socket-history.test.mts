@@ -2,6 +2,33 @@ import { describe, expect, it, vi } from 'vitest'
 import { trackBunSocketOwnership } from './bun-test/socket-history.mts'
 
 describe('Bun socket checkpoint history', () => {
+  it('reports drained clients without changing the checkpoint history', async () => {
+    const client = {}
+    const other = {}
+    const history = trackBunSocketOwnership(
+      vi
+        .fn()
+        .mockReturnValueOnce({ active: new Set([client, other]), owned: new Set([client]) })
+        .mockReturnValueOnce({ active: new Set([other]), owned: new Set() }),
+    )
+    history.sample()
+    history.checkpoint(2, null)
+    const before = history.describe()
+    const followUp = await history.followUp(() => ({
+      write: { total: 0, idle: 0, nonIdleOrConnecting: 0, waiting: 0 },
+    }))
+    expect(followUp).toContain('pg +0/-1 other +0/-0')
+    expect(followUp).toContain('waiting: 1/0/0/0')
+    expect(history.describe()).toBe(before)
+  })
+
+  it('preserves evidence if the follow-up fails', async () => {
+    const history = trackBunSocketOwnership(() => {
+      throw new Error('sample failed')
+    })
+    await expect(history.followUp(() => null)).resolves.toBe('Bun TCP follow-up unavailable')
+  })
+
   it('keeps only the last sample per test and expires old counts', () => {
     const client = {}
     const handles = { active: new Set([client, {}]), owned: new Set([client]) }

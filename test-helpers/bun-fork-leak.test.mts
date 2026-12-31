@@ -178,7 +178,13 @@ describe('Bun Linux fork leak guard', () => {
       ),
       junit: expect.stringContaining('tests="15" assertions="0" failures="2" skipped="0"'),
     }
-    expect(runGuard(false)).toMatchObject(supported ? retained : unsupported)
+    const result = runGuard(false)
+    expect(result).toMatchObject(supported ? retained : unsupported)
+    expect(result.output).toMatch(
+      supported
+        ? /Bun TCP follow-up since last sample: \d+ms pg \+0\/-0 other \+0\/-0/
+        : /require Linux procfs/,
+    )
   })
 
   it('does not report promptly closed endpoints on supported platforms', () => {
