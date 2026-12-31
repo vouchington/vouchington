@@ -6,7 +6,7 @@ import { useTranslations } from '@/lib/i18n/use-translations'
 
 type CommunityDangerZoneProps = Pick<
   CommunitySettingsFormState,
-  'confirmArchive' | 'error' | 'handleArchive' | 'isArchived' | 'isBusy' | 'loading'
+  'confirmArchive' | 'error' | 'handleArchive' | 'isArchived' | 'isBusy' | 'archiving'
 >
 
 export function CommunityDangerZone(props: CommunityDangerZoneProps) {
@@ -34,12 +34,12 @@ export function CommunityDangerZone(props: CommunityDangerZoneProps) {
       )}
       <Button
         variant='destructive'
-        loading={props.loading && props.confirmArchive}
+        loading={props.archiving}
         disabled={props.isBusy}
         onClick={props.handleArchive}
         data-pw='community-archive-button'
       >
-        {props.loading && props.confirmArchive
+        {props.archiving
           ? props.isArchived
             ? t('shared.communityArchive.restoring')
             : t('shared.communityArchive.archiving')
