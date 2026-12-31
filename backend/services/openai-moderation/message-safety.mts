@@ -30,7 +30,13 @@ export async function checkMessageSafety(
   if (checkPromptInjection(message, PROMPT_INJECTION_PATTERNS)) {
     throw createHttpError(400, 'Potential prompt injection detected', { code: 'PROMPT_INJECTION' })
   }
+  await checkContentModeration(message, deps)
+}
 
+export async function checkContentModeration(
+  message: string,
+  deps: { createTextModeration: CreateTextModeration },
+): Promise<void> {
   const violation = checkModerationResults(await deps.createTextModeration([message]))
   if (violation?.code === 'MODERATION_VIOLATION') {
     throw createHttpError(400, 'Content violates moderation policy', {
