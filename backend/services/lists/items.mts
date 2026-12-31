@@ -1,5 +1,5 @@
 import { clampLimit } from '@services/pagination'
-import { getRssFeedItemsWorkLimit } from '@services/rss-feed-items/work-limits'
+import { getEntityRelationsWorkLimit } from '@services/entity-relations/work-limits'
 import { read, withPrimaryReads, write } from '@data-stores/psql'
 import assert from 'http-assert'
 import { buildPageInfo, decodeUuidCursor, encodeCursor, isSimpleCursor } from '@modules/pagination'
@@ -72,7 +72,7 @@ export async function searchListItems(
   const limit = clampLimit(requestedLimit, 20)
 
   const unread = options.read === false && !!options.currentUserId
-  const candidateLimit = unread ? getRssFeedItemsWorkLimit('unread_candidate_limit') : limit
+  const candidateLimit = unread ? getEntityRelationsWorkLimit('unread_candidate_limit') : limit
   const rawLimit = candidateLimit + 1
   let afterId: string | undefined
   if (options.after) {

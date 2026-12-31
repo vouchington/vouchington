@@ -12,7 +12,7 @@ import {
 } from '@voucha/test-helpers'
 import { searchRssFeedItems } from '../search.mts'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
-import { rssFeedItemsWorkConfig } from '../work-limits.mts'
+import { entityRelationsWorkConfig } from '@services/entity-relations/work-limits'
 
 const readStateFilterLabels = {
   read: {
@@ -142,7 +142,7 @@ describe('searchRssFeedItems read filter', () => {
 
   it('continues past an empty window of read items', async () => {
     const { userId, feedId, unreadItemId } = await insertReadStateFilterFixture('unread')
-    const restore = overrideDynamicConfigFieldsForTest(rssFeedItemsWorkConfig, {
+    const restore = overrideDynamicConfigFieldsForTest(entityRelationsWorkConfig, {
       unread_candidate_limit: 1,
     })
     try {

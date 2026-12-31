@@ -31,7 +31,6 @@
     "@modules/utils": "workspace:^",
     "@services/entity-relations": "workspace:^",
     "@services/pagination": "workspace:^",
-    "@services/rss-feed-items": "workspace:^",
     "@services/search-config": "workspace:^",
     "@ts-shared/utils": "workspace:^",
     "@voucha/types": "workspace:^",

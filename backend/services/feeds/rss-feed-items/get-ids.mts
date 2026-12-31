@@ -2,6 +2,7 @@ import type { PrivateUser } from '@services/users/types'
 import type { RssFeedItemFeedOptions, RssFeedItemFeedResponse } from '../types.mts'
 import { read, withPrimaryReads, type QueryOptions } from '@data-stores/psql'
 import { getRssFeedItemsWorkLimit } from '@services/rss-feed-items/work-limits'
+import { getEntityRelationsWorkLimit } from '@services/entity-relations/work-limits'
 import { buildRssFeedItemFeedPageInfo } from './cursor.mts'
 import { resolveRssFeedItemFeedPageOptions } from './get-ids/page-options.mts'
 import { buildRssFeedItemPageQuery, type RssFeedItemPageRow } from './get-ids/build-page-query.mts'
@@ -25,7 +26,7 @@ export async function getRssFeedItemFeedIds(
     ...pageOptions,
     inspectedRowCap:
       options.read === false && currentUser
-        ? Math.min(feedCap, getRssFeedItemsWorkLimit('unread_candidate_limit'))
+        ? Math.min(feedCap, getEntityRelationsWorkLimit('unread_candidate_limit'))
         : feedCap,
   })
   const readPage = () =>

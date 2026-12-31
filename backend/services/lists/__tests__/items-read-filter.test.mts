@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeAll } from 'vitest'
 import type { PrivateUser } from '@voucha/types/entities/user'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
-import { rssFeedItemsWorkConfig } from '@services/rss-feed-items/work-limits'
+import { entityRelationsWorkConfig } from '@services/entity-relations/work-limits'
 import {
   createTestUser,
   insertEntityRelation,
@@ -43,7 +43,7 @@ describe('read filter', () => {
   })
 
   it('continues after a read post fills the first scan window', async () => {
-    const restore = overrideDynamicConfigFieldsForTest(rssFeedItemsWorkConfig, {
+    const restore = overrideDynamicConfigFieldsForTest(entityRelationsWorkConfig, {
       unread_candidate_limit: 1,
     })
     try {

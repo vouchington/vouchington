@@ -17,6 +17,7 @@ import {
   shareRssFeedItemWithFollowers,
 } from '@services/follower-distributions'
 import { rssFeedItemsWorkConfig } from '@services/rss-feed-items/work-limits'
+import { entityRelationsWorkConfig } from '@services/entity-relations/work-limits'
 import { updateRssFeedById } from '@services/rss-feeds'
 import { hardDeleteTestRssFeedItem } from '@voucha/test-helpers/entities/url-ranking'
 import { getRssFeedItemFeedIds } from '../get-ids.mts'
@@ -82,7 +83,7 @@ describe('RSS feed inspected-row continuation', () => {
       [shared.id, 'direct'],
     ])
     await insertEntityRelation('relation__user__read__rss_feed_item', viewer.id, shared.id)
-    const restoreUnread = overrideDynamicConfigFieldsForTest(rssFeedItemsWorkConfig, {
+    const restoreUnread = overrideDynamicConfigFieldsForTest(entityRelationsWorkConfig, {
       unread_candidate_limit: 3,
     })
     try {

@@ -21,7 +21,7 @@ import { storyMemberRankedAboveSql } from '@modules/feed-query-builders/story-me
 import { storyOfficialItemIdSql } from '@modules/feed-query-builders/story-official-item-sql'
 import { searchRssFeedItemsBySemantic } from './search-semantic.mts'
 import type { SearchRssFeedItemsOptions } from './search-types.mts'
-import { getRssFeedItemsWorkLimit } from './work-limits.mts'
+import { getEntityRelationsWorkLimit } from '@services/entity-relations/work-limits'
 import { appendRssFeedItemsPageClauses, appendUnreadPageClauses } from './search-page-sql.mts'
 export type { SearchRssFeedItemsOptions } from './search-types.mts'
 
@@ -55,7 +55,7 @@ export async function searchRssFeedItems(
   const { limit = 10 } = options
   const safeLimit = clampLimit(limit)
   const unreadViewer = options.read === false ? options.currentUserId : undefined
-  const unreadCandidateLimit = getRssFeedItemsWorkLimit('unread_candidate_limit')
+  const unreadCandidateLimit = getEntityRelationsWorkLimit('unread_candidate_limit')
   const filters = buildRssFeedItemFilters(
     unreadViewer ? { ...options, read: undefined, after: undefined } : options,
   )
