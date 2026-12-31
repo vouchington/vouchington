@@ -15,10 +15,17 @@ export function OpenedReadBookmark({
   id: string
   initialRead: boolean
 }) {
+  const t = useTranslations()
   const { read, setRead, isAuthenticated } = useReadBookmark(type, id, initialRead)
-  const markOpened = useEffectEvent(() => setRead(true))
+  const markOpened = useEffectEvent(() => {
+    setRead(true).catch((err: unknown) =>
+      onError(err, {
+        fallback: t('extracted.api.errorHelpers.anErrorOccurredPleaseTryAgain_9c170dda'),
+      }),
+    )
+  })
   useEffect(() => {
-    if (isAuthenticated) markOpened().catch(onError)
+    if (isAuthenticated) markOpened()
   }, [id, type, isAuthenticated])
   return (
     <MarkUnreadButton
