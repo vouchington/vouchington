@@ -1,3 +1,4 @@
+import { shareNoteColumn } from '@services/notifications/delivery-notes'
 import sql, { type SQLStatement } from 'sql-template-strings'
 import { appendPersonalizedExclusionCTEs } from './personalized-exclusions.mts'
 import {
@@ -17,6 +18,7 @@ export type RssFeedItemPageRow = {
   entity_id: string
   story_id: string | null
   delivery_type: 'direct' | 'share'
+  note?: string | null
   shared_by_id: string | null
   shared_at: Date | null
   cursor_sort_at: string
@@ -33,9 +35,11 @@ export function buildRssFeedItemPageQuery(
   )`
   const query = appendPersonalizedExclusionCTEs(sql``, options.currentUserId, options.communityId)
   const canUseFollowLinks = appendFollowWalkStrategy(query, options)
-  query.append(sql`
+  query
+    .append(sql`
   SELECT walk.result_id, walk.entity_id, matched.published_at, matched.story_id, walk.delivery_type,
-    walk.shared_by_id, walk.shared_at,
+    walk.shared_by_id, walk.shared_at, `)
+    .append(shareNoteColumn(options.currentUserId, 'walk')).append(sql`,
     to_char(walk.sort_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS cursor_sort_at,
     matched.id IS NOT NULL AS matches_filters,
     walk.inspected_position = `)

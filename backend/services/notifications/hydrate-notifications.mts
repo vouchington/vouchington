@@ -6,12 +6,11 @@ import {
 import { buildActiveCommunityMemberClause } from '@modules/feed-query-builders/active-community-member'
 import sql from 'sql-template-strings'
 import { hydratePublicTexts } from './hydrate-public-texts.mts'
-import { getDeliveryNotes } from './delivery-notes.mts'
+import { readNotificationActors } from './delivery-notes.mts'
 import { readRssFeedItems } from './hydrate-rss-feed-items.mts'
 import { truncateText } from './shared.mts'
 import type {
   Notification,
-  NotificationActor,
   NotificationCommunity,
   NotificationCopyrightNotice,
   NotificationHydration,
@@ -126,7 +125,7 @@ export async function hydrateNotifications(
   )
   const noticeIds = unique(notifications.map(n => n.copyright_notice_id))
 
-  const [posts, rssItems, publicTexts, notices, notes] = await Promise.all([
+  const [posts, rssItems, publicTexts, notices] = await Promise.all([
     readPosts(userId, manualPostIds, subscribedPostIds, options),
     readRssFeedItems(unique(notifications.map(n => n.rss_feed_item_id)), options),
     hydratePublicTexts(userId, notifications, options),
@@ -139,11 +138,6 @@ export async function hydrateNotifications(
           undefined,
           options,
         ).then(result => result.rows),
-    getDeliveryNotes(
-      userId,
-      notifications.flatMap(n => (n.sent_by_id && n.id ? [n.id] : [])),
-      options,
-    ),
   ])
 
   const actorIds = unique([
@@ -154,7 +148,7 @@ export async function hydrateNotifications(
     ...notifications.map(n => n.community_id),
     ...posts.map(post => post.community_id),
   ])
-  const [communities, actors] = await Promise.all([
+  const [communities, { actors, notes }] = await Promise.all([
     readCommunities(
       userId,
       communityIds,
@@ -167,16 +161,12 @@ export async function hydrateNotifications(
       ),
       options,
     ),
-    actorIds.length === 0
-      ? []
-      : read<NotificationActor>(
-          sql`/* hydrateNotificationActors */
-          SELECT id, username FROM users
-          WHERE id = ANY(${actorIds}::uuid[]) AND deleted_at IS NULL
-        `,
-          undefined,
-          options,
-        ).then(result => result.rows),
+    readNotificationActors(
+      userId,
+      actorIds,
+      notifications.flatMap(n => (n.sent_by_id && n.id ? [n.id] : [])),
+      options,
+    ),
   ])
 
   const byId = <T extends { id: string }>(rows: T[]) =>

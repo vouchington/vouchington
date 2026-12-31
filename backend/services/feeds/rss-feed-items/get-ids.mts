@@ -1,4 +1,3 @@
-import { attachShareNotes } from '@services/notifications/delivery-notes'
 import type { PrivateUser } from '@services/users/types'
 import type { RssFeedItemFeedOptions, RssFeedItemFeedResponse } from '../types.mts'
 import { read, type QueryOptions } from '@data-stores/psql'
@@ -44,6 +43,7 @@ export async function getRssFeedItemFeedIds(
       published_at: row.published_at,
       story_id: row.story_id,
       delivery_type: row.delivery_type,
+      ...(row.note ? { note: row.note } : {}),
       ...(row.shared_by_id ? { shared_by_id: row.shared_by_id } : {}),
       ...(row.shared_at ? { shared_at: row.shared_at } : {}),
     })),
@@ -60,6 +60,5 @@ export async function getRssFeedItemFeedIds(
       },
     ),
   }
-  if (!currentUser) return page
-  return { ...page, results: await attachShareNotes(currentUser.id, page.results, queryOptions) }
+  return page
 }

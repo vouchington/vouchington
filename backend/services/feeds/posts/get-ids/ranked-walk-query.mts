@@ -1,3 +1,4 @@
+import { shareNoteColumn } from '@services/notifications/delivery-notes'
 import { activeShare } from '../../active-share.mts'
 import sql, { type SQLStatement } from 'sql-template-strings'
 import { getMinUuidv7ForDate } from '@modules/utils/ids'
@@ -121,6 +122,8 @@ export function buildRankedPostFeedPageQueryBody(
   )
   SELECT page.result_id, page.entity_id, page.post_type, page.delivery_type,
     page.shared_by_id, page.shared_at, `)
+    .append(shareNoteColumn(options.currentUserId, 'page'))
+    .append(sql`, `)
     .append(
       hot
         ? sql`page.rank_score AS hot_score, NULL::float8 AS best_score`
