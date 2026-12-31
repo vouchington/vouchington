@@ -67,6 +67,17 @@ describe('read filter', () => {
     }
   })
 
+  it('keeps the matching lookahead reachable when the unread window spans both types', async () => {
+    const reader = await createTestUser()
+    const options = { currentUserId: reader.id, read: false, limit: 1 }
+    const first = await searchListItems(listId, options)
+    expect(first.results.map(item => item.entity_id)).toEqual([postId])
+    expect(first.page_info.has_next_page).toBe(true)
+    const next = await searchListItems(listId, { ...options, after: first.page_info.end_cursor! })
+    expect(next.results.map(item => item.entity_id)).toEqual([rssFeedItemId])
+    expect(next.page_info.has_next_page).toBe(false)
+  })
+
   it('returns only read items when read=true', async () => {
     await insertEntityRelation('relation__user__read__rss_feed_item', user.id, rssFeedItemId)
     const { results } = await searchListItems(listId, {

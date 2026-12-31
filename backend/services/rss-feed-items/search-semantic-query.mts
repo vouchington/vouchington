@@ -12,7 +12,7 @@ import {
 } from '@modules/search-utils'
 import pgvector from 'pgvector/pg'
 import sql, { type SQLStatement } from 'sql-template-strings'
-import { appendWhereClauses } from './search-filters.mts'
+import { appendWhereClauses } from './search-filter-sql.mts'
 import type { SemanticRssFeedItemCursor } from './search-semantic-cursor.mts'
 import { buildRssFeedItemRelevanceScoreExpression } from './tools/search-relevance-score.mts'
 import { getRssFeedItemsWorkLimit, rssFeedItemsWorkMaxValues } from './work-limits.mts'

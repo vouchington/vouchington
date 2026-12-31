@@ -11,6 +11,7 @@ import {
   setTestItemStoryId,
 } from '@voucha/test-helpers'
 import { searchRssFeedItems } from '../search.mts'
+import { setTestRssFeedDiscoverable } from '@voucha/test-helpers/entities/rss-feeds-discovery'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { entityRelationsWorkConfig } from '@services/entity-relations/work-limits'
 
@@ -153,6 +154,44 @@ describe('searchRssFeedItems read filter', () => {
       const next = await searchRssFeedItems({ ...options, after: first.page_info.end_cursor! })
       expect(next.results.map(item => item.id)).toEqual([unreadItemId])
       expect(next.page_info.has_next_page).toBe(false)
+    } finally {
+      restore()
+    }
+  })
+
+  it('continues past a hidden official source to its visible unread story sibling', async () => {
+    const { userId, feedId, unreadItemId } = await insertReadStateFilterFixture('unread')
+    const topicId = await insertTestTopic({
+      name: `Private source ${unreadItemId}`,
+      slug: `hidden-unread-${unreadItemId}`,
+      createdById: userId,
+    })
+    const hiddenFeed = await insertTestRssFeed({ topicId, title: 'Private source' })
+    const hidden = await insertTestRssFeedItem({
+      createdAt: new Date(),
+      rssFeedId: hiddenFeed,
+      urlId: await createTestUrlWithHostname(),
+      guid: `hidden-${unreadItemId}`,
+      itemData: { title: 'Ineligible official story' },
+      contentSha256: createHash('sha256').update(unreadItemId).digest(),
+    })
+    const story = await insertTestStory({ officialRssFeedItemId: hidden })
+    await setTestItemStoryId(hidden, story.id)
+    await setTestItemStoryId(unreadItemId, story.id)
+    await setTestRssFeedDiscoverable(hiddenFeed, false)
+    const restore = overrideDynamicConfigFieldsForTest(entityRelationsWorkConfig, {
+      unread_candidate_limit: 1,
+    })
+    try {
+      const options = { story_id: story.id, read: false, currentUserId: userId }
+      const first = await searchRssFeedItems(options)
+      expect(first.results).toEqual([])
+      expect(first.page_info.has_next_page).toBe(true)
+      const next = await searchRssFeedItems({ ...options, after: first.page_info.end_cursor! })
+      expect(next.results.map(row => row.id)).toEqual([unreadItemId])
+      expect(next.page_info.has_next_page).toBe(false)
+      const scoped = await searchRssFeedItems({ ...options, rss_feed_ids: [feedId] })
+      expect(scoped.results.map(row => row.id)).toEqual([unreadItemId])
     } finally {
       restore()
     }
