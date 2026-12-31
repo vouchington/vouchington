@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
+import { ListContinuation } from '@/components/shared/list-continuation'
 import { getStoryMemberPage } from '@/lib/api/client/stories'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { articleLink } from '@/lib/api/client/reader-click'
@@ -98,7 +99,7 @@ export function InlineStorySources({
           )
         })}
       </ul>
-      {hasNextPage && (
+      <ListContinuation isShown={hasNextPage}>
         <div className='mt-2'>
           {loadError && (
             <p role='alert'>{t('extracted.news.newsItemClusterRelatedItems.loadError')}</p>
@@ -117,7 +118,7 @@ export function InlineStorySources({
                 : t('extracted.news.newsItemClusterRelatedItems.loadMore')}
           </Button>
         </div>
-      )}
+      </ListContinuation>
     </details>
   )
 }

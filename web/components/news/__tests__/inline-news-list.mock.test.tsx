@@ -131,8 +131,10 @@ describe('inline article list', () => {
       .getAllByRole('button')
       .find(button => button.textContent?.toLowerCase().includes('load'))
     expect(continuationButton).toBeDefined()
+    continuationButton?.focus()
     continuationButton?.click()
     expect(await screen.findByRole('link', { name: 'Continued article' })).toBeVisible()
+    expect(document.activeElement).toHaveAttribute('data-focus-list-end')
     expect(getStoryMemberPage).toHaveBeenCalledWith('story', {
       after: 'cursor',
       excludeItemId: 'primary',
