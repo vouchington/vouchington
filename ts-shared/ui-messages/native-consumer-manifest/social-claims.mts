@@ -121,6 +121,7 @@ export const SOCIAL_CLAIMS = [
   { key: 'shared.accountType.aiAgent', consumers: ['dotnet', 'swift'] },
   { key: 'shared.accountType.official', consumers: ['dotnet', 'swift'] },
   { key: 'shared.accountType.system', consumers: ['dotnet', 'swift'] },
+  { key: 'shared.deleteShare', consumers: ['dotnet', 'swift'], pending: true },
   { key: 'shared.profile.audience', consumers: ['dotnet', 'swift'], pending: true },
   { key: 'shared.profile.shares', consumers: ['dotnet', 'swift'], pending: true },
   { key: 'shared.relationBlocked.follow', consumers: ['dotnet', 'swift'], pending: true },
@@ -129,6 +130,7 @@ export const SOCIAL_CLAIMS = [
   { key: 'shared.relationLimit.importResult', consumers: ['dotnet', 'swift'] },
   { key: 'shared.relationLimit.importSkipped', consumers: ['dotnet', 'swift'] },
   { key: 'shared.relationLimit.subscribe', consumers: ['dotnet', 'swift'] },
+  { key: 'shared.shareWithNote', consumers: ['dotnet', 'swift'], pending: true },
   { key: 'shared.user.deletedUser', consumers: ['dotnet', 'swift'] },
   { key: 'shared.user.unnamedUser', consumers: ['dotnet', 'swift'], pending: true },
 ] as const satisfies readonly NativeConsumerManifestEntry[]
