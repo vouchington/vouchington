@@ -3,7 +3,10 @@ import type { Context } from '@jongleberry/api-server'
 import { setPublicCacheHeaders } from '../../cache-headers.mts'
 import { getCopyrightClaimantTargetsMax } from '@services/copyright-notices/config'
 import { getPostContentLimitsConfig } from '@services/post-content-limits'
-import { getFollowerDistributionRecipientsMax } from '@services/user-product-limits'
+import {
+  getFollowerDistributionRecipientsMax,
+  getFollowerDistributionNoteMax,
+} from '@services/user-product-limits'
 
 type ContentLimitsResponse = {
   post_images_max: number
@@ -11,6 +14,7 @@ type ContentLimitsResponse = {
   review_experience_links_max_items: number
   copyright_claimant_targets_max: number
   follower_distribution_recipients_max: number
+  follower_distribution_note_max: number
 }
 
 app.route('/api/v1/content-limits').get((ctx: Context) => {
@@ -23,6 +27,7 @@ app.route('/api/v1/content-limits').get((ctx: Context) => {
     review_experience_links_max_items,
     copyright_claimant_targets_max: getCopyrightClaimantTargetsMax(),
     follower_distribution_recipients_max: getFollowerDistributionRecipientsMax(),
+    follower_distribution_note_max: getFollowerDistributionNoteMax(),
   }
   ctx.json(body)
 })

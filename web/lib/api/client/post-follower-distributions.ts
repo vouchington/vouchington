@@ -8,12 +8,20 @@ import {
 } from './follower-distributions'
 import type { FollowerDistributionAcceptedResponseBody } from '@/types/api-responses'
 
+export async function deleteShare(distributionId: string): Promise<void> {
+  return clientApi.delete(
+    `/api/v1/shares/${encodeURIComponent(assertPathIdentifier(distributionId))}`,
+  )
+}
+
 export async function sharePostWithFollowers(
   postIdOrSlug: string,
+  note?: string,
 ): Promise<FollowerDistributionAcceptedResponseBody> {
   const safePostIdOrSlug = assertPathIdentifier(postIdOrSlug)
   return clientApi.post<FollowerDistributionAcceptedResponseBody>(
     `/api/v1/posts/${encodeURIComponent(safePostIdOrSlug)}/shares`,
+    ...(note ? [{ note }] : []),
   )
 }
 

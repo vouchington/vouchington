@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import {
   sharePostWithFollowers,
+  deleteShare,
   sendPostToFollowers,
 } from '@/lib/api/client/post-follower-distributions'
 import {
@@ -12,10 +13,10 @@ import {
 import type { PublicUser } from '@/types/user'
 import onError, { onSuccess } from '@/lib/on-error'
 import {
+  buildSendOptions,
   toggleFollowerSelection as toggleSelection,
   type Audience,
 } from './follower-share-actions-utils'
-import type { FollowerDistributionSendBody } from '@/lib/api/client/follower-distributions'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { useContentLimits } from '@/hooks/use-content-limits'
 
@@ -34,7 +35,11 @@ export const useFollowerShareActions = ({
   const maxSelectedFollowers = useContentLimits()?.follower_distribution_recipients_max
   const [isSharePending, setIsSharePending] = useState(false)
   const [isSendPending, setIsSendPending] = useState(false)
-  const [isDialogOpen, setIsDialogOpen] = useState(false)
+  const [dialog, setDialog] = useState<'share' | 'send' | null>(null)
+  const sharing = dialog === 'share'
+  const dialogGenerationRef = useRef(0)
+  const [shareId, setShareId] = useState<string>()
+  const [note, setNote] = useState('')
   const [audience, setAudience] = useState<Audience>('all_followers')
   const [selectedFollowers, setSelectedFollowers] = useState<PublicUser[]>([])
   const contextKey = `${currentUserId ?? ''}\u0000${entityType}\u0000${entityId}`
@@ -45,9 +50,11 @@ export const useFollowerShareActions = ({
 
   if (stateContextKey !== contextKey) {
     setStateContextKey(contextKey)
+    setShareId(undefined)
     setIsSharePending(false)
     setIsSendPending(false)
-    setIsDialogOpen(false)
+    setDialog(null)
+    setNote('')
     setAudience('all_followers')
     setSelectedFollowers([])
   }
@@ -59,28 +66,37 @@ export const useFollowerShareActions = ({
     sendPendingRef.current = false
   }, [contextKey])
 
-  async function handleShare() {
+  async function changeShare(removeId?: string) {
     if (sharePendingRef.current) return
     const contextGeneration = contextGenerationRef.current
+    const dialogGeneration = dialogGenerationRef.current
     sharePendingRef.current = true
     setIsSharePending(true)
 
     try {
-      if (entityType === 'post') {
-        await sharePostWithFollowers(entityId)
-      } else {
-        await shareRssFeedItemWithFollowers(entityId)
+      if (removeId) {
+        await deleteShare(removeId)
+        if (contextGeneration === contextGenerationRef.current) {
+          setShareId(undefined)
+          onSuccess(t('shared.promptHistory.deleted'))
+        }
+        return
       }
+      const share = entityType === 'post' ? sharePostWithFollowers : shareRssFeedItemWithFollowers
+      const result =
+        sharing && note.trim() ? await share(entityId, note.trim()) : await share(entityId)
 
       if (contextGeneration === contextGenerationRef.current) {
+        setShareId(result.distribution_id)
         onSuccess(t('extracted.shared.useFollowerShareActions.shareQueued_d32e8704'))
+        if (sharing && dialogGeneration === dialogGenerationRef.current) resetDialogState(false)
       }
     } catch (err) {
       if (contextGeneration === contextGenerationRef.current) {
         onError(err, {
-          fallback: t(
-            'extracted.shared.useFollowerShareActions.failedToShareWithFollowers_272673f8',
-          ),
+          fallback: removeId
+            ? t('extracted.api.errorHelpers.somethingWentWrong_ab827e3f')
+            : t('extracted.shared.useFollowerShareActions.failedToShareWithFollowers_272673f8'),
         })
       }
     } finally {
@@ -105,20 +121,21 @@ export const useFollowerShareActions = ({
     }
 
     const contextGeneration = contextGenerationRef.current
+    const dialogGeneration = dialogGenerationRef.current
     sendPendingRef.current = true
     setIsSendPending(true)
 
     try {
-      const selectedFollowerIds = selectedFollowers.map(follower => follower.id)
+      const body = buildSendOptions(audience, selectedFollowers, note.trim())
       if (entityType === 'post') {
-        await sendPostToFollowers(entityId, buildSendOptions(audience, selectedFollowerIds))
+        await sendPostToFollowers(entityId, body)
       } else {
-        await sendRssFeedItemToFollowers(entityId, buildSendOptions(audience, selectedFollowerIds))
+        await sendRssFeedItemToFollowers(entityId, body)
       }
 
       if (contextGeneration === contextGenerationRef.current) {
         onSuccess(t('extracted.shared.useFollowerShareActions.sendQueued_11badc4f'))
-        resetDialogState(false)
+        if (dialogGeneration === dialogGenerationRef.current) resetDialogState(false)
       }
     } catch (err) {
       if (contextGeneration === contextGenerationRef.current) {
@@ -149,26 +166,28 @@ export const useFollowerShareActions = ({
     setSelectedFollowers(next)
   }
 
-  function resetDialogState(open: boolean) {
-    setIsDialogOpen(open)
-
+  function resetDialogState(open: boolean, mode: 'share' | 'send' = dialog ?? 'send') {
+    dialogGenerationRef.current += 1
+    setDialog(open ? mode : null)
     if (!open) {
+      setNote('')
       setAudience('all_followers')
       setSelectedFollowers([])
     }
-  }
-
-  function handleSendDialogOpen() {
-    resetDialogState(true)
   }
 
   return {
     audience,
     currentUserId,
     handleSend,
-    handleSendDialogOpen,
-    handleShare,
-    isDialogOpen,
+    handleSendDialogOpen: () => resetDialogState(true, 'send'),
+    handleShareDialogOpen: () => resetDialogState(true, 'share'),
+    sharing,
+    note,
+    handleNoteChange: setNote,
+    handleShare: () => changeShare(),
+    handleDeleteShare: shareId ? () => changeShare(shareId) : undefined,
+    isDialogOpen: dialog !== null,
     isSendPending,
     isSharePending,
     resetDialogState,
@@ -176,13 +195,4 @@ export const useFollowerShareActions = ({
     handleAudienceChange: setAudience,
     toggleFollowerSelection,
   }
-}
-
-function buildSendOptions(
-  audience: Audience,
-  selectedFollowerIds: string[],
-): FollowerDistributionSendBody {
-  return audience === 'all_followers'
-    ? { audience }
-    : { audience, recipient_user_ids: selectedFollowerIds }
 }

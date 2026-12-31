@@ -153,6 +153,7 @@ export function PostList({
                   sharedByUser={result.shared_by_id ? allUsers[result.shared_by_id] : undefined}
                   community={post.community_id ? allCommunities[post.community_id] : undefined}
                   sharedAt={result.shared_at}
+                  shareNote={result.note}
                   linkEmbed={allLinkEmbeds[post.id]}
                   hideDownCount={hideDownCount}
                   initialSaved={allBookmarks[post.id]?.save ?? false}

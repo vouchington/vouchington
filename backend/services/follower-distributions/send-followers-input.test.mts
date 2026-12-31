@@ -4,6 +4,32 @@ import { userProductLimitsConfig } from '@services/user-product-limits'
 import { parseSendFollowersInput } from './send-followers-input.mts'
 
 describe('parseSendFollowersInput', () => {
+  it('defaults to 500 characters and permits raising the limit to 2,000', () => {
+    const parse = (length: number) =>
+      parseSendFollowersInput({ audience: 'all_followers', note: '😃'.repeat(length) })
+    expect(parse(500).note).toBe('😃'.repeat(500))
+    expect(() => parse(501)).toThrow('500 characters')
+    onTestFinished(
+      overrideDynamicConfigFieldsForTest(userProductLimitsConfig, {
+        follower_distribution_note_max: 2_000,
+      }),
+    )
+    expect(parse(2_000).note).toBe('😃'.repeat(2_000))
+    expect(() => parse(2_001)).toThrow('2000 characters')
+  })
+
+  it('limits plain-text notes by Unicode characters', () => {
+    onTestFinished(
+      overrideDynamicConfigFieldsForTest(userProductLimitsConfig, {
+        follower_distribution_note_max: 2,
+      }),
+    )
+    const parse = (note: unknown) => parseSendFollowersInput({ audience: 'all_followers', note })
+    expect(parse('😃!').note).toBe('😃!')
+    expect(() => parse('abc')).toThrow('2 characters')
+    expect(() => parse(' ')).toThrow('Enter a note')
+    expect(() => parse(false)).toThrow('Enter a note')
+  })
   it('accepts all followers sends', () => {
     expect(parseSendFollowersInput({ audience: 'all_followers' })).toEqual({
       audience: 'all_followers',

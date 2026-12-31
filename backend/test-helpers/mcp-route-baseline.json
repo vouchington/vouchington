@@ -860,7 +860,7 @@
       "plan": "plus",
       "annotations": {
         "readOnlyHint": false,
-        "destructiveHint": false,
+        "destructiveHint": true,
         "idempotentHint": false
       }
     },
@@ -1354,9 +1354,12 @@
     ],
     "I125": [["ids"]],
     "I126": [["copyright_notice_id", "intake_id"]],
+    "sharePost": [["id", "note"]],
+    "shareItem": [["note", "rss_feed_item_id"]],
+    "deleteShare": [["distribution_id"]],
     "I127": [
-      ["audience", "recipient_user_ids", "rss_feed_item_id"],
-      ["audience", "rss_feed_item_id"]
+      ["audience", "note", "recipient_user_ids", "rss_feed_item_id"],
+      ["audience", "note", "rss_feed_item_id"]
     ],
     "I128": [["follow", "rss_feed_url"]],
     "I131": [["domain", "name", "reason"]],
@@ -1427,8 +1430,8 @@
     "I177": [["id", "order_index", "rating", "topic_id"]],
     "I178": [["id", "topic_id"]],
     "I179": [
-      ["audience", "id", "recipient_user_ids"],
-      ["audience", "id"]
+      ["audience", "id", "note", "recipient_user_ids"],
+      ["audience", "id", "note"]
     ],
     "I180": [["follow", "rss_feed_urls"]],
     "I181": [["after", "import_id", "limit"]],
@@ -4442,6 +4445,24 @@
         "requestBodyFields": null
       }
     ],
+    "DELETE:/api/v1/shares/:distributionId": [
+      {
+        "audience": "user",
+        "facts": "F74",
+        "operation": { "tool": "act_on_post", "option": "delete_share" },
+        "decision": false,
+        "inputFields": "deleteShare",
+        "requestBodyFields": null
+      },
+      {
+        "audience": "user",
+        "facts": "F91",
+        "operation": { "tool": "share_rss_feed_item", "option": "delete_share" },
+        "decision": false,
+        "inputFields": "deleteShare",
+        "requestBodyFields": null
+      }
+    ],
     "POST:/api/v1/rss-feed-items/:rssFeedItemId/shares": [
       {
         "audience": "user",
@@ -4451,8 +4472,8 @@
           "option": "share"
         },
         "decision": false,
-        "inputFields": "I086",
-        "requestBodyFields": null
+        "inputFields": "shareItem",
+        "requestBodyFields": ["note"]
       }
     ],
     "POST:/api/v1/rss-feed-items/:rssFeedItemId/sends": [
@@ -4465,7 +4486,7 @@
         },
         "decision": false,
         "inputFields": "I127",
-        "requestBodyFields": ["audience", "recipient_user_ids"]
+        "requestBodyFields": ["audience", "note", "recipient_user_ids"]
       }
     ],
     "POST:/api/v1/rss-feeds": [
@@ -5608,8 +5629,8 @@
           "option": "share"
         },
         "decision": false,
-        "inputFields": "I001",
-        "requestBodyFields": null
+        "inputFields": "sharePost",
+        "requestBodyFields": ["note"]
       }
     ],
     "POST:/api/v1/posts/:idOrSlug/sends": [
@@ -5622,7 +5643,7 @@
         },
         "decision": false,
         "inputFields": "I179",
-        "requestBodyFields": ["audience", "recipient_user_ids"]
+        "requestBodyFields": ["audience", "note", "recipient_user_ids"]
       }
     ],
     "POST:/api/v1/my/import/topics": [

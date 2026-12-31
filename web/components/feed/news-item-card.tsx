@@ -37,6 +37,7 @@ interface NewsItemCardProps {
   embed?: UrlEmbed
   sharedByUser?: Pick<PublicUser, 'id' | 'username' | 'account_type'>
   sharedAt?: string
+  shareNote?: string
   /** Optional content at the bottom of the card. Accepts a ReactNode or a render-prop
    *  receiving `modalHref` (so callers can include a Show more link in the action row). */
   footer?: ((modalHref: string) => ReactNode) | ReactNode
@@ -56,6 +57,7 @@ export function NewsItemCard({
   embed,
   sharedByUser,
   sharedAt,
+  shareNote,
   footer,
   bare = false,
   initialRead = false,
@@ -97,6 +99,7 @@ export function NewsItemCard({
         badge={badge}
         sharedByUser={sharedByUser}
         sharedAt={sharedAt}
+        shareNote={shareNote}
         isAuthenticated={isAuthenticated}
         outboundUrl={outboundUrl}
         authoredTitle={authoredTitle}

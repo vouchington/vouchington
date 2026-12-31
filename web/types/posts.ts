@@ -186,6 +186,7 @@ export interface PostSearchResult {
   post_type?: PostType
   delivery_type?: 'direct' | 'share'
   shared_by_id?: string
+  note?: string
   shared_at?: string
 }
 

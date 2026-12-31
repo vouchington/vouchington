@@ -84,10 +84,12 @@ export function refreshRssFeed(
 
 export function shareRssFeedItemWithFollowers(
   rssFeedItemId: string,
+  note?: string,
 ): Promise<FollowerDistributionAcceptedResponseBody> {
   const safeRssFeedItemId = assertEncodablePathSegmentIdentifier(rssFeedItemId)
   return clientApi.post<FollowerDistributionAcceptedResponseBody>(
     `/api/v1/rss-feed-items/${encodeURIComponent(safeRssFeedItemId)}/shares`,
+    ...(note ? [{ note }] : []),
   )
 }
 

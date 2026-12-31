@@ -45,7 +45,8 @@ function distributionSource(
             ),
           }
         : body
-      if (!send) return enqueueDistributionOrMarkFailed(await sharePostWithFollowers(user, id))
+      if (!send)
+        return enqueueDistributionOrMarkFailed(await sharePostWithFollowers(user, id, body.note))
       // Deferred, so a post that cannot be sent answers before invalid input, as in REST.
       return enqueueDistributionOrMarkFailed(
         await sendPostToFollowers(user, id, () => parseSendFollowersInput(resolvedBody)),

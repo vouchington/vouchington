@@ -1,4 +1,5 @@
 import {
+  FOLLOWER_DISTRIBUTION_NOTE_MAX,
   FOLLOWER_DISTRIBUTION_RECIPIENTS_MAX,
   MESSAGE_RECIPIENTS_MAX,
   OAUTH_APP_SCOPES_MAX,
@@ -45,6 +46,12 @@ export const userProductLimitsRegistryEntry = defineDynamicConfigNamespace({
       description: 'Maximum recipients one new message conversation may name.',
       minValue: 1,
       maxValue: MESSAGE_RECIPIENTS_MAX,
+      integer: true,
+    },
+    follower_distribution_note_max: {
+      description: 'Maximum characters in a note shared or sent to followers.',
+      minValue: 1,
+      maxValue: FOLLOWER_DISTRIBUTION_NOTE_MAX,
       integer: true,
     },
     follower_distribution_recipients_max: {

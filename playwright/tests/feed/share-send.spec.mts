@@ -78,7 +78,12 @@ test.describe('Feed Share And Send', () => {
       await navigateTo(sharerPage, `/discussion/${sharedPostSlug}`)
 
       await sharerPage.getByTestId('post-detail-overflow-trigger').click()
-      await sharerPage.getByTestId('post-detail-share-button').click()
+      await expect(sharerPage.getByTestId('post-detail-share-button')).toBeEnabled()
+      await sharerPage.getByRole('menuitem', { name: 'Share with a note' }).click()
+      const note = sharerPage.getByTestId('follower-note')
+      await expect(note).toBeEnabled()
+      await note.pressSequentially('The final paragraph is worth reading.')
+      await sharerPage.getByTestId('follower-send-dialog-send-button').click()
       await expect(sharerPage.locator('[data-sonner-toast][data-type="success"]')).toContainText(
         'Share queued',
       )
@@ -94,6 +99,9 @@ test.describe('Feed Share And Send', () => {
       await navigateTo(followerPage, '/feed/posts/friends')
 
       await expect(followerPage.getByTestId('shared-byline-label').first()).toBeVisible()
+      await expect(followerPage.getByTestId('share-note')).toHaveText(
+        'The final paragraph is worth reading.',
+      )
       await expect(
         followerPage
           .getByTestId('shared-byline-user-link')

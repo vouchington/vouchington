@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { mockLucideReact } from '@/test-helpers/lucide-icons'
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { FollowerShareMenuItems } from '../follower-share-menu-items'
 
@@ -31,9 +31,14 @@ describe('FollowerShareMenuItems', () => {
       />,
     )
 
-    expect(screen.getByRole('button', { name: 'Share with followers' })).toContainElement(
-      screen.getByTestId('share-2-icon'),
-    )
+    expect(
+      within(screen.getByRole('button', { name: 'Share with followers' })).getByTestId(
+        'share-2-icon',
+      ),
+    ).toBeInTheDocument()
+    expect(
+      within(screen.getByRole('button', { name: 'Share with a note' })).getByTestId('share-2-icon'),
+    ).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Send to followers' })).toContainElement(
       screen.getByTestId('send-icon'),
     )

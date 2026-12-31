@@ -35,6 +35,15 @@ export function streamProfile(userId: string) {
   `)
 }
 
+export function streamFollowerNotes(userId: string) {
+  return createAsyncGeneratorFromCursor(sql`/* streamFollowerNotes */
+    SELECT id, action, audience, post_id, rss_feed_item_id, note, created_at
+    FROM follower_distributions
+    WHERE sender_user_id = ${userId} AND note IS NOT NULL
+    ORDER BY id
+  `)
+}
+
 /** Streams all non-deleted posts for the given user. */
 export function streamPosts(userId: string) {
   return createAsyncGeneratorFromCursor(sql`/* streamPosts */

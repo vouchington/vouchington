@@ -23,6 +23,7 @@ import { signedOutMessageOr } from '@/lib/api/signed-out-error'
 import { useTranslations } from '@/lib/i18n/use-translations'
 
 interface Props {
+  initialNote?: string
   entityType: ReportableEntityType
   entityId: string
   open: boolean
@@ -40,7 +41,16 @@ export function ReportDialog(props: Props) {
   )
 }
 
+// The editable report field accepts 1,000 UTF-16 units, even when the source
+// note is longer. Leave the original displayed note intact.
+function reportExcerpt(note: string) {
+  if (note.length <= 1_000) return note
+  const end = (note.codePointAt(998) ?? 0) > 0xffff ? 998 : 999
+  return `${note.slice(0, end)}…`
+}
+
 function ViewerReportDialog({
+  initialNote = '',
   viewerId,
   canFlagForProof,
   canReportOrdinary,
@@ -53,7 +63,7 @@ function ViewerReportDialog({
   const dismiss = useGuardedDismissal(handleOpenChange)
 
   const [reason, setReason] = useState<ReportReason | null>(null)
-  const [note, setNote] = useState('')
+  const [note, setNote] = useState(() => reportExcerpt(initialNote))
   const [submitting, setSubmitting] = useState(false)
   const [success, setSuccess] = useState(false)
   const [inlineError, setInlineError] = useState<string | null>(null)
@@ -65,7 +75,7 @@ function ViewerReportDialog({
     if (!v) {
       setSuccess(false)
       setReason(null)
-      setNote('')
+      setNote(reportExcerpt(initialNote))
       setInlineError(null)
       turnstile.reset()
     }
