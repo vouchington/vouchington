@@ -4,6 +4,19 @@ import { navigateTo } from '../../helpers/hydration.mts'
 import { createTestUser, insertTestList } from '../../../backend/test-helpers/index.mts'
 import { randomSuffix } from '@vouchington/playwright'
 
+test('the active Lists tab fits inside the news filter row on a phone', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await withCleanUser(page)
+  await navigateTo(page, '/feed/news/lists')
+  const tab = page.getByTestId('followed-lists-tab')
+  await expect(tab).toHaveAttribute('aria-current', 'page')
+  await expect(tab).toBeInViewport({ ratio: 1 })
+  const following = page.getByRole('link', { name: 'Following', exact: true })
+  await following.click()
+  await expect(following).toHaveAttribute('aria-current', 'page')
+  await expect(following).toBeInViewport({ ratio: 1 })
+})
+
 test('a reader sees new items from a followed public list in the news Lists tab', async ({
   page: initialPage,
   withMonitoredPage,
