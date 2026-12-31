@@ -8,7 +8,7 @@ import {
 } from './media-delivery-registry.mts'
 
 describe('media delivery registry enqueue wiring', () => {
-  it('enqueues per-image sync jobs with simple dedup and generation-keyed apply jobs', async () => {
+  it('enqueues one sync job per image and generation-keyed apply jobs', async () => {
     const imageA = randomUUID()
     const imageB = randomUUID()
     await enqueueSyncMediaDeliveryRegistryImages([])
@@ -19,11 +19,15 @@ describe('media delivery registry enqueue wiring', () => {
         data: { imageId },
       })
       expect(jobs).toHaveLength(1)
-      expect(jobs[0]?.opts.deduplication).toEqual({
-        id: `media-delivery-registry-image:${imageId}`,
-        mode: 'simple',
-      })
     }
+    // A second save while the first job is unfinished still gets its own job.
+    await enqueueSyncMediaDeliveryRegistryImages([imageA])
+    expect(
+      await notifications.searchJobs({
+        name: 'notifications.processSyncMediaDeliveryRegistryImage',
+        data: { imageId: imageA },
+      }),
+    ).toHaveLength(2)
     const recordId = randomUUID()
     await enqueueBulkApplyMediaDeliveryRegistryRecordGenerations([
       { mediaDeliveryRegistryRecordId: recordId, generation: '1' },

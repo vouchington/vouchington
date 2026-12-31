@@ -86,9 +86,9 @@ The [notifications worker README](../../../backend/workers/notifications/README.
 
 Save-triggered media delivery publishing (`notifications.processSyncMediaDeliveryRegistryImage`)
 stages and enqueues apply jobs for only the changed image IDs (added and removed/replaced). It
-deduplicates per image (`mode: 'simple'`) and keys each apply job by record ID and generation
-(`mode: 'simple'`), so a rapid save followed by a removal publishes both transitions without waiting
-for the site-wide schedule. Every job re-proves delivery authority under placement locks and uses
+is not deduplicated, because a save that lands while an earlier job for the same image runs would be
+skipped. Each apply job is keyed by record ID and generation (`mode: 'simple'`), so a rapid save
+followed by a removal publishes both transitions without waiting for the site-wide schedule. Every job re-proves delivery authority under placement locks and uses
 monotonic record generations, so repeat execution is idempotent. If a sync job, continuation, or
 Valkey state is lost, the five-minute scheduled `media-delivery-registry-reconciliation` sweep
 recovers all unstaged and pending records from PostgreSQL.

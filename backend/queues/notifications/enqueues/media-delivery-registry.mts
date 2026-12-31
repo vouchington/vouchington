@@ -103,37 +103,19 @@ export const enqueueBulkApplyMediaDeliveryRegistryRecordGenerations = createBack
   }),
 )
 
+// Not deduplicated: a save that lands while an earlier job for the same image is running would be
+// skipped and wait for the scheduled sweep. Repeat jobs are idempotent.
 const enqueueBulkSyncMediaRegistryImage = createBackgroundBulkEnqueue(
   NOTIFICATIONS_SYNC_MEDIA_REGISTRY_IMAGE_JOB,
-  (imageId: string) => ({
-    data: { imageId },
-    opts: {
-      deduplication: {
-        id: `media-delivery-registry-image:${imageId}`,
-        mode: 'simple' as const,
-      },
-    },
-  }),
+  (imageId: string) => ({ data: { imageId } }),
 )
 
 export function enqueueSyncMediaDeliveryRegistryImages(
   imageIds: readonly string[],
 ): EnqueueReturnType {
-  const unique = [...new Set(imageIds.filter(Boolean))]
-  return enqueueBulkSyncMediaRegistryImage(unique)
+  return enqueueBulkSyncMediaRegistryImage([...new Set(imageIds)])
 }
 
-const enqueueSyncMediaRegistryImage = createBackgroundEnqueue(
+export const enqueueContinueSyncMediaDeliveryRegistryImage = createBackgroundEnqueue(
   NOTIFICATIONS_SYNC_MEDIA_REGISTRY_IMAGE_JOB,
 )
-
-export function enqueueContinueSyncMediaDeliveryRegistryImage(
-  data: SyncMediaDeliveryRegistryImageData,
-): EnqueueReturnType {
-  const id = data.afterRecordId
-    ? `media-delivery-registry-image-apply:${data.imageId}:${data.afterRecordId}`
-    : data.after
-      ? `media-delivery-registry-image-staging:${data.imageId}:${data.scanBefore ?? ''}:${data.after.placement_id}:${data.after.placement_revision}`
-      : `media-delivery-registry-image:${data.imageId}`
-  return enqueueSyncMediaRegistryImage(data, { deduplication: { id, mode: 'simple' } })
-}
