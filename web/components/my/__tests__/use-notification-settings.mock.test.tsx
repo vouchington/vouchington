@@ -1,4 +1,5 @@
 import { act, renderHook, waitFor } from '@testing-library/react'
+import { ApiError } from '@vouchington/api-client'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { useNotificationSettings } from '../use-notification-settings'
 import {
@@ -98,6 +99,30 @@ describe('useNotificationSettings', () => {
     expect(updateMyEmailPreferences).not.toHaveBeenCalled()
   })
 
+  it('rolls back a stale weekday selection and explains how to recover', async () => {
+    const initialSettings = {
+      ...preferences,
+      moderation_email_timezone: 'America/Los_Angeles',
+      moderation_email_days_of_week: [1, 3],
+    }
+    vi.mocked(getMyEmailPreferences).mockResolvedValue({ email_preferences: initialSettings })
+    const error = new ApiError('stale weekdays', 409)
+    vi.mocked(updateMyEmailPreferences).mockRejectedValueOnce(error)
+    const { result } = renderHook(() => useNotificationSettings(initialSettings))
+    await waitFor(() => expect(result.current.loadingSettings).toBe(false))
+
+    act(() => result.current.handleDayToggle(5, true))
+    await waitFor(() =>
+      expect(mockOnError).toHaveBeenCalledWith(
+        error,
+        expect.objectContaining({ fallback: 'settings.contentChanged', useServerMessage: false }),
+      ),
+    )
+    expect(result.current.settings.moderation_email_days_of_week).toEqual([1, 3])
+    expect(result.current.pending.size).toBe(0)
+    expect(mockOnSuccess).not.toHaveBeenCalled()
+  })
+
   it('persists sorted unique weekdays and keeps the last selected day', async () => {
     const initialSettings = {
       ...preferences,
@@ -122,6 +147,7 @@ describe('useNotificationSettings', () => {
     act(() => result.current.handleDayToggle(3, true))
     await waitFor(() => expect(result.current.pending.size).toBe(0))
     expect(updateMyEmailPreferences).toHaveBeenNthCalledWith(1, {
+      expected_moderation_email_days_of_week: [1, 5],
       moderation_email_days_of_week: [1, 3, 5],
     })
     expect(result.current.settings.moderation_email_days_of_week).toEqual([1, 3, 5])
@@ -132,12 +158,14 @@ describe('useNotificationSettings', () => {
     act(() => result.current.handleDayToggle(1, false))
     await waitFor(() => expect(result.current.pending.size).toBe(0))
     expect(updateMyEmailPreferences).toHaveBeenNthCalledWith(2, {
+      expected_moderation_email_days_of_week: [1, 3, 5],
       moderation_email_days_of_week: [3, 5],
     })
 
     act(() => result.current.handleDayToggle(5, false))
     await waitFor(() => expect(result.current.pending.size).toBe(0))
     expect(updateMyEmailPreferences).toHaveBeenNthCalledWith(3, {
+      expected_moderation_email_days_of_week: [3, 5],
       moderation_email_days_of_week: [3],
     })
 

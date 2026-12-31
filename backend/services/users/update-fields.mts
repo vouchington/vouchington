@@ -30,7 +30,7 @@ const userMetricsVisibilityFields = [
 
 export async function updateUserFields(
   userId: string,
-  options: UpdateUserOptions,
+  options: UpdateUserOptions & { expectedModerationDays?: number[] },
   loadedUser?: Pick<PrivateUser, 'username'>,
 ): Promise<PrivateUser | undefined> {
   const invalidatesUserMetrics = hasUserMetricsVisibilityUpdate(options)
@@ -134,15 +134,16 @@ export async function updateUserFields(
 
   // view_users_private scans users, so it cannot see this UPDATE in the same statement.
   // RETURNING supplies the replaced username; the private row is the next statement.
-  const update = sql``
-  update.append(query)
-  update.append(sql`
-    WHERE id = ${userId} AND deleted_at IS NULL
+  query.append(sql` WHERE id = ${userId} AND deleted_at IS NULL`)
+  const expected = options.expectedModerationDays
+  if (expected) query.append(sql` AND moderation_email_days_of_week = ${expected}::smallint[]`)
+  query.append(sql`
     RETURNING WITH (OLD AS prior) prior.username AS previous_username,
       prior.is_fediverse_federation_enabled AS was_federation_enabled, id
   `)
   // An authenticated row can predate another rename; invalidate the version this UPDATE replaced.
-  const replaced = await commitUsernameAwareUpdate(userId, update, validatedUsername)
+  const replaced = await commitUsernameAwareUpdate(userId, query, validatedUsername)
+  if (expected) assert(replaced, 409, 'Moderation email days changed elsewhere')
   const previousUsername =
     typeof validatedUsername === 'string' ? replaced?.previous_username : undefined
   const updatedUser = await getPrivateUserByAny(userId, { readOnly: false })
