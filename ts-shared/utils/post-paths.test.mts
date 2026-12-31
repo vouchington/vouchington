@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { getPostPagePath, hasPostPage } from './post-paths.mts'
+import { getPostCommentPagePath, getPostPagePath, hasPostPage } from './post-paths.mts'
 
 describe('getPostPagePath', () => {
   it.each([
@@ -16,5 +16,13 @@ describe('hasPostPage', () => {
   it('leaves out comments, which live on the page of their root post', () => {
     expect(hasPostPage('comment')).toBe(false)
     expect(hasPostPage('story')).toBe(true)
+  })
+})
+
+describe('getPostCommentPagePath', () => {
+  it('places a comment below its root post page', () => {
+    expect(getPostCommentPagePath('article', 'root-slug', 'comment-id')).toBe(
+      '/article/root-slug/comment/comment-id',
+    )
   })
 })
