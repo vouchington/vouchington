@@ -120,6 +120,13 @@ the final handshake sample. The detector can select an earlier sample while a
 socket is unresolved, so the two TCP totals can differ. Neither history discounts
 idle clients from the leak check.
 
+The consecutive sample counts group currently active sockets by their latest
+PostgreSQL ownership. Each column counts identities seen in at least that many
+consecutive final samples, starting with one. For example, `pg 6, 2, 1` means
+six registered sockets are active, two also appeared in the preceding sample
+and one appeared in all three. Late registration keeps the same identity.
+A missing sample breaks continuity. Persistence alone does not prove a leak.
+
 ## Fake timers must be restored after every test
 
 Fake timers are process-global. Under `isolate: false` a missing `vi.useRealTimers()` leaks into every later file in the fork. A root `afterEach` guard fails the test and restores real timers. When a spy wraps a fake timer global, call `vi.restoreAllMocks()` before `vi.useRealTimers()`, or the spy's restore callback reinstalls the fake later.

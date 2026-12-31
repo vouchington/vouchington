@@ -2,6 +2,27 @@ import { describe, expect, it, vi } from 'vitest'
 import { trackBunSocketOwnership } from './bun-test/socket-history.mts'
 
 describe('Bun socket checkpoint history', () => {
+  it('tracks surviving identities through turnover and late registration, resetting on gaps', () => {
+    const client = {}
+    const stable = {}
+    let snapshot: { active: Set<object>; owned: Set<object> } | null = null
+    const history = trackBunSocketOwnership(() => snapshot)
+    for (let i = 0; i < 9; i++) {
+      snapshot = { active: new Set([stable, client, {}]), owned: new Set(i === 8 ? [client] : []) }
+      history.sample()
+      history.checkpoint(3, null)
+    }
+    expect(history.describe()).toContain('pg 1, 1, 1, 1, 1, 1, 1, 1 other 2, 1, 1, 1, 1, 1, 1, 1')
+    snapshot = null
+    history.sample()
+    history.checkpoint(3, null)
+    expect(history.describe()).toContain('consecutive final samples: unknown')
+    snapshot = { active: new Set([client]), owned: new Set([client]) }
+    history.sample()
+    history.checkpoint(1, null)
+    expect(history.describe()).toContain('pg 1, 0, 0, 0, 0, 0, 0, 0')
+  })
+
   it('keeps only the last sample per test and expires old counts', () => {
     const client = {}
     const handles = { active: new Set([client, {}]), owned: new Set([client]) }

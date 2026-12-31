@@ -174,7 +174,7 @@ describe('Bun Linux fork leak guard', () => {
     const retained = {
       status: 1,
       output: expect.stringMatching(
-        /type: TCPSocketWrap[\s\S]*PostgreSQL pool metrics:[\s\S]*type: TCPServerWrap[\s\S]*Bun last samples[\s\S]*Bun detector checkpoints/,
+        /type: TCPSocketWrap[\s\S]*PostgreSQL pool metrics:[\s\S]*type: TCPServerWrap[\s\S]*Bun current sockets present[\s\S]*Bun last samples[\s\S]*Bun detector checkpoints/,
       ),
       junit: expect.stringContaining('tests="15" assertions="0" failures="2" skipped="0"'),
     }
