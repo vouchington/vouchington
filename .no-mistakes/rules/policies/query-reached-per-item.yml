@@ -325,7 +325,7 @@
       - {
           file: backend/services/openai-moderation/quarantine-reconciliation.mts,
           callee: 'deleteFlaggedImage',
-          line: 32,
+          line: 41,
         }
       # Insert in item ID order to limit lock contention. Chunk size is at most the larger of
       # category_sql_batch_size (max 10,000) and the largest single item group.
