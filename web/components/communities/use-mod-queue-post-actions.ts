@@ -12,6 +12,7 @@ import {
 import { messagesHref } from '@/lib/links/entity-href'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import onError from '@/lib/on-error'
+import { useModerationActions } from './use-moderation-actions'
 
 export function useModQueuePostActions({
   communitySlug,
@@ -24,8 +25,8 @@ export function useModQueuePostActions({
 }) {
   const t = useTranslations()
   const router = useRouter()
-  const [claimingId, setClaimingId] = useState<string | null>(null)
-  const [escalatingId, setEscalatingId] = useState<string | null>(null)
+  const claims = useModerationActions<'claim' | 'release'>()
+  const escalations = useModerationActions<'escalate' | 'de-escalate'>()
   const [discussingId, setDiscussingId] = useState<string | null>(null)
 
   async function handleDiscuss(postId: string) {
@@ -47,8 +48,7 @@ export function useModQueuePostActions({
   }
 
   async function handleClaim(postId: string) {
-    if (claimingId === postId) return
-    setClaimingId(postId)
+    if (!claims.begin(postId, 'claim')) return
     try {
       await claimCommunityPendingPost(communitySlug, postId)
       onClaimToggle?.(postId)
@@ -61,13 +61,12 @@ export function useModQueuePostActions({
         tags: { action: 'claim-post', communitySlug },
       })
     } finally {
-      setClaimingId(null)
+      claims.finish(postId)
     }
   }
 
   async function handleRelease(postId: string) {
-    if (claimingId === postId) return
-    setClaimingId(postId)
+    if (!claims.begin(postId, 'release')) return
     try {
       await releaseCommunityPendingPost(communitySlug, postId)
       onClaimToggle?.(postId)
@@ -80,13 +79,12 @@ export function useModQueuePostActions({
         tags: { action: 'release-post', communitySlug },
       })
     } finally {
-      setClaimingId(null)
+      claims.finish(postId)
     }
   }
 
   async function handleEscalate(postId: string) {
-    if (escalatingId === postId) return
-    setEscalatingId(postId)
+    if (!escalations.begin(postId, 'escalate')) return
     try {
       await escalateCommunityPendingPost(communitySlug, postId)
       onEscalateToggle?.(postId, true)
@@ -99,13 +97,12 @@ export function useModQueuePostActions({
         tags: { action: 'escalate-post', communitySlug },
       })
     } finally {
-      setEscalatingId(null)
+      escalations.finish(postId)
     }
   }
 
   async function handleDeEscalate(postId: string) {
-    if (escalatingId === postId) return
-    setEscalatingId(postId)
+    if (!escalations.begin(postId, 'de-escalate')) return
     try {
       await deEscalateCommunityPendingPost(communitySlug, postId)
       onEscalateToggle?.(postId, false)
@@ -118,14 +115,14 @@ export function useModQueuePostActions({
         tags: { action: 'de-escalate-post', communitySlug },
       })
     } finally {
-      setEscalatingId(null)
+      escalations.finish(postId)
     }
   }
 
   return {
-    claimingId,
+    pendingClaims: claims.loading,
     discussingId,
-    escalatingId,
+    pendingEscalations: escalations.loading,
     handleClaim,
     handleDeEscalate,
     handleDiscuss,

@@ -40,9 +40,9 @@ export function ModQueueReportCardActions({
   const t = useTranslations()
   const showClaims = useFeatureFlags().moderationQueueClaims === true
   const {
-    claimingId,
+    pendingClaims,
     discussingId,
-    escalatingId,
+    pendingEscalations,
     handleClaim,
     handleDeEscalate,
     handleDiscuss,
@@ -106,8 +106,8 @@ export function ModQueueReportCardActions({
             <Button
               size='sm'
               variant='outline'
-              disabled={claimingId === report.id}
-              loading={claimingId === report.id}
+              disabled={pendingClaims.has(report.id)}
+              loading={pendingClaims.has(report.id)}
               onClick={() => {
                 void handleRelease(report.id)
               }}
@@ -119,8 +119,8 @@ export function ModQueueReportCardActions({
             <Button
               size='sm'
               variant='outline'
-              disabled={claimingId === report.id}
-              loading={claimingId === report.id}
+              disabled={pendingClaims.has(report.id)}
+              loading={pendingClaims.has(report.id)}
               onClick={() => {
                 void handleClaim(report.id)
               }}
@@ -146,8 +146,8 @@ export function ModQueueReportCardActions({
             <Button
               size='sm'
               variant='outline'
-              disabled={escalatingId === report.id}
-              loading={escalatingId === report.id}
+              disabled={pendingEscalations.has(report.id)}
+              loading={pendingEscalations.has(report.id)}
               onClick={() => {
                 void handleDeEscalate(report.id)
               }}
@@ -160,8 +160,8 @@ export function ModQueueReportCardActions({
             <Button
               size='sm'
               variant='outline'
-              disabled={escalatingId === report.id}
-              loading={escalatingId === report.id}
+              disabled={pendingEscalations.has(report.id)}
+              loading={pendingEscalations.has(report.id)}
               onClick={() => {
                 void handleEscalate(report.id)
               }}

@@ -58,9 +58,9 @@ const report: CommunityModerationReport = {
 }
 
 const postActions = {
-  claimingId: null,
+  pendingClaims: new Map(),
   discussingId: null,
-  escalatingId: null,
+  pendingEscalations: new Map(),
   handleClaim: idle,
   handleDeEscalate: idle,
   handleDiscuss: idle,
@@ -69,9 +69,9 @@ const postActions = {
 } as unknown as ModQueuePostActions
 
 const reportActions = {
-  claimingId: null,
+  pendingClaims: new Map(),
   discussingId: null,
-  escalatingId: null,
+  pendingEscalations: new Map(),
   handleClaim: idle,
   handleDeEscalate: idle,
   handleDiscuss: idle,

@@ -41,7 +41,7 @@ export function ModQueuePostCardActions({
 }) {
   const t = useTranslations()
   const showClaims = useFeatureFlags().moderationQueueClaims === true
-  const { claimingId, discussingId, escalatingId } = postActions
+  const { pendingClaims, discussingId, pendingEscalations } = postActions
   const claim = post.claim ?? null
   const isClaimedByMe = claim !== null && claim.claimed_by_id === currentUserId
   const isEscalated = Boolean(post.escalated_at)
@@ -89,8 +89,8 @@ export function ModQueuePostCardActions({
         <Button
           size='sm'
           variant='outline'
-          disabled={claimingId === post.id}
-          loading={claimingId === post.id}
+          disabled={pendingClaims.has(post.id)}
+          loading={pendingClaims.has(post.id)}
           onClick={() => {
             void postActions.handleRelease(post.id)
           }}
@@ -102,8 +102,8 @@ export function ModQueuePostCardActions({
         <Button
           size='sm'
           variant='outline'
-          disabled={claimingId === post.id}
-          loading={claimingId === post.id}
+          disabled={pendingClaims.has(post.id)}
+          loading={pendingClaims.has(post.id)}
           onClick={() => {
             void postActions.handleClaim(post.id)
           }}
@@ -129,8 +129,8 @@ export function ModQueuePostCardActions({
         <Button
           size='sm'
           variant='outline'
-          disabled={escalatingId === post.id}
-          loading={escalatingId === post.id}
+          disabled={pendingEscalations.has(post.id)}
+          loading={pendingEscalations.has(post.id)}
           onClick={() => {
             void postActions.handleDeEscalate(post.id)
           }}
@@ -143,8 +143,8 @@ export function ModQueuePostCardActions({
         <Button
           size='sm'
           variant='outline'
-          disabled={escalatingId === post.id}
-          loading={escalatingId === post.id}
+          disabled={pendingEscalations.has(post.id)}
+          loading={pendingEscalations.has(post.id)}
           onClick={() => {
             void postActions.handleEscalate(post.id)
           }}

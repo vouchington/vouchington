@@ -13,6 +13,7 @@ import {
 import { messagesHref } from '@/lib/links/entity-href'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import onError from '@/lib/on-error'
+import { useModerationActions } from './use-moderation-actions'
 import type { CommunityModerationReport } from '@/types/api-responses'
 
 export function useModQueueReportActions({
@@ -27,8 +28,8 @@ export function useModQueueReportActions({
   const t = useTranslations()
   const router = useRouter()
   const [sendingModmail, setSendingModmail] = useState<string | null>(null)
-  const [claimingId, setClaimingId] = useState<string | null>(null)
-  const [escalatingId, setEscalatingId] = useState<string | null>(null)
+  const claims = useModerationActions<'claim' | 'release'>()
+  const escalations = useModerationActions<'escalate' | 'de-escalate'>()
   const [discussingId, setDiscussingId] = useState<string | null>(null)
 
   async function handleSendModmail(report: CommunityModerationReport) {
@@ -66,8 +67,7 @@ export function useModQueueReportActions({
   }
 
   async function handleClaim(reportId: string) {
-    if (claimingId === reportId) return
-    setClaimingId(reportId)
+    if (!claims.begin(reportId, 'claim')) return
     try {
       await claimCommunityModerationReport(communitySlug, reportId)
       onClaimToggle?.(reportId)
@@ -80,13 +80,12 @@ export function useModQueueReportActions({
         tags: { action: 'claim-report', communitySlug },
       })
     } finally {
-      setClaimingId(null)
+      claims.finish(reportId)
     }
   }
 
   async function handleRelease(reportId: string) {
-    if (claimingId === reportId) return
-    setClaimingId(reportId)
+    if (!claims.begin(reportId, 'release')) return
     try {
       await releaseCommunityModerationReport(communitySlug, reportId)
       onClaimToggle?.(reportId)
@@ -99,13 +98,12 @@ export function useModQueueReportActions({
         tags: { action: 'release-report', communitySlug },
       })
     } finally {
-      setClaimingId(null)
+      claims.finish(reportId)
     }
   }
 
   async function handleEscalate(reportId: string) {
-    if (escalatingId === reportId) return
-    setEscalatingId(reportId)
+    if (!escalations.begin(reportId, 'escalate')) return
     try {
       await escalateCommunityModerationReport(communitySlug, reportId)
       onEscalateToggle?.(reportId, true)
@@ -118,13 +116,12 @@ export function useModQueueReportActions({
         tags: { action: 'escalate-report', communitySlug },
       })
     } finally {
-      setEscalatingId(null)
+      escalations.finish(reportId)
     }
   }
 
   async function handleDeEscalate(reportId: string) {
-    if (escalatingId === reportId) return
-    setEscalatingId(reportId)
+    if (!escalations.begin(reportId, 'de-escalate')) return
     try {
       await deEscalateCommunityModerationReport(communitySlug, reportId)
       onEscalateToggle?.(reportId, false)
@@ -137,14 +134,14 @@ export function useModQueueReportActions({
         tags: { action: 'de-escalate-report', communitySlug },
       })
     } finally {
-      setEscalatingId(null)
+      escalations.finish(reportId)
     }
   }
 
   return {
-    claimingId,
+    pendingClaims: claims.loading,
     discussingId,
-    escalatingId,
+    pendingEscalations: escalations.loading,
     handleClaim,
     handleDeEscalate,
     handleDiscuss,
