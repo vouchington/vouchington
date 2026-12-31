@@ -45,6 +45,7 @@ export const rssFeedItemFeedQuery = defineQueryContract({
   has_related_posts: queryBoolean(),
   has_hacker_news_references: queryBoolean(),
   read: queryBoolean(),
+  include_content: queryBoolean(),
   min_score_follow_rss_feeds: queryNumber(),
   min_score_follow_topics: queryNumber(),
   q: queryString(),

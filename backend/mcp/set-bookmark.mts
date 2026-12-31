@@ -42,7 +42,7 @@ const TARGET = {
 const tool: MergedToolSource<SetBookmarkArgs, { success: true; results: BookmarkTargetResult[] }> =
   {
     schema: {
-      description: `Follow, save, mute, or block up to ${bookmarksWorkMaxValues.set_bookmark_max_targets} targets.`,
+      description: `Set a bookmark on up to ${bookmarksWorkMaxValues.set_bookmark_max_targets} targets. Use read to mark posts or RSS items read.`,
       parameters: {
         type: 'object',
         properties: {
@@ -68,6 +68,7 @@ const tool: MergedToolSource<SetBookmarkArgs, { success: true; results: Bookmark
       annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false },
       api: [
         { method: 'PUT', path: '/api/v1/bookmarks/:entityType/:entityId/:predicate' },
+        { method: 'PUT', path: '/api/v1/bookmarks/batch' },
         { method: 'POST', path: '/api/v1/my/import/topics' },
       ],
       selectApi: args => {
@@ -81,10 +82,14 @@ const tool: MergedToolSource<SetBookmarkArgs, { success: true; results: Bookmark
           const topicFollow =
             args['recommend_unknown_topics'] === true && args['predicate'] === 'follow'
           const importsTopics = topicFollow && targets.some(target => isImportedTopicTarget(target))
+          const readsNews =
+            args['predicate'] === 'read' &&
+            targets.some(target => target?.entity_type === 'rss_feed_item')
           const bookmarkTargetCount = targets.filter(
             target => !(topicFollow && isImportedTopicTarget(target)),
           ).length
           return [
+            ...(readsNews ? [{ method: 'PUT' as const, path: '/api/v1/bookmarks/batch' }] : []),
             ...(importsTopics ? [{ ...topicImport, weight: 1 }] : []),
             ...(bookmarkTargetCount > 0 ? [{ ...bookmark, weight: bookmarkTargetCount }] : []),
           ]

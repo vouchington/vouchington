@@ -3,7 +3,8 @@ import { getListSearchErrorMessage } from '@/lib/api/list-search-error'
 import { HACKER_NEWS_FILTER_PARAM } from '@/components/hacker-news/hacker-news-filter-param'
 import { getRssFeedItems } from '@/lib/api/server'
 import { joinSearchParamValues } from '@/lib/search-param-values'
-const MEDIA_ITEM_LISTING_LIMIT = 25
+import { isInlineNewsReading } from '@/lib/preferences/news-reading-view'
+import { readerPageSize } from '@/lib/reader-page-size'
 
 export async function loadMediaItems(
   params: Record<string, string | string[] | undefined>,
@@ -20,7 +21,7 @@ export async function loadMediaItems(
     ...(topics ? { topics } : {}),
     ...(filter?.references_visible ? { has_hacker_news_references: true } : {}),
     media_type: mediaType,
-    limit: MEDIA_ITEM_LISTING_LIMIT,
+    limit: readerPageSize(isInlineNewsReading(params)),
   }
   const dataResult = await getRssFeedItems({
     searchParams: queryParams,

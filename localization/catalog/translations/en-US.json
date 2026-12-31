@@ -7955,6 +7955,7 @@
 {"id":"copy.shared.navigation.communityNewsFilter","value":"Select community news filter"},
 {"id":"copy.shared.navigation.findFriends","value":"Find friends navigation"},
 {"id":"copy.shared.navigation.shortcutsHint","value":"Quick access to common actions."},
+{"id":"copy.shared.newsReadingView.inline","value":"Full articles"},
 {"id":"copy.shared.nothingTagged","value":"Nothing tagged yet."},
 {"id":"copy.shared.oauth.consent.sensitivePermissionsHeading","value":"Sensitive permissions: explicit access"},
 {"id":"copy.shared.oauthButton.connecting","value":"Connecting..."},

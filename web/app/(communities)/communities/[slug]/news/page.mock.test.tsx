@@ -28,6 +28,8 @@ vi.mock(
     }) as unknown as typeof import('next/navigation'),
 )
 
+vi.mock(import('@/components/feed/feed-view-toggle'), () => ({ FeedViewToggle: () => <div /> }))
+
 vi.mock(import('@/lib/api/server'), () => ({
   getCommunity: mockGetCommunity,
   getCommunityNews: mockGetCommunityNews,

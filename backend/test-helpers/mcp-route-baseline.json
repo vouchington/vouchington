@@ -4299,6 +4299,19 @@
         "decision": false
       }
     ],
+    "PUT:/api/v1/bookmarks/batch": [
+      {
+        "audience": "user",
+        "facts": "F34",
+        "inputFields": "I183",
+        "requestBodyFields": ["entity_ids", "entity_type", "predicate"],
+        "operation": {
+          "tool": "manage_bookmark",
+          "option": "set"
+        },
+        "decision": false
+      }
+    ],
     "PUT:/api/v1/my/financial-profile": [
       {
         "audience": "user",

@@ -46730,6 +46730,9 @@
           "has_related_posts": {
             "type": "boolean"
           },
+          "include_content": {
+            "type": "boolean"
+          },
           "limit": {
             "default": 25,
             "maximum": 100,
@@ -46738,6 +46741,9 @@
           },
           "q": {
             "type": "string"
+          },
+          "read": {
+            "type": "boolean"
           },
           "time_range": {
             "enum": ["1d", "1w", "1m", "1y", "all"],
@@ -47843,6 +47849,9 @@
             "type": "boolean"
           },
           "has_related_posts": {
+            "type": "boolean"
+          },
+          "include_content": {
             "type": "boolean"
           },
           "limit": {
@@ -55921,6 +55930,23 @@
         "type": "object"
       }
     },
+    "PUT:/api/v1/bookmarks/batch": {
+      "body": {
+        "additionalProperties": false,
+        "properties": {
+          "entity_ids": {
+            "items": { "format": "uuid", "type": "string" },
+            "minItems": 1,
+            "maxItems": 500,
+            "type": "array"
+          },
+          "entity_type": { "const": "rss_feed_item" },
+          "predicate": { "const": "read" }
+        },
+        "required": ["entity_type", "predicate", "entity_ids"],
+        "type": "object"
+      }
+    },
     "PUT:/api/v1/bookmarks/:entityType/:entityId/:predicate": {
       "path": {
         "properties": {
@@ -57180,6 +57206,7 @@
     "GET:/api/v1/communities/:idOrSlug/news": {
       "additionalProperties": false,
       "properties": {
+        "bookmark_batch_limit": { "type": "integer", "minimum": 1, "maximum": 500 },
         "results": {
           "$ref": "#/components/schemas/RssDeliveryResults"
         },
@@ -57197,6 +57224,9 @@
         },
         "rss_feed_items": {
           "$ref": "#/components/schemas/Record_string_ViewRssFeedItem"
+        },
+        "rss_feed_item_content_html": {
+          "$ref": "#/components/schemas/Record_string_string"
         },
         "rss_feed_item_elections": {
           "$ref": "#/components/schemas/Record_string_ViewRssFeedItemElection"
@@ -57504,6 +57534,7 @@
     "GET:/api/v1/feeds/rss_feed_items/:feed_type": {
       "additionalProperties": false,
       "properties": {
+        "bookmark_batch_limit": { "type": "integer", "minimum": 1, "maximum": 500 },
         "results": {
           "$ref": "#/components/schemas/RssDeliveryResults"
         },
@@ -57521,6 +57552,9 @@
         },
         "rss_feed_items": {
           "$ref": "#/components/schemas/Record_string_ViewRssFeedItem"
+        },
+        "rss_feed_item_content_html": {
+          "$ref": "#/components/schemas/Record_string_string"
         },
         "rss_feed_item_elections": {
           "$ref": "#/components/schemas/Record_string_ViewRssFeedItemElection"
@@ -57588,6 +57622,7 @@
         "posts",
         "posts_metrics",
         "rss_feed_bookmarks",
+        "bookmark_batch_limit",
         "story_expansions"
       ],
       "type": "object"
@@ -57990,6 +58025,7 @@
     "GET:/api/v1/rss-feed-items": {
       "additionalProperties": false,
       "properties": {
+        "bookmark_batch_limit": { "type": "integer", "minimum": 1, "maximum": 500 },
         "results": {
           "items": {
             "additionalProperties": false,
@@ -59142,6 +59178,17 @@
         }
       },
       "required": ["images"],
+      "type": "object"
+    },
+    "PUT:/api/v1/bookmarks/batch": {
+      "additionalProperties": false,
+      "properties": {
+        "entity_ids": {
+          "items": { "format": "uuid", "type": "string" },
+          "type": "array"
+        }
+      },
+      "required": ["entity_ids"],
       "type": "object"
     },
     "PUT:/api/v1/bookmarks/:entityType/:entityId/:predicate": {

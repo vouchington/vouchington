@@ -2,7 +2,7 @@ import { resolvePastedUrl } from '@services/search-params/pasted-url'
 import {
   getStoriesCached,
   getStoryPreviewsCached,
-  getNewsMedia,
+  getNewsListingSidecars,
 } from '@services/stories/news-caches'
 import { clampAnonLimit, getPaginationLimits } from '@services/pagination'
 import { isAdminUser } from '@services/users'
@@ -124,7 +124,7 @@ app.route('/api/v1/rss-feed-items').get(async (ctx: Context) => {
     rss_feed_item_thumbnail_url: itemsPromise.then(items =>
       proxyThumbnailUrls(items.filter((item): item is NonNullable<typeof item> => item != null)),
     ),
-    ...getNewsMedia(currentUser, itemsPromise, !currentUser),
+    ...getNewsListingSidecars(currentUser, itemsPromise, !currentUser),
     stories:
       storyIds.length > 0
         ? (!currentUser ? getStoriesCached({ storyIds }) : getStoriesByIdBatch(storyIds)).then(

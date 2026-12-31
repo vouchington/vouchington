@@ -1,4 +1,5 @@
 import { isAdminUser } from '@services/users'
+import { getBookmarksWorkLimit } from '@services/bookmarks/work-limits'
 import type { PrivateUser } from '@services/users/types'
 import { areHackerNewsReferencesVisible } from '@services/urls/hacker-news-visibility-config'
 import { fillFromPrimary } from '@services/entity-cache/fill-from-primary'
@@ -55,7 +56,7 @@ function newsItemKeys(items: readonly (Item | null | undefined)[]) {
   }
 }
 
-export function getNewsMedia(
+export function getNewsListingSidecars(
   currentUser: PrivateUser | null,
   itemsPromise: Promise<readonly (Item | null | undefined)[]>,
   cachePublic: boolean,
@@ -70,6 +71,7 @@ export function getNewsMedia(
     }
   }
   return {
+    ...(currentUser && { bookmark_batch_limit: getBookmarksWorkLimit('set_bookmark_max_targets') }),
     rss_feed_item_embeds: itemsPromise.then(items =>
       getRssFeedItemEmbedsByItems(
         items.filter(item => item != null),

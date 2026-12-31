@@ -126,10 +126,6 @@
       "max": 52
     },
     {
-      "file": "backend/api/v1/feeds/index-routes/feeds-rss-feed-items-by-feed-type-get.mts",
-      "max": 50
-    },
-    {
       "file": "backend/modules/request-client-info/listener.mts",
       "max": 60
     },

@@ -1,4 +1,5 @@
 {
+  "bookmark_batch_limit": 500,
   "bookmarks": {},
   "election_votes": {},
   "page_info": {

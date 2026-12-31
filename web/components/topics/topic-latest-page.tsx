@@ -7,6 +7,10 @@ import { getRssFeedItems } from '@/lib/api/server'
 import { NewsItemList } from '@/components/feed/news-item-list'
 import { RssFeedItemModal } from '@/components/rss-feed-items/rss-feed-item-modal'
 import { UnreadFilter } from '@/components/shared/unread-filter'
+import { FeedViewToggle } from '@/components/feed/feed-view-toggle'
+import { FilterBar } from '@/components/shared/filter-bar'
+import { isInlineNewsReading } from '@/lib/preferences/news-reading-view'
+import { readerPageSize } from '@/lib/reader-page-size'
 
 export async function renderTopicLatestPage({
   stream,
@@ -21,10 +25,11 @@ export async function renderTopicLatestPage({
   pathname: string
   searchParams: Record<string, string | string[] | undefined>
 }) {
+  const inline = isInlineNewsReading(searchParams)
   const queryParams = {
     topic: id,
     ...(searchParams.unread === '1' ? { read: false } : {}),
-    limit: 25,
+    limit: readerPageSize(inline),
   }
   const request = getRssFeedItems({
     searchParams: queryParams,
@@ -35,7 +40,8 @@ export async function renderTopicLatestPage({
   const renderList = (data: Awaited<typeof request>) => (
     <NewsItemList
       impressions={{ list_kind: 'topic_news', list_id: topicId }}
-      data={projectMediaListing(data)}
+      data={projectMediaListing(data, inline)}
+      inline={inline}
       nextPageEndpoint='/api/v1/rss-feed-items'
       nextPageParams={queryParams}
     >
@@ -53,7 +59,9 @@ export async function renderTopicLatestPage({
   return (
     <>
       <RecentlyViewedAside />
-      <UnreadFilter />
+      <FilterBar viewToggle={<FeedViewToggle inline={inline} />}>
+        <UnreadFilter />
+      </FilterBar>
       {list}
     </>
   )

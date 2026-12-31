@@ -235,8 +235,8 @@
       },
       "manage_bookmark": {
         "measured": {
-          "list": 2100,
-          "core": 1260
+          "list": 2131,
+          "core": 1291
         },
         "max": {
           "list": 3000,

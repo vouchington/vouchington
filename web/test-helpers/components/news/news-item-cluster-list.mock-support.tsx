@@ -9,10 +9,15 @@ import { navMockModule } from '@/test-helpers/next-navigation-mock'
 import type { RssFeedItemsFeedResponseBody } from '@/types/rss-feed-items'
 // Imported after the mock helpers above so the mock factories can reference them.
 import { NewsItemClusterList } from '@/components/news/news-item-cluster-list'
+
 import { FeedStyleProvider } from '@/lib/preferences/feed-style-context'
 import { ClusterListNavIds } from '@/test-helpers/components/news/cluster-list-nav-ids'
 
 configure({ testIdAttribute: 'data-pw' })
+
+vi.mock(import('@/components/news/inline-news-list'), () => ({
+  InlineNewsList: () => <div />,
+}))
 
 const clusterViewer = vi.hoisted(() => ({ id: null as string | null }))
 export function setClusterMockViewerId(id: string | null) {

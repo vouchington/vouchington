@@ -7949,6 +7949,7 @@
 {"id":"copy.shared.navigation.communityNewsFilter","value":"Sélectionner le filtre des actualités de la communauté"},
 {"id":"copy.shared.navigation.findFriends","value":"Navigation pour trouver des amis"},
 {"id":"copy.shared.navigation.shortcutsHint","value":"Accès rapide aux actions courantes."},
+{"id":"copy.shared.newsReadingView.inline","value":"Articles complets"},
 {"id":"copy.shared.nothingTagged","value":"Rien n’est encore étiqueté."},
 {"id":"copy.shared.oauth.consent.sensitivePermissionsHeading","value":"Autorisations sensibles : accès explicite"},
 {"id":"copy.shared.oauthButton.connecting","value":"Connexion..."},
