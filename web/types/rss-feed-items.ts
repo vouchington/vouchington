@@ -138,6 +138,7 @@ type RssFeedItemSearchResult = PaginatedResult<'rss_feed_item'> & {
 }
 
 export type RssFeedItemsFeedResponseBody = PaginatedResponse<RssFeedItemSearchResult> & {
+  bookmark_batch_limit?: number
   rss_feed_items: Record<string, RssFeedItem>
   // Election summaries are sidecars, not fields on rss_feed_items.
   rss_feed_item_elections: Record<string, RssFeedItemElection>

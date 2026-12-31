@@ -34,7 +34,10 @@ interface Props {
   banLoading: boolean
   community: Community
   member: Pick<CommunityMember, 'user_id'>
-  state: CommunityMembersManagerState
+  state: Pick<
+    CommunityMembersManagerState,
+    'loading' | 'dialogError' | 'handleBan' | 'banDialogUserId' | 'setBanDialogUserId'
+  >
   username?: string | null
 }
 
@@ -63,6 +66,7 @@ export function BanDialog({ banLoading, community, member, state, username }: Pr
         <Button
           size='sm'
           variant='destructive'
+          disabled={state.loading.has(member.user_id)}
           data-pw='community-ban-button'
         >
           {t('extracted.communities.communityBanDialog.ban_520ed297')}

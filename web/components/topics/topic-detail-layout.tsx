@@ -1,4 +1,6 @@
 import { Suspense, type ComponentProps } from 'react'
+import { podcastAddress } from './podcast-links'
+import { PodcastMenu } from './podcast-menu'
 import { SourceTabsSkeleton } from './topic-section-skeletons'
 import { TopicDetailHeader, type SourceFollow } from './topic-detail-header'
 import { TopicDetailTabs } from './topic-detail-tabs'
@@ -26,7 +28,7 @@ export interface TopicDetailLayoutProps {
   rssFeedId?: string
   isFollowingRssFeed?: boolean
   displayName?: string
-  sourceFeed?: Pick<ViewRssFeed, 'provenance' | 'staff_provenance'> | null
+  sourceFeed?: ViewRssFeed | null
   fediverseInstance?: FediverseInstanceAttributes | null
   hostnameElection?: HostnameElection | null
   children: React.ReactNode
@@ -54,6 +56,7 @@ export function TopicDetailLayout({
   hostnameElection,
   children,
 }: TopicDetailLayoutProps) {
+  const podcastUrl = sourceFeed && podcastAddress(sourceFeed)
   const tabs = {
     topicType,
     topicId: topic.id,
@@ -80,6 +83,7 @@ export function TopicDetailLayout({
         displayName={displayName}
         sourceFeed={sourceFeed}
       />
+      {podcastUrl && <PodcastMenu address={podcastUrl} />}
       {topic.topic_type === 'fediverse_instance' && (
         <FediverseInstanceMetadata
           topic={topic}

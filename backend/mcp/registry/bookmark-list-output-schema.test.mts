@@ -2,6 +2,19 @@ import { describe, expect, it } from 'vitest'
 import setBookmarkTool from '../set-bookmark.mts'
 
 describe('bookmark output schema', () => {
+  it('charges the batch route once and retains the per-target bookmark weights', () => {
+    const routes = setBookmarkTool.meta?.selectApi?.({
+      predicate: 'read',
+      targets: [
+        { entity_type: 'rss_feed_item', entity: 'first' },
+        { entity_type: 'rss_feed_item', entity: 'second' },
+      ],
+    })
+    expect(routes).toEqual([
+      { method: 'PUT', path: '/api/v1/bookmarks/batch' },
+      { method: 'PUT', path: '/api/v1/bookmarks/:entityType/:entityId/:predicate', weight: 2 },
+    ])
+  })
   it('keeps the stored bookmark relation fields', () => {
     const schema = setBookmarkTool.meta?.outputSchema as unknown as {
       properties: {

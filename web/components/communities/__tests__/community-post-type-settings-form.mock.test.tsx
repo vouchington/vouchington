@@ -4,7 +4,8 @@ import { updateCommunityPostTypeSettings } from '@/lib/api/client/communities'
 import { makeCommunity, makeCommunityResponse } from '@/test-helpers/api-responses'
 import { CommunityPostTypeSettingsForm } from '../community-post-type-settings-form'
 
-const { mockRefresh, mockOnError, mockOnSuccess } = vi.hoisted(() => ({
+const { mockReplace, mockRefresh, mockOnError, mockOnSuccess } = vi.hoisted(() => ({
+  mockReplace: vi.fn<VitestLooseMock>(),
   mockRefresh: vi.fn<VitestLooseMock>(),
   mockOnError: vi.fn<VitestLooseMock>(),
   mockOnSuccess: vi.fn<VitestLooseMock>(),
@@ -21,7 +22,7 @@ vi.mock(
   import('next/navigation'),
   () =>
     ({
-      useRouter: () => ({ refresh: mockRefresh }),
+      useRouter: () => ({ refresh: mockRefresh, replace: mockReplace }),
     }) as unknown as typeof import('next/navigation'),
 )
 vi.mock(import('@/lib/api/client/communities'), () => ({
@@ -60,6 +61,7 @@ describe('CommunityPostTypeSettingsForm', () => {
       makeCommunityResponse({
         community: makeCommunity({
           id: 'community-1',
+          slug: 'rewards',
           should_allow_review_posts: true,
           should_allow_experience_posts: false,
         }),
@@ -68,6 +70,7 @@ describe('CommunityPostTypeSettingsForm', () => {
     render(
       <CommunityPostTypeSettingsForm
         community={{
+          id: 'community-1',
           slug: 'rewards',
           should_allow_review_posts: false,
           should_allow_experience_posts: true,
@@ -79,7 +82,7 @@ describe('CommunityPostTypeSettingsForm', () => {
     fireEvent.click(screen.getByText('Save Post Types'))
 
     await waitFor(() => {
-      expect(mockUpdateCommunityPostTypeSettings).toHaveBeenCalledWith('rewards', {
+      expect(mockUpdateCommunityPostTypeSettings).toHaveBeenCalledWith('community-1', {
         should_allow_review_posts: true,
       })
     })
@@ -89,7 +92,7 @@ describe('CommunityPostTypeSettingsForm', () => {
     fireEvent.click(screen.getByLabelText('Allow experiences'))
     fireEvent.click(screen.getByText('Save Post Types'))
     await waitFor(() =>
-      expect(mockUpdateCommunityPostTypeSettings).toHaveBeenNthCalledWith(2, 'rewards', {
+      expect(mockUpdateCommunityPostTypeSettings).toHaveBeenNthCalledWith(2, 'community-1', {
         should_allow_experience_posts: true,
       }),
     )
@@ -98,12 +101,53 @@ describe('CommunityPostTypeSettingsForm', () => {
     })
   })
 
+  it('follows the current slug from the save response without refreshing a reused slug', async () => {
+    const community = makeCommunity({ slug: 'old', should_allow_review_posts: false })
+    mockUpdateCommunityPostTypeSettings.mockResolvedValueOnce(
+      makeCommunityResponse({
+        community: { ...community, slug: 'new', should_allow_review_posts: true },
+      }),
+    )
+    render(<CommunityPostTypeSettingsForm community={community} />)
+    fireEvent.click(screen.getByLabelText('Allow reviews'))
+    fireEvent.click(screen.getByText('Save Post Types'))
+    await waitFor(() =>
+      expect(mockReplace).toHaveBeenCalledWith('/communities/new/settings/moderation', {
+        scroll: false,
+      }),
+    )
+    expect(mockUpdateCommunityPostTypeSettings).toHaveBeenCalledWith(community.id, {
+      should_allow_review_posts: true,
+    })
+    expect(mockRefresh).not.toHaveBeenCalled()
+  })
+
+  it('does not navigate back to moderation after the form closes', async () => {
+    const saved =
+      Promise.withResolvers<Awaited<ReturnType<typeof updateCommunityPostTypeSettings>>>()
+    mockUpdateCommunityPostTypeSettings.mockReturnValueOnce(saved.promise)
+    const community = makeCommunity({ slug: 'before', should_allow_review_posts: false })
+    const { unmount } = render(<CommunityPostTypeSettingsForm community={community} />)
+    fireEvent.click(screen.getByLabelText('Allow reviews'))
+    fireEvent.click(screen.getByText('Save Post Types'))
+    unmount()
+    saved.resolve(
+      makeCommunityResponse({
+        community: { ...community, slug: 'after', should_allow_review_posts: true },
+      }),
+    )
+    await waitFor(() => expect(mockOnSuccess).toHaveBeenCalledOnce())
+    expect(mockReplace).not.toHaveBeenCalled()
+    expect(mockRefresh).not.toHaveBeenCalled()
+  })
+
   it('reports save failures', async () => {
     const error = new Error('save failed')
     mockUpdateCommunityPostTypeSettings.mockRejectedValue(error)
     render(
       <CommunityPostTypeSettingsForm
         community={{
+          id: 'community-1',
           slug: 'rewards',
           should_allow_review_posts: false,
           should_allow_experience_posts: false,

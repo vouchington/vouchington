@@ -31,6 +31,7 @@ const LIST_ITEM_FIELDS = [
   'item_type',
   'entity_id',
   'entity_label',
+  'is_read',
   'order_index',
   'media_type',
   'created_at',
@@ -56,6 +57,7 @@ export type McpListItem = {
   item_type: ListItem['item_type']
   entity_id: string
   entity_label: string | null
+  is_read?: boolean
   order_index: number
   media_type: string | null
   created_at: string
@@ -99,6 +101,7 @@ export async function toMcpListItem(item: ListItem): Promise<McpListItem> {
     order_index: item.order_index,
     media_type: item.media_type,
     created_at: iso(item.created_at),
+    ...(item.is_read !== undefined && { is_read: item.is_read }),
   }
 }
 
@@ -106,11 +109,15 @@ export async function toMcpListItem(item: ListItem): Promise<McpListItem> {
 export const mcpListSchema = () => objectSchema(pickProperties('List', LIST_FIELDS), ['provenance'])
 
 /** The schema of an `McpListItem`, from the generated `ListItem` contract. */
-export const mcpListItemSchema = () => objectSchema(pickProperties('ListItem', LIST_ITEM_FIELDS))
+export const mcpListItemSchema = () =>
+  objectSchema(pickProperties('ListItem', LIST_ITEM_FIELDS), ['is_read'])
 
 export const mcpFeedItemSchema = () =>
-  objectSchema({
-    ...pickProperties('ListItem', LIST_ITEM_FIELDS),
-    list_name: { type: 'string' },
-    path: { type: 'string' },
-  })
+  objectSchema(
+    {
+      ...pickProperties('ListItem', LIST_ITEM_FIELDS),
+      list_name: { type: 'string' },
+      path: { type: 'string' },
+    },
+    ['is_read'],
+  )

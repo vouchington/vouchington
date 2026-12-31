@@ -38,6 +38,7 @@ export const entityRelations: EntityRelations = {
       follow: {},
       subscribe: {},
       hide: {},
+      read: {},
       mentioned: {},
     },
     experience_series: {
@@ -85,6 +86,7 @@ WHERE deleted_at IS NULL;`,
     rss_feed_item: {
       save: {},
       hide: {},
+      read: {},
     },
     url: {
       save: {},

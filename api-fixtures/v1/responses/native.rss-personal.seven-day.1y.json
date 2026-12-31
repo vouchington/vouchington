@@ -1,4 +1,5 @@
 {
+  "bookmark_batch_limit": 500,
   "page_info": {
     "end_cursor": null,
     "has_next_page": false,

@@ -7,7 +7,7 @@ import { NewsItemHeader } from '@/components/news/news-item-header'
 import { NewsItemList } from '@/components/feed/news-item-list'
 import { NewsFilters } from '@/components/news/news-filters'
 import { NewsItemActions } from '@/components/news/news-item-actions'
-import { NewsItemClusterList } from '@/components/news/news-item-cluster-list'
+import { ArticleCardClusters, NewsItemClusterList } from '@/components/news/news-item-cluster-list'
 import { YoutubeRssMetadataRow } from '@/components/news/youtube-rss-metadata-row'
 import { EntityStoryFrame, AsideStack, StoryCard, StoryGrid } from './entity-story-frame'
 import { newsItems, newsResponse, posts } from './entity-fixtures'
@@ -45,7 +45,7 @@ export const ListPage: Story = {
 export const ClusterListPage: Story = {
   render: () => (
     <EntityStoryFrame title='Clustered news feed (with story-post title link)'>
-      <NewsItemClusterList data={newsResponse} />
+      <ArticleCardClusters data={newsResponse} />
     </EntityStoryFrame>
   ),
 }

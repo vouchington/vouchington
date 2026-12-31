@@ -7,6 +7,10 @@ import type { RssFeedItemsFeedResponseBody } from '@/types/rss-feed-items'
 import type { FeedStyle } from '@/lib/preferences/shared'
 import { getPaginatedPage } from '@/lib/api/client'
 
+vi.mock(import('@/components/news/inline-news-list'), () => ({
+  InlineNewsList: () => <div />,
+}))
+
 // Stub dynamic() to render nothing — this test exercises list pagination, not lazy children
 vi.mock(import('next/dynamic'), () => ({
   default: () => () => null,

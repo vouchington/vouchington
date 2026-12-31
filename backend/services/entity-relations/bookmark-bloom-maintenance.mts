@@ -42,5 +42,5 @@ export async function maintainBookmarkBloomForRelations(
 }
 
 function isUserBookmarkRelation(relation: EntityRelationMetadata): boolean {
-  return relation.is_bookmark && relation.subject_type === 'user'
+  return relation.is_bookmark && relation.subject_type === 'user' && relation.predicate !== 'read'
 }

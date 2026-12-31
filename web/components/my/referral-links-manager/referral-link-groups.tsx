@@ -8,8 +8,10 @@ import { truncateUrl, type ProgramGroup } from '../referral-links-manager-utils'
 import { ReferralLinkActions, ReferralLinkStatus } from './referral-link-actions'
 import { useTranslations } from '@/lib/i18n/use-translations'
 
+import type { useReferralRemovalPrompts } from './use-referral-removal-prompts'
+
 interface ReferralLinkGroupsProps {
-  confirmingDeleteId: string | null
+  removals: ReturnType<typeof useReferralRemovalPrompts>['removals']
   editLabel: string
   editingId: string | null
   groups: ProgramGroup[]
@@ -19,14 +21,13 @@ interface ReferralLinkGroupsProps {
   onSaveLabel: (link: UserReferralLinkWithDetails) => void
   onToggleActive: (link: UserReferralLinkWithDetails) => void
   onUnfurl: (link: UserReferralLinkWithDetails) => void
-  setConfirmingDeleteId: (id: string | null) => void
   setEditLabel: (label: string) => void
   onStartEdit: (link: UserReferralLinkWithDetails) => void
   onCancelEdit: (id: string) => void
 }
 
 export function ReferralLinkGroups({
-  confirmingDeleteId,
+  removals,
   editLabel,
   editingId,
   groups,
@@ -36,7 +37,6 @@ export function ReferralLinkGroups({
   onSaveLabel,
   onToggleActive,
   onUnfurl,
-  setConfirmingDeleteId,
   setEditLabel,
   onStartEdit,
   onCancelEdit,
@@ -64,7 +64,7 @@ export function ReferralLinkGroups({
             {group.links.map(link => (
               <ReferralLinkRow
                 key={link.id}
-                confirmingDeleteId={confirmingDeleteId}
+                removals={removals}
                 editLabel={editLabel}
                 editingId={editingId}
                 hasPlusTier={hasPlusTier}
@@ -74,7 +74,6 @@ export function ReferralLinkGroups({
                 onSaveLabel={onSaveLabel}
                 onToggleActive={onToggleActive}
                 onUnfurl={onUnfurl}
-                setConfirmingDeleteId={setConfirmingDeleteId}
                 setEditLabel={setEditLabel}
                 onStartEdit={onStartEdit}
                 onCancelEdit={onCancelEdit}
@@ -88,7 +87,7 @@ export function ReferralLinkGroups({
 }
 
 function ReferralLinkRow({
-  confirmingDeleteId,
+  removals,
   editLabel,
   editingId,
   hasPlusTier,
@@ -98,7 +97,6 @@ function ReferralLinkRow({
   onSaveLabel,
   onToggleActive,
   onUnfurl,
-  setConfirmingDeleteId,
   setEditLabel,
   onStartEdit,
   onCancelEdit,
@@ -167,14 +165,15 @@ function ReferralLinkRow({
           <ReferralLinkStatus link={link} />
         </div>
         <ReferralLinkActions
-          confirmingDeleteId={confirmingDeleteId}
+          confirmingDelete={removals.ids.has(link.id)}
           hasPlusTier={hasPlusTier}
           link={link}
           loadingIds={loadingIds}
           onDelete={onDelete}
           onToggleActive={onToggleActive}
           onUnfurl={onUnfurl}
-          setConfirmingDeleteId={setConfirmingDeleteId}
+          onRequestDelete={() => removals.open(link.id)}
+          onCancelDelete={() => removals.close(link.id)}
           onStartEdit={onStartEdit}
         />
       </div>

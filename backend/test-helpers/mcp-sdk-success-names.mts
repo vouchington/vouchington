@@ -60,7 +60,6 @@ export const sdkMergedSuccessNames = {
     'act_on_post',
     'participate_in_community',
     'vote',
-    'set_rss_feed_item_read',
     'share_rss_feed_item',
     'submit_rss_feed',
   ],

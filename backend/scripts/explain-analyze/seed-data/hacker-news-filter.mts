@@ -1,5 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import type { QueryExecutor } from '@data-stores/psql/types'
+import { hackerNewsFilterDates } from './hacker-news-filter-dates.mts'
+import { resolveSeedAnchor, SEED_ANCHOR_DATE_ENV } from './seed-anchor.mts'
 
 export type HackerNewsFilterFixture = {
   token: string
@@ -13,6 +15,8 @@ export type HackerNewsFilterFixture = {
   postCount: number
   rssCount: number
   batchSize: number
+  /** Captures run at this instant, so the 30-day windows include the recent posts. */
+  decisionInstant: Date
 }
 
 /** Bounded synthetic filter corpus; the caller rolls back the transaction. */
@@ -35,7 +39,10 @@ export async function seedHackerNewsFilterFixture(
     throw new Error('Hacker News fixture exceeds its bounded corpus contract')
   const token = randomUUID().replaceAll('-', '').slice(0, 6)
   const now = new Date()
-  const recent = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 0, 12))
+  const { recent, decisionInstant } = hackerNewsFilterDates(
+    now,
+    resolveSeedAnchor(process.env[SEED_ANCHOR_DATE_ENV]).dayAnchorMs,
+  )
   const middle = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 6, 15, 12))
   const old = new Date(Date.UTC(now.getUTCFullYear() - 2, now.getUTCMonth(), 15, 12))
   const prefix = (date: Date) => {
@@ -60,6 +67,7 @@ export async function seedHackerNewsFilterFixture(
     postCount,
     rssCount,
     batchSize,
+    decisionInstant,
   }
   await q('INSERT INTO users(id,username)VALUES($1,$2)', [fixture.actorId, `hn-plan-${token}`])
   await q('INSERT INTO url_hostnames(id,hostname)VALUES($1,$2)', [

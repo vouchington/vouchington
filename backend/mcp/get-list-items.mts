@@ -32,13 +32,16 @@ const { default: defaultLimit, max } = LIST_PAGE_LIMIT
 const tool: MergedToolSource<ToolArgs, ToolResult> = {
   schema: {
     description:
-      "List a readable list's posts and RSS items, newest first. entity_label identifies each item in presentation; read entity_id with read_posts (option details) or read_rss_feed_item (option details). Access follows read_my_lists (option get). Unreadable posts are omitted. A page is short only at the end. media_type filters RSS items only.",
+      "List a readable list's posts and RSS items, newest first. entity_label identifies each item in presentation; read entity_id with read_posts (option details) or read_rss_feed_item (option details). Access follows read_my_lists (option get). Unreadable posts are omitted. Follow page_info even when a page is short or empty. media_type filters RSS items only.",
     parameters: {
       type: 'object',
       properties: {
         list_id: { type: 'string', format: 'uuid' },
         media_type: { type: 'string' },
-        read: { type: 'boolean', description: 'Filter RSS feed items by your read state.' },
+        read: {
+          type: 'boolean',
+          description: 'Filter posts and RSS items by your read bookmarks.',
+        },
         ...pageInputProperties('Items', LIST_PAGE_LIMIT),
       },
       required: ['list_id'],

@@ -119,6 +119,7 @@ export const nativeContentContractApiFixtureCases: ApiFixtureCase[] = [
       bookmarks: {},
       election_votes: {},
       rss_feed_bookmarks: {},
+      bookmark_batch_limit: 500,
       related_posts_by_url_id: {},
       posts: {},
       posts_metrics: {},

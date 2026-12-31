@@ -8,7 +8,7 @@ import { useRssItemNavigation } from './rss-item-navigation-context'
 import { useRssItemUrls } from './use-rss-item-urls'
 import { Dialog, DialogContent, DialogDescription } from '@/components/ui/dialog'
 import { ScrollArea } from '@/components/ui/scroll-area'
-import { MAX_CONSECUTIVE_EMPTY_PAGES } from '@/components/shared/use-consecutive-empty-pages'
+import { useEmptyPageLimit } from '@/components/shared/use-consecutive-empty-pages'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { useRssItemNav } from '@/lib/rss-item-nav-context'
 import { RssFeedItemModalFooter } from './rss-feed-item-modal-footer'
@@ -49,6 +49,7 @@ export function RssFeedItemModalShell({
   const t = useTranslations()
   const { push, error } = useRssItemNavigation()
   const navContext = useRssItemNav()
+  const emptyPageLimit = useEmptyPageLimit()
   const { previousButtonRef, nextButtonRef, pendingFocusDirectionRef } =
     useRssItemFocus(currentItemId)
   const pendingAdvanceRef = useRef<{
@@ -127,12 +128,12 @@ export function RssFeedItemModalShell({
     else if (!navContext.loadingMore) {
       const cursor = navContext.endCursor
       const advancedCursor = cursor && cursor !== pending.cursor
-      if (advancedCursor && pending.pages < MAX_CONSECUTIVE_EMPTY_PAGES) {
+      if (advancedCursor && pending.pages < emptyPageLimit) {
         pendingAdvanceRef.current = { ...pending, cursor, pages: pending.pages + 1 }
         void navContext.loadMore()
       } else if (wasLoading || advancedCursor) pendingAdvanceRef.current = null
     }
-  }, [atEnd, currentItemId, effectiveNextUrl, navContext, navigateNext])
+  }, [atEnd, currentItemId, effectiveNextUrl, emptyPageLimit, navContext, navigateNext])
   useEffect(() => {
     const onKeyDown = createScrollNavKeyHandler({
       navigatePrevious: () => navigatePrevious('key'),

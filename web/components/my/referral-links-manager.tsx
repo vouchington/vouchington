@@ -14,7 +14,7 @@ import {
   getMyReferralLinksClient,
 } from '@/lib/api/client/referral-links'
 import onError, { onSuccess } from '@/lib/on-error'
-import { useRowFocus } from '@vouchington/react-focus'
+import { useReferralRemovalPrompts } from './referral-links-manager/use-referral-removal-prompts'
 import { reportMissingEntry } from './report-missing-entry'
 import { useRowDrafts } from '@/hooks/use-row-drafts'
 import { useLoadingIds } from '@/hooks/use-loading-ids'
@@ -60,9 +60,8 @@ export function ReferralLinksManager({ initialLinks, initialPageInfo, hasPlusTie
   const [deletedIds, setDeletedIds] = useState<Set<string>>(() => new Set())
   const edits = useRowDrafts({ label: '' })
   const handleCancelEdit = edits.discard
-  const [confirmingDeleteId, setConfirmingDeleteId] = useState<string | null>(null)
-  const rowFocus = useRowFocus({ editingId: edits.editingId, confirmingId: confirmingDeleteId })
   const { loadingIds, runWithLoadingId } = useLoadingIds()
+  const { rowFocus, removals } = useReferralRemovalPrompts(edits.editingId, loadingIds)
 
   const groups = groupByProgram(listedLinks(pages, linkOverrides, deletedIds))
 
@@ -139,7 +138,7 @@ export function ReferralLinksManager({ initialLinks, initialPageInfo, hasPlusTie
         await deleteReferralLink(id)
         edits.discard(id)
         setDeletedIds(prev => new Set(prev).add(id))
-        setConfirmingDeleteId(current => (current === id ? null : current))
+        removals.close(id)
         toast.success(t('extracted.my.referralLinksManager.referralLinkRemoved_89f3e010'))
       })
     } catch (err) {
@@ -151,7 +150,7 @@ export function ReferralLinksManager({ initialLinks, initialPageInfo, hasPlusTie
 
   const list = (
     <ReferralLinkGroups
-      confirmingDeleteId={confirmingDeleteId}
+      removals={removals}
       editLabel={edits.draft.label}
       editingId={edits.editingId}
       groups={groups}
@@ -161,7 +160,6 @@ export function ReferralLinksManager({ initialLinks, initialPageInfo, hasPlusTie
       onSaveLabel={handleSaveLabel}
       onToggleActive={handleToggleActive}
       onUnfurl={handleUnfurl}
-      setConfirmingDeleteId={setConfirmingDeleteId}
       setEditLabel={label => edits.setDraft({ label })}
       onStartEdit={link => edits.open(link.id, { label: link.label ?? '' })}
       onCancelEdit={handleCancelEdit}

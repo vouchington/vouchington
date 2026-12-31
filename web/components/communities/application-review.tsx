@@ -18,15 +18,11 @@ import { getUserLabel } from '@/lib/users/user-helpers'
 import { ApplicationDetailDialog } from './application-detail'
 import { ApplicationReviewCard } from './application-review-card'
 import { ApplicationReviewEmpty } from './application-review-empty'
+import { useModerationActions } from './use-moderation-actions'
 
 interface ApplicationReviewProps {
   data: CommunityApplicationsResponseBody
   communitySlug: string
-}
-
-interface RejectionDraft {
-  applicationId: string
-  reason: string
 }
 
 export function ApplicationReview({ data, communitySlug }: ApplicationReviewProps) {
@@ -48,20 +44,29 @@ export function ApplicationReview({ data, communitySlug }: ApplicationReviewProp
   const results = mergePageResultsById(pages)
   const communityApplications = mergeRecords(pages, page => page.community_application_summaries)
   const users = mergeRecords(pages, page => page.users)
-  const [loading, setLoading] = useState<string | null>(null)
-  const [rejection, setRejection] = useState<RejectionDraft | null>(null)
+  const { loading, begin, finish } = useModerationActions<'approved' | 'rejected'>()
+  // A different draft or request can outlive the row the moderator just used.
+  const [focusedId, setFocusedId] = useState<string | null>(null)
+  const actingId = focusedId && loading.has(focusedId) ? focusedId : null
+  const [reasons, setReasons] = useState<ReadonlyMap<string, string>>(() => new Map())
+  function closeRejection(id: string) {
+    setReasons(current => {
+      const next = new Map(current)
+      next.delete(id)
+      return next
+    })
+  }
   const [error, setError] = useState<string | null>(null)
   const [statusOverrides, setStatusOverrides] = useState<
     Readonly<Record<string, CommunityApplicationStatus>>
   >({})
-  const [reviewedId, setReviewedId] = useState<string | null>(null)
   const actionFocus = useRowFocus({
     editingId: null,
-    confirmingId: rejection?.applicationId ?? null,
-    acting: loading ? { rowId: loading, selector: '[data-focus-opener]:not(:disabled)' } : null,
+    confirmingId: focusedId && reasons.has(focusedId) ? focusedId : null,
+    acting: actingId ? { rowId: actingId, selector: '[data-focus-opener]:not(:disabled)' } : null,
   })
   // The list holds only pending applications, so a reviewed one goes away with the next refresh.
-  const removalFocus = useRemovalFocus(reviewedId)
+  const removalFocus = useRemovalFocus(focusedId && statusOverrides[focusedId] ? focusedId : null)
   const [openApplicationId, setOpenApplicationId] = useState<string | null>(null)
 
   const applications = results.flatMap(result => {
@@ -99,14 +104,13 @@ export function ApplicationReview({ data, communitySlug }: ApplicationReviewProp
     decision: 'approved' | 'rejected',
     reason = '',
   ) {
+    if (!begin(applicationId, decision)) return
     setError(null)
-    setLoading(applicationId)
     try {
       if (decision === 'approved') await approveApplication(communitySlug, applicationId)
       else await rejectApplication(communitySlug, applicationId, reason)
       setStatusOverrides(current => ({ ...current, [applicationId]: decision }))
-      setReviewedId(applicationId)
-      setRejection(current => (current?.applicationId === applicationId ? null : current))
+      if (decision === 'rejected') closeRejection(applicationId)
       refresh()
     } catch (err) {
       await showDecisionError(
@@ -116,7 +120,7 @@ export function ApplicationReview({ data, communitySlug }: ApplicationReviewProp
           : t('extracted.communities.applicationReview.failedToRejectApplication_a6453cea'),
       )
     } finally {
-      setLoading(current => (current === applicationId ? null : current))
+      finish(applicationId)
     }
   }
 
@@ -153,19 +157,19 @@ export function ApplicationReview({ data, communitySlug }: ApplicationReviewProp
               key={application.id}
               application={application}
               user={users[application.user_id]}
-              isLoading={loading === application.id}
-              isRejecting={rejection?.applicationId === application.id}
-              rejectionReason={rejection?.reason ?? ''}
+              onFocus={() => setFocusedId(application.id)}
+              isLoading={loading.has(application.id)}
+              isRejecting={reasons.has(application.id)}
+              rejectionReason={reasons.get(application.id) ?? ''}
               onRejectionReasonChange={reason =>
-                setRejection({ applicationId: application.id, reason })
+                setReasons(current => new Map(current).set(application.id, reason))
               }
               onApprove={() => submitDecision(application.id, 'approved')}
-              onConfirmReject={() => {
-                if (rejection)
-                  void submitDecision(rejection.applicationId, 'rejected', rejection.reason)
-              }}
-              onCancelReject={() => setRejection(null)}
-              onStartReject={() => setRejection({ applicationId: application.id, reason: '' })}
+              onConfirmReject={() =>
+                submitDecision(application.id, 'rejected', reasons.get(application.id))
+              }
+              onCancelReject={() => closeRejection(application.id)}
+              onStartReject={() => setReasons(current => new Map(current).set(application.id, ''))}
               onShowDetails={() => setOpenApplicationId(application.id)}
             />
           ))}

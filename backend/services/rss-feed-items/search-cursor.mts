@@ -41,13 +41,14 @@ export function buildRssFeedItemSearchPageInfo(
   rows: Array<{ id: string; cursor_published_at: string }>,
   hasNextPage: boolean,
   scope: string,
+  end = rows.at(-1),
 ): PageInfo {
   const encode = (row: { id: string; cursor_published_at: string }) =>
     encodeScopedPreciseTimestampCursor(row.cursor_published_at, row.id, scope)
   return {
     has_next_page: hasNextPage,
     start_cursor: rows.length > 0 ? encode(rows[0]) : null,
-    end_cursor: hasNextPage && rows.length > 0 ? encode(rows.at(-1)!) : null,
+    end_cursor: hasNextPage && end ? encode(end) : null,
   }
 }
 

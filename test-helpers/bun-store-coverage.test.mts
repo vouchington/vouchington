@@ -1,4 +1,4 @@
-import { mkdtempDisposableSync, writeFileSync } from 'node:fs'
+import { mkdtempDisposableSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
@@ -30,6 +30,29 @@ async function runWithJunitOnly(enabled: string | undefined) {
 }
 
 describe('Bun store batch coverage', () => {
+  it('keeps repository records around temporary imports in batch reports', async () => {
+    using root = mkdtempDisposableSync(join(tmpdir(), 'store-coverage-'))
+    const directory = join(root.path, '1')
+    const report = join(directory, 'lcov.info')
+    const first = 'TN:\nSF:backend/first.mts\nDA:1,1\nend_of_record\n'
+    const last = 'TN:\nSF:backend/last.mts\nDA:1,0\nend_of_record\n'
+    vi.stubEnv('VITEST_COVERAGE_ENABLED', 'true')
+    try {
+      const status = await runStoreBatches(root.path, ['backend/fixture.test.mts'], async () => {
+        writeFileSync(join(directory, 'junit.xml'), '<testsuites skipped="0"/>')
+        writeFileSync(
+          report,
+          `${first}TN:\nSF:../../tmp/0000-not-sql.mts\nDA:1,1\nend_of_record\n${last}`,
+        )
+        return { status: 0 }
+      })
+      expect(status).toBe(0)
+      expect(readFileSync(report, 'utf8')).toBe(first + last)
+    } finally {
+      vi.unstubAllEnvs()
+    }
+  })
+
   it.each([undefined, 'true'])('requires LCOV when VITEST_COVERAGE_ENABLED=%s', async enabled => {
     await expect(runWithJunitOnly(enabled)).rejects.toThrow('lcov.info')
   })

@@ -5,7 +5,6 @@ import {
   createTestRssFeedItemWithUrl,
   followUser,
 } from '@voucha/test-helpers'
-import { readStateExists } from '@voucha/test-helpers/entities/read-states'
 import { createTestRssFeed } from '@voucha/test-helpers/rss-feed-create'
 import { createTestPlusMcpCaller } from '@voucha/test-helpers/mcp-plus-caller'
 import {
@@ -27,57 +26,6 @@ async function itemFixture() {
 }
 
 describe('RSS participation tools — real store and REST parity', () => {
-  it('marks an item read and unread, including repeated calls', async () => {
-    const user = await createTestPlusMcpCaller()
-    const item = await itemFixture()
-    const args = { rss_feed_item_id: item.id }
-    expect(await readStateExists(user.id, 'rss_feed_item', item.id)).toBe(false)
-    for (const option of ['read', 'read'] as const) {
-      expect(
-        await callStructuredMcpTool(
-          user,
-          'set_rss_feed_item_read',
-          optionArgs(option, args),
-          ITEM_SCOPES,
-        ),
-      ).toEqual({ success: true })
-    }
-    expect(await readStateExists(user.id, 'rss_feed_item', item.id)).toBe(true)
-    for (const option of ['unread', 'unread'] as const) {
-      expect(
-        await callStructuredMcpTool(
-          user,
-          'set_rss_feed_item_read',
-          optionArgs(option, args),
-          ITEM_SCOPES,
-        ),
-      ).toEqual({ success: true })
-    }
-    expect(await readStateExists(user.id, 'rss_feed_item', item.id)).toBe(false)
-  })
-
-  it.each(['read', 'unread'] as const)('%s returns the REST missing-item error', async option => {
-    const user = await createTestPlusMcpCaller()
-    const id = crypto.randomUUID()
-    const error = JSON.parse(
-      await callRejectedMcpTool(
-        user,
-        'set_rss_feed_item_read',
-        optionArgs(option, { rss_feed_item_id: id }),
-        ITEM_SCOPES,
-      ),
-    )
-    expect(error).toMatchObject({
-      error: { status: 404, code: 'NOT_FOUND', message: 'RSS feed item not found' },
-    })
-    const request = createRequest()
-    await request.authenticateAs(user)
-    await request[option === 'read' ? 'put' : 'delete'](`/api/v1/rss-feed-items/${id}/read`).expect(
-      404,
-    )
-    expect(await readStateExists(user.id, 'rss_feed_item', id)).toBe(false)
-  })
-
   it('shares and sends an item to the caller’s followers, preserving one-day duplicate guards', async () => {
     const [user, recipient] = await Promise.all([
       createTestPlusMcpCaller(),

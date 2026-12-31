@@ -15,6 +15,9 @@ import { getListSearchErrorMessage, isListSearchErrorResult } from '@/lib/api/li
 import { getTranslations } from '@/lib/i18n/get-translations'
 import { createCommunityPathname } from '@/lib/links/entity-href'
 import type { NewsFeedType } from '@/lib/feed-route-configs'
+import { FeedViewToggle } from '@/components/feed/feed-view-toggle'
+import { isInlineNewsReading } from '@/lib/preferences/news-reading-view'
+import { readerPageSize } from '@/lib/reader-page-size'
 
 interface CommunityNewsFilter {
   feedType: Extract<NewsFeedType, 'any' | 'follow_rss_feeds' | 'follow_topics'>
@@ -45,6 +48,7 @@ const COMMUNITY_NEWS_FILTERS: CommunityNewsFilter[] = [
 export async function CommunityNewsPage({ filter, params, searchParams }: CommunityNewsPageProps) {
   const { slug } = await params
   const resolvedSearchParams = await searchParams
+  const inline = isInlineNewsReading(resolvedSearchParams)
   const q = typeof resolvedSearchParams.q === 'string' ? resolvedSearchParams.q : undefined
   const [t, communityData] = await Promise.all([getTranslations(), getCommunity(slug)])
 
@@ -52,7 +56,13 @@ export async function CommunityNewsPage({ filter, params, searchParams }: Commun
     notFound()
   }
 
-  const nextPageParams = { limit: 25, feed_type: filter.feedType, ...(q ? { q } : {}) }
+  const nextPageParams = {
+    limit: readerPageSize(inline),
+    feed_type: filter.feedType,
+    ...(inline ? { include_content: true } : {}),
+    ...(resolvedSearchParams.unread === '1' ? { read: false } : {}),
+    ...(q ? { q } : {}),
+  }
   const viewer = getCurrentUser()
   const request = getCommunityNews(slug, { searchParams: nextPageParams }).catch((err: unknown) => {
     const message = getListSearchErrorMessage(err)
@@ -106,6 +116,7 @@ export async function CommunityNewsPage({ filter, params, searchParams }: Commun
           })}
         />
         <NewsFilters searchKind='news' />
+        <FeedViewToggle inline={inline} />
       </div>
       {await renderStreamedSection(!!currentUser, request, t, newsData =>
         isListSearchErrorResult(newsData) ? (
@@ -123,7 +134,8 @@ export async function CommunityNewsPage({ filter, params, searchParams }: Commun
                 ? { list_kind: 'community_news', list_id: community.id }
                 : undefined
             }
-            data={projectMediaListing(newsData)}
+            data={projectMediaListing(newsData, inline)}
+            inline={inline}
             nextPageEndpoint={`/api/v1/communities/${encodeURIComponent(community.slug)}/news`}
             nextPageParams={nextPageParams}
             emptyState={

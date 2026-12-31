@@ -87,7 +87,7 @@ jobs:
         if: steps.range.outputs.vitest-full != 'true' || steps.range.outputs.playwright-full != 'true'
         id: pnpm-version
         timeout-minutes: 2
-        uses: vouchington/vouchington-tooling/.github/actions/resolve-pnpm-version@276ad68092f6b8794fc5f65c72ad55d7abb8af9e # v10.0.0
+        uses: vouchington/vouchington-tooling/.github/actions/resolve-pnpm-version@e3f1927c88a7b36a27195303e40361a0d4e47452 # v11.0.0
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         if: steps.range.outputs.vitest-full != 'true' || steps.range.outputs.playwright-full != 'true'
         timeout-minutes: 1
@@ -168,7 +168,7 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: vouchington/vouchington-tooling/.github/actions/ci-required-result-gate@276ad68092f6b8794fc5f65c72ad55d7abb8af9e # v10.0.0
+      - uses: vouchington/vouchington-tooling/.github/actions/ci-required-result-gate@e3f1927c88a7b36a27195303e40361a0d4e47452 # v11.0.0
         timeout-minutes: 1
         with:
           results: >-
@@ -230,7 +230,7 @@ jobs:
           script=ci/checkout-phases.awk
           [[ -f "$script" ]] || curl -fsS --max-time 10 --create-dirs -H "Authorization: Bearer $GH_TOKEN" -H 'Accept: application/vnd.github.raw+json' "$REPORT_URL" -o "$script" || exit 0
           env -u GH_TOKEN awk -v prefix="$RUNNER_TEMP/checkout-typecheck-bun-" -f "$script"
-      - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@276ad68092f6b8794fc5f65c72ad55d7abb8af9e # v10.0.0
+      - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@e3f1927c88a7b36a27195303e40361a0d4e47452 # v11.0.0
         timeout-minutes: 5
         with:
           install-filters: '{./backend/**}...'
@@ -278,7 +278,7 @@ jobs:
         with:
           persist-credentials: false
         timeout-minutes: 1
-      - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@276ad68092f6b8794fc5f65c72ad55d7abb8af9e # v10.0.0
+      - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@e3f1927c88a7b36a27195303e40361a0d4e47452 # v11.0.0
         timeout-minutes: 5
         with:
           deadline-seconds: '270'
@@ -533,7 +533,7 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: vouchington/vouchington-tooling/.github/actions/ci-required-result-gate@276ad68092f6b8794fc5f65c72ad55d7abb8af9e # v10.0.0
+      - uses: vouchington/vouchington-tooling/.github/actions/ci-required-result-gate@e3f1927c88a7b36a27195303e40361a0d4e47452 # v11.0.0
         timeout-minutes: 1
         with:
           results: >-
@@ -939,7 +939,7 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: vouchington/vouchington-tooling/.github/actions/ci-required-result-gate@276ad68092f6b8794fc5f65c72ad55d7abb8af9e # v10.0.0
+      - uses: vouchington/vouchington-tooling/.github/actions/ci-required-result-gate@e3f1927c88a7b36a27195303e40361a0d4e47452 # v11.0.0
         timeout-minutes: 1
         with:
           results: >-

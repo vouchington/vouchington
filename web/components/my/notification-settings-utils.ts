@@ -1,4 +1,4 @@
-import type { EmailPreferences } from '@/lib/api/client/email-preferences'
+import type { EmailPreferences, EmailPreferenceUpdate } from '@/lib/api/client/email-preferences'
 import type {
   NotificationSettingsField,
   NotificationSettingsState,
@@ -66,4 +66,35 @@ export function notificationFieldsToApply(
     if (!dirty.has(field)) Object.assign(rendered, update)
   }
   return [saved, rendered] as const
+}
+
+export function initialFieldGenerations(initialSettings: NotificationSettingsState) {
+  return Object.fromEntries(Object.keys(initialSettings).map(field => [field, 0])) as Record<
+    NotificationSettingsField,
+    number
+  >
+}
+
+export function toggleDay(selectedDays: number[], day: number, checked: boolean) {
+  return checked
+    ? [...new Set([...selectedDays, day])].toSorted((a, b) => a - b)
+    : selectedDays.filter(value => value !== day)
+}
+
+export function notificationPatch<K extends NotificationSettingsField>(
+  field: K,
+  value: NotificationSettingsState[K],
+  previous: NotificationSettingsState[K],
+): EmailPreferenceUpdate {
+  if (
+    field === 'moderation_email_days_of_week' &&
+    Array.isArray(previous) &&
+    Array.isArray(value)
+  ) {
+    return {
+      moderation_email_days_of_week: value,
+      expected_moderation_email_days_of_week: previous,
+    }
+  }
+  return { [field]: value } as unknown as EmailPreferenceUpdate
 }

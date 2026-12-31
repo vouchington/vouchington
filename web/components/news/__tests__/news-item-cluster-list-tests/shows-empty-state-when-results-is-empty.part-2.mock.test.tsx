@@ -11,6 +11,10 @@ import type { Post } from '@/types/posts'
 
 import type { RssFeedItemsFeedResponseBody } from '@/types/rss-feed-items'
 
+vi.mock(import('../../inline-news-list'), () => ({
+  InlineNewsList: () => <div />,
+}))
+
 vi.mock(
   import('next/navigation'),
   async importOriginal =>

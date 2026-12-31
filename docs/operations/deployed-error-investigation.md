@@ -20,6 +20,9 @@ count, and redacted event class. Do not print or persist payloads, receipt
 handles, tokens, account identifiers, or resource names. Never acknowledge,
 delete, redrive, or purge queue messages during diagnosis.
 
+Deployed services write redacted errors to the console even when Sentry is enabled.
+For platform eval rejections, correlate the job and provider request IDs with the bounded provider explanation when available.
+
 Error monitoring is optional. Missing or invalid monitoring configuration
 disables telemetry without blocking the application; investigate through the
 remaining approved signals. Stop on denied access, an environment mismatch, or

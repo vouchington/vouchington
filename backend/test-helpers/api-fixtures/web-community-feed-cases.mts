@@ -78,6 +78,7 @@ export const webCommunityFeedApiFixtureCases: ApiFixtureCase[] = [
       rss_feed_item_thumbnail_url: {},
       rss_feed_item_embeds: {},
       rss_feed_item_hacker_news_references: {},
+      bookmark_batch_limit: 500,
       related_posts_by_url_id: {},
       election_votes: {},
       bookmarks: {},

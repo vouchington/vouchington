@@ -32,6 +32,7 @@ export type ListItem = {
   created_at: string
   media_type: string | null
   entity_label: string | null
+  is_read?: boolean
 }
 
 export interface ListResponseBody {

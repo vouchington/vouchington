@@ -4,6 +4,7 @@ export const RSS_SEARCH_SCENARIOS = [
   'rss-feed-items-search-cursor',
   'rss-feed-items-search-global-cursor',
   'rss-feed-items-search-global-late-cursor',
+  'rss-feed-items-search-unread-mostly-read',
   'rss-feed-items-search-story-representative',
   'rss-feed-items-search-semantic-cursor',
   'rss-feed-items-search-media',

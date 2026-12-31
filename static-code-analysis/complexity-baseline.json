@@ -37,11 +37,6 @@
       "max": 32
     },
     {
-      "file": "backend/services/eval-runner/story-post-judge.mts",
-      "symbol": "judgePendingAttempts",
-      "max": 32
-    },
-    {
       "file": "backend/services/evals/story-post-metrics.mts",
       "symbol": "storyPostMetrics",
       "max": 34
@@ -131,10 +126,6 @@
       "max": 52
     },
     {
-      "file": "backend/api/v1/feeds/index-routes/feeds-rss-feed-items-by-feed-type-get.mts",
-      "max": 50
-    },
-    {
       "file": "backend/modules/request-client-info/listener.mts",
       "max": 60
     },
@@ -165,10 +156,6 @@
     {
       "file": "backend/scripts/explain-analyze/plan-uuid-page-delete.mts",
       "max": 51
-    },
-    {
-      "file": "backend/services/bookmarks/get.mts",
-      "max": 49
     },
     {
       "file": "backend/services/classifier-runs/run-remote-checks.mts",

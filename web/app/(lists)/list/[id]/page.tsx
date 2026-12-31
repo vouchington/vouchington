@@ -1,16 +1,19 @@
 export const dynamic = 'force-dynamic'
 
 import { notFound } from 'next/navigation'
+import { Suspense } from 'react'
 import Link from 'next/link'
 import type { Metadata } from 'next'
 import { getList, getListItems } from '@/lib/api/server/lists'
 import { getCurrentUser } from '@/lib/auth/get-current-user'
 import { ProvenanceBadges } from '@/components/provenance/provenance-badges'
 import { ListPageActions } from './list-page-actions'
+import { getTabs, TAB_MEDIA_TYPES } from './list-tabs'
 import { ListItemsAccumulator } from './list-items-accumulator'
 import { getTranslations } from '@/lib/i18n/get-translations'
 import { listHref } from '@/lib/links/entity-href'
 import { createPageMetadata, createUnlistedPageMetadata } from '@/lib/seo/metadata'
+import { UnreadFilter } from '@/components/shared/unread-filter'
 import { RssFeedLink } from '@/components/shared/rss-feed-link'
 import nextDynamic from 'next/dynamic'
 import type { EntityBookmarkButtonProps } from '@/components/shared/entity-bookmark-button'
@@ -18,23 +21,6 @@ import type { EntityBookmarkButtonProps } from '@/components/shared/entity-bookm
 const EntityBookmarkButton = nextDynamic<EntityBookmarkButtonProps>(() =>
   import('@/components/shared/entity-bookmark-button').then(mod => mod.EntityBookmarkButton),
 )
-
-type Translate = Awaited<ReturnType<typeof getTranslations>>
-
-const TAB_MEDIA_TYPES: Record<string, string | undefined> = {
-  reading: 'article',
-  watch: 'video',
-  listen: 'audio',
-}
-
-function getTabs(t: Translate) {
-  return [
-    { key: 'all', label: t('extracted.id.page.all_1d2e3f4a') },
-    { key: 'reading', label: t('extracted.id.page.reading_5b6c7d8e') },
-    { key: 'watch', label: t('extracted.id.page.watch_9f0a1b2c') },
-    { key: 'listen', label: t('extracted.id.page.listen_3d4e5f6a') },
-  ] as const
-}
 
 export async function generateMetadata({
   params,
@@ -70,11 +56,11 @@ export default async function ListPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>
-  searchParams?: Promise<{ tab?: string; after?: string }>
+  searchParams?: Promise<{ tab?: string; after?: string; unread?: string }>
 }) {
   const [{ id }, sp] = await Promise.all([
     params,
-    searchParams ?? Promise.resolve({} as { tab?: string; after?: string }),
+    searchParams ?? Promise.resolve({} as { tab?: string; after?: string; unread?: string }),
   ])
   const [t, currentUser, listData] = await Promise.all([
     getTranslations(),
@@ -90,8 +76,9 @@ export default async function ListPage({
     ? (rawTab as (typeof tabs)[number]['key'])
     : 'all'
   const mediaType = TAB_MEDIA_TYPES[activeTab]
+  const unread = !!currentUser && sp.unread === '1'
   const itemsData = await getListItems(id, {
-    searchParams: mediaType ? { media_type: mediaType } : {},
+    searchParams: { media_type: mediaType, read: unread ? false : undefined },
   })
   const isOwner = currentUser?.id === list.owner_user_id
 
@@ -165,7 +152,10 @@ export default async function ListPage({
         data-pw='list-tabs'
       >
         {tabs.map(tab => {
-          const href = tab.key === 'all' ? `/list/${id}` : `/list/${id}?tab=${tab.key}`
+          const query = new URLSearchParams()
+          if (tab.key !== 'all') query.set('tab', tab.key)
+          if (unread) query.set('unread', '1')
+          const href = query.size ? `/list/${id}?${query}` : `/list/${id}`
           const isActive = activeTab === tab.key
           return (
             <Link
@@ -187,11 +177,15 @@ export default async function ListPage({
         })}
       </nav>
 
+      <Suspense>
+        <UnreadFilter />
+      </Suspense>
       <ListItemsAccumulator
         activeTab={activeTab}
         initialData={itemsData}
         listId={id}
         mediaType={mediaType}
+        unread={unread}
       />
     </div>
   )

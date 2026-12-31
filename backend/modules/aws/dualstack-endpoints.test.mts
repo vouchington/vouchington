@@ -10,6 +10,7 @@ import { AthenaQueryClient } from './athena.mts'
 import { CloudWatchMetricsClient } from './cloudwatch.mts'
 import { FirehoseDeliveryClient } from './firehose.mts'
 import { S3ImagesClient, S3ImageUploadsClient } from './s3.mts'
+import { S3TablesCatalogClient } from './s3tables.mts'
 import { SESClient } from './ses.mts'
 import { SQSClient as LazySQSClient } from './sqs.mts'
 
@@ -34,6 +35,7 @@ describe('AWS client configuration', () => {
       [FirehoseDeliveryClient, true],
       [S3ImagesClient, true],
       [S3ImageUploadsClient, true],
+      [S3TablesCatalogClient, true],
       [SESClient, true],
       [LazySQSClient, true],
     ] as const) {
@@ -49,6 +51,7 @@ describe('AWS client configuration', () => {
       [FirehoseDeliveryClient, AWS_SOCKET_TIMEOUT_MS],
       [S3ImagesClient, AWS_SOCKET_TIMEOUT_MS],
       [S3ImageUploadsClient, AWS_SOCKET_TIMEOUT_MS],
+      [S3TablesCatalogClient, AWS_SOCKET_TIMEOUT_MS],
       [SESClient, AWS_SOCKET_TIMEOUT_MS],
       [LazySQSClient, AWS_LONG_POLL_SOCKET_TIMEOUT_MS],
     ] as const) {

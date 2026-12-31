@@ -17,7 +17,10 @@ export type EmailPreferencesResponse = { email_preferences: EmailPreferences }
 
 export type EmailPreferenceUpdate = {
   [K in keyof EmailPreferences]: Record<K, EmailPreferences[K]> &
-    Partial<Record<Exclude<keyof EmailPreferences, K>, never>>
+    Partial<Record<Exclude<keyof EmailPreferences, K>, never>> &
+    (K extends 'moderation_email_days_of_week'
+      ? { expected_moderation_email_days_of_week: number[] }
+      : { expected_moderation_email_days_of_week?: never })
 }[keyof EmailPreferences]
 
 export function getMyEmailPreferences(): Promise<EmailPreferencesResponse> {

@@ -98,12 +98,11 @@ export type TerritorialUsers = {
 /** A claimant, an unrelated member, a moderator, and an administrator. No HTTP client is created,
  * so Playwright specs can import this without starting the API test server in the runner. */
 export async function createTerritorialUsers(): Promise<TerritorialUsers> {
-  const [claimant, stranger, staff, administrator] = await Promise.all([
-    createTestUser(),
-    createTestUser(),
-    createTestUser({ extraRoles: ['moderator'] }),
-    createTestUser({ administrator: true }),
-  ])
+  // oxlint-disable-next-line react-doctor/async-parallel -- Creating these together opens a burst of pool connections that the Bun fork-leak check reports as socket growth (#11318).
+  const claimant = await createTestUser()
+  const stranger = await createTestUser()
+  const staff = await createTestUser({ extraRoles: ['moderator'] })
+  const administrator = await createTestUser({ administrator: true })
   return { claimant, stranger, staff, administrator }
 }
 

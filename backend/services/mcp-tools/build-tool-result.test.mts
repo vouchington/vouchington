@@ -229,8 +229,8 @@ describe('official SDK against the registered MCP catalogs', () => {
       ...adminMergedGroups,
     ].map(group => group.name)
     const covered = Object.values(sdkMergedSuccessNames).flat()
-    expect(current).toHaveLength(59)
-    expect(covered).toHaveLength(59)
+    expect(current).toHaveLength(58)
+    expect(covered).toHaveLength(58)
     expect([...covered].toSorted()).toEqual([...current].toSorted())
   })
 
