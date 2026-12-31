@@ -6,7 +6,7 @@ import { getCommentDescendantsPage } from './descendant-page.mts'
 import { commentPlaceholderConfig } from './placeholder-config.mts'
 
 describe('batched comment descendant previews', () => {
-  it('folds sibling child probes and boundary look-downs into one query per stage', async () => {
+  it('reads heads, descendants, and boundary look-downs in one query', async () => {
     const user = await createTestUser()
     const root = await createTestPost({ user })
     const heads: string[] = []
@@ -42,14 +42,16 @@ describe('batched comment descendant previews', () => {
         getCommentDescendantsPage(null, { id: root.id, root_post_id: null }, { limit: 100 }),
       )
       expect(captured.result.ids).toEqual([...heads, ...boundaries].toSorted())
-      const frontierQueries = captured.queries.filter(query =>
-        query.text.includes('/* bounded-frontier */'),
+      const descendantQueries = captured.queries.filter(query =>
+        query.text.includes('/* getVisibleCommentDescendantIdsPage */'),
       )
-      expect(frontierQueries).toHaveLength(1)
-      expect(frontierQueries[0]?.text).toContain('AND p.id > frontier.parent_id')
+      expect(descendantQueries).toHaveLength(1)
+      expect(
+        captured.queries.filter(query => query.text.includes('/* bounded-frontier */')),
+      ).toHaveLength(0)
       expect(
         captured.queries.filter(query => query.text.includes('/* boundary-lookdown */')),
-      ).toHaveLength(1)
+      ).toHaveLength(0)
     } finally {
       restore()
     }
