@@ -3,6 +3,7 @@ import { performance } from 'node:perf_hooks'
 import onError from '@modules/on-error'
 import { startRequestQueryStats } from '@modules/utils/request-context'
 import type { RequestQueryStats } from '@modules/utils/request-query-stats'
+import { isSSEResponse } from '../sse-helpers.mts'
 
 // A constant rather than DynamicConfig: it only decides what gets logged, and no existing config
 // covers it. One second is well past a healthy API response, so lines stay rare.
@@ -46,7 +47,7 @@ export function createSlowRequestLogListener<Result>(
       try {
         const totalMs = now() - startedAt
         if (totalMs < thresholdMs) return
-        if (String(res.getHeader('content-type') ?? '').startsWith('text/event-stream')) return
+        if (isSSEResponse(res)) return
         log(
           formatSlowRequestLine({
             method: req.method ?? 'GET',

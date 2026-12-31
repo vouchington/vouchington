@@ -2,12 +2,13 @@ import { once } from 'node:events'
 import { createServer, request as httpRequest, type ClientRequest } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { afterEach, describe, expect, it } from 'vitest'
-import { read } from '@data-stores/psql'
+import { sendHttpRequest } from '@voucha/test-helpers/api/http-boundary'
+import { runSlowRequestLogTestQuery } from '@voucha/test-helpers/slow-request-log-query'
 import {
   createRequestContextListener,
   recordRequestQueryTiming,
 } from '@modules/utils/request-context'
-import app, { createApiRequestGuardedListener } from './app.mts'
+import app, { createApiRequestGuardedListener } from '../app.mts'
 import { createSlowRequestLogListener } from './slow-request-log.mts'
 
 type Listener = Parameters<typeof createSlowRequestLogListener>[0]
@@ -30,6 +31,7 @@ async function serve(listener: Listener) {
   await once(server, 'listening')
   const { port } = server.address() as AddressInfo
   return {
+    server,
     port,
     closed: (count: number) =>
       new Promise<void>(resolve => {
@@ -61,9 +63,9 @@ function send(port: number, path: string): ClientRequest {
   return request
 }
 
-async function get(port: number, path: string): Promise<string> {
-  const response = await fetch(`http://127.0.0.1:${port}${path}`)
-  return response.text()
+async function get(server: ReturnType<typeof createServer>, path: string): Promise<string> {
+  const response = await sendHttpRequest(server, { method: 'GET', path })
+  return response.body
 }
 
 describe('slow request log', () => {
@@ -83,7 +85,7 @@ describe('slow request log', () => {
       res.end('ok')
     })
 
-    await get(server.port, '/things/secret-id?cursor=secret-cursor')
+    await get(server.server, '/things/secret-id?cursor=secret-cursor')
     await server.closed(1)
 
     expect(server.lines).toEqual([
@@ -100,7 +102,7 @@ describe('slow request log', () => {
       res.end()
     })
 
-    await get(server.port, '/things/1')
+    await get(server.server, '/things/1')
     await server.closed(1)
 
     expect(server.lines[0]).toContain(
@@ -114,7 +116,7 @@ describe('slow request log', () => {
       res.end('ok')
     })
 
-    await get(server.port, '/things/1')
+    await get(server.server, '/things/1')
     await server.closed(1)
 
     expect(server.lines).toEqual([])
@@ -131,7 +133,7 @@ describe('slow request log', () => {
       })
     })
 
-    await get(server.port, '/things/1')
+    await get(server.server, '/things/1')
     await server.closed(1)
 
     expect(server.lines).toEqual([
@@ -154,9 +156,9 @@ describe('slow request log', () => {
       res.end()
     })
 
-    const first = get(server.port, '/things/first')
+    const first = get(server.server, '/things/first')
     await firstStarted.promise
-    await get(server.port, '/things/second')
+    await get(server.server, '/things/second')
     releaseFirst.resolve()
     await first
     await server.closed(2)
@@ -191,7 +193,7 @@ describe('slow request log', () => {
       res.end()
     })
 
-    await get(server.port, '/things/1')
+    await get(server.server, '/things/1')
     await server.closed(1)
 
     expect(server.lines).toEqual([])
@@ -210,14 +212,14 @@ describe('slow request log', () => {
     )
     const server = await serve(createRequestContextListener(failingListener))
 
-    await expect(get(server.port, '/things/1')).resolves.toBe('ok')
+    await expect(get(server.server, '/things/1')).resolves.toBe('ok')
     await server.closed(1)
   })
 
   it('logs the registered pattern and the database queries of an API request', async () => {
     const marker = crypto.randomUUID()
     app.route(`/slow-request-log-test/${marker}/:itemId`).get(async ctx => {
-      await read(`/* slowRequestLogTest */ SELECT 1`)
+      await runSlowRequestLogTestQuery()
       ctx.json({ ok: true })
     })
     const lines: string[] = []
@@ -228,7 +230,7 @@ describe('slow request log', () => {
       }),
     )
 
-    await get(server.port, `/slow-request-log-test/${marker}/private-item?q=private-query`)
+    await get(server.server, `/slow-request-log-test/${marker}/private-item?q=private-query`)
     await server.closed(1)
 
     expect(lines).toHaveLength(1)
@@ -246,7 +248,7 @@ describe('slow request log', () => {
       }),
     )
 
-    await get(server.port, `/missing/${crypto.randomUUID()}`)
+    await get(server.server, `/missing/${crypto.randomUUID()}`)
     await server.closed(1)
 
     expect(lines[0]).toMatch(/^\[slow-request\] GET unmatched status=404 /)

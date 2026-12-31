@@ -18,7 +18,10 @@ import { verifyDeviceAndSessionTokens } from '@services/jwt-session'
 import { createOriginGuardedListener as createListenerWithOriginGuard } from './app-origin-guard.mts'
 import { createVouchaApiApp } from './create-voucha-api-app.mts'
 import { createRequestContextListener } from './context/request-context.mts'
-import { createSlowRequestLogListener, type SlowRequestLogOptions } from './slow-request-log.mts'
+import {
+  createSlowRequestLogListener,
+  type SlowRequestLogOptions,
+} from './context/slow-request-log.mts'
 import applyContext from './context/index.mts'
 import applyRateLimitContext from './context/rate-limit.mts'
 import applyRequestVerificationContext from './context/request-verification.mts'
