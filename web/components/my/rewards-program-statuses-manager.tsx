@@ -17,7 +17,10 @@ import { reportMissingEntry } from './report-missing-entry'
 import { onSuccess } from '@/lib/on-error/on-success'
 import { AddStatusForm } from './rewards-program-statuses-manager/add-status-form'
 import { StatusList } from './rewards-program-statuses-manager/status-list'
-import { mergeRewardsProgramStatusPages } from './rewards-program-statuses-manager/statuses-state'
+import {
+  mergeRewardsProgramStatusPages,
+  statusDatePatch,
+} from './rewards-program-statuses-manager/statuses-state'
 
 import type { ListResponse } from '@/types/api-responses'
 import type { RewardsProgramStatus } from '@/types/my'
@@ -84,15 +87,8 @@ export function RewardsProgramStatusesManager({ initialPage }: Props) {
   async function handleSave(id: string) {
     if (activeMutationIds.current.has(id)) return
     const original = statuses.find(s => s.id === id)
-    const payload: Record<string, string | null> = {}
-    if (!original || (edits.draft.started_on || null) !== original.started_on)
-      payload.started_on = edits.draft.started_on || null
-    if (!original || (edits.draft.expires_on || null) !== original.expires_on)
-      payload.expires_on = edits.draft.expires_on || null
-    if (Object.keys(payload).length === 0) {
-      edits.discard(id)
-      return
-    }
+    const payload = statusDatePatch(original, edits.draft, edits.retryFields(id))
+    if (Object.keys(payload).length === 0) return edits.discard(id)
     const effectiveSince = 'started_on' in payload ? payload.started_on : original?.started_on
     const effectiveUntil = 'expires_on' in payload ? payload.expires_on : original?.expires_on
     if (effectiveSince && effectiveUntil && effectiveSince > effectiveUntil) {
@@ -105,7 +101,11 @@ export function RewardsProgramStatusesManager({ initialPage }: Props) {
     try {
       activeMutationIds.current.add(id)
       await runWithLoadingId(id, async () => {
-        const { rewards_program_status: updated } = await updateMyRewardsProgramStatus(id, payload)
+        const { rewards_program_status: updated } = await edits.savePatch(
+          id,
+          payload,
+          updateMyRewardsProgramStatus,
+        )
         setUpserts(previous => new Map(previous).set(id, updated))
         edits.discard(id)
         onSuccess(t('extracted.my.rewardsProgramStatusesManager.statusUpdated_b8220be6'))

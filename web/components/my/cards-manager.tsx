@@ -74,6 +74,7 @@ export function CardsManager({ initialData }: Props) {
       cards.find(c => c.id === id),
       edits.draft,
       uiLocale,
+      edits.retryFields(id),
     )
     if (payload === 'invalid-credit-limit') {
       onError(new Error('Credit limit must be a non-negative number'), {
@@ -88,7 +89,7 @@ export function CardsManager({ initialData }: Props) {
     }
     try {
       await runWithLoadingId(id, async () => {
-        const { card: updated } = await updateMyCard(id, payload)
+        const { card: updated } = await edits.savePatch(id, payload, updateMyCard)
         setUpserts(prev => new Map(prev).set(id, updated))
         edits.discard(id)
         onSuccess(t('extracted.my.cardsManager.cardUpdated_59f297ef'))
