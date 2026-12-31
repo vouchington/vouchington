@@ -6,6 +6,7 @@ import {
 } from './run-scenarios/topic-identity-capacity.mts'
 import { runTopHashtagCapacityScenario } from './run-scenarios/top-hashtag-capacity.mts'
 import { runTopicChildCapacityScenario } from './run-scenarios/topic-child-capacity.mts'
+import { runTopicHierarchyEdgesScenario } from './run-scenarios/topic-hierarchy-edges.mts'
 import { seedCategoryProjectionFeedHistory } from './seed-data/category-projection.mts'
 import { runUrlEmbedCapacityScenario } from './run-scenarios/url-embed-capacity.mts'
 import {
@@ -26,6 +27,7 @@ export const AFTER_TOPICS_RUNNERS: readonly (() => Promise<unknown>)[] = [
   runTopicHostnameCapacityScenario,
   runTopHashtagCapacityScenario,
   runTopicChildCapacityScenario,
+  runTopicHierarchyEdgesScenario,
   runCommunityActiveRestrictionCapacity,
   runCommunityAutoTaggerCatalogCapacity,
   runCommunityUrlFeedListCapacity,

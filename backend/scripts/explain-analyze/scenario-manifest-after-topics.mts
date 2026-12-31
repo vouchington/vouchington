@@ -14,6 +14,7 @@ export const AFTER_TOPICS_SCENARIO_IDS: readonly string[] = [
   'topic-additional-hostnames-at-cap',
   'top-hashtags-at-cap',
   'topic-children-at-cap',
+  'topic-hierarchy-edges-cached',
   'url-embeds-at-post-page-cap',
   'rss-ingest-existing-items-at-cap',
 ]
