@@ -8038,6 +8038,8 @@
 {"id":"copy.shared.rateLimit.retryAfter","value":{"one":"Muitas solicitações. Aguarde {seconds} segundo e tente novamente.","other":"Muitas solicitações. Aguarde {seconds} segundos e tente novamente."}},
 {"id":"copy.shared.rateLimit.retryLater","value":"Muitas solicitações. Tente novamente mais tarde."},
 {"id":"copy.shared.rateLimit.wait","value":{"one":"Aguarde {seconds} segundo e tente novamente.","other":"Aguarde {seconds} segundos e tente novamente."}},
+{"id":"copy.shared.readBookmark.markUnread","value":"Marcar como não lido"},
+{"id":"copy.shared.readBookmark.unreadOnly","value":"Apenas não lidos"},
 {"id":"copy.shared.reauthConfirmation.canceled","value":"Confirmação cancelada. Sua conta não foi alterada."},
 {"id":"copy.shared.reauthConfirmation.chooseAnotherMethod","value":"Escolha outra forma de confirmar."},
 {"id":"copy.shared.reauthConfirmation.expired","value":"Esta confirmação não é mais válida. Confirme novamente para continuar."},

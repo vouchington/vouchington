@@ -11,6 +11,7 @@ import { PodcastEpisodePlayer } from '@/components/feed/podcast-episode-player'
 import { VideoEmbed } from '@/components/feed/video-embed'
 import { decodeHtmlEntities } from '@ts-shared/utils/html'
 import { RssFeedItemViewTracker } from './rss-feed-item-view-tracker'
+import { OpenedReadBookmark } from '@/components/shared/read-bookmark'
 
 import { projectNewsArticle } from '@/components/news/news-history'
 import { NewsItemActions } from '@/components/news/news-item-actions'
@@ -85,6 +86,12 @@ export function renderRssArticle({
       }
     >
       <div className='min-w-0 space-y-4'>
+        <OpenedReadBookmark
+          key={item.id}
+          type='rss_feed_item'
+          id={item.id}
+          initialRead={viewerBookmarks?.read === true}
+        />
         <NewsItemHeader
           item={item}
           trailing={

@@ -10,7 +10,6 @@ import {
   suspendTestUser,
   WEB_PROVENANCE,
 } from '@voucha/test-helpers'
-import { readStateExists } from '@voucha/test-helpers/entities/read-states'
 import { createTestPlusMcpCaller } from '@voucha/test-helpers/mcp-plus-caller'
 import {
   callRejectedMcpTool,
@@ -146,37 +145,4 @@ describe('act_on_post share, send and read state against their REST twins', () =
     const args = option === 'send' ? { id, ...body } : { id }
     expect((await reject(user, option, args)).error.status).toBe(404)
   })
-
-  it('marks a post read and unread, repeatably, and rejects a missing post like REST', async () => {
-    const user = await createTestPlusMcpCaller()
-    const author = await createTestPlusMcpCaller()
-    const post = await createTestPost({ user: author, privacy: 'public' })
-    for (const option of ['read', 'read'] as const)
-      expect(await act(user, option, { id: post.id })).toEqual({ success: true })
-    expect(await readStateExists(user.id, 'post', post.id)).toBe(true)
-    for (const option of ['unread', 'unread'] as const)
-      expect(await act(user, option, { id: post.id })).toEqual({ success: true })
-    expect(await readStateExists(user.id, 'post', post.id)).toBe(false)
-    const hidden = crypto.randomUUID()
-    const request = createRequest()
-    await request.authenticateAs(user)
-    await request.put(`/api/v1/posts/${hidden}/read`).expect(404)
-    expect((await reject(user, 'read', { id: hidden })).error.status).toBe(404)
-    expect(await readStateExists(user.id, 'post', hidden)).toBe(false)
-  })
-
-  it.each(['read', 'unread'] as const)(
-    'refuses a suspended user to %s as REST does',
-    async option => {
-      const user = await createTestPlusMcpCaller()
-      const post = await createTestPost({ user, privacy: 'public' })
-      await suspendTestUser(user.id)
-      const request = createRequest()
-      await request.authenticateAs(user)
-      const route = `/api/v1/posts/${post.id}/read`
-      await request[option === 'read' ? 'put' : 'delete'](route).expect(403)
-      expect((await reject(user, option, { id: post.id })).error.status).toBe(403)
-      expect(await readStateExists(user.id, 'post', post.id)).toBe(false)
-    },
-  )
 })

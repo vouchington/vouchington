@@ -43,6 +43,7 @@ export async function FeedNewsListPage({ config, searchParams, action }: FeedNew
     const filter = searchParams[HACKER_NEWS_FILTER_PARAM] === '1' ? await configPromise : undefined
     const queryParams = {
       limit: FEED_PAGE_LIMIT,
+      ...(searchParams.unread === '1' ? { read: false } : {}),
       ...(query ? { q: query } : {}),
       ...(mediaType ? { media_type: mediaType } : {}),
       ...(filter?.references_visible ? { has_hacker_news_references: true } : {}),

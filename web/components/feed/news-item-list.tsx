@@ -128,6 +128,7 @@ export function NewsItemList({
                 <NewsItemCard
                   key={result.id}
                   item={item}
+                  initialRead={viewerBookmarks?.read === true}
                   view={feedStyle}
                   thumbnailUrl={allThumbnailUrls[item.id]}
                   embed={allEmbeds[item.id]}

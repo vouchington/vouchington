@@ -151,8 +151,6 @@
           callee: 'getUserBookmarkRelationCount',
           line: 99,
         }
-      # Each static bookmark relation has its own table and Bloom candidate IDs. Skip empty sets and query each remaining subset once.
-      - { file: backend/services/bookmarks/get.mts, callee: 'queryBookmarksForRelation', line: 81 }
       # Each sequential chunk checks at most 10,000 post IDs and marks eligible posts
       # only after their bulk enqueue succeeds. The recovery page runs outside this loop.
       - {

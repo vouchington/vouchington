@@ -64,4 +64,6 @@ export const BOOKMARKS_CLAIMS = [
   { key: 'native.swift.lists.importCommunity', consumers: ['swift'] },
   { key: 'native.swift.lists.lists', consumers: ['dotnet', 'swift'] },
   { key: 'native.swift.lists.loadingItems', consumers: ['swift'] },
+  { key: 'shared.readBookmark.markUnread', consumers: ['dotnet', 'swift'], pending: true },
+  { key: 'shared.readBookmark.unreadOnly', consumers: ['dotnet', 'swift'], pending: true },
 ] as const satisfies readonly NativeConsumerManifestEntry[]

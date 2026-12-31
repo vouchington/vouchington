@@ -105,8 +105,8 @@
       },
       "read_rss_feed_item": {
         "measured": {
-          "list": 7359,
-          "core": 3311
+          "list": 7407,
+          "core": 3359
         },
         "max": {
           "list": 8000,
@@ -115,12 +115,12 @@
       },
       "read_feed": {
         "measured": {
-          "list": 5127,
-          "core": 2938
+          "list": 5204,
+          "core": 3015
         },
         "max": {
           "list": 6000,
-          "core": 3000
+          "core": 4000
         }
       },
       "read_posts": {
@@ -165,8 +165,8 @@
       },
       "read_my_lists": {
         "measured": {
-          "list": 5826,
-          "core": 2560
+          "list": 5884,
+          "core": 2589
         },
         "max": {
           "list": 6000,
@@ -235,8 +235,8 @@
       },
       "manage_bookmark": {
         "measured": {
-          "list": 2093,
-          "core": 1253
+          "list": 2100,
+          "core": 1260
         },
         "max": {
           "list": 3000,
@@ -275,8 +275,8 @@
       },
       "act_on_post": {
         "measured": {
-          "list": 5688,
-          "core": 4085
+          "list": 5511,
+          "core": 3948
         },
         "max": {
           "list": 6000,
@@ -370,16 +370,6 @@
         },
         "max": {
           "list": 3000,
-          "core": 1000
-        }
-      },
-      "set_rss_feed_item_read": {
-        "measured": {
-          "list": 896,
-          "core": 512
-        },
-        "max": {
-          "list": 1000,
           "core": 1000
         }
       },

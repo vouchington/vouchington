@@ -79,6 +79,7 @@ app.route('/api/v1/feeds/rss_feed_items/:feed_type').get(async (ctx: Context) =>
     ...(ctx.query.has_hacker_news_references !== undefined && {
       has_hacker_news_references: parseBooleanish(ctx.query.has_hacker_news_references),
     }),
+    ...(ctx.query.read !== undefined && { read: parseBooleanish(ctx.query.read) }),
   }
 
   const result = await getRssFeedItemFeedIds(currentUser, options)

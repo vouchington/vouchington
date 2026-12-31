@@ -4,6 +4,8 @@ import { formatUtcDate } from '@ts-shared/utils/format'
 import { Badge } from '@/components/ui/badge'
 import type { ListItem } from '@/types/api-responses'
 import { useTranslations } from '@/lib/i18n/use-translations'
+import { MarkUnreadButton } from '@/components/shared/read-bookmark'
+import { useReadBookmark } from '@/components/shared/use-read-bookmark'
 
 interface ListItemRowProps {
   item: ListItem
@@ -12,10 +14,12 @@ interface ListItemRowProps {
 export function ListItemRow({ item }: ListItemRowProps) {
   const uiLocale = useUiLocale()
   const t = useTranslations()
+  const { read, setRead } = useReadBookmark(item.item_type, item.entity_id, item.is_read === true)
   return (
     <article
-      className='flex items-center gap-3 rounded-md border px-4 py-3 text-sm'
+      className='flex items-center gap-3 rounded-md border px-4 py-3 text-sm data-[read=true]:bg-muted/30'
       data-pw='list-item-row'
+      data-read={read || undefined}
     >
       <Badge
         variant='secondary'
@@ -32,6 +36,10 @@ export function ListItemRow({ item }: ListItemRowProps) {
       >
         {formatUtcDate(item.created_at, uiLocale)}
       </time>
+      <MarkUnreadButton
+        read={read}
+        onClear={() => setRead(false)}
+      />
     </article>
   )
 }

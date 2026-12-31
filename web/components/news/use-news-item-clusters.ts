@@ -67,13 +67,17 @@ export function useNewsItemClusters(
     continuationPages,
   )
   const clusters = buildClusters(allResults, allItems, selections, storyContinuations.byStory)
+  const unreadOnly = nextPageParams.read === false
   const visibleClusters = clusters.flatMap(cluster => {
     if (hiddenItemIds.has(cluster.primary.id)) return []
     return [
       {
         ...cluster,
         hasMoreStoryItems: cluster.hasMoreStoryItems || cluster.storyLoadError,
-        storyItems: cluster.storyItems.filter(item => !hiddenItemIds.has(item.id)),
+        storyItems: cluster.storyItems.filter(
+          item =>
+            !hiddenItemIds.has(item.id) && (!unreadOnly || !sidecars.allBookmarks[item.id]?.read),
+        ),
       },
     ]
   })

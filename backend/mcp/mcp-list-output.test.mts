@@ -75,6 +75,7 @@ describe('list read tool output schemas', () => {
       'item_type',
       'entity_id',
       'entity_label',
+      'is_read',
       'order_index',
       'media_type',
       'created_at',

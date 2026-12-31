@@ -15,6 +15,7 @@ export async function loadMediaItems(
   const topics = includeTopics ? joinSearchParamValues(params.topics) : undefined
   const filter = params[HACKER_NEWS_FILTER_PARAM] === '1' ? await configPromise : undefined
   const queryParams = {
+    ...(params.unread === '1' ? { read: false } : {}),
     ...(q ? { q } : {}),
     ...(topics ? { topics } : {}),
     ...(filter?.references_visible ? { has_hacker_news_references: true } : {}),

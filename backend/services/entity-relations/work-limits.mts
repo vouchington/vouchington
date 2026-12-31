@@ -3,17 +3,20 @@ import { getBoundedPositiveIntegerField } from 'valkyries/dynamic-config'
 
 const defaultFields = {
   alias_resolution_batch_size: 1000,
+  unread_candidate_limit: 1000,
 }
 
 /** Hard ceilings for the current runtime configuration contract. */
 export const entityRelationsWorkMaxValues = {
   alias_resolution_batch_size: 10000,
+  unread_candidate_limit: 2000,
 }
 
 export const entityRelationsWorkConfig = new DynamicConfig({
   key: 'entity-relations-work-config',
   fieldTypes: {
     alias_resolution_batch_size: 'number',
+    unread_candidate_limit: 'number',
   },
   defaultFields,
 })
