@@ -1,5 +1,5 @@
 import { execFile, execFileSync } from 'node:child_process'
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { promisify } from 'node:util'
@@ -13,6 +13,7 @@ const NEW_VERSION = '999.0.0'
 
 type Resolution = { version: string }
 type Lockfile = {
+  lockfileVersion: string
   importers: Record<string, Record<string, Record<string, Resolution>>>
   packages: Record<string, unknown>
   snapshots: Record<string, Record<string, Record<string, string>>>
@@ -22,7 +23,7 @@ let repository: string
 let deployed: string
 let deployedLockfile: Lockfile
 
-const git = (...args: string[]) =>
+const gitIn = (directory: string, ...args: string[]) =>
   execFileSync(
     'git',
     [
@@ -31,11 +32,12 @@ const git = (...args: string[]) =>
       '-c',
       'user.email=tests+area-dependencies@voucha.ai',
       '-C',
-      repository,
+      directory,
       ...args,
     ],
     { encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 },
   ).trim()
+const git = (...args: string[]) => gitIn(repository, ...args)
 
 /** Commits the lockfile with every resolution of `name` moved to a new version. */
 function commitUpgrade(name: string): string {
@@ -64,11 +66,11 @@ function commitUpgrade(name: string): string {
 }
 
 /** Runs the script as the workflow does; `output` is what it left for the workflow to read. */
-async function compare(area: string, base: string, head: string) {
-  const outputPath = join(repository, '.git', `output-${area}`)
+async function compare(area: string, base: string, head: string, directory = repository) {
+  const outputPath = join(directory, '.git', `output-${area}`)
   writeFileSync(outputPath, '')
   const error = await promisify(execFile)(process.execPath, [script], {
-    cwd: repository,
+    cwd: directory,
     env: { ...process.env, AREA: area, BASE: base, HEAD: head, GITHUB_OUTPUT: outputPath },
   }).then(() => null, String)
   return { error, output: readFileSync(outputPath, 'utf8') }
@@ -108,6 +110,56 @@ describe('area dependency comparison', () => {
     expect(results).toEqual(
       areas.map(area => ({ error: null, output: `changed=${expected.includes(area)}\n` })),
     )
+  })
+
+  it('deploys when packages swap versions of a dependency the area already resolves', async () => {
+    const workspace = mkdtempSync(join(tmpdir(), 'area-dependencies-swap-'))
+    try {
+      const manifest = { name: '@voucha/ci', dependencies: { first: '1.0.0', second: '1.0.0' } }
+      mkdirSync(join(workspace, 'ci'))
+      writeFileSync(join(workspace, 'package.json'), '{"name":"root"}')
+      writeFileSync(join(workspace, 'pnpm-workspace.yaml'), 'packages: [ci]\n')
+      writeFileSync(join(workspace, 'ci', 'package.json'), JSON.stringify(manifest))
+      gitIn(workspace, 'init', '--quiet')
+      const commit = (first: string, second: string) => {
+        const direct = { specifier: '1.0.0', version: '1.0.0' }
+        const published = { resolution: { integrity: 'sha512-AA==' } }
+        const lockfile = {
+          lockfileVersion: deployedLockfile.lockfileVersion,
+          importers: { '.': {}, ci: { dependencies: { first: direct, second: direct } } },
+          packages: {
+            'first@1.0.0': published,
+            'second@1.0.0': published,
+            'shared@1.0.0': published,
+            'shared@2.0.0': published,
+          },
+          snapshots: {
+            'first@1.0.0': { dependencies: { shared: first } },
+            'second@1.0.0': { dependencies: { shared: second } },
+            'shared@1.0.0': {},
+            'shared@2.0.0': {},
+          },
+        }
+        writeFileSync(join(workspace, 'pnpm-lock.yaml'), JSON.stringify(lockfile))
+        gitIn(workspace, 'add', '--all')
+        gitIn(workspace, 'commit', '--quiet', '--allow-empty', '--message', `${first} ${second}`)
+        return gitIn(workspace, 'rev-parse', 'HEAD')
+      }
+      const before = commit('1.0.0', '2.0.0')
+      const same = commit('1.0.0', '2.0.0')
+      const swapped = commit('2.0.0', '1.0.0')
+
+      expect(await compare('docs', before, same, workspace)).toEqual({
+        error: null,
+        output: 'changed=false\n',
+      })
+      expect(await compare('docs', before, swapped, workspace)).toEqual({
+        error: null,
+        output: 'changed=true\n',
+      })
+    } finally {
+      rmSync(workspace, { recursive: true, force: true })
+    }
   })
 
   it.each([

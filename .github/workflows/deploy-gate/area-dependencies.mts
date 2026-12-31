@@ -39,7 +39,10 @@ const childrenOf = (entry: Pick<Dependency, 'dependencies' | 'optionalDependenci
   ...Object.entries(entry.optionalDependencies ?? {}),
 ]
 
-/** Every package reachable from `roots`, as `name@version`. */
+/**
+ * Every dependency link reachable from `roots`, as `parent > name@version path`. A list of packages
+ * alone would miss a dependency that moves between two versions the area already resolves.
+ */
 function reachable(listed: ListedPackage, roots: [string, Dependency][]): Set<string> {
   // pnpm expands a repeated package once, anywhere in the listing, and marks the others `deduped`.
   const expanded = new Map<string, Dependency>()
@@ -50,15 +53,15 @@ function reachable(listed: ListedPackage, roots: [string, Dependency][]): Set<st
   }
   const found = new Set<string>()
   const visited = new Set<string>()
-  const queue = [...roots]
-  for (let entry = queue.pop(); entry; entry = queue.pop()) {
-    const [name, dependency] = entry
-    found.add(`${name}@${dependency.version}`)
+  const queue = roots.map(root => ({ parent: listed.name, entry: root }))
+  for (let link = queue.pop(); link; link = queue.pop()) {
+    const [name, dependency] = link.entry
+    found.add(`${link.parent} > ${name}@${dependency.version} ${dependency.path}`)
     if (visited.has(dependency.path)) continue
     visited.add(dependency.path)
     const full = expanded.get(dependency.path)
     if (!full) throw new Error(`pnpm did not expand ${name}@${dependency.version}`)
-    queue.push(...childrenOf(full))
+    queue.push(...childrenOf(full).map(entry => ({ parent: dependency.path, entry })))
   }
   return found
 }
@@ -91,7 +94,7 @@ function resolvedDependencies(area: string, commit: string, root: string): strin
     for (const entry of reachable(listed, [...childrenOf(listed), ...development])) found.add(entry)
   }
   if (found.size === 0) throw new Error(`pnpm resolved no dependencies for ${area} at ${commit}`)
-  // Workspace packages resolve to a path inside the extracted directory, which differs per commit.
+  // Paths are inside the extracted directory, which differs per commit.
   return [...found]
     .map(entry => entry.replaceAll(directory, ''))
     .toSorted()
