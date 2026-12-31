@@ -61,6 +61,7 @@
         "roles": [],
         "username": "testuser"
       },
+      "experience_template_key": null,
       "hero_image_id": null,
       "homepage_url_id": null,
       "hostname": null,
@@ -72,7 +73,6 @@
       "markdown": "",
       "name": "Miles",
       "referral_program_id": null,
-      "referral_program_slug": null,
       "rewards_program_id": null,
       "should_allow_reviews": true,
       "slug": "miles",
@@ -144,6 +144,7 @@
         "roles": [],
         "username": "testuser"
       },
+      "experience_template_key": null,
       "hero_image_id": null,
       "homepage_url_id": null,
       "hostname": null,
@@ -155,7 +156,6 @@
       "markdown": "",
       "name": "Finance",
       "referral_program_id": null,
-      "referral_program_slug": null,
       "rewards_program_id": null,
       "should_allow_reviews": true,
       "slug": "finance",

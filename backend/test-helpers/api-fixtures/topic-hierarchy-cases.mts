@@ -50,8 +50,8 @@ const hierarchyCase = {
 
 const firstHierarchy = {
   ...topicDetail,
-  topic_parents: [{ ...topic, id: 'topic-2', slug: 'finance', name: 'Finance' }],
-  topic_children: [{ ...topic, id: 'topic-3', slug: 'travel', name: 'Travel' }],
+  topic_parents: [{ ...detailTopic(topic), id: 'topic-2', slug: 'finance', name: 'Finance' }],
+  topic_children: [{ ...detailTopic(topic), id: 'topic-3', slug: 'travel', name: 'Travel' }],
   topic_parents_total_count: 2,
   topic_children_total_count: 2,
   topic_parents_page_info: { has_next_page: true, start_cursor: 'p1', end_cursor: 'parent+/=' },
@@ -70,7 +70,7 @@ export const topicHierarchyCases: ApiFixtureCase[] = [
     query: { parents_after: 'parent+/=' },
     body: {
       ...firstHierarchy,
-      topic_parents: [{ ...topic, id: 'topic-4', slug: 'money', name: 'Money' }],
+      topic_parents: [{ ...detailTopic(topic), id: 'topic-4', slug: 'money', name: 'Money' }],
       topic_parents_page_info: { has_next_page: false, start_cursor: 'p2', end_cursor: null },
     },
   },
@@ -80,7 +80,7 @@ export const topicHierarchyCases: ApiFixtureCase[] = [
     query: { children_after: 'child+/=' },
     body: {
       ...firstHierarchy,
-      topic_children: [{ ...topic, id: 'topic-5', slug: 'miles', name: 'Miles' }],
+      topic_children: [{ ...detailTopic(topic), id: 'topic-5', slug: 'miles', name: 'Miles' }],
       topic_children_page_info: { has_next_page: false, start_cursor: 'c2', end_cursor: null },
     },
   },

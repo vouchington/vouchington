@@ -126271,7 +126271,7 @@
       "path": "/api/v1/topics/test-topic",
       "pending": true,
       "responseSchema": {
-        "hash": "e407227ec63747e46550bd404f1ef515d76443e62c6092dd749f7fd642704a10",
+        "hash": "24a82b545c432bcd48a9d30e3ceff6422d4dfef37c06d80bffdbc5b81fecf37e",
         "key": "native.topics.hierarchy"
       },
       "route": {
@@ -126299,7 +126299,7 @@
         "parents_after": "parent+/="
       },
       "responseSchema": {
-        "hash": "10864b03673703b11b07e046eb1f026b246dcad27c7bdbc963f411161a8f6d95",
+        "hash": "0778da8d7b1176c4648093c514dc117825a7195df182862a714a99c4e08f4094",
         "key": "native.topics.hierarchy.parents"
       },
       "route": {
@@ -126327,7 +126327,7 @@
         "children_after": "child+/="
       },
       "responseSchema": {
-        "hash": "ec5533b263dc8935bb289ea880f67e98df9f5ff19a6ee0f2bd9e100d11ef0a06",
+        "hash": "1337eaa4dad54eafaebe3ceed17f7ec863a05f42aa34ae91ab0fe6b244ccd969",
         "key": "native.topics.hierarchy.children"
       },
       "route": {
