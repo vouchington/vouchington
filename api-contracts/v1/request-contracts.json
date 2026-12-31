@@ -35944,14 +35944,14 @@
     "ShareFollowersRequest": {
       "type": "object",
       "additionalProperties": false,
-      "properties": { "note": { "type": "string", "minLength": 1, "maxLength": 500 } }
+      "properties": { "note": { "type": "string", "minLength": 1, "maxLength": 2000 } }
     },
     "SendFollowersRequestContract": {
       "anyOf": [
         {
           "additionalProperties": false,
           "properties": {
-            "note": { "type": "string", "minLength": 1, "maxLength": 500 },
+            "note": { "type": "string", "minLength": 1, "maxLength": 2000 },
             "audience": {
               "const": "all_followers"
             }
@@ -35962,7 +35962,7 @@
         {
           "additionalProperties": false,
           "properties": {
-            "note": { "type": "string", "minLength": 1, "maxLength": 500 },
+            "note": { "type": "string", "minLength": 1, "maxLength": 2000 },
             "audience": {
               "const": "selected_followers"
             },

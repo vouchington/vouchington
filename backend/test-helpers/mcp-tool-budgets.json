@@ -275,8 +275,8 @@
       },
       "act_on_post": {
         "measured": {
-          "list": 6277,
-          "core": 4647
+          "list": 6278,
+          "core": 4648
         },
         "max": {
           "list": 7000,
@@ -385,8 +385,8 @@
       },
       "share_rss_feed_item": {
         "measured": {
-          "list": 2233,
-          "core": 1604
+          "list": 2234,
+          "core": 1605
         },
         "max": {
           "list": 3000,
