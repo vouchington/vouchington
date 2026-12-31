@@ -19,6 +19,11 @@ account deletion retain legal Cache-Tag purging after the anonymous origin names
 Cache tags are reserved for legal removal obligations, not freshness; ordinary changes wait for the
 Worker-owned TTL (bio-language changes included).
 
+The Worker tags every shared response `legal-removal`. A response about one user also carries that
+user's tag, which the web app or backend sends in `Cache-Tag`; the Worker keeps it and never works
+out from a URL what a page shows. A new public page or route about a user must send that tag:
+account deletion purges it first, and the `legal-removal` purge waits for the other deletion work.
+
 The staging cache canary and its fault controls are validated through the
 [staging Basic Auth runbook](../../../operations/cloudflare-worker-staging-auth.md#verify).
 

@@ -1,3 +1,4 @@
+import { userTag } from '@ts-shared/cache/cache-tags'
 import app from '../../app.mts'
 import type { Context } from '@jongleberry/api-server'
 import {
@@ -95,6 +96,7 @@ app
     ])
 
     setAnonymousPublicCacheHeaders(ctx, currentUser)
+    ctx.set('Cache-Tag', userTag(resolvedUser.id))
 
     const response = {
       user: resolvedUser,

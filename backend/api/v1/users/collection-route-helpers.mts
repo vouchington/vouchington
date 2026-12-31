@@ -1,3 +1,4 @@
+import { userTag } from '@ts-shared/cache/cache-tags'
 import { hasGlobalPrivacyControlHeaders } from '@modules/utils'
 import { getUserPublicByIdOrSlugCached } from '@services/entity-fetch'
 import type { Context } from '@jongleberry/api-server'
@@ -75,9 +76,11 @@ export function applyCacheHeaders(
   ctx: Context,
   isPublicCollection: boolean,
   currentUser: Awaited<ReturnType<Context['getCurrentUser']>>,
+  owner: string | { sessionId: string },
 ) {
   if (isPublicCollection && !currentUser) {
     setAnonymousPublicCacheHeaders(ctx, null)
+    if (typeof owner === 'string') ctx.set('Cache-Tag', userTag(owner))
   } else {
     setPrivateNoStoreCacheHeaders(ctx)
   }

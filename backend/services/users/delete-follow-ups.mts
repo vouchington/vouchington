@@ -1,3 +1,4 @@
+import { userTag } from '@ts-shared/cache/cache-tags'
 import {
   revokeSessionKeys,
   revokeUserSessionsBefore,
@@ -34,8 +35,8 @@ export type UserErasure = {
 export function getUserDeletionCacheTags(target: UserDeletionTarget): string[] {
   return [
     LEGAL_REMOVAL_TAG,
-    `user:${target.id}`,
-    ...(target.username ? [`user:${target.username.toLowerCase()}`] : []),
+    userTag(target.id),
+    ...(target.username ? [userTag(target.username)] : []),
   ]
 }
 

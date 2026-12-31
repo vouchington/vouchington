@@ -2241,6 +2241,9 @@ importers:
       '@services/users':
         specifier: workspace:^
         version: link:../services/users
+      '@ts-shared/cache':
+        specifier: workspace:^
+        version: link:../../ts-shared/cache
       '@ts-shared/experiences':
         specifier: workspace:^
         version: link:../../ts-shared/experiences
@@ -13299,6 +13302,9 @@ importers:
       '@services/user-deletions':
         specifier: workspace:^
         version: link:../user-deletions
+      '@ts-shared/cache':
+        specifier: workspace:^
+        version: link:../../../ts-shared/cache
       '@ts-shared/deploy-environment':
         specifier: workspace:^
         version: link:../../../ts-shared/deploy-environment
@@ -16305,9 +16311,6 @@ importers:
 
   ts-shared/cache:
     dependencies:
-      '@ts-shared/utils':
-        specifier: workspace:^
-        version: link:../utils
       '@vouchington/utils':
         specifier: ^0.17.1
         version: 0.17.1

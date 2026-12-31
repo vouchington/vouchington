@@ -2,7 +2,7 @@
   "name": "@ts-shared/cache",
   "version": "1.0.0",
   "private": true,
-  "description": "Shared Cache-Tag scheme for Cloudflare Workers Cache purge, used by cloudflare-worker (mint) and backend (purge) so tag strings can't drift.",
+  "description": "Shared Cache-Tag scheme for Cloudflare Workers Cache purge, so the apps that send a tag and the backend that purges it build the same string.",
   "license": "UNLICENSED",
   "author": "",
   "type": "module",
@@ -21,7 +21,6 @@
   },
   "scripts": {},
   "dependencies": {
-    "@ts-shared/utils": "workspace:^",
     "@vouchington/utils": "^0.17.1"
   }
 }

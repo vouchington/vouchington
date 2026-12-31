@@ -56,6 +56,7 @@ describe('Public landing pages API', () => {
     expect(response.body.landing_page.title).toBe('Public links')
     expect(response.body.landing_page.items).toHaveLength(1)
     expect(response.headers['cache-control']).toBe('public')
+    expect(response.headers['cache-tag']).toBe(`user:${user.id}`)
   })
 
   it("returns the owner's bio as sanitized HTML", async () => {

@@ -1,4 +1,5 @@
 import { setPublicCacheHeaders } from '@voucha/api/cache-headers'
+import { userTag } from '@ts-shared/cache/cache-tags'
 import app from '@voucha/api/app'
 import type { Context } from '@jongleberry/api-server'
 import { getUserPublicByAnyCached } from '@services/entity-fetch'
@@ -15,6 +16,7 @@ async function sendUser(ctx: Context): Promise<void> {
   ctx.assert(user, 404, 'User not found')
 
   setPublicCacheHeaders(ctx)
+  ctx.set('Cache-Tag', userTag(user.id))
 
   const username = user.username ?? user.id
   const url = `${siteOrigin}/user/${username}`

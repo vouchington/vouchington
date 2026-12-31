@@ -29,6 +29,7 @@ describe('GET /api/v1/users/:idOrSlug collections', () => {
     expect(followingResponse.body.results).toHaveLength(1)
     expect(followingResponse.body.results[0].id).toBe(fixture.followingTopic.id)
     expect(followingResponse.headers['cache-control']).toBe('public')
+    expect(followingResponse.headers['cache-tag']).toBe(`user:${fixture.owner.id}`)
 
     const followerViewer = await createTestUser({
       username: safeUsername('users-viewer'),

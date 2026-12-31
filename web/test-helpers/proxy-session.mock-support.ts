@@ -17,6 +17,7 @@ const {
   }))
   const nextResponseRewrite = vi.fn<VitestLooseMock>(() => ({
     cookies: { set: cookiesSet },
+    headers: new Headers(),
   }))
   // Execute the callback immediately so attribution fetch runs synchronously in tests
   const after = vi.fn<VitestLooseMock>((fn: () => unknown) => fn())
@@ -119,7 +120,10 @@ function installProxyTestDoubles() {
   vi.stubGlobal('fetch', fetchMock)
   vi.mocked(isbot).mockReturnValue(false)
   mockNextResponseNext.mockReturnValue({ cookies: { set: mockCookiesSet }, headers: new Headers() })
-  mockNextResponseRewrite.mockReturnValue({ cookies: { set: mockCookiesSet } })
+  mockNextResponseRewrite.mockReturnValue({
+    cookies: { set: mockCookiesSet },
+    headers: new Headers(),
+  })
   mockAfter.mockImplementation((fn: () => unknown) => fn())
   mockDecodeSessionJwt.mockReturnValue(null)
   mockDecodeDeviceJwt.mockReturnValue(null)

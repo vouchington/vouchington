@@ -59,6 +59,7 @@
     "@services/post-publication": "workspace:^",
     "@services/user-consents": "workspace:^",
     "@services/user-deletions": "workspace:^",
+    "@ts-shared/cache": "workspace:^",
     "@ts-shared/deploy-environment": "workspace:^",
     "@ts-shared/languages": "workspace:^",
     "@ts-shared/user-profile-collections": "workspace:^",
