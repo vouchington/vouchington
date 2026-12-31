@@ -41,6 +41,14 @@ export function ReportDialog(props: Props) {
   )
 }
 
+// The editable report field accepts 1,000 UTF-16 units, even when the source
+// note is longer. Leave the original displayed note intact.
+function reportExcerpt(note: string) {
+  if (note.length <= 1_000) return note
+  const end = (note.codePointAt(998) ?? 0) > 0xffff ? 998 : 999
+  return `${note.slice(0, end)}…`
+}
+
 function ViewerReportDialog({
   initialNote = '',
   viewerId,
@@ -55,7 +63,7 @@ function ViewerReportDialog({
   const dismiss = useGuardedDismissal(handleOpenChange)
 
   const [reason, setReason] = useState<ReportReason | null>(null)
-  const [note, setNote] = useState(initialNote)
+  const [note, setNote] = useState(() => reportExcerpt(initialNote))
   const [submitting, setSubmitting] = useState(false)
   const [success, setSuccess] = useState(false)
   const [inlineError, setInlineError] = useState<string | null>(null)
@@ -67,7 +75,7 @@ function ViewerReportDialog({
     if (!v) {
       setSuccess(false)
       setReason(null)
-      setNote(initialNote)
+      setNote(reportExcerpt(initialNote))
       setInlineError(null)
       turnstile.reset()
     }

@@ -1,3 +1,6 @@
+import { createRequest } from '@voucha/test-helpers/api/server'
+import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
+import { userProductLimitsConfig } from '@services/user-product-limits'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import {
   blockUser,
@@ -14,6 +17,26 @@ import { deleteShare } from '../delete.mts'
 import { processFollowerDistributionChunk } from '../process.mts'
 
 describe('follower notes', () => {
+  it('accepts a 2,000-character REST share only after raising the runtime cap', async () => {
+    const [sender, creator] = await Promise.all([createTestUser(), createTestUser()])
+    const post = await createTestPost({ user: creator, privacy: 'public' })
+    const request = createRequest()
+    await request.authenticateAs(sender)
+    const path = `/api/v1/posts/${post.id}/shares`
+    const note = '😃'.repeat(2_000)
+    await request.post(path).send({ note }).expect(400)
+    onTestFinished(
+      overrideDynamicConfigFieldsForTest(userProductLimitsConfig, {
+        follower_distribution_note_max: 2_000,
+      }),
+    )
+    const check = vi
+      .spyOn(provider, 'requestOpenAIModeration')
+      .mockResolvedValueOnce(createOpenAIModerationResponse())
+    onTestFinished(() => check.mockRestore())
+    await request.post(path).send({ note }).expect(202)
+  })
+
   it('holds delivery for moderation, excludes a later block and lets only the sender remove the share', async () => {
     const [sender, creator, recipient, blocked] = await Promise.all([
       createTestUser(),
@@ -61,12 +84,18 @@ describe('follower notes', () => {
     await expect(
       sendPostToFollowers(sender, post.id, { ...options, note: 'Rejected' }),
     ).rejects.toMatchObject({ code: 'MODERATION_VIOLATION' })
+    const restore = overrideDynamicConfigFieldsForTest(userProductLimitsConfig, {
+      follower_distribution_note_max: 2_000,
+    })
+    onTestFinished(restore)
+    const note = '😃'.repeat(2_000)
     const { distribution_id } = await sendPostToFollowers(sender, post.id, {
       ...options,
-      note: 'Try this',
+      note,
     })
+    restore()
     await processFollowerDistributionChunk(distribution_id)
     const page = await listNotifications(recipient.id)
-    expect(Object.values(page.public_texts)).toContain('Try this')
+    expect(Object.values(page.public_texts)).toContain(note)
   })
 })

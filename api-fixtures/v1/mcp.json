@@ -10531,7 +10531,7 @@
                 "S2": {
                   "type": "string",
                   "minLength": 1,
-                  "maxLength": 500,
+                  "maxLength": 2000,
                   "description": "Optional plain-text note to followers."
                 },
                 "S3": {
@@ -12369,7 +12369,7 @@
                 "S1": {
                   "type": "string",
                   "minLength": 1,
-                  "maxLength": 500,
+                  "maxLength": 2000,
                   "description": "Optional plain-text note to followers."
                 }
               },

@@ -18,7 +18,7 @@ CREATE TABLE IF NOT EXISTS follower_distributions (
   sender_user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   action follower_distribution_actions NOT NULL,
   audience follower_distribution_audiences NOT NULL,
-  note TEXT CHECK (length(note) BETWEEN 1 AND 500),
+  note TEXT CHECK (length(note) BETWEEN 1 AND 2000),
   deleted_at TIMESTAMPTZ,
   post_id UUID REFERENCES posts(id) ON DELETE CASCADE,
   rss_feed_item_id UUID REFERENCES rss_feed_items(id) ON DELETE CASCADE,

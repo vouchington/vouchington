@@ -2,7 +2,10 @@ import {
   markFollowerDistributionFailed,
   type FollowerDistributionAccepted,
 } from '@services/follower-distributions'
-import { FOLLOWER_DISTRIBUTION_RECIPIENTS_MAX } from '@services/user-product-limits'
+import {
+  FOLLOWER_DISTRIBUTION_NOTE_MAX,
+  FOLLOWER_DISTRIBUTION_RECIPIENTS_MAX,
+} from '@services/user-product-limits'
 import { enqueueProcessFollowerDistribution } from '@queues/follower-distributions/enqueues'
 import { objectSchema, successSchema } from '@vouchington/mcp-server/schema'
 import { userReferenceSchema } from '../entity-reference-schema.mts'
@@ -58,7 +61,7 @@ export function distributionParameters(
   const note = {
     type: 'string',
     minLength: 1,
-    maxLength: 500,
+    maxLength: FOLLOWER_DISTRIBUTION_NOTE_MAX,
     description: 'Optional plain-text note to followers.',
   }
   if (!send) {

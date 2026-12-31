@@ -13,6 +13,7 @@ export const MESSAGE_RECIPIENTS_MAX = 100
 // 256 is the largest `uniqueItems` bound released native MCP bridges accept; this is the MCP
 // `maxItems` of `recipient_user_ids`, so raising it breaks their whole tool catalog.
 export const FOLLOWER_DISTRIBUTION_RECIPIENTS_MAX = 256
+export const FOLLOWER_DISTRIBUTION_NOTE_MAX = 2_000
 
 export const userProductLimitsConfig = new DynamicConfig({
   key: 'user-product-limits-config',
@@ -76,14 +77,15 @@ export function getMessageRecipientsMax(): number {
   })
 }
 
-/** Selected followers one post or feed-item send may name. */
+/** Unicode characters in a new share or send note. */
 export function getFollowerDistributionNoteMax(): number {
   return getBoundedPositiveIntegerField(userProductLimitsConfig, 'follower_distribution_note_max', {
     defaultValue: 500,
-    maxValue: 500,
+    maxValue: FOLLOWER_DISTRIBUTION_NOTE_MAX,
   })
 }
 
+/** Selected followers one post or feed-item send may name. */
 export function getFollowerDistributionRecipientsMax(): number {
   return getBoundedPositiveIntegerField(
     userProductLimitsConfig,
