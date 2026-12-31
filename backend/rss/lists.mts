@@ -1,7 +1,7 @@
 import { setPrivateNoStoreCacheHeaders } from '@voucha/api/cache-headers'
 import app from '@voucha/api/app'
 import type { Context } from '@jongleberry/api-server'
-import { getListForWrite, searchListItems } from '@services/lists'
+import { getListForWrite, getListRssEntryLimit, searchListItems } from '@services/lists'
 import { getPostsByAnyBatch } from '@services/posts/get-batch'
 import { getRssFeedItemsByIdBatch } from '@services/rss-feed-items/get-batch'
 import { buildRssXml } from '@services/rss-xml/xml-builder'
@@ -20,7 +20,7 @@ app.route('/rss/lists/:id').get(async (ctx: Context) => {
   const limited = await checkRssRateLimit(`anon:${ctx.ip}`, ctx.ip, 'rss-list')
   if (limited) ctx.throw(429, 'Too Many Requests')
 
-  const { results } = await searchListItems(list.id, { limit: 100 })
+  const { results } = await searchListItems(list.id, { limit: getListRssEntryLimit() })
   const listUrl = getSiteUrl(`/list/${list.id}`)
   const rssItemIds = results.flatMap(item =>
     item.item_type === 'rss_feed_item' ? [item.entity_id] : [],

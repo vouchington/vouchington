@@ -46,6 +46,7 @@ export const REGISTRY_ORDER = [
   'psql-partition-cleanup-config',
   'list-import-config',
   'list-feed-config',
+  'list-rss-config',
   'articles-work-config',
   'prioritized-referral-links-work-config',
   'hacker-news-work-config',
