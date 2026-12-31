@@ -178,6 +178,7 @@ test('following a public list stays active after reload', async ({ page }) => {
 
   await navigateTo(page, `/list/${list.id}`)
   const followButton = page.getByTestId('list-follow-button')
+  await expect(page.getByTestId('list-rss-link')).toBeVisible()
   await expect(followButton).toHaveAttribute('aria-pressed', 'false')
   await followButton.click()
   await expect(followButton).toHaveAttribute('aria-pressed', 'true')
@@ -185,6 +186,14 @@ test('following a public list stays active after reload', async ({ page }) => {
 
   await reloadPage(page)
   await expect(page.getByTestId('list-follow-button')).toHaveAttribute('aria-pressed', 'true')
+
+  // The follow is also visible in the reader's My Lists view after the refreshed page.
+  await page.getByTestId('sidebar-nav-my-lists').first().click()
+  const followedLists = page.getByTestId('followed-lists')
+  await expect(followedLists).toBeVisible()
+  await expect(
+    followedLists.getByTestId('followed-list-row').filter({ hasText: list.name }),
+  ).toBeVisible()
 })
 
 // --- list pagination continuation ---

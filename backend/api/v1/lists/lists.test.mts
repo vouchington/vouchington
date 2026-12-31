@@ -1,8 +1,12 @@
 import { describe, it, expect, beforeAll } from 'vitest'
 import { createRequest } from '@voucha/test-helpers/api/server'
-import { createTestUser, createRandomString, insertTestList } from '@voucha/test-helpers'
+import {
+  createTestUser,
+  createRandomString,
+  insertTestList,
+  setTestListVisibility,
+} from '@voucha/test-helpers'
 import type { PrivateUser } from '@services/users/types'
-import { write } from '@data-stores/psql'
 
 describe('GET /api/v1/lists', () => {
   let user: PrivateUser
@@ -52,10 +56,7 @@ describe('GET /api/v1/lists/following', () => {
     expect(followed.body.results).toEqual([{ __entity_type: 'list', id: list.id }])
     expect(followed.body.lists[list.id].name).toBe(list.name)
 
-    await write(
-      '/* setFollowedListVisibility */ UPDATE user_lists SET visibility = $2 WHERE id = $1',
-      [list.id, 'unlisted'],
-    )
+    await setTestListVisibility(list.id, 'unlisted')
     const hidden = await request.get('/api/v1/lists/following').expect(200)
     expect(hidden.body.results).toEqual([])
   })

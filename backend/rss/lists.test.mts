@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { createRequest } from '@voucha/test-helpers/api/server'
+import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import {
   createTestRssFeedItemWithUrl,
   createTestUser,
@@ -11,7 +12,7 @@ import {
 } from '@voucha/test-helpers'
 import './index.mts'
 import { getSiteUrl } from '@modules/utils'
-import { addListItem } from '@services/lists'
+import { addListItem, listRssConfig } from '@services/lists'
 
 describe('GET /rss/lists/:id', () => {
   it('returns a public list as RSS with its added items', async () => {
@@ -54,5 +55,36 @@ describe('GET /rss/lists/:id', () => {
     const owner = await createTestUser()
     const list = await insertTestList({ ownerUserId: owner.id, name: 'Hidden list', visibility })
     await createRequest().get(`/rss/lists/${list.id}`).expect(404)
+  })
+
+  it('uses the runtime entry limit', async () => {
+    const restore = overrideDynamicConfigFieldsForTest(listRssConfig, { entry_limit: 1 })
+    try {
+      const owner = await createTestUser()
+      const list = await insertTestList({
+        ownerUserId: owner.id,
+        name: 'Capped RSS list',
+        visibility: 'public',
+      })
+      const topicId = await insertTestTopic({
+        name: `List RSS cap ${crypto.randomUUID()}`,
+        slug: `list-rss-cap-${crypto.randomUUID()}`,
+        createdById: owner.id,
+      })
+      const feedId = await insertTestRssFeed({
+        topicId,
+        title: `List RSS cap ${crypto.randomUUID()}`,
+      })
+      const first = await createTestRssFeedItemWithUrl(feedId, { title: 'Earlier list item' })
+      const second = await createTestRssFeedItemWithUrl(feedId, { title: 'Later list item' })
+      await insertTestListRssFeedItem({ listId: list.id, rssFeedItemId: first.id })
+      await insertTestListRssFeedItem({ listId: list.id, rssFeedItemId: second.id })
+
+      const response = await createRequest().get(`/rss/lists/${list.id}`).expect(200)
+      expect(response.text).toContain('Later list item')
+      expect(response.text).not.toContain('Earlier list item')
+    } finally {
+      restore()
+    }
   })
 })

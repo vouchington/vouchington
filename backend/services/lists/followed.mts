@@ -1,6 +1,7 @@
 import { write, type QueryOptions } from '@data-stores/psql'
 import assert from 'http-assert'
 import { buildPageInfo, decodeUuidCursor, isSimpleCursor } from '@modules/pagination'
+import { clampLimit } from '@services/pagination'
 import type { PageInfo } from '@voucha/types/pagination'
 import { getEntityRelationTableNameOrThrow } from '@services/entity-relations/metadata'
 import type { List } from './types.mts'
@@ -36,9 +37,12 @@ export async function searchFollowedLists(
   currentUserId: string,
   options: QueryOptions & { limit?: number; after?: string } = {},
 ): Promise<{ results: List[]; page_info: PageInfo }> {
-  const limit = options.limit ?? 20
-  assert(Number.isInteger(limit), 422, 'limit must be an integer')
-  assert(limit > 0 && limit <= 100, 422, 'limit must be between 1 and 100')
+  if (options.limit !== undefined) {
+    assert(Number.isInteger(options.limit), 422, 'limit must be an integer')
+    assert(options.limit > 0, 422, 'limit must be positive')
+    assert(options.limit <= 100, 422, 'limit must not exceed 100')
+  }
+  const limit = clampLimit(options.limit, 20)
 
   const params: unknown[] = [currentUserId]
   let sql = `/* searchFollowedLists */
@@ -63,7 +67,6 @@ export async function searchFollowedLists(
   }
   sql += ` ORDER BY l.id DESC LIMIT (SELECT $${params.length + 1}::bigint)`
   params.push(limit + 1)
-
   // Followed-list visibility is mutable; do not let a lagging replica show a newly private list.
   const { rows } = await write(sql, params, options)
   const hasNextPage = rows.length > limit
