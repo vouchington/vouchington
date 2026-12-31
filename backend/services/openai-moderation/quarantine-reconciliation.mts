@@ -1,3 +1,5 @@
+import { write } from '@data-stores/psql'
+import sql from 'sql-template-strings'
 import { deleteFlaggedImage } from './delete-flagged.mts'
 import {
   listPendingFlaggedHashDeletionPage,
@@ -18,6 +20,13 @@ export async function reconcilePendingImageQuarantines(options?: {
     listPendingImageQuarantinePage(scope),
     listPendingFlaggedHashDeletionPage(scope),
   ])
+  // Commit both pages before any transfer or deletion can fail or time out.
+  const selectedIds = [...quarantineRows, ...flaggedHashRows].map(row => row.id)
+  if (selectedIds.length === 0) return { reconciled: 0 }
+  await write(sql`/* markFlaggedRecoveryAttempts */
+    UPDATE images SET flagged_recovery_attempted_at = NOW()
+    WHERE id = ANY(${selectedIds}::uuid[])
+  `)
   // One image stands for each unfinished hash: deleting it removes every copy.
   const imageIdByHash = new Map<string, string>()
   for (const { id, sha_256 } of flaggedHashRows) {
