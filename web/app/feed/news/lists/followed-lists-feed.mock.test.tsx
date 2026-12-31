@@ -92,7 +92,7 @@ describe('FollowedListsFeed', () => {
     expect(await screen.findByText('second')).toBeInTheDocument()
     expect(screen.getByText('first')).toBeInTheDocument()
     expect(screen.getByText('End of list')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Lists' })).toHaveAttribute('href', '/feed/news/lists')
+    expect(screen.queryByRole('link', { name: 'Lists' })).not.toBeInTheDocument()
     expect(getPaginatedPage).toHaveBeenCalledTimes(1)
   })
 

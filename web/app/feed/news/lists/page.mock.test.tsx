@@ -65,6 +65,7 @@ describe('News Lists continuation', () => {
 
     render(await FollowedListsSection())
 
+    expect(screen.getByRole('heading', { name: 'Lists you follow' })).toBeVisible()
     expect(screen.getByText('No items yet')).toBeInTheDocument()
     expect(screen.queryByText('End of list')).toBeNull()
   })

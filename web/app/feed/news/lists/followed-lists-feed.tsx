@@ -44,17 +44,6 @@ export function FollowedListsFeed({
     ).values(),
   ]
   const reachedEnd = pages.length > 1 && !hasNextPage && !fetchError
-  const endMessage = (
-    <div className='space-y-2'>
-      <p>{t('shared.listEnd')}</p>
-      <Link
-        prefetch={false}
-        href='/feed/news/lists'
-      >
-        {t('shared.commandSearch.groups.lists')}
-      </Link>
-    </div>
-  )
   const loadMore = async () => {
     if (loadingMore || !lastPage.page_info.end_cursor) return
     setFeed({ pages, loadingMore: true, fetchError: null })
@@ -109,13 +98,11 @@ export function FollowedListsFeed({
           !reachedEnd && (
             <EmptyState
               icon='inbox'
-              title={t('extracted.communities.communityListItemsList.noItemsYet_2e5bdbbd')}
-              description={t(
-                'extracted.communities.communityListItemsList.noItemsHaveBeenAddedTo_fe8e8105',
-              )}
+              title={t('extracted.lists.myLists.listsYouFollow')}
+              description={t('extracted.communities.communityListItemsList.noItemsYet_2e5bdbbd')}
             />
           )}
-      {reachedEnd && endMessage}
+      {reachedEnd && <p>{t('shared.listEnd')}</p>}
       <PaginatedListFooter
         fetchError={fetchError}
         canLoadMore={hasNextPage}
