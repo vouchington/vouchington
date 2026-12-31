@@ -5,6 +5,7 @@ import { markRssItemsRead } from '@/lib/api/client/bookmarks'
 import { NearViewportMedia } from '@/components/rss-feed-items/near-viewport-media'
 import { setupInfiniteScrollObserverHarness } from '@/test-helpers/infinite-scroll-observer-harness'
 import { useInlineReadBatches } from '../use-inline-read-batches'
+import { useInlineReadTracking } from '../use-inline-read-tracking'
 
 vi.mock(import('@/lib/api/client/auth-recovery-fetch'), () => ({
   authRecoveryFetch: vi.fn<typeof authRecoveryFetch>(),
@@ -24,6 +25,23 @@ describe('inline reading', () => {
     act(() => observer.triggerIntersection(true))
     expect(screen.getByText('Player')).toBeVisible()
     expect(observer.mockDisconnect).toHaveBeenCalled()
+  })
+
+  it('ignores a synthetic scroll past the end and releases the observer on removal', () => {
+    const onRead = vi.fn<(id: string) => void>()
+    const end = document.createElement('span')
+    const { result, unmount } = renderHook(() => useInlineReadTracking(true, onRead))
+    const detach = result.current('article', end)
+    expect(observer.mockObserve).toHaveBeenCalledWith(end)
+    observer.triggerIntersection(true, end, { bottom: 20, time: 1 })
+    const wheel = new WheelEvent('wheel', { deltaY: 30 })
+    window.dispatchEvent(wheel)
+    observer.triggerIntersection(false, end, { bottom: -10, time: wheel.timeStamp + 1 })
+    expect(onRead).not.toHaveBeenCalled()
+    detach()
+    expect(observer.mockUnobserve).toHaveBeenCalledWith(end)
+    unmount()
+    expect(observer.mockDisconnect).toHaveBeenCalledOnce()
   })
 
   it('coalesces repeated crossings and marks only acknowledged items', async () => {
