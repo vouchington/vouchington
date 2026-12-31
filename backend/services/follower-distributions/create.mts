@@ -133,10 +133,10 @@ async function resolveOptions(currentUser: PrivateUser, input: CreateDistributio
   if (typeof input.options !== 'function') return parseSendFollowersInput(input.options)
   try {
     return parseSendFollowersInput(input.options())
-  } catch (error) {
+  } catch (err) {
     // A missing target takes precedence over an invalid deferred request.
     await using query = await beginTransaction()
     await validateTarget(currentUser, input, query)
-    throw error
+    throw err
   }
 }

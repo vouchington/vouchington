@@ -20,7 +20,7 @@ export function parseShareNote(body: unknown): { note?: string } {
   if (
     typeof input.note !== 'string' ||
     !input.note.trim() ||
-    [...input.note].length > limit ||
+    Array.from(input.note).length > limit ||
     input.note.includes('\0')
   ) {
     throw createError(400, `Enter a note between 1 and ${limit} characters.`)

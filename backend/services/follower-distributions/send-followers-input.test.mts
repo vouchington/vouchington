@@ -13,8 +13,8 @@ describe('parseSendFollowersInput', () => {
     const parse = (note: unknown) => parseSendFollowersInput({ audience: 'all_followers', note })
     expect(parse('😃!').note).toBe('😃!')
     expect(() => parse('abc')).toThrow('2 characters')
-    expect(() => parse(' ')).toThrow()
-    expect(() => parse(false)).toThrow()
+    expect(() => parse(' ')).toThrow('Enter a note')
+    expect(() => parse(false)).toThrow('Enter a note')
   })
   it('accepts all followers sends', () => {
     expect(parseSendFollowersInput({ audience: 'all_followers' })).toEqual({

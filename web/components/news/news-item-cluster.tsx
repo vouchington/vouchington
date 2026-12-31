@@ -12,10 +12,8 @@ import { getPostPath } from '@/lib/post-helpers'
 import { getPostSlugFromType } from '@/lib/route-configs'
 import { NewsItemStoryCard } from './news-item-cluster-story-card'
 import type { NewsItemActionContext, RenderActionsParams } from './news-item-cluster-related-items'
-import type {
-  NewsCommunityDiscussionTarget,
-  NewsCommunityDiscussionUrl,
-} from './community-discussion-types'
+import type { NewsCommunityDiscussionTarget } from './community-discussion-types'
+import { getRelatedUrls } from './related-urls'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import type { UrlEmbed } from '@/types/api-responses/posts-topics-and-feeds'
 
@@ -194,11 +192,4 @@ export function NewsItemCluster({
       embeds={embeds}
     />
   )
-}
-function getRelatedUrls(items: RssFeedItem[], urlIds: string[]): NewsCommunityDiscussionUrl[] {
-  const urlsById = new Map(items.map(item => [item.url.id, item.url.url]))
-  return urlIds.flatMap(id => {
-    const url = urlsById.get(id)
-    return url ? [{ id, url }] : []
-  })
 }

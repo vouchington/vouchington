@@ -46,7 +46,7 @@ export function FollowerShareActions({
         isSharePending={actions.isSharePending}
         onSendOpen={actions.handleSendDialogOpen}
         onShare={actions.handleShare}
-        onDeleteShare={actions.deleteShare}
+        onDeleteShare={actions.handleDeleteShare}
         onShareOpen={actions.handleShareDialogOpen}
         menuLeadingItems={menuLeadingItems}
         dataPw={dataPw}
@@ -57,7 +57,7 @@ export function FollowerShareActions({
         currentUserId={currentUserId}
         sharing={actions.sharing}
         note={actions.note}
-        onNoteChange={actions.setNote}
+        onNoteChange={actions.handleNoteChange}
         isSendPending={actions.sharing ? actions.isSharePending : actions.isSendPending}
         selectedFollowers={actions.selectedFollowers}
         onAudienceChange={actions.handleAudienceChange}

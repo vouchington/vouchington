@@ -1,6 +1,8 @@
 'use client'
 
 import { Button } from '@/components/ui/button'
+import { Label } from '@/components/ui/label'
+import { Textarea } from '@/components/ui/textarea'
 import { useContentLimits } from '@/hooks/use-content-limits'
 import {
   Dialog,
@@ -47,6 +49,7 @@ export function FollowerSendDialog({
 }: FollowerSendDialogProps) {
   const t = useTranslations()
   const limit = useContentLimits()?.follower_distribution_note_max
+  const length = Array.from(note ?? '').length
   return (
     <Dialog
       open={open}
@@ -70,9 +73,9 @@ export function FollowerSendDialog({
           </DialogDescription>
         </DialogHeader>
         <div className='space-y-4'>
-          <label className='block text-sm'>
+          <Label className='block text-sm'>
             {t('extracted.admin.membershipRefundForm.noteOptional_f9b73e1a')}
-            <textarea
+            <Textarea
               className='mt-2 block min-h-24 w-full rounded-md border p-2'
               data-pw='follower-note'
               value={note}
@@ -81,10 +84,10 @@ export function FollowerSendDialog({
             />
             {limit && (
               <span>
-                {[...(note ?? '')].length} / {limit}
+                {length} / {limit}
               </span>
             )}
-          </label>
+          </Label>
           {!sharing && (
             <FollowerSendAudienceToggle
               audience={audience}
@@ -112,7 +115,7 @@ export function FollowerSendDialog({
           <Button
             type='button'
             loading={isSendPending}
-            disabled={isSendPending || Boolean(limit && [...(note ?? '')].length > limit)}
+            disabled={isSendPending || Boolean(limit && length > limit)}
             onClick={onSend}
             data-pw='follower-send-dialog-send-button'
           >

@@ -100,7 +100,7 @@ export function PostDetailOverflowMenu({
             <FollowerShareMenuItems
               isSharePending={actions.isSharePending}
               onShare={actions.handleShare}
-              onDeleteShare={actions.deleteShare}
+              onDeleteShare={actions.handleDeleteShare}
               onShareOpen={actions.handleShareDialogOpen}
               onSendOpen={actions.handleSendDialogOpen}
             />
@@ -147,7 +147,7 @@ export function PostDetailOverflowMenu({
           currentUserId={currentUserId}
           sharing={actions.sharing}
           note={actions.note}
-          onNoteChange={actions.setNote}
+          onNoteChange={actions.handleNoteChange}
           isSendPending={actions.sharing ? actions.isSharePending : actions.isSendPending}
           selectedFollowers={actions.selectedFollowers}
           onAudienceChange={actions.handleAudienceChange}

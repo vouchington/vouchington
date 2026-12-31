@@ -87,6 +87,5 @@ export async function getPostFeedIds(
   query.append(body)
   const { rows } = await read(query, queryOptions)
   const page = mapPostFeedResponse(rows, safeLimit, sort, decisionInstant)
-  await attachShareNotes(currentUser.id, page.results, queryOptions)
-  return page
+  return { ...page, results: await attachShareNotes(currentUser.id, page.results, queryOptions) }
 }

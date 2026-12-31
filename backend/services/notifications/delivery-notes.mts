@@ -36,9 +36,9 @@ export async function getDeliveryNotes(
   return Object.fromEntries(rows.map(row => [row.delivery_id, row.note]))
 }
 
-export async function attachShareNotes(
+export async function attachShareNotes<T extends { id: string; shared_by_id?: string }>(
   currentUserId: string,
-  results: { id: string; shared_by_id?: string; note?: string }[],
+  results: T[],
   options: QueryOptions,
 ) {
   const notes = await getDeliveryNotes(
@@ -46,7 +46,7 @@ export async function attachShareNotes(
     results.flatMap(row => (row.shared_by_id ? [row.id] : [])),
     options,
   )
-  for (const row of results) {
-    if (row.shared_by_id && notes[row.id]) row.note = notes[row.id]
-  }
+  return results.map(row =>
+    row.shared_by_id && notes[row.id] ? { ...row, note: notes[row.id] } : row,
+  )
 }

@@ -60,6 +60,6 @@ export async function getRssFeedItemFeedIds(
       },
     ),
   }
-  if (currentUser) await attachShareNotes(currentUser.id, page.results, queryOptions)
-  return page
+  if (!currentUser) return page
+  return { ...page, results: await attachShareNotes(currentUser.id, page.results, queryOptions) }
 }
