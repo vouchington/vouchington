@@ -17,6 +17,11 @@ lookup rows and enqueues refreshes on `hacker-news`. It skips URLs without a pri
 
 The [psql Athena retention chain](../../../backend/queues/psql/README.md) recovers through the next enabled daily sweep. Each delete covers every expired date, so replay needs no separate backfill.
 
+Scheduled entity reconciliation recovers lost exact-copy copyright checks for profile link
+images and community profile and banner images. Placing an existing image leaves its timestamp
+unchanged, so each page checks live, unwithheld placements on recently updated links and
+communities. Replaying a match preserves its review.
+
 ## Rules for new jobs
 
 - Side-effecting external sends (email, push, SMS, third-party webhooks) are excluded from replay,
