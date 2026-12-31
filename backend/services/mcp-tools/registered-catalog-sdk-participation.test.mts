@@ -34,7 +34,7 @@ describe('registered participation write catalog SDK', () => {
     try {
       const catalog = await createSdkCatalogAssertions(client)
       for (const [name, option, args] of [
-        ['act_on_post', 'unread', { id: post.id }],
+        ['act_on_post', 'edit', { id: post.id, archive: true }],
         ['participate_in_community', 'join', { community_id: community.id }],
         ['vote', 'set_topic', { id: topic.id, choice: 'like' }],
         ['share_rss_feed_item', 'share', { rss_feed_item_id: item.id }],

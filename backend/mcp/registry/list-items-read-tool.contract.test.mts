@@ -103,6 +103,7 @@ describe('read_my_lists.items — real DB', () => {
         list_id: list.id,
         item_type: 'post',
         entity_id: second,
+        is_read: false,
         entity_label: expect.any(String),
         order_index: expect.any(Number),
         media_type: null,
