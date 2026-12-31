@@ -3,13 +3,14 @@ import { getBoundedPositiveIntegerField } from 'valkyries/dynamic-config'
 
 const defaultFields = {
   alias_resolution_batch_size: 1000,
-  unread_candidate_limit: 1000,
+  // Match a compact news page. Even an all-read window probes source visibility and read relations.
+  unread_candidate_limit: 25,
 }
 
 /** Hard ceilings for the current runtime configuration contract. */
 export const entityRelationsWorkMaxValues = {
   alias_resolution_batch_size: 10000,
-  unread_candidate_limit: 1000,
+  unread_candidate_limit: 25,
 }
 
 export const entityRelationsWorkConfig = new DynamicConfig({

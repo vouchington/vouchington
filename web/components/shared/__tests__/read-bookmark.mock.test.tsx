@@ -14,7 +14,10 @@ import { AuthContext } from '@/lib/auth/context'
 const nav = createNavMock()
 vi.mock(import('next/navigation'), () => navMockModule)
 
-const viewer = { currentUser: { id: 'reader' } as never, isAuthenticated: true }
+const viewer = {
+  currentUser: { id: 'reader', roles: [], account_type: null },
+  isAuthenticated: true,
+}
 
 function ListCopy() {
   const { read, setRead } = useReadBookmark('post', 'post-a', false)
