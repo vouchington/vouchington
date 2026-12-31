@@ -173,9 +173,9 @@ export async function seedTopicParentRelations(count = 500): Promise<void> {
     const children = [...TOPIC_HIERARCHY_EDGES_CHILD_IDS, TOPIC_HIERARCHY_EDGES_DELETED_CHILD_ID]
     await transaction(
       `/* seedExplainData */ INSERT INTO relation__topic__parent__topic (subject_id, object_id, created_by_id, deleted_at, deleted_by_id)
-       SELECT $1, id, $3, NULL, NULL FROM unnest($2::uuid[]) AS parent(id)
+       SELECT $1::uuid, id, $3::uuid, NULL::timestamptz, NULL::uuid FROM unnest($2::uuid[]) AS parent(id)
        UNION ALL
-       SELECT id, $1, $3, CASE WHEN id = $5 THEN CURRENT_TIMESTAMP END, CASE WHEN id = $5 THEN $3::uuid END FROM unnest($4::uuid[]) AS child(id)
+       SELECT id, $1::uuid, $3::uuid, CASE WHEN id = $5::uuid THEN CURRENT_TIMESTAMP END, CASE WHEN id = $5::uuid THEN $3::uuid END FROM unnest($4::uuid[]) AS child(id)
        ON CONFLICT DO NOTHING`,
       [
         TOPIC_HIERARCHY_EDGES_TOPIC_ID,
