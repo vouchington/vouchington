@@ -220,6 +220,7 @@
 {"id":"copy.contributions.limitPost","value":"You have reached the posting limit."},
 {"id":"copy.contributions.limitSource","value":"You have reached the source limit."},
 {"id":"copy.contributions.retryAfter","value":"You can try again {wait}."},
+{"id":"copy.contributions.retryAt","value":"You can try again after {wait}."},
 {"id":"copy.contributions.retryLater","value":"Please try again later."},
 {"id":"copy.contributions.upgradeForHigherLimits","value":"Upgrade your plan for higher limits."},
 {"id":"copy.copyright.caseLabel.claimantUnavailable","value":"Claimant unavailable"},

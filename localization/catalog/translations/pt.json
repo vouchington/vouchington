@@ -220,6 +220,7 @@
 {"id":"copy.contributions.limitPost","value":"Você atingiu o limite de publicações."},
 {"id":"copy.contributions.limitSource","value":"Você atingiu o limite de fontes."},
 {"id":"copy.contributions.retryAfter","value":"Você poderá tentar novamente {wait}."},
+{"id":"copy.contributions.retryAt","value":"Você poderá tentar novamente após {wait}."},
 {"id":"copy.contributions.retryLater","value":"Tente novamente mais tarde."},
 {"id":"copy.contributions.upgradeForHigherLimits","value":"Faça upgrade do seu plano para limites maiores."},
 {"id":"copy.copyright.caseLabel.claimantUnavailable","value":"Reclamante indisponível"},
