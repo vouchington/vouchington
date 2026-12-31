@@ -11,21 +11,47 @@ const CREDENTIAL =
 const PROMPT_FIELD = /(?:prompt|messages|input|content|system)["']?\s*[:=]/i
 const FIELD_PATH = /^(?:messages|system|tools|input|content)(?:\.[\w-]+)*:\s*/
 
+// Identifier syntax alone cannot distinguish a field name from a user handle.
+const PROVIDER_TERMS = new Set([
+  'max_tokens',
+  'max_output_tokens',
+  'model',
+  'messages',
+  'content',
+  'system',
+  'input',
+  'tools',
+  'tool_choice',
+  'input_schema',
+  'output_config',
+  'effort',
+  'temperature',
+  'low',
+  'medium',
+  'high',
+  'xhigh',
+  'max',
+  'auto',
+  'none',
+  'any',
+])
+
 // Only simple, balanced quotes are safe to edit. Ambiguous boundaries suppress the line's text.
-function redactQuotedValues(message: string) {
+function redactQuotedValues(message: string, model: string) {
   const parts = message.split(/(['"`])/)
   let output = parts[0]!
   for (let i = 1; i < parts.length; i += 4) {
     const quote = parts[i]!
     const value = parts[i + 1]!
     if (parts[i + 2] !== quote || value.endsWith('\\')) return undefined
-    output += /^[a-z][a-z0-9_-]{0,63}$/.test(value) ? `${quote}${value}${quote}` : '[redacted]'
+    const known = PROVIDER_TERMS.has(value) || (value === model && SAFE_CODE.test(value))
+    output += known ? `${quote}${value}${quote}` : '[redacted]'
     output += parts[i + 3]!
   }
   return output
 }
 
-function providerExplanation(message: string | undefined) {
+function providerExplanation(message: string | undefined, model: string) {
   if (!message) return {}
   // A validation path is safe to display. Check the entire message for credentials,
   // and only exempt the leading path from prompt-field detection.
@@ -37,7 +63,7 @@ function providerExplanation(message: string | undefined) {
   ) {
     return { providerMessageWithheld: true }
   }
-  const redacted = redactQuotedValues(message)
+  const redacted = redactQuotedValues(message, model)
   if (redacted === undefined) return { providerMessageWithheld: true }
   return { providerMessage: redacted.replace(/\s+/g, ' ').trim().slice(0, 300) }
 }
@@ -76,7 +102,7 @@ export class EvalProviderFailure extends Error {
       ...consoleContext({ jobId, stage, provider, model, code, status }),
       providerErrorType: diagnosticIdentifier(providerErrorType),
       providerRequestId: diagnosticIdentifier(providerRequestId),
-      ...providerExplanation(providerMessage),
+      ...providerExplanation(providerMessage, model),
     })
   }
 

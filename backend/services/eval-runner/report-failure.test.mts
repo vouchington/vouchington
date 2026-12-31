@@ -119,6 +119,16 @@ describe('reportFailure', () => {
     expect(line).not.toContain('Jane')
   })
 
+  it('redacts lowercase names and account handles even when they look like identifiers', () => {
+    reportFailure(job, 'agent', failure(400, "Invalid 'jane' or `jane_doe` for 'max_tokens'"))
+    const line = String(vi.mocked(console.error).mock.calls[0]![0])
+    expect(JSON.parse(line.slice(line.indexOf('{')))).toHaveProperty(
+      'providerMessage',
+      "Invalid [redacted] or [redacted] for 'max_tokens'",
+    )
+    expect(line).not.toContain('jane')
+  })
+
   it('omits personal, transient and credential-bearing explanations and ignores personal alarms', () => {
     const personal = { ...job, progress: { ...job.progress, keyId: 'key-id' } }
     reportFailure(personal, 'personal', failure(400, 'private-personal'))
