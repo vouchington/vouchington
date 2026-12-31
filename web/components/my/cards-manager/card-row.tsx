@@ -91,6 +91,7 @@ export function CardDisplayRow({
             </span>
             <Button
               data-pw='card-row-confirm'
+              data-focus-confirm
               size='sm'
               variant='destructive'
               onClick={onConfirmDelete}

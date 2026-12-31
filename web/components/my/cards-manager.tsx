@@ -141,6 +141,7 @@ export function CardsManager({ initialData }: Props) {
             <li
               key={card.id}
               data-focus-row={card.id}
+              onFocusCapture={() => removals.focus(card.id)}
               className='rounded-md border p-3 sm:p-4'
             >
               {edits.editingId === card.id ? (

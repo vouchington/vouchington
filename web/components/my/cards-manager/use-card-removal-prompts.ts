@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 
-/** Each card keeps its own prompt. Only the most recently opened one requests focus. */
+/** Each card keeps its own prompt. Follow the one the keyboard user is interacting with. */
 export function useCardRemovalPrompts() {
   const [prompts, setPrompts] = useState<{ ids: Set<string>; confirmingId: string | null }>({
     ids: new Set(),
@@ -11,6 +11,14 @@ export function useCardRemovalPrompts() {
 
   function open(id: string) {
     setPrompts(previous => ({ ids: new Set(previous.ids).add(id), confirmingId: id }))
+  }
+
+  function focus(id: string) {
+    setPrompts(previous =>
+      previous.ids.has(id) && previous.confirmingId !== id
+        ? { ...previous, confirmingId: id }
+        : previous,
+    )
   }
 
   function close(id: string) {
@@ -24,6 +32,7 @@ export function useCardRemovalPrompts() {
   return {
     confirmingId: prompts.confirmingId,
     open,
+    focus,
     close,
     has: (id: string) => prompts.ids.has(id),
   }
