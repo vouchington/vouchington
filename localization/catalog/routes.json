@@ -43873,6 +43873,7 @@
 {"alias":"extracted.my.settingsRoutes.statuses_b5c3b907","consumer":"web","pattern":"/my/lists"},
 {"alias":"extracted.my.settingsRoutes.warnings_0e04cd10","consumer":"web","pattern":"/my/lists"},
 {"alias":"extracted.my.settingsRoutes.yourData_0fdcada4","consumer":"web","pattern":"/my/lists"},
+{"alias":"extracted.referralLinkValidations.validationsListTable.updated_3a5ecca1","consumer":"web","pattern":"/my/lists"},
 {"alias":"shared.provenance.channel","consumer":"web","pattern":"/my/lists"},
 {"alias":"shared.provenance.client","consumer":"web","pattern":"/my/lists"},
 {"alias":"shared.provenance.unverified","consumer":"web","pattern":"/my/lists"},

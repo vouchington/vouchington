@@ -7426,7 +7426,7 @@
                             "type": "string",
                             "format": "uuid"
                           },
-                          "description": "On the first page, IDs of unavailable lists you can unfollow."
+                          "description": "IDs of unavailable lists you can unfollow on this page. They share the results cursor."
                         }
                       },
                       "required": ["success", "results", "page_info", "unavailable_list_ids"],

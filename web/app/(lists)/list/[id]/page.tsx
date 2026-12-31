@@ -12,7 +12,12 @@ import { getTranslations } from '@/lib/i18n/get-translations'
 import { listHref } from '@/lib/links/entity-href'
 import { createPageMetadata, createUnlistedPageMetadata } from '@/lib/seo/metadata'
 import { RssFeedLink } from '@/components/shared/rss-feed-link'
-import { EntityBookmarkButton } from '@/components/shared/entity-bookmark-button'
+import nextDynamic from 'next/dynamic'
+import type { EntityBookmarkButtonProps } from '@/components/shared/entity-bookmark-button'
+
+const EntityBookmarkButton = nextDynamic<EntityBookmarkButtonProps>(() =>
+  import('@/components/shared/entity-bookmark-button').then(mod => mod.EntityBookmarkButton),
+)
 
 type Translate = Awaited<ReturnType<typeof getTranslations>>
 

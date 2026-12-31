@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { getPaginatedPage } from '@/lib/api/client'
 import { unbookmarkEntity } from '@/lib/api/client/bookmarks'
+import onError, { onSuccess } from '@/lib/on-error'
 import { MyLists } from '../my-lists'
 
 vi.mock(import('@/lib/api/client'), () => ({
@@ -10,6 +11,11 @@ vi.mock(import('@/lib/api/client'), () => ({
 
 vi.mock(import('@/lib/api/client/bookmarks'), () => ({
   unbookmarkEntity: vi.fn<VitestLooseMock>(),
+}))
+
+vi.mock(import('@/lib/on-error'), () => ({
+  default: vi.fn<VitestLooseMock>(),
+  onSuccess: vi.fn<VitestLooseMock>(),
 }))
 
 function page(ids: string[], next: string | null, unavailable: string[] = []) {
@@ -39,6 +45,7 @@ describe('MyLists', () => {
     fireEvent.click(first)
     expect(unbookmarkEntity).toHaveBeenCalledExactlyOnceWith('list', 'secret-a', 'follow')
     await waitFor(() => expect(second).toHaveFocus())
+    expect(onSuccess).toHaveBeenCalledExactlyOnceWith('Updated')
     fireEvent.click(second)
     expect(unbookmarkEntity).toHaveBeenLastCalledWith('list', 'secret-b', 'follow')
     expect(await screen.findByText('You have no lists yet.')).toBeVisible()
@@ -47,7 +54,8 @@ describe('MyLists', () => {
 
   it('keeps the unavailable follow on failure and preserves loaded public pages on retry', async () => {
     vi.mocked(getPaginatedPage).mockResolvedValueOnce(page(['visible'], null))
-    vi.mocked(unbookmarkEntity).mockRejectedValueOnce(new Error('secret-id'))
+    const error = new Error('secret-id')
+    vi.mocked(unbookmarkEntity).mockRejectedValueOnce(error)
     render(
       <MyLists
         initialData={page([], null)}
@@ -60,11 +68,32 @@ describe('MyLists', () => {
     button.focus()
     fireEvent.click(button)
     expect(await screen.findByRole('alert')).toHaveTextContent('Something went wrong')
+    expect(onError).toHaveBeenCalledExactlyOnceWith(error, { fallback: 'Something went wrong' })
+    expect(onSuccess).not.toHaveBeenCalled()
     expect(button).toHaveFocus()
     fireEvent.click(button)
     await waitFor(() => expect(button).not.toBeInTheDocument())
     expect(screen.getByRole('link', { name: 'List visible' })).toBeVisible()
     expect(screen.getByRole('heading', { name: 'Lists you follow' })).toHaveFocus()
+  })
+
+  it('keeps removals while loading unavailable follows from later pages', async () => {
+    vi.mocked(getPaginatedPage).mockResolvedValueOnce(page([], null, ['secret-a', 'secret-b']))
+    render(
+      <MyLists
+        initialData={page([], null)}
+        followedData={page([], 'next', ['secret-a'])}
+      />,
+    )
+    const first = screen.getByRole('button', { name: 'Unfollow unavailable list 1' })
+    fireEvent.click(first)
+    await waitFor(() => expect(first).not.toBeInTheDocument())
+    fireEvent.click(screen.getByRole('button', { name: 'Load more' }))
+    const second = await screen.findByRole('button', { name: 'Unfollow unavailable list 2' })
+    expect(screen.queryByRole('button', { name: 'Unfollow unavailable list 1' })).toBeNull()
+    fireEvent.click(second)
+    expect(unbookmarkEntity).toHaveBeenLastCalledWith('list', 'secret-b', 'follow')
+    expect(await screen.findByText('You have no lists yet.')).toBeVisible()
   })
 
   it('loads older lists after the first page, each one once', async () => {
