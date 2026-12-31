@@ -167,10 +167,6 @@
       "max": 51
     },
     {
-      "file": "backend/services/bookmarks/get.mts",
-      "max": 49
-    },
-    {
       "file": "backend/services/classifier-runs/run-remote-checks.mts",
       "max": 52
     },
