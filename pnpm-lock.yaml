@@ -16038,9 +16038,6 @@ importers:
       '@ts-shared/cache':
         specifier: workspace:^
         version: link:../ts-shared/cache
-      '@ts-shared/feed-capabilities':
-        specifier: workspace:^
-        version: link:../ts-shared/feed-capabilities
       '@ts-shared/languages':
         specifier: workspace:^
         version: link:../ts-shared/languages

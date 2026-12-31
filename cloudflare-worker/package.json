@@ -6,7 +6,6 @@
   "license": "UNLICENSED",
   "workspaces": [
     "../ts-shared/cache",
-    "../ts-shared/feed-capabilities",
     "../ts-shared/languages",
     "../ts-shared/request-client-info",
     "../ts-shared/route-classification",
@@ -38,7 +37,6 @@
   "dependencies": {
     "@sentry/cloudflare": "^11.29.0",
     "@ts-shared/cache": "workspace:^",
-    "@ts-shared/feed-capabilities": "workspace:^",
     "@ts-shared/languages": "workspace:^",
     "@ts-shared/request-client-info": "workspace:^",
     "@ts-shared/route-classification": "workspace:^",
