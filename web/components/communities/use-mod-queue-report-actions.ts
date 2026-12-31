@@ -12,6 +12,7 @@ import {
 } from '@/lib/api/client/mod-queue-actions'
 import { messagesHref } from '@/lib/links/entity-href'
 import { useTranslations } from '@/lib/i18n/use-translations'
+import { useModerationActions } from './use-moderation-actions'
 import onError from '@/lib/on-error'
 import type { CommunityModerationReport } from '@/types/api-responses'
 
@@ -27,9 +28,9 @@ export function useModQueueReportActions({
   const t = useTranslations()
   const router = useRouter()
   const [sendingModmail, setSendingModmail] = useState<string | null>(null)
-  const [claimingId, setClaimingId] = useState<string | null>(null)
-  const [escalatingId, setEscalatingId] = useState<string | null>(null)
-  const [discussingId, setDiscussingId] = useState<string | null>(null)
+  const claims = useModerationActions()
+  const escalations = useModerationActions()
+  const discussions = useModerationActions()
 
   async function handleSendModmail(report: CommunityModerationReport) {
     if (sendingModmail === report.id) return
@@ -48,8 +49,7 @@ export function useModQueueReportActions({
   }
 
   async function handleDiscuss(reportId: string) {
-    if (discussingId === reportId) return
-    setDiscussingId(reportId)
+    if (!discussions.begin(reportId, 'discuss')) return
     try {
       const { conversation } = await openModInternalThreadForReport(communitySlug, reportId)
       router.push(messagesHref(conversation))
@@ -61,13 +61,12 @@ export function useModQueueReportActions({
         tags: { action: 'mod-internal-thread', communitySlug },
       })
     } finally {
-      setDiscussingId(null)
+      discussions.finish(reportId)
     }
   }
 
   async function handleClaim(reportId: string) {
-    if (claimingId === reportId) return
-    setClaimingId(reportId)
+    if (!claims.begin(reportId, 'claim')) return
     try {
       await claimCommunityModerationReport(communitySlug, reportId)
       onClaimToggle?.(reportId)
@@ -80,13 +79,12 @@ export function useModQueueReportActions({
         tags: { action: 'claim-report', communitySlug },
       })
     } finally {
-      setClaimingId(null)
+      claims.finish(reportId)
     }
   }
 
   async function handleRelease(reportId: string) {
-    if (claimingId === reportId) return
-    setClaimingId(reportId)
+    if (!claims.begin(reportId, 'release')) return
     try {
       await releaseCommunityModerationReport(communitySlug, reportId)
       onClaimToggle?.(reportId)
@@ -99,13 +97,12 @@ export function useModQueueReportActions({
         tags: { action: 'release-report', communitySlug },
       })
     } finally {
-      setClaimingId(null)
+      claims.finish(reportId)
     }
   }
 
   async function handleEscalate(reportId: string) {
-    if (escalatingId === reportId) return
-    setEscalatingId(reportId)
+    if (!escalations.begin(reportId, 'escalate')) return
     try {
       await escalateCommunityModerationReport(communitySlug, reportId)
       onEscalateToggle?.(reportId, true)
@@ -118,13 +115,12 @@ export function useModQueueReportActions({
         tags: { action: 'escalate-report', communitySlug },
       })
     } finally {
-      setEscalatingId(null)
+      escalations.finish(reportId)
     }
   }
 
   async function handleDeEscalate(reportId: string) {
-    if (escalatingId === reportId) return
-    setEscalatingId(reportId)
+    if (!escalations.begin(reportId, 'deEscalate')) return
     try {
       await deEscalateCommunityModerationReport(communitySlug, reportId)
       onEscalateToggle?.(reportId, false)
@@ -137,14 +133,14 @@ export function useModQueueReportActions({
         tags: { action: 'de-escalate-report', communitySlug },
       })
     } finally {
-      setEscalatingId(null)
+      escalations.finish(reportId)
     }
   }
 
   return {
-    claimingId,
-    discussingId,
-    escalatingId,
+    claims: claims.loading,
+    discussions: discussions.loading,
+    escalations: escalations.loading,
     handleClaim,
     handleDeEscalate,
     handleDiscuss,
