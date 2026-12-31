@@ -70,7 +70,9 @@ export function ProfileForm({ initialMarkdown }: Props) {
         <Button
           type='submit'
           loading={loading}
-          disabled={loading || !dirty}
+          disabled={loading}
+          aria-disabled={!dirty}
+          className='aria-disabled:cursor-not-allowed aria-disabled:opacity-50'
           data-pw='profile-save-button'
         >
           {loading

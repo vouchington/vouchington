@@ -47,11 +47,11 @@ describe('ProfileForm error handling', () => {
     render(<ProfileForm initialMarkdown='Old biography' />)
     const about = screen.getByRole('textbox')
     const save = screen.getByRole('button', { name: 'Save profile' })
-    expect(save).toBeDisabled()
+    expect(save).toHaveAttribute('aria-disabled', 'true')
     fireEvent.change(about, { target: { value: 'Draft' } })
-    expect(save).toBeEnabled()
+    expect(save).toHaveAttribute('aria-disabled', 'false')
     fireEvent.change(about, { target: { value: 'Old biography' } })
-    expect(save).toBeDisabled()
+    expect(save).toHaveAttribute('aria-disabled', 'true')
     fireEvent.submit(about.closest('form')!)
     expect(mockUpdateMyProfile).not.toHaveBeenCalled()
   })
@@ -72,7 +72,7 @@ describe('ProfileForm error handling', () => {
     fireEvent.click(save)
     await waitFor(() => expect(toastMock.success).toHaveBeenCalledWith('Profile updated'))
     expect(mockUpdateMyProfile).toHaveBeenLastCalledWith({ markdown: 'hello' })
-    expect(save).toBeDisabled()
+    expect(save).toHaveAttribute('aria-disabled', 'true')
   })
 
   it('still recognizes the original text after a validation refusal', async () => {
@@ -84,7 +84,7 @@ describe('ProfileForm error handling', () => {
     fireEvent.click(save)
     await waitFor(() => expect(about).toBeEnabled())
     fireEvent.change(about, { target: { value: 'hello' } })
-    expect(save).toBeDisabled()
+    expect(save).toHaveAttribute('aria-disabled', 'true')
   })
 
   it('locks the text while it saves and keeps it after a failure', async () => {
