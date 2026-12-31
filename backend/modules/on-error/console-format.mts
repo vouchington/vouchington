@@ -44,7 +44,7 @@ function redactQuotedValues(message: string, model: string) {
     const quote = parts[i]!
     const value = parts[i + 1]!
     if (parts[i + 2] !== quote || value.endsWith('\\')) return undefined
-    const known = PROVIDER_TERMS.has(value) || (value === model && SAFE_CODE.test(value))
+    const known = PROVIDER_TERMS.has(value) || value === diagnosticIdentifier(model)
     output += known ? `${quote}${value}${quote}` : '[redacted]'
     output += parts[i + 3]!
   }
