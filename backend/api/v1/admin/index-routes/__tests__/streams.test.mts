@@ -1,5 +1,5 @@
 import { ClientRequest } from 'node:http'
-import { beforeAll, describe, expect, it, vi, type MockInstance } from 'vitest'
+import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { createRequest } from '@voucha/test-helpers/api/server'
 import { createMigrationStatusFixture } from '@voucha/test-helpers/migration-status-fixture'
 import { createTestUser } from '@voucha/test-helpers'
@@ -28,24 +28,7 @@ describe('Admin SSE stream routes', () => {
       await request.get('/api/v1/admin/postgresql/stream').expect(403)
     })
 
-    it('sets SSE headers and writes the initial migration-status snapshot for admin users', async () => {
-      const request = createRequest()
-      await request.authenticateAs(admin)
-      await createMigrationStatusFixture()
-
-      const capture = await captureAdminStream(request, '/api/v1/admin/postgresql/stream')
-
-      expect(capture.contentType).toContain('text/event-stream')
-      expect(capture.body).toContain('event: snapshot')
-      expect(capture.body).toContain('"total"')
-      expect(firstMigrationSnapshot(capture.body)).toMatchObject({
-        total: 2,
-        pending: ['m25-owned-pending.mts'],
-      })
-      expect(firstMigrationSnapshot(capture.body).applied).toHaveLength(1)
-    })
-
-    it('publishes a periodic snapshot and stops the ticker when the client disconnects', async () => {
+    it('publishes initial and periodic snapshots and stops the ticker when the client disconnects', async () => {
       const request = createRequest()
       await request.authenticateAs(admin)
       await createMigrationStatusFixture()
@@ -55,13 +38,12 @@ describe('Admin SSE stream routes', () => {
       })
 
       expect(capture.contentType).toContain('text/event-stream')
-      expect(capture.body.match(/event: snapshot\n/g)).toHaveLength(2)
-      expect(capture.body).toContain('"total"')
-      expect(firstMigrationSnapshot(capture.body)).toMatchObject({
-        total: 2,
-        pending: ['m25-owned-pending.mts'],
-      })
-      expect(firstMigrationSnapshot(capture.body).applied).toHaveLength(1)
+      const snapshots = snapshotPayloads(capture.body).map(data => JSON.parse(data) as unknown)
+      expect(snapshots).toHaveLength(2)
+      for (const snapshot of snapshots) {
+        expect(snapshot).toMatchObject({ total: 2, pending: ['m25-owned-pending.mts'] })
+        expect(snapshot).toHaveProperty('applied', [expect.any(String)])
+      }
     })
   })
 
@@ -72,18 +54,7 @@ describe('Admin SSE stream routes', () => {
       await request.get('/api/v1/admin/valkey/stream').expect(403)
     })
 
-    it('sets SSE headers and writes the initial cache-group snapshot for admin users', async () => {
-      const request = createRequest()
-      await request.authenticateAs(admin)
-
-      const capture = await captureAdminStream(request, '/api/v1/admin/valkey/stream')
-
-      expect(capture.contentType).toContain('text/event-stream')
-      expect(capture.body).toContain('event: snapshot')
-      expect(capture.body).toContain('"groups"')
-    })
-
-    it('publishes periodic snapshots and stops the ticker when the client disconnects', async () => {
+    it('publishes initial and periodic snapshots and stops the ticker when the client disconnects', async () => {
       const request = createRequest()
       await request.authenticateAs(admin)
 
@@ -92,8 +63,9 @@ describe('Admin SSE stream routes', () => {
       })
 
       expect(capture.contentType).toContain('text/event-stream')
-      expect(capture.body.match(/event: snapshot\n/g)).toHaveLength(2)
-      expect(capture.body).toContain('"groups"')
+      const snapshots = snapshotPayloads(capture.body).map(data => JSON.parse(data) as unknown)
+      expect(snapshots).toHaveLength(2)
+      for (const snapshot of snapshots) expect(snapshot).toHaveProperty('groups')
     })
   })
 })
@@ -101,29 +73,25 @@ describe('Admin SSE stream routes', () => {
 async function captureAdminStream(
   request: ReturnType<typeof createRequest>,
   path: string,
-  options?: { tickerIntervalMs: number },
+  options: { tickerIntervalMs: number },
 ): Promise<StreamCapture> {
   let contentType = ''
   const chunks: string[] = []
   const tickerStopped = Promise.withResolvers<void>()
-  let clearIntervalSpy: MockInstance<typeof globalThis.clearInterval> | undefined
   let response: { destroy(): void } | undefined
   const responseClosed = Promise.withResolvers<void>()
   const req = request.get(path).set('Accept', 'text/event-stream').timeout(5000).buffer(false)
 
-  if (options) {
-    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
-    const clearFakeInterval = globalThis.clearInterval
-    clearIntervalSpy = vi.spyOn(globalThis, 'clearInterval').mockImplementation(handle => {
-      clearFakeInterval(handle)
-      tickerStopped.resolve()
-    })
-  }
+  vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
+  const clearFakeInterval = globalThis.clearInterval
+  vi.spyOn(globalThis, 'clearInterval').mockImplementation(handle => {
+    clearFakeInterval(handle)
+    tickerStopped.resolve()
+  })
 
   try {
     await new Promise<void>((resolve, reject) => {
       let advanced = false
-      const expectedSnapshotCount = options ? 2 : 1
 
       req.on(
         'response',
@@ -138,13 +106,13 @@ async function captureAdminStream(
           contentType = res.headers['content-type'] ?? ''
           res.on('data', (...args: unknown[]) => {
             chunks.push(String(args[0]))
-            const snapshotCount = chunks.join('').match(/event: snapshot\n/g)?.length ?? 0
-            if (snapshotCount >= expectedSnapshotCount) {
+            const snapshotCount = snapshotPayloads(chunks.join('')).length
+            if (snapshotCount >= 2) {
               res.destroy()
               resolve()
               return
             }
-            if (options && snapshotCount === 1 && !advanced) {
+            if (snapshotCount === 1 && !advanced) {
               advanced = true
               void vi.advanceTimersByTimeAsync(options.tickerIntervalMs).catch(reject)
             }
@@ -162,7 +130,7 @@ async function captureAdminStream(
       })
     })
 
-    if (options) await tickerStopped.promise
+    await tickerStopped.promise
 
     return { body: chunks.join(''), contentType }
   } finally {
@@ -179,22 +147,15 @@ async function captureAdminStream(
       if (response) await responseClosed.promise
       await transportClosed
     } finally {
-      clearIntervalSpy?.mockRestore()
-      if (options) {
-        // Drain retained restorers before restoring real timer globals.
-        vi.restoreAllMocks()
-        vi.useRealTimers()
-      }
+      // Drain retained restorers before restoring real timer globals.
+      vi.restoreAllMocks()
+      vi.useRealTimers()
     }
   }
 }
 
-function firstMigrationSnapshot(body: string): {
-  applied: string[]
-  pending: string[]
-  total: number
-} {
-  const data = body.match(/data: ([^\n]+)/)?.[1]
-  if (!data) throw new Error('Migration snapshot data was missing')
-  return JSON.parse(data) as { applied: string[]; pending: string[]; total: number }
+// A data event can contain part of a frame. Only advance the clock or
+// disconnect once the complete snapshot has arrived.
+function snapshotPayloads(body: string): string[] {
+  return Array.from(body.matchAll(/event: snapshot\ndata: ([^\n]+)\n\n/g), match => match[1]!)
 }
