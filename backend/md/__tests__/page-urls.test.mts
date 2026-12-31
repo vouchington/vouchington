@@ -5,6 +5,7 @@ import { createRequest } from '@voucha/test-helpers/api/server'
 import '../index.mts'
 import {
   createTestRssFeedItemWithUrl,
+  createTestUrlWithHostname,
   createTestUser,
   insertTestPost,
   insertTestPostStory,
@@ -23,6 +24,8 @@ const POSTS = [
   { postType: 'review', page: 'review', list: '/reviews.md' },
   { postType: 'story', page: 'story', list: '/stories.md' },
 ] as const
+/** A link has a page and no list of its own. */
+const POST_PAGES = [...POSTS, { postType: 'link', page: 'link' }] as const
 
 const TOPICS = [
   { topicType: 'topic', page: 'topic' },
@@ -31,6 +34,8 @@ const TOPICS = [
   { topicType: 'rewards_program', page: 'rewards-program' },
   { topicType: 'rewards_program_status', page: 'rewards-program-status' },
   { topicType: 'referral_program', page: 'referral-program' },
+  { topicType: 'rss_feed', page: 'source' },
+  { topicType: 'fediverse_instance', page: 'instance' },
 ] as const
 
 /** A story post is public only when it has a story with a news item. */
@@ -50,8 +55,9 @@ describe('Markdown at a page URL plus .md', () => {
   beforeAll(async () => {
     user = await createTestUser()
     await Promise.all([
-      ...POSTS.map(async ({ postType }) => {
+      ...POST_PAGES.map(async ({ postType }) => {
         const postId = await insertTestPost({
+          urlId: postType === 'link' ? await createTestUrlWithHostname() : undefined,
           title: `Markdown URL ${postType}`,
           slug: slugOf(postType),
           createdById: user.id,
@@ -75,7 +81,7 @@ describe('Markdown at a page URL plus .md', () => {
     ])
   })
 
-  it.each(POSTS)('serves a $postType at /$page/<slug>.md', async ({ postType, page }) => {
+  it.each(POST_PAGES)('serves a $postType at /$page/<slug>.md', async ({ postType, page }) => {
     const response = await createRequest()
       .get(`/${page}/${slugOf(postType)}.md`)
       .expect(200)
@@ -106,14 +112,15 @@ describe('Markdown at a page URL plus .md', () => {
   it.each(POSTS)('lists only the $postType posts at $list', async ({ postType, list }) => {
     // The path decides the type, whatever the query asks for.
     const response = await createRequest()
-      .get(`${list}?creator=${user.id}&post_types=link`)
+      .get(`${list}?creator=${user.id}&post_types=comment`)
       .expect(200)
     expect(response.text.match(/^- \*\*Type\*\*: .*$/gm)).toEqual([`- **Type**: ${postType}`])
   })
 
   it('lists every post type at /posts.md', async () => {
     const response = await createRequest().get(`/posts.md?creator=${user.id}`).expect(200)
-    for (const { postType } of POSTS) expect(response.text).toContain(`**Type**: ${postType}\n`)
+    for (const { postType } of POST_PAGES)
+      expect(response.text).toContain(`**Type**: ${postType}\n`)
   })
 
   it('applies the topic filters at /topics.md', async () => {
