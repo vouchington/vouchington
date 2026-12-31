@@ -1,5 +1,5 @@
 import { clampLimit } from '@services/pagination'
-import { getRssFeedItemsWorkLimit } from '../rss-feed-items/work-limits.mts'
+import { getRssFeedItemsWorkLimit } from '@services/rss-feed-items/work-limits'
 import { read, withPrimaryReads, write } from '@data-stores/psql'
 import assert from 'http-assert'
 import { buildPageInfo, decodeUuidCursor, encodeCursor, isSimpleCursor } from '@modules/pagination'

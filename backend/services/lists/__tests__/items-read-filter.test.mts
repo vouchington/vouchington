@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeAll } from 'vitest'
 import type { PrivateUser } from '@voucha/types/entities/user'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
-import { rssFeedItemsWorkConfig } from '../../rss-feed-items/work-limits.mts'
+import { rssFeedItemsWorkConfig } from '@services/rss-feed-items/work-limits'
 import {
   createTestUser,
   insertEntityRelation,

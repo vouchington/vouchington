@@ -8,6 +8,7 @@ import {
   followRssFeed,
   followUser,
   hideRssFeedItem,
+  insertEntityRelation,
   setRssFeedItemShareSortAtForTest,
 } from '@voucha/test-helpers'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
@@ -80,6 +81,36 @@ describe('RSS feed inspected-row continuation', () => {
       [direct.id, 'direct'],
       [shared.id, 'direct'],
     ])
+    await insertEntityRelation('relation__user__read__rss_feed_item', viewer.id, shared.id)
+    const restoreUnread = overrideDynamicConfigFieldsForTest(rssFeedItemsWorkConfig, {
+      unread_candidate_limit: 3,
+    })
+    try {
+      const unread = { ...filters, read: false }
+      const scope = resolveRssFeedItemFeedPageOptions(viewer, unread, asOf).cursorScope
+      const first = await getRssFeedItemFeedIds(
+        viewer,
+        {
+          ...unread,
+          after: encodeScopedPreciseTimestampCursor(
+            newest.toISOString().replace('Z', '000Z'),
+            direct.id,
+            scope,
+          ),
+        },
+        asOf,
+      )
+      expect(first.results).toEqual([])
+      expect(first.page_info.has_next_page).toBe(true)
+      const older = await getRssFeedItemFeedIds(
+        viewer,
+        { ...unread, after: first.page_info.end_cursor! },
+        asOf,
+      )
+      expect(older.results.map(row => row.entity_id)).toContain(direct.id)
+    } finally {
+      restoreUnread()
+    }
     const restore = overrideDynamicConfigFieldsForTest(rssFeedItemsWorkConfig, {
       feed_inspected_row_cap: 2,
     })
