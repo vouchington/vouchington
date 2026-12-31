@@ -90,6 +90,40 @@ describe('administrator case forms', () => {
     expect(dialog.getByLabelText('Expected topic IDs')).toHaveAccessibleDescription(/blank/i)
   })
 
+  it.each([
+    { row: 0, intermediate: 'story-1', final: 'story-12', submitted: 'story-1' },
+    { row: 1, intermediate: '', final: 'story-2', submitted: 'story-2' },
+  ])(
+    'keeps the second story selected when editing row $row',
+    async ({ row, intermediate, final, submitted }) => {
+      const dialog = await openForm('story_choice')
+      const change = (field: HTMLElement, value: string) =>
+        fireEvent.change(field, { target: { value } })
+      change(dialog.getByLabelText(/^Source$/), 'custom')
+      change(dialog.getByLabelText(/^Text/), 'Source')
+      fireEvent.click(dialog.getByRole('button', { name: 'Add candidate' }))
+      const keys = dialog.getAllByLabelText('Candidate key')
+      for (const [i, title] of ['First', 'Second'].entries()) {
+        change(keys[i]!, i === 0 ? 'story-10' : 'story-1')
+        change(dialog.getAllByLabelText('Candidate title')[i]!, title)
+        change(dialog.getAllByLabelText('Article text')[i]!, 'Article')
+      }
+      const answer = dialog.getByRole('combobox', { name: 'Expected story' })
+      change(answer, dialog.getByRole<HTMLOptionElement>('option', { name: /Second/ }).value)
+      change(keys[row]!, intermediate)
+      expect(answer).toHaveDisplayValue(/Second/)
+      const submit = dialog.getByRole('button', { name: 'Add case' })
+      expect(submit).toBeDisabled()
+      change(keys[row]!, final)
+      expect(answer).toHaveDisplayValue(/Second/)
+      fireEvent.click(submit)
+      expect(post).toHaveBeenLastCalledWith(
+        '/api/v1/evals/s/cases',
+        expect.objectContaining({ expectedLabels: [submitted] }),
+      )
+    },
+  )
+
   it('keeps only current story choices and clears a removed answer', async () => {
     const dialog = await openForm('story_choice')
     fireEvent.change(dialog.getByLabelText(/^Source$/), { target: { value: 'custom' } })
@@ -100,10 +134,10 @@ describe('administrator case forms', () => {
     const key = dialog.getAllByLabelText('Candidate key')[1]!
     change(key, 'two')
     change(dialog.getAllByLabelText('Candidate title')[1]!, 'Example')
-    change(answer, 'two')
+    change(answer, dialog.getByRole<HTMLOptionElement>('option', { name: /Example/ }).value)
     expect(answer).toHaveDisplayValue(/Example/)
     change(key, 'edited')
-    expect(answer).toHaveValue('edited')
+    expect(answer).toHaveDisplayValue(/Example.*edited/)
     fireEvent.click(dialog.getByRole('button', { name: 'Remove last candidate' }))
     expect(answer).toHaveValue('')
     expect(answer).toBeInvalid()
@@ -123,7 +157,12 @@ describe('administrator case forms', () => {
       fill(grader === 'story_post' ? /Story title/ : /^Text/, 'Fixture')
       if (grader !== 'story_post') {
         fill(/Candidate key/, 'one')
-        fill(/Expected story|Expected topic IDs/, 'one')
+        if (grader === 'topics') fill(/Expected topic IDs/, 'one')
+        else
+          fill(
+            /Expected story/,
+            dialog.getByRole<HTMLOptionElement>('option', { name: /one/ }).value,
+          )
       }
       fill(/Candidate title|Topic name/, 'Example')
       if (grader !== 'topics') fill(/Article text/, 'Article')

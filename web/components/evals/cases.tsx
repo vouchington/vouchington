@@ -41,7 +41,17 @@ export function AddCase({
   const helpId = useId()
   const customStory = grader === 'story_choice' && kind === 'custom'
   const expected = draftText(draft, 'expected') ?? ''
-  const fields = ['source', 'expected', 'rules', 'second', 'publishedAt']
+  // Candidates can only be appended or removed from the end, so the field name
+  // identifies the same row even while its key is blank or duplicates another.
+  const storyRow = draftText(draft, 'storyRow') ?? ''
+  const storyRows = customStory ? Array.from({ length: count }, (_, i) => `key${i}`) : []
+  const storyKeys = storyRows.map(field => draftText(draft, field)?.trim() ?? '')
+  const invalidKeys =
+    customStory &&
+    (storyKeys.includes('none') ||
+      new Set(storyKeys).size !== storyKeys.length ||
+      storyKeys.includes(''))
+  const fields = ['source', 'expected', 'storyRow', 'rules', 'second', 'publishedAt']
   for (let i = 0; i < count; i++) fields.push(`title${i}`, `body${i}`, `key${i}`)
   return (
     <Dialog
@@ -63,22 +73,16 @@ export function AddCase({
             className='grid gap-4'
             onChange={event => {
               const next = new FormData(event.currentTarget)
-              if (grader === 'story_choice') {
-                if (draftText(next, 'kind') !== kind) next.delete('expected')
-                else if (customStory && expected && expected !== 'none') {
-                  for (let i = 0; i < count; i++) {
-                    if (draftText(draft, `key${i}`)?.trim() === expected) {
-                      const key = draftText(next, `key${i}`)?.trim()
-                      if (key !== expected) next.set('expected', key && key !== 'none' ? key : '')
-                      break
-                    }
-                  }
-                }
+              if (customStory || (grader === 'story_choice' && draftText(next, 'kind') !== kind))
+                next.delete('expected')
+              if (grader === 'story_choice' && draftText(next, 'kind') !== kind) {
+                next.delete('storyRow')
               }
               setDraft(next)
             }}
             onSubmit={event => {
               event.preventDefault()
+              if (invalidKeys) return
               add(event.currentTarget, () => {
                 setCount(1)
                 setDraft(undefined)
@@ -95,31 +99,39 @@ export function AddCase({
               <p className='text-sm text-muted-foreground'>{t('evals.rubric')}</p>
             )}
             {customStory ? (
-              <Label className='grid min-w-0 gap-1.5'>
-                {t('evals.expectedChoice')}
-                <NativeSelect
+              <>
+                <Input
+                  type='hidden'
                   name='expected'
-                  required
-                  value={expected}
-                  className='min-w-0 w-full'
-                >
-                  <option value=''>{t('evals.chooseStory')}</option>
-                  <option value='none'>{t('evals.noMatch')}</option>
-                  {Array.from({ length: count }, (_, i) => {
-                    const key = draftText(draft, `key${i}`)?.trim()
-                    if (!key || key === 'none') return null
-                    const title = draftText(draft, `title${i}`)?.trim()
-                    return (
-                      <option
-                        key={i}
-                        value={key}
-                      >
-                        {title ? `${title} (${key})` : key}
-                      </option>
-                    )
-                  })}
-                </NativeSelect>
-              </Label>
+                  value={storyRow === 'none' ? 'none' : (draftText(draft, storyRow)?.trim() ?? '')}
+                />
+                <Label className='grid min-w-0 gap-1.5'>
+                  {t('evals.expectedChoice')}
+                  <NativeSelect
+                    name='storyRow'
+                    required
+                    defaultValue={storyRow}
+                    className='min-w-0 w-full'
+                  >
+                    <option value=''>{t('evals.chooseStory')}</option>
+                    <option value='none'>{t('evals.noMatch')}</option>
+                    {storyRows.map((field, i) => {
+                      const key = storyKeys[i]
+                      const title = draftText(draft, `title${i}`)?.trim()
+                      return (
+                        <option
+                          key={field}
+                          value={field}
+                        >
+                          {title && key
+                            ? `${title} (${key})`
+                            : title || key || t('evals.candidateNumber', { number: i + 1 })}
+                        </option>
+                      )
+                    })}
+                  </NativeSelect>
+                </Label>
+              </>
             ) : (
               (grader === 'story_choice' || grader === 'topics') && (
                 <div className='grid gap-1.5'>
@@ -154,12 +166,7 @@ export function AddCase({
                       if (![`key${size}`, `title${size}`, `body${size}`].includes(name))
                         next.append(name, value)
                     }
-                    if (
-                      customStory &&
-                      expected !== 'none' &&
-                      expected === draftText(draft, `key${size}`)?.trim()
-                    )
-                      next.delete('expected')
+                    if (storyRow === `key${size}`) next.delete('storyRow')
                     setDraft(next)
                   }
                   setCount(size)
@@ -167,10 +174,14 @@ export function AddCase({
               />
             )}
             {grader === 'classifier' && <ClassifierQuestions draft={draft} />}
+            {invalidKeys && (
+              <p className='text-sm text-muted-foreground'>{t('evals.storyKeyHelp')}</p>
+            )}
             <div className='flex flex-wrap items-end gap-4 border-t pt-4'>
               <Priority draft={draft} />
               <Button
                 type='submit'
+                disabled={invalidKeys}
                 className='ml-auto'
               >
                 {pilot ? t('evals.addCaseAndRunPilot') : t('evals.addCase')}

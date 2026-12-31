@@ -753,6 +753,7 @@
 {"id":"copy.evals.status","value":"Status"},
 {"id":"copy.evals.storyClustering","value":"Agrupamento de notícias"},
 {"id":"copy.evals.storyId","value":"ID da notícia"},
+{"id":"copy.evals.storyKeyHelp","value":"Dê uma chave única a cada candidato. A chave none indica que não há correspondência."},
 {"id":"copy.evals.storyTitle","value":"Título da notícia"},
 {"id":"copy.evals.target","value":"{priority} · {met}/{total} atingidos"},
 {"id":"copy.evals.testedPrompt","value":"Prompt testado"},

@@ -753,6 +753,7 @@
 {"id":"copy.evals.status","value":"Estado"},
 {"id":"copy.evals.storyClustering","value":"Agrupación de noticias"},
 {"id":"copy.evals.storyId","value":"ID de noticia"},
+{"id":"copy.evals.storyKeyHelp","value":"Asigna una clave única a cada candidato. La clave none indica que no hay coincidencia."},
 {"id":"copy.evals.storyTitle","value":"Título de la noticia"},
 {"id":"copy.evals.target","value":"{priority} · {met}/{total} cumplidos"},
 {"id":"copy.evals.testedPrompt","value":"Prompt probado"},

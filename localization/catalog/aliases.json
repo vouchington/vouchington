@@ -5447,6 +5447,7 @@
 {"alias":"evals.status","consumer":"web","copyId":"copy.evals.status"},
 {"alias":"evals.storyClustering","consumer":"web","copyId":"copy.evals.storyClustering"},
 {"alias":"evals.storyId","consumer":"web","copyId":"copy.evals.storyId"},
+{"alias":"evals.storyKeyHelp","consumer":"web","copyId":"copy.evals.storyKeyHelp"},
 {"alias":"evals.storyTitle","consumer":"web","copyId":"copy.evals.storyTitle"},
 {"alias":"evals.target","consumer":"web","copyId":"copy.evals.target"},
 {"alias":"evals.testedPrompt","consumer":"web","copyId":"copy.evals.testedPrompt"},

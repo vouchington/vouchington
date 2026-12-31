@@ -759,6 +759,7 @@
 {"id":"copy.evals.status","value":"Status"},
 {"id":"copy.evals.storyClustering","value":"Story clustering"},
 {"id":"copy.evals.storyId","value":"Story ID"},
+{"id":"copy.evals.storyKeyHelp","value":"Give each candidate a unique key. The key none is reserved for no match."},
 {"id":"copy.evals.storyTitle","value":"Story title"},
 {"id":"copy.evals.target","value":"{priority} · {met}/{total} met"},
 {"id":"copy.evals.testedPrompt","value":"Tested prompt"},

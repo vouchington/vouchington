@@ -753,6 +753,7 @@
 {"id":"copy.evals.status","value":"État"},
 {"id":"copy.evals.storyClustering","value":"Regroupement des actualités"},
 {"id":"copy.evals.storyId","value":"ID de l’actualité"},
+{"id":"copy.evals.storyKeyHelp","value":"Donnez une clé unique à chaque candidat. La clé none indique qu’il n’y a aucune correspondance."},
 {"id":"copy.evals.storyTitle","value":"Titre de l’actualité"},
 {"id":"copy.evals.target","value":"{priority} · {met}/{total} atteints"},
 {"id":"copy.evals.testedPrompt","value":"Invite testée"},

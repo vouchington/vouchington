@@ -759,6 +759,7 @@
 {"descriptor":null,"id":"copy.evals.status"},
 {"descriptor":null,"id":"copy.evals.storyClustering"},
 {"descriptor":null,"id":"copy.evals.storyId"},
+{"descriptor":null,"id":"copy.evals.storyKeyHelp"},
 {"descriptor":null,"id":"copy.evals.storyTitle"},
 {"descriptor":null,"id":"copy.evals.target"},
 {"descriptor":null,"id":"copy.evals.testedPrompt"},
