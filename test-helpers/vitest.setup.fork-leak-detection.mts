@@ -2,6 +2,7 @@
    afterEach hook must observe every test in the project's fork to build an accurate per-fork
    growth baseline, so it cannot be wrapped in a describe block. */
 import { afterAll, afterEach } from 'vitest'
+import { appendFileSync } from 'node:fs'
 import {
   getOrCreateQueue,
   settleRunnableQueueJobs,
@@ -91,6 +92,7 @@ async function drainAndSettleSetupQueue(queue: ReturnType<typeof getOrCreateQueu
   await queue.drain(true)
 }
 
+const positions = new Map<string, number>()
 afterEach(async ({ task }) => {
   if (detectionDisabled) return
 
@@ -126,6 +128,17 @@ afterEach(async ({ task }) => {
   const checkpoint = settlement.coalesced ? settlement.snapshot : settlement.detectorSnapshot
   socketHistory?.checkpoint(checkpoint.tcpSockets, checkpoint.poolMetrics)
   const counts = countResourcesByType(checkpoint.resources)
+  if (socketHistory) {
+    const file = task.file.filepath.split('/').at(-1)!
+    const position = (positions.get(file) ?? 0) + 1
+    positions.set(file, position)
+    const observe = (file === 'upsert.follow-vouch.test.mts' && position === 8) ||
+      (file === 'territorial-claimant-request-contract.test.mts' && position === 1)
+    const followUp = observe ? await socketHistory.followUp(getRegisteredPoolMetrics) : undefined
+    appendFileSync(process.env.GITHUB_WORKSPACE + '/replay57.jsonl', JSON.stringify({
+      file, position, pools: checkpoint.poolMetrics, history: socketHistory.describe(), followUp,
+    }) + '\n')
+  }
   const findings = detector.record(counts, task.file.filepath).map(verdict => ({
     verdict,
     counts,
