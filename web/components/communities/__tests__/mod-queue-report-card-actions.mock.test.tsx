@@ -11,9 +11,9 @@ vi.mock(import('@/components/communities/mod-queue-warn-button'), () => ({
 }))
 
 const actions = {
-  claimingId: null,
-  discussingId: null,
-  escalatingId: null,
+  claims: new Map(),
+  discussions: new Map(),
+  escalations: new Map(),
   sendingModmail: null,
   handleClaim: vi.fn<VitestLooseMock>(),
   handleRelease: vi.fn<VitestLooseMock>(),

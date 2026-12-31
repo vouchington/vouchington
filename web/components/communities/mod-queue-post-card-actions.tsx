@@ -41,7 +41,7 @@ export function ModQueuePostCardActions({
 }) {
   const t = useTranslations()
   const showClaims = useFeatureFlags().moderationQueueClaims === true
-  const { claimingId, discussingId, escalatingId } = postActions
+  const { claims, discussions, escalations } = postActions
   const claim = post.claim ?? null
   const isClaimedByMe = claim !== null && claim.claimed_by_id === currentUserId
   const isEscalated = Boolean(post.escalated_at)
@@ -89,8 +89,8 @@ export function ModQueuePostCardActions({
         <Button
           size='sm'
           variant='outline'
-          disabled={claimingId === post.id}
-          loading={claimingId === post.id}
+          disabled={claims.has(post.id)}
+          loading={claims.has(post.id)}
           onClick={() => {
             void postActions.handleRelease(post.id)
           }}
@@ -102,8 +102,8 @@ export function ModQueuePostCardActions({
         <Button
           size='sm'
           variant='outline'
-          disabled={claimingId === post.id}
-          loading={claimingId === post.id}
+          disabled={claims.has(post.id)}
+          loading={claims.has(post.id)}
           onClick={() => {
             void postActions.handleClaim(post.id)
           }}
@@ -115,8 +115,8 @@ export function ModQueuePostCardActions({
       <Button
         size='sm'
         variant='outline'
-        disabled={discussingId === post.id}
-        loading={discussingId === post.id}
+        disabled={discussions.has(post.id)}
+        loading={discussions.has(post.id)}
         onClick={() => {
           void postActions.handleDiscuss(post.id)
         }}
@@ -129,8 +129,8 @@ export function ModQueuePostCardActions({
         <Button
           size='sm'
           variant='outline'
-          disabled={escalatingId === post.id}
-          loading={escalatingId === post.id}
+          disabled={escalations.has(post.id)}
+          loading={escalations.has(post.id)}
           onClick={() => {
             void postActions.handleDeEscalate(post.id)
           }}
@@ -143,8 +143,8 @@ export function ModQueuePostCardActions({
         <Button
           size='sm'
           variant='outline'
-          disabled={escalatingId === post.id}
-          loading={escalatingId === post.id}
+          disabled={escalations.has(post.id)}
+          loading={escalations.has(post.id)}
           onClick={() => {
             void postActions.handleEscalate(post.id)
           }}
