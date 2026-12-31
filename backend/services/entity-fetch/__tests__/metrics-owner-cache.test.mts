@@ -38,6 +38,14 @@ async function ownerMetrics(owner: PrivateUser) {
   return { count: metrics.count, private_count: metrics.private_count }
 }
 
+// One cold owner read already issues parallel queries. Finish each user's
+// cache writes before starting the next read or exercising the relation writer.
+async function primeOwnerPair(owner: PrivateUser, other: PrivateUser) {
+  const first = await settleCacheFills(() => ownerMetrics(owner))
+  const second = await settleCacheFills(() => ownerMetrics(other))
+  return [first, second] as const
+}
+
 // The relation writers directly: bookmarkEntity also enqueues a metrics refresh job whose worker
 // evicts the entry too, which would let these tests pass without the writer's own eviction.
 const userRelation = (
@@ -117,7 +125,7 @@ describe('owner profile metrics cache', () => {
       async predicate => {
         const owner = await createTestUser()
         const target = await createTestUser()
-        await settleCacheFills(() => Promise.all([ownerMetrics(owner), ownerMetrics(target)]))
+        await primeOwnerPair(owner, target)
         for (const user of [owner, target]) expect(await isCached(user.id)).toBe(true)
         await upsertEntityRelation(owner, userRelation('user', predicate), owner, [target])
         for (const user of [owner, target]) {
@@ -129,7 +137,7 @@ describe('owner profile metrics cache', () => {
 
     it('counts a follow for both users on the next read', async () => {
       const [owner, followee] = await Promise.all([createTestUser(), createTestUser()])
-      await settleCacheFills(() => Promise.all([ownerMetrics(owner), ownerMetrics(followee)]))
+      await primeOwnerPair(owner, followee)
 
       for (const user of [owner, followee])
         expect(await caches.user_metrics.get(user.id)).not.toBeNull()
@@ -144,9 +152,7 @@ describe('owner profile metrics cache', () => {
     it('drops an unfollow for both users on the next read', async () => {
       const [owner, followee] = await Promise.all([createTestUser(), createTestUser()])
       await followUser(owner, followee)
-      const [following, followed] = await settleCacheFills(() =>
-        Promise.all([ownerMetrics(owner), ownerMetrics(followee)]),
-      )
+      const [following, followed] = await primeOwnerPair(owner, followee)
       expect(following.count.users_following).toBe(1)
       expect(followed.count.users_followers).toBe(1)
 
@@ -186,7 +192,8 @@ describe('owner profile metrics cache', () => {
 
     it('counts a block for the blocker and evicts the blocked user', async () => {
       const [owner, blocked] = await Promise.all([createTestUser(), createTestUser()])
-      await Promise.all([ownerMetrics(owner), ownerMetrics(blocked)])
+      await primeOwnerPair(owner, blocked)
+      expect(await isCached(blocked.id)).toBe(true)
 
       await upsertEntityRelation(owner, userRelation('user', 'block'), owner, [blocked])
 
