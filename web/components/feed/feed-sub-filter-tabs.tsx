@@ -53,6 +53,22 @@ export function FeedSubFilterTabs({
           </Link>
         )
       })}
+      {category === 'news' && (
+        <Link
+          href='/feed/news/lists'
+          prefetch={false}
+          aria-current={activeFilterPath === '/feed/news/lists' ? 'page' : undefined}
+          data-active={activeFilterPath === '/feed/news/lists' ? 'true' : 'false'}
+          data-pw='followed-lists-tab'
+          className={cn(
+            'inline-flex shrink-0 items-center',
+            entityMenubarTriggerClassName,
+            'min-h-11 sm:min-h-8',
+          )}
+        >
+          {t('shared.commandSearch.groups.lists')}
+        </Link>
+      )}
     </nav>
   )
 }

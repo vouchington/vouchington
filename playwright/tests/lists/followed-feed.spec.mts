@@ -1,0 +1,46 @@
+import { test, expect } from '../../helpers/test.mts'
+import { loginAsUser, withCleanUser } from '../../helpers/auth.mts'
+import { navigateTo } from '../../helpers/hydration.mts'
+import { createTestUser, insertTestList } from '../../../backend/test-helpers/index.mts'
+import { randomSuffix } from '@vouchington/playwright'
+
+test('a reader sees new items from a followed public list in the news Lists tab', async ({
+  page,
+}) => {
+  const reader = await withCleanUser(page)
+  const owner = await createTestUser()
+  const list = await insertTestList({
+    ownerUserId: owner.id,
+    name: `PW Followed List ${randomSuffix()}`,
+    visibility: 'public',
+  })
+
+  // This public list URL is the shared entry point the reader follows.
+  await navigateTo(page, `/list/${list.id}`)
+  const followButton = page.getByTestId('list-follow-button')
+  await expect(followButton).toHaveAttribute('aria-pressed', 'false')
+  await followButton.click()
+  await expect(followButton).toHaveAttribute('aria-pressed', 'true')
+
+  // Switch to the owner and add a news item through the list checklist UI.
+  await loginAsUser(page, owner.id)
+  await navigateTo(page, '/news')
+  const article = page.getByTestId('news-item-card').filter({ visible: true }).first()
+  await article.getByTestId('news-item-show-more-link').click()
+  const dialog = page.getByTestId('rss-feed-item-modal')
+  await dialog.getByRole('button', { name: 'More actions', exact: true }).click()
+  await page.getByTestId('add-to-list-menu-item').click()
+  const checkbox = page
+    .getByTestId('add-to-list-checklist')
+    .getByRole('checkbox', { name: list.name })
+  await checkbox.click()
+  await expect(checkbox).toBeChecked()
+
+  // This is the reader's first feed page after switching back to their session.
+  await loginAsUser(page, reader.id)
+  await navigateTo(page, '/feed/news')
+  await page.getByTestId('followed-lists-tab').click()
+  await expect(page).toHaveURL('/feed/news/lists')
+  await expect(page.getByRole('link', { name: list.name, exact: true })).toBeVisible()
+  await expect(page.getByTestId('list-item-row')).toBeVisible()
+})

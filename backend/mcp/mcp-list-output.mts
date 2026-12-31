@@ -107,3 +107,10 @@ export const mcpListSchema = () => objectSchema(pickProperties('List', LIST_FIEL
 
 /** The schema of an `McpListItem`, from the generated `ListItem` contract. */
 export const mcpListItemSchema = () => objectSchema(pickProperties('ListItem', LIST_ITEM_FIELDS))
+
+export const mcpFeedItemSchema = () =>
+  objectSchema({
+    ...pickProperties('ListItem', LIST_ITEM_FIELDS),
+    list_name: { type: 'string' },
+    path: { type: 'string' },
+  })

@@ -54,6 +54,7 @@ describe('FeedSubFilterTabs', () => {
       ['Sources', '/feed/news/sources'],
       ['Topics', '/feed/news/topics'],
       ['People', '/feed/news/friends'],
+      ['Lists', '/feed/news/lists'],
     ])
     expect(screen.getByRole('link', { current: 'page' })).toHaveTextContent('Following')
   })

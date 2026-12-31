@@ -1,6 +1,7 @@
 import { createMergedTool } from '../create-merged-tool.mts'
 import read_my_lists_containing from '../get-my-lists-containing.mts'
 import read_my_lists_items from '../get-list-items.mts'
+import read_my_lists_feed from '../get-followed-feed.mts'
 import read_my_lists_get from '../get-list.mts'
 import read_my_lists_following from '../get-my-followed-lists.mts'
 import read_my_lists_list from '../get-my-lists.mts'
@@ -30,6 +31,7 @@ export const userMergedAccountGroups = [
     options: [
       { option: 'containing', source: read_my_lists_containing },
       { option: 'items', source: read_my_lists_items },
+      { option: 'feed', source: read_my_lists_feed },
       { option: 'get', source: read_my_lists_get },
       { option: 'list', source: read_my_lists_list },
       { option: 'following', source: read_my_lists_following },

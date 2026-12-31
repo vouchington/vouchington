@@ -31,6 +31,17 @@ export const getListItems = cache(
   },
 )
 
+type FollowedFeed = ListItemsResponseBody & {
+  list_items: Record<
+    string,
+    ListItemsResponseBody['list_items'][string] & { list_name: string; path: string }
+  >
+}
+
+export const getFollowedFeed = cache(async (after?: string) =>
+  serverApi.get<FollowedFeed>('/api/v1/lists/feed', { searchParams: { after } }),
+)
+
 export const getMyLists = cache(
   async (options: GetOptions = {}): Promise<ListsSearchResponseBody> => {
     return serverApi.get<ListsSearchResponseBody>('/api/v1/lists', options)

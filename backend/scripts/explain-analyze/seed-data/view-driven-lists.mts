@@ -18,6 +18,24 @@ export async function seedViewDrivenLists(): Promise<void> {
     [listId, removedListId, seedUuid(0, '01'), importListId],
   )
   const ids = Array.from({ length: 1080 }, (_, index) => seedUuid(index, '05'))
+  const followed = Array.from({ length: 50 }, (_, index) => seedUuid(index + 5000, '34'))
+  await transaction(
+    `/* seedViewDrivenLists */ INSERT INTO user_lists (id, created_via, owner_user_id, name, visibility)
+     SELECT id, 'system', $2, 'Feed list', 'public' FROM unnest($1::uuid[]) AS l(id)
+     ON CONFLICT DO NOTHING`,
+    [followed, seedUuid(0, '01')],
+  )
+  await transaction(
+    `/* seedViewDrivenLists */ INSERT INTO relation__user__follow__list (subject_id, object_id, created_by_id)
+     SELECT $2, id, $2 FROM unnest($1::uuid[]) AS l(id) ON CONFLICT DO NOTHING`,
+    [followed, seedUuid(1, '01')],
+  )
+  await transaction(
+    `/* seedViewDrivenLists */ INSERT INTO user_list_posts (user_list_id, post_id)
+     SELECT l.id, p.id FROM unnest($1::uuid[]) AS l(id) CROSS JOIN unnest($2::uuid[]) AS p(id)
+     ON CONFLICT DO NOTHING`,
+    [followed, ids.slice(0, 150)],
+  )
   await transaction(
     `/* seedViewDrivenLists */ INSERT INTO user_list_posts
        (id, user_list_id, post_id, removed_at)

@@ -35869,6 +35869,212 @@
       "source": "backend/api/v1/lists/list-contains.mts",
       "statusKnowledge": "default"
     },
+    "GET:/api/v1/lists/feed": {
+      "bodyKind": "content",
+      "hash": "0cfa21575fc954000c46c695566e1c5f88bc723532135686ed52d305a760707c",
+      "mediaType": "application/json",
+      "mediaTypeKnowledge": "known",
+      "method": "GET",
+      "routeTemplate": "/api/v1/lists/feed",
+      "schema": {
+        "definitions": {
+          "ListItem": {
+            "additionalProperties": false,
+            "properties": {
+              "__entity_type": {
+                "required": true,
+                "schema": {
+                  "type": "literal",
+                  "value": "list_item"
+                }
+              },
+              "created_at": {
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "entity_id": {
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "entity_label": {
+                "required": true,
+                "schema": {
+                  "type": "union",
+                  "variants": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "id": {
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "item_type": {
+                "required": true,
+                "schema": {
+                  "name": "ListItemType",
+                  "type": "ref"
+                }
+              },
+              "list_id": {
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "list_name": {
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "media_type": {
+                "required": true,
+                "schema": {
+                  "type": "union",
+                  "variants": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "order_index": {
+                "required": true,
+                "schema": {
+                  "type": "number"
+                }
+              },
+              "path": {
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "type": "object"
+          },
+          "ListItemType": {
+            "type": "union",
+            "variants": [
+              {
+                "type": "literal",
+                "value": "post"
+              },
+              {
+                "type": "literal",
+                "value": "rss_feed_item"
+              }
+            ]
+          },
+          "PageInfo": {
+            "additionalProperties": false,
+            "properties": {
+              "end_cursor": {
+                "required": true,
+                "schema": {
+                  "type": "union",
+                  "variants": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "has_next_page": {
+                "required": true,
+                "schema": {
+                  "type": "boolean"
+                }
+              },
+              "start_cursor": {
+                "required": true,
+                "schema": {
+                  "type": "union",
+                  "variants": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
+            },
+            "type": "object"
+          }
+        },
+        "root": {
+          "additionalProperties": false,
+          "properties": {
+            "list_items": {
+              "required": true,
+              "schema": {
+                "additionalProperties": {
+                  "name": "ListItem",
+                  "type": "ref"
+                },
+                "properties": {},
+                "type": "object"
+              }
+            },
+            "page_info": {
+              "required": true,
+              "schema": {
+                "name": "PageInfo",
+                "type": "ref"
+              }
+            },
+            "results": {
+              "required": true,
+              "schema": {
+                "items": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "__entity_type": {
+                      "required": true,
+                      "schema": {
+                        "type": "literal",
+                        "value": "list_item"
+                      }
+                    },
+                    "id": {
+                      "required": true,
+                      "schema": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "type": "object"
+                },
+                "type": "array"
+              }
+            }
+          },
+          "type": "object"
+        }
+      },
+      "source": "backend/api/v1/lists/followed-feed.mts",
+      "statusKnowledge": "default"
+    },
     "GET:/api/v1/me/individual": {
       "bodyKind": "content",
       "hash": "e658f9f62efe6ac1beaa504ad79d3b9b3e64b3d04784328681a6a1a4843dbf4c",
@@ -129083,6 +129289,27 @@
       },
       "route": {
         "routeTemplate": "/api/v1/lists"
+      },
+      "source": {
+        "caseFile": "backend/test-helpers/api-fixtures/native-list-cases.mts"
+      },
+      "status": 200
+    },
+    {
+      "auth": "fixture-user",
+      "backendResponseContractKey": "GET:/api/v1/lists/feed",
+      "bodyFile": "responses/native.followed-list-feed.default.json",
+      "consumers": ["swift-core", "swift-ui", "dotnet-core"],
+      "id": "native.followed-list-feed.default",
+      "method": "GET",
+      "migratedFrom": ["web/lib/api/server/lists.ts"],
+      "path": "/api/v1/lists/feed",
+      "responseSchema": {
+        "hash": "0ee6797b95fda2994ba83d6e26aad101347f2ff1163f3a8347aabe6a5a332014",
+        "key": "native.followed-list-feed.default"
+      },
+      "route": {
+        "routeTemplate": "/api/v1/lists/feed"
       },
       "source": {
         "caseFile": "backend/test-helpers/api-fixtures/native-list-cases.mts"
