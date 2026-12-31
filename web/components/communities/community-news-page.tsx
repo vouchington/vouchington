@@ -16,7 +16,8 @@ import { getTranslations } from '@/lib/i18n/get-translations'
 import { createCommunityPathname } from '@/lib/links/entity-href'
 import type { NewsFeedType } from '@/lib/feed-route-configs'
 import { FeedViewToggle } from '@/components/feed/feed-view-toggle'
-import { INLINE_READING_PAGE_SIZE, isInlineNewsReading } from '@/lib/preferences/news-reading-view'
+import { isInlineNewsReading } from '@/lib/preferences/news-reading-view'
+import { readerPageSize } from '@/lib/reader-page-size'
 
 interface CommunityNewsFilter {
   feedType: Extract<NewsFeedType, 'any' | 'follow_rss_feeds' | 'follow_topics'>
@@ -56,7 +57,7 @@ export async function CommunityNewsPage({ filter, params, searchParams }: Commun
   }
 
   const nextPageParams = {
-    limit: inline ? INLINE_READING_PAGE_SIZE : 25,
+    limit: readerPageSize(inline),
     feed_type: filter.feedType,
     ...(inline ? { include_content: true } : {}),
     ...(resolvedSearchParams.unread === '1' ? { read: false } : {}),

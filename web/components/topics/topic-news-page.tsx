@@ -11,7 +11,8 @@ import { getListSearchErrorMessage, isListSearchErrorResult } from '@/lib/api/li
 import { getTranslations } from '@/lib/i18n/get-translations'
 import { FeedViewToggle } from '@/components/feed/feed-view-toggle'
 import { FilterBar } from '@/components/shared/filter-bar'
-import { INLINE_READING_PAGE_SIZE, isInlineNewsReading } from '@/lib/preferences/news-reading-view'
+import { isInlineNewsReading } from '@/lib/preferences/news-reading-view'
+import { readerPageSize } from '@/lib/reader-page-size'
 
 export async function renderTopicNewsPage({
   stream,
@@ -33,7 +34,7 @@ export async function renderTopicNewsPage({
     category_topic: id,
     ...(q ? { q } : {}),
     ...(searchParams.unread === '1' ? { read: false } : {}),
-    limit: inline ? INLINE_READING_PAGE_SIZE : 25,
+    limit: readerPageSize(inline),
   }
   const request = getRssFeedItems({ searchParams: queryParams }).catch((err: unknown) => {
     const message = getListSearchErrorMessage(err)

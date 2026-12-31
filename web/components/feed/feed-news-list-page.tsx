@@ -16,12 +16,12 @@ import { NewsFilters } from '@/components/news/news-filters'
 import { HACKER_NEWS_FILTER_PARAM } from '@/components/hacker-news/hacker-news-filter-param'
 import { NewsItemClusterList } from '@/components/news/news-item-cluster-list'
 import { ListSearchError } from '@/components/shared/list-search-error'
-import { FEED_PAGE_LIMIT } from '@/lib/feed-route-configs'
 import { RssFeedItemModal } from '@/components/rss-feed-items/rss-feed-item-modal'
 import { getListSearchErrorMessage, isListSearchErrorResult } from '@/lib/api/list-search-error'
 import { getTranslations } from '@/lib/i18n/get-translations'
 import { type MediaFeedRouteConfig, getMediaFeedEmptyState } from './feed-media-empty-states'
-import { INLINE_READING_PAGE_SIZE, isInlineNewsReading } from '@/lib/preferences/news-reading-view'
+import { isInlineNewsReading } from '@/lib/preferences/news-reading-view'
+import { readerPageSize } from '@/lib/reader-page-size'
 
 interface FeedNewsListPageProps {
   config: MediaFeedRouteConfig
@@ -44,7 +44,7 @@ export async function FeedNewsListPage({ config, searchParams, action }: FeedNew
   async function loadItems() {
     const filter = searchParams[HACKER_NEWS_FILTER_PARAM] === '1' ? await configPromise : undefined
     const queryParams = {
-      limit: inline ? INLINE_READING_PAGE_SIZE : FEED_PAGE_LIMIT,
+      limit: readerPageSize(inline),
       ...(inline ? { include_content: true } : {}),
       ...(searchParams.unread === '1' ? { read: false } : {}),
       ...(query ? { q: query } : {}),

@@ -32,10 +32,11 @@ interface NewsItemClusterListProps {
 const EMPTY_PAGE_PARAMS: PaginatedListParams = {}
 
 export function NewsItemClusterList(props: NewsItemClusterListProps) {
-  return props.inline ? <InlineNewsList {...props} /> : <ArticleCardClusters {...props} />
+  if (props.inline) return <InlineNewsList {...props} />
+  return <ArticleCardClusters {...props} />
 }
 
-function ArticleCardClusters({
+export function ArticleCardClusters({
   impressions,
   data,
   nextPageEndpoint = '',

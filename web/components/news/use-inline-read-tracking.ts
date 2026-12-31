@@ -47,6 +47,7 @@ export function useInlineReadTracking(enabled: boolean, onRead: (id: string) => 
     for (const target of tracked.keys()) observer.observe(target)
     window.addEventListener('wheel', wheel, { passive: true })
     window.addEventListener('touchmove', recordIntent, { passive: true })
+    // ast-grep-ignore: web-page-wide-keydown-uses-shared-check -- Observes native ArrowDown scrolling without binding a shortcut or cancelling input.
     window.addEventListener('keydown', keydown, { capture: true })
     window.addEventListener('popstate', disarm)
     return () => {

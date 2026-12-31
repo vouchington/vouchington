@@ -9,7 +9,8 @@ import { RssFeedItemModal } from '@/components/rss-feed-items/rss-feed-item-moda
 import { UnreadFilter } from '@/components/shared/unread-filter'
 import { FeedViewToggle } from '@/components/feed/feed-view-toggle'
 import { FilterBar } from '@/components/shared/filter-bar'
-import { INLINE_READING_PAGE_SIZE, isInlineNewsReading } from '@/lib/preferences/news-reading-view'
+import { isInlineNewsReading } from '@/lib/preferences/news-reading-view'
+import { readerPageSize } from '@/lib/reader-page-size'
 
 export async function renderTopicLatestPage({
   stream,
@@ -28,7 +29,7 @@ export async function renderTopicLatestPage({
   const queryParams = {
     topic: id,
     ...(searchParams.unread === '1' ? { read: false } : {}),
-    limit: inline ? INLINE_READING_PAGE_SIZE : 25,
+    limit: readerPageSize(inline),
   }
   const request = getRssFeedItems({
     searchParams: queryParams,
