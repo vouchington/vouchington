@@ -18,7 +18,12 @@ import { caches } from '@services/entity-cache/caches'
 import { getUserCacheKeys } from '@services/entity-cache/keys'
 import onError from '@modules/on-error'
 
-type UserMetricsRow = CollectionSettings & { id: string; deleted_at: Date | null }
+type UserMetricsRow = CollectionSettings & {
+  id: string
+  deleted_at: Date | null
+  shares_public: boolean
+  suspended: boolean
+}
 
 const ALL_LISTS_VISIBLE: Omit<UserMetrics['lists_visible'], 'shares'> = {
   users_following: true,
@@ -61,6 +66,8 @@ async function getSharedMetrics(idOrUsername: string, options: QueryOptions = {}
     count: mapCappedCounts(capped, value => value.count),
     count_capped: mapCappedCounts(capped, value => value.capped),
     anonymousVisibility: await getMetricsCollectionVisibility(undefined, row.id, row),
+    sharesPublic: row.shares_public,
+    suspended: row.suspended,
   }
 }
 
@@ -129,7 +136,11 @@ async function buildUserMetrics(
     count_capped: countsCapped,
     lists_visible: {
       ...listsVisible,
-      shares: await currentUserCanViewShares(currentUser ?? null, id),
+      shares: !currentUser
+        ? shared.sharesPublic && !shared.suspended
+        : currentUser.id === id
+          ? !shared.suspended
+          : await currentUserCanViewShares(currentUser, id),
     },
     ...privateCounts,
   }
@@ -155,21 +166,16 @@ async function getUserMetricsRowByAny(
     throw createError(422, `Invalid user identifier: ${idOrUsername}`)
   }
 
-  const { rows } = isId
-    ? await read<UserMetricsRow>(
-        `/* getUserMetricsRowByAny */
-        SELECT id, deleted_at, follows_visibility, followers_visibility, topic_follows_visibility, rss_feed_follows_visibility, community_memberships_visibility
-        FROM users WHERE id = $1 LIMIT 1`,
-        [idOrUsername],
-        options,
-      )
-    : await read<UserMetricsRow>(
-        `/* getUserMetricsRowByAny */
-        SELECT id, deleted_at, follows_visibility, followers_visibility, topic_follows_visibility, rss_feed_follows_visibility, community_memberships_visibility
-        FROM users WHERE LOWER(username) = LOWER($1) AND deleted_at IS NULL LIMIT 1`,
-        [idOrUsername],
-        options,
-      )
+  const where = isId ? 'id = $1' : 'LOWER(username) = LOWER($1) AND deleted_at IS NULL'
+  const { rows } = await read<UserMetricsRow>(
+    `/* getUserMetricsRowByAny */
+    SELECT id, deleted_at, follows_visibility, followers_visibility, topic_follows_visibility,
+      rss_feed_follows_visibility, community_memberships_visibility, shares_visibility = 'everyone' AS shares_public,
+      EXISTS (SELECT 1 FROM user_suspensions WHERE user_id = users.id AND lifted_at IS NULL) AS suspended
+    FROM users WHERE ${where} LIMIT 1`,
+    [idOrUsername],
+    options,
+  )
   return rows[0] ?? null
 }
 
