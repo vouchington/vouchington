@@ -76,12 +76,13 @@ export async function searchRssFeedItems(
   query.append(sql`
       SELECT
         rss_feed_items.id,
-        rss_feed_items.published_at,
+        rss_feed_items.published_at`)
+  if (!unreadViewer)
+    query.append(sql`,
         rss_feed_items.story_id,
         COALESCE(rss_feed_items.votes_score_sort, 0) AS story_rank_score,
-        rss_feed_items.votes_score_net
-      FROM rss_feed_items
-  `)
+        rss_feed_items.votes_score_net`)
+  query.append(sql` FROM rss_feed_items`)
   appendWhereClauses(query, filters)
   if (unreadViewer) {
     query.append(sql`
@@ -102,9 +103,23 @@ export async function searchRssFeedItems(
       WHERE id NOT IN (SELECT object_id FROM read_candidates)
       ORDER BY published_at DESC, id DESC
     ),
-    eligible_rss_feed_items AS (
-      SELECT * FROM unread_survivors rss_feed_items`)
+    sourced_keys AS MATERIALIZED (
+      SELECT * FROM unread_survivors WHERE id IN (
+        SELECT rss_feed_item_id FROM rss_feed_item_sources
+        WHERE rss_feed_item_id = ANY(ARRAY(SELECT id FROM unread_survivors))
+      ) ORDER BY published_at DESC, id DESC
+    ),
+    visible_keys AS MATERIALIZED (
+      SELECT * FROM sourced_keys rss_feed_items`)
     appendWhereClauses(query, discovery)
+    query.append(sql` ORDER BY published_at DESC, id DESC
+    ),
+    eligible_rss_feed_items AS (
+      SELECT keys.id, keys.published_at, item.story_id, item.story_rank_score, item.votes_score_net
+      FROM visible_keys keys CROSS JOIN LATERAL (
+        SELECT story_id, COALESCE(votes_score_sort, 0) AS story_rank_score, votes_score_net
+        FROM rss_feed_items WHERE id = keys.id LIMIT 1
+      ) item`)
   }
   query.append(sql`
     ),
