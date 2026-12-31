@@ -1,3 +1,4 @@
+import { beginTransaction } from '@data-stores/psql'
 import { describe, it, expect, beforeAll } from 'vitest'
 import { createTestUser, insertTestPost, insertTestModerationReport } from '@voucha/test-helpers'
 import type { PrivateUser } from '@services/users/types'
@@ -155,6 +156,30 @@ describe('moderation-reports/judgement-attach', () => {
       expect(found1).toBeDefined()
       expect(found1!.judgement!.recommended_action).toBe('remove')
       expect(found2!.judgement).toBeNull()
+    })
+
+    it('enriches reports sequentially on a borrowed transaction client', async () => {
+      const suffix = crypto.randomUUID().slice(0, 8)
+      const postId = await insertTestPost({
+        createdById: author.id,
+        slug: `tx-judgement-${suffix}`,
+        title: `Tx Judgement Post ${suffix}`,
+        markdown: 'body',
+      })
+      await insertTestModerationReport({
+        reporterUserId: reporter.id,
+        entityType: 'post',
+        entityId: postId,
+        reason: 'spam',
+        createdAt: new Date(Date.UTC(6000, 3, 4)),
+      })
+      await using tx = await beginTransaction()
+      const { reports } = await listModerationReports(
+        { limit: 1000, sort: 'created_at_desc' },
+        { query: tx },
+      )
+      const found = reports.find(r => r.entity_id === postId)
+      expect(found!.judgement).toBeNull()
     })
   })
 })
