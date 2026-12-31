@@ -4,7 +4,7 @@ import { makeTopic } from '@/test-helpers/api-responses/topics'
 import { makeRssFeed } from '@/test-helpers/components/topics/topic-route-layout-fixtures'
 import { TopicDetailLayout } from '../topic-detail-layout'
 
-vi.mock(import('../topic-detail-header'), () => ({ TopicDetailHeader: () => null }))
+vi.mock(import('../topic-detail-header'), () => ({ TopicDetailHeader: () => <header /> }))
 vi.mock(import('../topic-detail-tabs'), () => ({ TopicDetailTabs: () => null }))
 
 describe('podcast source actions', () => {
