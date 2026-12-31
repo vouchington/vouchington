@@ -7976,6 +7976,8 @@
 {"descriptor":null,"id":"copy.shared.pageTitle.notificationSettings"},
 {"descriptor":null,"id":"copy.shared.pageTitle.notificationSettingsDescription"},
 {"descriptor":null,"id":"copy.shared.pageTitle.yourFeed"},
+{"descriptor":null,"id":"copy.shared.podcast.copy"},
+{"descriptor":null,"id":"copy.shared.podcast.open"},
 {"descriptor":null,"id":"copy.shared.postArchive.archive"},
 {"descriptor":null,"id":"copy.shared.postArchive.archiveHint"},
 {"descriptor":null,"id":"copy.shared.postArchive.unarchive"},
