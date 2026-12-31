@@ -8,6 +8,7 @@ import sql from 'sql-template-strings'
 import { getBoundedPositiveIntegerField } from 'valkyries/dynamic-config'
 import { candidatePostFacts } from './item-facts.mts'
 import { rowToListItem } from './item-row.mts'
+import { listRowReadFlag } from './read-bookmark-sql.mts'
 import { listPostDiscoveryFilter } from './listable.mts'
 import type { ListItemType } from './types.mts'
 
@@ -71,7 +72,8 @@ function followedFeedQuery(
       JOIN posts root_post ON root_post.id = COALESCE(candidate_post.root_post_id, candidate_post.id)
       WHERE n.item_type = 'post' AND `)
     .append(listPostDiscoveryFilter(currentUserId, isAdministrator))
-  query.append(sql`
+  query
+    .append(sql`
       UNION ALL
       SELECT n.*, NULL::text, rfi.media_type::text, NULL::uuid, NULL::text,
         COALESCE(NULLIF(BTRIM(rfi.data->>'title'), ''), u.url), NULL::text, NULL::text
@@ -81,8 +83,9 @@ function followedFeedQuery(
         AND EXISTS (SELECT 1 FROM rss_feed_item_sources s JOIN rss_feeds rf ON rf.id = s.rss_feed_id
                     WHERE s.rss_feed_item_id = rfi.id AND rf.deleted_at IS NULL AND rf.is_enabled)
     )
-    SELECT recent.id AS scanned_id, visible.* FROM recent
-    LEFT JOIN visible ON visible.id = recent.id ORDER BY recent.id DESC`)
+    SELECT recent.id AS scanned_id, candidate_page.*, CASE WHEN candidate_page.id IS NOT NULL THEN `)
+    .append(listRowReadFlag(currentUserId)).append(sql` END AS is_read FROM recent
+    LEFT JOIN visible candidate_page ON candidate_page.id = recent.id ORDER BY recent.id DESC`)
   return { query, candidates }
 }
 

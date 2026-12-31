@@ -47,6 +47,7 @@ export const nativeListApiFixtureCases: ApiFixtureCase[] = [
           id: 'list-item-1',
           list_id: 'list-1',
           list_name: 'Reading',
+          is_read: true,
           path: '/news?rss_item=item-1',
           item_type: 'rss_feed_item',
           entity_id: 'item-1',

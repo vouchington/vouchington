@@ -86,12 +86,10 @@ export function FollowedListsFeed({
               >
                 {item.list_name}
               </Link>
-              <Link
-                className='block hover:underline'
+              <ListItemRow
+                item={item}
                 href={item.path}
-              >
-                <ListItemRow item={item} />
-              </Link>
+              />
             </div>
           ))
         : !hasNextPage &&

@@ -3,6 +3,7 @@ import { get } from '@/test-helpers/lib/api/followed-feed-requests'
 import { render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { FollowedListsSection } from './followed-lists-section'
+import { AuthContext } from '@/lib/auth/context'
 import FollowedListsPage, { generateMetadata } from './page'
 
 vi.mock(import('@/lib/auth/require-current-user'), () => ({
@@ -13,9 +14,6 @@ vi.mock(import('@/components/shared/session-suspense'), () => ({
     fallback) as unknown as typeof import('@/components/shared/session-suspense').SessionSuspense,
 }))
 vi.mock(import('@/components/feed/feed-top-section'), () => ({ FeedTopSection: () => <header /> }))
-vi.mock(import('@/components/lists/list-item-row'), () => ({
-  ListItemRow: () => <span>Article</span>,
-}))
 vi.mock(import('@/lib/i18n/get-resolved-ui-locale'), () => ({
   getResolvedUiLocale: async () => 'en' as const,
 }))
@@ -46,11 +44,29 @@ describe('News Lists continuation', () => {
   it('shows the first visible article with list attribution', async () => {
     get.mockResolvedValueOnce({
       results: [{ id: 'i' }],
-      list_items: { i: { list_id: 'l', list_name: 'Weekend', path: '/post/p' } },
+      list_items: {
+        i: {
+          list_id: 'l',
+          list_name: 'Weekend',
+          path: '/post/p',
+          item_type: 'post',
+          entity_id: 'p',
+          entity_label: 'Article',
+          created_at: '2026-01-01T00:00:00Z',
+          is_read: true,
+        },
+      },
       page_info: { has_next_page: false, end_cursor: null },
     })
-    render(await FollowedListsSection())
+    const currentUser = { id: 'reader', roles: [], account_type: null }
+    render(
+      <AuthContext value={{ currentUser, isAuthenticated: true }}>
+        {await FollowedListsSection()}
+      </AuthContext>,
+    )
     expect(get).toHaveBeenCalledWith('/api/v1/lists/feed', { searchParams: { after: undefined } })
+    expect(screen.getByRole('link', { name: 'Article' })).toHaveAttribute('href', '/post/p')
+    expect(screen.getByRole('button', { name: 'Mark unread' }).closest('a')).toBeNull()
     expect(screen.getAllByRole('link').map(link => link.textContent)).toEqual([
       'Weekend',
       'Article',

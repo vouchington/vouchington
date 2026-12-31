@@ -56,7 +56,7 @@ export interface ListItemsResponseBody {
 }
 
 export type ListsFeedResponseBody = ListItemsResponseBody & {
-  list_items: Record<string, ListItem & { list_name: string; path: string }>
+  list_items: Record<string, ListItem & { list_name: string; path: string; is_read: boolean }>
 }
 
 export interface ListsContainingResponseBody {

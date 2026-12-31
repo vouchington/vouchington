@@ -6,6 +6,7 @@
       "entity_id": "item-1",
       "entity_label": "Saved article",
       "id": "list-item-1",
+      "is_read": true,
       "item_type": "rss_feed_item",
       "list_id": "list-1",
       "list_name": "Reading",

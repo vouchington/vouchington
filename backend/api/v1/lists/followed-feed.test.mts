@@ -80,10 +80,12 @@ describe('GET /api/v1/lists/feed', () => {
     await add(first!.id, newer!)
     await add(first!.id, older!)
     await add(second!.id, older!)
+    await reader.put(`/api/v1/bookmarks/post/${newer}/read`).expect(200)
     const page = await reader.get('/api/v1/lists/feed').query({ limit: 1 }).expect(200)
     expect(Object.values(page.body.list_items)).toEqual([
       expect.objectContaining({
         entity_id: older,
+        is_read: false,
         list_name: 'Second',
       }),
     ])
@@ -94,6 +96,7 @@ describe('GET /api/v1/lists/feed', () => {
     expect(Object.values(next.body.list_items)).toEqual([
       expect.objectContaining({
         entity_id: newer,
+        is_read: true,
         list_name: 'First',
       }),
     ])
@@ -117,7 +120,7 @@ describe('GET /api/v1/lists/feed', () => {
       page_info: gap.body.page_info,
     })
     expect(await fromTool(gap.body.page_info.end_cursor)).toMatchObject({
-      results: [expect.objectContaining({ entity_id: newer, list_name: 'First' })],
+      results: [expect.objectContaining({ entity_id: newer, list_name: 'First', is_read: true })],
     })
     const resumed = await reader
       .get('/api/v1/lists/feed')

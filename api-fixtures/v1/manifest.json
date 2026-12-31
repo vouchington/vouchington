@@ -35899,7 +35899,7 @@
     },
     "GET:/api/v1/lists/feed": {
       "bodyKind": "content",
-      "hash": "0cfa21575fc954000c46c695566e1c5f88bc723532135686ed52d305a760707c",
+      "hash": "48d4ad84d3c2716b1062a0a65404f9889ac8e0a2fdeb50a46278ee66a7c2aec3",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "GET",
@@ -35946,6 +35946,12 @@
                 "required": true,
                 "schema": {
                   "type": "string"
+                }
+              },
+              "is_read": {
+                "required": true,
+                "schema": {
+                  "type": "boolean"
                 }
               },
               "item_type": {
@@ -129339,7 +129345,7 @@
       "migratedFrom": ["web/lib/api/server/lists.ts"],
       "path": "/api/v1/lists/feed",
       "responseSchema": {
-        "hash": "0ee6797b95fda2994ba83d6e26aad101347f2ff1163f3a8347aabe6a5a332014",
+        "hash": "dcdbd83f1a369cb2c3993254dba154dc223c9ea5bd930038c587975904a19d3c",
         "key": "native.followed-list-feed.default"
       },
       "route": {
