@@ -1,5 +1,5 @@
 import { edgeErrorResponse, NO_STORE_HEADERS, requiredBasicAuthDecision } from '@vouchington/edge'
-import { INTERNAL_REFERENCE_BASIC_AUTH_CHALLENGE } from './basic-auth.mts'
+import { INTERNAL_REFERENCE_BASIC_AUTH_CHALLENGE } from './internal-reference-basic-auth-challenge.mts'
 import type { Env } from './types.mts'
 
 const MIME_TYPES: Record<string, string> = {
