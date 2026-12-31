@@ -2,7 +2,7 @@ import { type ClassifierGoldenFixture, expectations } from './classifier-golden-
 
 /** Synthetic community rules, keyed so each rule's scores can be read across cases. */
 export const communityModerationGoldenRules = {
-  'no-referral-links': 'Do not post referral links or referral codes.',
+  'no-referral-links': 'Do not post referral links or referral codes, or tell people to use yours.',
   'no-spoilers': 'Do not reveal plot twists or endings without a spoiler warning.',
   'no-personal-attacks': 'Do not insult or personally attack other members.',
   'no-selling': 'Do not offer to buy, sell or trade anything.',

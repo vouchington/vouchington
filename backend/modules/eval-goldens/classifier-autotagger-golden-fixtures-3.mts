@@ -29,7 +29,7 @@ export const classifierAutotaggerGoldenFixtures3: readonly ClassifierGoldenFixtu
   ),
   tagged(
     'synthetic-miles-then-road-trip',
-    'We booked the flights to Denver entirely with airline miles, then picked up a car and spent nine days driving a loop through the mountains, stopping in a different town each night.',
+    'We booked the flights to Denver entirely with airline miles. Partner awards cost half what the airline charges its own members, so we moved our balance there and paid only the taxes. Then we picked up a car and spent nine days driving a loop through the mountains, stopping in a different town each night.',
     ['Airline loyalty programs', 'Road trips'],
     'Both the mileage booking and the multi-day drive are developed.',
   ),

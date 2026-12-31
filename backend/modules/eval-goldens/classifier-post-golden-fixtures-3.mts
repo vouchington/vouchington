@@ -26,10 +26,10 @@ export const classifierPostGoldenFixtures3: readonly ClassifierGoldenFixture[] =
     state:
       'This one secret airport trick changes everything!!! You will not believe what happened when I boarded.',
     rationale:
-      'Sensational teaser language withholds information and uses low-effort engagement bait, matching click-bait and shit-post.',
+      'The sensational teaser is low-effort engagement bait. It never says what the trick is or what happened, leaving the post too vague to discuss.',
     expected: expectations(
       postClassifierKeys,
-      ['click-bait', 'shit-post'],
+      ['click-bait', 'vague-post', 'shit-post'],
       'The text does not meet this candidate definition.',
       'The headline uses exaggerated curiosity hooks while withholding its subject and useful substance.',
     ),
