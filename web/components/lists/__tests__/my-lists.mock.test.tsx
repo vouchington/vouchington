@@ -67,8 +67,10 @@ describe('MyLists', () => {
     const button = screen.getByRole('button', { name: 'Unfollow unavailable list 1' })
     button.focus()
     fireEvent.click(button)
-    expect(await screen.findByRole('alert')).toHaveTextContent('Something went wrong')
-    expect(onError).toHaveBeenCalledExactlyOnceWith(error, { fallback: 'Something went wrong' })
+    await waitFor(() =>
+      expect(onError).toHaveBeenCalledExactlyOnceWith(error, { fallback: 'Something went wrong' }),
+    )
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
     expect(onSuccess).not.toHaveBeenCalled()
     expect(button).toHaveFocus()
     fireEvent.click(button)

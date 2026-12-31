@@ -62,7 +62,7 @@ export function MyLists({
   const unavailable = [
     ...new Set(followedPagination.pages.flatMap(page => page.unavailable_list_ids)),
   ]
-  const { focus, pending, failed, rows, unfollow } = useUnavailableFollows(unavailable)
+  const { focus, pending, rows, unfollow } = useUnavailableFollows(unavailable)
   const hasFollowedSection =
     followedLists.length > 0 || followedPagination.hasNextPage || rows.length > 0
 
@@ -104,7 +104,6 @@ export function MyLists({
                 ))}
               </ul>
             )}
-            {failed && <p role='alert'>{t('extracted.app.error.somethingWentWrong_ab827e3f')}</p>}
           </div>
           <InfiniteScroll
             hasNextPage={followedPagination.hasNextPage}
