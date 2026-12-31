@@ -69,6 +69,7 @@ export function useNotificationSettings(initialSettings: NotificationSettingsSta
     setPending(current => new Set(current).add(field))
     if (optimistic) setCurrentSettings(current => ({ ...current, [field]: value }))
 
+    let stale = false
     try {
       const patch = notificationPatch(field, value, previousValue)
       const response = await updateMyEmailPreferences(patch)
@@ -87,11 +88,11 @@ export function useNotificationSettings(initialSettings: NotificationSettingsSta
       if (generations.current[field] !== generation) return false
 
       setCurrentSettings(current => ({ ...current, [field]: savedSettings.current[field] }))
-      const stale =
+      stale =
         field === 'moderation_email_days_of_week' && err instanceof ApiError && err.status === 409
       onError(err, {
         fallback: stale
-          ? t('settings.contentChanged')
+          ? t('settings.notificationSettings.daysChanged')
           : t('extracted.actions.failedToUpdateNotificationSetting_069cb184'),
         ...(stale && { useServerMessage: false }),
         tags: { form: 'my-notification-settings', field },
@@ -105,6 +106,7 @@ export function useNotificationSettings(initialSettings: NotificationSettingsSta
           next.delete(field)
           return next
         })
+        if (stale) void loadSettings()
       }
     }
   }

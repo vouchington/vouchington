@@ -105,7 +105,11 @@ describe('useNotificationSettings', () => {
       moderation_email_timezone: 'America/Los_Angeles',
       moderation_email_days_of_week: [1, 3],
     }
-    vi.mocked(getMyEmailPreferences).mockResolvedValue({ email_preferences: initialSettings })
+    vi.mocked(getMyEmailPreferences)
+      .mockResolvedValueOnce({ email_preferences: initialSettings })
+      .mockResolvedValueOnce({
+        email_preferences: { ...initialSettings, moderation_email_days_of_week: [3] },
+      })
     const error = new ApiError('stale weekdays', 409)
     vi.mocked(updateMyEmailPreferences).mockRejectedValueOnce(error)
     const { result } = renderHook(() => useNotificationSettings(initialSettings))
@@ -115,10 +119,13 @@ describe('useNotificationSettings', () => {
     await waitFor(() =>
       expect(mockOnError).toHaveBeenCalledWith(
         error,
-        expect.objectContaining({ fallback: 'settings.contentChanged', useServerMessage: false }),
+        expect.objectContaining({
+          fallback: 'settings.notificationSettings.daysChanged',
+          useServerMessage: false,
+        }),
       ),
     )
-    expect(result.current.settings.moderation_email_days_of_week).toEqual([1, 3])
+    await waitFor(() => expect(result.current.settings.moderation_email_days_of_week).toEqual([3]))
     expect(result.current.pending.size).toBe(0)
     expect(mockOnSuccess).not.toHaveBeenCalled()
   })

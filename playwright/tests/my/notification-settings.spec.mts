@@ -164,12 +164,9 @@ test.describe('Changing moderation weekdays in two sessions', () => {
       await expect(page.getByText('Notification setting updated')).toBeVisible()
       await friday.click()
       await expect(
-        older.getByText(
-          'This page changed elsewhere. Copy your edits and reload before saving again.',
-        ),
+        older.getByText('Your email days changed elsewhere. Review the selection and try again.'),
       ).toBeVisible()
       await expect(friday).not.toBeChecked()
-      await reloadPage(older)
       await expect(older.getByTestId('moderation-email-day-1')).not.toBeChecked()
       await friday.click()
       await expect(older.getByText('Notification setting updated')).toBeVisible()

@@ -7499,6 +7499,7 @@
 {"descriptor":null,"id":"copy.settings.notificationSettings.communityDigest"},
 {"descriptor":null,"id":"copy.settings.notificationSettings.daily"},
 {"descriptor":null,"id":"copy.settings.notificationSettings.days"},
+{"descriptor":null,"id":"copy.settings.notificationSettings.daysChanged"},
 {"descriptor":null,"id":"copy.settings.notificationSettings.digests"},
 {"descriptor":null,"id":"copy.settings.notificationSettings.engagement"},
 {"descriptor":null,"id":"copy.settings.notificationSettings.engagementHint"},

@@ -10749,6 +10749,7 @@
 {"alias":"settings.notificationSettings.communityDigest","consumer":"web","copyId":"copy.settings.notificationSettings.communityDigest"},
 {"alias":"settings.notificationSettings.daily","consumer":"web","copyId":"copy.settings.notificationSettings.daily"},
 {"alias":"settings.notificationSettings.days","consumer":"web","copyId":"copy.settings.notificationSettings.days"},
+{"alias":"settings.notificationSettings.daysChanged","consumer":"web","copyId":"copy.settings.notificationSettings.daysChanged"},
 {"alias":"settings.notificationSettings.digests","consumer":"web","copyId":"copy.settings.notificationSettings.digests"},
 {"alias":"settings.notificationSettings.engagement","consumer":"web","copyId":"copy.settings.notificationSettings.engagement"},
 {"alias":"settings.notificationSettings.engagementHint","consumer":"web","copyId":"copy.settings.notificationSettings.engagementHint"},
