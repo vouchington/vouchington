@@ -622,6 +622,7 @@
 {"file":"backend/services/user-referral-program-links/update.mts","key":"db155afe2a20e31376f3d8bb4e22a7cd#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/elections-votes/shared/vote-upsert-rows.mts","key":"dba323c3f4d7ee20db01b3bf8c83d7c2#1","reason":"executor SQL could not be resolved","count":1}
 {"key":"dbb8dc5a674f7b8ff4e2a82f708edc58#1","file":"backend/services/data-retention/cleanup-operational-tombstone-candidates.mts","category":"for-update"}
+{"file":"backend/services/lists/followed-feed.mts","key":"dc011879c9c683abcffa7254666aebcc#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/copyright-notices/claimant-suspension-lifts.mts","key":"dc2737411e40e00b430c4ee6b6acbc90#1","reason":"executor SQL could not be resolved","count":1}
 {"key":"dc527a8c934f324b209779fec850a3a9#1","file":"backend/services/data-retention/cleanup-soft-deleted-user.mts","category":"for-no-key-update"}
 {"key":"dc88274f2c15b69cf0ef250604d59d5c#1","file":"backend/services/data-retention/cleanup-moderation-candidates.mts","category":"for-update"}

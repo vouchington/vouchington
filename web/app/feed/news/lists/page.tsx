@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { loadVisibleFeed } from './load-visible-feed'
 import { FeedTopSection } from '@/components/feed/feed-top-section'
 import { ListItemRow } from '@/components/lists/list-item-row'
 import { getFollowedFeed } from '@/lib/api/server/lists'
@@ -21,7 +22,7 @@ export default async function FollowedListsPage({
 }) {
   await requireCurrentUser()
   const { after } = await searchParams
-  const [t, page] = await Promise.all([getTranslations(), getFollowedFeed(after)])
+  const [t, page] = await Promise.all([getTranslations(), loadVisibleFeed(getFollowedFeed, after)])
   const { has_next_page, end_cursor } = page.page_info
   return (
     <div className='space-y-4'>
@@ -31,7 +32,7 @@ export default async function FollowedListsPage({
         filters={null}
         viewToggle={null}
       />
-      {page.results.length === 0 && (
+      {page.results.length === 0 && !(has_next_page && end_cursor) && (
         <p>{t('extracted.communities.communityListItemsList.noItemsYet_2e5bdbbd')}</p>
       )}
       {page.results.map(({ id }) => {
@@ -58,8 +59,11 @@ export default async function FollowedListsPage({
         )
       })}
       {has_next_page && end_cursor && (
-        <Link href={{ pathname: '/feed/news/lists', query: { after: end_cursor } }}>
-          {t('extracted.admin.reportsClient.nextPage_c08ac736')}
+        <Link
+          prefetch={false}
+          href={{ pathname: '/feed/news/lists', query: { after: end_cursor } }}
+        >
+          {t('extracted.shared.paginatedListFooter.loadMore_ac8991ef')}
         </Link>
       )}
     </div>

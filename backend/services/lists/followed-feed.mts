@@ -1,7 +1,7 @@
 import { write } from '@data-stores/psql'
 import { getPostPagePath } from '@ts-shared/utils/post-paths'
 import { listFeedConfig } from './feed-config.mts'
-import { buildPageInfo, decodeUuidCursor, isSimpleCursor } from '@modules/pagination'
+import { buildPageInfo, decodeUuidCursor, encodeCursor, isSimpleCursor } from '@modules/pagination'
 import { getRelationTypeLimit } from '@services/entity-relations/relation-limits-config'
 import { clampLimit } from '@services/pagination'
 import { sliceRawKeysetPage } from '@vouchington/pagination'
@@ -12,44 +12,48 @@ import { rowToListItem } from './item-row.mts'
 import { listPostDiscoveryFilter } from './listable.mts'
 import type { ListItemType } from './types.mts'
 
-function followedFeedQuery(
-  currentUserId: string,
-  isAdministrator: boolean,
-  limit: number,
-  after?: string,
-) {
+function followedFeedQuery(currentUserId: string, isAdministrator: boolean, after?: string) {
   const follows = getRelationTypeLimit('relation__user__follow__list') ?? 0
   const candidates = getBoundedPositiveIntegerField(listFeedConfig, 'max_feed_candidates', {
     defaultValue: 100,
     maxValue: 500,
   })
-  // Keep the same recent window across pages. Applying the cursor inside either
-  // index walk would bring back older copies of an item from another list.
+  const before = after ? sql` AND id < ${after}::uuid` : sql``
   const query = sql`/* followedFeedQuery */
     WITH followed AS MATERIALIZED (
-      SELECT object_id FROM relation__user__follow__list
-      WHERE subject_id = ${currentUserId} AND deleted_at IS NULL
+      SELECT object_id, l.name FROM relation__user__follow__list f
+      JOIN user_lists l ON l.id = f.object_id
+      WHERE subject_id = ${currentUserId} AND f.deleted_at IS NULL
+      AND l.visibility = 'public' AND l.removed_at IS NULL AND l.owner_user_id <> ${currentUserId}
       ORDER BY object_id LIMIT ${follows}
     ), recent AS MATERIALIZED (
-      SELECT li.*, l.id AS list_id, l.name AS list_name
-      FROM followed f JOIN user_lists l ON l.id = f.object_id
+      SELECT li.*, l.object_id AS list_id, l.name AS list_name
+      FROM followed l
       CROSS JOIN LATERAL (
         (SELECT id, post_id AS entity_id, 'post'::user_list_item_types AS item_type,
                 created_at, order_index FROM user_list_posts
-         WHERE user_list_id = l.id AND removed_at IS NULL ORDER BY id DESC LIMIT ${candidates})
+         WHERE user_list_id = l.object_id AND removed_at IS NULL`
+    .append(before)
+    .append(sql`
+         ORDER BY id DESC LIMIT ${candidates + 1})
         UNION ALL
         (SELECT id, rss_feed_item_id, 'rss_feed_item'::user_list_item_types,
                 created_at, order_index FROM user_list_rss_feed_items
-         WHERE user_list_id = l.id AND removed_at IS NULL ORDER BY id DESC LIMIT ${candidates})
+         WHERE user_list_id = l.object_id AND removed_at IS NULL`)
+    .append(before).append(sql`
+         ORDER BY id DESC LIMIT ${candidates + 1})
       ) li
-      WHERE l.visibility = 'public' AND l.removed_at IS NULL AND l.owner_user_id <> ${currentUserId}
-      ORDER BY li.id DESC LIMIT ${candidates}
+      ORDER BY li.id DESC LIMIT ${candidates + 1}
     ), newest AS MATERIALIZED (
-      SELECT DISTINCT ON (item_type, entity_id) * FROM recent
-      ORDER BY item_type, entity_id, id DESC
-    )
-    SELECT * FROM (
-      SELECT n.*, candidate_post.post_type::text AS post_type, NULL::text AS media_type, `
+      SELECT r.* FROM recent r WHERE NOT EXISTS (
+        SELECT 1 FROM followed f JOIN user_list_posts p ON p.user_list_id = f.object_id
+        WHERE r.item_type = 'post' AND p.post_id = r.entity_id AND p.removed_at IS NULL AND p.id > r.id
+        UNION ALL
+        SELECT 1 FROM followed f JOIN user_list_rss_feed_items i ON i.user_list_id = f.object_id
+        WHERE r.item_type = 'rss_feed_item' AND i.rss_feed_item_id = r.entity_id AND i.removed_at IS NULL AND i.id > r.id
+      )
+    ), visible AS (
+      SELECT n.*, candidate_post.post_type::text AS post_type, NULL::text AS media_type, `)
   query
     .append(candidatePostFacts)
     .append(sql`
@@ -66,9 +70,10 @@ function followedFeedQuery(
       WHERE n.item_type = 'rss_feed_item' AND rfi.deleted_at IS NULL
         AND EXISTS (SELECT 1 FROM rss_feed_item_sources s JOIN rss_feeds rf ON rf.id = s.rss_feed_id
                     WHERE s.rss_feed_item_id = rfi.id AND rf.deleted_at IS NULL AND rf.is_enabled)
-    ) visible`)
-  if (after) query.append(sql` WHERE visible.id < ${after}::uuid`)
-  return query.append(sql` ORDER BY visible.id DESC LIMIT ${limit + 1}`)
+    )
+    SELECT recent.id AS scanned_id, visible.* FROM recent
+    LEFT JOIN visible ON visible.id = recent.id ORDER BY recent.id DESC`)
+  return { query, candidates }
 }
 
 export async function searchFollowedFeed(
@@ -84,14 +89,28 @@ export async function searchFollowedFeed(
     ? decodeUuidCursor(options.after, isSimpleCursor, 'Invalid list feed cursor').id
     : undefined
   // A newly private list must disappear even while the replica lags.
+  const { query, candidates } = followedFeedQuery(currentUserId, options.isAdministrator, after)
   const { rows } = await write<{
+    scanned_id: string
     id: string
     item_type: ListItemType
     list_name: string
     post_type: string | null
     entity_id: string
-  }>(followedFeedQuery(currentUserId, options.isAdministrator, limit, after))
-  const { window, hasMore } = sliceRawKeysetPage(rows, limit)
+  }>(query)
+  const scanned = rows.slice(0, candidates)
+  const { window, hasMore } = sliceRawKeysetPage(
+    scanned.filter(row => row.id),
+    limit,
+  )
+  const page_info = buildPageInfo(window, {
+    hasNextPage: hasMore,
+    getCursor: row => ({ id: row.id }),
+  })
+  if (!hasMore && rows.length > candidates) {
+    page_info.has_next_page = true
+    page_info.end_cursor = encodeCursor({ id: scanned.at(-1)!.scanned_id })
+  }
   return {
     results: window.map(row => ({
       ...rowToListItem(row, row.item_type),
@@ -100,6 +119,6 @@ export async function searchFollowedFeed(
         ? getPostPagePath(row.post_type, row.entity_id)
         : `/news?rss_item=${row.entity_id}`,
     })),
-    page_info: buildPageInfo(window, { hasNextPage: hasMore, getCursor: row => ({ id: row.id }) }),
+    page_info,
   }
 }

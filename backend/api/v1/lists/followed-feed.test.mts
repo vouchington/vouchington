@@ -1,6 +1,8 @@
 import { createRequest } from '@voucha/test-helpers/api/server'
 import { createTestUser, insertTestList, insertTestPost } from '@voucha/test-helpers'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, onTestFinished } from 'vitest'
+import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
+import { listFeedConfig } from '@services/lists/feed-config'
 
 describe('GET /api/v1/lists/feed', () => {
   it('requires a viewer', async () => {
@@ -34,8 +36,8 @@ describe('GET /api/v1/lists/feed', () => {
     )
     const add = (listId: string, id: string) =>
       writer.post(`/api/v1/lists/${listId}/items/posts`).send({ post_id: id }).expect(201)
-    await add(first!.id, older!)
     await add(first!.id, newer!)
+    await add(first!.id, older!)
     await add(second!.id, older!)
     const page = await reader.get('/api/v1/lists/feed').query({ limit: 1 }).expect(200)
     expect(Object.values(page.body.list_items)).toEqual([
@@ -55,5 +57,18 @@ describe('GET /api/v1/lists/feed', () => {
       }),
     ])
     expect(next.body.page_info.has_next_page).toBe(false)
+    onTestFinished(overrideDynamicConfigFieldsForTest(listFeedConfig, { max_feed_candidates: 1 }))
+    const gap = await reader
+      .get('/api/v1/lists/feed')
+      .query({ after: page.body.page_info.end_cursor })
+      .expect(200)
+    expect(gap.body.results).toEqual([])
+    expect(gap.body.page_info.has_next_page).toBe(true)
+    const resumed = await reader
+      .get('/api/v1/lists/feed')
+      .query({ after: gap.body.page_info.end_cursor })
+      .expect(200)
+    expect(resumed.body.results).toEqual(next.body.results)
+    expect(resumed.body.page_info.has_next_page).toBe(false)
   })
 })
