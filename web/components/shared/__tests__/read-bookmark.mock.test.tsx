@@ -1,6 +1,7 @@
 import '@/test-helpers/i18n/mock-json-messages'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { createNavMock, navMockModule } from '@/test-helpers/next-navigation-mock'
 import {
   mockBookmarkEntity,
   mockUnbookmarkEntity,
@@ -10,18 +11,8 @@ import { UnreadFilter } from '../unread-filter'
 import { useReadBookmark } from '../use-read-bookmark'
 import { AuthContext } from '@/lib/auth/context'
 
-const { push, search } = vi.hoisted(() => ({
-  push: vi.fn<VitestLooseMock>(),
-  search: new URLSearchParams(),
-}))
-vi.mock(
-  import('next/navigation'),
-  () =>
-    ({
-      useRouter: () => ({ push }),
-      useSearchParams: () => search,
-    }) as unknown as typeof import('next/navigation'),
-)
+const nav = createNavMock()
+vi.mock(import('next/navigation'), () => navMockModule)
 
 const viewer = { currentUser: { id: 'reader' } as never, isAuthenticated: true }
 
@@ -36,6 +27,8 @@ function ListCopy() {
 }
 
 describe('read bookmarks', () => {
+  beforeEach(() => nav.reset())
+
   it('synchronizes the open item with its list and lets the reader undo it', async () => {
     mockBookmarkEntity.mockResolvedValue({})
     mockUnbookmarkEntity.mockResolvedValue({})
@@ -61,15 +54,13 @@ describe('read bookmarks', () => {
     ['q=books&after=old', '?q=books&unread=1'],
     ['unread=1&after=old', ''],
   ])('resets the cursor when toggling %s', (query, suffix) => {
-    search.delete('unread')
-    search.delete('q')
-    for (const [name, value] of new URLSearchParams(query)) search.set(name, value)
+    nav.setSearchParams(query)
     render(
       <AuthContext value={viewer}>
         <UnreadFilter />
       </AuthContext>,
     )
     fireEvent.click(screen.getByRole('checkbox'))
-    expect(push).toHaveBeenLastCalledWith(window.location.pathname + suffix, { scroll: false })
+    expect(nav.push).toHaveBeenLastCalledWith(window.location.pathname + suffix, { scroll: false })
   })
 })
