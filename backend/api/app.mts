@@ -18,6 +18,7 @@ import { verifyDeviceAndSessionTokens } from '@services/jwt-session'
 import { createOriginGuardedListener as createListenerWithOriginGuard } from './app-origin-guard.mts'
 import { createVouchaApiApp } from './create-voucha-api-app.mts'
 import { createRequestContextListener } from './context/request-context.mts'
+import { createSlowRequestLogListener, type SlowRequestLogOptions } from './slow-request-log.mts'
 import applyContext from './context/index.mts'
 import applyRateLimitContext from './context/rate-limit.mts'
 import applyRequestVerificationContext from './context/request-verification.mts'
@@ -74,13 +75,18 @@ export function createOriginGuardedListener(
 
 export function createApiRequestGuardedListener(
   listener: HttpListener,
+  slowRequestLogOptions?: SlowRequestLogOptions,
 ): (req: IncomingMessage, res: ServerResponse) => Promise<void> {
   return createRequestContextListener(
-    createRequestClientInfoListener(listener, {
-      isEnforced: isRequestClientInfoEnforced,
-      mintDeviceId: v7,
-      verifyDeviceIdentity: verifyRequestDeviceIdentity,
-    }),
+    createSlowRequestLogListener(
+      createRequestClientInfoListener(listener, {
+        isEnforced: isRequestClientInfoEnforced,
+        mintDeviceId: v7,
+        verifyDeviceIdentity: verifyRequestDeviceIdentity,
+      }),
+      req => app.matchRoute(req.method ?? 'GET', req.url ?? '/')?.template,
+      slowRequestLogOptions,
+    ),
   )
 }
 

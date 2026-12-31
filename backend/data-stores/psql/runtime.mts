@@ -7,6 +7,7 @@ import type {
 } from './types.mts'
 import { Pool } from 'pg'
 import onError from '@modules/on-error'
+import { recordRequestQueryTiming } from '@modules/utils/request-context'
 import {
   createBoundedCursorApi,
   createPsql,
@@ -54,7 +55,11 @@ export const psql: Omit<Psql, 'query' | 'read' | 'write'> & {
   readConnectionString,
   databaseName,
   errorHandler: onError,
-  onQueryTiming: recordQueryTiming,
+  onQueryTiming: timing => {
+    // durationMs includes the pool checkout wait for pool queries, not for a borrowed client.
+    recordRequestQueryTiming(timing.annotation, timing.durationMs)
+    recordQueryTiming(timing)
+  },
   onBeforeQuery: captureQuery,
   vector: true,
   migrationExtensions: vouchaMigrationExtensions,
