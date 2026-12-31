@@ -1,6 +1,7 @@
 'use client'
 
 import onError, { onSuccess } from '@/lib/on-error'
+import { requestNavigation } from '@/hooks/use-unsaved-changes'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
@@ -89,7 +90,8 @@ export function useCommunitySettingsForm(
   }
   const changed = getChangedSettings(values, saved)
   const isBusy = pendingAction !== null || isNavigating
-  const isArchived = !!community.archived_at
+  const [restoredArchive, setRestoredArchive] = useState<Community['archived_at']>(null)
+  const isArchived = !!community.archived_at && community.archived_at !== restoredArchive
   const dirty = Object.keys(changed).length > 0
 
   // Another tab may have changed settings this save did not send, so show what is stored now.
@@ -117,13 +119,9 @@ export function useCommunitySettingsForm(
       showStored(stored)
       onSuccess(t('extracted.communities.communitySettingsForm.settingsSavedSuccessfully_2bbea710'))
       if (stored.slug !== community.slug) {
-        startNavigation(() => {
-          router.push(createCommunityPathname(stored.slug, '/settings'))
-        })
+        startNavigation(() => router.push(createCommunityPathname(stored.slug, '/settings')))
       } else {
-        startNavigation(() => {
-          router.refresh()
-        })
+        startNavigation(() => router.refresh())
         setPendingAction(null)
       }
     } catch (err) {
@@ -147,13 +145,12 @@ export function useCommunitySettingsForm(
       startNavigation(() => {
         if (isArchived) {
           onRestored?.()
-          if (stored.slug !== community.slug) {
-            router.push(createCommunityPathname(stored.slug, '/settings'))
-            return
-          }
-          router.refresh()
           setPendingAction(null)
           setConfirmArchive(false)
+          if (stored.slug === community.slug) return router.refresh()
+          // Keep editing must leave the form usable without asking the owner to restore twice.
+          setRestoredArchive(community.archived_at)
+          requestNavigation(createCommunityPathname(stored.slug, '/settings'), router.push)
         } else {
           onArchived?.()
           router.push('/communities')
