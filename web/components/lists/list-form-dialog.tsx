@@ -2,6 +2,7 @@
 
 import { useGuardedDismissal } from '@/hooks/use-guarded-dismissal'
 import { useId, useState } from 'react'
+import { reportMissingEntry } from '@/components/my/report-missing-entry'
 import { CharacterLimitError } from '@/components/shared/character-limit-error'
 import { Button } from '@/components/ui/button'
 import {
@@ -28,7 +29,6 @@ import {
 } from '@ts-shared/utils/validation-core'
 
 interface ListFormDialogProps {
-  /** The list to edit. Leave it out to create one. */
   list?: Pick<List, 'id' | 'name' | 'description' | 'visibility'>
   onClose: () => void
   onSaved: (list: List) => void
@@ -77,11 +77,12 @@ export default function ListFormDialog({ list, onClose, onSaved }: ListFormDialo
       )
       onSaved(saved.list)
     } catch (err) {
+      setSaving(false)
+      if (original && reportMissingEntry(err, t)) return
       onError(err, {
         fallback: t('extracted.lists.listFormDialog.couldNotSave_74cca3cf'),
         tags: { form: 'list' },
       })
-      setSaving(false)
     }
   }
 
