@@ -93,6 +93,7 @@ export const POSTS_CLAIMS = [
   { key: 'shared.postType.review', consumers: ['dotnet', 'swift'], pending: true },
   { key: 'shared.postType.story', consumers: ['dotnet', 'swift'], pending: true },
   { key: 'shared.postType.topicRecommendation', consumers: ['dotnet', 'swift'], pending: true },
+  { key: 'shared.proof.verified', consumers: ['dotnet', 'swift'], pending: true },
   { key: 'shared.provenance.channel', consumers: ['dotnet', 'swift'] },
   { key: 'shared.provenance.client', consumers: ['dotnet', 'swift'] },
   { key: 'shared.provenance.unverified', consumers: ['dotnet', 'swift'] },

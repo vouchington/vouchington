@@ -75,6 +75,7 @@ export const nativeReviewLinkedExperiencesApiFixtureCases: ApiFixtureCase[] = [
         id: reviewId,
         slug,
         post_type: 'review',
+        proof_verified: true,
         title: 'My card review',
         markdown: 'Here is how my application went.',
         created_by_id: otherUser.id,
@@ -107,7 +108,7 @@ export const nativeReviewLinkedExperiencesApiFixtureCases: ApiFixtureCase[] = [
     id: 'native.posts.review-editable-experiences',
     method: 'GET',
     body: {
-      post: editableReview,
+      post: { ...editableReview, proof_verified: false },
       html: '<p>Here is how my application went.</p>',
       author_aside: {
         about_html: '',
