@@ -87,7 +87,7 @@ export class CachedOrigin extends WorkerEntrypoint<Env, CachedOriginProps> {
     // every client; the gateway swaps it for a fresh per-request nonce on
     // every serve (see the published edge nonce rewrite). The gateway only dispatches
     // target==='web' requests here when this secret is configured — see
-    // request-handler.mts's canDispatchToCache — so it is guaranteed
+    // cache-dispatch-decision.mts's canDispatchToCache — so it is guaranteed
     // non-empty whenever target === 'web' actually reaches this line.
     const placeholderNonce = env.CACHE_PLACEHOLDER_NONCE ?? ''
     const isProduction = isProductionMode(env)

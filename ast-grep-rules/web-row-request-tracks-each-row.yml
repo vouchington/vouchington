@@ -1,0 +1,64 @@
+id: web-row-request-tracks-each-row
+language: Tsx
+severity: error
+message: >-
+  One id can name only one running request. When a second row starts, the first row's buttons work
+  again while its request still runs, and whichever finishes first clears the other. Track each row
+  with `useLoadingIds` and use `loadingIds.has(row.id)`, or disable every row while one runs:
+  `disabled={deletingId !== null}`.
+files:
+  - 'web/**/*.tsx'
+ignores:
+  - 'web/storybook/**'
+  - 'web/**/*.test.tsx'
+  # One request at a time: `isPending` disables every row until the delete finishes.
+  - 'web/components/admin/official-referral-links/official-referral-links-table.tsx'
+rule:
+  kind: jsx_attribute
+  all:
+    - has:
+        kind: property_identifier
+        regex: '^(disabled|is(Acting|Approving|Busy|Deleting|Lifting|Loading|Pending|Processing|Rejecting|Removing|Resolving|Revoking|Saving|Updating))$'
+    - has:
+        stopBy: end
+        kind: binary_expression
+        all:
+          - has:
+              field: left
+              regex: '(ing|[aA]ction)\w*(Id|Key|Slug)$'
+          - has: { field: operator, regex: '^===$' }
+          - not:
+              has: { field: right, regex: '^(null|undefined)$' }
+examples:
+  - code: |
+      const a = <Button disabled={actionPostId === post.id} />
+    isValid: false
+    file: 'web/components/a.tsx'
+  - code: |
+      const a = <Button disabled={actionPostId === post.id || post.clearance_status === 'in_review'} />
+    isValid: false
+    file: 'web/components/a.tsx'
+  - code: |
+      const a = <RuleRow isDeleting={deletingId === rule.id} />
+    isValid: false
+    file: 'web/components/a.tsx'
+  - code: |
+      const a = <Button disabled={state.savingKey === row.key}>Save</Button>
+    isValid: false
+    file: 'web/components/a.tsx'
+  - code: |
+      const a = <Button disabled={loadingIds.has(post.id)} />
+    isValid: true
+    file: 'web/components/a.tsx'
+  - code: |
+      const a = <Button loading={deletingId === note.id} disabled={deletingId !== null} />
+    isValid: true
+    file: 'web/components/a.tsx'
+  - code: |
+      const a = <RuleRow isEditing={editingId === rule.id} />
+    isValid: true
+    file: 'web/components/a.tsx'
+  - code: |
+      const a = <Button disabled={currentId === post.id} />
+    isValid: true
+    file: 'web/components/a.tsx'

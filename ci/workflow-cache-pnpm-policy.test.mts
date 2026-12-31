@@ -261,7 +261,15 @@ describe('workflow cache and pnpm policies', () => {
     expect(
       workflowCachePnpmViolations(changed(`${workflow}plan-completion.yml`, source)),
     ).toContain(
-      'Script-free install callers differ: .github/workflows/ci-area-coverage.yml#coverage',
+      `Script-free install callers differ: ${[
+        'ci-area-coverage.yml#coverage',
+        'docs-publish.yml#detect-changes',
+        'main-cloudflare-worker.yml#detect-changes',
+        'main-lambdas.yml#detect-changes',
+        'main-storybook.yml#detect-changes',
+      ]
+        .map(caller => workflow + caller)
+        .join(', ')}`,
     )
   })
 

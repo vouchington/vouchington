@@ -37,12 +37,6 @@ A **future change to the signing scheme itself** (as opposed to a key rotation) 
 already-issued signed URLs and independent current consumers. That protocol lifetime, rather than
 historical application schema deployment, determines whether dual verification is required.
 
-A second precedent is the Cloudflare Worker's RSS discovery `Link` header
-(`cloudflare-worker/src/discovery.mts`): it does not enumerate `VALID_RSS_POST_TYPES` and advertise
-every catalog value. It only echoes a `post_type` back into the discovery link when the incoming
-request itself already carries a single, catalog-valid `post_types` query param. A worker-first
-deploy that adds a new value to `@ts-shared/feed-capabilities` therefore cannot cause the worker to
-advertise that value on its own — nothing emits it until some upstream caller (the web app) starts
-sending requests that carry it, which is itself gated on that caller's own deploy. The coupling to
-watch for a new post type is web-backend deploying the same commit out of order, not worker-backend;
-deploy backend acceptance of the new value at or before the web starts requesting it.
+The web app advertises a topic's RSS feed (`web/lib/seo/posts-rss-url.ts`) with a `post_type` only
+when the page's own `post_types` query holds a single valid value. A new post type still needs the
+backend to accept it no later than the web app starts requesting it.

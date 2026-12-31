@@ -47,6 +47,7 @@ const entityTypes = {
   post_deleted: true,
   image: true,
   url: true,
+  profile_link: true,
   community: true,
   rss_feed_item: true,
   api_key: true,

@@ -42,3 +42,8 @@ export function createReadHnswSettingsProbeForTest(): SQLStatement {
            current_setting('hnsw.ef_search', true) AS ef_search,
            current_setting('hnsw.max_scan_tuples', true) AS max_scan_tuples`
 }
+
+export function createPlanSettingsProbeForTest(): SQLStatement {
+  return sql`/* planSettingsProbe */
+    SELECT current_setting('plan_cache_mode') AS plan_cache_mode, current_setting('jit') AS jit`
+}

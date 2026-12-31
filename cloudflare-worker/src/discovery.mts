@@ -1,4 +1,3 @@
-import { VALID_RSS_POST_TYPES, isCatalogValue } from '@ts-shared/feed-capabilities'
 import { isPrivateDiscoveryPath } from '@ts-shared/route-classification'
 
 import { getSiteOrigin } from './discovery-origin.mts'
@@ -12,12 +11,6 @@ type LinkEntry = {
   title?: string
 }
 
-const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
-
-const PUBLIC_TOPIC_SECTION_RE =
-  /^\/(bank-account|card|referral-program|rewards-program|rewards-program-status|source|topic)\/([^/]+)\/(posts|reviews|experiences|latest|news)\/?$/
-const PUBLIC_USER_PROFILE_RE = /^\/user\/([^/]+)\/?$/
-
 export function addDiscoveryHeaders(response: Response, requestUrl: URL, env: Env): Response {
   const entries = buildDiscoveryLinkEntries(requestUrl, env)
   if (entries.length === 0) return response
@@ -29,12 +22,7 @@ function buildDiscoveryLinkEntries(requestUrl: URL, env: Env): LinkEntry[] {
     return []
   }
 
-  const entries = buildSiteLinkEntries(env)
-  const routeRssEntry = buildRouteRssLinkEntry(requestUrl)
-  if (routeRssEntry) {
-    entries.push(routeRssEntry)
-  }
-  return entries
+  return buildSiteLinkEntries(env)
 }
 
 function buildSiteLinkEntries(env: Env): LinkEntry[] {
@@ -69,83 +57,6 @@ function buildSiteLinkEntries(env: Env): LinkEntry[] {
     return entries.filter(entry => entry.rel !== 'sitemap')
   }
   return entries
-}
-
-function buildRouteRssLinkEntry(requestUrl: URL): LinkEntry | null {
-  const topicMatch = requestUrl.pathname.match(PUBLIC_TOPIC_SECTION_RE)
-  if (topicMatch) {
-    const [, routeKind, topicSlug, section] = topicMatch
-    const decodedTopic = decodePathSegment(topicSlug!)
-    if (!decodedTopic || UUID_RE.test(decodedTopic)) return null
-    const encodedTopic = encodeURIComponent(decodedTopic)
-    const href = buildTopicSectionRssHref(
-      routeKind!,
-      section!,
-      encodedTopic,
-      requestUrl.searchParams,
-    )
-    return {
-      href,
-      rel: 'alternate',
-      type: 'application/rss+xml',
-      title: 'RSS feed',
-    }
-  }
-
-  const userMatch = requestUrl.pathname.match(PUBLIC_USER_PROFILE_RE)
-  if (userMatch) {
-    const decodedUsername = decodePathSegment(userMatch[1]!)
-    if (!decodedUsername) return null
-    const encodedUsername = encodeURIComponent(decodedUsername)
-    return {
-      href: `/rss/posts?user=${encodedUsername}`,
-      rel: 'alternate',
-      type: 'application/rss+xml',
-      title: 'RSS feed',
-    }
-  }
-
-  return null
-}
-
-function decodePathSegment(value: string): string | null {
-  try {
-    return decodeURIComponent(value)
-  } catch {
-    return null
-  }
-}
-
-function buildTopicSectionRssHref(
-  routeKind: string,
-  section: string,
-  encodedTopic: string,
-  searchParams: URLSearchParams,
-): string {
-  if (section === 'reviews') {
-    return `/rss/posts?topics=${encodedTopic}&post_type=review`
-  }
-  if (section === 'experiences') {
-    return `/rss/posts?topics=${encodedTopic}&post_type=experience`
-  }
-  if (section === 'latest') {
-    const filterName = routeKind === 'source' ? 'sources' : 'topics'
-    return `/rss/news?${filterName}=${encodedTopic}`
-  }
-  if (section === 'news') {
-    return `/rss/news?category_topic=${encodedTopic}`
-  }
-
-  const rawPostTypes = searchParams.get('post_types')
-  if (!rawPostTypes) {
-    return `/rss/posts?topics=${encodedTopic}`
-  }
-  const values = rawPostTypes.split(',').filter(Boolean)
-  const firstValue = values[0]
-  if (values.length !== 1 || !isCatalogValue(VALID_RSS_POST_TYPES, firstValue)) {
-    return `/rss/posts?topics=${encodedTopic}`
-  }
-  return `/rss/posts?topics=${encodedTopic}&post_type=${encodeURIComponent(firstValue)}`
 }
 
 function formatLinkHeader(entries: LinkEntry[]): string {

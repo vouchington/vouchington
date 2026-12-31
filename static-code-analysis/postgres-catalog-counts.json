@@ -4365,6 +4365,7 @@
     "user_phone_numbers.user_phone_numbers_pkey",
     "user_phone_numbers.user_phone_numbers_user_id_phone_number_key",
     "user_profile_links.idx_user_profile_links__image_id",
+    "user_profile_links.idx_user_profile_links__updated_at_id_image",
     "user_profile_links.idx_user_profile_links__url_id",
     "user_profile_links.idx_user_profile_links__user_id_sort",
     "user_profile_links.user_profile_links_pkey",

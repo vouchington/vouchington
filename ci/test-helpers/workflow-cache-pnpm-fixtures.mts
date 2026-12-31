@@ -1,7 +1,14 @@
 export const workflow = '.github/workflows/'
 export const action = '.github/actions/'
 export const setup = 'vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@sha'
-const scriptFree = ['ci-area-coverage.yml#coverage', 'plan-completion.yml#audit']
+const scriptFree = [
+  'ci-area-coverage.yml#coverage',
+  'docs-publish.yml#detect-changes',
+  'main-cloudflare-worker.yml#detect-changes',
+  'main-lambdas.yml#detect-changes',
+  'main-storybook.yml#detect-changes',
+  'plan-completion.yml#audit',
+]
 export const base = new Map<string, string>([
   ...scriptFree
     .map(owner => {

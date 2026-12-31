@@ -1,5 +1,5 @@
 import { requiredBasicAuthDecision } from '@vouchington/edge'
-import { INTERNAL_REFERENCE_BASIC_AUTH_CHALLENGE } from './basic-auth.mts'
+import { INTERNAL_REFERENCE_BASIC_AUTH_CHALLENGE } from './internal-reference-basic-auth-challenge.mts'
 
 interface StorybookPagesEnv {
   ASSETS?: { fetch(request: Request): Promise<Response> }

@@ -5,3 +5,5 @@ Local parsing of code or SQL (`AGENTS.md`) blocks a merge. Report a change that 
 For each request path a PR changes, its description states the PostgreSQL statements per request before and after, cold and warm. Report a removed cache or an added per-request read as a regression unless the PR explains why it is needed. A changed budget in `backend/api/statement-*.json` needs an explanation too; a number raised only to pass the test is a regression.
 
 A lint rule here is a reminder, not a barrier against avoiding it. Report a form that an ast-grep or Oxlint rule misses only when code in the repository uses that form, or when the rule's own comment or the PR claims to cover it. Do not report aliased imports, namespace calls, paired tags or computed names that nothing here uses. Still report a rule that flags correct code, or that exempts more code than its reason covers.
+
+`.no-mistakes/postgres-locks.json` is generated, and the tool writes each entry's reason. Do not ask for a reason in an entry, or for the entry to explain why the query is safe. Report an entry only when its query takes a row lock and the code has no `lock-reason:` comment beside it.
