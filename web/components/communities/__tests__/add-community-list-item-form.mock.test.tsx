@@ -3,11 +3,13 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { toast } from 'sonner'
 import { AddCommunityListItemForm } from '../add-community-list-item-form'
 
+const refresh = vi.hoisted(() => vi.fn<() => void>())
+
 vi.mock(
   import('next/navigation'),
   () =>
     ({
-      useRouter: () => ({ refresh: vi.fn<VitestLooseMock>() }),
+      useRouter: () => ({ refresh }),
     }) as unknown as typeof import('next/navigation'),
 )
 
@@ -196,7 +198,7 @@ describe('AddCommunityListItemForm', () => {
     resolveFn()
   })
 
-  it('shows ApiError message on failure', async () => {
+  it('refreshes on conflict while retaining the rejection reason', async () => {
     mockAddCommunityListItemByType.mockRejectedValueOnce(
       new ApiError('Topic already in list', 409, 'conflict'),
     )
@@ -211,6 +213,8 @@ describe('AddCommunityListItemForm', () => {
     await waitFor(() => {
       expect(toast.error).toHaveBeenCalledWith('conflict')
     })
+    expect(refresh).toHaveBeenCalledOnce()
+    expect(toast.success).not.toHaveBeenCalled()
   })
 
   it('shows the configured feed limit when the community list is full', async () => {
