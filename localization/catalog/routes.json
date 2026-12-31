@@ -18255,6 +18255,7 @@
 {"alias":"nav.home","consumer":"web","pattern":"/communities/[slug]/settings/invites"},
 {"alias":"shared.communityArchive.readOnly","consumer":"web","pattern":"/communities/[slug]/settings/invites"},
 {"alias":"shared.countLabel.format","consumer":"web","pattern":"/communities/[slug]/settings/invites"},
+{"alias":"shared.membership.invitationUnavailable","consumer":"web","pattern":"/communities/[slug]/settings/invites"},
 {"alias":"shared.membership.joinApprovedOnly","consumer":"web","pattern":"/communities/[slug]/settings/invites"},
 {"alias":"shared.membership.joinBanned","consumer":"web","pattern":"/communities/[slug]/settings/invites"},
 {"alias":"shared.membership.joinLimitReached","consumer":"web","pattern":"/communities/[slug]/settings/invites"},
