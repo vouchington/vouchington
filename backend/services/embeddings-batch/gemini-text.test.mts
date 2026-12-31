@@ -45,7 +45,8 @@ describe('Gemini text batches', () => {
       const submitted = fixture.run(() => submitGeminiTextBatch(batch))
       await expect(submitted).rejects.toBeInstanceOf(GoogleBatchApiError)
       await expect(submitted).rejects.toMatchObject({ status, storage })
-      fixture.agent.assertNoPendingInterceptors()
+      // Cached tokens can leave the fixture's persistent auth mocks unused.
+      expect(fixture.agent.pendingInterceptors().filter(mock => !mock.persist)).toEqual([])
     },
   )
 
