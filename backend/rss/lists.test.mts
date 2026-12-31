@@ -39,6 +39,24 @@ describe('GET /rss/lists/:id', () => {
       markdown: 'Public list feed test',
     })
     await addListItem(list.id, 'post', postId)
+    const articleSlug = `rss-list-root-article-${crypto.randomUUID()}`
+    const articleId = await insertTestPost({
+      title: 'Root article for comment',
+      slug: articleSlug,
+      createdById: owner.id,
+      postType: 'article',
+      markdown: 'Root article body',
+    })
+    const commentId = await insertTestPost({
+      title: 'Comment added to list',
+      slug: `rss-list-comment-${crypto.randomUUID()}`,
+      createdById: owner.id,
+      postType: 'comment',
+      rootId: articleId,
+      parentId: articleId,
+      markdown: 'Comment body',
+    })
+    await addListItem(list.id, 'post', commentId)
 
     const response = await createRequest().get(`/rss/lists/${list.id}`).expect(200)
     expect(response.headers['content-type']).toContain('application/rss+xml')
@@ -49,6 +67,8 @@ describe('GET /rss/lists/:id', () => {
     expect(response.text).toContain('Article added to list')
     expect(response.text).toContain('https://example.com/')
     expect(response.text).toContain(getSiteUrl(`/discussion/${postSlug}`))
+    expect(response.text).toContain('Comment added to list')
+    expect(response.text).toContain(getSiteUrl(`/article/${articleId}/comment/${commentId}`))
   })
 
   it.each(['private', 'unlisted'] as const)('does not expose a %s list', async visibility => {

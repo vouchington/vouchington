@@ -32,10 +32,18 @@ export default async function MyListsPage() {
       />
       <CreateListButton />
       <MyLists
-        followedLists={followedData.results.flatMap(({ id }) => {
-          const list = followedData.lists[id]
-          return list ? [list] : []
-        })}
+        followedData={{
+          results: followedData.results,
+          page_info: followedData.page_info,
+          lists: Object.fromEntries(
+            followedData.results.flatMap(({ id }) => {
+              const list = followedData.lists[id]
+              return list
+                ? [[id, { id: list.id, name: list.name, description: list.description }] as const]
+                : []
+            }),
+          ),
+        }}
         initialData={{ results: data.results, page_info: data.page_info, lists }}
       />
     </div>
