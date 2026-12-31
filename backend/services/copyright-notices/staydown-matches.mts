@@ -124,6 +124,9 @@ async function recordSurfaceMatches(ownerFilter: SQLStatement) {
       SET match_kind = 'exact', hamming_distance = 0
       WHERE copyright_staydown_matches.match_kind = 'perceptual'
   `)
+  // `.no-mistakes/postgres-locks.json` lists this call as unresolved because the caller supplies
+  // `ownerFilter`. That is safe: every filter in this file is a plain comparison of owner ids, and
+  // the statement has no FOR UPDATE, FOR SHARE, LOCK TABLE or advisory lock.
   const { rowCount } = await write(query)
   return rowCount ?? 0
 }
