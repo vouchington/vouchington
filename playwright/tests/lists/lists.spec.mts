@@ -180,6 +180,7 @@ test('following a public list stays active after reload', async ({ page }) => {
   const followButton = page.getByTestId('list-follow-button')
   await expect(page.getByTestId('list-rss-link')).toBeVisible()
   await expect(followButton).toHaveAttribute('aria-pressed', 'false')
+  await expect(followButton).toBeEnabled()
   await followButton.click()
   await expect(followButton).toHaveAttribute('aria-pressed', 'true')
   await expect(followButton).toBeEnabled()

@@ -60,18 +60,20 @@ app.route('/rss/lists/:id').get(async (ctx: Context) => {
       return [[post.id, getSiteUrl(getPostPagePath(post.post_type, post.slug ?? post.id))] as const]
     }),
   )
-  const completeResults = results.filter(
-    item => item.item_type !== 'post' || postUrls.has(item.entity_id),
-  )
+  const completeResults = results.flatMap(item => {
+    const urls = item.item_type === 'post' ? postUrls : rssItemUrls
+    const link = urls.get(item.entity_id)
+    return link ? [{ item, link }] : []
+  })
   const xml = buildRssXml(
     {
       title: list.name,
       link: listUrl,
       description: escapeHtml(list.description ?? `Items added to ${list.name}`),
     },
-    completeResults.map(item => ({
+    completeResults.map(({ item, link }) => ({
       title: item.entity_label ?? 'Untitled item',
-      link: rssItemUrls.get(item.entity_id) ?? postUrls.get(item.entity_id) ?? listUrl,
+      link,
       description: escapeHtml(`Added to ${list.name}`),
       pubDate: item.created_at,
       guid: `list-item:${item.id}`,

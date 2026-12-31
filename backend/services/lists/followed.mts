@@ -3,7 +3,6 @@ import assert from 'http-assert'
 import { buildPageInfo, decodeUuidCursor, isSimpleCursor } from '@modules/pagination'
 import { clampLimit } from '@services/pagination'
 import type { PageInfo } from '@voucha/types/pagination'
-import { relationLimitsMaxValues } from '@services/entity-relations/relation-limits-config'
 import type { List } from './types.mts'
 import { rowToList } from './list-row.mts'
 
@@ -52,30 +51,25 @@ export async function searchFollowedLists(
       JOIN user_lists l ON l.id = f.object_id
       WHERE f.subject_id = $1 AND f.deleted_at IS NULL
         AND l.removed_at IS NULL AND l.owner_user_id <> $1
-      ORDER BY f.object_id DESC LIMIT $4
-    ), page AS (
-      (SELECT id, available FROM followed WHERE available AND ($2::uuid IS NULL OR id < $2)
-       ORDER BY id DESC LIMIT $3)
-      UNION ALL
-      SELECT id, available FROM followed WHERE NOT available AND $2 IS NULL
+        AND ($2::uuid IS NULL OR f.object_id < $2)
+      ORDER BY f.object_id DESC LIMIT $3
     )
     SELECT f.id, f.available, l.owner_user_id, l.name, l.description, l.visibility,
            l.created_at, l.updated_at, l.removed_at
-    FROM page f
+    FROM followed f
     LEFT JOIN user_lists l ON f.available AND l.id = f.id
     ORDER BY f.id DESC`,
-    [currentUserId, after, limit + 1, relationLimitsMaxValues.follow_list],
+    [currentUserId, after, limit + 1],
     options,
   )
-  const visible = rows.filter(row => row.available)
-  const hasNextPage = visible.length > limit
-  const results = visible.slice(0, limit).map(rowToList)
+  // Page accepted bookmarks, including unavailable ones, independently of admission limits.
+  const page = rows.slice(0, limit)
   return {
-    results,
-    unavailable_list_ids: rows.flatMap(row => (row.available ? [] : [row.id as string])),
-    page_info: buildPageInfo(results, {
-      hasNextPage,
-      getCursor: list => ({ id: list.id }),
+    results: page.flatMap(row => (row.available ? [rowToList(row)] : [])),
+    unavailable_list_ids: page.flatMap(row => (row.available ? [] : [row.id as string])),
+    page_info: buildPageInfo(page, {
+      hasNextPage: rows.length > limit,
+      getCursor: row => ({ id: row.id as string }),
     }),
   }
 }

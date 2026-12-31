@@ -59,15 +59,16 @@ export function MyLists({
       ),
     ).values(),
   ]
-  const { focus, pending, failed, rows, unfollow } = useUnavailableFollows(
-    followedPagination.pages[0]!.unavailable_list_ids,
-  )
+  const unavailable = [
+    ...new Set(followedPagination.pages.flatMap(page => page.unavailable_list_ids)),
+  ]
+  const { focus, pending, failed, rows, unfollow } = useUnavailableFollows(unavailable)
   const hasFollowedSection =
     followedLists.length > 0 || followedPagination.hasNextPage || rows.length > 0
 
   return (
     <div className='space-y-6'>
-      {!hasFollowedSection && followedData.unavailable_list_ids.length > 0 && <ListEnd />}
+      {!hasFollowedSection && unavailable.length > 0 && <ListEnd />}
       {hasFollowedSection && (
         <section
           aria-labelledby='followed-lists-heading'
@@ -113,7 +114,7 @@ export function MyLists({
             fetchError={followedPagination.fetchError}
             clearError={followedPagination.clearError}
             resetKey={followedPagination.resetKey}
-            itemCount={followedLists.length}
+            itemCount={followedLists.length + rows.length}
             emptyState={null}
           >
             <ul className='wrap-anywhere space-y-2'>

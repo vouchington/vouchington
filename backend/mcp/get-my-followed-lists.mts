@@ -37,7 +37,8 @@ const tool: MergedToolSource<ToolArgs, ToolResult> = {
       unavailable_list_ids: {
         type: 'array',
         items: { type: 'string', format: 'uuid' },
-        description: 'On the first page, IDs of unavailable lists you can unfollow.',
+        description:
+          'IDs of unavailable lists you can unfollow on this page. They share the results cursor.',
       },
     }),
   },

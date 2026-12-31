@@ -40,6 +40,31 @@ describe('GET /api/v1/lists', () => {
 })
 
 describe('GET /api/v1/lists/following', () => {
+  it('advances through unavailable follows without losing the next public list', async () => {
+    const owner = await createTestUser()
+    const request = createRequest()
+    await request.authenticateAs(await createTestUser())
+    const makeList = () =>
+      insertTestList({ ownerUserId: owner.id, name: createRandomString(8), visibility: 'public' })
+    const ids = [(await makeList()).id, (await makeList()).id].toSorted()
+    const [older, newer] = ids
+    await request.put(`/api/v1/bookmarks/list/${older}/follow`).expect(200)
+    await request.put(`/api/v1/bookmarks/list/${newer}/follow`).expect(200)
+    await setTestListVisibility(newer!, 'private')
+    const first = await request.get('/api/v1/lists/following?limit=1').expect(200)
+    expect(first.body.results).toEqual([])
+    expect(first.body.unavailable_list_ids).toEqual([newer])
+    expect(first.body.page_info.has_next_page).toBe(true)
+    const last = await request
+      .get(
+        `/api/v1/lists/following?limit=1&after=${encodeURIComponent(first.body.page_info.end_cursor)}`,
+      )
+      .expect(200)
+    expect(last.body.results).toEqual([{ __entity_type: 'list', id: older }])
+    expect(last.body.unavailable_list_ids).toEqual([])
+    expect(last.body.page_info.has_next_page).toBe(false)
+  })
+
   it('returns followed public lists and hides them while their visibility is not public', async () => {
     const owner = await createTestUser()
     const follower = await createTestUser()
