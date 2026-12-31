@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { EmptyState } from '@/components/shared/empty-state'
 import { PaginatedListFooter } from '@/components/shared/paginated-list-footer'
@@ -8,6 +8,7 @@ import { ListItemRow } from '@/components/lists/list-item-row'
 import { getPaginatedPage } from '@/lib/api/client'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { listHref } from '@/lib/links/entity-href'
+import onError from '@/lib/on-error'
 import type { ListsFeedResponseBody } from '@/types/api-responses'
 import { loadVisibleFeed } from './load-visible-feed'
 
@@ -23,6 +24,13 @@ export function FollowedListsFeed({
   const [feed, setFeed] = useState(initial)
   if (feed.pages[0] !== initialData) setFeed(initial)
   const { pages, loadingMore, fetchError } = feed
+  const active = useRef<ListsFeedResponseBody | null>(null)
+  useLayoutEffect(() => {
+    active.current = initialData
+    return () => {
+      active.current = null
+    }
+  }, [initialData])
   const lastPage = pages.at(-1)!
   const hasNextPage = lastPage.page_info.has_next_page
   const rows = [
@@ -30,7 +38,7 @@ export function FollowedListsFeed({
       pages.flatMap(page =>
         page.results.flatMap(({ id }) => {
           const item = page.list_items[id]
-          return item ? [[id, item] as const] : []
+          return item ? [[`${item.item_type}:${item.entity_id}`, item] as const] : []
         }),
       ),
     ).values(),
@@ -64,6 +72,10 @@ export function FollowedListsFeed({
         current.pages === pages ? { ...initial, pages: [...pages, page] } : current,
       )
     } catch (err) {
+      if (active.current !== initialData) return
+      onError(err, {
+        fallback: t('extracted.shared.paginatedListFooter.failedToLoadMore_e1499d61'),
+      })
       const failure = err instanceof Error ? err : new Error(String(err))
       setFeed(current =>
         current.pages === pages ? { pages, loadingMore: false, fetchError: failure } : current,

@@ -2,10 +2,15 @@ import '@/test-helpers/i18n/mock-json-messages'
 import { get } from '@/test-helpers/lib/api/followed-feed-requests'
 import { render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { FollowedListsSection } from './followed-lists-section'
 import FollowedListsPage, { generateMetadata } from './page'
 
 vi.mock(import('@/lib/auth/require-current-user'), () => ({
   requireCurrentUser: vi.fn<VitestLooseMock>(),
+}))
+vi.mock(import('@/components/shared/session-suspense'), () => ({
+  SessionSuspense: (({ fallback }: { fallback?: React.ReactNode }) =>
+    fallback) as unknown as typeof import('@/components/shared/session-suspense').SessionSuspense,
 }))
 vi.mock(import('@/components/feed/feed-top-section'), () => ({ FeedTopSection: () => <header /> }))
 vi.mock(import('@/components/lists/list-item-row'), () => ({
@@ -27,7 +32,12 @@ describe('News Lists continuation', () => {
       .mockResolvedValueOnce({ results: [], page_info: { has_next_page: true, end_cursor: 'a' } })
       .mockResolvedValueOnce({ results: [], page_info: { has_next_page: true, end_cursor: 'b' } })
     expect((await generateMetadata()).title).toBeTruthy()
-    const { container } = render(await FollowedListsPage())
+    const shell = render(await FollowedListsPage())
+    expect(screen.getByRole('banner')).toBeInTheDocument()
+    expect(shell.container.querySelector('[aria-hidden]')).toBeInTheDocument()
+    expect(get).not.toHaveBeenCalled()
+    shell.unmount()
+    const { container } = render(await FollowedListsSection())
     expect(get).toHaveBeenCalledTimes(2)
     expect(screen.getByRole('button', { name: 'Load more' })).toBeInTheDocument()
     expect(container.textContent).not.toContain('No items yet')
@@ -39,7 +49,7 @@ describe('News Lists continuation', () => {
       list_items: { i: { list_id: 'l', list_name: 'Weekend', path: '/post/p' } },
       page_info: { has_next_page: false, end_cursor: null },
     })
-    render(await FollowedListsPage())
+    render(await FollowedListsSection())
     expect(get).toHaveBeenCalledWith('/api/v1/lists/feed', { searchParams: { after: undefined } })
     expect(screen.getAllByRole('link').map(link => link.textContent)).toEqual([
       'Weekend',
@@ -53,7 +63,7 @@ describe('News Lists continuation', () => {
       page_info: { has_next_page: false, end_cursor: null },
     })
 
-    render(await FollowedListsPage())
+    render(await FollowedListsSection())
 
     expect(screen.getByText('No items yet')).toBeInTheDocument()
     expect(screen.queryByText('End of list')).toBeNull()
