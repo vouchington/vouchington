@@ -114,6 +114,31 @@ describe('InviteManager errors', () => {
     await waitFor(() => expect(notice).not.toBeInTheDocument())
   })
 
+  it('retains a valid code until another send succeeds', async () => {
+    const attempt = Promise.withResolvers<never>()
+    vi.mocked(sendInvite)
+      .mockResolvedValueOnce({ community_invite: { ...makeCommunityInvite(), code: 'original' } })
+      .mockReturnValueOnce(attempt.promise)
+      .mockResolvedValueOnce({
+        community_invite: { ...makeCommunityInvite(), code: 'replacement' },
+      })
+    renderManager()
+    const email = screen.getByLabelText('Email address')
+    const send = screen.getByRole('button', { name: 'Send Invite' })
+    fireEvent.change(email, { target: { value: 'tests+abc123@voucha.ai' } })
+    fireEvent.click(send)
+    const notice = await screen.findByText('original')
+    fireEvent.change(email, { target: { value: 'tests+def456@voucha.ai' } })
+    fireEvent.click(send)
+    expect(notice).toBeVisible()
+    attempt.reject(new ApiError('Offline', 500))
+    await waitFor(() => expect(send).toBeEnabled())
+    expect(notice).toBeVisible()
+    fireEvent.click(send)
+    expect(await screen.findByText('replacement')).toBeVisible()
+    expect(screen.queryByText('original')).not.toBeInTheDocument()
+  })
+
   it('retires a decided invitation immediately and shows localized recovery', async () => {
     vi.mocked(revokeInvite).mockRejectedValueOnce(new ApiError('already decided', 422))
     renderManager()
@@ -125,7 +150,7 @@ describe('InviteManager errors', () => {
     expect(screen.queryByText('Pending')).not.toBeInTheDocument()
   })
 
-  it('refreshes the accepted status of an invitation from a later page', async () => {
+  it.each([false, true])('retries a failed status refresh with another page: %s', async hasMore => {
     const first = {
       results: [{ __entity_type: 'community_invite' as const, id: 'invite-1' }],
       users: {},
@@ -138,11 +163,17 @@ describe('InviteManager errors', () => {
     const second = {
       results: [{ __entity_type: 'community_invite' as const, id: invite.id }],
       users: {},
-      page_info: { has_next_page: false, start_cursor: null, end_cursor: null },
+      page_info: {
+        has_next_page: hasMore,
+        start_cursor: null,
+        end_cursor: hasMore ? 'next' : null,
+      },
       community_invites: { [invite.id]: invite },
     }
     vi.mocked(getPaginatedPage)
       .mockResolvedValueOnce(second)
+      .mockResolvedValueOnce(first)
+      .mockRejectedValueOnce(new Error('offline'))
       .mockResolvedValueOnce(first)
       .mockResolvedValueOnce({
         ...second,
@@ -157,7 +188,10 @@ describe('InviteManager errors', () => {
     )
     fireEvent.click(screen.getByRole('button', { name: 'Load more' }))
     fireEvent.click(await screen.findByRole('button', { name: 'Revoke' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Retry' }))
     expect(await screen.findByText('Accepted')).toBeVisible()
+    expect(revokeInvite).toHaveBeenCalledTimes(1)
+    expect(getPaginatedPage).toHaveBeenNthCalledWith(4, '/api/v1/communities/c-slug/invites', {})
     expect(screen.queryByRole('button', { name: 'Revoke' })).not.toBeInTheDocument()
   })
 

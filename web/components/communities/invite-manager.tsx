@@ -51,7 +51,6 @@ export function InviteManager({ data, communitySlug, onInviteCreated }: InviteMa
   async function handleSendInvite(e: React.SubmitEvent<HTMLFormElement>) {
     e.preventDefault()
     setError(null)
-    setCreatedInvite(null)
     setSendLoading(true)
     try {
       const created = await sendInvite(communitySlug, {
