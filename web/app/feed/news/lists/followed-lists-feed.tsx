@@ -37,10 +37,7 @@ export function FollowedListsFeed({
   ]
   const reachedEnd = pages.length > 1 && !hasNextPage && !fetchError
   const endMessage = (
-    <div
-      className='space-y-2'
-      data-pw='lists-feed-end'
-    >
+    <div className='space-y-2'>
       <p>{t('shared.listEnd')}</p>
       <Link
         prefetch={false}
