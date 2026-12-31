@@ -52005,6 +52005,92 @@
       "source": "backend/api/v1/posts/post-images.mts",
       "statusKnowledge": "default"
     },
+    "GET:/api/v1/posts/:postId/proof": {
+      "bodyKind": "content",
+      "hash": "f46fb03787438d0398a655531640072438b908d23099bf4c1b2c38503faa4619",
+      "mediaType": "application/json",
+      "mediaTypeKnowledge": "known",
+      "method": "GET",
+      "routeTemplate": "/api/v1/posts/:postId/proof",
+      "schema": {
+        "definitions": {},
+        "root": {
+          "additionalProperties": false,
+          "properties": {
+            "canVerify": {
+              "required": true,
+              "schema": {
+                "type": "boolean"
+              }
+            },
+            "hasProof": {
+              "required": true,
+              "schema": {
+                "type": "boolean"
+              }
+            },
+            "legalHold": {
+              "required": true,
+              "schema": {
+                "type": "boolean"
+              }
+            },
+            "proofFacts": {
+              "required": true,
+              "schema": {
+                "type": "union",
+                "variants": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "proofId": {
+              "required": true,
+              "schema": {
+                "type": "union",
+                "variants": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "proofRequestedUntil": {
+              "required": true,
+              "schema": {
+                "type": "union",
+                "variants": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "proofVerified": {
+              "required": true,
+              "schema": {
+                "type": "boolean"
+              }
+            }
+          },
+          "type": "object"
+        }
+      },
+      "source": "backend/api/v1/posts/post-proof.mts",
+      "statusCodes": [200],
+      "statusKnowledge": "explicit"
+    },
     "GET:/api/v1/posts/:postIdOrSlug": {
       "bodyKind": "content",
       "hash": "66c37020160703fcc6ab5f2d3245f1f667b8072adc0b80b33984a4a29a9f50dd",
@@ -128614,6 +128700,56 @@
       },
       "source": {
         "caseFile": "backend/test-helpers/api-fixtures/native-review-linked-experiences-cases.mts"
+      },
+      "status": 200
+    },
+    {
+      "auth": "fixture-user",
+      "backendResponseContractKey": "GET:/api/v1/posts/:postId/proof",
+      "bodyFile": "responses/native.posts.author-proof.requested.json",
+      "consumers": ["swift-core", "swift-ui", "dotnet-core"],
+      "id": "native.posts.author-proof.requested",
+      "method": "GET",
+      "migratedFrom": ["backend/api/v1/posts/__tests__/post-proof.test.mts"],
+      "path": "/api/v1/posts/70000000-0000-7000-8000-000000005541/proof",
+      "pending": true,
+      "responseSchema": {
+        "hash": "7771fe5811c2f7a173f89987c1c40ac87cd657e27fa5741233247b41ffc34221",
+        "key": "native.posts.author-proof.requested"
+      },
+      "route": {
+        "pathParams": {
+          "postId": "70000000-0000-7000-8000-000000005541"
+        },
+        "routeTemplate": "/api/v1/posts/:postId/proof"
+      },
+      "source": {
+        "caseFile": "backend/test-helpers/api-fixtures/native-author-proof-cases.mts"
+      },
+      "status": 200
+    },
+    {
+      "auth": "fixture-user",
+      "backendResponseContractKey": "GET:/api/v1/posts/:postId/proof",
+      "bodyFile": "responses/native.posts.author-proof.attached.json",
+      "consumers": ["swift-core", "swift-ui", "dotnet-core"],
+      "id": "native.posts.author-proof.attached",
+      "method": "GET",
+      "migratedFrom": ["backend/api/v1/posts/__tests__/post-proof.test.mts"],
+      "path": "/api/v1/posts/70000000-0000-7000-8000-000000005542/proof",
+      "pending": true,
+      "responseSchema": {
+        "hash": "eecc59a24e59cebafa901dcbf1bb5d0063a37c3d8cee2b9eba88fc97ac91b358",
+        "key": "native.posts.author-proof.attached"
+      },
+      "route": {
+        "pathParams": {
+          "postId": "70000000-0000-7000-8000-000000005542"
+        },
+        "routeTemplate": "/api/v1/posts/:postId/proof"
+      },
+      "source": {
+        "caseFile": "backend/test-helpers/api-fixtures/native-author-proof-cases.mts"
       },
       "status": 200
     },

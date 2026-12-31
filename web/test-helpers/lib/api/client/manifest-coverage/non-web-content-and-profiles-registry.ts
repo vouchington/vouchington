@@ -1,6 +1,14 @@
 import { endpoint, type ManifestEndpoint } from './endpoint-registry'
 
 export const contentAndProfilesEndpointRegistry = {
+  'native.posts.author-proof.requested': {
+    method: 'GET',
+    path: '/api/v1/posts/70000000-0000-7000-8000-000000005541/proof',
+  },
+  'native.posts.author-proof.attached': {
+    method: 'GET',
+    path: '/api/v1/posts/70000000-0000-7000-8000-000000005542/proof',
+  },
   'native.posts.topic-recommendation.create': {
     method: 'POST',
     path: '/api/v1/posts',
