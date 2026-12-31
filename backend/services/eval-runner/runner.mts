@@ -1,3 +1,4 @@
+import { type reportFailure, isAdmissionFailure } from './report-failure.mts'
 import { handleAgentTopics } from './agent-topics.mts'
 import { dispatch, type Dependencies } from './dispatch.mts'
 import type { JsonBatchResult } from '@modules/model-providers'
@@ -18,12 +19,7 @@ import {
   deferEvalPoll,
   type EvalJob,
 } from '@services/evals/job-store'
-import {
-  type reportFailure,
-  reconcileRefusal,
-  unavailableReceipt,
-  isAdmissionFailure,
-} from './failures.mts'
+import { reconcileRefusal, unavailableReceipt } from './failures.mts'
 import assert from 'http-assert'
 import { nextStep, planRequests } from './rounds.mts'
 import { loadPrompts } from '@services/evals/admission-classifiers'

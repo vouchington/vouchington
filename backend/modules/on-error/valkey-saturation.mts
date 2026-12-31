@@ -13,12 +13,13 @@ export type ValkeySaturationContext = {
 
 /**
  * Record a single Valkey inflight-saturation retry attempt.
- * Emits a console warning in development/CI, adds a Sentry breadcrumb so the
+ * Emits a throttled warning in deployed services, adds a Sentry breadcrumb so the
  * retry trail is visible when a subsequent onError() call fires, and captures
  * an alertable warning event for saturation monitoring.
  */
 export function recordValkeySaturation(context: ValkeySaturationContext): void {
-  if (shouldLogToConsole()) {
+  const capture = shouldCaptureSentryMessage(context)
+  if (shouldLogToConsole(capture)) {
     console.warn(
       '[valkey] inflight saturation retry',
       consoleContext(
@@ -37,7 +38,7 @@ export function recordValkeySaturation(context: ValkeySaturationContext): void {
     level: 'warning',
     data: context,
   })
-  if (shouldCaptureSentryMessage(context)) {
+  if (capture) {
     Sentry.captureMessage('valkey_inflight_saturation', {
       level: 'warning',
       tags: {

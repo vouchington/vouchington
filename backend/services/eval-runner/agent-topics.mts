@@ -15,7 +15,7 @@ import { checkpointEvalJob, type EvalJob } from '@services/evals/job-store'
 import type { Attempt } from '@services/evals/run-types'
 import type { Prompt } from '@services/evals/admission-classifiers'
 import type { Dependencies } from './dispatch.mts'
-import { isAdmissionFailure, reportFailure } from './failures.mts'
+import { isAdmissionFailure, reportFailure } from './report-failure.mts'
 import { evalPilotFailure } from './execution.mts'
 import { collectBatchUsage, checkpointPaidAttempt } from './usage.mts'
 import {

@@ -10,7 +10,7 @@ import { MODEL_PRICES } from '@modules/model-providers/pricing-table'
 import { getUsageCostMicrounits } from '@vouchington/ai/usage'
 import type { Dependencies } from './dispatch.mts'
 import { evalPilotFailure } from './execution.mts'
-import { reportFailure } from './failures.mts'
+import { reportFailure } from './report-failure.mts'
 import { advanceRound, checkpointImmediateStep } from './history.mts'
 import type { EvalSnapshot } from './render.mts'
 import { decideStoryPostJudgeVotes } from './story-post.mts'
@@ -121,7 +121,7 @@ export async function judgePendingAttempts(
         result = { result: await (bgSession ? bgSession.run(invoke) : invoke()) }
       }
     } catch (err) {
-      detail = reportFailure(job, 'judge', err)
+      detail = reportFailure(job, 'judge', err, judgeSelection)
       result = evalPilotFailure(err, signal)
     }
     const billed = 'result' in result ? result.result : result.billed

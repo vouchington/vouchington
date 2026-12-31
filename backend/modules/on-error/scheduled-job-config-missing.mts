@@ -1,6 +1,8 @@
 import Sentry from './sentry.mts'
-import { shouldLogToConsole } from './should-log-to-console.mts'
+import { hourlyConsoleWarning } from './should-log-to-console.mts'
 import { consoleContext } from './console-format.mts'
+
+const shouldWarn = hourlyConsoleWarning()
 
 /**
  * Record that a scheduled or reconcile job skipped its run because required configuration (e.g. a
@@ -14,7 +16,7 @@ import { consoleContext } from './console-format.mts'
  * the config; a job created by a real event (an email that arrived) should fail instead.
  */
 export function recordScheduledJobConfigMissing(jobName: string, missingEnvVar: string): void {
-  if (shouldLogToConsole()) {
+  if (shouldWarn(`${jobName}:${missingEnvVar}`)) {
     console.warn(
       '[scheduled-job] skipping run, missing required config',
       consoleContext({ jobName, missingEnvVar }),

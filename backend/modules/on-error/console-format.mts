@@ -5,9 +5,59 @@ export function useFullConsoleOutput(): boolean {
   return (process.env.NODE_ENV || 'development') === 'development' || !!process.env.CI
 }
 
+const SENSITIVE =
+  /sk-|AIza|bearer\s|authorization|api[_ -]?key\s*[:=]|key provided:|(?:prompt|messages|input|content|system)["']?\s*[:=]|access_token|x-api-key\s+\S+|[A-Za-z0-9_-]{40}\.[A-Za-z0-9_-]{10}/i
+
+function diagnosticIdentifier(value: unknown) {
+  return typeof value === 'string' && SAFE_CODE.test(value) && !SENSITIVE.test(value)
+    ? value
+    : undefined
+}
+
+// Only this report can add provider diagnostics. Ordinary Error.extra remains private.
+export class EvalProviderFailure extends Error {
+  readonly extra: Record<string, unknown>
+  readonly #fields: Record<string, unknown>
+
+  constructor(
+    detail: {
+      jobId: string
+      stage: string
+      provider: string
+      model: string
+      code: string
+      status: number | undefined
+    },
+    diagnostics: {
+      providerErrorType: unknown
+      providerRequestId: unknown
+      providerMessage: string | undefined
+    },
+  ) {
+    const { jobId, stage, provider, model, code, status } = detail
+    super(`Eval ${stage} failed (${status ?? code})`)
+    const { providerErrorType, providerRequestId, providerMessage } = diagnostics
+    this.extra = detail
+    this.#fields = Object.freeze({
+      ...consoleContext({ jobId, stage, provider, model, code, status }),
+      providerErrorType: diagnosticIdentifier(providerErrorType),
+      providerRequestId: diagnosticIdentifier(providerRequestId),
+      providerMessage:
+        providerMessage && !SENSITIVE.test(providerMessage)
+          ? providerMessage.replace(/\s+/g, ' ').trim().slice(0, 300)
+          : undefined,
+    })
+  }
+
+  consoleFields() {
+    return this.#fields
+  }
+}
+
 export function formatConsoleError(error: Error): string {
   try {
     const projection = projectError(error, 0)
+    const diagnostics = error instanceof EvalProviderFailure ? error.consoleFields() : undefined
     // Remove the entire message first: multiline messages can themselves contain `at ...` text.
     const heading = error.name
       ? error.message
@@ -18,7 +68,7 @@ export function formatConsoleError(error: Error): string {
     const frames = (stack.startsWith(heading) ? stack.slice(heading.length) : '')
       .split('\n')
       .filter(line => /^\s+at\s(?:.+ \()?[^()\r\n]+:\d+:\d+\)?$/.test(line))
-    return `${projection.name}: ${JSON.stringify({ ...projection, frames })}`
+    return `${projection.name}: ${JSON.stringify({ ...projection, ...diagnostics, frames })}`
   } catch {
     return 'Error: [Unavailable error metadata]'
   }

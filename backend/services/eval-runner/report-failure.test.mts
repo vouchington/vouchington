@@ -1,0 +1,121 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { ModelProviderError } from '@vouchington/ai/providers'
+import { reportFailure } from './report-failure.mts'
+
+const job = {
+  id: 'job-1',
+  progress: {
+    keyId: null,
+    armIndex: 0,
+    arms: [
+      {
+        provider: 'anthropic' as const,
+        model: 'claude-haiku-5-5',
+        prompt_version_id: 'version',
+        provider_batch_ids: [],
+        is_production_equivalent: false,
+      },
+    ],
+  },
+}
+
+function failure(status: number, message: string) {
+  const cause = Object.assign(new Error('private-sdk'), {
+    request: { body: 'private-prompt', headers: { authorization: 'Bearer private-key' } },
+    headers: { authorization: 'private-header' },
+    error: { request_id: 'req_123', error: { type: 'invalid_request_error', message } },
+  })
+  return new ModelProviderError('invalid-request', 'private-wrapper', {
+    status,
+    retryClass: 'permanent',
+    cause,
+  })
+}
+
+describe('reportFailure', () => {
+  beforeEach(() => {
+    vi.stubEnv('NODE_ENV', 'production')
+    vi.stubEnv('CI', '')
+    vi.spyOn(console, 'error').mockReturnValue(undefined)
+    vi.spyOn(console, 'warn').mockReturnValue(undefined)
+    vi.clearAllMocks()
+  })
+
+  afterEach(() => {
+    vi.restoreAllMocks()
+    vi.unstubAllEnvs()
+  })
+
+  it.each([400, 401, 403, 404])('projects one bounded, single-line rejection for %i', status => {
+    const detail = reportFailure(
+      job,
+      'agent',
+      failure(status, `Bad\n  parameter ${'x'.repeat(400)}`),
+    )
+    expect(console.error).toHaveBeenCalledOnce()
+    const line = String(vi.mocked(console.error).mock.calls[0]![0])
+    expect(line).not.toMatch(/private-|[\r\n]/)
+    expect(JSON.parse(line.slice(line.indexOf('{')))).toMatchObject({
+      jobId: 'job-1',
+      stage: 'agent',
+      status,
+      code: 'invalid-request',
+      provider: 'anthropic',
+      model: 'claude-haiku-5-5',
+      providerErrorType: 'invalid_request_error',
+      providerRequestId: 'req_123',
+      providerMessage: `Bad parameter ${'x'.repeat(286)}`,
+    })
+    expect(detail).not.toHaveProperty('providerMessage')
+    expect(console.warn).not.toHaveBeenCalled()
+  })
+
+  it('omits personal, transient and credential-bearing explanations and ignores personal alarms', () => {
+    const personal = { ...job, progress: { ...job.progress, keyId: 'key-id' } }
+    reportFailure(personal, 'personal', failure(400, 'private-personal'))
+    reportFailure(job, 'agent', failure(429, 'private-transient'))
+    reportFailure(job, 'agent', failure(401, 'Incorrect API key provided: sk-private-key'))
+    reportFailure(
+      personal,
+      'personal',
+      new ModelProviderError('authentication', 'private', { status: 401, retryClass: 'permanent' }),
+    )
+    expect(console.error).toHaveBeenCalledTimes(3)
+    expect(JSON.stringify(vi.mocked(console.error).mock.calls)).not.toMatch(
+      /private|providerMessage/,
+    )
+    expect(console.warn).not.toHaveBeenCalled()
+  })
+
+  it('drops echoed inputs and never uses an SDK message as the parsed body', () => {
+    reportFailure(job, 'agent', failure(400, 'Invalid input: {"content":"private-prompt"}'))
+    reportFailure(
+      job,
+      'agent',
+      new ModelProviderError('invalid-request', 'private-wrapper', {
+        retryClass: 'permanent',
+        status: 400,
+        cause: Object.assign(new Error('private-sdk'), { error: new Error('private-nested') }),
+      }),
+    )
+    expect(console.error).toHaveBeenCalledTimes(2)
+    expect(JSON.stringify(vi.mocked(console.error).mock.calls)).not.toMatch(
+      /private|providerMessage/,
+    )
+  })
+
+  it('attributes operator alarms to the actual judge provider', () => {
+    reportFailure(
+      job,
+      'judge',
+      new ModelProviderError('permission', 'private', { status: 403, retryClass: 'permanent' }),
+      { provider: 'openai', model: 'judge-model' },
+    )
+    expect(console.warn).toHaveBeenCalledExactlyOnceWith('[model-providers] provider alarm', {
+      kind: 'provider-rejected',
+      provider: 'openai',
+      service: 'eval-judge',
+      status: 403,
+    })
+  })
+})

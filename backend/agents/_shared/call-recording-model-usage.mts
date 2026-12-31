@@ -3,11 +3,11 @@ import { assertDailySpendCapNotBreached, SpendCapBreachError } from '@services/a
 import {
   type BilledModelResponse,
   type ModelCallResult,
-  type ModelProviderError,
   isModelProviderError,
 } from '@vouchington/ai/providers'
 import type { ModelSelection } from '@modules/model-providers/types'
-import { recordModelProviderAlarm } from '@modules/on-error'
+import { alarmProviderFailure } from './alarm-provider-failure.mts'
+import type { recordModelProviderAlarm } from '@modules/on-error'
 import { isOpenAIResponseNotCompletedError } from '@vouchington/ai/openai'
 import {
   runWithBackgroundResponseHooks,
@@ -44,14 +44,6 @@ type CallRecordingModelUsageDeps = {
   recordModelUsage?: typeof recordModelUsage
 }
 
-/** Failures an operator must fix: a retry never helps, so each one raises an alarm. */
-const ALARMED_CODES: ReadonlySet<string> = new Set([
-  'client-unavailable',
-  'credit-balance-too-low',
-  'authentication',
-  'permission',
-])
-
 /**
  * Runs one model call and attempts to append its usage row, whichever provider served it: a resolved result,
  * a billed 2xx answer that turned out unusable (a refusal, truncation or schema-invalid output,
@@ -77,7 +69,8 @@ export async function callRecordingModelUsage<T>(
     try {
       await assertGeminiEnabled()
     } catch (err) {
-      if (isModelProviderError(err)) alarmProviderFailure(err, params, deps)
+      if (isModelProviderError(err))
+        alarmProviderFailure(err, agentSlug, selection.provider, deps.recordModelProviderAlarm)
       throw err
     }
   }
@@ -139,28 +132,10 @@ export async function callRecordingModelUsage<T>(
       })
     } else if (isModelProviderError(err)) {
       if (err.billedResponse) await record(err.billedResponse)
-      alarmProviderFailure(err, params, deps)
+      alarmProviderFailure(err, agentSlug, selection.provider, deps.recordModelProviderAlarm)
     }
     throw err
   }
   await record(result)
   return result
-}
-
-function alarmProviderFailure(
-  err: ModelProviderError,
-  { agentSlug, selection }: CallRecordingModelUsageParams,
-  deps: CallRecordingModelUsageDeps,
-): void {
-  if (ALARMED_CODES.has(err.code)) {
-    ;(deps.recordModelProviderAlarm ?? recordModelProviderAlarm)({
-      kind:
-        err.code === 'credit-balance-too-low' || err.code === 'client-unavailable'
-          ? err.code
-          : 'provider-rejected',
-      service: agentSlug,
-      provider: selection.provider,
-      status: err.status,
-    })
-  }
 }

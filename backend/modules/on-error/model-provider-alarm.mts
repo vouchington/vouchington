@@ -30,13 +30,14 @@ export type ModelProviderAlarmContext = {
  */
 export function recordModelProviderAlarm(context: ModelProviderAlarmContext): void {
   const { kind, provider, service, status } = context
-  if (shouldLogToConsole()) {
+  const capture = shouldCapture(`${kind}:${provider}`)
+  if (shouldLogToConsole(capture)) {
     console.warn(
       '[model-providers] provider alarm',
       consoleContext({ kind, provider, service, status }, context),
     )
   }
-  if (!shouldCapture(`${kind}:${provider}`)) return
+  if (!capture) return
   Sentry.captureMessage('model_provider_alarm', {
     level: 'error',
     fingerprint: ['model_provider_alarm', kind, provider],

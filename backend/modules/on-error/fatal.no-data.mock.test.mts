@@ -89,6 +89,27 @@ describe('onFatalError console reporting', () => {
     expect(captureException).toHaveBeenCalledExactlyOnceWith(err, {})
   })
 
+  it('writes one redacted line and captures once with Sentry enabled', async () => {
+    vi.stubEnv('SENTRY_DSN', 'https://public@example.test/123')
+    const { default: onError, recordModelProviderAlarm } = await import('./index.mts')
+    const log = vi.spyOn(console, 'error').mockReturnValue(undefined)
+    const warn = vi.spyOn(console, 'warn').mockReturnValue(undefined)
+    const err = new Error('private')
+    onError(err)
+    expect(sentryMocks.init).toHaveBeenCalledOnce()
+    expect(log).toHaveBeenCalledExactlyOnceWith(formatConsoleError(err))
+    expect(captureException).toHaveBeenCalledExactlyOnceWith(err, {})
+    const alarm = {
+      kind: 'provider-rejected' as const,
+      provider: 'anthropic' as const,
+      service: 'eval',
+    }
+    recordModelProviderAlarm(alarm)
+    recordModelProviderAlarm(alarm)
+    expect(warn).toHaveBeenCalledOnce()
+    expect(sentryMocks.captureMessage).toHaveBeenCalledOnce()
+  })
+
   it.each([false, true])(
     'logs a fatal error once outside CI with Sentry enabled=%s',
     async enabled => {

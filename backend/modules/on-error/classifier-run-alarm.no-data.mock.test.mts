@@ -245,18 +245,23 @@ describe('recordClassifierRunAlarm', () => {
     }
   })
 
-  it('reports every at-once alarm each time it happens', async () => {
+  it('limits console repeats while reporting every at-once alarm to Sentry', async () => {
+    vi.stubEnv('CI', '')
+    const warn = vi.spyOn(console, 'warn').mockReturnValue(undefined)
     vi.stubEnv('NODE_ENV', 'production')
     try {
       const { recordClassifierRunAlarm } = await import('./classifier-run-alarm.mts')
 
       for (const once of [clientUnavailable, providerRejected, sweepBound]) {
         captureMessage.mockClear()
+        warn.mockClear()
         recordClassifierRunAlarm(once)
         recordClassifierRunAlarm(once)
+        expect(warn).toHaveBeenCalledOnce()
         expect(captureMessage).toHaveBeenCalledTimes(2)
       }
     } finally {
+      warn.mockRestore()
       vi.unstubAllEnvs()
     }
   })
