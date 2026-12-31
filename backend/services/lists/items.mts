@@ -1,4 +1,5 @@
 import { clampLimit } from '@services/pagination'
+import { getRssFeedItemsWorkLimit } from '../rss-feed-items/work-limits.mts'
 import { read, withPrimaryReads, write } from '@data-stores/psql'
 import assert from 'http-assert'
 import { buildPageInfo, decodeUuidCursor, encodeCursor, isSimpleCursor } from '@modules/pagination'
@@ -23,8 +24,6 @@ type ListItemPageRow = Record<string, unknown> & {
   item_type: ListItemType
   raw_end_id?: string | null
 }
-
-const UNREAD_CANDIDATE_LIMIT = 1_000
 
 export async function removeListItem(
   listId: string,
@@ -73,7 +72,8 @@ export async function searchListItems(
   const limit = clampLimit(requestedLimit, 20)
 
   const unread = options.read === false && !!options.currentUserId
-  const rawLimit = (unread ? UNREAD_CANDIDATE_LIMIT : limit) + 1
+  const candidateLimit = unread ? getRssFeedItemsWorkLimit('unread_candidate_limit') : limit
+  const rawLimit = candidateLimit + 1
   let afterId: string | undefined
   if (options.after) {
     afterId = decodeUuidCursor(
@@ -105,7 +105,7 @@ export async function searchListItems(
   query.append(sql`SELECT candidate_page.*, `)
   query.append(viewer ? listRowReadFlag(viewer) : sql`NULL::boolean`)
   query.append(sql` AS is_read FROM candidate_page`)
-  if (unread) appendUnreadListPage(query, UNREAD_CANDIDATE_LIMIT, limit)
+  if (unread) appendUnreadListPage(query, candidateLimit, limit)
   else query.append(sql`) SELECT * FROM marked_page ORDER BY id DESC`)
 
   const readPage = () => read<ListItemPageRow>(query)

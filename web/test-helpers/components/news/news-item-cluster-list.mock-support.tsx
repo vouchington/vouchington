@@ -137,7 +137,12 @@ export const makeClusterStoryPage = (itemIds: string[]) => ({
 
 export function renderClusterList(
   data: RssFeedItemsFeedResponseBody,
-  options?: { modal?: ReactNode; nav?: boolean; nextPageEndpoint?: string },
+  options?: {
+    modal?: ReactNode
+    nav?: boolean
+    nextPageEndpoint?: string
+    nextPageParams?: { read: boolean }
+  },
 ) {
   const modal = options?.nav ? <ClusterListNavIds /> : options?.modal
   return render(
@@ -145,6 +150,7 @@ export function renderClusterList(
       <NewsItemClusterList
         data={data}
         nextPageEndpoint={options?.nextPageEndpoint}
+        nextPageParams={options?.nextPageParams}
         modal={modal}
       />
     </FeedStyleProvider>,
