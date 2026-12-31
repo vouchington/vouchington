@@ -53,6 +53,8 @@ export async function runPreciseRssRecencyCursorScenario(): Promise<void> {
 
 async function runUnreadSearchScenario(): Promise<void> {
   const cap = getEntityRelationsWorkLimit('unread_candidate_limit')
+  // Keep the read prefix much larger than one scan window even when operators lower the limit.
+  const readPrefixSize = 1_000
   await using transaction = await beginTransaction()
   const seedQuery = sql`/* seedMostlyReadRssSearch */
     INSERT INTO relation__user__read__rss_feed_item (subject_id, object_id)
@@ -60,7 +62,7 @@ async function runUnreadSearchScenario(): Promise<void> {
     FROM rss_feed_items item
     WHERE item.deleted_at IS NULL AND `
     .append(itemHasDiscoverableSourceSql('item.id'))
-    .append(sql` ORDER BY item.published_at DESC, item.id DESC LIMIT ${cap}`)
+    .append(sql` ORDER BY item.published_at DESC, item.id DESC LIMIT ${readPrefixSize}`)
   await transaction(seedQuery)
 
   const scenario = 'rss-feed-items-search-unread-mostly-read'
