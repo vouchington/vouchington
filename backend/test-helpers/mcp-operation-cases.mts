@@ -54,9 +54,9 @@ function mergedUserCases(): OperationCase[] {
     group.options.map(entry => `${group.name}.${entry.option}`),
   )
   if (
-    keys.length !== 61 ||
-    userFixtures.cases.length !== 66 ||
-    userFixtureKeys.size !== 61 ||
+    keys.length !== 62 ||
+    userFixtures.cases.length !== 67 ||
+    userFixtureKeys.size !== 62 ||
     keys.some(key => !userFixtureKeys.has(key)) ||
     [...userFixtureKeys].some(key => !keys.includes(key))
   ) {
@@ -177,8 +177,8 @@ export function currentOperationCases(): OperationCase[] {
     ...audiences.flatMap(audience => singleCases(audience, mergedNames)),
   ]
   if (
-    cases.length !== 335 ||
-    new Set(cases.map(row => `${row.name}.${row.option ?? ''}`)).size !== 330
+    cases.length !== 336 ||
+    new Set(cases.map(row => `${row.name}.${row.option ?? ''}`)).size !== 331
   )
     throw new Error('current operation inventory drift')
   for (const audience of audiences) {

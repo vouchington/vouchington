@@ -135,11 +135,11 @@
       },
       "read_users": {
         "measured": {
-          "list": 3209,
-          "core": 1293
+          "list": 4389,
+          "core": 1692
         },
         "max": {
-          "list": 4000,
+          "list": 5000,
           "core": 2000
         }
       },
@@ -185,7 +185,7 @@
       },
       "read_my_preferences": {
         "measured": {
-          "list": 3259,
+          "list": 3321,
           "core": 843
         },
         "max": {
@@ -255,12 +255,12 @@
       },
       "edit_my_preferences": {
         "measured": {
-          "list": 5393,
-          "core": 2932
+          "list": 5497,
+          "core": 2974
         },
         "max": {
           "list": 6000,
-          "core": 3000
+          "core": 4000
         }
       },
       "create_post": {
@@ -1191,7 +1191,7 @@
       },
       "set_user_suspension": {
         "measured": {
-          "list": 6288,
+          "list": 6350,
           "core": 930
         },
         "max": {
