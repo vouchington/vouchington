@@ -93,6 +93,12 @@ export async function memberPaths(user: PrivateUser): Promise<Record<string, str
     urlId: await createTestUrlWithHostname(),
   })
   const list = await insertTestList({ ownerUserId: user.id, name: 'Reading' })
+  const followed = await insertTestList({
+    ownerUserId: author.id,
+    name: 'Links',
+    visibility: 'public',
+  })
+  await insertEntityRelation('relation__user__follow__list', user.id, followed.id)
   await insertEntityRelation('relation__user__save__post', user.id, postId)
   const notificationId = await createTestManualPostNotification({
     userId: user.id,
@@ -133,6 +139,7 @@ export async function memberPaths(user: PrivateUser): Promise<Record<string, str
   await insertPostElectionVote(user.id, postId, 1)
   await insertRssFeedItemVote(user.id, item.id, 1)
   await insertTestListRssFeedItem({ listId: list.id, rssFeedItemId: item.id })
+  await insertTestListRssFeedItem({ listId: followed.id, rssFeedItemId: item.id })
   const feedCrawlId = await insertTestRssFeedCrawl({ rssFeedId: feedId, responseCode: 200 })
   const hostname = `member-${user.id}.example.com`
   const hostnameId = await insertTestUrlHostname({ hostname })
