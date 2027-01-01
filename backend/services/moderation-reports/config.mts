@@ -75,6 +75,7 @@ export interface ModerationReport {
   note: string | null
   /** The server's copy of the reported sender note. Only staff see it. */
   reported_note?: string | null
+  url_vouch_note_id?: string | null
   status: ModerationReportStatus
   resolved_by_id: string | null
   resolver_username?: string | null

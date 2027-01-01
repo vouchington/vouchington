@@ -24,6 +24,7 @@ export function redactModerationReportRows(
       reporter_is_deleted: _uid,
       note: _n,
       reported_note: _rn,
+      url_vouch_note_id: _vn,
       resolved_by_id: _rid,
       resolver_username: _ru,
       resolver_display_name: _rd,

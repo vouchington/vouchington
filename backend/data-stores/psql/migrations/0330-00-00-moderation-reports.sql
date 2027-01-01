@@ -42,6 +42,9 @@ CREATE TABLE IF NOT EXISTS moderation_reports (
   -- report and its server-taken copy of the note stay.
   -- guardrails-disable-next-line uuid-must-be-key
   follower_distribution_id uuid,
+  -- Snapshot identifier retained when the live note is removed.
+  -- guardrails-disable-next-line uuid-must-be-key
+  url_vouch_note_id uuid,
   reported_note    text CHECK (reported_note IS NULL OR char_length(reported_note) <= 2000),
   resolution_action moderation_report_resolution_actions,
   resolved_by_id   uuid REFERENCES users(id) ON DELETE SET NULL,
@@ -54,7 +57,8 @@ CREATE TABLE IF NOT EXISTS moderation_reports (
   CHECK ((reviewed_at IS NULL AND resolution_action IS NULL) OR (reviewed_at IS NOT NULL AND resolution_action IS NOT NULL)),
   CHECK (escalated_at IS NOT NULL OR escalated_by_id IS NULL),
   CHECK (follower_distribution_id IS NULL OR reported_user_id IS NOT NULL),
-  CHECK (reported_note IS NULL OR follower_distribution_id IS NOT NULL),
+  CHECK (url_vouch_note_id IS NULL OR (reported_user_id IS NOT NULL AND follower_distribution_id IS NULL AND reported_note IS NOT NULL)),
+  CHECK (reported_note IS NULL OR follower_distribution_id IS NOT NULL OR url_vouch_note_id IS NOT NULL),
   CHECK (proof_deadline_at IS NULL OR (post_id IS NOT NULL AND reason = 'proof')),
   CHECK (proof_received_at IS NULL OR (proof_deadline_at IS NOT NULL AND proof_received_at <= proof_deadline_at))
 );
@@ -80,7 +84,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS idx_moderation_reports__active_post_unique
   WHERE reviewed_at IS NULL AND post_id IS NOT NULL;
 
 CREATE UNIQUE INDEX IF NOT EXISTS idx_moderation_reports__active_user_unique
-  ON moderation_reports (reporter_user_id, reported_user_id, follower_distribution_id)
+  ON moderation_reports (reporter_user_id, reported_user_id, follower_distribution_id, url_vouch_note_id)
   NULLS NOT DISTINCT
   WHERE reviewed_at IS NULL
     AND reported_user_id IS NOT NULL

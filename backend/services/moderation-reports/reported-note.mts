@@ -1,8 +1,11 @@
+import { visibleSharerQuery } from '@services/users/visible-sharer'
+import type { BasicUser } from '@services/users/types'
 import { write, type TransactionQuery } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 
 export interface ReportedNote {
-  distributionId: string
+  distributionId?: string
+  vouchNoteId?: string
   /** Null once the sender has withdrawn the note. */
   note: string | null
 }
@@ -36,4 +39,36 @@ export async function getReceivedNote(
   )
   const row = rows[0]
   return row && { distributionId: row.distribution_id, note: row.note }
+}
+
+export async function getReportableVouchNote(
+  viewer: BasicUser,
+  author: string,
+  noteId: string,
+  options?: { query: TransactionQuery },
+): Promise<ReportedNote | undefined> {
+  // no-mistakes-disable-next-line postgres-bounded-statements: note id selects one row and both URL and hostname joins use their primary keys (jongleberry/no-mistakes#8885).
+  const { rows } = await write<{ id: string; note: string }>(
+    sql`/* getReportableVouchNote */ WITH visible AS (`.append(
+      visibleSharerQuery(viewer, author, true),
+    ).append(sql`)
+    SELECT n.id, n.note FROM url_vouch_notes n
+    JOIN visible ON visible.id = n.user_id
+    JOIN urls u ON u.id = n.url_id
+    JOIN url_hostnames h ON h.id = u.hostname_id
+    WHERE n.id = ${noteId} AND NOT h.is_blocked AND n.user_id <> ${viewer.id}
+      AND EXISTS (SELECT 1 FROM relation__user__vouch__url v JOIN urls address ON address.id=v.object_id
+        WHERE v.subject_id=n.user_id AND v.deleted_at IS NULL AND (address.id=n.url_id OR address.canonical_url_id=n.url_id))`),
+    options,
+  )
+  const row = rows[0]
+  return row && { vouchNoteId: row.id, note: row.note }
+}
+
+/** A cleared and newly authored note has a different id and cannot be removed by an old report. */
+export async function removeReportedVouchNote(reportId: string) {
+  await write(sql`/* removeReportedVouchNote */
+    DELETE FROM url_vouch_notes n USING moderation_reports r
+    WHERE r.id = ${reportId} AND r.url_vouch_note_id = n.id AND r.reported_user_id = n.user_id
+  `)
 }

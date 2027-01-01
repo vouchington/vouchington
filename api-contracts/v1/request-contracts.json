@@ -19413,6 +19413,7 @@
         "cf_turnstile_response": {
           "type": "string"
         },
+        "vouchNoteId": { "format": "uuid", "type": "string" },
         "deliveryId": {
           "format": "uuid",
           "type": "string"
@@ -26449,6 +26450,7 @@
             }
           ]
         },
+        "url_vouch_note_id": { "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }] },
         "reported_note": {
           "type": ["string", "null"]
         },
@@ -29072,6 +29074,7 @@
             }
           ]
         },
+        "url_vouch_note_id": { "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }] },
         "reported_note": {
           "type": ["string", "null"]
         },
@@ -41936,6 +41939,7 @@
             }
           ]
         },
+        "url_vouch_note_id": { "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }] },
         "reported_note": {
           "type": ["string", "null"]
         },
@@ -44817,6 +44821,7 @@
         "type": "object"
       }
     },
+    "DELETE:/api/v1/reports/:id/vouch-note": { "path": { "type":"object", "properties": { "id": { "type":"string","format":"uuid" } }, "required":["id"] } },
     "PATCH:/api/v1/my/url-vouches/:id/note": {
       "path": { "type": "object", "properties": { "id": { "type":"string", "format":"uuid" } }, "required":["id"] },
       "body": { "type":"object", "additionalProperties":false, "properties": { "note": { "anyOf":[{"type":"string"},{"type":"null"}] } }, "required":["note"] }
@@ -57039,10 +57044,12 @@
       "type": "object",
       "additionalProperties": false,
       "required": [
+        "author_id",
         "results",
         "page_info"
       ],
       "properties": {
+        "author_id": {"type":"string","format":"uuid"},
         "page_info": {
           "$ref": "#/components/schemas/PageInfo"
         },
@@ -59489,6 +59496,7 @@
             "reporter_user_id": {
               "type": "string"
             },
+        "url_vouch_note_id": { "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }] },
             "reported_note": {
               "type": ["string", "null"]
             },

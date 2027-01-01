@@ -39,7 +39,23 @@ export const adminReportTools = [
       ],
     },
     annotations: { readOnlyHint: true, openWorldHint: false },
-    run: (user, args) => listModerationReportPage('staff', user, args),
+    run: async (user, args) => {
+      const page = await listModerationReportPage('staff', user, args)
+      if (!('duplicate_clusters' in page))
+        return { ...page, results: page.results.map(withoutVouchNote) }
+      const cluster = (group: (typeof page.results)[number]) => ({
+        ...group,
+        reports: group.reports.map(withoutVouchNote),
+      })
+      return {
+        ...page,
+        results: page.results.map(cluster),
+        duplicate_clusters: page.duplicate_clusters.map(group => ({
+          ...group,
+          clusters: group.clusters.map(cluster),
+        })),
+      }
+    },
   }),
   createAdminTool<{ id: string }>({
     name: 'read_moderation_report',
@@ -54,7 +70,7 @@ export const adminReportTools = [
     run: async (_user, { id }) => {
       const detail = await getModerationReportDetail(id)
       assert(detail, 404, 'Report not found')
-      return detail
+      return { ...detail, report: withoutVouchNote(detail.report) }
     },
   }),
   createAdminTool<{ id: string; status: 'reviewed' | 'dismissed' }>({
@@ -76,11 +92,13 @@ export const adminReportTools = [
       openWorldHint: false,
     },
     run: async (user, args) => ({
-      report: await resolveModerationReport(args.id, {
-        status: args.status,
-        resolvedById: user.id,
-        trainingEvidence: 'agent',
-      }),
+      report: withoutVouchNote(
+        await resolveModerationReport(args.id, {
+          status: args.status,
+          resolvedById: user.id,
+          trainingEvidence: 'agent',
+        }),
+      ),
     }),
   }),
   createAdminTool<{ id: string }>({
@@ -106,3 +124,9 @@ export const adminReportTools = [
     },
   }),
 ]
+
+/** Staff can inspect vouch note snapshots in the web moderation queue only. */
+function withoutVouchNote<T extends { url_vouch_note_id?: string | null }>(report: T) {
+  if (!report.url_vouch_note_id) return report
+  return { ...report, reported_note: null }
+}

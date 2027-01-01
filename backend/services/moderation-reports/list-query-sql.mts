@@ -73,7 +73,7 @@ export function buildListModerationReportsQuery(
   query.append(sql`,
       r.reason,
       r.note,
-      r.reported_note,
+      r.reported_note, r.url_vouch_note_id,
       r.status,
       r.resolved_by_id,
       resolver_profile.username AS resolver_username,
