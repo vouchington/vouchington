@@ -48,8 +48,9 @@ export function communitySignals({
         )
       GROUP BY share.post_id, share.rss_feed_item_id
     ),
-    post_links AS (
-      SELECT post.id AS post_id, NULL::uuid AS user_id, reason.signal, post.created_at AS at,
+    -- Resolve each link once before joining the viewer and root-post eligibility checks.
+    post_links AS MATERIALIZED (
+      SELECT post.id AS post_id, COALESCE(post.root_post_id, post.id) AS root_id, NULL::uuid AS user_id, reason.signal, post.created_at AS at,
         link.url_id
       FROM (
         -- Most posts hold no link, so the walk starts from the ones that do.
@@ -71,7 +72,7 @@ export function communitySignals({
       ) reason
       WHERE post.votes_score_net >= 0
       UNION ALL
-      SELECT post.id, NULL, 'shared', share.at, link.url_id
+      SELECT post.id, COALESCE(post.root_post_id, post.id), NULL, 'shared', share.at, link.url_id
       FROM shares share
       JOIN posts post ON post.id = share.post_id
       CROSS JOIN LATERAL (

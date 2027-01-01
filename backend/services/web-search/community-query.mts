@@ -72,8 +72,10 @@ function indirectSignals(currentUser: BasicUser | null, scope: CommunityLinksQue
       SELECT signal.url_id, signal.user_id, signal.signal, signal.at
       FROM post_links signal
       JOIN posts post ON post.id = signal.post_id
-      JOIN posts root_post ON root_post.id = COALESCE(post.root_post_id, post.id)
-      WHERE post.post_type <> 'topic_recommendation' AND `
+      JOIN posts root_post ON root_post.id = `
+    .append(scope === 'community' ? sql`signal.root_id` : sql`COALESCE(post.root_post_id, post.id)`)
+    .append(sql`
+      WHERE post.post_type <> 'topic_recommendation' AND `)
     .append(scope === 'following' ? hidesAnonymousAuthorSql() : sql``)
     .append(
       currentUser
