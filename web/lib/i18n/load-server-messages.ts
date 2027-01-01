@@ -49,6 +49,13 @@ function resolvedCatalog(batch: LocalizationBatch): ResolvedCatalog {
   }
 }
 
+/** Every page shares menu copy, so a batch without any message is a fault, never a real catalog. */
+function reportEmptyBatch(batch: LocalizationBatch, locale: string, pathname: string): boolean {
+  if (Object.keys(batch.messages).length > 0) return false
+  console.error('localization_batch_empty', { locale, pathname, revision: batch.revision })
+  return true
+}
+
 function loadInitialCatalog(
   cacheKey: string,
   locale: string,
@@ -57,9 +64,11 @@ function loadInitialCatalog(
   const promise = getWebLocalizationBatch(locale, webSelectorsForPath(pathname).join(','))
     .then(batch => {
       const entry = resolvedCatalog(batch)
+      const isEmpty = reportEmptyBatch(batch, locale, pathname)
       const current = catalogs.get(cacheKey)
       if (current?.state === 'loading' && current.promise === promise) {
-        catalogs.set(cacheKey, entry)
+        if (isEmpty) catalogs.delete(cacheKey)
+        else catalogs.set(cacheKey, entry)
       }
       return entry.catalog
     })
@@ -85,6 +94,10 @@ function refreshCatalog(
   const refresh = getWebLocalizationBatch(locale, webSelectorsForPath(pathname).join(','))
     .then(batch => {
       if (catalogs.get(cacheKey) !== entry) return undefined
+      if (reportEmptyBatch(batch, locale, pathname)) {
+        entry.retryAt = Date.now() + REFRESH_RETRY_DELAY_MS
+        return undefined
+      }
       const refreshed = resolvedCatalog(batch)
       entry.batch = refreshed.batch
       entry.catalog = refreshed.catalog

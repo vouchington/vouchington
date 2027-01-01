@@ -1,8 +1,7 @@
 import { readFileSync } from 'node:fs'
-import { chromeSelectorId, routeSelectorId } from '@vouchington/localization'
+import { CHROME_SELECTOR_ID, routeSelectorId } from '@vouchington/localization'
 
 const ROUTES_FILE = new URL('../localization/catalog/routes.json', import.meta.url)
-const CHROME_PATTERN = 'web.chrome'
 
 export interface RouteMembershipRow {
   consumer: string
@@ -15,7 +14,7 @@ export interface RouteSelectors {
   routes: { pattern: string; selectorId: string; hasMembership: boolean }[]
 }
 
-/** Derives the selector ids from the committed list of message keys per route. */
+/** Derives the selector ids from the committed list of routes. */
 export function routeSelectorsFrom(rows: readonly RouteMembershipRow[]): RouteSelectors {
   const aliasesByPattern = new Map<string, string[]>()
   for (const { consumer, pattern, alias } of rows) {
@@ -24,14 +23,13 @@ export function routeSelectorsFrom(rows: readonly RouteMembershipRow[]): RouteSe
     if (alias !== undefined) aliases.push(alias)
     aliasesByPattern.set(pattern, aliases)
   }
-  const chrome = aliasesByPattern.get(CHROME_PATTERN)
-  if (!chrome) throw new Error(`The route catalog has no ${CHROME_PATTERN} rows`)
-  aliasesByPattern.delete(CHROME_PATTERN)
+  if (!aliasesByPattern.delete(CHROME_SELECTOR_ID))
+    throw new Error(`The route catalog has no ${CHROME_SELECTOR_ID} rows`)
   return {
-    chromeSelector: chromeSelectorId(chrome.toSorted()),
+    chromeSelector: CHROME_SELECTOR_ID,
     routes: [...aliasesByPattern].map(([pattern, aliases]) => ({
       pattern,
-      selectorId: routeSelectorId(pattern, aliases.toSorted()),
+      selectorId: routeSelectorId(pattern),
       hasMembership: aliases.length > 0,
     })),
   }

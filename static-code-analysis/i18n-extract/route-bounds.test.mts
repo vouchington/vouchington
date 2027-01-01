@@ -6,6 +6,7 @@ import {
   compileLocalizationSqlite,
   openLocalizationDatabase,
   resolveLocalizationBatch,
+  unknownExactSelectors,
   type LocalizationDatabase,
 } from '@vouchington/localization-compiler'
 import {
@@ -169,11 +170,13 @@ describe('web route localization bounds', () => {
       selectors: [fixture.chromeSelector, empty.selectorId],
     })
     expect(knownEmpty.messages).toEqual(chrome.messages)
-    const unknown = resolveLocalizationBatch(database, {
-      consumer: 'web',
+    const unknownSelector = 'web.route.ffffffffffffffff'
+    const withUnknown = {
+      consumer: 'web' as const,
       locales: ['en'],
-      selectors: [fixture.chromeSelector, 'web.route.ffffffffffffffff.ffffffffffffffff'],
-    })
-    expect(unknown.messages).toEqual({})
+      selectors: [fixture.chromeSelector, empty.selectorId, unknownSelector],
+    }
+    expect(resolveLocalizationBatch(database, withUnknown).messages).toEqual(chrome.messages)
+    expect(unknownExactSelectors(database, withUnknown)).toEqual([unknownSelector])
   })
 })
