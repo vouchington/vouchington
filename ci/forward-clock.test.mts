@@ -35,14 +35,8 @@ describe('projectArgsForJob', () => {
     expect(projectArgsForJob('test-backend-modules')).not.toContain('web-api')
   })
 
-  it('runs the statement budget project alone, so no other suite shares its database', () => {
-    expect(projectArgsForJob('test-backend-unit', 'budget')).toEqual([
-      '--project',
-      'backend-platform-stats-cache',
-    ])
-    expect(projectArgsForJob('test-backend-unit', '1/2')).not.toContain(
-      'backend-platform-stats-cache',
-    )
+  it('excludes the separate Bun budget batch from the Vitest unit shards', () => {
+    expect(projectArgsForJob('test-backend-unit')).not.toContain('backend-platform-stats-cache')
   })
 
   it('rejects a job that owns no project', () => {

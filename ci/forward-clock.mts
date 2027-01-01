@@ -66,8 +66,7 @@ export function forwardClockMatrix(
 }
 
 /** Share the shifted database and emulators by sharding web API and backend unit in one Vitest run. */
-export function projectArgsForJob(job: string, shard?: string): string[] {
-  if (shard === BUDGET_ENTRY_SHARD) return ['--project', BUDGET_PROJECT]
+export function projectArgsForJob(job: string): string[] {
   const projects: string[] = []
   for (const [project, owner] of Object.entries(projectToJob())) {
     if (project === BUDGET_PROJECT) continue
@@ -133,16 +132,16 @@ function writeOutput(key: string, value: string): void {
 }
 
 if (import.meta.main) {
-  const [command, argument, shard] = process.argv.slice(2)
+  const [command, argument] = process.argv.slice(2)
   if (command === 'matrix' && argument !== undefined) {
     writeOutput('matrix', JSON.stringify(forwardClockMatrix(Number(argument))))
   } else if (command === 'modules' && argument !== undefined) {
     runForwardClockModules(argument)
   } else if (command === 'project-args' && argument !== undefined) {
-    console.log(projectArgsForJob(argument, shard).join(' '))
+    console.log(projectArgsForJob(argument).join(' '))
   } else {
     throw new Error(
-      'usage: node ci/forward-clock.mts matrix <backend-unit-shards> | modules <directory> | project-args <job> [shard]',
+      'usage: node ci/forward-clock.mts matrix <backend-unit-shards> | modules <directory> | project-args <job>',
     )
   }
 }
