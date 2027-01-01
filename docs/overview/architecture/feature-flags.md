@@ -51,8 +51,8 @@ Disabling it returns 404 for both POSTs. Owner reads, deletion and cleanup conti
 2. POST `/api/v1/media/:id/completions` after PUT. Repeating the call returns current state.
    GET `/api/v1/media/:id` returns the same private projection, `upload.id` and
    `upload.status` (pending, processing, complete or failed). Complete means the worker
-   checked the byte count and file signature and computed SHA-256. It conveys no
-   playback or attachment permission. Codec and duration checks await phase 3.
+   verified the byte count and tracks, computed SHA-256 and confirmed conversion.
+   It conveys no playback or attachment permission.
 3. DELETE `/api/v1/media/:id` hides the row immediately. Cleanup removes the object.
    Account exports include metadata in media-uploads.csv. Account erasure detaches
    rows in batches and leaves object deletion recoverable.
@@ -68,6 +68,20 @@ DeleteObjectTagging and DeleteObject. Allow browser PUT from the application ori
 with content-type, if-none-match and x-amz-tagging. Expire only pending=true objects
 after two days, including late PUTs. The worker clears that tag on validation.
 The image staging bucket expires all objects and cannot retain validated uploads.
+
+The CPU worker probes local bytes in a permission-restricted MediaInfo child with
+a 15 second deadline, 64 MiB JS heap, 128 MiB WASM memory and 4 KiB output limit.
+Set media_duration_seconds in images-work-config (default 600, maximum 3600).
+Disabling the flag stops new submissions. Existing jobs still reconcile.
+
+The worker claims submission once per upload. MediaConvert writes AAC audio,
+single-pass H.264 video at 1280 and 640 pixel long-edge limits and a poster under
+`derived/<id>/` as applicable. MEDIA_CONVERT_ROLE grants the service access.
+MEDIA_EVENTS_SQS_QUEUE_URL carries terminal notifications. Workers check job
+state with MediaConvert before updating the row. A missed event leaves work
+due for polling. When submission returns no ID, only a matching event can
+recover it. After a day the worker fails the upload and sweeps its prefix.
+Local development and tests simulate conversion without creating playable outputs.
 
 The background CPU queue runs content-analysis.private-media with only an ID.
 The hourly upload cleanup resubmits due work, moving each admitted batch back

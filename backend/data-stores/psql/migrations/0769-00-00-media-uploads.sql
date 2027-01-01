@@ -9,9 +9,12 @@ CREATE TABLE media_uploads (
     CHECK (content_length BETWEEN 1 AND 1073741824),
   status media_upload_statuses NOT NULL DEFAULT 'pending',
   sha256 bytea,
+  failure_reason text,
+  submitted_at timestamptz,
+  conversion_job_id text,
   created_at timestamptz GENERATED ALWAYS AS (uuid_extract_timestamp(id)) VIRTUAL,
   next_attempt_at timestamptz DEFAULT (CURRENT_TIMESTAMP + interval '1 hour'),
-  CONSTRAINT chk_media_uploads__digest CHECK ((status = 'complete') = (sha256 IS NOT NULL))
+  CONSTRAINT chk_media_uploads__digest CHECK ((status = 'complete' OR (status='processing' AND submitted_at IS NOT NULL)) = (sha256 IS NOT NULL))
 );
 
 CREATE INDEX idx_media_uploads__user_id__id ON media_uploads (user_id, id);
@@ -83,3 +86,6 @@ CREATE TRIGGER trigger_retire_media_upload
 AFTER UPDATE OF status ON media_uploads
 FOR EACH ROW WHEN (NEW.status = 'deleted' AND OLD.status = 'complete')
 EXECUTE FUNCTION fn_update_retired_media_upload();
+COMMENT ON COLUMN media_uploads.failure_reason IS 'Bounded internal validation or conversion failure code.';
+COMMENT ON COLUMN media_uploads.submitted_at IS 'One durable submission claim per upload, including uncertain provider responses.';
+COMMENT ON COLUMN media_uploads.conversion_job_id IS 'MediaConvert job returned by submission or recovered from its event.';

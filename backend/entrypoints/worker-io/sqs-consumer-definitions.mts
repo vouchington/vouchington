@@ -15,4 +15,9 @@ export const SQS_CONSUMER_DEFINITIONS = [
     load: () =>
       import('@workers/stripe-events-sqs/workers').then(module => module.loadStripeEventsSqs()),
   },
+  {
+    queueName: 'media-events-sqs',
+    load: () =>
+      import('@workers/media-events-sqs/workers').then(module => module.loadMediaEventsSqs()),
+  },
 ] satisfies SqsConsumerDefinition[]

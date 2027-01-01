@@ -7,6 +7,7 @@ describe('worker-io SQS_CONSUMER_DEFINITIONS', () => {
       'ses-bounce-sqs',
       'ses-inbound-sqs',
       'stripe-events-sqs',
+      'media-events-sqs',
     ])
     const [sesBounceDefinition, sesInboundDefinition, stripeEventsDefinition] =
       SQS_CONSUMER_DEFINITIONS

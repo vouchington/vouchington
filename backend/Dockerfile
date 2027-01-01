@@ -204,7 +204,11 @@ RUN ["/app/backend/worker-io", "cli-smoke.mts"]
 # Playwright (LIGHTPANDA_TOKEN) — no local browser binary.
 # Sized for a 512 CPU / 1024 MiB Fargate task (4 libuv threads).
 # Distroless: no shell, no apt, no package managers.
+FROM builder AS probe-assets
+RUN mkdir -p /probe/node_modules && cp -LR backend/services/images/node_modules/mediainfo.js /probe/node_modules/ && cp backend/services/images/probe-child.mts /probe/ && cp /usr/local/bin/node /probe/
+
 FROM runtime-base AS worker-cpu
+COPY --from=probe-assets /probe/ /app/probe/
 
 ARG GIT_COMMIT
 ENV GIT_COMMIT=$GIT_COMMIT
