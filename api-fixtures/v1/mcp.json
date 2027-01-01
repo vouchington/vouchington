@@ -42486,7 +42486,10 @@
                               "type": "string"
                             },
                             "image_id": {
-                              "type": "string"
+                              "$ref": "#/$defs/S1"
+                            },
+                            "media_upload_id": {
+                              "$ref": "#/$defs/S1"
                             },
                             "image_placement": {
                               "anyOf": [
@@ -42519,7 +42522,10 @@
                               "type": "string"
                             },
                             "registered_image_id": {
-                              "type": "string"
+                              "$ref": "#/$defs/S1"
+                            },
+                            "registered_media_upload_id": {
+                              "$ref": "#/$defs/S1"
                             },
                             "uploaded_by_id": {
                               "type": "string"
@@ -42572,7 +42578,10 @@
                               "type": "string"
                             },
                             "image_id": {
-                              "type": "string"
+                              "$ref": "#/$defs/S1"
+                            },
+                            "media_upload_id": {
+                              "$ref": "#/$defs/S1"
                             },
                             "placement_key": {
                               "type": "string"
@@ -42621,6 +42630,7 @@
                               "enum": [
                                 "community-banner-image",
                                 "community-profile-image",
+                                "media-upload",
                                 "post-image",
                                 "topic-hero-image",
                                 "topic-logo-image",
@@ -45249,7 +45259,7 @@
           "tool": {
             "name": "review_copyright_email_intake",
             "title": "Review Copyright Email Intake",
-            "description": "approve: Approve an email intake as a new notice. Read its raw email on the staff page; get_copyright_email_intake omits it. Recommendations are unchecked: supply claimant fields, hosted images and both true statutory declarations from the email. Send recommendation_id if used, otherwise manual_fallback_reason. All other fields are required. If the thread changed, refresh and retry manually.\nreject: Record the staff copyright decision reject copyright email intake.",
+            "description": "approve: Approve an email intake as a new notice. Read its raw email on the staff page; get_copyright_email_intake omits it. Recommendations are unchecked: supply claimant fields, hosted images or private upload IDs and both true statutory declarations from the email. Send recommendation_id if used, otherwise manual_fallback_reason. All other fields are required. If the thread changed, refresh and retry manually.\nreject: Record the staff copyright decision reject copyright email intake.",
             "inputSchema": {
               "type": "object",
               "$defs": {
@@ -45363,6 +45373,21 @@
                           "maxItems": 50,
                           "items": {
                             "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "surface": {
+                                    "type": "string",
+                                    "enum": ["media-upload"]
+                                  },
+                                  "media_upload_id": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  }
+                                },
+                                "required": ["surface", "media_upload_id"],
+                                "additionalProperties": false
+                              },
                               {
                                 "type": "object",
                                 "properties": {

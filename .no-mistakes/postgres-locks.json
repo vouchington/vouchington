@@ -150,6 +150,7 @@
 {"key":"3fc515010b8eb6bc138b4616bb4e2b7e#1","file":"backend/services/data-retention/cleanup-deleted-conversations.mts","category":"for-update"}
 {"file":"backend/services/topics/search-topic-aliases.mts","key":"3ffbd59892021826a5e008347815b4dc#1","reason":"executor SQL alternatives are incomplete","count":1}
 {"file":"backend/services/classifier-runs/run-supersession.mts","key":"4072a8d3af2c251492ea6036498d6881#1","reason":"executor SQL could not be resolved","count":1}
+{"key":"4082a3ccdb41eed27f19704d789fcdc0#1","file":"backend/services/copyright-notices/repeat-infringer-locks.mts","category":"for-no-key-update"}
 {"key":"4129e2c08b5d08ed4bcb7cabe0e34a50#1","file":"backend/services/images/storage-objects.mts","category":"for-no-key-update"}
 {"key":"4148e76e9fca11f07a037eb71b186b13#1","file":"backend/services/data-retention/cleanup-operational-tombstone-candidates.mts","category":"skip-locked"}
 {"file":"backend/services/data-retention/cleanup-retained-relation-identities.mts","key":"41d1a6534fa0fbe5141e8490806894fa#1","reason":"executor SQL could not be resolved","count":1}
@@ -397,7 +398,6 @@
 {"file":"backend/services/entity-relations/upsert.mts","key":"9914515a9068c84e76b307584bf8b219#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/communities/load-with-viewer.mts","key":"99b9b2c88c27d294f4710a12a901d91b#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/communities/load-with-viewer.mts","key":"99b9b2c88c27d294f4710a12a901d91b#2","reason":"executor SQL could not be resolved","count":1}
-{"key":"99bd8a312d7f4badfb6dd2e5ee3372d6#1","file":"backend/services/copyright-notices/repeat-infringer-locks.mts","category":"for-no-key-update"}
 {"file":"backend/services/stripe/membership-sync/detect-ineligible-purchase.mts","key":"9a089108c3e37ecf8a0fcf8b9acd7a29#1","reason":"executor SQL could not be resolved","count":1}
 {"key":"9a26fbf0b6c3d304a8e413e4a1e7d6df#1","file":"backend/services/data-retention/cleanup-operational-tombstone-candidates.mts","category":"skip-locked"}
 {"file":"backend/services/topics/get-batch.mts","key":"9a46d0257538137cab346f96c32d35e8#1","reason":"executor SQL could not be resolved","count":1}

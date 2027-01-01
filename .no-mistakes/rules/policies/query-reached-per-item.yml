@@ -165,11 +165,11 @@
           callee: 'syncImageSurfacePlacement',
           line: 32,
         }
-      # Promise.all over 1 to 20 hosted-image targets. Both callers parse with parseCopyrightNoticeForm, whose parseCopyrightTargets enforces 1..20 (copyright-notices/http-input.mts:57): REST api/v1/copyright-notices/moderator-routes.mts:353 and MCP mcp/admin/copyright-decisions-approval.mts:146. Each target resolves a different placement.
+      # Existing image lookup per distinct hosted image, capped by parseStaffCopyrightNoticeForm at COPYRIGHT_CLAIMANT_TARGETS_MAX (50) across REST and MCP. Private uploads use one batch query.
       - {
           file: backend/services/copyright-notices/copyright-email-decision-actions.mts,
           callee: 'resolveCopyrightImagePlacement',
-          line: 26,
+          line: 33,
         }
       # One page of at most batchSize restrictions, maxValue 100 (work-limits.mts:41-43). Each restriction builds its own payload (a builder HttpError is recorded and skipped, dsa-statement-submission-sweep.mts) and commits its own transaction, so no lock is held across items.
       - {

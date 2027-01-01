@@ -1,3 +1,4 @@
+import { runSequentially } from '@modules/utils/run-sequentially'
 import type { OwnedTransaction } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import type { LockedCopyrightActionDelivery } from './action-delivery-locking-types.mts'
@@ -77,13 +78,16 @@ export async function applyPrivateUploadAction(
     await query(sql`/* applyPrivateUploadAction */
       UPDATE media_placements SET copyright_withheld_at = ${restore ? null : now}, revision = revision + 1
       WHERE id = ${legal.placement_id} AND revision = ${placement.revision}`)
-  await insertCopyrightActionLifecycleEvent(
-    legal,
-    intentId,
-    restore ? 'placement_restored' : 'placement_withheld',
-    query,
-  )
-  await complete('completed')
-  await syncCopyrightIncidentsAfterStatutoryRestoreInTransaction(legal, query)
+  await runSequentially([
+    () =>
+      insertCopyrightActionLifecycleEvent(
+        legal,
+        intentId,
+        restore ? 'placement_restored' : 'placement_withheld',
+        query,
+      ),
+    () => complete('completed'),
+    () => syncCopyrightIncidentsAfterStatutoryRestoreInTransaction(legal, query),
+  ])
   return commitCopyrightPreparationOutcome(query, 'applied')
 }

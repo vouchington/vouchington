@@ -2,7 +2,7 @@ import type { PrivateUser } from '@services/users/types'
 import { assertCopyrightIntakeEnabled } from '@services/copyright-notices'
 import { approveCopyrightEmailIntakeDecision } from '@services/copyright-notices/copyright-email-decision-actions'
 import { COPYRIGHT_CLAIMANT_TARGETS_MAX } from '@services/copyright-notices/config'
-import { parseCopyrightNoticeForm } from '@services/copyright-notices/http-input'
+import { parseStaffCopyrightNoticeForm } from '@services/copyright-notices/staff-notice-input'
 import {
   parseCopyrightManualFallbackReason,
   parseCopyrightRecommendationId,
@@ -50,21 +50,32 @@ const TARGET_OWNER_SCHEMA = {
 } as const
 
 const TARGET_INPUT = {
-  anyOf: Object.entries(TARGET_OWNER_FIELDS).map(([surface, owner]) => ({
-    type: 'object',
-    properties: {
-      surface: { type: 'string', enum: [surface] },
-      [owner]: TARGET_OWNER_SCHEMA[owner],
-      image_id: UUID_INPUT,
-      target_url: text(2048),
+  anyOf: [
+    {
+      type: 'object',
+      properties: {
+        surface: { type: 'string', enum: ['media-upload'] },
+        media_upload_id: UUID_INPUT,
+      },
+      required: ['surface', 'media_upload_id'],
+      additionalProperties: false,
     },
-    required: ['surface', owner, 'image_id', 'target_url'],
-    additionalProperties: false,
-  })),
+    ...Object.entries(TARGET_OWNER_FIELDS).map(([surface, owner]) => ({
+      type: 'object',
+      properties: {
+        surface: { type: 'string', enum: [surface] },
+        [owner]: TARGET_OWNER_SCHEMA[owner],
+        image_id: UUID_INPUT,
+        target_url: text(2048),
+      },
+      required: ['surface', owner, 'image_id', 'target_url'],
+      additionalProperties: false,
+    })),
+  ],
 }
 
 export const APPROVE_COPYRIGHT_EMAIL_INTAKE_DESCRIPTION =
-  'Approve an email intake as a new notice. Read its raw email on the staff page; get_copyright_email_intake omits it. Recommendations are unchecked: supply claimant fields, hosted images and both true statutory declarations from the email. Send recommendation_id if used, otherwise manual_fallback_reason. All other fields are required. If the thread changed, refresh and retry manually.'
+  'Approve an email intake as a new notice. Read its raw email on the staff page; get_copyright_email_intake omits it. Recommendations are unchecked: supply claimant fields, hosted images or private upload IDs and both true statutory declarations from the email. Send recommendation_id if used, otherwise manual_fallback_reason. All other fields are required. If the thread changed, refresh and retry manually.'
 
 export const APPROVE_COPYRIGHT_EMAIL_INTAKE_PROPERTIES = {
   intake_id: UUID_INPUT,
@@ -148,7 +159,7 @@ export async function approveCopyrightEmailIntakeFromToolArgs(
     }),
   )
   const { intake_id: intakeId, ...body } = { ...args, targets }
-  const input = parseCopyrightNoticeForm(body)
+  const input = parseStaffCopyrightNoticeForm(body)
   const recommendationId = parseCopyrightRecommendationId(body)
   const manualFallbackReason = parseCopyrightManualFallbackReason(body)
   validateCopyrightMcpConstructedRequest(
