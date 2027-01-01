@@ -2,18 +2,11 @@ import { searchRssFeedItemsCached } from '@services/entity-fetch/search-caches'
 import { getRssFeedItemByIdCachedBatch, getTopicByAnyCachedBatch } from '@services/entity-fetch'
 import { searchPrimaryEnabledRssFeedIdsByTopicIdsCached } from '@services/rss-feeds/search-by-topic-ids'
 import { SITEMAP_CONFIG } from '@voucha/config/sitemaps'
+import type { NewsFeedOptions } from './types.mts'
 import { buildRssXml, type RssChannel, type RssItem } from './xml-builder.mts'
 import { getNewsWebsubLinks, type FeedFilters } from './websub/feed-links.mts'
 import { escapeHtml } from '@ts-shared/utils/html'
 import { validateTopicSearchTerms } from '@services/search-params'
-
-export interface NewsFeedOptions {
-  topicSlugs?: string[]
-  sourceTopicSlugs?: string[]
-  categoryTopicSlugs?: string[]
-  limit?: number
-  apiKey?: string
-}
 
 function buildChannelTitle(topicNames: string[]): string {
   if (topicNames.length > 0) {

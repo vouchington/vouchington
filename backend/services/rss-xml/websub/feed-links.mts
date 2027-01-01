@@ -1,7 +1,6 @@
 import { SITEMAP_CONFIG } from '@voucha/config/sitemaps'
 import type { RSS_FEED_PARAMS } from '@ts-shared/cache/rss-feed-params'
-import type { NewsFeedOptions } from '../news-feed.mts'
-import type { PostsFeedOptions } from '../posts-feed.mts'
+import type { NewsFeedOptions, PostsFeedOptions } from '../types.mts'
 import { getPublisherHubUrl } from './config.mts'
 
 export type FeedFilters<Path extends keyof typeof RSS_FEED_PARAMS> = Partial<

@@ -3,6 +3,7 @@ import { getPostIdsCached } from '@services/entity-fetch/search-caches'
 import { getTopicByAnyCachedBatch, getUserPublicByAnyCached } from '@services/entity-fetch'
 import { getPostPagePath } from '@ts-shared/utils/post-paths'
 import { SITEMAP_CONFIG } from '@voucha/config/sitemaps'
+import type { PostsFeedOptions } from './types.mts'
 import { buildRssXml, type RssChannel, type RssItem } from './xml-builder.mts'
 import { getPostsWebsubLinks } from './websub/feed-links.mts'
 import { renderPostDescriptions } from './posts-feed-descriptions.mts'
@@ -12,15 +13,6 @@ import onError from '@modules/on-error'
 import { VALID_RSS_POST_TYPES, isCatalogValue } from '@ts-shared/feed-capabilities'
 import { decodePostSearchCursor } from '@services/posts/search/get-ids-page-info'
 import { validateTopicSearchTerms } from '@services/search-params'
-
-export interface PostsFeedOptions {
-  topicSlugs?: string[]
-  postType?: string
-  username?: string
-  limit?: number
-  after?: string
-  apiKey?: string
-}
 
 function buildPostLink(post: Post, baseUrl: string): string {
   return baseUrl + getPostPagePath(post.post_type, post.slug ?? post.id)
