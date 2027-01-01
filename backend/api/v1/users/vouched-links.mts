@@ -36,6 +36,7 @@ app.route('/api/v1/users/:idOrSlug/vouched-links').get(async (ctx: Context) => {
     page.results.map(row => row.id),
   )
   ctx.json({
+    author_id: owner,
     ...page,
     results: page.results.map(row => ({ ...row, vouches: summaries.get(row.id)! })),
   })

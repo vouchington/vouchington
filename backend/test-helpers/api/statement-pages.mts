@@ -1,7 +1,6 @@
 import { expectStatementProfiles, type StatementProfiles } from './statement-actor.mts'
 import { expect } from 'vitest'
 import { listCollections } from './statement-list-collections.mts'
-
 // Check the primary collection on the profiled response. Sidecars can be populated
 // even when the handler skipped hydration for an empty page.
 const collections: Record<string, string> = {

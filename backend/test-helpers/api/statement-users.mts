@@ -8,6 +8,8 @@ import { getWebfingerAcct } from '../../modules/activitypub-uris/index.mts'
 import { createMyLandingPage } from '../../services/my/index.mts'
 import { updateUserFields } from '../../services/users/index.mts'
 import {
+  insertEntityRelation,
+  createTestUrlWithHostname,
   createTestConversation,
   createTestDirectMessage,
   createTestConversationMessage,
@@ -37,6 +39,11 @@ export async function userPaths(owner?: Awaited<ReturnType<typeof createTestUser
   const page = await createMyLandingPage(user.id, { title: 'Public links', slug: 'public-links' })
   const community = await insertTestCommunity({ createdById: user.id, visibility: 'public' })
   await insertTestCommunityMember({ communityId: community.id, userId: user.id, role: 'owner' })
+  await insertEntityRelation(
+    'relation__user__vouch__url',
+    user.id,
+    await createTestUrlWithHostname(),
+  )
   const followedId = await seedLists(user, community.id)
   const profiles = { ownerId: user.id, followedId }
 

@@ -46,6 +46,7 @@ export const PUBLIC_ROUTES: Readonly<Record<string, readonly string[]>> = {
     'GET /api/v1/users/:idOrSlug/rss-feed-items/:listType',
     'GET /api/v1/users/:idOrSlug/rss-feeds/:listType',
     'GET /api/v1/users/:idOrSlug/shares',
+    'GET /api/v1/users/:idOrSlug/vouched-links',
     'GET /api/v1/users/:idOrSlug/topics/:listType',
     'GET /api/v1/users/:idOrSlug/urls/:listType',
     'GET /api/v1/users/:idOrSlug/users/:listType',

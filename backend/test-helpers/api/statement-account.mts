@@ -56,11 +56,6 @@ export async function seedAccountCollections(user: PrivateUser) {
 }
 
 export async function seedProfileLists(userId: string, peer: PrivateUser) {
-  await insertEntityRelation(
-    'relation__user__vouch__url',
-    userId,
-    await createTestUrlWithHostname(),
-  )
   await createTestUserProfileLink(userId, await createTestUrlWithHostname())
   const other = await insertTestCommunity({ createdById: peer.id, visibility: 'public' })
   await insertTestCommunityBan({ communityId: other.id, userId, bannedById: peer.id })
