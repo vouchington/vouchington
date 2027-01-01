@@ -11,8 +11,15 @@ import {
 } from '@voucha/test-helpers'
 import { cleanupFollowerRetentionForTest } from '@voucha/test-helpers/federation-retention-scopes'
 import { withCommittedPostgresTransactionForTest } from '@voucha/test-helpers/postgres-transaction'
+import { waitForContendingWrite } from '@voucha/test-helpers/commit-during-write'
+import { afterPostgresTransactionQueryForTest } from '@voucha/test-helpers/injected-postgres-transactions'
+import { createTestReAuthenticationClaim } from '@voucha/test-helpers/re-authentication'
+import { drainUserDeletionForTest } from '@voucha/test-helpers/services/users/delete-test-support'
+import { deleteOwnAccount } from '@services/users/delete'
+import { getFollowerDistributionNoteForTest } from '@voucha/test-helpers/sql-follower-distribution'
 import * as provider from '@modules/openai-utils/moderate'
 import { deleteNotification, listNotifications } from '@services/notifications'
+import { sendPostToFollowers, sharePostWithFollowers } from '../create.mts'
 import { processFollowerDistributionChunk } from '../process.mts'
 
 function sweep(distributionId: string) {
@@ -72,6 +79,49 @@ describe('sent note retention', () => {
       expect(page.public_texts[two!.notificationId]).toBe(note)
       await deleteNotification(two!.userId, two!.notificationId)
       expect(await sweep(distributionId)).toMatchObject({ deleted: 1, hasMore: false })
+    },
+  )
+})
+
+describe('a note racing account deletion', () => {
+  it.each(['share', 'send'] as const)(
+    'erases the note of a %s that commits while its sender is being deleted',
+    async kind => {
+      const [sender, recipient, creator] = await Promise.all([
+        createTestUser(),
+        createTestUser(),
+        createTestUser(),
+      ])
+      await followUser(recipient, sender)
+      const post = await createTestPost({ user: creator, privacy: 'public' })
+      const check = vi
+        .spyOn(provider, 'requestOpenAIModeration')
+        .mockResolvedValueOnce(createOpenAIModerationResponse())
+      onTestFinished(() => check.mockRestore())
+      // Proved before the send, so the deletion's first contended statement is its user-row lock.
+      const claim = await createTestReAuthenticationClaim(sender.id)
+      let deletion: Promise<void> | undefined
+      const restore = afterPostgresTransactionQueryForTest(
+        '/* createDistribution */',
+        values => values.includes(sender.id),
+        async transaction => {
+          deletion = deleteOwnAccount(claim).then(drainUserDeletionForTest)
+          // Deletion must queue behind this uncommitted note, or its erasure cannot see it.
+          await waitForContendingWrite(transaction, 'deleteUser:lockUserRow', deletion)
+        },
+      )
+      onTestFinished(restore)
+
+      const { distribution_id } = await (kind === 'share'
+        ? sharePostWithFollowers(sender, post.id, 'Private words')
+        : sendPostToFollowers(sender, post.id, {
+            audience: 'selected_followers',
+            recipient_user_ids: [recipient.id],
+            note: 'Private words',
+          }))
+      await deletion
+
+      expect(await getFollowerDistributionNoteForTest(distribution_id)).toBeFalsy()
     },
   )
 })

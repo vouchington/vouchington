@@ -1,6 +1,6 @@
 'use client'
 
-import type { ReactNode } from 'react'
+import { useRef, type ReactNode } from 'react'
 import * as Sentry from '@sentry/nextjs'
 import { FollowerShareActionButtons } from './follower-share-action-buttons'
 import { FollowerSendDialog } from './follower-send-dialog'
@@ -33,6 +33,7 @@ export function FollowerShareActions({
   const { currentUser, isAuthenticated } = useAuth()
   const currentUserId = currentUser?.id ?? null
   const actions = useFollowerShareActions({ currentUserId, entityId, entityType })
+  const menuButtonRef = useRef<HTMLButtonElement>(null)
 
   if (!isAuthenticated || hidden || ownerUserId === currentUserId || !currentUserId) {
     return null
@@ -50,8 +51,10 @@ export function FollowerShareActions({
         onShareOpen={actions.handleShareDialogOpen}
         menuLeadingItems={menuLeadingItems}
         dataPw={dataPw}
+        menuButtonRef={menuButtonRef}
       />
       <FollowerSendDialog
+        returnFocusRef={menuButtonRef}
         open={actions.isDialogOpen}
         audience={actions.audience}
         currentUserId={currentUserId}

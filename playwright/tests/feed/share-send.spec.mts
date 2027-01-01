@@ -79,7 +79,16 @@ test.describe('Feed Share And Send', () => {
       await loginAsUser(sharerPage, sharerId)
       await navigateTo(sharerPage, `/discussion/${sharedPostSlug}`)
 
-      await sharerPage.getByTestId('post-detail-overflow-trigger').click()
+      // A closed dialog returns the focus to the menu button that opened it.
+      const menuButton = sharerPage.getByTestId('post-detail-overflow-trigger')
+      await menuButton.press('Enter')
+      await sharerPage.getByRole('menuitem', { name: 'Share with a note' }).press('Enter')
+      await expect(sharerPage.getByTestId('follower-note')).toBeEnabled()
+      await sharerPage.keyboard.press('Escape')
+      await expect(sharerPage.getByRole('dialog')).toHaveCount(0)
+      await expect(menuButton).toBeFocused()
+
+      await menuButton.click()
       await expect(sharerPage.getByTestId('post-detail-share-button')).toBeEnabled()
       await sharerPage.getByRole('menuitem', { name: 'Share with a note' }).click()
       await expect(sharerPage.getByRole('dialog')).toContainText('On your profile: Everyone')

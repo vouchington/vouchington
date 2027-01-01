@@ -10,6 +10,7 @@ import {
   createOpenAIModerationResponse,
   getPostShareRecipientIdsForTest,
 } from '@voucha/test-helpers'
+import { waitForRealGlideEvent } from '@voucha/test-helpers/real-glide-terminal-deadline'
 import * as provider from '@modules/openai-utils/moderate'
 import { listNotifications } from '@services/notifications/list'
 import { sharePostWithFollowers, sendPostToFollowers } from '../create.mts'
@@ -76,7 +77,7 @@ describe('follower notes', () => {
     })
     onTestFinished(() => check.mockRestore())
     const request = sharePostWithFollowers(sender, post.id, 'Read this')
-    await started.promise
+    await waitForRealGlideEvent(started.promise, 'the moderation request for the share note')
     expect(await getPostShareRecipientIdsForTest(target)).toEqual([])
     gate.resolve(createOpenAIModerationResponse())
     const { distribution_id } = await request
