@@ -105,6 +105,7 @@ export async function isModerationEmailsEnabled(userId: string): Promise<boolean
       FROM users
       WHERE id = ${userId}
         AND deleted_at IS NULL
+        AND processing_restricted_at IS NULL
         AND NOT EXISTS (
           SELECT 1 FROM user_suspensions us WHERE us.user_id = users.id AND us.lifted_at IS NULL
         )
