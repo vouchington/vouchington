@@ -11600,6 +11600,8 @@
 {"alias":"shared.postType.story","consumer":"web","copyId":"copy.shared.postType.story"},
 {"alias":"shared.postType.topicRecommendation","consumer":"web","copyId":"copy.shared.postType.topicRecommendation"},
 {"alias":"shared.profile.audience","consumer":"web","copyId":"copy.shared.profile.audience"},
+{"alias":"shared.profile.itemUnavailable","consumer":"web","copyId":"copy.shared.profile.itemUnavailable"},
+{"alias":"shared.profile.remove","consumer":"web","copyId":"copy.shared.profile.remove"},
 {"alias":"shared.profile.shares","consumer":"web","copyId":"copy.shared.profile.shares"},
 {"alias":"shared.promptHistory.allocated","consumer":"web","copyId":"copy.shared.promptHistory.allocated"},
 {"alias":"shared.promptHistory.created","consumer":"web","copyId":"copy.shared.promptHistory.created"},

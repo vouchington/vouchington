@@ -1,14 +1,19 @@
 'use client'
 
 import { useState } from 'react'
+import { formatUtcDate } from '@ts-shared/utils/format'
 import { useRemovalFocus } from '@vouchington/react-focus'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
+import { EntityActionIcons } from '@/components/shared/entity-action-icons'
 import { Button } from '@/components/ui/button'
 import { deleteShare } from '@/lib/api/client/post-follower-distributions'
 import type { SharesPage } from '@/lib/api/server/user-shares'
+import { useUiLocale } from '@/lib/i18n/ui-locale-context'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import onError, { onSuccess } from '@/lib/on-error'
+
+const RemoveIcon = EntityActionIcons.delete
 
 export function SharedItems({
   items,
@@ -24,6 +29,7 @@ export function SharedItems({
   nextPageLabel: string
 }) {
   const t = useTranslations()
+  const uiLocale = useUiLocale()
   const router = useRouter()
   const [removing, setRemoving] = useState<string | null>(null)
   const [removed, setRemoved] = useState<ReadonlySet<string>>(new Set())
@@ -73,30 +79,38 @@ export function SharedItems({
               {item.note}
             </p>
           )}
-          <Link
-            data-focus-return
-            className='block font-medium underline'
-            href={item.path}
-          >
-            {item.title}
-          </Link>
-          <time
-            className='text-sm text-muted-foreground'
-            dateTime={item.shared_at}
-          >
-            {item.shared_at.slice(0, 10)}
-          </time>
-          {owner && (
-            <Button
-              type='button'
-              variant='ghost'
-              size='sm'
-              disabled={removing !== null}
-              onClick={() => remove(item.id)}
+          {'unavailable' in item ? (
+            <p className='font-medium'>{t('shared.profile.itemUnavailable')}</p>
+          ) : (
+            <Link
+              data-focus-return
+              className='block font-medium underline'
+              href={item.path}
             >
-              {t('shared.deleteShare')}
-            </Button>
+              {item.title}
+            </Link>
           )}
+          <div className='flex items-center gap-2'>
+            <time
+              className='text-sm text-muted-foreground'
+              dateTime={item.shared_at}
+            >
+              {formatUtcDate(item.shared_at, uiLocale)}
+            </time>
+            {owner && (
+              <Button
+                data-focus-return={'unavailable' in item ? true : undefined}
+                type='button'
+                variant='ghost'
+                size='sm'
+                disabled={removing !== null}
+                onClick={() => remove(item.id)}
+              >
+                <RemoveIcon data-icon='trash-2' />
+                {t('shared.profile.remove')}
+              </Button>
+            )}
+          </div>
         </article>
       ))}
       {nextPageHref && (

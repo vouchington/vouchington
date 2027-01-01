@@ -1,5 +1,9 @@
 import '@/test-helpers/i18n/mock-json-messages'
 import { get } from '@/test-helpers/lib/api/user-shares-requests'
+import { LocaleProvider } from '@/lib/i18n/ui-locale-context'
+import { loadJsonMessages } from '@/lib/i18n/load-json-messages'
+import { mergeMessages } from '@/lib/i18n/use-translations'
+import { formatUtcDate } from '@ts-shared/utils/format'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import SharedPage, { generateMetadata } from './page'
@@ -51,7 +55,16 @@ describe('Shared profile page', () => {
       page_info: { has_next_page: true, end_cursor: 'next' },
     })
     expect((await generateMetadata({ params })).title).toBeTruthy()
-    render(await SharedPage({ params, searchParams: Promise.resolve({ after: 'prev' }) }))
+    mergeMessages('fr', await loadJsonMessages('fr'))
+    render(
+      <LocaleProvider locale='fr'>
+        {await SharedPage({ params, searchParams: Promise.resolve({ after: 'prev' }) })}
+      </LocaleProvider>,
+    )
+    expect(screen.getByText(formatUtcDate(share.shared_at, 'fr'))).toHaveAttribute(
+      'datetime',
+      share.shared_at,
+    )
     expect(get).toHaveBeenCalledWith('/api/v1/users/alice/shares', {
       searchParams: { after: 'prev' },
     })
@@ -84,6 +97,34 @@ describe('Shared profile page', () => {
     fireEvent.click(last)
     await waitFor(() => expect(screen.getByText('No items yet')).toHaveFocus())
     expect(screen.queryByRole('article')).toBeNull()
+  })
+
+  it('lets the owner remove an unavailable share without a source link', async () => {
+    viewer.mockResolvedValue({ id: 'u' })
+    const note = 'أنصح بقراءته'
+    get.mockResolvedValue({
+      shares_visibility: 'nobody',
+      results: [share, { id: 'hidden', shared_at: share.shared_at, note, unavailable: true }],
+      page_info: { has_next_page: false },
+    })
+    remove.mockResolvedValue(undefined)
+    render(await SharedPage({ params, searchParams: Promise.resolve({}) }))
+    const buttons = screen.getAllByRole('button', { name: 'Remove' })
+    expect(buttons).toHaveLength(2)
+    const first = buttons[0]!
+    first.focus()
+    fireEvent.click(first)
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Remove' })).toHaveFocus())
+    expect(screen.getByText('Item unavailable')).toBeInTheDocument()
+    expect(screen.queryByRole('link')).toBeNull()
+    expect(screen.getByText(note)).toHaveAttribute('dir', 'auto')
+    expect(screen.getByText(note)).toHaveAttribute('lang', '')
+    expect(screen.getByText('Jan 1, 2026')).toHaveAttribute('datetime', share.shared_at)
+    const button = screen.getByRole('button', { name: 'Remove' })
+    button.focus()
+    fireEvent.click(button)
+    await waitFor(() => expect(screen.getByText('No items yet')).toHaveFocus())
+    expect(remove).toHaveBeenCalledWith('hidden')
   })
 
   it('allows an owner to retry deletion and refreshes after success', async () => {

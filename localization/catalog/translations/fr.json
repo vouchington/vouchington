@@ -8019,6 +8019,8 @@
 {"id":"copy.shared.postType.story","value":"Histoire"},
 {"id":"copy.shared.postType.topicRecommendation","value":"Recommandation de sujet"},
 {"id":"copy.shared.profile.audience","value":"Sur votre profil : {audience}"},
+{"id":"copy.shared.profile.itemUnavailable","value":"Élément indisponible"},
+{"id":"copy.shared.profile.remove","value":"Retirer"},
 {"id":"copy.shared.profile.shares","value":"Partages"},
 {"id":"copy.shared.promptHistory.allocated","value":"Attribué"},
 {"id":"copy.shared.promptHistory.created","value":"Créé"},
