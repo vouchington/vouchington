@@ -10,11 +10,9 @@ export const PG_TABLE_DEFINITIONS = {
       { name: 'duration_ms', type: 'double', required: true },
       { name: 'row_count', type: 'long', required: true },
       { name: 'error', type: 'boolean', required: true },
-    ],
-    knownDifferences: [
-      'missing-column:cursor_batches',
-      'missing-column:pipelined',
-      'missing-column:batch_size',
+      { name: 'cursor_batches', type: 'long', required: false },
+      { name: 'pipelined', type: 'boolean', required: false },
+      { name: 'batch_size', type: 'long', required: false },
     ],
   },
   pg_pool_stats: {
@@ -34,7 +32,9 @@ export const PG_TABLE_DEFINITIONS = {
       { name: 'sampled', type: 'long', required: true },
       { name: 'drifted', type: 'long', required: true },
       { name: 'sample_entity_id', type: 'string', required: false },
+      { name: 'inspected', type: 'long', required: false },
+      { name: 'capped', type: 'long', required: false },
     ],
-    knownDifferences: ['missing-column:inspected', 'missing-column:capped'],
+    knownDifferences: ['column-optional:inspected', 'column-optional:capped'],
   },
 } as const satisfies Partial<Record<AnalyticsTableName, AnalyticsTableDefinition>>

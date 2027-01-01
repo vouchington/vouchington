@@ -1,4 +1,4 @@
-import { createMissingAnalyticsTables } from '@data-stores/analytics/create-missing-tables'
+import { migrateAnalyticsTables } from '@data-stores/analytics/migrate-tables'
 import { runAllMigrations } from '@data-stores/psql/migrate'
 
 type MigrationOptions = NonNullable<Parameters<typeof runAllMigrations>[0]>
@@ -7,10 +7,10 @@ type MigrationOptions = NonNullable<Parameters<typeof runAllMigrations>[0]>
 export async function runMigrationTask(
   options: Omit<MigrationOptions, 'afterApply'> = {},
 ): Promise<void> {
-  await runAllMigrations({ ...options, afterApply: createAnalyticsTables })
+  await runAllMigrations({ ...options, afterApply: applyAnalyticsTables })
 }
 
-async function createAnalyticsTables(): Promise<void> {
-  const result = await createMissingAnalyticsTables()
+async function applyAnalyticsTables(): Promise<void> {
+  const result = await migrateAnalyticsTables()
   if (result.status === 'ok') console.info('Analytics tables:', result)
 }

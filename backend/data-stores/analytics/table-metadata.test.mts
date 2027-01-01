@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import type { AnalyticsTableDefinition } from './table-columns.mts'
-import { buildIcebergTableMetadata, findAnalyticsTableDrift } from './table-metadata.mts'
+import {
+  buildAddColumnsCommit,
+  buildIcebergTableMetadata,
+  findAnalyticsTableDrift,
+} from './table-metadata.mts'
 
 const definition: AnalyticsTableDefinition = {
   columns: [
@@ -18,6 +22,8 @@ function metadataFile(
   partitionFields = [{ 'source-id': 4, transform: 'identity' }],
 ) {
   return JSON.stringify({
+    'table-uuid': 'table-1',
+    'last-column-id': 9,
     'current-schema-id': 1,
     schemas: [
       { 'schema-id': 0, fields: [] },
@@ -57,6 +63,7 @@ describe('findAnalyticsTableDrift', () => {
   it('accepts matching columns partitioned on event_date', () => {
     expect(findAnalyticsTableDrift(definition, metadataFile([eventDate, hits]))).toEqual({
       differences: [],
+      addableColumns: [],
       partitioned: true,
     })
   })
@@ -64,6 +71,7 @@ describe('findAnalyticsTableDrift', () => {
   it('reports an unpartitioned table without a column difference', () => {
     expect(findAnalyticsTableDrift(definition, metadataFile([eventDate, hits], []))).toEqual({
       differences: [],
+      addableColumns: [],
       partitioned: false,
     })
   })
@@ -82,5 +90,50 @@ describe('findAnalyticsTableDrift', () => {
       'column hits is missing from the table',
       'column extra is in the table but not in the definition',
     ])
+  })
+  it('separates a missing optional column from differences that need a person', () => {
+    const note = { name: 'note', type: 'string', required: false } as const
+    const drift = findAnalyticsTableDrift(
+      { columns: [...definition.columns, note] },
+      metadataFile([eventDate]),
+    )
+    expect(drift).toMatchObject({
+      differences: ['column hits is missing from the table'],
+      addableColumns: [note],
+    })
+  })
+})
+
+describe('buildAddColumnsCommit', () => {
+  it('appends after the highest id ever used and pins the schema it read', () => {
+    const commit = buildAddColumnsCommit(
+      [
+        { name: 'client', type: 'string', required: false },
+        { name: 'platform', type: 'string', required: false },
+      ],
+      metadataFile([eventDate, hits]),
+    )
+    expect(commit).toEqual({
+      requirements: [
+        { type: 'assert-table-uuid', uuid: 'table-1' },
+        { type: 'assert-current-schema-id', 'current-schema-id': 1 },
+        { type: 'assert-last-assigned-field-id', 'last-assigned-field-id': 9 },
+      ],
+      updates: [
+        {
+          action: 'add-schema',
+          schema: {
+            'schema-id': 2,
+            fields: [
+              eventDate,
+              hits,
+              { id: 10, name: 'client', type: 'string', required: false },
+              { id: 11, name: 'platform', type: 'string', required: false },
+            ],
+          },
+        },
+        { action: 'set-current-schema', 'schema-id': -1 },
+      ],
+    })
   })
 })

@@ -6,9 +6,10 @@ import {
 } from '@aws-sdk/client-s3tables'
 import { CreateBucketCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3'
 import { getS3Table, readS3TableMetadata, S3TablesCatalogClient } from '@modules/aws/s3tables'
+import { IcebergCommitConflictError, type commitS3TableUpdate } from '@modules/aws/s3tables-iceberg'
 import { randomUUID } from 'node:crypto'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { createMissingAnalyticsTables } from './create-missing-tables.mts'
+import { migrateAnalyticsTables } from './migrate-tables.mts'
 import { ANALYTICS_TABLE_DEFINITIONS } from './table-definitions.mts'
 import { buildIcebergTableMetadata } from './table-metadata.mts'
 import { ANALYTICS_TABLES } from './tables.mts'
@@ -43,6 +44,8 @@ function metadataReader(
       ANALYTICS_TABLE_DEFINITIONS[match.name],
     ).iceberg
     return JSON.stringify({
+      'table-uuid': `uuid-${match.name}`,
+      'last-column-id': schema.fields.length,
       'current-schema-id': 0,
       schemas: [{ 'schema-id': 0, fields: schema.fields.filter(f => f.name !== dropColumn) }],
       'default-spec-id': 0,
@@ -61,7 +64,7 @@ function metadataReader(
   }
 }
 
-describe('createMissingAnalyticsTables', () => {
+describe('migrateAnalyticsTables', () => {
   afterEach(() => {
     vi.unstubAllEnvs()
     vi.restoreAllMocks()
@@ -71,20 +74,22 @@ describe('createMissingAnalyticsTables', () => {
     vi.stubEnv('ANALYTICS_TABLE_BUCKET_ARN', ' ')
     const send = vi.spyOn(S3TablesClient.prototype, 'send')
 
-    await expect(createMissingAnalyticsTables()).resolves.toEqual({ status: 'not_configured' })
+    await expect(migrateAnalyticsTables()).resolves.toEqual({ status: 'not_configured' })
     expect(send).not.toHaveBeenCalled()
   })
 
   it('creates every table in an empty namespace, then changes nothing', async () => {
     const readTableMetadata = metadataReader(await createNamespace())
 
-    await expect(createMissingAnalyticsTables({ readTableMetadata })).resolves.toEqual({
+    await expect(migrateAnalyticsTables({ readTableMetadata })).resolves.toEqual({
       status: 'ok',
       created: ANALYTICS_TABLES,
+      addedColumns: [],
     })
-    await expect(createMissingAnalyticsTables({ readTableMetadata })).resolves.toEqual({
+    await expect(migrateAnalyticsTables({ readTableMetadata })).resolves.toEqual({
       status: 'ok',
       created: [],
+      addedColumns: [],
     })
   })
 
@@ -92,12 +97,50 @@ describe('createMissingAnalyticsTables', () => {
     const readTableMetadata = metadataReader(await createNamespace())
 
     const outcomes = await Promise.all([
-      createMissingAnalyticsTables({ readTableMetadata }),
-      createMissingAnalyticsTables({ readTableMetadata }),
+      migrateAnalyticsTables({ readTableMetadata }),
+      migrateAnalyticsTables({ readTableMetadata }),
     ])
 
     const created = outcomes.flatMap(outcome => (outcome.status === 'ok' ? outcome.created : []))
     expect(created.toSorted()).toEqual(ANALYTICS_TABLES.toSorted())
+  })
+
+  it('adds a missing optional column, retrying after another writer wins', async () => {
+    const tableBucketARN = await createNamespace()
+    await migrateAnalyticsTables({ readTableMetadata: metadataReader(tableBucketARN) })
+    const missing = metadataReader(tableBucketARN, { dropColumn: 'sample_entity_id' })
+    const commitTableUpdate = vi
+      .fn<typeof commitS3TableUpdate>()
+      .mockRejectedValueOnce(new IcebergCommitConflictError('conflict'))
+      .mockResolvedValue()
+
+    await expect(
+      migrateAnalyticsTables({ readTableMetadata: missing, commitTableUpdate }),
+    ).resolves.toEqual({
+      status: 'ok',
+      created: [],
+      addedColumns: ['analytics.pg_vote_drift.sample_entity_id'],
+    })
+    expect(commitTableUpdate).toHaveBeenCalledTimes(2)
+    expect(commitTableUpdate).toHaveBeenLastCalledWith(
+      expect.objectContaining({ tableBucketARN, namespace: 'analytics', name: 'pg_vote_drift' }),
+    )
+  })
+
+  it('fails when every attempt to add a column conflicts', async () => {
+    const tableBucketARN = await createNamespace()
+    await migrateAnalyticsTables({ readTableMetadata: metadataReader(tableBucketARN) })
+    const commitTableUpdate = vi
+      .fn<typeof commitS3TableUpdate>()
+      .mockRejectedValue(new IcebergCommitConflictError('conflict'))
+
+    await expect(
+      migrateAnalyticsTables({
+        readTableMetadata: metadataReader(tableBucketARN, { dropColumn: 'sample_entity_id' }),
+        commitTableUpdate,
+      }),
+    ).rejects.toBeInstanceOf(IcebergCommitConflictError)
+    expect(commitTableUpdate).toHaveBeenCalledTimes(3)
   })
 
   it('fails naming a drifted table after creating the missing ones, and logs no partition', async () => {
@@ -117,7 +160,7 @@ describe('createMissingAnalyticsTables', () => {
       dropColumn: 'queue',
     })
 
-    await expect(createMissingAnalyticsTables({ readTableMetadata })).rejects.toThrow(
+    await expect(migrateAnalyticsTables({ readTableMetadata })).rejects.toThrow(
       'analytics.queue_workers: column queue is missing from the table',
     )
     expect(warn).toHaveBeenCalledWith('analytics.queue_workers has no event_date partition')
