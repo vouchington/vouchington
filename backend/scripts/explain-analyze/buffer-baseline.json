@@ -31,21 +31,21 @@
     "measured": 2032,
     "reason": "The comparison reads up to 1,001 decision batches to detect truncation and aggregates the selected results by probability bucket. Reducing the batch window changes the comparison."
   },
-  "comment-descendants-partitioned-boundary-empty-expansion|1|getVisibleCommentDescendantIdsPage:frontier:force_custom_plan|force_custom_plan": {
-    "measured": 5000,
-    "reason": "The recursive frontier probes child ranges and visibility for each parent, including branches that contribute no visible descendants to the page."
+  "comment-descendants-partitioned-boundary-empty-expansion|0|getVisibleCommentDescendantIdsPage:force_custom_plan|force_custom_plan": {
+    "measured": 5065,
+    "reason": "The single recursive query reads heads, probes child ranges, and checks visibility and boundaries in one snapshot, including branches that contribute no visible descendants to the page."
   },
-  "comment-descendants-partitioned-boundary-empty-expansion|1|getVisibleCommentDescendantIdsPage:frontier:force_generic_plan|force_generic_plan": {
-    "measured": 5000,
-    "reason": "The recursive frontier probes child ranges and visibility for each parent, including branches that contribute no visible descendants to the page."
+  "comment-descendants-partitioned-boundary-empty-expansion|0|getVisibleCommentDescendantIdsPage:force_generic_plan|force_generic_plan": {
+    "measured": 5062,
+    "reason": "The single recursive query reads heads, probes child ranges, and checks visibility and boundaries in one snapshot, including branches that contribute no visible descendants to the page."
   },
-  "comment-descendants-partitioned-head-page|1|getVisibleCommentDescendantIdsPage:frontier:force_custom_plan|force_custom_plan": {
-    "measured": 2818,
-    "reason": "The recursive frontier probes child ranges and visibility for each parent, including branches that contribute no visible descendants to the page."
+  "comment-descendants-partitioned-head-page|0|getVisibleCommentDescendantIdsPage:force_custom_plan|force_custom_plan": {
+    "measured": 2901,
+    "reason": "The single recursive query reads heads, probes child ranges, and checks visibility and boundaries in one snapshot, including branches that contribute no visible descendants to the page."
   },
-  "comment-descendants-partitioned-head-page|1|getVisibleCommentDescendantIdsPage:frontier:force_generic_plan|force_generic_plan": {
-    "measured": 2818,
-    "reason": "The recursive frontier probes child ranges and visibility for each parent, including branches that contribute no visible descendants to the page."
+  "comment-descendants-partitioned-head-page|0|getVisibleCommentDescendantIdsPage:force_generic_plan|force_generic_plan": {
+    "measured": 2896,
+    "reason": "The single recursive query reads heads, probes child ranges, and checks visibility and boundaries in one snapshot, including branches that contribute no visible descendants to the page."
   },
   "community-activity-digest-aggregation|0|aggregateCommunityActivityDigestBatch:force_custom_plan|force_custom_plan": {
     "measured": 1454,

@@ -1,5 +1,4 @@
 import { getVisibleCommentDescendantIdsPage } from '@services/comments'
-import { getCommentDescendantReadLimits } from '@services/comments/placeholder-config'
 import { write } from '@data-stores/psql'
 import { registerScenarioContract } from '../plan-expectations.mts'
 import { runAndCapture } from '../run-support.mts'
@@ -8,6 +7,7 @@ import {
   assertExactIds,
   assertPageSize,
   assertScenarioReadBudget,
+  getCommentDescendantPlanReadBudget,
 } from './comment-descendant-page-budget.mts'
 import { verifyWideBoundaryExpansion } from './comment-descendant-wide-boundary.mts'
 import { seedCommentDescendantPartitionFixture } from '../seed-data/comment-descendant-partition-fixture.mts'
@@ -23,7 +23,7 @@ type DescendantPage = {
 }
 
 function register(id: string, maxProcessedRows: number, reason: string): void {
-  const maxQueryRows = Math.min(maxProcessedRows, getCommentDescendantReadLimits().maxRows)
+  const maxQueryRows = Math.min(maxProcessedRows, getCommentDescendantPlanReadBudget().page)
   registerScenarioContract(id, {
     expectations: [
       { kind: 'maxProcessedRows', relation: 'posts', max: maxQueryRows },

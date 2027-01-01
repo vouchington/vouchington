@@ -430,14 +430,6 @@
     "routes": ["POST /api/v1/posts"]
   },
   {
-    "annotation": "getVisibleCommentDescendantIdsPage:frontier",
-    "maxCount": 19,
-    "reason": "Each breadth-first frontier level depends on the child rows from the preceding level, so the service submits at most one grouped child query per level. The hard descendant depth cap is 20, allowing at most 19 frontier queries per request; each query allocates no more than the remaining descendant row budget across its parents.",
-    "permanent": true,
-    "code": "backend/services/comments/descendant-probe.mts:69",
-    "routes": ["GET /api/v1/posts/:idOrSlug/descendants"]
-  },
-  {
     "annotation": "insertCopyrightDeliveryRecipients",
     "maxCount": null,
     "reason": "Email approval admits the notice in one transaction and enforces each owed target in its own later transaction, so the receipt recipient and the claimant decision recipient commit separately",
