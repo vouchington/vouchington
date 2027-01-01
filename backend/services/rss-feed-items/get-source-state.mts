@@ -37,3 +37,31 @@ export async function getRssFeedItemSourceState(
   )
   return rows[0] ?? null
 }
+
+/**
+ * The ids `view_rss_feed_items` shows, lowercased, with the same primary source and topic condition as
+ * `getRssFeedItemSourceState`. Use it to authorize a batch without planning the view.
+ */
+export async function getVisibleRssFeedItemIds(
+  ids: string[],
+  options: QueryOptions = {},
+): Promise<Set<string>> {
+  if (ids.length === 0) return new Set()
+  const { rows } = await read<{ id: string }>(
+    `/* getVisibleRssFeedItemIds */
+    SELECT rss_feed_items.id
+    FROM rss_feed_items
+    WHERE rss_feed_items.id = ANY($1::uuid[])
+      AND rss_feed_items.deleted_at IS NULL
+      AND EXISTS (
+        SELECT 1 FROM (${primarySourceSql('rss_feed_items.id')}
+        ) primary_source
+        WHERE primary_source.topic_deleted_at IS NULL
+          AND primary_source.merged_into_topic_id IS NULL
+      )
+  `,
+    [ids],
+    options,
+  )
+  return new Set(rows.map(row => row.id))
+}

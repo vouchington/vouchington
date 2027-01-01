@@ -76,19 +76,19 @@ export default async function TopicAliasesPage({
                 <tr>
                   <th
                     scope='col'
-                    className='px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-muted-foreground'
+                    className='px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-muted-foreground'
                   >
                     {t('extracted.aliases.page.topicName_afd56fda')}
                   </th>
                   <th
                     scope='col'
-                    className='px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-muted-foreground'
+                    className='px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-muted-foreground'
                   >
                     {t('extracted.aliases.page.alias_b19e02e9')}
                   </th>
                   <th
                     scope='col'
-                    className='px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-muted-foreground'
+                    className='px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-muted-foreground'
                   >
                     {t('extracted.aliases.page.actions_ff8059dc')}
                   </th>
@@ -97,9 +97,9 @@ export default async function TopicAliasesPage({
               <tbody className='divide-y divide-border bg-card'>
                 {results.map(result => (
                   <tr key={`${result.topic_id}-${result.alias}`}>
-                    <td className='px-6 py-4 text-sm text-foreground'>{result.topic.name}</td>
-                    <td className='px-6 py-4 text-sm text-muted-foreground'>{result.alias}</td>
-                    <td className='whitespace-nowrap px-6 py-4 text-sm text-muted-foreground'>
+                    <td className='px-4 py-4 text-sm text-foreground'>{result.topic.name}</td>
+                    <td className='px-4 py-4 text-sm text-muted-foreground'>{result.alias}</td>
+                    <td className='whitespace-nowrap px-4 py-4 text-sm text-muted-foreground'>
                       <Link
                         prefetch={false}
                         href={topicManagementHref(result.topic, 'settings/aliases')}

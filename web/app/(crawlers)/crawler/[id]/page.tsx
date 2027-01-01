@@ -53,12 +53,12 @@ export default async function CrawlerDetailPage({ params }: { params: Promise<{ 
       </div>
 
       <div className='overflow-hidden bg-card shadow-sm dark:shadow-none sm:rounded-lg'>
-        <div className='px-4 py-5 sm:px-6'>
+        <div className='p-4'>
           <h2 className='text-lg font-medium leading-6 text-foreground'>
             {t('extracted.id.page.crawlerConfiguration_6c81a8ac')}
           </h2>
         </div>
-        <div className='border-t px-4 py-5 sm:px-6'>
+        <div className='border-t p-4'>
           <dl className='grid grid-cols-1 gap-x-4 gap-y-8 sm:grid-cols-2'>
             <div>
               <dt className='text-sm font-medium text-muted-foreground'>

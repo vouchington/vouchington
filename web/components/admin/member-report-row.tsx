@@ -20,10 +20,10 @@ export function MemberReportRow({ report }: MemberReportRowProps) {
   const targetLabel = targetLabelFor(report.target_label)
   return (
     <tr data-pw='member-report-row'>
-      <td className='whitespace-nowrap px-6 py-4 text-sm tabular-nums'>
+      <td className='whitespace-nowrap px-4 py-4 text-sm tabular-nums'>
         <TimeAgo date={report.created_at} />
       </td>
-      <td className='px-6 py-4 text-sm'>
+      <td className='px-4 py-4 text-sm'>
         <div className='flex flex-col gap-1'>
           <span className='text-xs uppercase text-muted-foreground'>
             {targetLabelFor(report.entity_type)}
@@ -50,12 +50,12 @@ export function MemberReportRow({ report }: MemberReportRowProps) {
         </div>
       </td>
       <td
-        className='px-6 py-4 text-sm'
+        className='px-4 py-4 text-sm'
         data-pw='report-reason'
       >
         {moderationTransparencyCategoryLabel(report.reason, t)}
       </td>
-      <td className='px-6 py-4 text-sm'>
+      <td className='px-4 py-4 text-sm'>
         <span className='inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset ring-border'>
           {codeLabel(REPORT_STATUS_LABEL_KEYS, report.status, t)}
         </span>

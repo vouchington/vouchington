@@ -37,3 +37,38 @@ Dynamic Config list, detail, history, or write failure cannot block device overr
 administrators and developers see these controls. Effective flag changes update native consumers
 and feature-gated navigation immediately. Each native client exposes overrides as a standalone
 Engineering entry with no web href; Dynamic Config remains a separate workflow.
+
+## Private media uploads
+
+The backend owns `privateMediaUploads`. Keep it off until storage, screening and the
+remaining phases of #11611 are ready. Remove the gate after stable rollout.
+Disabling it returns 404 for both POSTs. Owner reads, deletion and cleanup continue.
+
+1. POST `/api/v1/media/upload-url` with `content_type` and integer `content_length`.
+   Use video/mp4, video/quicktime, audio/mpeg, audio/mp4 (M4A) or audio/wav.
+   PUT exactly that many bytes to `upload.upload_url` within 15 minutes with
+   `upload.headers`. The signature requires a create-only PUT with a pending tag.
+2. POST `/api/v1/media/:id/completions` after PUT. Repeating the call returns current state.
+   GET `/api/v1/media/:id` returns the same private projection, `upload.id` and
+   `upload.status` (pending, processing, complete or failed). Complete means the worker
+   checked the byte count and file signature and computed SHA-256. It conveys no
+   playback or attachment permission. Codec and duration checks await phase 3.
+3. DELETE `/api/v1/media/:id` hides the row immediately. Cleanup removes the object.
+   Account exports include metadata in media-uploads.csv. Account erasure detaches
+   rows in batches and leaves object deletion recoverable.
+
+The images-work-config defaults for media_audio_bytes and media_video_bytes are
+100 and 500 MiB with ceilings of 256 and 1024 MiB. media_daily_cap counts grants
+including deletions over 24 hours (default 10, maximum 100).
+
+Use a dedicated private, unversioned S3 bucket named by S3_BUCKET_PRIVATE_MEDIA
+on the API and worker. Block public access and grant no delivery role access.
+Allow the API PutObject and PutObjectTagging under uploads/ and workers GetObject,
+DeleteObjectTagging and DeleteObject. Allow browser PUT from the application origin
+with content-type, if-none-match and x-amz-tagging. Expire only pending=true objects
+after two days, including late PUTs. The worker clears that tag on validation.
+The image staging bucket expires all objects and cannot retain validated uploads.
+
+The background CPU queue runs content-analysis.private-media with only an ID.
+The hourly upload cleanup resubmits due work, moving each admitted batch back
+ten minutes. Pending grants expire after an hour. Processing can retry for a day.

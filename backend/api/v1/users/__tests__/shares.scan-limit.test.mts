@@ -64,7 +64,7 @@ describe('profile shares scan limit', () => {
     })
   })
 
-  it('returns an empty page with has_next_page true when a hidden run hits the limit', async () => {
+  it('returns hidden shares only to the owner and advances both cursors at the scan limit', async () => {
     onTestFinished(
       overrideDynamicConfigFieldsForTest(followerDistributionsWorkConfig, {
         shares_page_scan_limit: 2,
@@ -78,7 +78,7 @@ describe('profile shares scan limit', () => {
     ])
     const olderVisible = await sharePostWithFollowers(owner, olderVisiblePost.id)
     const secondNewest = await sharePostWithFollowers(owner, hiddenOldPost.id)
-    await sharePostWithFollowers(owner, hiddenNewPost.id)
+    const newest = await sharePostWithFollowers(owner, hiddenNewPost.id)
     await hidePosts(author, [hiddenOldPost, hiddenNewPost])
 
     const path = `/api/v1/users/${owner.id}/shares`
@@ -88,6 +88,24 @@ describe('profile shares scan limit', () => {
       has_next_page: true,
       start_cursor: null,
       end_cursor: encodeCursor({ id: secondNewest.distribution_id }),
+    })
+
+    const mine = createRequest()
+    await mine.authenticateAs(owner)
+    const ownerPage = await mine.get(path).query({ limit: 5 }).expect(200)
+    expect(ownerPage.body.results).toEqual([
+      { id: newest.distribution_id, shared_at: expect.any(String), note: null, unavailable: true },
+      {
+        id: secondNewest.distribution_id,
+        shared_at: expect.any(String),
+        note: null,
+        unavailable: true,
+      },
+    ])
+    expect(ownerPage.body.page_info).toEqual({
+      has_next_page: true,
+      start_cursor: encodeCursor({ id: newest.distribution_id }),
+      end_cursor: first.body.page_info.end_cursor,
     })
 
     const next = await createRequest()

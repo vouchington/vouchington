@@ -68,6 +68,7 @@ export function resolveCpuJobRoute(name: string): string | undefined {
   if (GEMINI_BATCH.has(name)) return 'gemini-batch'
   if (name === 'ai-spend-cap.recheck') return 'spend-cap'
   if (name === 'content-analysis.cleanup-abandoned-uploads') return 'upload-cleanup'
+  if (name === 'content-analysis.private-media') return 'private-media'
   if (name === 'content-analysis.staydown-hash') return 'staydown-hash'
   if (name === 'content-analysis.rss_feed_items') return 'rss-language-detection'
   if (name.startsWith('content-analysis.')) {

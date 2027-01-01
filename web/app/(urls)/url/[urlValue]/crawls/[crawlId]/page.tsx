@@ -78,12 +78,12 @@ export default async function CrawlDetailPage({
       </h1>
 
       <div className='mb-8 overflow-hidden bg-card shadow-sm dark:shadow-none sm:rounded-lg'>
-        <div className='px-4 py-5 sm:px-6'>
+        <div className='p-4'>
           <h2 className='text-lg font-medium leading-6 text-foreground'>
             {t('extracted.crawlid.page.crawlInformation_13f65660')}
           </h2>
         </div>
-        <div className='border-t px-4 py-5 sm:px-6'>
+        <div className='border-t p-4'>
           <dl className='grid grid-cols-1 gap-x-4 gap-y-8 sm:grid-cols-2'>
             <div>
               <dt className='text-sm font-medium text-muted-foreground'>
@@ -139,12 +139,12 @@ export default async function CrawlDetailPage({
 
       {crawl.markdown && (
         <div className='overflow-hidden bg-card shadow-sm dark:shadow-none sm:rounded-lg'>
-          <div className='px-4 py-5 sm:px-6'>
+          <div className='p-4'>
             <h2 className='text-lg font-medium leading-6 text-foreground'>
               {t('extracted.crawlid.page.content_47bd2907')}
             </h2>
           </div>
-          <div className='border-t px-4 py-5 sm:px-6'>
+          <div className='border-t p-4'>
             <CrawlAuthoredText
               as='pre'
               className='whitespace-pre-wrap text-sm text-foreground'

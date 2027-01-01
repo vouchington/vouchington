@@ -3,7 +3,7 @@
  * when the left sidebar is collapsed.
  *
  * The sidebar uses collapsible='offcanvas' — when collapsed it shrinks to 0 width, so
- * SidebarInset fills the full viewport. mx-auto max-w-[1200px] then centres naturally
+ * SidebarInset fills the full viewport. mx-auto max-w-[1440px] then centres naturally
  * without any extra padding needed.
  */
 import { navigateTo } from '../../helpers/hydration.mts'
@@ -25,7 +25,7 @@ test.describe('Sidebar collapsed content centering', () => {
     await page.setViewportSize(DESKTOP_VIEWPORT)
     await navigateTo(page, '/')
 
-    // Find the 1200px max-width content wrapper inside main
+    // Find the 1440px max-width content wrapper inside main
     const contentWrapper = page.getByTestId('page-content-wrapper')
     await expect(contentWrapper).toBeVisible()
 

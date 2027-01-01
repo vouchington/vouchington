@@ -29,7 +29,7 @@ export function AdminReportJudgementCell({ report }: { report: AdminModerationRe
         )
 
   return (
-    <td className='px-6 py-4 text-sm'>
+    <td className='px-4 py-4 text-sm'>
       {report.judgement && judgementName !== null ? (
         <Popover>
           <PopoverTrigger

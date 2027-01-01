@@ -52,7 +52,7 @@ function ExperienceReport({
   )
   const date = occurredOn ? dateFormatter.format(new Date(`${occurredOn}T00:00:00Z`)) : null
   return (
-    <div className='rounded-md border bg-muted/30 p-4 sm:p-6'>
+    <div className='rounded-md border bg-muted/30 p-4'>
       {template && <p className='font-medium'>{t(template.labelKey)}</p>}
       {attempt && (
         <ExperienceRow

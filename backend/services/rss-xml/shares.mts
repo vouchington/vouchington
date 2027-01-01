@@ -16,12 +16,15 @@ export async function buildSharesFeed(idOrSlug: string) {
       link: `${base}/user/${encodeURIComponent(idOrSlug)}/shared`,
       description: 'Recently shared news and posts',
     },
-    page.results.map(item => ({
-      guid: item.id,
-      title: item.title,
-      link: `${base}${item.path}`,
-      description: escapeHtml(item.note ?? item.title),
-      pubDate: new Date(item.shared_at),
-    })),
+    page.results.flatMap(item => {
+      if ('unavailable' in item) return []
+      return {
+        guid: item.id,
+        title: item.title,
+        link: `${base}${item.path}`,
+        description: escapeHtml(item.note ?? item.title),
+        pubDate: new Date(item.shared_at),
+      }
+    }),
   )
 }

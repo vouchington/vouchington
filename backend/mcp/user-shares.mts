@@ -9,10 +9,16 @@ import { componentSchema } from './route-response-schema.mts'
 type Input = { user_id: string; limit?: number; after?: string }
 type Result = Awaited<ReturnType<typeof getUserShares>> & { success: true }
 
+const shareFields = {
+  id: { type: 'string' },
+  shared_at: { type: 'string' },
+  note: { type: ['string', 'null'] },
+}
+
 const tool: MergedToolSource<Input, Result> = {
   schema: {
     description:
-      'Read a user’s visible shares and notes, newest first. Private sends are excluded. A page may return fewer items than limit, or none, while page_info.has_next_page is true; continue with page_info.end_cursor.',
+      'Read visible shares and notes, newest first. Only your own shares include unavailable items without source details. Private sends are excluded. Even on short or empty pages, continue with page_info.end_cursor while page_info.has_next_page is true.',
     parameters: {
       type: 'object',
       properties: {
@@ -30,17 +36,18 @@ const tool: MergedToolSource<Input, Result> = {
     api: [{ method: 'GET', path: '/api/v1/users/:idOrSlug/shares' }],
     outputSchema: outcomeSchema('success', {
       shares_visibility: componentSchema('UserPrivacyAudience'),
-      ...pageProperties(
-        objectSchema({
-          id: { type: 'string' },
-          shared_at: { type: 'string' },
-          entity_id: { type: 'string' },
-          entity_type: { enum: ['post', 'rss_feed_item'] },
-          title: { type: 'string' },
-          note: { type: ['string', 'null'] },
-          path: { type: 'string' },
-        }),
-      ),
+      ...pageProperties({
+        oneOf: [
+          objectSchema({
+            ...shareFields,
+            entity_id: { type: 'string' },
+            entity_type: { enum: ['post', 'rss_feed_item'] },
+            title: { type: 'string' },
+            path: { type: 'string' },
+          }),
+          objectSchema({ ...shareFields, unavailable: { const: true } }),
+        ],
+      }),
     }),
   },
   function:
@@ -48,19 +55,26 @@ const tool: MergedToolSource<Input, Result> = {
     async ({ user_id, limit, after }) => {
       const page = await getUserShares(currentUser, user_id, { limit, after })
       const results = await Promise.all(
-        page.results.map(async row => ({
-          ...row,
-          title: wrapExternalContent(await sanitizePromptInjection(row.title, { isTitle: true }), {
-            source: row.entity_type,
-            contentType: 'title',
-          }),
-          note: row.note
+        page.results.map(async row => {
+          const note = row.note
             ? wrapExternalContent(await sanitizePromptInjection(row.note), {
                 source: 'user',
                 contentType: 'note',
               })
-            : null,
-        })),
+            : null
+          if ('unavailable' in row) return { ...row, note }
+          return {
+            ...row,
+            note,
+            title: wrapExternalContent(
+              await sanitizePromptInjection(row.title, { isTitle: true }),
+              {
+                source: row.entity_type,
+                contentType: 'title',
+              },
+            ),
+          }
+        }),
       )
       return { success: true, ...page, results }
     },

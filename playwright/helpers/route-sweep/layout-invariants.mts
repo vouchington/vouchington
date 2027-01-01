@@ -2,6 +2,7 @@ import { expect, type Locator, type Page } from '@playwright/test'
 import { SHORT_WAIT_TIMEOUT_MS } from '../timeouts.mts'
 import { assertBreadcrumbTrail } from './breadcrumb-trail.mts'
 import type { RouteSweepPersona } from './catalog.mts'
+import { readMarginViolations } from './margins.mts'
 import { readToggleOverlaps } from './toggle-overlap.mts'
 
 /**
@@ -12,8 +13,12 @@ import { readToggleOverlaps } from './toggle-overlap.mts'
  * - The floating aside toggle takes no layout height and covers no text or control.
  * - Two dividers never meet with nothing visible between them, even across hidden wrappers.
  * - No group of choices offers only one choice.
+ * - Side margins follow DESIGN-SYSTEM.md#margins (see `readMarginViolations`).
  */
-export async function readLayoutViolations(root: Locator): Promise<string[]> {
+export async function readLayoutViolations(
+  root: Locator,
+  { margins = true }: { margins?: boolean } = {},
+): Promise<string[]> {
   const structure = await root.evaluate(container => {
     const violations: string[] = []
     const shown = (element: Element) => {
@@ -76,8 +81,14 @@ export async function readLayoutViolations(root: Locator): Promise<string[]> {
     }
     return violations
   })
-  return [...structure, ...(await root.evaluate(readToggleOverlaps))]
+  return [
+    ...structure,
+    ...(await root.evaluate(readToggleOverlaps)),
+    ...(margins ? await readMarginViolations(root) : []),
+  ]
 }
+
+const STANDALONE_PATTERNS = new Set(['/landing/[idOrUsername]', '/landing/[idOrUsername]/[slug]'])
 
 export async function assertRouteLayout(
   page: Page,
@@ -89,9 +100,27 @@ export async function assertRouteLayout(
     pattern: route.pattern,
     label: `[${persona}] ${route.path} (${width})`,
   })
+  // Standalone @name pages have no app shell and keep their own look.
+  const margins = !STANDALONE_PATTERNS.has(route.pattern)
   await expect
-    .poll(() => readLayoutViolations(page.locator('main')), {
+    .poll(() => readLayoutViolations(page.locator('main'), { margins }), {
       message: `[${persona}] ${route.path} (${width}): layout defect`,
+      timeout: SHORT_WAIT_TIMEOUT_MS,
+      intervals: [50, 100],
+    })
+    .toStrictEqual([])
+}
+
+/** For pages the sweep does not open, such as those only an administrator can. */
+export async function assertRouteMargins(
+  page: Page,
+  route: { path: string; pattern: string },
+  width: string,
+): Promise<void> {
+  if (STANDALONE_PATTERNS.has(route.pattern)) return
+  await expect
+    .poll(() => readMarginViolations(page.locator('main')), {
+      message: `${route.path} (${width}): margin defect`,
       timeout: SHORT_WAIT_TIMEOUT_MS,
       intervals: [50, 100],
     })

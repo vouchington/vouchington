@@ -32,6 +32,21 @@ searches the same words as text
 ([`toSignedOutSearchQuery`](../../../backend/services/search-params/signed-out-search-query.mts)), so
 its results stay cacheable and never cost an embedding call.
 
+## Omnisearch
+
+The server flag `semanticOmnisearch` defaults to off. For signed-in free-text searches it starts
+one cached query embedding alongside the word searches. Group requests, pasted URLs, unknown
+hashtags and queries with no remaining text skip the lookup. The two content sections wait at most
+100 ms from the start of the lookup. A timeout, quota error or failed lookup leaves word results
+intact. A late cache fill can benefit a later request.
+
+Word matches keep their order. News keeps one article per story across both searches. Each section with space left appends distinct results from its
+existing semantic search in relevance order, keeping hashtag filters and applying viewer exclusions
+to semantic posts. Post suggestions use only the first HNSW scan so selective filters can leave
+slots empty without extending the scan. Combining both query fields directly would require both matches for posts and
+discard the words for news. Post continuation pages keep their original word cursor and never
+repeat the semantic suggestions. Other sections and signed-out caches are unchanged.
+
 ## Semantic query cache
 
 Search trims the query, collapses whitespace and lowercases it. The SHA-256 hash covers the

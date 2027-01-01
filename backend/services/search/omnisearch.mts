@@ -1,3 +1,5 @@
+import { queryEmbedding, fillMatches } from './omnisearch-semantic.mts'
+import { getCachedSearchEmbedding } from '@services/embeddings/search/get-cached'
 import onError from '@modules/on-error'
 import { clampLimit, getPaginationLimits } from '@services/pagination'
 import { getTopicIds } from '@services/topics/search/get-ids'
@@ -95,7 +97,10 @@ function shouldRunNameVertical(
  * that vertical rather than failing the whole request. A `group` request has no
  * other vertical to protect, so its failure is thrown: an empty result would read as no match.
  */
-export async function searchOmnisearch(input: OmnisearchOptions): Promise<OmnisearchResult> {
+export async function searchOmnisearch(
+  input: OmnisearchOptions,
+  lookupEmbedding = getCachedSearchEmbedding,
+): Promise<OmnisearchResult> {
   const options = { ...input, limit: clampLimit(input.limit, 3) }
   const { group } = options
   if (group === 'sources' || group === 'lists') {
@@ -103,14 +108,32 @@ export async function searchOmnisearch(input: OmnisearchOptions): Promise<Omnise
   }
   const skipNameSearch = !group && isNameSearchTooLong(options.textSearchQuery)
   const skipContent = group || options.pastedUrlId === null
+  const embedding = queryEmbedding(options, lookupEmbedding)
   const results = await Promise.allSettled([
     // Sources replace their topics below, so read extra. The topic search caps the read, so a large
     // `limit` can still come up short.
     shouldRunNameVertical(group, 'topics', skipNameSearch)
       ? searchTopicsVertical({ ...options, limit: options.limit * 2 })
       : [],
-    skipContent ? EMPTY_POSTS : searchPostsVertical(options),
-    skipContent ? [] : searchNewsVertical(options),
+    skipContent
+      ? EMPTY_POSTS
+      : searchPostsVertical(options).then(async page => {
+          if (options.postAfter || page.page_info.has_next_page) return page
+          const matches = await fillMatches(
+            page.results,
+            options.limit,
+            embedding,
+            async vector => (await searchPostsVertical(options, vector)).results,
+          )
+          return { ...page, results: matches }
+        }),
+    skipContent
+      ? []
+      : searchNewsVertical(options).then(words =>
+          fillMatches(words, options.limit, embedding, vector =>
+            searchNewsVertical(options, vector),
+          ),
+        ),
     group ? [] : searchDomainsVertical(options),
     shouldRunNameVertical(group, 'communities', skipNameSearch)
       ? searchCommunitiesVertical(options)
@@ -135,7 +158,8 @@ export async function searchOmnisearch(input: OmnisearchOptions): Promise<Omnise
     topics: topics.filter(topic => !sourceTopicIds.has(topic.id)).slice(0, options.limit),
     posts: posts.results,
     posts_page_info: posts.page_info,
-    news: newsR.status === 'fulfilled' ? newsR.value : [],
+    news:
+      newsR.status === 'fulfilled' ? newsR.value.map(({ storyId: _storyId, ...item }) => item) : [],
     domains: domainsR.status === 'fulfilled' ? domainsR.value : [],
     communities: communitiesR.status === 'fulfilled' ? communitiesR.value : [],
     people: peopleR.status === 'fulfilled' ? peopleR.value : [],

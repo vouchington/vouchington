@@ -70,6 +70,11 @@ async function runCpuJob(rawJob: Job<unknown>): Promise<unknown> {
   }
   if (route === 'upload-cleanup' && job.name === 'content-analysis.cleanup-abandoned-uploads')
     return processUploadCleanupJob(job)
+  if (route === 'private-media' && job.name === 'content-analysis.private-media') {
+    const { processMediaUpload } = await import('@services/images/process-media-upload')
+    await processMediaUpload(job.data.id)
+    return { success: true }
+  }
   if (route === 'staydown-hash' && job.name === 'content-analysis.staydown-hash') {
     const id = job.data?.id
     if (typeof id !== 'string') throw new Error('Staydown hash job requires id')

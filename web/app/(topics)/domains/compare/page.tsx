@@ -85,7 +85,7 @@ export default async function DomainsComparePage({ searchParams }: PageProps) {
 
         {validDomains.length === 0 ? (
           <div
-            className='rounded-md border bg-card p-6 text-center text-muted-foreground'
+            className='rounded-md border bg-card p-4 text-center text-muted-foreground'
             data-pw='domains-compare-empty'
           >
             <p>{t('extracted.compare.page.noDomainsToCompare_07c4cc55')}</p>

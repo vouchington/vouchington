@@ -1,3 +1,4 @@
+import { recoverMediaUploads } from '@services/images/process-media-upload'
 import { processRetainedSweep } from '@data-stores/valkey-glide-mq'
 import { parseCleanupAbandonedUploadsData } from '@queues/content-analysis/payload/upload-cleanup'
 import { cleanupAbandonedUploads } from '@services/images/cleanup-abandoned-uploads'
@@ -11,7 +12,9 @@ import type { Job } from 'glide-mq'
  */
 export async function processUploadCleanupJob(job: Job<unknown>) {
   const data = parseCleanupAbandonedUploadsData(job.data)
-  if (!data.sweep) await recoverImageDeletions()
+  if (!data.sweep) {
+    await Promise.all([recoverImageDeletions(), recoverMediaUploads()])
+  }
   const sweep = data.sweep ?? (await initializeAbandonedUploadSweep())
   if (!data.sweep) await job.updateData({ sweep })
   const pass = await cleanupAbandonedUploads(sweep, next => job.updateData({ sweep: next }))

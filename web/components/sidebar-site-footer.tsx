@@ -9,7 +9,7 @@ import { getFooterLinkGroups, getFooterPrimaryLinks, type FooterLink } from './f
 import { useTranslations } from '@/lib/i18n/use-translations'
 
 const LINK_CLASS_NAME =
-  'inline-flex min-h-6 items-center px-1 hover:text-foreground max-md:min-h-11'
+  'inline-flex min-h-6 items-center px-2 hover:text-foreground max-md:min-h-11'
 
 function FooterLinkItem({ link }: { link: FooterLink }) {
   if (link.href.startsWith('https://')) {
@@ -45,7 +45,7 @@ function FooterLinkList({
   return (
     <ul
       aria-labelledby={labelledBy}
-      className='flex flex-wrap gap-x-3'
+      className='flex flex-wrap gap-x-1'
     >
       {links.map(link => (
         <li key={link.href}>
@@ -76,7 +76,7 @@ function FooterMore() {
     >
       <summary
         data-pw='sidebar-footer-more-toggle'
-        className='absolute top-0 right-0 flex min-h-6 cursor-pointer list-none items-center gap-1 rounded-sm px-1 hover:text-foreground max-md:min-h-11 [&::-webkit-details-marker]:hidden'
+        className='absolute top-0 right-0 flex min-h-6 cursor-pointer list-none items-center gap-1 rounded-sm px-2 hover:text-foreground max-md:min-h-11 [&::-webkit-details-marker]:hidden'
       >
         <span className='group-open:hidden'>{t('shared.footer.more')}</span>
         <span className='hidden group-open:inline'>{t('shared.footer.less')}</span>
@@ -85,12 +85,13 @@ function FooterMore() {
           className='size-3.5 group-open:rotate-180'
         />
       </summary>
-      <div className='flex flex-col gap-2 border-t pt-2'>
+      <div className='flex flex-col gap-2 pt-1'>
+        <hr className='mx-2 border-border' />
         {getFooterLinkGroups(t).map(group => (
           <div key={group.id}>
             <p
               id={`${id}-${group.id}`}
-              className='px-1 font-medium text-foreground'
+              className='px-2 font-medium text-foreground'
             >
               {group.label}
             </p>
@@ -130,7 +131,7 @@ export function SidebarSiteFooter() {
       >
         <p
           suppressHydrationWarning
-          className='flex min-h-6 items-center px-1 pr-16 max-md:min-h-11'
+          className='flex min-h-6 items-center pr-18 pl-2 max-md:min-h-11'
         >
           {t('shared.footer.copyrightLine', { year })}
         </p>

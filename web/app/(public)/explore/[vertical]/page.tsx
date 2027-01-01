@@ -64,7 +64,7 @@ export default async function ExperienceLandingPage({ params }: PageProps) {
     <PageWithAside>
       <div className='max-w-4xl space-y-6 pb-10'>
         <Breadcrumbs items={breadcrumbs} />
-        <header className='space-y-5 rounded-xl border border-border bg-muted/30 p-5 sm:p-8'>
+        <header className='space-y-5 rounded-xl border border-border bg-muted/30 p-4'>
           <h1 className='text-balance text-3xl font-semibold tracking-tight sm:text-5xl'>
             {copy.title}
           </h1>
@@ -108,7 +108,7 @@ export default async function ExperienceLandingPage({ params }: PageProps) {
         </header>
 
         <div className='grid gap-4 md:grid-cols-2'>
-          <section className='space-y-3 rounded-xl border border-border p-5'>
+          <section className='space-y-3 rounded-xl border border-border p-4'>
             <h2 className='text-xl font-semibold'>{copy.whatToShare}</h2>
             <ul className='list-disc space-y-2 pl-5'>
               <li>{copy.details}</li>
@@ -116,7 +116,7 @@ export default async function ExperienceLandingPage({ params }: PageProps) {
             </ul>
             <p className='text-sm text-muted-foreground'>{copy.privacy}</p>
           </section>
-          <section className='space-y-3 rounded-xl border border-border p-5'>
+          <section className='space-y-3 rounded-xl border border-border p-4'>
             <h2 className='text-xl font-semibold'>{copy.exampleHeading}</h2>
             <p className='text-muted-foreground'>{copy.example}</p>
           </section>

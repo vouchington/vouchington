@@ -51,7 +51,7 @@ export default async function SharedPage({
           />
           <a
             href={rss}
-            className='underline'
+            className='block w-fit underline'
           >
             {t('extracted.apiKeysManager.createApiKeyForm.rssFeed_8058db69')}
           </a>

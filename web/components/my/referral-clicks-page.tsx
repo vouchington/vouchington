@@ -63,7 +63,7 @@ export function ReferralClicksPage({ initialData }: { initialData: ReferralClick
         resetKey={resetKey}
         itemCount={visibleClicks.length}
         emptyState={
-          <p className='rounded-lg border p-6 text-center text-sm text-muted-foreground'>
+          <p className='rounded-lg border p-4 text-center text-sm text-muted-foreground'>
             {t('extracted.my.referralClicksPage.noReferralClicksYet_a38e7431')}
           </p>
         }

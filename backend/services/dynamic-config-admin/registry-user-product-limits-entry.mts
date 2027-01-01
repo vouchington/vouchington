@@ -6,6 +6,7 @@ import {
   USER_EMAIL_ADDRESSES_MAX,
   USER_PASSKEYS_MAX,
   USER_PROFILE_LINKS_MAX,
+  USER_TOTP_AUTHENTICATORS_MAX,
   userProductLimitsConfig,
 } from '@services/user-product-limits'
 import { defineDynamicConfigNamespace } from 'valkyries/dynamic-config'
@@ -14,7 +15,7 @@ export const userProductLimitsRegistryEntry = defineDynamicConfigNamespace({
   namespace: 'user-product-limits-config',
   label: 'User Product Limits',
   description:
-    'Per-user caps on email addresses, passkeys, profile links, OAuth app scopes and recipients. Lowering one rejects new writes above it; rows already stored stay readable.',
+    'Per-user caps on email addresses, passkeys, authenticator apps, profile links, OAuth app scopes and recipients. Lowering one rejects new writes above it; rows already stored stay readable.',
   config: userProductLimitsConfig,
   access: { update_roles: ['moderator'] },
   fields: {
@@ -28,6 +29,12 @@ export const userProductLimitsRegistryEntry = defineDynamicConfigNamespace({
       description: 'Maximum passkeys one user may register.',
       minValue: 1,
       maxValue: USER_PASSKEYS_MAX,
+      integer: true,
+    },
+    totp_authenticators_max: {
+      description: 'Maximum verified authenticator apps one user may keep.',
+      minValue: 1,
+      maxValue: USER_TOTP_AUTHENTICATORS_MAX,
       integer: true,
     },
     profile_links_max: {

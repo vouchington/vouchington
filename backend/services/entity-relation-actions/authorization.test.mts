@@ -3,6 +3,10 @@ import {
   countCapturedQueriesByAnnotation,
   withCapturedTestQueries,
   createTestPost,
+  createTestRssFeedItemWithUrl,
+  createTestRssFeedWithTiming,
+  createTestTopic,
+  softDeleteRssFeedItemsForTest,
   createTestUrlWithHostname,
   createTestUser,
   deleteTestPost,
@@ -100,6 +104,28 @@ describe('bookmark target authorization', () => {
     } finally {
       restoreRead()
     }
+  })
+
+  it('resolves only RSS items the view shows, in input order', async () => {
+    const viewer = await createTestUser()
+    const feed = await createTestRssFeedWithTiming((await createTestTopic()).id)
+    const [shown, deleted] = await Promise.all([
+      createTestRssFeedItemWithUrl(feed),
+      createTestRssFeedItemWithUrl(feed),
+    ])
+    await softDeleteRssFeedItemsForTest([deleted.id])
+    const ids = [deleted.id, shown.id.toUpperCase(), crypto.randomUUID()]
+    const targets = ids.map(entityId => ({
+      type: 'rss_feed_item' as const,
+      entityId,
+      predicate: 'save',
+    }))
+
+    const resolutions = resolveBookmarkTargets(viewer, targets)
+
+    expect(
+      await Promise.all(targets.map(async target => (await resolutions.get(target)) ?? null)),
+    ).toEqual([null, shown.id.toUpperCase(), null])
   })
 
   it('fails closed for relation entity types without bookmark visibility support', async () => {

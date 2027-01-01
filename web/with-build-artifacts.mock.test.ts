@@ -20,13 +20,14 @@ describe('withBuildArtifacts', () => {
   })
 
   it.each([PHASE_DEVELOPMENT_SERVER, PHASE_PRODUCTION_BUILD])(
-    'runs both generators in %s',
+    'runs every generator in %s',
     phase => {
       const config = { poweredByHeader: false }
 
       expect(withBuildArtifacts(config)(phase)).toBe(config)
       expect(execFileSync.mock.calls.map(([, args]) => args[0])).toEqual([
         expect.stringMatching(/web\/generate-membership-benefit-catalog\.ts$/),
+        expect.stringMatching(/web\/generate-error-page-messages\.mts$/),
         expect.stringMatching(/web\/generate-route-selectors\.mts$/),
       ])
     },

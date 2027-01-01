@@ -56,6 +56,13 @@ CREATE INDEX IF NOT EXISTS idx_follower_distributions__sender_action_rss
 ON follower_distributions (sender_user_id, action, rss_feed_item_id, id DESC)
 WHERE rss_feed_item_id IS NOT NULL AND failed_at IS NULL;
 
+-- Both the profile page and its older-share probe skip non-profile rows before the scan limit.
+CREATE INDEX IF NOT EXISTS idx_follower_distributions__profile_shares
+ON follower_distributions (sender_user_id, id DESC)
+WHERE action IN ('post_share', 'rss_feed_item_share')
+  AND audience = 'all_followers'
+  AND deleted_at IS NULL AND failed_at IS NULL;
+
 CREATE INDEX IF NOT EXISTS idx_follower_distributions__incomplete
 ON follower_distributions (id)
 WHERE completed_at IS NULL AND failed_at IS NULL;

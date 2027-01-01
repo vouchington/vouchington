@@ -22,6 +22,9 @@ export const backgroundWorkEntries2 = [
     label: 'Images',
     maxValues: imagesWorkMaxValues,
     descriptions: {
+      media_audio_bytes: 'Maximum bytes per private audio upload.',
+      media_video_bytes: 'Maximum bytes per private video upload.',
+      media_daily_cap: 'Upload URLs per person in a rolling day.',
       cleanup_batch_size: 'Cleanup batch size for images processing.',
       deletion_page_size: 'Posts reset or updates admitted per image deletion page.',
       recovery_threshold_hours: 'Recovery threshold hours for images processing.',

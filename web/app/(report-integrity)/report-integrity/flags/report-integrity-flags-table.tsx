@@ -24,7 +24,7 @@ export function ReportIntegrityFlagsTable(props: ReportIntegrityFlagsTableProps)
         resetKey={props.resetKey}
         itemCount={props.flags.length}
         emptyState={
-          <div className='p-12 text-center'>
+          <div className='px-4 py-12 text-center'>
             <p
               className='text-muted-foreground'
               data-focus-fallback

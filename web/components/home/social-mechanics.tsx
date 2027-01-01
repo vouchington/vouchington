@@ -43,7 +43,7 @@ export function SocialMechanics({ t }: { t: Translate }) {
     },
   ]
   return (
-    <div className='space-y-4 rounded-lg border bg-card p-6'>
+    <div className='space-y-4 rounded-lg border bg-card p-4'>
       <h2 className='text-xl font-bold sm:text-2xl'>
         {t('extracted.home.socialMechanics.socialMechanics_96ab4e67')}
       </h2>

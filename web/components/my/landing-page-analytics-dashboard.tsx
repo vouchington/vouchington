@@ -30,7 +30,7 @@ export function LandingPageAnalyticsDashboard({ analytics, items }: Props) {
   const ctrPercent = (analytics.ctr * 100).toFixed(1)
 
   return (
-    <div className='mx-auto max-w-3xl space-y-4'>
+    <div className='max-w-3xl space-y-4'>
       <h1 className='text-2xl font-bold'>
         {t('extracted.my.landingPageAnalyticsDashboard.analytics_94c116ee')}
       </h1>

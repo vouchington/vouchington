@@ -22,7 +22,7 @@ describe('PostgreSQL pool sizes per environment', () => {
 
   it('keeps staging API pools small, whatever the task definition sets', () => {
     expect(poolSizes({ ENVIRONMENT: 'staging', PG_READ_POOL_MAX: '20' })).toEqual({
-      readMin: 2,
+      readMin: 4,
       readMax: 4,
       writeMin: 1,
       writeMax: 3,

@@ -18,6 +18,7 @@ import { SpeculationRulesScript } from '@/components/seo/speculation-rules-scrip
 import { PUBLIC_NAV_ITEMS } from '@/lib/navigation/public-nav'
 import { createSiteNavigationSchema } from '@/lib/seo/structured-data'
 import { shouldRenderSiteNavigationSchema } from '@/lib/seo/site-navigation-routes'
+import { ContentContainer } from '@/components/layout/content-container'
 import { ScrollToTop } from '@/components/scroll-to-top'
 import { serializeImageOriginBootstrapScript } from '@/lib/utils/image-origin-bootstrap'
 import { getServerImageOrigin } from '@/lib/utils/image-origin'
@@ -102,7 +103,7 @@ export default async function RootLayout({
       tabIndex={-1}
       className={mainClassName}
     >
-      {children}
+      <ContentContainer>{children}</ContentContainer>
     </main>
   )
   return (

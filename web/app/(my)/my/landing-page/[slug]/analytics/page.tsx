@@ -49,7 +49,7 @@ export default async function LandingPageAnalyticsPage({ params }: PageProps) {
   if (!analytics) notFound()
 
   return (
-    <div className='mx-auto max-w-3xl space-y-4'>
+    <div className='max-w-3xl space-y-4'>
       <PathBreadcrumbs
         title={t('extracted.my.landingPageAnalyticsDashboard.analytics_94c116ee')}
         parents={[{ name: pageRow.title, path: myLandingPageHref(pageRow) }]}

@@ -30,7 +30,7 @@ export function TopicFlagsSection({
   return (
     <section
       data-pw='topic-flags-section'
-      className='bg-card p-6 shadow-sm dark:shadow-none sm:rounded-lg'
+      className='bg-card p-4 shadow-sm dark:shadow-none sm:rounded-lg'
     >
       <h2
         data-pw='topic-flags-heading'

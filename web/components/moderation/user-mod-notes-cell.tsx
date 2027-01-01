@@ -57,7 +57,7 @@ export function UserModNotesCell({
   const t = useTranslations()
   if (targetUserId === null) {
     return (
-      <td className='px-6 py-4 text-sm'>
+      <td className='px-4 py-4 text-sm'>
         <span className='text-xs text-muted-foreground'>
           {t('extracted.moderation.userModNotesCell.text_bda05058')}
         </span>
@@ -65,7 +65,7 @@ export function UserModNotesCell({
     )
   }
   return (
-    <td className='px-6 py-4 text-sm'>
+    <td className='px-4 py-4 text-sm'>
       <UserModNotesControl
         targetUserId={targetUserId}
         communityId={communityId}

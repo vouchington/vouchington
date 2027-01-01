@@ -39,7 +39,7 @@ export async function seedHackerNewsFilterFixture(
     throw new Error('Hacker News fixture exceeds its bounded corpus contract')
   const token = randomUUID().replaceAll('-', '').slice(0, 6)
   const now = new Date()
-  const { recent, decisionInstant } = hackerNewsFilterDates(
+  const { recent, decisionInstant, rssPublishedAt } = hackerNewsFilterDates(
     now,
     resolveSeedAnchor(process.env[SEED_ANCHOR_DATE_ENV]).dayAnchorMs,
   )
@@ -63,7 +63,7 @@ export async function seedHackerNewsFilterFixture(
     feedId: row.feed as string,
     urlIds: [],
     postPrefixes: [prefix(recent), prefix(middle), prefix(old)],
-    rssPrefix: prefix(recent),
+    rssPrefix: prefix(rssPublishedAt),
     postCount,
     rssCount,
     batchSize,
@@ -145,13 +145,13 @@ export async function seedHackerNewsFilterFixture(
       SELECT ($1||$2||lpad(to_hex(i),6,'0'))::uuid,($3::uuid[])[i%1000+1],
         jsonb_build_object('title','HN plan item '||i,'isoDate',$6::text),decode(repeat('00',32),'hex')
       FROM generate_series($4::int,$4::int+$5::int-1)i`,
-      [fixture.rssPrefix, token, fixture.urlIds, start, count, recent.toISOString()],
+      [fixture.rssPrefix, token, fixture.urlIds, start, count, rssPublishedAt.toISOString()],
     )
     await q(
       `INSERT INTO rss_feed_item_sources(rss_feed_id,rss_feed_item_id,published_at)
       SELECT $1,($2||$3||lpad(to_hex(i),6,'0'))::uuid,$6
       FROM generate_series($4::int,$4::int+$5::int-1)i`,
-      [fixture.feedId, fixture.rssPrefix, token, start, count, recent],
+      [fixture.feedId, fixture.rssPrefix, token, start, count, rssPublishedAt],
     )
   }
   return fixture

@@ -81,6 +81,22 @@ export async function seedFollowerDistributions(): Promise<void> {
       history,
     ],
   )
+  // In descending order, 49 sends precede the newest share and 49 withdrawn
+  // shares separate it from the older one. Both profile probes must skip them.
+  const mixed = Array.from({ length: 100 }, (_, index) =>
+    seedUuidAtTimestamp(postSeedTimestampMs(0) + 1_000, 670_000 + index),
+  )
+  await transaction(
+    `/* seedExplainData */ INSERT INTO follower_distributions
+      (id, sender_user_id, action, audience, post_id, completed_at, deleted_at)
+     SELECT id, $1,
+       CASE WHEN n > 51 THEN 'post_send' ELSE 'post_share' END::follower_distribution_actions,
+       'all_followers', $2, CURRENT_TIMESTAMP,
+       CASE WHEN n BETWEEN 2 AND 50 THEN CURRENT_TIMESTAMP END
+     FROM unnest($3::uuid[]) WITH ORDINALITY AS mixed(id, n)
+     ON CONFLICT DO NOTHING`,
+    [seedUuid(10_002, '01'), history[0], mixed],
+  )
   // Sends whose notes a pruned notification still holds. They sort before the bulk
   // distributions, so each retention run walks past them.
   const held = Array.from({ length: HELD_PRUNED_SEND_COUNT }, (_, index) => heldPrunedSendId(index))
