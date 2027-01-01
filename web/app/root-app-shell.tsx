@@ -5,6 +5,7 @@ import { StrictMode, type ReactNode } from 'react'
 import { AppSidebar } from '@/components/app-sidebar'
 import { SidebarSiteFooter } from '@/components/sidebar-site-footer'
 import { HydrationMarker } from '@/components/hydration-marker'
+import { StaleMetadataCleanup } from '@/components/stale-metadata-cleanup'
 import { Navbar } from '@/components/navbar'
 import { StaffMfaBanner } from '@/components/auth/staff-mfa-banner'
 import { SuspensionBanner } from '@/components/moderation/notices/suspension-banner'
@@ -78,6 +79,7 @@ export function RootAppShell({
         catalog={uiMessages}
       >
         <HydrationMarker />
+        <StaleMetadataCleanup />
         <BusyButtonFocus />
         <RuntimePublicConfigProvider config={runtimePublicConfig}>
           <TurnstileAlwaysApproveProvider value={alwaysApprove}>
