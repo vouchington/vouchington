@@ -1,4 +1,5 @@
-import { canDeliverMediaObject } from './media-delivery.mts'
+import sql from 'sql-template-strings'
+import { privateUploadDeliveryAllowed } from './media-delivery.mts'
 import { isFeatureFlagEnabled } from '@services/feature-flags'
 import { beginTransaction, write } from '@data-stores/psql'
 import { mintUuidv7 } from '@modules/utils/ids'
@@ -55,21 +56,20 @@ export async function createMediaUpload(userId: string, input: MediaInput) {
 }
 
 export async function getMediaUpload(userId: string, id: string) {
-  const result = await write<State>(
-    `/* getMediaUpload */ SELECT m.id,m.status FROM media_uploads m JOIN users u ON u.id=m.user_id
- WHERE m.id=$1 AND m.user_id=$2 AND u.deleted_at IS NULL AND m.status <> 'deleted'`,
-    [id, userId],
-  )
+  const statement = sql`/* getMediaUpload */
+    SELECT upload.id, upload.status FROM media_uploads upload
+    JOIN users owner ON owner.id = upload.user_id AND owner.deleted_at IS NULL
+    WHERE upload.id = ${id} AND upload.user_id = ${userId} AND upload.status <> 'deleted'`
+  // Rollback keeps owner status available without permitting object delivery.
+  if (await isFeatureFlagEnabled('privateMediaUploads'))
+    statement
+      .append(sql` AND (upload.status <> 'complete' OR `)
+      .append(privateUploadDeliveryAllowed())
+      .append(')')
+  // Primary read so a just-withheld or deleted upload cannot appear available.
+  const result = await write<State>(statement)
   if (!result.rows[0]) throw createHttpError(404, 'Not found')
-  const upload = result.rows[0]
-  // Rollback keeps owner status and deletion available. No object can be delivered then.
-  if (
-    upload.status === 'complete' &&
-    (await isFeatureFlagEnabled('privateMediaUploads')) &&
-    !(await canDeliverMediaObject(upload.id, `uploads/${upload.id}`))
-  )
-    throw createHttpError(404, 'Not found')
-  return upload
+  return result.rows[0]
 }
 
 export async function completeMediaUpload(userId: string, id: string) {

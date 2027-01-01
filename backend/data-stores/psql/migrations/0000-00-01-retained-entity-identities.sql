@@ -82,10 +82,10 @@ CREATE TABLE IF NOT EXISTS retained_image_placement_bindings (
   UNIQUE (placement_id, image_id),
   CONSTRAINT uq_reta_imag_plac_bindi__placement_id__image_id__binding_family UNIQUE (placement_id, image_id, binding_family)
 ) PARTITION BY RANGE (placement_id);
-COMMENT ON TABLE retained_image_placement_bindings IS 'Immutable image, placement and post/surface family identity retained with live or durable references; never delivery authority.';
+COMMENT ON TABLE retained_image_placement_bindings IS 'Immutable placement binding for a post image, surface image or private upload. Retained while referenced and never grants delivery.';
 COMMENT ON COLUMN retained_image_placement_bindings.placement_id IS 'UUIDv7 placement identity created with its live owner transaction.';
-COMMENT ON COLUMN retained_image_placement_bindings.image_id IS 'Exact immutable image identity for this placement.';
-COMMENT ON COLUMN retained_image_placement_bindings.binding_family IS 'Post or surface live-child family fixed at first insertion.';
+COMMENT ON COLUMN retained_image_placement_bindings.image_id IS 'Exact immutable image identity, null for private uploads.';
+COMMENT ON COLUMN retained_image_placement_bindings.binding_family IS 'Post, surface or upload family fixed at first insertion.';
 
 CREATE TABLE IF NOT EXISTS retained_image_placement_bindings_default
   PARTITION OF retained_image_placement_bindings DEFAULT;

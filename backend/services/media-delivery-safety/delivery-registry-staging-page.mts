@@ -93,7 +93,7 @@ export async function stageImagePlacementDeliveryRecordPage(
         (SELECT record.placement_id, record.placement_revision, record.image_id,
           TRUE AS is_active
         FROM media_delivery_registry_records record
-        WHERE record.id < ${upperId}::uuid`)
+        WHERE record.image_id IS NOT NULL AND record.id < ${upperId}::uuid`)
   if (imageIds) statement.append(sql` AND record.image_id = ANY(${imageIds}::uuid[])`)
   if (after)
     statement.append(sql` AND
