@@ -1,5 +1,6 @@
 'use client'
 
+import { focusIfLost } from '@/lib/focus/focus-if-lost'
 import { codeLabel } from '@/lib/i18n/code-label'
 import { RefreshCw, Send, X, CheckCircle } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -79,9 +80,12 @@ export function AppealDetail({
   const canDeny = canResolveModerationAppealAction(appeal, 'deny', viewerRole)
 
   return (
-    <div
+    <section
       className='space-y-4'
       data-pw='appeal-detail'
+      aria-label={t('extracted.appeals.appealRow.review_aff0766a')}
+      tabIndex={-1}
+      ref={focusIfLost}
     >
       <AppealReason appeal={appeal} />
       <div className='space-y-1'>
@@ -169,6 +173,6 @@ export function AppealDetail({
               : '—')}
         </p>
       )}
-    </div>
+    </section>
   )
 }

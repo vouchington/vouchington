@@ -87,9 +87,12 @@ describe('AppealsClient — rendering and staff actions', () => {
     await clickApprove()
     expect(screen.queryByRole('button', { name: /approve/i })).toBeNull()
     h.mockGetAuthoritativeAppeal.mockResolvedValueOnce(makeAppeal({ public_response: 'Current' }))
+    const retry = screen.getByRole('button', { name: /try again/i })
+    retry.focus()
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: /try again/i }))
+      fireEvent.click(retry)
     })
+    expect(screen.getByRole('region', { name: /review/i })).toHaveFocus()
     expect(screen.getByPlaceholderText('Edit the public response...')).toHaveValue('Current')
     expect(h.mockApproveAppeal).toHaveBeenCalledOnce()
     expect(h.mockUpdateAppealDraft).not.toHaveBeenCalled()
