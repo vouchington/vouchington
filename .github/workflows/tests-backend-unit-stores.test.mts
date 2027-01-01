@@ -33,10 +33,15 @@ function runTrial(directory: string, mode: string) {
           mkdir -p backend/services
           touch "$FIRST" "$SECOND"
         fi
+        bun() {
+          case "$2" in
+            --eval) echo 3 ;;
+            */backend-bun.mts) command bun "$@" ;;
+            *) return 9 ;;
+          esac
+        }
         node() {
           case "$1" in
-            --input-type=module) echo 3 ;;
-            */backend-bun.mts) command node "$@" ;;
             */data-stores.mts)
               [[ "$2" == --shared && "$7" == "$FIRST" && "$8" == "$SECOND" && "$#" == 8 ]] || return 9
               for i in 1 2; do

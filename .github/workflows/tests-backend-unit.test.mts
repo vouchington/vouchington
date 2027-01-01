@@ -117,8 +117,6 @@ describe('backend uncredentialed Docker test workflow', () => {
         printf 'SF:stale\nend_of_record\n' > coverage/lcov.info
         node() {
           case "$1" in
-            --input-type=module) echo 3 ;;
-            */backend-bun.mts) echo planning >> plans; command node "$@" ;;
             *) echo "profile $*" ;;
           esac
         }
@@ -129,6 +127,10 @@ describe('backend uncredentialed Docker test workflow', () => {
           printf 'SF:vitest\nend_of_record' > coverage/lcov.info
         }
         bun() {
+          case "$2" in
+            --eval) echo 3; return ;;
+            */backend-bun.mts) echo planning >> plans; command bun "$@"; return ;;
+          esac
           echo "native $*"
           if [ "$MISSING" = true ]; then return 1; fi
           printf '<testsuites><testsuite file="%s" tests="1" time="2"><testsuite time="1"/></testsuite></testsuites>' "$8" > "$5"
