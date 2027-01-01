@@ -23,7 +23,7 @@ export function AdminTableShell({
     <div className={cn('overflow-hidden rounded-lg bg-card shadow-sm dark:shadow-none', className)}>
       <TableScrollRegion aria-label={ariaLabel}>{children}</TableScrollRegion>
       {isEmpty && emptyMessage ? (
-        <div className='p-12 text-center'>
+        <div className='px-4 py-12 text-center'>
           <p
             className='text-muted-foreground'
             data-focus-fallback

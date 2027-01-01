@@ -32,7 +32,7 @@ export function AdminReportRowActions({
   const ordinaryPending = isOrdinaryPendingReport(report)
 
   return (
-    <td className='px-6 py-4'>
+    <td className='px-4 py-4'>
       <div className='flex flex-wrap gap-2'>
         {report.reason === 'proof' && report.status === 'pending' && (
           <ReportProofRequest

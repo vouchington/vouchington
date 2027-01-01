@@ -125,7 +125,7 @@ export function NewsItemStoryCard({
         </CardHeader>
       )}
 
-      <CardContent className='space-y-0 pb-0 pt-0'>
+      <CardContent className='p-0'>
         <div className='border-t border-border/50'>
           <ClusterArticle
             item={primary}

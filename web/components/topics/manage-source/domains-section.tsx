@@ -40,7 +40,7 @@ export function DomainsSection({
 }) {
   const t = useTranslations()
   return (
-    <section className='bg-card p-6 shadow-sm dark:shadow-none sm:rounded-lg'>
+    <section className='bg-card p-4 shadow-sm dark:shadow-none sm:rounded-lg'>
       <h2
         data-pw='domains-heading'
         className='mb-4 text-xl font-semibold text-foreground'

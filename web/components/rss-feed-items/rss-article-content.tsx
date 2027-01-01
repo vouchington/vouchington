@@ -3,7 +3,6 @@ import {
   getContentLanguageDir,
   getEffectiveContentLanguage,
 } from '@ts-shared/languages/content-languages'
-import { Card, CardContent } from '@/components/ui/card'
 import { MARKDOWN_CONTENT_FEATURES_RICH } from '@/components/shared/markdown-content-features'
 import { MarkdownContent } from '@/components/shared/markdown-content'
 import { PodcastEpisodePlayer } from '@/components/feed/podcast-episode-player'
@@ -28,7 +27,6 @@ export function RssArticleContent({
   t,
   uiLocale,
   deferMedia = false,
-  bare = false,
 }: {
   item: RssFeedItem
   embed?: UrlEmbed
@@ -37,8 +35,6 @@ export function RssArticleContent({
   t: ReturnType<typeof useTranslations>
   uiLocale: NumberFormatLocale
   deferMedia?: boolean
-  /** Renders the body without its own card, for a caller that already is one. */
-  bare?: boolean
 }) {
   const preview = selectEmbedPreview(embed, {
     title: item.data.title,
@@ -83,36 +79,6 @@ export function RssArticleContent({
       )}
     </>
   ) : null
-  const body = (
-    <>
-      {contentHtml ? (
-        <MarkdownContent
-          html={contentHtml}
-          className='prose prose-sm max-w-none [overflow-wrap:anywhere] dark:prose-invert prose-img:max-w-full prose-pre:max-w-full prose-pre:overflow-x-auto'
-          features={MARKDOWN_CONTENT_FEATURES_RICH}
-          lazyImages={deferMedia}
-          lang={contentLanguage}
-        />
-      ) : preview.description ? (
-        <p
-          className='whitespace-pre-line break-words text-sm text-muted-foreground'
-          lang={contentLanguage ?? ''}
-          dir={getContentLanguageDir(contentLanguage)}
-        >
-          {preview.description}
-        </p>
-      ) : (
-        <p className='text-sm text-muted-foreground'>
-          {t('extracted.rssFeedItems.rssFeedItemModal.noArticleSummaryAvailable_b043093e')}
-        </p>
-      )}
-      <YoutubeRssMetadataRow
-        item={item}
-        uiLocale={uiLocale}
-        t={t}
-      />
-    </>
-  )
   return (
     <>
       {deferMedia && media ? (
@@ -120,13 +86,37 @@ export function RssArticleContent({
       ) : (
         media
       )}
-      {bare ? (
-        <div className='min-w-0 space-y-4'>{body}</div>
-      ) : (
-        <Card>
-          <CardContent className='min-w-0 space-y-4 px-4 pt-6 sm:px-6'>{body}</CardContent>
-        </Card>
-      )}
+      <div
+        className='min-w-0 space-y-4'
+        data-pw='rss-article-content'
+      >
+        {contentHtml ? (
+          <MarkdownContent
+            html={contentHtml}
+            className='prose prose-sm max-w-none [overflow-wrap:anywhere] dark:prose-invert prose-img:max-w-full prose-pre:max-w-full prose-pre:overflow-x-auto'
+            features={MARKDOWN_CONTENT_FEATURES_RICH}
+            lazyImages={deferMedia}
+            lang={contentLanguage}
+          />
+        ) : preview.description ? (
+          <p
+            className='whitespace-pre-line break-words text-sm text-muted-foreground'
+            lang={contentLanguage ?? ''}
+            dir={getContentLanguageDir(contentLanguage)}
+          >
+            {preview.description}
+          </p>
+        ) : (
+          <p className='text-sm text-muted-foreground'>
+            {t('extracted.rssFeedItems.rssFeedItemModal.noArticleSummaryAvailable_b043093e')}
+          </p>
+        )}
+        <YoutubeRssMetadataRow
+          item={item}
+          uiLocale={uiLocale}
+          t={t}
+        />
+      </div>
     </>
   )
 }

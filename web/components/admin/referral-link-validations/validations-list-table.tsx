@@ -40,19 +40,19 @@ export function ValidationsListTable({
           <tr>
             <th
               scope='col'
-              className='px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-muted-foreground'
+              className='px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-muted-foreground'
             >
               {t('extracted.referralLinkValidations.validationsListTable.slug_d15387ec')}
             </th>
             <th
               scope='col'
-              className='px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-muted-foreground'
+              className='px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-muted-foreground'
             >
               {t('extracted.referralLinkValidations.validationsListTable.userHelpText_f4348908')}
             </th>
             <th
               scope='col'
-              className='px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-muted-foreground'
+              className='px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-muted-foreground'
             >
               {t('extracted.referralLinkValidations.validationsListTable.updated_3a5ecca1')}
             </th>
@@ -61,7 +61,7 @@ export function ValidationsListTable({
         <tbody className='divide-y divide-border bg-card'>
           {validations.map(v => (
             <tr key={v.id}>
-              <td className='whitespace-nowrap px-6 py-4 text-sm font-medium text-foreground'>
+              <td className='whitespace-nowrap px-4 py-4 text-sm font-medium text-foreground'>
                 <Link
                   prefetch={false}
                   href={referralValidationHref(programSlug, v)}
@@ -72,10 +72,10 @@ export function ValidationsListTable({
                   {v.slug}
                 </Link>
               </td>
-              <td className='max-w-sm truncate px-6 py-4 text-sm text-muted-foreground'>
+              <td className='max-w-sm truncate px-4 py-4 text-sm text-muted-foreground'>
                 {v.user_help_text || '—'}
               </td>
-              <td className='whitespace-nowrap px-6 py-4 text-sm text-muted-foreground'>
+              <td className='whitespace-nowrap px-4 py-4 text-sm text-muted-foreground'>
                 {formatUtcDate(v.updated_at, uiLocale)}
               </td>
             </tr>

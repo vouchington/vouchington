@@ -44,7 +44,7 @@ export function ReferralLinkGroups({
   const t = useTranslations()
   if (groups.length === 0) {
     return (
-      <p className='rounded-lg border p-6 text-center text-sm text-muted-foreground'>
+      <p className='rounded-lg border p-4 text-center text-sm text-muted-foreground'>
         {t('extracted.referralLinksManager.referralLinkGroups.youHavenTAddedAnyReferral_4d49b2e9')}
       </p>
     )

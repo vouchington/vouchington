@@ -45,25 +45,25 @@ export function UrlCrawlsPage({ data, urlId, url }: UrlCrawlsPageProps) {
             <tr>
               <th
                 scope='col'
-                className='px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-muted-foreground'
+                className='px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-muted-foreground'
               >
                 {t('extracted.urls.urlCrawlsPage.createdAt_3d443370')}
               </th>
               <th
                 scope='col'
-                className='px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-muted-foreground'
+                className='px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-muted-foreground'
               >
                 {t('extracted.urls.urlCrawlsPage.statusCode_6bd59553')}
               </th>
               <th
                 scope='col'
-                className='px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-muted-foreground'
+                className='px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-muted-foreground'
               >
                 {t('extracted.urls.urlCrawlsPage.completed_22a970d2')}
               </th>
               <th
                 scope='col'
-                className='px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-muted-foreground'
+                className='px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-muted-foreground'
               >
                 {t('extracted.urls.urlCrawlsPage.actions_ff8059dc')}
               </th>
@@ -73,20 +73,20 @@ export function UrlCrawlsPage({ data, urlId, url }: UrlCrawlsPageProps) {
             {results.map(crawl => (
               <tr key={crawl.id}>
                 <td
-                  className='whitespace-nowrap px-6 py-4 text-sm text-foreground'
+                  className='whitespace-nowrap px-4 py-4 text-sm text-foreground'
                   suppressHydrationWarning
                 >
                   {crawlDateFormatter.format(new Date(crawl.created_at))}
                 </td>
-                <td className='whitespace-nowrap px-6 py-4 text-sm text-muted-foreground'>
+                <td className='whitespace-nowrap px-4 py-4 text-sm text-muted-foreground'>
                   {crawl.response_status_code}
                 </td>
-                <td className='whitespace-nowrap px-6 py-4 text-sm text-muted-foreground'>
+                <td className='whitespace-nowrap px-4 py-4 text-sm text-muted-foreground'>
                   {crawl.completed_at
                     ? t('extracted.communities.applicationForm.yes_85a39ab3')
                     : t('shared.experienceTemplate.form.no')}
                 </td>
-                <td className='whitespace-nowrap px-6 py-4 text-sm text-muted-foreground'>
+                <td className='whitespace-nowrap px-4 py-4 text-sm text-muted-foreground'>
                   <Link
                     prefetch={false}
                     href={urlCrawlHref(url, crawl)}

@@ -58,13 +58,13 @@ export function SourceCrawlsPage({ data, rssFeedId, topic }: SourceCrawlsPagePro
             <tr className='border-b text-left text-muted-foreground'>
               <th
                 scope='col'
-                className='px-6 py-3 font-medium'
+                className='px-4 py-3 font-medium'
               >
                 {t('extracted.manageSource.crawlHistorySection.timestamp_115a2cc9')}
               </th>
               <th
                 scope='col'
-                className='px-6 py-3 font-medium'
+                className='px-4 py-3 font-medium'
               >
                 {t('extracted.manageSource.crawlHistorySection.responseCode_c7992dd3')}
               </th>
@@ -76,7 +76,7 @@ export function SourceCrawlsPage({ data, rssFeedId, topic }: SourceCrawlsPagePro
                 key={crawl.id}
                 className='relative hover:bg-muted/50'
               >
-                <td className='px-6 py-4 text-foreground'>
+                <td className='px-4 py-4 text-foreground'>
                   <Link
                     href={`${crawlDetailBase}${crawl.id}`}
                     prefetch={false}
@@ -90,7 +90,7 @@ export function SourceCrawlsPage({ data, rssFeedId, topic }: SourceCrawlsPagePro
                     {formatUtcDateTime(crawl.created_at, uiLocale)}
                   </Link>
                 </td>
-                <td className='px-6 py-4'>
+                <td className='px-4 py-4'>
                   <span className={responseCodeClass(crawl.response_code)}>
                     {crawl.response_code}
                   </span>

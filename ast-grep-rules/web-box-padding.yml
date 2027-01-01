@@ -1,0 +1,41 @@
+id: web-box-padding
+language: Tsx
+severity: error
+message: 'Side padding inside a page is at most 16px, the same as the page edge and the aside gap: use p-4 or px-4, or p-3 for a small box inside another. An empty message can add height with py-12. See docs/overview/architecture/web/DESIGN-SYSTEM.md#margins.'
+files:
+  - '**/web/{app,components,lib}/**/*.tsx'
+ignores:
+  - '**/*.{test,spec,stories,story}.tsx'
+  - '**/{__tests__,test-helpers,storybook}/**'
+  # Standalone @name pages have no app shell and keep their own look.
+  - '**/web/components/landing-pages/public-landing-page*.tsx'
+rule:
+  kind: string_fragment
+  # One-sided padding (pl-8 beside an input icon, pr-12 beside the aside toggle) makes room for
+  # something, so it is not checked.
+  regex: '(^|\s)([a-z0-9-]+:)*px?-([5-9]|[1-9][0-9])(\.5)?!?(\s|$)'
+examples:
+  - code: |
+      <section className='bg-card p-6 shadow-sm'>Settings</section>
+    isValid: false
+    file: 'web/components/a.tsx'
+  - code: |
+      <div className='rounded-md border p-4 sm:p-6'>Body</div>
+    isValid: false
+    file: 'web/components/a.tsx'
+  - code: |
+      <td className={cn('px-6 py-4', className)}>Name</td>
+    isValid: false
+    file: 'web/app/a.tsx'
+  - code: |
+      <div className='rounded-md border px-4 py-12 text-center'>Nothing yet</div>
+    isValid: true
+    file: 'web/components/a.tsx'
+  - code: |
+      <input className='pl-8 pr-12' />
+    isValid: true
+    file: 'web/components/a.tsx'
+  - code: |
+      <section className='rounded-2xl p-6 sm:p-8'>Profile</section>
+    isValid: true
+    file: 'web/components/landing-pages/public-landing-page-header.tsx'

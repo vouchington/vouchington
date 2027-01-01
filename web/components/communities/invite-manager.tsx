@@ -109,7 +109,7 @@ export function InviteManager({ data, communitySlug, onInviteCreated }: InviteMa
 
   return (
     <div className='space-y-8'>
-      <div className='rounded-md border bg-card p-6'>
+      <div className='rounded-md border bg-card p-4'>
         <h2 className='mb-4 text-lg font-semibold'>
           {t('extracted.communities.inviteManager.sendInvite_c1ad5dcf')}
         </h2>

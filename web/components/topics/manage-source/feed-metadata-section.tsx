@@ -9,7 +9,7 @@ export function FeedMetadataSection({ rssFeed }: { rssFeed: ManageSourceRssFeed 
   const uiLocale = useUiLocale()
   const t = useTranslations()
   return (
-    <section className='bg-card p-6 shadow-sm dark:shadow-none sm:rounded-lg'>
+    <section className='bg-card p-4 shadow-sm dark:shadow-none sm:rounded-lg'>
       <h2 className='mb-4 text-xl font-semibold text-foreground'>
         {t('extracted.manageSource.feedMetadataSection.metadata_9eddf573')}
       </h2>

@@ -137,7 +137,7 @@ function TypeAttributesSectionForTopic({
   }
 
   return (
-    <section className='bg-card p-6 shadow-sm dark:shadow-none sm:rounded-lg'>
+    <section className='bg-card p-4 shadow-sm dark:shadow-none sm:rounded-lg'>
       <h2 className='mb-4 text-xl font-semibold text-foreground'>
         {t('extracted.settings.typeAttributesSection.typeAttributes_997d6d7e')}
       </h2>

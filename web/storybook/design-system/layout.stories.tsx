@@ -83,7 +83,7 @@ export const ContentContainerDefault: Story = {
   render: () => (
     <Frame>
       <ContentContainer className='border border-dashed p-4'>
-        <p className='text-muted-foreground'>Content column — max 1200px, centred.</p>
+        <p className='text-muted-foreground'>Content column — max 1440px, centred.</p>
       </ContentContainer>
     </Frame>
   ),
