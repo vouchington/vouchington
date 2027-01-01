@@ -15,13 +15,16 @@ export async function runDataStores(args: string[], run = runWebChild) {
       reports: { type: 'string' },
       workers: { type: 'string', multiple: true },
       shared: { type: 'boolean' },
+      'forward-clock': { type: 'boolean' },
     },
   })
   const workers = storeWorkerCount(values.workers?.join(','))
   if (!values.reports || !positionals.length)
     throw new Error('Expected --reports <new directory> and backend-data-stores test paths')
 
-  const { default: config } = await import('../../vitest.config.mts')
+  const { default: config } = values['forward-clock']
+    ? await import('../../ci/forward-clock.vitest.config.mts')
+    : await import('../../vitest.config.mts')
   const project = config.test?.projects?.find(
     entry =>
       typeof entry === 'object' && 'test' in entry && entry.test?.name === 'backend-data-stores',
@@ -74,6 +77,7 @@ export async function runDataStores(args: string[], run = runWebChild) {
       reports,
       String(workers),
       ...(values.shared ? ['--shared'] : []),
+      ...(values['forward-clock'] ? ['--forward-clock'] : []),
       ...files,
     ],
     {

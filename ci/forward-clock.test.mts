@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 import { failedTestNames, missingReports, trackingIssueBody } from './forward-clock-report.mts'
-import { forwardClockMatrix, projectArgsForJob } from './forward-clock.mts'
+import { forwardClockMatrix, projectsForJob } from './forward-clock.mts'
 
 describe('forwardClockMatrix', () => {
   it('runs web API and modules once each alongside the unit shards at each offset', () => {
@@ -29,21 +29,21 @@ describe('forwardClockMatrix', () => {
   })
 })
 
-describe('projectArgsForJob', () => {
-  it('keeps the Bun web API job separate from the Vitest shards and modules', () => {
-    const projects = projectArgsForJob('test-backend-unit')
+describe('projectsForJob', () => {
+  it('keeps the Bun web API job separate from the unit shards and modules', () => {
+    const projects = projectsForJob('test-backend-unit')
     expect(projects).toContain('backend-data-stores')
     expect(projects).not.toContain('web-api')
-    expect(projectArgsForJob('test-web-api')).toEqual(['--project', 'web-api'])
-    expect(projectArgsForJob('test-backend-modules')).not.toContain('web-api')
+    expect(projectsForJob('test-web-api')).toEqual(['web-api'])
+    expect(projectsForJob('test-backend-modules')).not.toContain('web-api')
   })
 
-  it('excludes the separate Bun budget batch from the Vitest unit shards', () => {
-    expect(projectArgsForJob('test-backend-unit')).not.toContain('backend-platform-stats-cache')
+  it('excludes the separate Bun budget batch from the other unit shards', () => {
+    expect(projectsForJob('test-backend-unit')).not.toContain('backend-platform-stats-cache')
   })
 
   it('rejects a job that owns no project', () => {
-    expect(() => projectArgsForJob('test-nothing')).toThrow('no Vitest projects')
+    expect(() => projectsForJob('test-nothing')).toThrow('no Vitest projects')
   })
 })
 

@@ -10,14 +10,14 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
 import { collectFailures, failedTestNames } from './forward-clock-report.mts'
-import { projectArgsForJob, runForwardClockModules } from './forward-clock.mts'
+import { projectsForJob, runForwardClockModules } from './forward-clock.mts'
 
 describe('forward-clock modules', () => {
   it('continues after failure and rejects a green project with no report', () => {
     using root = mkdtempDisposableSync(join(tmpdir(), 'clock-'))
     const label = 'forward-clock-junit-backend-modules-60d-shard-1-of-1'
     const directory = join(root.path, label)
-    const projects = projectArgsForJob('test-backend-modules').filter(arg => arg !== '--project')
+    const projects = projectsForJob('test-backend-modules')
     const run = vi.fn<(args: string[]) => number>(args => {
       const project = args[2]!
       const report = join(directory, `${project.replaceAll('/', '-')}.junit.xml`)
