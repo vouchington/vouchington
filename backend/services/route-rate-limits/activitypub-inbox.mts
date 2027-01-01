@@ -1,10 +1,4 @@
-import {
-  loadScript,
-  RateLimiter,
-  rateLimiterValkeyClient,
-  registerScript,
-} from '@data-stores/valkey-rate-limiter'
-import { retrySaturationError } from 'valkyries'
+import { RateLimiter } from '@data-stores/valkey-rate-limiter'
 import { getRateLimitIp } from '@ts-shared/utils/rate-limit-ip'
 import onError from '@modules/on-error'
 import {
@@ -23,9 +17,6 @@ const activityPubInboxRateLimiter = new RateLimiter({
   prefix: 'activitypub-inbox-sender',
   ttlSeconds: 60,
 })
-const activityPubInboxSenderAddOnceScript = registerScript(
-  loadScript('activitypub-inbox-sender-add-once.lua', import.meta.url),
-)
 
 export async function recordActivityPubInboxAttempt(sourceIp: string): Promise<boolean> {
   try {
@@ -77,25 +68,14 @@ export async function recordActivityPubInboxSenderDeliveryOnce(
   deliveryId: string,
 ): Promise<boolean> {
   try {
-    const result = await retrySaturationError(() =>
-      rateLimiterValkeyClient.invokeScript(activityPubInboxSenderAddOnceScript, {
-        keys: [activityPubInboxRateLimiter.getKey(senderHostname)],
-        args: [
-          deliveryId,
-          String(getActivityPubInboxMaxRequests() + 1),
-          String(getActivityPubInboxWindowSeconds()),
-        ],
-      }),
-    )
-    return normalizeActivityPubInboxSenderLimitResult(result)
+    const { limited } = await activityPubInboxRateLimiter.consumeOnce(senderHostname, deliveryId, {
+      threshold: getActivityPubInboxMaxRequests() + 1,
+      ttlSeconds: getActivityPubInboxWindowSeconds(),
+      recordRefusals: true,
+    })
+    return limited
   } catch (err) /* v8 ignore next 3 -- the internal Valkey boundary is exercised with real Valkey */ {
     onError(err instanceof Error ? err : new Error(String(err)))
     return false
   }
-}
-
-export function normalizeActivityPubInboxSenderLimitResult(result: unknown): boolean {
-  if (result === 0 || result === 0n) return false
-  if (result === 1 || result === 1n) return true
-  throw new Error(`Unexpected ActivityPub inbox sender-limit result: ${String(result)}`)
 }

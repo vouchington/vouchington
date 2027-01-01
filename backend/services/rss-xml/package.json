@@ -42,6 +42,6 @@
     "@services/web-search": "workspace:^",
     "@types/http-errors": "^2.0.5",
     "@voucha/test-helpers": "workspace:^",
-    "valkyries": "^1.0.1"
+    "valkyries": "^1.1.0"
   }
 }

@@ -1,11 +1,5 @@
-import {
-  loadScript,
-  RateLimiter,
-  rateLimiterValkeyClient,
-  registerScript,
-} from '@data-stores/valkey-rate-limiter'
+import { RateLimiter } from '@data-stores/valkey-rate-limiter'
 import type { BasicUser } from '@voucha/types/entities/user'
-import { retrySaturationError } from 'valkyries'
 import { UNLIMITED_CONTRIBUTION_LIMIT } from './limit-defaults.mts'
 import { getContributionLimitValue, getContributionLimitWindowSeconds } from './limits-config.mts'
 import {
@@ -20,9 +14,6 @@ const rssFeedDailyLimiter = new RateLimiter({
   prefix: 'contribution-action-daily',
   ttlSeconds: 86_400,
 })
-const dailyContributionAddOnceScript = registerScript(
-  loadScript('daily-contribution-add-once.lua', import.meta.url),
-)
 
 /** Charge a durable import row at most once within the daily sliding window. */
 export async function assertWithinRssFeedImportDailyLimit(
@@ -36,20 +27,15 @@ export async function assertWithinRssFeedImportDailyLimit(
   if (limit === UNLIMITED_CONTRIBUTION_LIMIT) return
   if (limit <= 0) throw createContributionLimitExceededError()
 
-  const windowSeconds = getContributionLimitWindowSeconds(action, tier, 'daily')
-  const key = rssFeedDailyLimiter.getKey(limitKey(currentUser.id, action))
-  const result = await retrySaturationError(() =>
-    rateLimiterValkeyClient.invokeScript(dailyContributionAddOnceScript, {
-      keys: [key],
-      args: [importRowId, String(limit), String(windowSeconds)],
-    }),
+  const { limited, retryAfterMs } = await rssFeedDailyLimiter.consumeOnce(
+    limitKey(currentUser.id, action),
+    importRowId,
+    {
+      threshold: limit + 1,
+      ttlSeconds: getContributionLimitWindowSeconds(action, tier, 'daily'),
+    },
   )
-  if (Array.isArray(result)) {
-    const allowed = Number(result[0])
-    if (allowed === 1) return
-    if (allowed === 0) {
-      throw createContributionLimitExceededError(retryAfterSecondsFromMs(Number(result[1])))
-    }
+  if (limited) {
+    throw createContributionLimitExceededError(retryAfterSecondsFromMs(retryAfterMs))
   }
-  throw new Error('Unexpected daily contribution admission result')
 }
