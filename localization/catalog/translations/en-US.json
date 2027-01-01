@@ -8069,6 +8069,7 @@
 {"id":"copy.shared.reports.judgementFailed","value":"AI judgement could not be completed. You can re-run it."},
 {"id":"copy.shared.reports.judgementSlow","value":"AI judgement is taking longer than expected. Refresh this page to check again."},
 {"id":"copy.shared.reports.noReasons","value":"No reasons"},
+{"id":"copy.shared.reports.targetTotal","value":{"one":"{count} report on this target","other":"{count} reports on this target"}},
 {"id":"copy.shared.requestError.archiveUpdate","value":"Failed to update archive state"},
 {"id":"copy.shared.requestError.authentication","value":"Authentication failed. Please try again."},
 {"id":"copy.shared.requestError.backfills","value":"Failed to load backfills"},

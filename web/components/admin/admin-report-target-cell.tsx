@@ -81,7 +81,10 @@ export function AdminReportTargetCell({
             <ExternalLinkIcon className='size-3' />
           </Link>
         ) : null}
-        <ReportCountBadge count={report.report_count} />
+        <ReportCountBadge
+          count={report.report_count}
+          targetTotal
+        />
         {report.community_ban_evasion ? (
           <Popover>
             <PopoverTrigger

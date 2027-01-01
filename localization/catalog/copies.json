@@ -8069,6 +8069,7 @@
 {"descriptor":null,"id":"copy.shared.reports.judgementFailed"},
 {"descriptor":null,"id":"copy.shared.reports.judgementSlow"},
 {"descriptor":null,"id":"copy.shared.reports.noReasons"},
+{"descriptor":{"kind":"plural","numberParameters":["count"],"valueParameter":"count"},"id":"copy.shared.reports.targetTotal"},
 {"descriptor":null,"id":"copy.shared.requestError.archiveUpdate"},
 {"descriptor":null,"id":"copy.shared.requestError.authentication"},
 {"descriptor":null,"id":"copy.shared.requestError.backfills"},

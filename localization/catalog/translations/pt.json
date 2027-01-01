@@ -8063,6 +8063,7 @@
 {"id":"copy.shared.reports.judgementFailed","value":"Não foi possível concluir a avaliação da IA. Você pode executá-la de novo."},
 {"id":"copy.shared.reports.judgementSlow","value":"A avaliação da IA está demorando mais do que o esperado. Atualize esta página para verificar de novo."},
 {"id":"copy.shared.reports.noReasons","value":"Sem motivos"},
+{"id":"copy.shared.reports.targetTotal","value":{"one":"{count} denúncia sobre este item","other":"{count} denúncias sobre este item"}},
 {"id":"copy.shared.requestError.archiveUpdate","value":"Não foi possível alterar o estado de arquivamento"},
 {"id":"copy.shared.requestError.authentication","value":"Não foi possível entrar. Tente novamente."},
 {"id":"copy.shared.requestError.backfills","value":"Não foi possível carregar as tarefas de preenchimento"},

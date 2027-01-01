@@ -5,6 +5,9 @@ import { enqueueReportJudgementIfContextChanged } from '../judgement-enqueue.mts
 describe('enqueueReportJudgementIfContextChanged', () => {
   it('reports a failed context read instead of rejecting the report request', async () => {
     const reported = Promise.withResolvers<Error>()
+    const deadline = setTimeout(() => {
+      reported.reject(new Error('Timed out waiting for the report judgement context error'))
+    }, 4_000)
     const onErrorSpy = vi
       .spyOn(onErrorModule, 'default')
       .mockImplementation(err => reported.resolve(err))
@@ -16,6 +19,7 @@ describe('enqueueReportJudgementIfContextChanged', () => {
         extra: { report_id: 'report-id', entity_type: 'post', entity_id: 'not-a-uuid' },
       })
     } finally {
+      clearTimeout(deadline)
       onErrorSpy.mockRestore()
     }
   })
