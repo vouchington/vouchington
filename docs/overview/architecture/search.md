@@ -72,11 +72,24 @@ The URL search endpoint (`GET /api/v1/urls?query=`) requires a minimum query len
 
 Web search reads one of three sets of links:
 
-| Scope       | Links                                       | Order           | Who sees it |
+| Scope       | Links                                       | Default order   | Who sees it |
 | ----------- | ------------------------------------------- | --------------- | ----------- |
 | `web`       | Crawled pages and known addresses           | Relevance       | Everyone    |
 | `community` | Links any member endorsed publicly          | Newest activity | Everyone    |
 | `following` | Links endorsed by people the viewer follows | Newest activity | The viewer  |
+
+**Agent:** Most vouched compares distinct people who vouched within the scope window,
+then newest activity and URL ID. Each person counts once across addresses of a canonical
+page. The displayed total includes all time and all members, even in People I follow.
+
+**Agent:** Most trusted uses the same matching chunks and URL matches as relevance.
+It scores each match as `vouch_weight × distinct page vouchers + site_weight × votes_score_net`.
+The defaults in `web-search-config` give two points per person and one per net site vote.
+Ties use relevance, including content before address matches, then descending URL ID.
+
+**Agent:** Surprise me draws uniformly from up to `random_cap` recent eligible pages
+(default 200). A previous pick falls behind every alternative before the cap and the draw.
+The viewer's own vouches exclude all addresses of that page.
 
 All scopes read the title and up to 500 characters of description together from the latest
 successful crawl. The RSS embed extractor prefers embed metadata, then Open Graph, Twitter

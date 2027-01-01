@@ -8,6 +8,24 @@ export const webSearchRegistryEntry = defineDynamicConfigNamespace({
   config: webSearchConfig,
   access: { update_roles: ['developer'] },
   fields: {
+    random_cap: {
+      description: 'Maximum eligible links sampled for Surprise me.',
+      minValue: 1,
+      maxValue: WEB_SEARCH_MAX_VALUES.random_cap,
+      integer: true,
+    },
+    vouch_weight: {
+      description: 'Trust points per distinct voucher.',
+      minValue: 1,
+      maxValue: WEB_SEARCH_MAX_VALUES.vouch_weight,
+      integer: true,
+    },
+    site_weight: {
+      description: 'Multiplier for the net site vote score.',
+      minValue: 1,
+      maxValue: WEB_SEARCH_MAX_VALUES.site_weight,
+      integer: true,
+    },
     chunk_cap: {
       description:
         'Maximum matching crawl chunks ranked per request; the best chunk per URL is chosen from these.',

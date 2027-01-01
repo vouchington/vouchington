@@ -14,7 +14,7 @@ export function communitySignals({
 }): SQLStatement {
   return sql`
     direct_signals AS (
-      SELECT vouch.object_id AS url_id, NULL::uuid AS user_id, 'vouched' AS signal,
+      SELECT vouch.object_id AS url_id, voucher.id AS user_id, 'vouched' AS signal,
         vouch.created_at AS at
       FROM relation__user__vouch__url vouch
       JOIN users voucher ON voucher.id = vouch.subject_id

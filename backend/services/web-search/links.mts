@@ -33,6 +33,17 @@ const getAnonymousLinkDetailsCached = createSearchCache(
   ({ urlIds }: { urlIds: string[] }) => loadLinkDetails(null, urlIds),
 )
 
+export async function randomLink(
+  currentUser: BasicUser | null,
+  scope: 'community' | 'following',
+  query: string,
+  previous: string | null,
+) {
+  assert(scope === 'community' || currentUser, 401, 'Authentication required')
+  const page = await findCommunityLinks(currentUser, scope, { query, limit: 1 }, { previous })
+  return (await withCommunityDetails(currentUser, page)).results[0] ?? null
+}
+
 /** Searches crawled pages, or links endorsed by members or by people the viewer follows. */
 export async function searchLinks(
   currentUser: BasicUser | null,
