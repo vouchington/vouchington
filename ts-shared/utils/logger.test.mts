@@ -69,4 +69,24 @@ describe('structured logger', () => {
     expect(JSON.parse(output.mock.calls[0]![0])).toMatchObject({ message: 'Started', port: 3000 })
     expect(output.mock.calls[1]).toEqual(['Started', { port: 3000 }])
   })
+
+  it('never throws when the fields or the console fail', () => {
+    const unreadable = new Proxy(
+      {},
+      {
+        ownKeys: () => {
+          throw new Error('no keys')
+        },
+      },
+    )
+    expect(JSON.parse(formatLogLine('error', 'Failed', unreadable))).toMatchObject({
+      message: 'Failed',
+      log_error: 'unserializable fields',
+    })
+
+    vi.spyOn(console, 'log').mockImplementation(() => {
+      throw new Error('stdout closed')
+    })
+    expect(() => logger.info('Started')).not.toThrow()
+  })
 })

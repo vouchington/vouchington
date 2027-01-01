@@ -2997,6 +2997,7 @@
         "**/{__tests__,test-helpers}/**",
         "**/backend/{scripts,test-helpers}/**",
         // Command-line tools whose stdout or stderr is their output.
+        "**/backend/check-gemini-batch.mts",
         "**/backend/dev.mts",
         "**/backend/entrypoints/api/run-migration-task.mts",
         "**/backend/entrypoints/api/seed-golden-evals.mts",
@@ -3008,28 +3009,18 @@
         "**/backend/services/localization/compile-catalog.mts",
         "**/backend/services/localization/compile-cli.mts",
         "**/backend/services/totp/staging-code.mts",
-        "**/backend/services/users/local-email-code-log.mts"
-      ],
-      "rules": {
-        "no-restricted-globals": [
-          "error",
-          {
-            "name": "console",
-            "message": "Use the logger from @ts-shared/utils/logger: a fixed message with fields (structured-logging skill)."
-          }
-        ]
-      }
-    },
-    {
-      // Not yet converted to the structured logger; follow-up pull requests convert these files.
-      // This list only shrinks: new code uses the logger.
-      "files": [
+        "**/backend/services/users/local-email-code-log.mts",
+        // Not yet converted to the structured logger; follow-up pull requests convert these files.
+        // This list only shrinks: new code uses the logger.
         "**/backend/api/app-origin-guard.mts",
         "**/backend/api/app.mts",
         "**/backend/data-stores/analytics/create-missing-tables.mts",
+        "**/backend/data-stores/psql/migrate.mts",
         "**/backend/data-stores/psql/migration-runner/monthly-partitions.mts",
         "**/backend/data-stores/psql/query-error-context.mts",
         "**/backend/entrypoints/worker-cpu/native-addon-shutdown.mts",
+        "**/backend/entrypoints/worker-cpu/serve.mts",
+        "**/backend/entrypoints/worker-io/serve.mts",
         "**/backend/services/activitypub-delivery/deliver-current-activity.mts",
         "**/backend/services/activitypub-delivery/distribution.mts",
         "**/backend/services/browser-crawl/adblocker-cache.mts",
@@ -3049,7 +3040,13 @@
         "**/backend/workers/ses-inbound-sqs/processors.mts"
       ],
       "rules": {
-        "no-restricted-globals": "off"
+        "no-restricted-globals": [
+          "error",
+          {
+            "name": "console",
+            "message": "Use the logger from @ts-shared/utils/logger: a fixed message with fields (structured-logging skill)."
+          }
+        ]
       }
     },
     {
