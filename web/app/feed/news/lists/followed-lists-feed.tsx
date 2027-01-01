@@ -81,7 +81,7 @@ export function FollowedListsFeed({
               className='space-y-1'
             >
               <Link
-                className='text-sm underline'
+                className='block w-fit text-sm underline'
                 href={listHref(item.list_id)}
               >
                 {item.list_name}
@@ -96,8 +96,8 @@ export function FollowedListsFeed({
           !reachedEnd && (
             <EmptyState
               icon='inbox'
-              title={t('extracted.lists.myLists.listsYouFollow')}
-              description={t('extracted.communities.communityListItemsList.noItemsYet_2e5bdbbd')}
+              title={t('extracted.communities.communityListItemsList.noItemsYet_2e5bdbbd')}
+              description={t('shared.feedEmpty.followLists')}
             />
           )}
       {reachedEnd && (

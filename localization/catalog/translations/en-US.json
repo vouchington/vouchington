@@ -7802,6 +7802,7 @@
 {"id":"copy.shared.feedEmpty.browsePodcasts","value":"Browse Podcasts"},
 {"id":"copy.shared.feedEmpty.browseSources","value":"Browse Sources"},
 {"id":"copy.shared.feedEmpty.followChannels","value":"Follow channels to see videos here"},
+{"id":"copy.shared.feedEmpty.followLists","value":"Search for a public list and follow it to see its new items here"},
 {"id":"copy.shared.feedEmpty.followPeopleArticles","value":"Follow people to see articles they share"},
 {"id":"copy.shared.feedEmpty.followPeopleEpisodes","value":"Follow people to see podcast episodes they share"},
 {"id":"copy.shared.feedEmpty.followPeopleVideos","value":"Follow people to see videos they share"},

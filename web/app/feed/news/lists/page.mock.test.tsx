@@ -81,8 +81,10 @@ describe('News Lists continuation', () => {
 
     render(await FollowedListsSection())
 
-    expect(screen.getByRole('heading', { name: 'Lists you follow' })).toBeVisible()
-    expect(screen.getByText('No items yet')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'No items yet' })).toBeVisible()
+    expect(
+      screen.getByText('Search for a public list and follow it to see its new items here'),
+    ).toBeVisible()
     expect(screen.queryByText('End of list')).toBeNull()
   })
 })
