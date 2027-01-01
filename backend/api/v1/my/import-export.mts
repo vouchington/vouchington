@@ -62,15 +62,20 @@ app.route('/api/v1/my/export/rss-feeds').get(async (ctx: Context) => {
     | string
     | undefined
   const { sync_export_max_items } = getUserImportExportConfig()
-  const exceedsMaxItems = await userRssFeedExportExceedsLimit(
-    currentUser.id,
-    sync_export_max_items,
-    feedType,
-  )
-  assertSyncExportWithinLimit(ctx, exceedsMaxItems)
-  if (finishExportPreflight(ctx)) return
+  if (ctx.query.preflight === '1') {
+    const exceedsMaxItems = await userRssFeedExportExceedsLimit(
+      currentUser.id,
+      sync_export_max_items,
+      feedType,
+    )
+    assertSyncExportWithinLimit(ctx, exceedsMaxItems)
+    ctx.setStatus(204)
+    return
+  }
   // Read before the headers: a failed read still answers with an error response.
-  const feeds = await readUserRssFeedsForExport(currentUser.id, sync_export_max_items, feedType)
+  // Fetch limit + 1 to detect oversized exports in one query without a separate COUNT.
+  const feeds = await readUserRssFeedsForExport(currentUser.id, sync_export_max_items + 1, feedType)
+  assertSyncExportWithinLimit(ctx, feeds.length > sync_export_max_items)
 
   if (format === 'json') {
     ctx.set('Content-Type', 'application/json; charset=utf-8')
@@ -97,10 +102,15 @@ app.route('/api/v1/my/export/topics').get(async (ctx: Context) => {
   const currentUser = await requireAuth(ctx, 'GET:/api/v1/my/export/topics')
   validateRequestContract(ctx, 'GET:/api/v1/my/export/topics', { query: ctx.query })
   const { sync_export_max_items } = getUserImportExportConfig()
-  const exceedsMaxItems = await userTopicExportExceedsLimit(currentUser.id, sync_export_max_items)
-  assertSyncExportWithinLimit(ctx, exceedsMaxItems)
-  if (finishExportPreflight(ctx)) return
-  const topics = await readUserTopicsForExport(currentUser.id, sync_export_max_items)
+  if (ctx.query.preflight === '1') {
+    const exceedsMaxItems = await userTopicExportExceedsLimit(currentUser.id, sync_export_max_items)
+    assertSyncExportWithinLimit(ctx, exceedsMaxItems)
+    ctx.setStatus(204)
+    return
+  }
+  // Fetch limit + 1 to detect oversized exports in one query without a separate COUNT.
+  const topics = await readUserTopicsForExport(currentUser.id, sync_export_max_items + 1)
+  assertSyncExportWithinLimit(ctx, topics.length > sync_export_max_items)
   ctx.set('Content-Type', 'application/json; charset=utf-8')
   ctx.set('Content-Disposition', 'attachment; filename="topics.json"')
   if (ctx.query.download === '1') {
@@ -118,12 +128,6 @@ app.route('/api/v1/my/export/topics').get(async (ctx: Context) => {
 
 function assertSyncExportWithinLimit(ctx: Context, exceededMaxItems: boolean): void {
   if (exceededMaxItems) ctx.throw(413, SYNC_EXPORT_TOO_LARGE_ERROR, SYNC_EXPORT_TOO_LARGE)
-}
-
-function finishExportPreflight(ctx: Context): boolean {
-  if (ctx.query.preflight !== '1') return false
-  ctx.setStatus(204)
-  return true
 }
 
 // An empty `feed_type` has always meant "no filter", so it is dropped before validation. Every other
