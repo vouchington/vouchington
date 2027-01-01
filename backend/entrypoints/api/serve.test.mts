@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
-import { registerProductionApiShutdownCallbacks } from './shutdown.mts'
+import http from 'node:http'
+import { Socket } from 'node:net'
+import { drainApiTraffic, registerProductionApiShutdownCallbacks } from './shutdown.mts'
 
 type AsyncCallback = () => Promise<void>
 
@@ -76,5 +78,41 @@ describe('api serve shutdown callbacks', () => {
 
     expect(addShutdownCallback).toHaveBeenCalledOnce()
     await expect(addShutdownCallback.mock.calls[0]![0]()).rejects.toThrow(closeError)
+  })
+})
+
+describe('api traffic drain', () => {
+  it.each([
+    { deployed: true, registrations: 1 },
+    { deployed: false, registrations: 0 },
+  ])(
+    'registers the drain only on a deployed task (deployed: $deployed)',
+    ({ deployed, registrations }) => {
+      const setTrafficDrain = vi.fn<(drain: AsyncCallback) => void>()
+
+      registerProductionApiShutdownCallbacks(http.createServer(), {
+        addShutdownCallback: () => 1,
+        addDrainCallback: () => 2,
+        deployed,
+        setTrafficDrain,
+      })
+
+      expect(setTrafficDrain).toHaveBeenCalledTimes(registrations)
+    },
+  )
+
+  it('still answers requests and closes each connection after its response', async () => {
+    const server = http.createServer((_req, res) => res.end('ok'))
+    const respond = () => {
+      const req = new http.IncomingMessage(new Socket())
+      const res = new http.ServerResponse(req)
+      server.emit('request', req, res)
+      return { connection: res.getHeader('connection'), ended: res.writableEnded }
+    }
+    expect(respond()).toEqual({ connection: undefined, ended: true })
+
+    await drainApiTraffic(server, { durationMs: 0, log: () => {} })
+
+    expect(respond()).toEqual({ connection: 'close', ended: true })
   })
 })
