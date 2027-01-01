@@ -43,6 +43,40 @@ test('leaving asks before discarding and removes the sidebar link', async ({ pag
   expect(removals).toBe(1)
 })
 
+test('a delayed sidebar page cannot restore a group after leaving', async ({ page }) => {
+  const { member, path } = await group()
+  const other = await createTestUser()
+  const remaining = await createTestGroupConversation({
+    createdById: other.id,
+    memberUserIds: [member.id],
+  })
+  await loginAsUser(page, member.id)
+  const captured = Promise.withResolvers<void>()
+  const release = Promise.withResolvers<void>()
+  await page.route(
+    '**/api/v1/my/messages?*',
+    async route => {
+      const response = await route.fetch()
+      captured.resolve()
+      await release.promise
+      await route.fulfill({ response })
+    },
+    { times: 1 },
+  )
+  try {
+    await navigateTo(page, path)
+    await captured.promise
+    await page.getByTestId('leave-conversation-button').click()
+    await expect(page).toHaveURL('/messages')
+  } finally {
+    release.resolve()
+  }
+  await expect(page.getByTestId('messages-conversation-link')).toHaveAttribute(
+    'href',
+    `/messages/${remaining.id}`,
+  )
+})
+
 test('a pending send prevents leaving until the message arrives', async ({ page }) => {
   const { member, path } = await group()
   await loginAsUser(page, member.id)

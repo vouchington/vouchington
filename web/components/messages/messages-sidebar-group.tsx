@@ -3,7 +3,6 @@
 import { useEffect, useEffectEvent, useState } from 'react'
 import { usePathname } from 'next/navigation'
 import { InfiniteScroll } from '@/components/shared/infinite-scroll'
-import { getMyMessagesClient } from '@/lib/api/client/messages'
 import { useOptionalMessagesSidebar } from '@/lib/messages-sidebar-context'
 import onError from '@/lib/on-error'
 import { MessagesSidebarGroupView } from './messages-sidebar-group-view'
@@ -23,7 +22,7 @@ export function MessagesSidebarGroup() {
   const [fetchError, setFetchError] = useState<Error | null>(null)
   const messagesSidebar = useOptionalMessagesSidebar()
   const isLoaded = messagesSidebar?.isLoaded
-  const replaceFirstPage = messagesSidebar?.replaceFirstPage
+  const loadPage = messagesSidebar?.loadPage
 
   const reportLoadError = useEffectEvent((err: unknown) => {
     onError(err, {
@@ -32,45 +31,40 @@ export function MessagesSidebarGroup() {
   })
 
   useEffect(() => {
-    if (isLoaded || !replaceFirstPage) return undefined
-    let cancelled = false
+    if (isLoaded || !loadPage) return undefined
+    const controller = new AbortController()
     let retryTimer: ReturnType<typeof setTimeout> | null = null
 
     const fetchFirstPage = (attempt: number): void => {
-      getMyMessagesClient()
-        .then(result => {
-          if (!cancelled) replaceFirstPage(result.results, result.page_info)
-        })
-        .catch((err: unknown) => {
-          if (!cancelled) {
-            if (attempt < FIRST_PAGE_MAX_ATTEMPTS) {
-              retryTimer = scheduleFirstPageRetry(() => fetchFirstPage(attempt + 1), attempt)
-            } else {
-              reportLoadError(err)
-            }
+      loadPage(undefined, controller.signal).catch((err: unknown) => {
+        if (!controller.signal.aborted) {
+          if (attempt < FIRST_PAGE_MAX_ATTEMPTS) {
+            retryTimer = scheduleFirstPageRetry(() => fetchFirstPage(attempt + 1), attempt)
+          } else {
+            reportLoadError(err)
           }
-        })
+        }
+      })
     }
 
     fetchFirstPage(1)
 
     return () => {
-      cancelled = true
+      controller.abort()
       if (retryTimer) clearTimeout(retryTimer)
     }
-  }, [isLoaded, replaceFirstPage])
+  }, [isLoaded, loadPage])
 
   if (!messagesSidebar) return null
 
-  const { conversations, pageInfo, appendPage } = messagesSidebar
+  const { conversations, pageInfo, loadPage: loadMore } = messagesSidebar
 
   async function handleLoadMore() {
     if (isLoadingMore || !pageInfo?.end_cursor) return
     setIsLoadingMore(true)
     setFetchError(null)
     try {
-      const result = await getMyMessagesClient(pageInfo.end_cursor)
-      appendPage(result.results, result.page_info)
+      await loadMore(pageInfo.end_cursor)
     } catch (err) {
       setFetchError(err instanceof Error ? err : new Error(String(err)))
       onError(err, {

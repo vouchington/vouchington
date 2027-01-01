@@ -9,6 +9,7 @@ export interface MessagesSidebarContextValue {
   conversations: DirectConversation[]
   pageInfo: MessagesSidebarPageInfo | null
   isLoaded: boolean
+  loadPage: (after?: string, signal?: AbortSignal) => Promise<void>
   replaceFirstPage: (conversations: DirectConversation[], pageInfo: MessagesSidebarPageInfo) => void
   appendPage: (conversations: DirectConversation[], pageInfo: MessagesSidebarPageInfo) => void
   updateParticipants: (id: string, usernames: string[]) => void
