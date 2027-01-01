@@ -44,6 +44,10 @@ describe('signal traffic drain', () => {
     const { closed, drain, shutdownCallback, signal } = await loadWithPendingDrain()
 
     signal()
+    // Shutdown callbacks start in a microtask, so let those run while the drain is still pending.
+    await new Promise(resolve => {
+      setImmediate(resolve)
+    })
     expect(shutdownCallback).not.toHaveBeenCalled()
     drain.resolve()
     await closed.promise

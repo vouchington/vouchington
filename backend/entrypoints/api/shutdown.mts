@@ -64,7 +64,8 @@ function registerApiShutdownCallbacks({
 
 /**
  * Keeps answering requests while clients move to the replacement task, and closes each connection
- * after its response so that a pooled connection does not stay on this task.
+ * after its response so that a pooled connection does not stay on this task. Event streams are the
+ * exception: `startSSE` sets its own `Connection: keep-alive`.
  */
 export async function drainApiTraffic(
   server: http.Server,
