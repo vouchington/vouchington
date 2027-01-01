@@ -1,6 +1,4 @@
-import { VOUCHA_REQUEST_KIND_HEADER } from '@ts-shared/request-client-info'
-import { setPublicCacheHeaders, setPrivateNoStoreCacheHeaders } from './cache-headers.mts'
-import { isDeployedEnvironment } from '@ts-shared/deploy-environment'
+import { prepareApiError, sendUnknownRoute } from './error-response.mts'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { verifyDeviceJwt, type DeviceTokenPayload } from '@ts-shared/session-jwt'
 import { v7 } from 'uuid'
@@ -27,11 +25,7 @@ import {
 import applyContext from './context/index.mts'
 import applyRateLimitContext from './context/rate-limit.mts'
 import applyRequestVerificationContext from './context/request-verification.mts'
-import {
-  buildApiErrorEnvelope,
-  getErrorStatus,
-  normalizeErrorForLogging,
-} from '@vouchington/server-utils/api-errors'
+import { normalizeErrorForLogging } from '@vouchington/server-utils/api-errors'
 import { MembershipGrantConflict } from '@services/memberships'
 import { isBotChallengeRequiredError } from './bot-challenge.mts'
 
@@ -125,20 +119,7 @@ app.on('error', (err: Error) => onError(normalizeErrorForLogging(err)))
 
 app.errorHandler((ctx, error: unknown) => {
   if (ctx.res.headersSent) return
-  const rawRequestId = ctx.req.headers['x-request-id']
-  const requestId = Array.isArray(rawRequestId) ? rawRequestId[0] : rawRequestId
-  // A route must opt in before a miss. Never replay request IDs or debug stacks.
-  const publicRoute = ctx.res.getHeader('Cache-Control') === 'public'
-  const sharedMiss =
-    publicRoute &&
-    ctx.req.method === 'GET' &&
-    ctx.req.headers[VOUCHA_REQUEST_KIND_HEADER] === 'cache-fill' &&
-    getErrorStatus(error) === 404
-  if (publicRoute && !sharedMiss) setPrivateNoStoreCacheHeaders(ctx)
-  const { status, body } = buildApiErrorEnvelope(error, {
-    exposeDetails: !sharedMiss && !isDeployedEnvironment(),
-    requestId: sharedMiss ? undefined : requestId,
-  })
+  const { status, body } = prepareApiError(ctx, error)
   const retryAfterSeconds = status === 429 ? readRetryAfterSeconds(error) : undefined
   if (retryAfterSeconds !== undefined) {
     ctx.set('Retry-After', String(retryAfterSeconds))
@@ -190,9 +171,4 @@ app.errorHandler((ctx, error: unknown) => {
   }
 })
 
-app.notFoundHandler(ctx => {
-  if (ctx.req.method === 'GET' && ctx.req.headers[VOUCHA_REQUEST_KIND_HEADER] === 'cache-fill')
-    setPublicCacheHeaders(ctx)
-  ctx.setStatus(404)
-  ctx.json({ message: 'Not Found', code: 'NOT_FOUND' })
-})
+app.notFoundHandler(sendUnknownRoute)

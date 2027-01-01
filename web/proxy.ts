@@ -1,10 +1,10 @@
 import { readSession, renewSession } from '@/lib/auth/proxy-session'
 import { NextResponse, type NextRequest, after } from 'next/server'
 import { isbot } from 'isbot'
-import { isBackendPath, shouldBypassProxyPath, experienceRedirect } from '@/lib/utils/routes'
+import { isBackendPath, shouldBypassProxyPath } from '@/lib/utils/routes'
 import { safeFeatureFlagCookiePart } from '@/lib/feature-flags/shared'
 import { recordProxyReferralAttribution, getProxyClientHeaders } from '@/lib/api/server/proxy'
-import { tagCacheFill } from '@/lib/api/server/cache-fill-tags'
+import { redirectMovedPage, preparePageResponse } from '@/lib/api/server/page-fill'
 import { LANDING_PAGE_HANDLE_RE } from '@/lib/utils/path'
 import { hasGlobalPrivacyControlHeader } from '@/lib/privacy/global-privacy-control'
 import { VOUCHA_BOT_SCORE_HEADER } from '@ts-shared/utils/bot-challenge'
@@ -46,19 +46,6 @@ function recordReferral(
   )
 }
 
-function isPublicPageFill(request: NextRequest, response: NextResponse): boolean {
-  return (
-    request.method === 'GET' &&
-    request.headers.get('x-voucha-request-kind') === 'cache-fill' &&
-    !request.headers.has('cookie') &&
-    !request.headers.has('authorization') &&
-    !request.headers.has('rsc') &&
-    // Email unsubscribe embeds the bearer token in its confirmation form.
-    !request.nextUrl.searchParams.has('token') &&
-    response.headers.get('Vary') !== '*'
-  )
-}
-
 async function proxy(request: NextRequest) {
   const backendUrl =
     process.env.API_BASE_URL || process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:2900'
@@ -66,15 +53,8 @@ async function proxy(request: NextRequest) {
   if (shouldBypassProxyPath(request.nextUrl.pathname)) {
     return NextResponse.next()
   }
-  const destination = experienceRedirect(request.nextUrl.pathname)
-  if (destination) {
-    const response = new NextResponse(null, { status: 308 })
-    const url = new URL(request.nextUrl.toString())
-    url.pathname = destination
-    response.headers.set('Location', url.href)
-    if (isPublicPageFill(request, response)) response.headers.set('Cache-Control', 'public')
-    return response
-  }
+  const moved = redirectMovedPage(request)
+  if (moved) return moved
   const isBotRequest = isbot(request.headers.get('user-agent'))
 
   // A landing page credits its owner; any other page credits its `referrer` param.
@@ -138,25 +118,7 @@ async function proxy(request: NextRequest) {
       : `/landing/${routeLandingUsername}`
   }
 
-  const response = rewriteUrl
-    ? NextResponse.rewrite(rewriteUrl, { request: { headers: requestHeaders } })
-    : NextResponse.next({ request: { headers: requestHeaders } })
-
-  const result = await tagCacheFill(response, request, backendUrl, getProxyClientHeaders(request))
-
-  if (isPageRequest && isPublicPageFill(request, response)) {
-    if (result === 'missing-post') {
-      // Render the catch-all 404. A second post lookup could race a restore and
-      // share a real post without the author tag needed for account deletion.
-      return NextResponse.rewrite(new URL('/missing-post', request.nextUrl.toString()), {
-        request: { headers: requestHeaders },
-        headers: { 'Cache-Control': 'public' },
-      })
-    }
-    response.headers.set('Cache-Control', 'public')
-  }
-
-  return response
+  return preparePageResponse(request, requestHeaders, rewriteUrl, backendUrl)
 }
 
 export default proxy
