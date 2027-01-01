@@ -44,6 +44,7 @@ export type LinkEndorsement = {
 export type LinkSearchResult = {
   url: ViewUrl
   title: string | null
+  description: string | null
   /** Set for text matches in the web scope. */
   snippet: string | null
   /** Null outside the web scope. */

@@ -1,3 +1,4 @@
+import { crawlDescriptionSql } from '@modules/feed-query-builders/crawl-description'
 import { read } from '@data-stores/psql'
 import { getMinUUIDv7ForParentHistory } from '@modules/utils'
 import { createSearchCache } from '@services/entity-cache/search-cache'
@@ -64,7 +65,7 @@ async function withWebDetails(
   return {
     results: results.map(result => ({
       ...result,
-      title: details.titles[result.url.id] ?? null,
+      ...(details.pages[result.url.id] ?? { title: null, description: null }),
       vouches: details.vouches[result.url.id] ?? NO_VOUCHES,
       endorsements: [],
     })),
@@ -93,7 +94,7 @@ async function withCommunityDetails(
       return [
         {
           url,
-          title: details.titles[row.url_id] ?? null,
+          ...(details.pages[row.url_id] ?? { title: null, description: null }),
           snippet: null,
           match_type: null,
           vouches: details.vouches[row.url_id] ?? NO_VOUCHES,
@@ -118,7 +119,7 @@ function toEndorsements(
 }
 
 type LinkDetails = {
-  titles: Record<string, string>
+  pages: Record<string, PageMetadata>
   vouches: Record<string, UrlVouchSummary>
 }
 
@@ -132,30 +133,35 @@ async function loadLinkDetails(
   currentUserId: string | null,
   urlIds: string[],
 ): Promise<LinkDetails> {
-  const [titles, vouches] = await Promise.all([
+  const [pages, vouches] = await Promise.all([
     getPageTitles(urlIds),
     getUrlVouchSummaries(currentUserId, urlIds),
   ])
-  return { titles, vouches: Object.fromEntries(vouches) }
+  return { pages, vouches: Object.fromEntries(vouches) }
 }
 
-async function getPageTitles(urlIds: readonly string[]): Promise<Record<string, string>> {
+type PageMetadata = { title: string | null; description: string | null }
+
+export async function getPageTitles(
+  urlIds: readonly string[],
+): Promise<Record<string, PageMetadata>> {
   const [oldestUrlId] = urlIds.toSorted()
   if (!oldestUrlId) return {}
   // A page is crawled after its address is stored, so the oldest address bounds the partitions read.
-  const { rows } = await read<{ url_id: string; title: string }>(sql`/* getLinkPageTitles */
-    SELECT requested.id AS url_id, latest.title
+  const { rows } = await read<PageMetadata & { url_id: string }>(
+    sql`/* getLinkPageTitles */
+    SELECT requested.id AS url_id, latest.title, latest.description
     FROM unnest(${urlIds}::uuid[]) AS requested(id)
     CROSS JOIN LATERAL (
-      SELECT crawls.title
-      FROM crawls
-      WHERE crawls.url_id = requested.id
-        AND crawls.id >= ${getMinUUIDv7ForParentHistory(oldestUrlId)}::uuid
-        AND crawls.response_status_code = 200
-        AND crawls.network_error IS NULL
-        AND crawls.title IS NOT NULL
-      ORDER BY crawls.id DESC
+      SELECT c.title, LEFT(`.append(crawlDescriptionSql()).append(sql`, 500) AS description
+      FROM crawls c
+      WHERE c.url_id = requested.id
+        AND c.id >= ${getMinUUIDv7ForParentHistory(oldestUrlId)}::uuid
+        AND c.response_status_code = 200
+        AND c.network_error IS NULL
+      ORDER BY c.id DESC
       LIMIT 1
-    ) latest`)
-  return Object.fromEntries(rows.map(row => [row.url_id, row.title]))
+    ) latest`),
+  )
+  return Object.fromEntries(rows.map(({ url_id, ...page }) => [url_id, page]))
 }
