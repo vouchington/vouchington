@@ -10,5 +10,5 @@ export S3_BUCKET_ASSETS=test-assets
 export S3_BUCKET_CRAWLS=test-crawls
 export S3_BUCKET_USER_EXPORTS=test-user-exports
 export S3_BUCKET_QUARANTINE=test-quarantine
-node ci/check-live-mcp-catalog.mjs
+bun --no-env-file ci/check-live-mcp-catalog.mjs
 pnpm run mcp:catalog -- --check
