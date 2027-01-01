@@ -24,6 +24,15 @@ function revealActiveTab(link: HTMLAnchorElement | null) {
   return () => observer.disconnect()
 }
 
+// Less side padding on phones, so the news row's five tabs fit a 390px screen.
+const tabClassName = cn(
+  'inline-flex shrink-0 items-center',
+  entityMenubarTriggerClassName,
+  'px-2.5 sm:px-3',
+  // Touch screens need a 44px target; the shared menubar height is 32px.
+  'min-h-11 sm:min-h-8',
+)
+
 /**
  * Every way to split one feed, visible at once. The row scrolls sideways on narrow screens.
  * Plain links in a `nav`, not a menubar: each one opens another page.
@@ -60,12 +69,7 @@ export function FeedSubFilterTabs({
             aria-current={active ? 'page' : undefined}
             data-active={active ? 'true' : 'false'}
             data-pw='feed-sub-filter-tab'
-            className={cn(
-              'inline-flex shrink-0 items-center',
-              entityMenubarTriggerClassName,
-              // Touch screens need a 44px target; the shared menubar height is 32px.
-              'min-h-11 sm:min-h-8',
-            )}
+            className={tabClassName}
           >
             {t(config.label)}
           </Link>
@@ -79,11 +83,7 @@ export function FeedSubFilterTabs({
           aria-current={activeFilterPath === '/feed/news/lists' ? 'page' : undefined}
           data-active={activeFilterPath === '/feed/news/lists' ? 'true' : 'false'}
           data-pw='followed-lists-tab'
-          className={cn(
-            'inline-flex shrink-0 items-center',
-            entityMenubarTriggerClassName,
-            'min-h-11 sm:min-h-8',
-          )}
+          className={tabClassName}
         >
           {t('shared.commandSearch.groups.lists')}
         </Link>

@@ -100,7 +100,9 @@ export function FollowedListsFeed({
               description={t('extracted.communities.communityListItemsList.noItemsYet_2e5bdbbd')}
             />
           )}
-      {reachedEnd && <p>{t('shared.listEnd')}</p>}
+      {reachedEnd && (
+        <p className='py-4 text-center text-sm text-muted-foreground'>{t('shared.listEnd')}</p>
+      )}
       <PaginatedListFooter
         fetchError={fetchError}
         canLoadMore={hasNextPage}
