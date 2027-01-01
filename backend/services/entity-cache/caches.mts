@@ -9,6 +9,7 @@ import {
   type EntityRelationElectionCacheKey,
 } from './entity-relation-election-key.mts'
 import { EntityBloomCache } from './entity-bloom-cache.mts'
+import { CommunityCache } from './community-cache.mts'
 import { SEARCH_CACHE_TTL_SECONDS } from './search-cache-ttl.mts'
 import { topicPageCaches } from './topic-page-caches.mts'
 import { referenceCaches } from './reference-caches.mts'
@@ -114,7 +115,7 @@ export const caches = {
     ...cacheDefinitions.anonymous_post_snapshots,
     ttlSeconds: SEARCH_CACHE_TTL_SECONDS,
   }),
-  communities: new EntityBloomCache('communities', {
+  communities: new CommunityCache('communities', {
     ...cacheDefinitions.communities,
     ttlSeconds: CACHE_TTLS_SECONDS.communities,
   }),
