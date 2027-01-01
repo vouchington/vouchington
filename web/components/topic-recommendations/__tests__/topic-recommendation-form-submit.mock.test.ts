@@ -1,3 +1,4 @@
+import { EditRetry } from '@/lib/edit-retry'
 import { ApiError } from '@vouchington/api-client'
 import { createTranslator } from '@ts-shared/ui-messages'
 import { enMessages } from '@ts-shared/test-helpers/locale-catalogs.mts'
@@ -24,6 +25,7 @@ const payload = { topic_title: 'Travel', markdown: 'Reason' } as TopicRecommenda
 function callbacks(isEdit: boolean) {
   return {
     isEdit,
+    retry: new EditRetry(),
     saved: { ...payload, markdown: 'Previous' },
     recommendationId: isEdit ? 'recommendation-1' : undefined,
     turnstileToken: 'token',

@@ -1,3 +1,6 @@
+import { serializeDiscussionCategories } from './serialize-discussion-categories'
+import { EditRetry } from '@/lib/edit-retry'
+import { changedFields } from '@/lib/changed-fields'
 import type { Translator } from '@ts-shared/ui-messages'
 import {
   createCommunityPost,
@@ -71,14 +74,18 @@ export interface SubmitPostResult {
   communityPostReview?: PostMutationResponseBody['community_post_review']
 }
 
-export async function submitPost(input: SubmitPostInput, t: Translator): Promise<SubmitPostResult> {
+export async function submitPost(
+  input: SubmitPostInput,
+  t: Translator,
+  retry = new EditRetry(),
+): Promise<SubmitPostResult> {
   const uploadedImages = input.images.map(img => ({
     image_id: img.image_id,
     order_index: img.order_index,
     caption: img.caption.trim(),
   }))
   const result = input.isEdit
-    ? await updateExistingPost(input)
+    ? await updateExistingPost(input, retry)
     : await createNewPost(input, uploadedImages)
 
   try {
@@ -96,33 +103,43 @@ export async function submitPost(input: SubmitPostInput, t: Translator): Promise
   return result
 }
 
-async function updateExistingPost(input: SubmitPostInput): Promise<SubmitPostResult> {
+async function updateExistingPost(
+  input: SubmitPostInput,
+  retry: EditRetry,
+): Promise<SubmitPostResult> {
   const post = input.post!
   const categories = serializeDiscussionCategories(input.discussionCategories)
-  const { post: saved } = await updatePost(post.id, {
-    ...(!input.contentLocked && input.title !== (post.title ?? '') && { title: input.title }),
-    ...(!input.contentLocked &&
-      input.markdown !== (post.markdown ?? '') && { markdown: input.markdown }),
-    ...(input.postType !== 'comment' &&
-      input.audienceEdited && {
-        broadcast: input.broadcast,
-        privacy: input.privacy,
+  const content = input.contentLocked
+    ? {}
+    : changedFields(
+        { title: post.title ?? '', markdown: post.markdown ?? '' },
+        { title: input.title, markdown: input.markdown },
+        retry.pending(post.id),
+      )
+  const { post: saved } = await retry.send(post.id, content, () =>
+    updatePost(post.id, {
+      ...content,
+      ...(input.postType !== 'comment' &&
+        input.audienceEdited && {
+          broadcast: input.broadcast,
+          privacy: input.privacy,
+        }),
+      ...(input.slug !== undefined && input.slug.trim() !== '' && { slug: input.slug.trim() }),
+      ...(input.anonymityEdited && {
+        is_anonymous: input.isAnonymous,
       }),
-    ...(input.slug !== undefined && input.slug.trim() !== '' && { slug: input.slug.trim() }),
-    ...(input.anonymityEdited && {
-      is_anonymous: input.isAnonymous,
+      review_experience_ids: input.reviewExperienceIds,
+      ...(input.postType === 'discussion' &&
+        !input.contentLocked &&
+        (input.discussionCategoriesChanged ?? true) && { categories }),
+      ...(input.postType === 'experience' &&
+        !input.contentLocked &&
+        hasExperienceSubmissionChanged(input, post) && {
+          experience_template_key: input.experienceTemplateKey,
+          structured_data: getPostStructuredData(input, input.userFinancialProfile?.currency),
+        }),
     }),
-    review_experience_ids: input.reviewExperienceIds,
-    ...(input.postType === 'discussion' &&
-      !input.contentLocked &&
-      (input.discussionCategoriesChanged ?? true) && { categories }),
-    ...(input.postType === 'experience' &&
-      !input.contentLocked &&
-      hasExperienceSubmissionChanged(input, post) && {
-        experience_template_key: input.experienceTemplateKey,
-        structured_data: getPostStructuredData(input, input.userFinancialProfile?.currency),
-      }),
-  })
+  )
 
   input.onContentSaved(input.slug)
   if (input.postType === 'review') {
@@ -180,20 +197,4 @@ async function createNewPost(
   }
   await linkRelatedUrls(response.post, input.initialRelatedUrls)
   return { post: response.post, communityPostReview: response.community_post_review }
-}
-
-type CategoryInput = { type: 'topic'; topic_id: string } | { type: 'hashtag'; hashtag: string }
-function serializeDiscussionCategories(
-  categories: SubmitPostInput['discussionCategories'],
-): CategoryInput[] {
-  const serialized: CategoryInput[] = []
-  for (const category of categories) {
-    if (category.topicId) {
-      serialized.push({ type: 'topic', topic_id: category.topicId })
-      continue
-    }
-    const hashtag = category.hashtag.trim()
-    if (hashtag) serialized.push({ type: 'hashtag', hashtag })
-  }
-  return serialized
 }

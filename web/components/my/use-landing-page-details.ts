@@ -1,6 +1,7 @@
 'use client'
 
-import { useState } from 'react'
+import { EditRetry } from '@/lib/edit-retry'
+import { useRef, useState } from 'react'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import type { LandingPageWithItems } from '@/types/landing-pages'
 import { persistLandingPageDetails } from './landing-page-editor-persistence'
@@ -12,6 +13,7 @@ export function useLandingPageDetails(
   setLoading: (value: boolean) => void,
 ) {
   const t = useTranslations()
+  const retry = useRef(new EditRetry())
   const [baseline, setBaseline] = useState(() => ({
     title: page.title,
     subtitle: page.subtitle,
@@ -25,6 +27,7 @@ export function useLandingPageDetails(
     if (loading) return
     setLoading(true)
     await persistLandingPageDetails({
+      retry: retry.current,
       t,
       page: { id: page.id, ...baseline },
       title,

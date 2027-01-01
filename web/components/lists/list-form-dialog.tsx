@@ -1,7 +1,9 @@
 'use client'
 
+import { EditRetry } from '@/lib/edit-retry'
+import { changedFields } from '@/lib/changed-fields'
 import { useGuardedDismissal } from '@vouchington/react-unsaved-changes'
-import { useId, useState } from 'react'
+import { useId, useRef, useState } from 'react'
 import { reportMissingEntry } from '@/components/my/report-missing-entry'
 import { CharacterLimitError } from '@/components/shared/character-limit-error'
 import { Button } from '@/components/ui/button'
@@ -47,6 +49,7 @@ export default function ListFormDialog({ list, onClose, onSaved }: ListFormDialo
     // A save in progress still finishes, so the form stays until its result is known.
     if (!open && !saving) onClose()
   })
+  const retry = useRef(new EditRetry())
   const dirty = name !== (original?.name ?? '') || description !== (original?.description ?? '')
   const nameTooLong = codePointLength(name.trim()) > LIST_NAME_MAX_LENGTH
   const descriptionTooLong = codePointLength(description.trim()) > LIST_DESCRIPTION_MAX_LENGTH
@@ -61,13 +64,10 @@ export default function ListFormDialog({ list, onClose, onSaved }: ListFormDialo
     if (saving) return
     setSaving(true)
     const input = { name: name.trim(), description: description.trim() || null, visibility }
+    const patch = original ? changedFields(original, input, retry.current.pending(original.id)) : {}
     try {
       const saved = original
-        ? await updateList(original.id, {
-            ...(input.name !== original.name && { name: input.name }),
-            ...(input.description !== original.description && { description: input.description }),
-            ...(visibility !== original.visibility && { visibility }),
-          })
+        ? await retry.current.send(original.id, patch, () => updateList(original.id, patch))
         : await createList(input)
       announceListChange({ type: list ? 'updated' : 'created', list: saved.list })
       onSuccess(
