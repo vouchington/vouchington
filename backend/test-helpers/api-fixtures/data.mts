@@ -1,4 +1,4 @@
-import { embeddedFeedTopic, feedCategoryTopic, feedUrl } from './feed-projection.mts'
+import { embeddedFeedTopic, feedItemTopic, feedUrl } from './feed-projection.mts'
 import { nativeUrl } from './native-domain-url-data.mts'
 
 export const timestamp = '2026-01-01T00:00:00Z'
@@ -119,35 +119,30 @@ export const rssFeed = {
 export const rssFeedItem = {
   __entity_type: 'rss_feed_item',
   id: 'item-1',
-  guid: 'guid-1',
   published_at: timestamp,
   media_type: 'video',
   lingua_rs_detected_language: null,
   data: {
-    link: 'https://example.com/article',
-    guid: 'guid-1',
     title: 'Test Article',
     description: 'A short snippet',
   },
   url: {
-    ...nativeUrl,
-    pathname: '/article',
+    id: nativeUrl.id,
     url: 'https://example.com/article',
   },
-  rss_feed: rssFeed,
-  rss_feed_sources: [],
+  rss_feed: {
+    __entity_type: 'rss_feed',
+    id: rssFeed.id,
+    title: rssFeed.title,
+    feed_type: rssFeed.feed_type,
+    podcast_show: null,
+    topic: feedItemTopic(topic),
+  },
   categories: [
     {
       id: 'category-1',
       category_text: '#Travel',
-      topic: feedCategoryTopic(topic),
-      hashtag: {
-        id: '00000000-0000-7000-8000-000000000101',
-        key: 'travel',
-        display_token: '#Travel',
-        topic_id: 'topic-1',
-      },
-      votes_score_net: 3,
+      topic: { ...feedItemTopic(topic), name: 'Tech', slug: 'tech' },
     },
   ],
 }

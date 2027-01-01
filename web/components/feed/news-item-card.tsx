@@ -23,6 +23,7 @@ export interface NewsItemCardProps {
     RssFeedItem,
     | 'id'
     | 'published_at'
+    | 'media_type'
     | 'data'
     | 'url'
     | 'rss_feed'
@@ -78,7 +79,7 @@ export function NewsItemCard({
   const excerpt = preview.description
   const renderedThumbnailUrl = preview.thumbnailUrl
   const videoPlatform = preview.platform ?? embed?.video_platform ?? item.data.video_platform
-  const audio = selectEmbedAudio(embed, item.data)
+  const audio = selectEmbedAudio(embed, { media_type: item.media_type })
 
   const contentLanguage = getEffectiveContentLanguage({
     detectedLanguage: item.lingua_rs_detected_language,

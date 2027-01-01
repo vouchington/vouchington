@@ -1,6 +1,6 @@
 import { getNewsListingSidecars } from '@services/stories/news-caches'
 import { indexById } from '@modules/utils'
-import { rssItemResponse } from '@voucha/api/rss-response'
+import { rssFeedItemResponse } from '@services/rss-feed-items/item-response'
 import { proxyThumbnailUrls } from '@services/rss-feed-items'
 import { electionVotesMapToRecord } from '@modules/utils/collections'
 import { getRssFeedItemElectionVotesByUser } from '@services/elections-votes/rss-feed-item'
@@ -46,7 +46,7 @@ export function newsFeedResponse(
     election_votes,
     rss_feed_item_content_html: itemsPromise.then(renderRssFeedItemContentHtml),
     rss_feed_items: itemsPromise.then(items =>
-      indexById(items.map(item => (item == null ? item : rssItemResponse(item)))),
+      indexById(items.map(item => (item == null ? item : rssFeedItemResponse(item)))),
     ),
     rss_feed_item_thumbnail_url: itemsPromise.then(items =>
       proxyThumbnailUrls(items.filter((item): item is NonNullable<typeof item> => item != null)),

@@ -13,11 +13,6 @@ export const rssFeedItemDetailId = '00000000-0000-7000-8000-000000007886'
 const rssFeedItemDetail = {
   ...rssFeedItem,
   id: rssFeedItemDetailId,
-  guid: rssFeedItemDetailId,
-  data: {
-    ...rssFeedItem.data,
-    guid: rssFeedItemDetailId,
-  },
 }
 
 export const rssFeedItemDetailBody = {

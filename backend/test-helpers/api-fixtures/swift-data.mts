@@ -87,12 +87,6 @@ export const swiftRssFeedItemsFeedBody = {
     ...rssFeedItemsFeedBody.rss_feed_items,
     [rssFeedItem.id]: {
       ...rssFeedItem,
-      data: {
-        ...rssFeedItem.data,
-        enclosure_url: 'https://example.com/video.mp4',
-        enclosure_type: 'video/mp4',
-        media_type: 'video',
-      },
     },
   },
   rss_feed_item_embeds: {},

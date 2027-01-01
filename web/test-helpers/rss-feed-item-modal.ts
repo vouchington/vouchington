@@ -9,8 +9,6 @@ export const rssFeedItem: RssFeedItem = {
   published_at: '2026-06-20T12:00:00Z',
   lingua_rs_detected_language: null,
   data: {
-    link: 'https://www.youtube.com/watch?v=abc123',
-    guid: 'yt:video:abc123',
     title: 'YouTube RSS video',
     description: 'Description from the YouTube RSS media payload.',
     video_platform: 'youtube',
@@ -21,7 +19,6 @@ export const rssFeedItem: RssFeedItem = {
     __entity_type: 'rss_feed',
     id: 'feed-1',
     title: 'YouTube Feed',
-    is_discoverable: true,
     feed_type: 'video',
     topic: {
       id: 'topic-1',
@@ -30,7 +27,6 @@ export const rssFeedItem: RssFeedItem = {
       topic_type: 'card',
     },
   },
-  rss_feed_sources: [],
   categories: [],
 }
 

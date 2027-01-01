@@ -25,8 +25,6 @@ describe('inline article list', () => {
       url: { id: 'link', url: 'https://example.org/story' },
       data: {
         title: 'Article',
-        link: 'https://example.org/story',
-        guid: 'article',
         description: 'Excerpt',
       },
     })
@@ -81,20 +79,18 @@ describe('inline article list', () => {
     const primary = makeRssFeedItem({
       id: 'primary',
       url: { id: 'primary-url', url: 'https://example.org/primary' },
-      data: { title: 'Primary article', link: 'https://example.org/primary', guid: 'primary' },
+      data: { title: 'Primary article' },
     })
     const member = makeRssFeedItem({
       id: 'member',
       url: { id: 'member-url', url: 'https://example.org/member' },
-      data: { title: 'Member article', link: 'https://example.org/member', guid: 'member' },
+      data: { title: 'Member article' },
     })
     const continued = makeRssFeedItem({
       id: 'continued',
       url: { id: 'continued-url', url: 'https://example.org/continued' },
       data: {
         title: 'Continued article',
-        link: 'https://example.org/continued',
-        guid: 'continued',
       },
     })
     vi.mocked(getStoryMemberPage).mockResolvedValue({

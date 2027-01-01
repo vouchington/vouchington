@@ -145,7 +145,6 @@ describe('NewsItemCard', () => {
           id: 'rel-1',
           category_text: 'tech',
           topic: MOCK_TOPIC,
-          votes_score_net: 1,
         }),
       ],
     }
@@ -176,7 +175,6 @@ describe('NewsItemCard', () => {
           id: 'rel-1',
           category_text: 'tech',
           topic: MOCK_TOPIC,
-          votes_score_net: 1,
         }),
         makeRssFeedItemCategory({ category_text: 'Open Source' }),
       ],
@@ -234,7 +232,6 @@ describe('NewsItemCard', () => {
           id: 'rel-2',
           category_text: 'security',
           topic: OTHER_TOPIC,
-          votes_score_net: 1,
         }),
       ],
     }

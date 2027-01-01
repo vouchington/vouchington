@@ -22,6 +22,10 @@ Signed-in browser attempts refused solely because a low-score bot challenge toke
 
 Categories are `read`, `write`, `sensitive`, `oauth_callback` (shared provider callback ingress only), and `beacon` ([reader events](analytics-pipeline.md#reader-events), signed in or not); defaults live in DynamicConfig.
 
+Marking content read or unread is a write that uses the `read` category in its own buckets, because
+a reader opens or scrolls past articles as fast as they read them. Other bookmark actions, such as
+follows and saves, keep the `write` threshold.
+
 The OAuth authorization completion POST is an explicit `read` exception. While an exchange is
 pending, clients follow its `Retry-After` response for the whole authorization lifecycle; the credential-bound, idempotent route therefore receives the anonymous read quota. Authorization creation and other auth mutations remain `sensitive`. The provider broker
 callback instead uses a dedicated, dynamically configurable source-IP quota,

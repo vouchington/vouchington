@@ -22,7 +22,7 @@ vi.mock(
 const nullCat = (category_text: string) => makeRssFeedItemCategory({ category_text })
 
 const topicCat = (category_text: string, topic: ReturnType<typeof makeRssFeedItemTopic>) =>
-  makeRssFeedItemCategory({ id: `rel-${topic.id}`, category_text, topic, votes_score_net: 1 })
+  makeRssFeedItemCategory({ id: `rel-${topic.id}`, category_text, topic })
 
 describe('CategoryChips', () => {
   it('renders null for empty categories', () => {

@@ -13,7 +13,7 @@ export interface PodcastEpisode {
   /** rss_feed.id — for "back to show" navigation and grouping. */
   showId: string
   showTitle?: string
-  /** Cover-art URL — proxied when sourced from podcast_show.cover_art_url; may be raw when sourced from rss_feed_item.data.thumbnail_url via single-item API. */
+  /** Proxied thumbnail or podcast cover-art URL. */
   coverArtUrl?: string
   /** Canonical podcast show-page href (topicHref(rss_feed.topic, 'latest')). */
   showHref?: string

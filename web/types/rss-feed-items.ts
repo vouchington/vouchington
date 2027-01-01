@@ -1,6 +1,6 @@
 /**
  * RSS feed item types for frontend rendering
- * Mirrors backend/services/rss-feed-items/types.mts
+ * Mirrors backend/services/rss-feed-items/item-response.mts
  */
 
 import type { PageInfo, PaginatedResult } from '@voucha/types/pagination'
@@ -12,12 +12,7 @@ import type { PodcastShow } from './rss-feeds'
 import type { UrlEmbed } from './api-responses/url-embed'
 
 interface RssFeedItemData {
-  link: string
-  guid: string
-  pubDate?: string
-  isoDate?: string
   title?: string
-  markdown?: string
   /** Plain text. */
   description?: string
   'media:starRating'?: {
@@ -29,18 +24,8 @@ interface RssFeedItemData {
   'media:statistics'?: {
     views?: number
   }
-  categories?: string[]
-  // Media fields
-  media_type?: 'article' | 'audio' | 'video'
-  enclosure_url?: string
-  enclosure_type?: string
-  enclosure_length?: number
-  duration_seconds?: number
-  thumbnail_url?: string
-  video_id?: string
   video_platform?: string
   player_url?: string
-  [key: string]: unknown
 }
 
 interface RssFeedItemUrl {
@@ -59,11 +44,10 @@ interface RssFeedItemRssFeed {
   __entity_type: 'rss_feed'
   id: string
   title: string
-  is_discoverable: boolean
   topic: RssFeedItemTopic
   feed_type: 'article' | 'podcast' | 'video' | 'mixed'
-  /** Podcast show metadata; non-null when feed_type='podcast' and itunes data is present. */
-  podcast_show?: PodcastShow | null
+  /** The show's proxied cover art; non-null when the feed is a podcast with itunes data. */
+  podcast_show?: Pick<PodcastShow, 'cover_art_url'> | null
 }
 
 export interface RssFeedItemElection {
@@ -75,7 +59,7 @@ export interface RssFeedItemElection {
 }
 
 export interface RssFeedItem {
-  media_type?: RssFeedItemData['media_type']
+  media_type?: 'article' | 'audio' | 'video'
   __entity_type: 'rss_feed_item'
   id: string
   published_at: string
@@ -83,18 +67,10 @@ export interface RssFeedItem {
   data: RssFeedItemData
   url: RssFeedItemUrl
   rss_feed: RssFeedItemRssFeed
-  rss_feed_sources: RssFeedItemRssFeed[]
   categories: Array<{
     id: string | null
     category_text: string
     topic: RssFeedItemTopic | null
-    hashtag: {
-      id: string
-      key: string
-      display_token: string
-      topic_id: string | null
-    } | null
-    votes_score_net: number | null
   }>
 }
 
