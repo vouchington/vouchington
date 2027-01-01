@@ -22,7 +22,7 @@ type Row = {
   entity_id: string | null
   post_type: string | null
   title: string | null
-  is_visible: boolean | null
+  is_owner: boolean | null
   has_older_after_limit: boolean | null
 }
 
@@ -46,14 +46,11 @@ export async function getUserShares(
   const viewer = currentUser?.id ?? null
   const statement = sql`/* getUserShares */
     WITH sharer AS MATERIALIZED (`.append(visibleSharerQuery(currentUser, idOrSlug)).append(sql`)
-    SELECT sharer.shares_visibility, page.*
+    SELECT sharer.shares_visibility, sharer.id = ${viewer} AS is_owner, page.*
     FROM sharer
     LEFT JOIN LATERAL (
       SELECT d.id, d.created_at AS shared_at, d.note,
-        COALESCE(d.post_id,d.rss_feed_item_id) AS entity_id,
-        entity.post_type,
-        entity.title,
-        (entity.matched IS NOT NULL) AS is_visible,
+        entity.entity_id, entity.post_type, entity.title,
         (
           d.pos = ${scanLimit}
           AND EXISTS (
@@ -82,7 +79,7 @@ export async function getUserShares(
         LIMIT ${scanLimit}
       ) d
       LEFT JOIN LATERAL (
-        SELECT TRUE AS matched, post.post_type, COALESCE(post.title,'') AS title
+        SELECT post.id AS entity_id, post.post_type, COALESCE(post.title,'') AS title
         FROM posts post
         JOIN posts root_post ON root_post.id = COALESCE(post.root_post_id, post.id)
         WHERE post.id = d.post_id
@@ -102,34 +99,38 @@ export async function getUserShares(
         : buildPublicPostEligibilityFilter('post', 'root_post'),
     ).append(sql`
         UNION ALL
-        SELECT TRUE AS matched, NULL, COALESCE(item.data->>'title','')
+        SELECT item.id, NULL, COALESCE(item.data->>'title','')
         FROM rss_feed_items item
         WHERE item.id = d.rss_feed_item_id AND item.deleted_at IS NULL AND `)
   statement.append(itemHasDiscoverableSourceSql('item.id')).append(sql`
         LIMIT 1
       ) entity ON TRUE
-      WHERE entity.matched IS NOT NULL OR d.pos = ${scanLimit}
+      WHERE entity.entity_id IS NOT NULL OR sharer.id = ${viewer} OR d.pos = ${scanLimit}
       ORDER BY d.id DESC LIMIT ${limit + 1}
     ) page ON TRUE
     ORDER BY page.id DESC`)
   const { rows } = await write<Row>(statement)
   if (!rows[0]) throw createError(404, 'User not found')
+  // A hidden row at the scan boundary advances a visitor's cursor without becoming a result.
   const visible = rows.filter(
-    (row): row is Row & { id: string; shared_at: Date; entity_id: string; title: string } =>
-      row.id !== null && row.is_visible === true,
+    (row): row is Row & { id: string; shared_at: Date } =>
+      row.id !== null && (row.entity_id !== null || row.is_owner === true),
   )
   const stoppedAt = rows.find(row => row.id !== null && row.has_older_after_limit === true)
-  const results = visible.slice(0, limit).map(row => ({
-    id: row.id,
-    shared_at: row.shared_at.toISOString(),
-    note: row.note,
-    entity_id: row.entity_id,
-    entity_type: row.post_type ? ('post' as const) : ('rss_feed_item' as const),
-    title: (row.post_type ? row.title.trim() : visibleRssText(row.title)) || row.entity_id,
-    path: row.post_type
-      ? getPostPagePath(row.post_type, row.entity_id)
-      : `/news?rss_item=${row.entity_id}`,
-  }))
+  const results = visible.slice(0, limit).map(row => {
+    const share = { id: row.id, shared_at: row.shared_at.toISOString(), note: row.note }
+    if (row.entity_id === null || row.title === null)
+      return { ...share, unavailable: true as const }
+    return {
+      ...share,
+      entity_id: row.entity_id,
+      entity_type: row.post_type ? ('post' as const) : ('rss_feed_item' as const),
+      title: (row.post_type ? row.title.trim() : visibleRssText(row.title)) || row.entity_id,
+      path: row.post_type
+        ? getPostPagePath(row.post_type, row.entity_id)
+        : `/news?rss_item=${row.entity_id}`,
+    }
+  })
   const hasNextPage = visible.length > limit || stoppedAt !== undefined
   const endCursorId = visible.length > limit ? results.at(-1)!.id : (stoppedAt?.id ?? null)
   return {

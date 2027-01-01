@@ -6,7 +6,11 @@ import { UNKNOWN_IDENTIFIER } from './unknown-identifier'
 
 export interface SharesPage {
   shares_visibility: 'everyone' | 'users' | 'followers' | 'mutual_followers' | 'nobody'
-  results: { id: string; shared_at: string; title: string; note: string | null; path: string }[]
+  results: ({
+    id: string
+    shared_at: string
+    note: string | null
+  } & ({ title: string; path: string } | { unavailable: true }))[]
   page_info: PageInfo
 }
 

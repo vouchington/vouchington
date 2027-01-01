@@ -56833,42 +56833,41 @@
         "results": {
           "type": "array",
           "items": {
-            "type": "object",
-            "additionalProperties": false,
-            "required": ["id", "shared_at", "note", "entity_id", "entity_type", "title", "path"],
-            "properties": {
-              "id": {
-                "type": "string",
-                "format": "uuid"
+            "oneOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "id",
+                  "shared_at",
+                  "note",
+                  "entity_id",
+                  "entity_type",
+                  "title",
+                  "path"
+                ],
+                "properties": {
+                  "id": { "type": "string", "format": "uuid" },
+                  "shared_at": { "type": "string", "format": "date-time" },
+                  "note": { "anyOf": [{ "type": "string" }, { "type": "null" }] },
+                  "entity_id": { "type": "string", "format": "uuid" },
+                  "entity_type": { "enum": ["post", "rss_feed_item"] },
+                  "title": { "type": "string" },
+                  "path": { "type": "string" }
+                }
               },
-              "shared_at": {
-                "type": "string",
-                "format": "date-time"
-              },
-              "note": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
-              },
-              "entity_id": {
-                "type": "string",
-                "format": "uuid"
-              },
-              "entity_type": {
-                "enum": ["post", "rss_feed_item"]
-              },
-              "title": {
-                "type": "string"
-              },
-              "path": {
-                "type": "string"
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["id", "shared_at", "note", "unavailable"],
+                "properties": {
+                  "id": { "type": "string", "format": "uuid" },
+                  "shared_at": { "type": "string", "format": "date-time" },
+                  "note": { "anyOf": [{ "type": "string" }, { "type": "null" }] },
+                  "unavailable": { "const": true }
+                }
               }
-            }
+            ]
           }
         }
       }

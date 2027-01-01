@@ -86,6 +86,32 @@ describe('Shared profile page', () => {
     expect(screen.queryByRole('article')).toBeNull()
   })
 
+  it('lets the owner remove an unavailable share without a source link', async () => {
+    viewer.mockResolvedValue({ id: 'u' })
+    const note = 'أنصح بقراءته'
+    get.mockResolvedValue({
+      shares_visibility: 'nobody',
+      results: [share, { id: 'hidden', shared_at: share.shared_at, note, unavailable: true }],
+      page_info: { has_next_page: false },
+    })
+    remove.mockResolvedValue(undefined)
+    render(await SharedPage({ params, searchParams: Promise.resolve({}) }))
+    const first = screen.getByRole('button', { name: 'Delete share' })
+    first.focus()
+    fireEvent.click(first)
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Remove' })).toHaveFocus())
+    expect(screen.getByText('Item unavailable')).toBeInTheDocument()
+    expect(screen.queryByRole('link')).toBeNull()
+    expect(screen.getByText(note)).toHaveAttribute('dir', 'auto')
+    expect(screen.getByText(note)).toHaveAttribute('lang', '')
+    expect(screen.getByText('2026-01-01')).toHaveAttribute('datetime', share.shared_at)
+    const button = screen.getByRole('button', { name: 'Remove' })
+    button.focus()
+    fireEvent.click(button)
+    await waitFor(() => expect(screen.getByText('No items yet')).toHaveFocus())
+    expect(remove).toHaveBeenCalledWith('hidden')
+  })
+
   it('allows an owner to retry deletion and refreshes after success', async () => {
     viewer.mockResolvedValue({ id: 'u' })
     get.mockResolvedValue({

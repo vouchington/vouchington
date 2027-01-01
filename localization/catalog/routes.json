@@ -92808,6 +92808,8 @@
 {"alias":"shared.deleteShare","consumer":"web","pattern":"/user/[idOrUsername]/shared"},
 {"alias":"shared.follow.errorLabel","consumer":"web","pattern":"/user/[idOrUsername]/shared"},
 {"alias":"shared.nothingTagged","consumer":"web","pattern":"/user/[idOrUsername]/shared"},
+{"alias":"shared.profile.itemUnavailable","consumer":"web","pattern":"/user/[idOrUsername]/shared"},
+{"alias":"shared.profile.remove","consumer":"web","pattern":"/user/[idOrUsername]/shared"},
 {"alias":"shared.profile.shares","consumer":"web","pattern":"/user/[idOrUsername]/shared"},
 {"alias":"shared.promptHistory.deleted","consumer":"web","pattern":"/user/[idOrUsername]/shared"},
 {"alias":"shared.relationBlocked.follow","consumer":"web","pattern":"/user/[idOrUsername]/shared"},

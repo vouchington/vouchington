@@ -4,11 +4,14 @@ import { useState } from 'react'
 import { useRemovalFocus } from '@vouchington/react-focus'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
+import { EntityActionIcons } from '@/components/shared/entity-action-icons'
 import { Button } from '@/components/ui/button'
 import { deleteShare } from '@/lib/api/client/post-follower-distributions'
 import type { SharesPage } from '@/lib/api/server/user-shares'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import onError, { onSuccess } from '@/lib/on-error'
+
+const RemoveIcon = EntityActionIcons.delete
 
 export function SharedItems({
   items,
@@ -73,13 +76,17 @@ export function SharedItems({
               {item.note}
             </p>
           )}
-          <Link
-            data-focus-return
-            className='block font-medium underline'
-            href={item.path}
-          >
-            {item.title}
-          </Link>
+          {'unavailable' in item ? (
+            <p className='font-medium'>{t('shared.profile.itemUnavailable')}</p>
+          ) : (
+            <Link
+              data-focus-return
+              className='block font-medium underline'
+              href={item.path}
+            >
+              {item.title}
+            </Link>
+          )}
           <time
             className='text-sm text-muted-foreground'
             dateTime={item.shared_at}
@@ -88,13 +95,15 @@ export function SharedItems({
           </time>
           {owner && (
             <Button
+              data-focus-return={'unavailable' in item ? true : undefined}
               type='button'
               variant='ghost'
               size='sm'
               disabled={removing !== null}
               onClick={() => remove(item.id)}
             >
-              {t('shared.deleteShare')}
+              <RemoveIcon data-icon='trash-2' />
+              {'unavailable' in item ? t('shared.profile.remove') : t('shared.deleteShare')}
             </Button>
           )}
         </article>

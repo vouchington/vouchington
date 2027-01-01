@@ -6273,7 +6273,7 @@
           "tool": {
             "name": "read_users",
             "title": "Read Users",
-            "description": "details: Get a user's signed-out public profile by UUID or username. account_type is always included: official, system or ai_agent for platform accounts, null for members. Verified name appears only when its badge is shown. The same public view applies to the caller's own profile; private fields never appear. Deleted or unknown users return User not found. Email and phone are invalid identifiers.\nsearch: Search public user profiles by username prefix, case-insensitive and A to Z. Results match read_users (option details), never an administrator view. A blank query gives no results; malformed cursors or cursors for another q return Invalid cursor.\nshares: Read a user’s visible shares and notes, newest first. Private sends are excluded. A page may return fewer items than limit, or none, while page_info.has_next_page is true; continue with page_info.end_cursor.",
+            "description": "details: Get a user's signed-out public profile by UUID or username. account_type is always included: official, system or ai_agent for platform accounts, null for members. Verified name appears only when its badge is shown. The same public view applies to the caller's own profile; private fields never appear. Deleted or unknown users return User not found. Email and phone are invalid identifiers.\nsearch: Search public user profiles by username prefix, case-insensitive and A to Z. Results match read_users (option details), never an administrator view. A blank query gives no results; malformed cursors or cursors for another q return Invalid cursor.\nshares: Read visible shares and notes, newest first. Only your own shares include unavailable items without source details. Private sends are excluded. Even on short or empty pages, continue with page_info.end_cursor while page_info.has_next_page is true.",
             "inputSchema": {
               "type": "object",
               "$defs": {
@@ -6413,40 +6413,63 @@
                         "results": {
                           "type": "array",
                           "items": {
-                            "type": "object",
-                            "properties": {
-                              "id": {
-                                "type": "string"
+                            "oneOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string"
+                                  },
+                                  "shared_at": {
+                                    "type": "string"
+                                  },
+                                  "note": {
+                                    "type": ["string", "null"]
+                                  },
+                                  "entity_id": {
+                                    "type": "string"
+                                  },
+                                  "entity_type": {
+                                    "enum": ["post", "rss_feed_item"]
+                                  },
+                                  "title": {
+                                    "type": "string"
+                                  },
+                                  "path": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "shared_at",
+                                  "note",
+                                  "entity_id",
+                                  "entity_type",
+                                  "title",
+                                  "path"
+                                ],
+                                "additionalProperties": false
                               },
-                              "shared_at": {
-                                "type": "string"
-                              },
-                              "entity_id": {
-                                "type": "string"
-                              },
-                              "entity_type": {
-                                "enum": ["post", "rss_feed_item"]
-                              },
-                              "title": {
-                                "type": "string"
-                              },
-                              "note": {
-                                "type": ["string", "null"]
-                              },
-                              "path": {
-                                "type": "string"
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string"
+                                  },
+                                  "shared_at": {
+                                    "type": "string"
+                                  },
+                                  "note": {
+                                    "type": ["string", "null"]
+                                  },
+                                  "unavailable": {
+                                    "const": true
+                                  }
+                                },
+                                "required": ["id", "shared_at", "note", "unavailable"],
+                                "additionalProperties": false
                               }
-                            },
-                            "required": [
-                              "id",
-                              "shared_at",
-                              "entity_id",
-                              "entity_type",
-                              "title",
-                              "note",
-                              "path"
-                            ],
-                            "additionalProperties": false
+                            ]
                           }
                         },
                         "page_info": {

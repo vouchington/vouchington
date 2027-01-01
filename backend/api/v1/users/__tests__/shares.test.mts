@@ -1,7 +1,9 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, onTestFinished, vi } from 'vitest'
+import * as provider from '@modules/openai-utils/moderate'
 import { createRequest } from '@voucha/test-helpers/api/server'
 import {
   createTestPost,
+  createOpenAIModerationResponse,
   createTestUser,
   followUser,
   blockUser,
@@ -20,7 +22,7 @@ import { updatePost } from '@services/posts/update'
 import { deleteShare } from '@services/follower-distributions/delete'
 
 describe('profile shares', () => {
-  it('keeps an accessible news item when a shared post becomes private', async () => {
+  it('lets only the sharer page past and remove a redacted share when a post becomes private', async () => {
     const [owner, author, topic] = await Promise.all([
       createTestUser(),
       createTestUser(),
@@ -32,7 +34,13 @@ describe('profile shares', () => {
       createTestPost({ user: author, privacy: 'public' }),
     ])
     await shareRssFeedItemWithFollowers(owner, item.id)
-    await sharePostWithFollowers(owner, post.id)
+    const check = vi
+      .spyOn(provider, 'requestOpenAIModeration')
+      .mockResolvedValueOnce(createOpenAIModerationResponse())
+    onTestFinished(() => check.mockRestore())
+    const note = 'Worth reading'
+    const { distribution_id } = await sharePostWithFollowers(owner, post.id, note)
+    expect(check).toHaveBeenCalled()
     const path = `/api/v1/users/${owner.id}/shares`
     const before = await createRequest().get(path).expect(200)
     expect(before.body.results).toHaveLength(2)
@@ -47,6 +55,21 @@ describe('profile shares', () => {
         path: `/news?rss_item=${item.id}`,
       },
     ])
+    const mine = createRequest()
+    const other = createRequest()
+    await Promise.all([mine.authenticateAs(owner), other.authenticateAs(author)])
+    const withdrawal = `/api/v1/shares/${distribution_id}`
+    await other.delete(withdrawal).expect(404)
+    const page = await mine.get(path).query({ limit: 1 }).expect(200)
+    expect(page.body.results).toEqual([
+      { id: distribution_id, shared_at: before.body.results[0].shared_at, note, unavailable: true },
+    ])
+    expect(page.body.page_info.has_next_page).toBe(true)
+    const next = await mine.get(path).query({ after: page.body.page_info.end_cursor }).expect(200)
+    expect(next.body.results).toEqual(after.body.results)
+    await mine.delete(withdrawal).expect(204)
+    const removed = await mine.get(path).expect(200)
+    expect(removed.body.results).toEqual(after.body.results)
   })
 
   it.each([
