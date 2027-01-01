@@ -7,9 +7,9 @@ describe('CachedOrigin Server-Timing', () => {
   })
 
   it('keeps origin timings out of the response the platform cache stores', async () => {
-    globalThis.fetch = vi.fn<VitestLooseMock>(() =>
-      Promise.resolve(new Response('ok', { headers: { 'server-timing': 'ttfb;dur=5.0' } })),
-    ) as unknown as typeof fetch
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response('ok', { headers: { 'server-timing': 'ttfb;dur=5.0' } }),
+    )
     const origin = new CachedOrigin(
       {
         props: { audience: 'anon', isRsc: false },
