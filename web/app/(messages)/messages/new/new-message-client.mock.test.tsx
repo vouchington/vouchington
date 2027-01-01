@@ -127,7 +127,7 @@ describe('NewMessageClient', () => {
     fireEvent.submit(form)
 
     await waitFor(() => {
-      expect(mockCreateDirectConversation).toHaveBeenCalledWith(['u-2'])
+      expect(mockCreateDirectConversation).toHaveBeenCalledWith(['u-2'], expect.any(String))
       expect(mockSendDirectMessage).toHaveBeenCalledWith(
         'conv-new',
         'Hello group!',
@@ -270,7 +270,10 @@ describe('NewMessageClient', () => {
     fireEvent.click(screen.getByTestId('add-second-recipient'))
     fireEvent.submit(form)
     await waitFor(() => expect(mockNav.push).toHaveBeenCalledWith('/messages/conv-second'))
-    expect(mockCreateDirectConversation).toHaveBeenLastCalledWith(['u-2', 'u-3'])
+    expect(mockCreateDirectConversation).toHaveBeenLastCalledWith(
+      ['u-2', 'u-3'],
+      expect.any(String),
+    )
     expect(mockSendDirectMessage).toHaveBeenLastCalledWith(
       'conv-second',
       'Hello!',

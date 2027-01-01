@@ -54699,6 +54699,15 @@
     "POST:/api/v1/households": {
       "body": {
         "$ref": "#/components/schemas/CreateHouseholdBody"
+      },
+      "header": {
+        "properties": {
+          "idempotency-key": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "type": "object"
       }
     },
     "POST:/api/v1/households/:id/invitations": {
@@ -54763,6 +54772,15 @@
     "POST:/api/v1/lists": {
       "body": {
         "$ref": "#/components/schemas/CreateListBody"
+      },
+      "header": {
+        "properties": {
+          "idempotency-key": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "type": "object"
       }
     },
     "POST:/api/v1/lists/:id/import": {
@@ -55099,6 +55117,15 @@
     "POST:/api/v1/my/messages": {
       "body": {
         "$ref": "#/components/schemas/CreateConversationRequest"
+      },
+      "header": {
+        "properties": {
+          "idempotency-key": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "type": "object"
       }
     },
     "POST:/api/v1/my/messages/:conversationId/messages": {

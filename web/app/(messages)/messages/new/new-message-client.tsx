@@ -46,6 +46,7 @@ export function NewMessageClient({ currentUserId }: Props) {
   const [body, setBody] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [isSent, setIsSent] = useState(false)
+  const createConversationOnce = useAddOnce(createDirectConversation)
   const sendMessageOnce = useAddOnce(
     ({ conversationId, text }: { conversationId: string; text: string }, key) =>
       sendDirectMessage(
@@ -98,7 +99,7 @@ export function NewMessageClient({ currentUserId }: Props) {
     let conversation = created?.recipientIds === recipientIds ? created.conversation : null
     try {
       if (!conversation) {
-        conversation = (await createDirectConversation(userIds)).conversation
+        conversation = (await createConversationOnce(userIds.toSorted())).conversation
         createdRef.current = { recipientIds, conversation }
       }
       const conversationId = conversation.id

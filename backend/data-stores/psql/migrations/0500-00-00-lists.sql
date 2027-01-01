@@ -18,6 +18,8 @@ CREATE TABLE IF NOT EXISTS user_lists (
   created_via_oauth_client_id UUID,
   CONSTRAINT user_lists_created_via_oauth_client_id_check CHECK (created_via_oauth_client_id IS NULL OR (created_via IS NOT NULL AND created_via IN ('api', 'mcp'))),
   owner_user_id UUID NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+  idempotency_key UUID,
+  creation_fingerprint BYTEA,
   name TEXT NOT NULL CHECK (char_length(name) BETWEEN 1 AND 255),
   description TEXT,
   visibility list_visibilities NOT NULL DEFAULT 'private',
@@ -25,6 +27,12 @@ CREATE TABLE IF NOT EXISTS user_lists (
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   removed_at TIMESTAMPTZ
 );
+
+COMMENT ON COLUMN user_lists.idempotency_key IS 'Client UUID identifying one creation attempt for this owner_user_id. A retry returns the original row while it exists.';
+COMMENT ON COLUMN user_lists.creation_fingerprint IS 'SHA-256 of the original name, description, visibility and creation channel. An edit does not change the creation intent.';
+
+CREATE UNIQUE INDEX IF NOT EXISTS uq_user_lists__idempotency_key__owner_user_id
+  ON user_lists (idempotency_key, owner_user_id) WHERE idempotency_key IS NOT NULL;
 
 CREATE INDEX IF NOT EXISTS idx_user_lists__owner_user_id
   ON user_lists (owner_user_id, id DESC)

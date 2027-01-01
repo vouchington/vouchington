@@ -106,11 +106,12 @@ export async function createMyHousehold(
   currentUser: PrivateUser,
   readBody: () => Promise<Record<string, never>>,
   validate: Validate,
+  idempotencyKey: string | null = null,
 ) {
   assertNotSuspended(currentUser)
   const body = await readBody()
   validate({ body })
-  return { household: await createHousehold(currentUser) }
+  return { household: await createHousehold(currentUser, idempotencyKey) }
 }
 
 export async function deleteMyHousehold(

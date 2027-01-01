@@ -1,5 +1,6 @@
 'use client'
 
+import { useAddOnce } from '@/hooks/use-add-once'
 import { watchPressElsewhere } from '@/lib/focus/watch-press-elsewhere'
 import { sharedSections as projectSharedSections } from '@/lib/household-list'
 import { useRef, useState } from 'react'
@@ -46,6 +47,7 @@ export function HouseholdManager({
   sharedLoadError: initialSharedLoadError,
 }: Props) {
   const t = useTranslations()
+  const createHouseholdOnce = useAddOnce(createHousehold)
   const [ownedSection, setOwnedSection] = useState(initialOwnedSection)
   const [sharedPage, setSharedPage] = useState(initialSharedPage)
   const [sharedLoadError, setSharedLoadError] = useState(initialSharedLoadError)
@@ -75,7 +77,7 @@ export function HouseholdManager({
     setCreating(true)
     const pressedElsewhere = watchPressElsewhere()
     try {
-      const { household } = await createHousehold({})
+      const { household } = await createHouseholdOnce({})
       setOwnedSection({
         household,
         isOwner: true,

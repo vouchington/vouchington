@@ -111,7 +111,7 @@ describe('creating a list from the "Add to list" dialog', () => {
     await createFavourites()
 
     expect(await screen.findByRole('checkbox', { name: 'Favourites', checked: true })).toBeVisible()
-    expect(createList).toHaveBeenCalledWith({ name: 'Favourites' })
+    expect(createList).toHaveBeenCalledWith({ name: 'Favourites' }, expect.any(String))
     expect(addListPost).toHaveBeenCalledWith('list-1', 'post-1')
     expect(refresh).toHaveBeenCalledOnce()
     expect(onSuccess).toHaveBeenCalledExactlyOnceWith('List created')
@@ -127,6 +127,6 @@ describe('creating a list from the "Add to list" dialog', () => {
     createList.mockResolvedValue({ list: { id: 'list-1', name: 'Emoji' } })
     const name = '😀'.repeat(255)
     await createFavourites(undefined, name)
-    await waitFor(() => expect(createList).toHaveBeenCalledWith({ name }))
+    await waitFor(() => expect(createList).toHaveBeenCalledWith({ name }, expect.any(String)))
   })
 })

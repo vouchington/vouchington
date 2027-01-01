@@ -43,11 +43,13 @@ describe('lists client api helpers', () => {
     mockPatch.mockResolvedValue({ list: { id: 'list-2' } })
     mockDelete.mockResolvedValue(undefined)
 
-    await expect(createList(input)).resolves.toEqual({ list: { id: 'list-1' } })
+    await expect(createList(input, 'list-key')).resolves.toEqual({ list: { id: 'list-1' } })
     await expect(updateList('list-2', input)).resolves.toEqual({ list: { id: 'list-2' } })
     await deleteList('list-3')
 
-    expect(mockPost).toHaveBeenCalledWith('/api/v1/lists', input)
+    expect(mockPost).toHaveBeenCalledWith('/api/v1/lists', input, {
+      headers: { 'Idempotency-Key': 'list-key' },
+    })
     expect(mockPatch).toHaveBeenCalledWith('/api/v1/lists/list-2', input)
     expect(mockDelete).toHaveBeenCalledWith('/api/v1/lists/list-3')
   })
