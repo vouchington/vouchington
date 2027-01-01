@@ -50,7 +50,7 @@ jobs:
       - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@e3f1927c88a7b36a27195303e40361a0d4e47452 # v11.0.0
         timeout-minutes: 2
         with:
-          # The Node test wrapper starts the shared AWS emulator from backend/test-helpers.
+          # The Bun test wrapper starts the shared AWS emulator from backend/test-helpers.
           install-filters: |-
             @lambdas/*...
             @voucha/test-helpers...
