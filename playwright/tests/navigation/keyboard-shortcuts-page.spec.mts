@@ -31,6 +31,7 @@ test.describe('Keyboard shortcuts article', () => {
     await navigateTo(page, '/')
     await ensureSidebarOpen(page)
 
+    await page.getByTestId('sidebar-footer-more-toggle').click()
     const link = page.getByTestId('footer-site-link-shortcuts')
     await expect(link).toBeEnabled()
     await expect(link).toHaveAttribute('href', '/article/keyboard-shortcuts')
