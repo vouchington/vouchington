@@ -84,6 +84,7 @@ describe('private uploads', () => {
       expect(await canDeliverMediaObject(id, poster)).toBe(true)
       expect(await canDeliverMediaObject(id, `derived/${id}0/poster.jpg`)).toBe(false)
       await setTestUploadWithheld(id, true)
+      await request.post(`${path}/completions`).expect(404)
       await request.get(path).expect(404)
       expect(await canDeliverMediaObject(id, original)).toBe(false)
       expect(await canDeliverMediaObject(id, poster)).toBe(false)

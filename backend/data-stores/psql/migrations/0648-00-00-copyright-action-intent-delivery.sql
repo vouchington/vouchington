@@ -262,13 +262,13 @@ CREATE TRIGGER trigger_media_delivery_registry_records_updated_at
 BEFORE UPDATE ON media_delivery_registry_records
 FOR EACH ROW EXECUTE FUNCTION fn_update_updated_at();
 
-COMMENT ON TABLE media_delivery_registry_records IS 'Durable exact image-placement delivery outbox; image and placement parents are retained.';
-COMMENT ON COLUMN media_delivery_registry_records.id IS 'Stable retained delivery authority identity for an exact placement revision and image binding.';
+COMMENT ON TABLE media_delivery_registry_records IS 'Durable delivery decisions for image placements and private uploads. Only images publish edge transitions.';
+COMMENT ON COLUMN media_delivery_registry_records.id IS 'Stable retained delivery authority identity for an exact placement revision and image or private upload binding.';
 COMMENT ON COLUMN media_delivery_registry_records.placement_id IS 'Typed placement authority; never inferred from image existence.';
 COMMENT ON COLUMN media_delivery_registry_records.placement_revision IS 'Exact placement revision required by a placement route; stale revisions are independently withheld.';
 COMMENT ON COLUMN media_delivery_registry_records.media_upload_id IS 'Private upload whose original and derived prefix share a single decision.';
-COMMENT ON COLUMN media_delivery_registry_records.image_id IS 'Immutable image bound to the exact public-use placement.';
-COMMENT ON COLUMN media_delivery_registry_records.desired_state IS 'Desired edge state for the current generation, captured in each immutable delivery transition.';
+COMMENT ON COLUMN media_delivery_registry_records.image_id IS 'Immutable image bound to the public placement, null for private uploads.';
+COMMENT ON COLUMN media_delivery_registry_records.desired_state IS 'Current delivery decision. Images publish this state to the edge. Private uploads enforce it on the primary database.';
 COMMENT ON COLUMN media_delivery_registry_records.state IS 'Delivery state derived from the current generation timestamps.';
 COMMENT ON COLUMN media_delivery_registry_records.delivery_attempt_count IS 'Claims made in this generation or explicit replay cycle.';
 COMMENT ON COLUMN media_delivery_registry_records.claimed_at IS 'Claim time on the current transition.';
