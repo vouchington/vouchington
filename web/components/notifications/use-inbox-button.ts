@@ -85,11 +85,11 @@ export function useInboxButton(userId: string) {
 
   return {
     handleClickNotification,
-    handleDeleteNotification(id: string) {
-      if (!loadingIds.has(id)) return runWithLoadingId(id, () => handleDeleteNotification(id))
+    async handleDeleteNotification(id: string) {
+      if (!loadingIds.has(id)) await runWithLoadingId(id, () => handleDeleteNotification(id))
     },
-    handleMarkAllRead() {
-      if (!loadingIds.has('read-all')) return runWithLoadingId('read-all', handleMarkAllRead)
+    async handleMarkAllRead() {
+      if (!loadingIds.has('read-all')) await runWithLoadingId('read-all', handleMarkAllRead)
     },
     handleViewAll() {
       setOpen(false)
