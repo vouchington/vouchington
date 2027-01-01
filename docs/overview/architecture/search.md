@@ -78,16 +78,20 @@ Web search reads one of three sets of links:
 | `community` | Links any member endorsed publicly          | Newest activity | Everyone    |
 | `following` | Links endorsed by people the viewer follows | Newest activity | The viewer  |
 
-**Agent:** Most vouched compares distinct people who vouched within the scope window,
+Most vouched compares distinct people who vouched within the scope window,
 then newest activity and URL ID. Each person counts once across addresses of a canonical
 page. The displayed total includes all time and all members, even in People I follow.
 
-**Agent:** Most trusted uses the same matching chunks and URL matches as relevance.
+Most trusted takes up to `chunk_cap` matching chunks, keeping the best chunk per address.
+It also takes up to `chunk_cap` newest matching addresses and up to `chunk_cap` matching
+addresses ordered by their page's newest live vouch. A vouch on any address of the
+canonical page qualifies. Both address sets exclude content matches. The search removes
+duplicate addresses before scoring and applies the cursor only after scoring.
 It scores each match as `vouch_weight × distinct page vouchers + site_weight × votes_score_net`.
 The defaults in `web-search-config` give two points per person and one per net site vote.
 Ties use relevance, including content before address matches, then descending URL ID.
 
-**Agent:** Surprise me draws uniformly from up to `random_cap` recent eligible pages
+Surprise me draws uniformly from up to `random_cap` recent eligible pages
 (default 200). A previous pick falls behind every alternative before the cap and the draw.
 The viewer's own vouches exclude all addresses of that page.
 

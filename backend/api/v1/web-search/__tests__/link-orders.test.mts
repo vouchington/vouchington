@@ -103,6 +103,45 @@ describe('link orders and random picks', () => {
       restore()
     }
   })
+  it('excludes both directions of blocking in the default Community order', async () => {
+    const host = `blocks-${randomUUID()}.com`
+    const viewer = await createTestUser()
+    const blocked = await createTestUser()
+    const blocker = await createTestUser()
+    const visible = await createLink(host)
+    const hidden = await createLink(`out.${host}`)
+    const other = await createLink(`in.${host}`)
+    await insertEntityRelation(VOUCH, viewer.id, visible.urlId)
+    await insertEntityRelation(VOUCH, blocked.id, hidden.urlId)
+    await insertEntityRelation(VOUCH, blocker.id, other.urlId)
+    await blockUser(viewer, blocked)
+    await blockUser(blocker, viewer)
+    const page = await search(viewer, { scope: 'community', query: `site:${host}` })
+    expect(page.results.map(r => r.url.id)).toEqual([visible.urlId])
+  })
+
+  it('keeps the two capped address sets fixed across trusted pages', async () => {
+    const host = `cap-${randomUUID()}.com`
+    const user = await createTestUser()
+    const older = await createLink(host)
+    const alias = await createLink(undefined, older.urlId)
+    const stale = await createLink(`stale.${host}`)
+    const newest = await createLink(`new.${host}`)
+    await insertEntityRelation(VOUCH, user.id, stale.urlId)
+    await insertEntityRelation(VOUCH, user.id, alias.urlId)
+    await webSearchConfig.waitForInitialization()
+    const restore = overrideDynamicConfigFieldsForTest(webSearchConfig, { chunk_cap: 1 })
+    try {
+      const params = { query: `site:${host}`, sort: 'trusted', limit: '1' }
+      const first = await search(user, params)
+      expect(first.results.map(r => r.url.id)).toEqual([older.urlId])
+      const second = await search(user, { ...params, after: first.page_info.end_cursor! })
+      expect(second.results.map(r => r.url.id)).toEqual([newest.urlId])
+      expect(second.page_info.has_next_page).toBe(false)
+    } finally {
+      restore()
+    }
+  })
   it('ranks only matches by trust and pages through ties in the anonymous cache', async () => {
     const host = `trust-${randomUUID()}.com`
     const a = await createLink(host)

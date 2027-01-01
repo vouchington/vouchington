@@ -83,26 +83,17 @@ export function buildWebSearchQuery(params: WebSearchQueryParams) {
     )
     .append(sql`url_match AS (
       SELECT urls.id AS url_id
-      FROM urls
-      JOIN url_hostnames ON url_hostnames.id = urls.hostname_id
-      WHERE NOT url_hostnames.is_blocked
-        AND url_hostnames.is_crawlable`)
-    .append(siteFilterSql(params.reversedSite))
-    .append(params.likeQuery === null ? sql`` : sql` AND urls.url ILIKE ${params.likeQuery}`)
+      FROM urls`)
+    .append(addressFilters(params))
     .append(
       params.trusted || params.urlCursorId === null
         ? sql``
         : sql` AND urls.id < ${params.urlCursorId}::uuid`,
     )
-    .append(sql`
-        AND NOT EXISTS (
-          SELECT 1 FROM content WHERE content.url_id = urls.id
-        )
-      `)
     .append(
       params.trusted
         ? trustedPage(params)
-        : sql`ORDER BY urls.id DESC
+        : sql` ORDER BY urls.id DESC
       LIMIT ${fetchLimit}
     ),
     merged AS (
@@ -157,12 +148,43 @@ export function buildWebSearchQuery(params: WebSearchQueryParams) {
     ORDER BY merged.trust DESC, merged.rank_is_null, merged.rank DESC NULLS LAST, merged.url_id DESC`)
 }
 
+function addressFilters(params: WebSearchQueryParams) {
+  return sql`
+      JOIN url_hostnames ON url_hostnames.id = urls.hostname_id
+      WHERE NOT url_hostnames.is_blocked
+        AND url_hostnames.is_crawlable
+        AND NOT EXISTS (SELECT 1 FROM content WHERE content.url_id = urls.id)`
+    .append(siteFilterSql(params.reversedSite))
+    .append(params.likeQuery === null ? sql`` : sql` AND urls.url ILIKE ${params.likeQuery}`)
+}
+
 function trustedPage(params: WebSearchQueryParams) {
   const id = params.contentId ?? params.urlCursorId
   return sql`
+   ORDER BY urls.id DESC
+   LIMIT ${params.chunkCap}
+ ), vouched_match AS (
+   SELECT urls.id AS url_id
+   FROM relation__user__vouch__url v
+   JOIN users voucher ON voucher.id = v.subject_id
+   JOIN urls address ON address.id = v.object_id
+   JOIN urls ON urls.id = COALESCE(address.canonical_url_id, address.id)
+     OR urls.canonical_url_id = COALESCE(address.canonical_url_id, address.id)`.append(
+    addressFilters(params),
+  ).append(sql`
+     AND v.deleted_at IS NULL AND voucher.deleted_at IS NULL
+     AND NOT EXISTS (
+       SELECT 1 FROM user_suspensions WHERE user_id = voucher.id AND lifted_at IS NULL
+     )
+   GROUP BY urls.id
+   ORDER BY MAX(v.created_at) DESC, urls.id DESC
+   LIMIT ${params.chunkCap}
+ ), addresses AS (
+   SELECT url_id FROM url_match
+   UNION SELECT url_id FROM vouched_match
  ), matches AS (
    SELECT url_id, rank, chunk_markdown FROM content
-   UNION ALL SELECT url_id,NULL::float4,NULL::text FROM url_match
+   UNION ALL SELECT url_id,NULL::float4,NULL::text FROM addresses
  ), scored AS MATERIALIZED (
    SELECT m.*, m.rank IS NULL AS rank_is_null,
      host.votes_score_net * ${getSearchSetting('site_weight')}::float8 +
@@ -182,5 +204,5 @@ function trustedPage(params: WebSearchQueryParams) {
       < (${params.trust}::float8,${params.contentScore ?? -1}::float4,${id}::uuid)
    ORDER BY trust DESC, rank DESC NULLS LAST,url_id DESC
    LIMIT ${params.fetchLimit}
- )`
+ )`)
 }
