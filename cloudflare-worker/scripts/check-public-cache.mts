@@ -8,7 +8,8 @@ if (args.length > 1) {
   process.exitCode = 1
 } else if (origin === '--help' || origin === '-h') {
   console.log(`Usage: bun cloudflare-worker/scripts/check-public-cache.mts [HTTPS_ORIGIN]
-Check visitor and bot cache reuse for home, Explore and the countries API. Defaults to https://voucha.ai.
+Check visitor and bot cache reuse for home, Explore and the countries API,
+/unknown/missing-page (404) and /data-points (308 to /experiences, never followed). Defaults to https://voucha.ai.
   -h, --help  Show this help
   --version   Show the Worker package version`)
 } else if (origin === '--version') {

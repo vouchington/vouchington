@@ -47,7 +47,10 @@ limited to eligible GETs without a referral signal. Unknown bots still pay on mi
 
 Run `node cloudflare-worker/scripts/check-public-cache.mts https://voucha.ai` after deployment.
 The CLI checks `/`, `/explore` and `/api/v1/countries` as a signed-out visitor and as a bot.
-It drains each first response before sending its matching second request. The scheduled staging
+It also checks `/unknown/missing-page` (HTML 404) and `/data-points` (308 to the same origin's
+`/experiences`). It validates Location without following it. The redirect may have no body.
+Both entries expire after 30 seconds, so each pair drains its first response and immediately
+sends the second. The scheduled staging
 job also discovers one public review per run and reuses it across both audiences and all rounds.
 See the [operator runbook](../../../operations/cloudflare-worker-staging-auth.md#public-cache-reuse)
 for request budgets and skipped reviews. Never supply session cookies or overrides.
