@@ -13,6 +13,10 @@ import {
   upsertTestArticleUrl,
 } from '../../helpers/rss-article-fixture.mts'
 import { insertTestRssFeedItem } from '../../../backend/test-helpers/entities/rss-feed-items.mts'
+import {
+  createTestStoryMembers,
+  setTestStoryMemberTitle,
+} from '../../../backend/test-helpers/entities/story-member-pages.mts'
 
 // Old enough that no other test meets this article at the top of /news, where cleanup would delete
 // it while that test is using it.
@@ -167,8 +171,20 @@ test.describe('News page RSS feed bookmark batching', () => {
   test('keeps full articles after reload and remembers the items scrolled past', async ({
     page,
   }) => {
+    // Other workers can publish between switching to inline and filtering to unread.
+    // Keep a short first article and enough results below it to scroll its end off screen.
+    const title = `Inline reading ${randomSuffix()}`
+    const ids = await Promise.all(
+      Array.from({ length: 6 }, async () => {
+        const { itemIds } = await createTestStoryMembers(1)
+        const id = itemIds[0]!
+        await setTestStoryMemberTitle(id, title)
+        return id
+      }),
+    )
     await withCleanUser(page)
     await navigateTo(page, '/news')
+    await searchNews(page, title)
     const trigger = page.getByTestId('feed-view-toggle-trigger')
     await trigger.click()
     await page.getByTestId('feed-view-toggle-inline').click()
@@ -177,6 +193,7 @@ test.describe('News page RSS feed bookmark batching', () => {
     await expect(first).toBeVisible()
     await expect(first).not.toHaveAttribute('data-read', 'true')
     const firstId = await first.getAttribute('data-rss-item-id')
+    expect(ids).toContain(firstId)
     await openFilterMenu(page)
     await page.getByTestId('unread-filter').click()
     await applyFilterMenu(page)
@@ -184,7 +201,9 @@ test.describe('News page RSS feed bookmark batching', () => {
     const item = page
       .getByTestId('inline-news-item')
       .and(page.locator(`[data-rss-item-id="${firstId}"]`))
+    await expect(first).toHaveAttribute('data-rss-item-id', firstId!)
     await expect(item).toBeVisible()
+    await expect(item).toBeInViewport()
     await expect
       .poll(async () => {
         await page.mouse.wheel(0, 180)
