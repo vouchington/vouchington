@@ -35,8 +35,6 @@ function runTrial(directory: string, mode: string) {
         fi
         node() {
           case "$1" in
-            --input-type=module) echo 3 ;;
-            */backend-bun.mts) command node "$@" ;;
             */data-stores.mts) return 9 ;;
             *) echo "profile $*" ;;
           esac
@@ -45,6 +43,8 @@ function runTrial(directory: string, mode: string) {
           [[ "$1" == --no-env-file ]] || return 9
           shift
           case "$1" in
+            --eval) echo 3 ;;
+            */backend-bun.mts) command bun --no-env-file "$@" ;;
             */data-stores.mts)
               [[ "$2" == --shared && "$7" == "$FIRST" && "$8" == "$SECOND" && "$#" == 8 ]] || return 9
               for i in 1 2; do

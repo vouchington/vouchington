@@ -42,7 +42,7 @@ sample_runner_pressure() {
 # slowest finished files, and the largest processes.
 dump_deadline_state() {
   printf '[backend-unit-deadline] step deadline in 60s\n'
-  node ci/backend-unit-unfinished-files.mts "$VITEST_FILE_PROGRESS_FILE" || true
+  bun --no-env-file ci/backend-unit-unfinished-files.mts "$VITEST_FILE_PROGRESS_FILE" || true
   { ps -eo pid,rss,pmem,etime,args --sort=-rss | head -n 15 || true; } 2>&1 |
     prefix_lines '[backend-unit-deadline] ps'
 }
@@ -107,7 +107,7 @@ console_filter() {
   fi
 }
 # Keep the native override out of this run so the AI usage DDL project can set its own budget.
-vitest_workers=$(node --input-type=module --eval '
+vitest_workers=$(bun --no-env-file --eval '
   import { parseVitestMaxWorkers } from "./test-helpers/vitest-config/environment.mts"
   console.log(parseVitestMaxWorkers(process.env.VITEST_MAX_WORKERS))
 ')
@@ -154,7 +154,7 @@ vitest_status=0
     fi
     # A selection touching any budget file reserves the entire project.
     project=backend-platform-stats-cache
-    files=$(node test-helpers/bun-test/platform-stats.mts --list) || exit 1
+    files=$(bun --no-env-file test-helpers/bun-test/platform-stats.mts --list) || exit 1
     [ -n "$files" ] || exit 1
     mapfile -t budget_files <<<"$files"
     coverage_args=()
@@ -175,7 +175,7 @@ vitest_status=0
       exit 1
     fi
     native_count=0
-    native_plan=$(node "$GITHUB_WORKSPACE/ci/vitest/backend-bun.mts" "${plan_options[@]}" "${shard_args[@]}") || exit 1
+    native_plan=$(bun --no-env-file "$GITHUB_WORKSPACE/ci/vitest/backend-bun.mts" "${plan_options[@]}" "${shard_args[@]}") || exit 1
     while read -r project files; do
       native_files[$project]=$files
       read -r -a assigned <<<"$files"

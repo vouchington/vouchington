@@ -90,7 +90,6 @@ describe('reserved platform budget shard', () => {
           `
         node() {
           case "$1" in
-            --input-type=module) echo 3 ;;
             test-helpers/bun-test/platform-stats.mts)
               if [ "$2" = --list ]; then printf 'one.test.mts\\ntwo.test.mts\\n'; return; fi
               args='test-helpers/bun-test/platform-stats.mts --batch coverage-bun/backend-platform-stats-cache --workers 1'
@@ -121,7 +120,12 @@ describe('reserved platform budget shard', () => {
         }
         psql() { echo "posts_after_2200|0"; }
         pnpm() { echo "unexpected Vitest"; return 1; }
-        bun() { echo "unexpected ordinary shard"; return 1; }
+        bun() {
+          if [ "$2" = --eval ]; then echo 3; return; fi
+          if [ "$3" = --list ]; then shift; node "$@"; return; fi
+          echo "unexpected ordinary shard"
+          return 1
+        }
         ${script}
       `,
         ],
