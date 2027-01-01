@@ -146,7 +146,7 @@ function toDeletedUrlRelation(row: {
 export function removeBlockedVouchNotesQuery(rows: { subject_id: string; object_id: string }[]) {
   return sql`/* removeBlockedUrlVouchNotes */
       DELETE FROM url_vouch_notes n USING unnest(${rows.map(row => row.subject_id)}::uuid[],
-        ${rows.map(row => row.object_id)}::uuid[]) removed(user_id,url_id), urls u
-      WHERE u.id=removed.url_id AND n.user_id=removed.user_id AND n.url_id=COALESCE(u.canonical_url_id,u.id)
+        ${rows.map(row => row.object_id)}::uuid[]) removed(user_id,url_id)
+      WHERE n.user_id=removed.user_id AND n.url_id=removed.url_id
     `
 }

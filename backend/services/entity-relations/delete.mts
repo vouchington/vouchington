@@ -192,9 +192,6 @@ async function softDeleteBidirectionalRelationRows(
 
 export function removeVouchNotesQuery(userId: string, addressIds: string[]) {
   return sql`/* removeUrlVouchNotes */
-            DELETE FROM url_vouch_notes WHERE user_id = ${userId} AND url_id IN (
-              SELECT COALESCE(canonical_url_id, id) FROM urls
-              WHERE id = ANY(${addressIds}::uuid[])
-            )
+            DELETE FROM url_vouch_notes WHERE user_id = ${userId} AND url_id = ANY(${addressIds}::uuid[])
           `
 }

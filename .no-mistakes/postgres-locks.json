@@ -172,7 +172,6 @@
 {"file":"backend/services/hostname-blocking/delete-url-relation-page.mts","key":"486d6940615fdd11f5124ddcee342906#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/copyright-notices/delivery-inputs.mts","key":"498aa1ba7ac4b4dd643297b3b5920fa9#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/communities/load-with-viewer.mts","key":"4994bae1b956ccf0c421d0042a925ca0#1","reason":"executor SQL could not be resolved","count":1}
-{"key":"49a081cb9f286703e64627182bcf98a3#1","file":"backend/services/entity-relations/url-vouch-note.mts","category":"for-no-key-update"}
 {"file":"backend/services/user-import-export/topic-import-attempts.mts","key":"4a924162f373998e4d74ad5457661d01#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/report-integrity/detect.mts","key":"4abac99d9146cb8167be56a7775afea3#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/evals/calibration.mts","key":"4b067bc35bf9c1cc3e6331e3caa17b6c#1","reason":"executor SQL could not be resolved","count":1}
@@ -203,6 +202,7 @@
 {"key":"53ef6fb09087b20585b2de824a268200#1","file":"backend/services/bluesky-accounts/native-callback-failure.mts","category":"for-update"}
 {"file":"backend/services/copyright-notices/dsa-statement-submission-sweep.mts","key":"5478f371e5eddb5b101034ed7853e1e9#1","reason":"executor SQL could not be resolved","count":1}
 {"key":"565fc2be620a34bbaf0c4f2a39afa07c#1","file":"backend/services/copyright-notices/appeal-recommendations.mts","category":"for-share"}
+{"key":"5682cbba83a91779f8b8b7a5b8ff23e9#1","file":"backend/services/entity-relations/url-vouch-note.mts","category":"for-no-key-update"}
 {"key":"570d9ce8c3f29207db15601f86d4ab5a#1","file":"backend/services/data-retention/cleanup-unlinked-friend-edges.mts","category":"skip-locked"}
 {"file":"backend/services/oauth-accounts/sign-in-methods.mts","key":"57ae762b3b59856defcfe1c95a2ad270#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/review-disputes/get.mts","key":"584b657698de41557d3a13daa78524f0#1","reason":"executor SQL could not be resolved","count":1}

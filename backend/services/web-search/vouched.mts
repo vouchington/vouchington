@@ -38,9 +38,11 @@ export async function listVouchedLinks(
   const statement = sql`/* listVouchedLinks */
     WITH pages AS (
       SELECT COALESCE(u.canonical_url_id, u.id) AS id, MAX(v.created_at) AS created_at,
+        (array_agg(candidate.id ORDER BY candidate.id))[1] AS note_id,
         (EXTRACT(EPOCH FROM MAX(v.created_at)) * 1000000)::bigint AS activity
       FROM relation__user__vouch__url v
       JOIN urls u ON u.id = v.object_id
+      LEFT JOIN url_vouch_notes candidate ON candidate.user_id=v.subject_id AND candidate.url_id=v.object_id
       WHERE v.subject_id = ${userId} AND v.deleted_at IS NULL
       GROUP BY COALESCE(u.canonical_url_id, u.id)
     )
@@ -49,7 +51,7 @@ export async function listVouchedLinks(
     .append(crawlDescriptionSql())
     .append(sql`, 500) AS description
     FROM pages
-    LEFT JOIN url_vouch_notes n ON n.user_id = ${userId} AND n.url_id = pages.id
+    LEFT JOIN url_vouch_notes n ON n.id = pages.note_id
     JOIN urls ON urls.id = pages.id
     JOIN url_hostnames ON url_hostnames.id = urls.hostname_id
     LEFT JOIN LATERAL (

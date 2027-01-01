@@ -177,6 +177,7 @@
     "backend/services/users/delete-copyright-evidence.mts:17#1",
     "backend/services/vote-weight/dispatch-rejected-evidence.mts:47#1",
     "backend/services/vote-weight/gather-factors.mts:16#1",
+    "backend/services/web-search/following-notes.mts:20#1@ee6c00aec3a0",
     "backend/services/web-search/links.mts:147#1",
     "backend/services/web-search/url-vouches.mts:15#1"
   ],

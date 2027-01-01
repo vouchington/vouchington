@@ -20,7 +20,12 @@ export async function addFollowingNotes(results: LinkSearchResult[]) {
     SELECT n.id, n.note, wanted.position::int AS position
     FROM unnest(${pairs.map(pair => pair.user.id)}::uuid[], ${pairs.map(pair => pair.page)}::uuid[])
       WITH ORDINALITY AS wanted(user_id,url_id,position)
-    JOIN url_vouch_notes n USING (user_id,url_id)
+    JOIN LATERAL (
+      SELECT candidate.id, candidate.note FROM urls address
+      JOIN url_vouch_notes candidate ON candidate.url_id=address.id AND candidate.user_id=wanted.user_id
+      WHERE address.id=wanted.url_id OR address.canonical_url_id=wanted.url_id
+      ORDER BY candidate.id LIMIT 1
+    ) n ON true
   `)
   const notes = new Map(rows.map(row => [row.position, { id: row.id, text: row.note }]))
   let position = 0
