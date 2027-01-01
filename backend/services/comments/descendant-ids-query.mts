@@ -48,7 +48,7 @@ export async function readCommentDescendantRows(input: {
   const perParentLimit = Math.min(maxChildrenPerHead, maxRows)
   const lookDownLimits = getCommentLookDownLimits()
   const statement = sql`/* getVisibleCommentDescendantIdsPage */
-    WITH RECURSIVE head_candidates AS MATERIALIZED (
+    WITH head_candidates AS MATERIALIZED (
       SELECT p.id, p.parent_post_id, p.deleted_at, p.approved_at, p.created_by_id
       FROM posts p
       JOIN posts access_post ON access_post.id = ${rootId}
@@ -82,7 +82,7 @@ export async function readCommentDescendantRows(input: {
         WHERE h.head_ordinal <= ${headLimit} AND NOT h.is_hidden AND ${maxDepth} >= 2
       ) e
     ),
-    walk AS (
+    depth2 AS MATERIALIZED (
       SELECT h.head_ordinal, c.id, c.parent_post_id, 2 AS depth,
         c.is_hidden, c.is_valid, eh.child_limit
       FROM heads h
@@ -99,47 +99,59 @@ export async function readCommentDescendantRows(input: {
         ORDER BY p.id LIMIT eh.child_limit
       ) c
       WHERE eh.child_limit > 0
-      UNION ALL
-      SELECT w.head_ordinal, c.id, c.parent_post_id, w.depth + 1,
-        c.is_hidden, c.is_valid, w.child_limit
-      FROM walk w
+      LIMIT ${maxRows}
+    ),
+    deeper_heads AS MATERIALIZED (
+      SELECT d2.head_ordinal, (${maxChildrenPerHead}::integer - count(*)::integer) AS head_remaining
+      FROM depth2 d2
+      WHERE ${maxDepth} >= 3 AND (SELECT count(*) FROM depth2) < ${maxRows}
+      GROUP BY d2.head_ordinal
+      HAVING count(*) < ${maxChildrenPerHead}
+      ORDER BY d2.head_ordinal
+    ),
+    deeper_children AS MATERIALIZED (
+      SELECT dh.head_ordinal, sub.id, sub.parent_post_id, sub.depth,
+        sub.is_hidden, sub.is_valid, sub.child_limit
+      FROM deeper_heads dh
       CROSS JOIN LATERAL (
-        SELECT p.id, p.parent_post_id, `)
+        WITH RECURSIVE sub_walk AS (
+          SELECT d2.id, d2.parent_post_id, 2 AS depth, d2.is_hidden, d2.is_valid,
+            LEAST(d2.child_limit, dh.head_remaining) AS child_limit, true AS is_seed
+          FROM depth2 d2
+          WHERE d2.head_ordinal = dh.head_ordinal AND NOT d2.is_hidden
+          UNION ALL
+          SELECT c.id, c.parent_post_id, sw.depth + 1, c.is_hidden, c.is_valid,
+            sw.child_limit, false AS is_seed
+          FROM sub_walk sw
+          CROSS JOIN LATERAL (
+            SELECT p.id, p.parent_post_id, `)
   appendIsHiddenSql(statement, 'p', currentUserId)
   statement.append(sql` AS is_hidden, `)
   statement.append(buildCommentIsValidSql('p', eligibility))
   statement.append(sql` AS is_valid
-        FROM posts p
-        WHERE p.root_post_id IS NOT DISTINCT FROM ${rootId}
-          AND p.parent_post_id = w.id AND p.id > w.id AND p.post_type = 'comment'
-        ORDER BY p.id LIMIT w.child_limit
-      ) c
-      WHERE NOT w.is_hidden AND w.depth < ${maxDepth}
-    ),
-    bounded_children AS MATERIALIZED (
-      SELECT limited_walk.head_ordinal, limited_walk.id, limited_walk.parent_post_id,
-        limited_walk.depth, limited_walk.is_hidden, limited_walk.is_valid,
-        limited_walk.child_limit, row_number() OVER () AS walk_ordinal
-      FROM (
-        SELECT w.head_ordinal, w.id, w.parent_post_id, w.depth,
-          w.is_hidden, w.is_valid, w.child_limit
-        FROM walk w LIMIT ${maxRows}
-      ) limited_walk
-    ),
-    walk_meta AS MATERIALIZED (
-      SELECT (count(*) >= ${maxRows}) AS hit_max_rows FROM bounded_children
+            FROM posts p
+            WHERE p.root_post_id IS NOT DISTINCT FROM ${rootId}
+              AND p.parent_post_id = sw.id AND p.id > sw.id AND p.post_type = 'comment'
+            ORDER BY p.id LIMIT sw.child_limit
+          ) c
+          WHERE NOT sw.is_hidden AND sw.depth < ${maxDepth}
+        )
+        SELECT sw.id, sw.parent_post_id, sw.depth, sw.is_hidden, sw.is_valid, sw.child_limit
+        FROM sub_walk sw WHERE NOT sw.is_seed LIMIT dh.head_remaining
+      ) sub
+      LIMIT GREATEST(0, ${maxRows} - (SELECT count(*) FROM depth2))
     ),
     kept_children AS MATERIALIZED (
-      SELECT ranked.head_ordinal, ranked.id, ranked.parent_post_id, ranked.depth,
-        ranked.is_hidden, ranked.is_valid, ranked.child_limit
-      FROM (
-        SELECT bc.head_ordinal, bc.id, bc.parent_post_id, bc.depth,
-          bc.is_hidden, bc.is_valid, bc.child_limit,
-          row_number() OVER (PARTITION BY bc.head_ordinal ORDER BY bc.walk_ordinal) AS head_rank
-        FROM bounded_children bc
-      ) ranked
-      WHERE ranked.head_rank <= ${maxChildrenPerHead}
+      SELECT d2.head_ordinal, d2.id, d2.parent_post_id, d2.depth, d2.is_hidden, d2.is_valid,
+        COALESCE(LEAST(d2.child_limit, dh.head_remaining), d2.child_limit) AS child_limit
+      FROM depth2 d2
+      LEFT JOIN deeper_heads dh ON dh.head_ordinal = d2.head_ordinal
+      UNION ALL
+      SELECT dc.head_ordinal, dc.id, dc.parent_post_id, dc.depth, dc.is_hidden, dc.is_valid,
+        dc.child_limit
+      FROM deeper_children dc
     ),
+    walk_meta AS MATERIALIZED (SELECT (count(*) >= ${maxRows}) AS hit_max_rows FROM kept_children),
     head_child_counts AS (
       SELECT kc.head_ordinal, count(*) AS child_count FROM kept_children kc GROUP BY kc.head_ordinal
     ),
