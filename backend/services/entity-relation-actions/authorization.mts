@@ -73,6 +73,8 @@ export function resolveBookmarkTargets<T extends Target>(currentUser: PrivateUse
   })
   resolve('rss_feed', async ids => allowed(ids, await getRssFeedByIdCachedBatch(ids)))
   resolve('rss_feed_item', async ids => {
+    // The replica will do: the feed and search pick their items from it too (read and unread filters
+    // use the primary), so a listed item has normally reached it, and a refused bookmark can be retried.
     const visible = await getVisibleRssFeedItemIds(ids)
     return ids.map(id => (visible.has(id.toLowerCase()) ? id : null))
   })
