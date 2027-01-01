@@ -1,6 +1,8 @@
 import { randomUUID } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
 import { background as notifications } from '@queues/background/queues'
+import { readEnqueuedJob } from '@voucha/test-helpers'
+import { forgetDedupEntries } from '@voucha/test-helpers/shared-queue-cleanup'
 import {
   enqueueBulkApplyMediaDeliveryRegistryRecordGenerations,
   enqueueReconcileMediaDeliveryRegistry,
@@ -45,17 +47,17 @@ describe('media delivery registry enqueue wiring', () => {
       { id: `media-delivery-registry:${recordId}:1`, mode: 'simple' },
       { id: `media-delivery-registry:${recordId}:2`, mode: 'simple' },
     ])
-    await enqueueReconcileMediaDeliveryRegistry()
-    const reconcileJobs = await notifications.searchJobs({
-      name: 'notifications.processReconcileMediaDeliveryRegistry',
+    // The reconcile job has one site-wide throttle, which an earlier file in this process may hold.
+    forgetDedupEntries(notifications.name, ['media-delivery-registry-reconciliation'])
+    const reconcileJob = await readEnqueuedJob(
+      notifications,
+      await enqueueReconcileMediaDeliveryRegistry(),
+    )
+    expect(reconcileJob.name).toBe('notifications.processReconcileMediaDeliveryRegistry')
+    expect(reconcileJob.opts.deduplication).toEqual({
+      id: 'media-delivery-registry-reconciliation',
+      mode: 'throttle',
+      ttl: 300_000,
     })
-    expect(
-      reconcileJobs.some(
-        job =>
-          job.opts.deduplication?.id === 'media-delivery-registry-reconciliation' &&
-          job.opts.deduplication?.mode === 'throttle' &&
-          job.opts.deduplication?.ttl === 300_000,
-      ),
-    ).toBe(true)
   })
 })
