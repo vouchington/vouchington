@@ -5626,6 +5626,9 @@ importers:
       '@services/entity-cache':
         specifier: workspace:^
         version: link:../entity-cache
+      '@services/feature-flags':
+        specifier: workspace:^
+        version: link:../feature-flags
       '@services/images':
         specifier: workspace:^
         version: link:../images

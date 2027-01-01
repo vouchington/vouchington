@@ -14,9 +14,9 @@ export async function selectStaffTargets(noticeIds: readonly string[], query: Tr
   for await (const row of createAsyncGeneratorFromCursor<StaffTargetRow>(
     sql`/* getPendingCopyrightStaffCase:targets */
       SELECT target.copyright_notice_id, target.id,
-        concat('image-placement:', target.placement_id) AS placement_key,
-        target.placement_revision, image.image_id, target.hosted_use_url,
-        COALESCE(surface.surface_kind::text, 'post-image') AS surface,
+        concat(CASE WHEN image.media_upload_id IS NULL THEN 'image-placement:' ELSE 'media-upload:' END, target.placement_id) AS placement_key,
+        target.placement_revision, image.image_id, image.media_upload_id, target.hosted_use_url,
+        CASE WHEN image.media_upload_id IS NOT NULL THEN 'media-upload' ELSE COALESCE(surface.surface_kind::text, 'post-image') END AS surface,
         CASE WHEN activation.placement_id IS NULL THEN NULL ELSE jsonb_build_object(
           'set_by_id', activation.bound_by_id,
           'set_by_administrator', activation.is_bound_by_administrator,

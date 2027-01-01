@@ -26,7 +26,7 @@ export async function compensateCopyrightActionFailure(
     failedAt: now,
     failureMessage,
     beforeRelease: async () => {
-      if (intent.action === 'withhold')
+      if (intent.action === 'withhold' && intent.image_id)
         await repairFailedImageDeliveryMutation({ imageIds: [intent.image_id] })
       if (restorePublishedTuple) {
         await using denial = await beginTransaction()

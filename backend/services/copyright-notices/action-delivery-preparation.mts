@@ -1,3 +1,4 @@
+import { applyPrivateUploadAction } from './action-delivery-upload.mts'
 import { lockCopyrightRepeatInfringerReviewAccounts } from './repeat-infringer-locks.mts'
 import { lockCopyrightPlacementTransitions } from './action-delivery-placement-locking.mts'
 import { renewCopyrightActionIntentLease } from './action-delivery-claims.mts'
@@ -55,6 +56,7 @@ export async function prepareCopyrightAction(intent: CopyrightClaimedActionInten
         now,
         query: transaction,
       })
+    if (legal.media_upload_id) return applyPrivateUploadAction(intent.id, legal, now, transaction)
     let current = await getImagePlacementForCopyright(legal.placement_id, {
       query: transaction,
     })

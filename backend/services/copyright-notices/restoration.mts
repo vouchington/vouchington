@@ -5,7 +5,6 @@ import {
 import { beginTransaction } from '@data-stores/psql'
 import assert from 'http-assert'
 import sql from 'sql-template-strings'
-import { getImagePlacementForCopyright } from '@services/images/placements'
 import { enqueueApplyCopyrightAction } from '@queues/notifications/enqueues'
 import { recordCounterNoticeRestoration } from './claimant-misuse-ledger.mts'
 import { noticeHasUnassessedCourtOrCcbFiling } from './court-hold-assessment-gate.mts'
@@ -112,9 +111,11 @@ export async function createEligibleCopyrightRestoreIntent(input: {
     409,
     'Copyright restoration is not eligible',
   )
-  const currentPlacement = await getImagePlacementForCopyright(locked.placement_id, {
-    query: transaction,
-  })
+  const currentPlacement = (
+    await transaction<{ revision: number }>(sql`/* copyrightRestoreRevision */
+    SELECT revision FROM media_placements WHERE id = ${locked.placement_id}
+  `)
+  ).rows[0]
   // An unavailable placement still needs a durable, revision-fenced legal disposition. The worker
   // resolves it without allowing delivery, rather than leaving the deadline and restriction open.
   assert(currentPlacement, 409, 'Copyright placement is unavailable')

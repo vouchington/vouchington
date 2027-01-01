@@ -2,7 +2,6 @@ import { insertCopyrightActionIntent } from './action-intent-insertion.mts'
 import type { TransactionQuery } from '@data-stores/psql/types'
 import assert from 'http-assert'
 import sql from 'sql-template-strings'
-import { getImagePlacementForCopyright } from '@services/images/placements'
 import type { CopyrightActionIntentRecord } from './types.mts'
 import { removeCopyrightStaydownEntryInTransaction } from './staydown-registration.mts'
 import { anyReversalSourceSql } from './restriction-reversal-sources-sql.mts'
@@ -38,9 +37,11 @@ export async function createCopyrightRestoreIntentForReversalInTransaction(
   // A reversed restriction no longer vouches for the image, so staydown stops without waiting for
   // the restore action to be delivered.
   await removeCopyrightStaydownEntryInTransaction(restrictionId, transaction)
-  const placement = await getImagePlacementForCopyright(restriction.placement_id, {
-    query: transaction,
-  })
+  const placement = (
+    await transaction<{ revision: number }>(sql`/* copyrightRestoreRevision */
+    SELECT revision FROM media_placements WHERE id = ${restriction.placement_id}
+  `)
+  ).rows[0]
   assert(placement, 409, 'Copyright placement is unavailable')
   const intent = await insertCopyrightActionIntent(
     transaction,

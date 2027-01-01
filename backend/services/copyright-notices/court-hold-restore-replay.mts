@@ -99,6 +99,12 @@ async function replayOriginalRestoreWithFacts(
 ): Promise<boolean> {
   if (!legal || (await hasCopyrightActionBlocker(legal, input.now, query))) return false
   if (!(await originalRestorationAuthorityIsValid(legal, input.now, query))) return false
+  if (legal.media_upload_id) {
+    const { rowCount } = await query(sql`/* privateUploadRestoreReplay */
+      SELECT 1 FROM media_placements WHERE id = ${legal.media_upload_id}
+        AND (revision = ${legal.expected_placement_revision} OR retired_at IS NOT NULL)`)
+    return rowCount === 1 && reopenCopyrightRestoreIntentInTransaction(intentId, query)
+  }
   const current = await getImagePlacementForCopyright(legal.placement_id, { query })
   const retainedUnavailable =
     legal.copyright_notice_submission_id &&

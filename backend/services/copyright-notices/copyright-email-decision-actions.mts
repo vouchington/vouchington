@@ -4,7 +4,8 @@ import type { PrivateUser } from '@services/users/types'
 import { enqueueSendCopyrightNoticeEmail } from '@queues/emails/enqueues'
 import { admitAndEnqueueCopyrightSubmissionGuidance } from './ai-run-admission.mts'
 import { assertCopyrightIntakeEnabled } from './activation.mts'
-import { parseCopyrightNoticeForm } from './http-input.mts'
+import { parseStaffCopyrightNoticeForm } from './staff-notice-input.mts'
+import { resolvePrivateUploadTargets } from './upload-targets.mts'
 import { resolveCopyrightImagePlacement } from './placement-resolution.mts'
 import { promoteCopyrightEmailIntake } from './email-promotion.mts'
 import { rejectCopyrightEmailIntake } from './email-rejection.mts'
@@ -16,14 +17,21 @@ import { rejectCopyrightEmailCorrespondence } from './email-correspondence-rejec
 export async function approveCopyrightEmailIntakeDecision(
   currentUser: PrivateUser,
   intakeId: string,
-  input: ReturnType<typeof parseCopyrightNoticeForm>,
+  input: ReturnType<typeof parseStaffCopyrightNoticeForm>,
   recommendationId: string | null,
   manualFallbackReason: string | null,
   rationale: string,
 ) {
   assertCopyrightIntakeEnabled()
+  const uploads = await resolvePrivateUploadTargets(
+    input.targets.flatMap(t => (t.surfaceKind === 'media-upload' ? [t.mediaUploadId] : [])),
+  )
   const targets = await Promise.all(
-    input.targets.map(target => resolveCopyrightImagePlacement(target)),
+    input.targets.map(target =>
+      target.surfaceKind === 'media-upload'
+        ? Promise.resolve(uploads.get(target.mediaUploadId)!)
+        : resolveCopyrightImagePlacement(target),
+    ),
   )
   const promoted = await promoteCopyrightEmailIntake({
     currentUser,

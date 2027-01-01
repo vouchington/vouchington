@@ -23,17 +23,19 @@ async function registerCopyrightStaydownEntriesInTransaction(
   noticeId: string,
   query: TransactionQuery,
 ): Promise<string[]> {
-  const { rows } = await query<{ image_id: string }>(
+  const { rows } = await query<{ image_id: string | null }>(
     sql`/* registerCopyrightStaydownEntries */
-    INSERT INTO copyright_staydown_entries (copyright_restriction_id, image_id, sha_256)
-    SELECT restriction.id, target_image.image_id, image.sha_256
+    INSERT INTO copyright_staydown_entries (copyright_restriction_id, image_id, media_upload_id, sha_256, exact_backfill_completed_at)
+    SELECT restriction.id, target_image.image_id, target_image.media_upload_id,
+      COALESCE(image.sha_256, upload.sha256), CASE WHEN upload.id IS NOT NULL THEN CURRENT_TIMESTAMP END
     FROM copyright_notice_targets target
     JOIN copyright_restrictions restriction ON restriction.copyright_notice_target_id = target.id
     JOIN copyright_notice_target_images target_image ON target_image.copyright_notice_target_id = target.id
-    JOIN images image ON image.id = target_image.image_id
+    LEFT JOIN images image ON image.id = target_image.image_id
+    LEFT JOIN media_uploads upload ON upload.id = target_image.media_upload_id
     WHERE target.copyright_notice_id = ${noticeId}
       AND restriction.lifted_at IS NULL
-      AND image.sha_256 IS NOT NULL
+      AND COALESCE(image.sha_256, upload.sha256) IS NOT NULL
       AND (
         restriction.human_review_action = 'confirm'
         OR EXISTS (
@@ -51,7 +53,7 @@ async function registerCopyrightStaydownEntriesInTransaction(
     RETURNING image_id
   `),
   )
-  return rows.map(row => row.image_id)
+  return rows.flatMap(row => (row.image_id ? [row.image_id] : []))
 }
 
 /**

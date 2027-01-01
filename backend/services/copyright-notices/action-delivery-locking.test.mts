@@ -151,6 +151,7 @@ describe('copyright queue lease fencing', () => {
     expect(
       await executeCopyrightActionIntent(old, later, getCopyrightActionDeliveryDependencies({})),
     ).toBe('not_claimed')
+    if (!old.image_id) throw new Error('Expected a claimed image action')
     const failure = new Error('expired worker failed')
     await expect(
       compensateCopyrightActionFailure(

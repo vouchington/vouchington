@@ -81,6 +81,25 @@ invalidation described in
 intake stays off until those controls are verified. Image-similarity candidates are advisory and
 never expand a notice or apply a restriction.
 
+### Private audio and video
+
+With `privateMediaUploads` enabled, staff approving a copyright email may identify a completed
+audio or video upload by its ID. Staff use the `media-upload` surface and `media_upload_id`.
+The service resolves the current placement revision. The public form still requires a visible
+image placement. Media on external sites and links stays at its source.
+
+Each upload has one private placement. Its decision covers the original at `uploads/<id>` and
+every key under `derived/<id>/`, including mobile audio, video renditions and posters created
+after withholding. Delivery reads the current decision from the primary database. It also
+requires an active owner and a completed upload. A restore cannot revive deleted bytes or
+override another active restriction. This check does not grant viewer access.
+
+The uploader receives notices and can counter. Case retention and legal holds use the retained
+uploader identity even after account erasure. A moderator-confirmed restriction registers the
+original SHA-256 digest. A later upload of the same bytes creates a staff review item.
+Altered copies of audio and video are not detected. Lifting the restriction clears the entry
+and its matches.
+
 ### Surface targets and parties
 
 A notice can target a post image, avatar, profile-link image, topic logo or hero, or community
@@ -185,7 +204,7 @@ question the owner decides.
 Neither exact nor perceptual matching ever blocks, hides, or delays an upload or post, because
 Article 17(7) and CJEU C-401/19 forbid preventing lawful uses such as quotation, criticism, review,
 caricature, parody, and pastiche, and an image match cannot tell those from infringement. A match
-only creates a staff review item. The registry holds only images a moderator confirmed; lifting the
+only creates a staff review item. The registry holds only assets a moderator confirmed; lifting the
 restriction removes the entry and its alerts. National variants such as the German UrhDaG are out
 of scope.
 

@@ -6,7 +6,9 @@
 CREATE TABLE copyright_staydown_entries (
   id uuid PRIMARY KEY DEFAULT uuidv7(),
   copyright_restriction_id uuid NOT NULL UNIQUE REFERENCES copyright_restrictions(id) ON DELETE CASCADE,
-  image_id uuid NOT NULL REFERENCES retained_image_identities(id) ON DELETE RESTRICT,
+  image_id uuid REFERENCES retained_image_identities(id) ON DELETE RESTRICT,
+  media_upload_id uuid REFERENCES retained_media_upload_identities(id) ON DELETE RESTRICT,
+  CHECK (num_nonnulls(image_id, media_upload_id) = 1),
   sha_256 bytea NOT NULL CHECK (octet_length(sha_256) = 32),
   perceptual_hash bit(64),
   exact_backfill_image_cursor uuid,
@@ -28,7 +30,9 @@ CREATE TRIGGER trigger_copyright_staydown_entries_updated_at
 CREATE TABLE copyright_staydown_matches (
   id uuid PRIMARY KEY DEFAULT uuidv7(),
   copyright_staydown_entry_id uuid NOT NULL REFERENCES copyright_staydown_entries(id) ON DELETE CASCADE,
-  image_id uuid NOT NULL REFERENCES retained_image_identities(id) ON DELETE RESTRICT,
+  image_id uuid REFERENCES retained_image_identities(id) ON DELETE RESTRICT,
+  media_upload_id uuid REFERENCES retained_media_upload_identities(id) ON DELETE RESTRICT,
+  CHECK (num_nonnulls(image_id, media_upload_id) = 1),
   uploaded_by_id uuid NOT NULL REFERENCES retained_user_identities(id) ON DELETE RESTRICT,
   match_kind copyright_staydown_match_kinds NOT NULL CHECK (match_kind IN ('exact', 'perceptual')),
   hamming_distance smallint NOT NULL CHECK (hamming_distance BETWEEN 0 AND 64),
@@ -36,6 +40,8 @@ CREATE TABLE copyright_staydown_matches (
   reviewed_by_id uuid REFERENCES users(id) ON DELETE SET NULL,
   created_at timestamptz GENERATED ALWAYS AS (uuid_extract_timestamp(id)) VIRTUAL,
   updated_at timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE (media_upload_id, copyright_staydown_entry_id),
+  CHECK (media_upload_id IS NULL OR match_kind = 'exact'),
   CONSTRAINT copyright_staydown_match_unique UNIQUE (copyright_staydown_entry_id, image_id, uploaded_by_id),
   CONSTRAINT copyright_staydown_match_exact_distance CHECK (match_kind <> 'exact' OR hamming_distance = 0),
   CONSTRAINT copyright_staydown_match_reviewer CHECK (reviewed_by_id IS NULL OR reviewed_at IS NOT NULL)
@@ -68,3 +74,8 @@ COMMENT ON COLUMN copyright_staydown_matches.match_kind IS 'exact (same SHA-256)
 COMMENT ON COLUMN copyright_staydown_matches.hamming_distance IS 'Bit difference between the two perceptual hashes; 0 for an exact match.';
 COMMENT ON COLUMN copyright_staydown_matches.reviewed_at IS 'When a moderator marked the match reviewed; null while it waits in the staff queue.';
 COMMENT ON COLUMN copyright_staydown_matches.reviewed_by_id IS 'The moderator who reviewed the match; null while unreviewed or once that account is erased.';
+
+CREATE INDEX idx_copyright_staydown_entries__upload ON copyright_staydown_entries(media_upload_id)
+  WHERE media_upload_id IS NOT NULL;
+COMMENT ON COLUMN copyright_staydown_entries.media_upload_id IS 'Confirmed original upload. Only its validated digest participates in matching.';
+COMMENT ON COLUMN copyright_staydown_matches.media_upload_id IS 'Newly validated upload matching the confirmed digest.';
