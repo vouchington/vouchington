@@ -1,14 +1,18 @@
 import '@/test-helpers/i18n/mock-json-messages'
 import { renderWhileTranslationsPend } from '@/test-helpers/i18n/read-before-translations'
 import type { ReactNode } from 'react'
-import { render, screen } from '@testing-library/react'
+import { screen } from '@testing-library/react'
+import {
+  BASE_MEMBERSHIP,
+  renderWithProviders,
+} from '@/test-helpers/components/memberships/plan-cards.mock-support'
+import plansFixture from '../../../../api-fixtures/v1/responses/native.memberships.plans.default.json'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const { mockGetPlans, mockGetMembership, mockGetCurrentUser, mockPlanCards } = vi.hoisted(() => ({
+const { mockGetPlans, mockGetMembership, mockGetCurrentUser } = vi.hoisted(() => ({
   mockGetPlans: vi.fn<VitestLooseMock>(),
   mockGetMembership: vi.fn<VitestLooseMock>(),
   mockGetCurrentUser: vi.fn<VitestLooseMock>(),
-  mockPlanCards: vi.fn<VitestLooseMock>(),
 }))
 
 vi.mock(import('@/lib/api/server'), () => ({
@@ -36,10 +40,6 @@ vi.mock(import('@/components/asides/about-voucha-aside'), () => ({
   AboutVouchaAside: () => <aside>about voucha</aside>,
 }))
 
-vi.mock(import('@/components/memberships/plan-cards'), () => ({
-  PlanCards: mockPlanCards,
-}))
-
 vi.mock(import('@/components/memberships/plan-comparison-table'), () => ({
   PlanComparisonTable: () => <div data-testid='plan-comparison-table' />,
 }))
@@ -53,81 +53,68 @@ import PlansPage from './page'
 describe('PlansPage', () => {
   beforeEach(() => {
     mockGetPlans.mockReset()
-    mockGetPlans.mockResolvedValue({ plans: {}, benefit_catalog: { version: 1, groups: [] } })
+    mockGetPlans.mockResolvedValue(plansFixture)
     mockGetMembership.mockReset()
     mockGetMembership.mockResolvedValue({ membership: null })
     mockGetCurrentUser.mockReset()
     mockGetCurrentUser.mockResolvedValue(null)
-    mockPlanCards.mockReset()
-    mockPlanCards.mockReturnValue(<div data-testid='plan-cards' />)
   })
 
   it('does not render breadcrumbs or breadcrumb structured data', async () => {
     const ui = await PlansPage()
-    const { container } = render(ui)
+    const { container } = renderWithProviders(ui)
 
     expect(screen.getByRole('heading', { name: 'Plans' })).toBeInTheDocument()
     expect(
       screen.getByText(/Any signed-in account with a username can create communities/),
     ).toBeInTheDocument()
-    expect(screen.getByTestId('plan-cards')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Free' })).toBeInTheDocument()
     expect(screen.getByTestId('plan-comparison-table')).toBeInTheDocument()
     expect(screen.getByTestId('plan-faq')).toBeInTheDocument()
     expect(container.querySelector('nav[aria-label="breadcrumb"]')).toBeNull()
     expect(container.querySelector('script[type="application/ld+json"]')).toBeNull()
   })
 
-  it('passes signed-out membership state to plan cards', async () => {
-    const ui = await PlansPage()
-    render(ui)
-
+  it('offers sign in without requesting membership when signed out', async () => {
+    renderWithProviders(await PlansPage())
     expect(mockGetMembership).not.toHaveBeenCalled()
-    expect(mockPlanCards).toHaveBeenCalledWith(
-      expect.objectContaining({ membership: undefined }),
-      undefined,
-    )
+    expect(screen.getByRole('link', { name: /subscribe to plus/i })).toBeInTheDocument()
   })
 
-  it('passes null membership for signed-in users without a subscription', async () => {
+  it('shows Free as current only after a confirmed empty membership', async () => {
     mockGetCurrentUser.mockResolvedValue({ id: 'user-1' })
-
-    const ui = await PlansPage()
-    render(ui)
-
-    expect(mockGetMembership).toHaveBeenCalled()
-    expect(mockPlanCards).toHaveBeenCalledWith(
-      expect.objectContaining({ membership: null }),
-      undefined,
-    )
+    renderWithProviders(await PlansPage())
+    expect(screen.getByRole('button', { name: /current plan/i })).toBeDisabled()
+    expect(screen.getByRole('button', { name: /subscribe to plus/i })).toBeInTheDocument()
   })
 
-  it('falls back to null membership for signed-in users when membership fetch fails', async () => {
+  it('keeps comparison and retry available without offering checkout until a paid lookup succeeds', async () => {
     mockGetCurrentUser.mockResolvedValue({ id: 'user-1' })
-    mockGetMembership.mockRejectedValue(new Error('membership unavailable'))
-
-    const ui = await PlansPage()
-    render(ui)
-
-    expect(mockPlanCards).toHaveBeenCalledWith(
-      expect.objectContaining({ membership: null }),
-      undefined,
+    mockGetMembership.mockRejectedValueOnce(new Error('membership unavailable')).mockResolvedValue({
+      membership: { ...BASE_MEMBERSHIP, product: plansFixture.products[0] },
+      management: { provider: 'stripe' },
+    })
+    const view = renderWithProviders(await PlansPage())
+    expect(screen.getByRole('alert')).toHaveTextContent('Could not load this section.')
+    expect(screen.getByTestId('plan-comparison-table')).toBeInTheDocument()
+    expect(screen.queryByText(/current plan/i)).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /subscribe/i })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Try again' }).closest('form')).toHaveAttribute(
+      'action',
+      '/plans',
     )
+    view.unmount()
+    renderWithProviders(await PlansPage())
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Manage Billing' })).toBeInTheDocument()
   })
 
   it('keeps plan benefits visible when the plans API fails', async () => {
     mockGetPlans.mockRejectedValue(new Error('plans unavailable'))
-
-    const ui = await PlansPage()
-    render(ui)
-
-    expect(mockPlanCards).toHaveBeenCalledWith(
-      expect.objectContaining({
-        benefitCatalog: expect.objectContaining({
-          groups: expect.arrayContaining([expect.anything()]),
-        }),
-      }),
-      undefined,
-    )
+    renderWithProviders(await PlansPage())
+    expect(
+      screen.getByRole('button', { name: 'Post downvote counts: Not included' }),
+    ).toBeInTheDocument()
   })
 })
 
