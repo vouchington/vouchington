@@ -107,7 +107,10 @@ export const ItemMenu: Story = {
 export const OpenItemMenu: Story = {
   render: () => (
     <StoryFrame>
-      <DropdownMenu defaultOpen>
+      <DropdownMenu
+        defaultOpen
+        modal={false}
+      >
         <DropdownMenuTrigger>References</DropdownMenuTrigger>
         <DropdownMenuContent align='start'>
           <HackerNewsReferenceItems
