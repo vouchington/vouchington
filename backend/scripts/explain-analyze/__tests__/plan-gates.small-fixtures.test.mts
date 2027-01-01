@@ -97,4 +97,62 @@ describe('indexed setup fixtures', () => {
       expect(() => assertRequiredPlanShape(result)).toThrow(`sequentially scanned ${relation}`)
     },
   )
+
+  it('keeps the notification_push_intents universal sequential-scan guard', async () => {
+    vi.resetModules()
+    const { registerScenarioContract } = await import('../plan-expectations.mts')
+    const { assertRequiredPlanShape } = await import('../plan-gates.mts')
+    const scan = {
+      'Node Type': 'Seq Scan',
+      'Relation Name': 'notification_push_intents',
+      'Actual Rows': 1,
+      'Actual Loops': 1,
+    }
+    const result: ExplainResult = {
+      name: 'pushIntentProbe',
+      scenario_id: 'post-search-new',
+      query_text: 'SELECT id',
+      plan: { Plan: { 'Node Type': 'Result', 'Actual Rows': 1, Plans: [scan] } },
+      execution_time_ms: 1,
+      planning_time_ms: 1,
+      timestamp: '2026-01-01T00:00:00Z',
+    }
+    registerScenarioContract('post-search-new', { expectations: [] })
+    expect(() => assertRequiredPlanShape(result)).toThrow(
+      /sequentially scanned .*notification_push_intents/,
+    )
+    scan['Node Type'] = 'Index Scan'
+    expect(() => assertRequiredPlanShape(result)).not.toThrow()
+  })
+
+  it('keeps the notification_push_intents forbidSequentialScans guard with a smaller fixture', async () => {
+    vi.resetModules()
+    const { registerScenarioContract } = await import('../plan-expectations.mts')
+    const { assertRequiredPlanShape } = await import('../plan-gates.mts')
+    const scan = {
+      'Node Type': 'Seq Scan',
+      'Relation Name': 'notification_push_intents',
+      'Actual Rows': 1,
+      'Actual Loops': 1,
+    }
+    const result: ExplainResult = {
+      name: 'pushIntentProbe',
+      scenario_id: 'post-search-new',
+      query_text: 'SELECT id',
+      plan: { Plan: { 'Node Type': 'Result', 'Actual Rows': 1, Plans: [scan] } },
+      execution_time_ms: 1,
+      planning_time_ms: 1,
+      timestamp: '2026-01-01T00:00:00Z',
+    }
+    registerScenarioContract('post-search-new', {
+      expectations: [],
+      forbidSequentialScans: ['notification_push_intents'],
+      seededRows: { notification_push_intents: 1000 },
+    })
+    expect(() => assertRequiredPlanShape(result)).toThrow(
+      'sequentially scanned notification_push_intents',
+    )
+    scan['Node Type'] = 'Index Scan'
+    expect(() => assertRequiredPlanShape(result)).not.toThrow()
+  })
 })

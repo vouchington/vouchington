@@ -11,6 +11,9 @@ import { executingPartitionLeaves } from './pruning/plan-gate.mts'
 /** Above the current ~102k-post fixture; larger unbounded fixtures must use indexes. */
 const SEQUENTIAL_SCAN_SEEDED_ROW_THRESHOLD = 150_000
 
+/** Retention-bounded tables that can still hold up to 90 days of per-user traffic and must stay indexed. */
+const INDEXED_BOUNDED_TABLES: ReadonlySet<string> = new Set(['notification_push_intents'])
+
 export function assertUniversalPlanShape(
   result: ExplainResult,
   nodes: readonly PlanNode[],
@@ -35,7 +38,11 @@ export function assertUniversalPlanShape(
     if (
       node['Node Type'] !== 'Seq Scan' ||
       processedRows(node) === 0 ||
-      !(PARTITION_POLICIES.has(relation) || UNBOUNDED_UNPARTITIONED_TABLES.has(relation))
+      !(
+        PARTITION_POLICIES.has(relation) ||
+        UNBOUNDED_UNPARTITIONED_TABLES.has(relation) ||
+        INDEXED_BOUNDED_TABLES.has(relation)
+      )
     )
       continue
     const seededRows = contract.seededRows?.[relation]
