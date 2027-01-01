@@ -64,10 +64,7 @@ function FooterMore() {
   const t = useTranslations()
   const id = useId()
   return (
-    <details
-      data-pw='sidebar-footer-more'
-      className='group'
-    >
+    <details className='group'>
       <summary
         data-pw='sidebar-footer-more-toggle'
         className='absolute right-2 bottom-1 flex min-h-6 cursor-pointer list-none items-center gap-1 rounded-sm px-1 hover:text-foreground max-md:min-h-11 [&::-webkit-details-marker]:hidden'
