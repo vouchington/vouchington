@@ -58,13 +58,13 @@ app.route('/api/v1/reports').post(async (ctx: Context) => {
 })
 
 app.route('/api/v1/reports/:id/vouch-note').delete(async (ctx: Context) => {
-  await requireAuthAndRateLimit(
+  const actor = await requireAuthAndRateLimit(
     ctx,
     currentUserCanResolveModerationReport,
     'DELETE:/api/v1/reports/:id/vouch-note',
   )
   const id = validateUUIDParam(ctx, 'id')
   validateRequestContract(ctx, 'DELETE:/api/v1/reports/:id/vouch-note', { path: ctx.params })
-  await removeReportedVouchNote(id)
+  await removeReportedVouchNote(id, actor.id)
   ctx.setStatus(204)
 })

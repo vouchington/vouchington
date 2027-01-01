@@ -79,7 +79,7 @@ export function ReportDetail({
           />
         )}
         {report.reported_note ? <ReportedNoteQuote note={report.reported_note} /> : null}
-        {report.url_vouch_note_id && <RemoveVouchNote reportId={report.id} />}
+        {report.can_remove_vouch_note && <RemoveVouchNote reportId={report.id} />}
         {report.note ? <p className='whitespace-pre-wrap break-words'>{report.note}</p> : null}
         {report.judgement ? (
           <div className='space-y-1'>

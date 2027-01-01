@@ -1,3 +1,4 @@
+import { searchModeratorActions } from '@services/moderator-actions'
 import { describe, it, expect } from 'vitest'
 import { createRequest } from '@voucha/test-helpers/api/server'
 import { createTestUser, insertEntityRelation } from '@voucha/test-helpers'
@@ -21,7 +22,8 @@ describe('Vouch note reports', () => {
     await author.authenticateAs(friend)
     await reader.authenticateAs(viewer)
     await other.authenticateAs(await createTestUser())
-    await staff.authenticateAs(await createTestUser({ extraRoles: ['moderator'] }))
+    const moderator = await createTestUser({ extraRoles: ['moderator'] })
+    await staff.authenticateAs(moderator)
     await author
       .patch(`/api/v1/users/${friend.id}`)
       .send({ likes_visibility: 'followers' })
@@ -46,13 +48,34 @@ describe('Vouch note reports', () => {
     await author.post('/api/v1/reports').send(report).expect(422)
     const response = await reader.post('/api/v1/reports').send(report).expect(201)
     const path = `/api/v1/reports/${response.body.report.id}`
+    const list = async () =>
+      (await staff.get('/api/v1/reports').query({ sort: 'created_at_desc' }).expect(200)).body
+        .results
+    expect(await list()).toContainEqual(
+      expect.objectContaining({ id: response.body.report.id, can_remove_vouch_note: true }),
+    )
     await editUrlVouchNote(friend.id, urlId, 'Changed')
     expect((await staff.get(path).expect(200)).body.report).toMatchObject({
       reported_note: 'Original text',
       url_vouch_note_id: note_id,
+      can_remove_vouch_note: true,
     })
     await reader.delete(`${path}/vouch-note`).expect(403)
     await staff.delete(`${path}/vouch-note`).expect(204)
+    await staff.delete(`${path}/vouch-note`).expect(204)
+    const actions = await searchModeratorActions({
+      actorId: moderator.id,
+      actionType: 'remove',
+      limit: 5,
+    })
+    expect(actions.results).toMatchObject([
+      { report_id: response.body.report.id, target_user_id: friend.id },
+    ])
+    expect(JSON.stringify(actions.results)).not.toContain('Changed')
+    expect((await staff.get(path).expect(200)).body.report.can_remove_vouch_note).toBe(false)
+    expect(await list()).toContainEqual(
+      expect.objectContaining({ id: response.body.report.id, can_remove_vouch_note: false }),
+    )
     expect((await reader.get(page).expect(200)).body.results).toMatchObject([
       { id: urlId, note: null },
     ])

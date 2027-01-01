@@ -133,7 +133,7 @@ export function AdminReportRow({
       <AdminReportJudgementCell report={report} />
       <td className='max-w-sm whitespace-pre-wrap break-words px-4 py-4 text-sm'>
         {report.reported_note ? <ReportedNoteQuote note={report.reported_note} /> : null}
-        {report.url_vouch_note_id && <RemoveVouchNote reportId={report.id} />}
+        {report.can_remove_vouch_note && <RemoveVouchNote reportId={report.id} />}
         {report.note ?? (report.reported_note ? null : '-')}
       </td>
       <td className='px-4 py-4 text-sm text-xs'>

@@ -403,3 +403,4 @@ CREATE OR REPLACE TRIGGER trigger_moderation_report_clusters_update
   AFTER UPDATE OF id, reviewed_at, resolution_action, post_id, reported_user_id,
     hostname_id, rss_feed_item_id ON moderation_reports
   FOR EACH ROW EXECUTE FUNCTION fn_update_moderation_report_cluster();
+COMMENT ON COLUMN moderation_reports.url_vouch_note_id IS 'Stable identity of the reported vouch note, retained with the snapshot after removal.';

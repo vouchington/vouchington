@@ -69,6 +69,7 @@ const UNTRUSTED_FIELDS = new Set([
 ])
 const PRIVATE_FIELDS = new Set([
   'url_vouch_note_id',
+  'can_remove_vouch_note',
   'verification_token_hash',
   'access_token',
   'refresh_token',

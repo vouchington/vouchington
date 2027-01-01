@@ -74,6 +74,7 @@ export function buildListModerationReportsQuery(
       r.reason,
       r.note,
       r.reported_note, r.url_vouch_note_id,
+      EXISTS(SELECT 1 FROM url_vouch_notes vn WHERE vn.id=r.url_vouch_note_id AND vn.user_id=r.reported_user_id) AS can_remove_vouch_note,
       r.status,
       r.resolved_by_id,
       resolver_profile.username AS resolver_username,

@@ -84,7 +84,7 @@ export async function runWebSearchScenarios(): Promise<void> {
     expectations: [{ kind: 'maxProcessedRows', relation: 'url_vouch_notes', max: 1 }],
   })
   await runAndCapture('remove-reported-vouch-note', async () => {
-    await removeReportedVouchNote(report.id)
+    await removeReportedVouchNote(report.id, heavyFollowUser.id)
   })
   const following = await searchLinks(heavyFollowUser, 'following', {
     query: '',

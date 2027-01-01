@@ -26450,6 +26450,7 @@
             }
           ]
         },
+        "can_remove_vouch_note": { "type": "boolean" },
         "url_vouch_note_id": {
           "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
         },
@@ -29076,6 +29077,7 @@
             }
           ]
         },
+        "can_remove_vouch_note": { "type": "boolean" },
         "url_vouch_note_id": {
           "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
         },
@@ -41943,6 +41945,7 @@
             }
           ]
         },
+        "can_remove_vouch_note": { "type": "boolean" },
         "url_vouch_note_id": {
           "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
         },
@@ -59517,6 +59520,7 @@
             "reporter_user_id": {
               "type": "string"
             },
+            "can_remove_vouch_note": { "type": "boolean" },
             "url_vouch_note_id": {
               "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
             },
