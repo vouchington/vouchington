@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeAll } from 'vitest'
-import { createPost } from '../create.mts'
+import { createPost, preparePostWithCommunityReviews } from '../create.mts'
 import { lockPost, unlockPost } from '../lock.mts'
 import { withCapturedTestQueries } from '@voucha/test-helpers/query-capture'
 import {
@@ -81,20 +81,23 @@ describe('create: locked thread enforcement', () => {
       code: 'POST_THREAD_LOCKED',
     })
     await unlockPost(root.id, creator.id)
-    const { result, queries } = await withCapturedTestQueries(() =>
-      createPost(creator, WEB_PROVENANCE, {
+    // Finalization can run the post-created listener inline in tests. Its
+    // independent read of the committed post is outside the admission query.
+    const { result: prepared, queries } = await withCapturedTestQueries(() =>
+      preparePostWithCommunityReviews(creator, WEB_PROVENANCE, {
         markdown: 'Thanks for replying',
         post_type: 'comment',
         parent_post_id: commentId,
       }),
     )
-    expect(result).toMatchObject({ root_post_id: root.id, parent_post_id: commentId })
+    const { post } = await prepared.finalize()
+    expect(post).toMatchObject({ root_post_id: root.id, parent_post_id: commentId })
     const reads = queries.filter(
       q => q.text.includes('/* getPostByAny */') || q.text.includes('/* resolveCommentScope'),
     )
     expect(reads).toHaveLength(2)
     expect(reads[0]!.values).toContain(commentId)
-    expect(reads[1]!.values).toEqual([result.id])
+    expect(reads[1]!.values).toEqual([post.id])
   })
 
   it('rejects reply when the immediate parent comment is locked', async () => {
