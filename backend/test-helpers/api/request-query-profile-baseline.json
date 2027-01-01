@@ -59,6 +59,14 @@
     "routes": ["POST /api/v1/my/import/topics"]
   },
   {
+    "annotation": "consumeAuthenticationChallenge",
+    "maxCount": 2,
+    "reason": "MFA passkey sign-in uses up two one-time records: the passkey challenge before the assertion is checked, and the login attempt only after it passes, so a failed assertion leaves the attempt usable.",
+    "permanent": true,
+    "code": "backend/services/mfa/login-attempt.mts:getAndDeleteLoginAttempt",
+    "routes": ["POST /api/v1/auth/mfa/passkeys/authentication/verification"]
+  },
+  {
     "annotation": "createCopyrightDeliveryIntents",
     "maxCount": null,
     "reason": "Email approval admits the notice in one transaction and enforces each owed target in its own later transaction, so the receipt intents and the restriction-notice intents commit separately",
@@ -736,12 +744,16 @@
   {
     "annotation": "upsertUserAgentString",
     "maxCount": 3,
-    "reason": "Email, OAuth and passkey sign-in look up a user agent and insert it on first use. A conflicting insert requires a reread to observe the concurrent winner.",
+    "reason": "Every route that completes a sign-in looks up the request's user agent and inserts it on first use. A conflicting insert requires a reread to observe the concurrent winner.",
     "permanent": true,
     "code": "backend/data-stores/psql/upsert-user-agent-string.mts:upsertUserAgentString",
     "routes": [
       "POST /api/v1/auth/email-address/login",
+      "POST /api/v1/auth/mfa/passkeys/authentication/verification",
+      "POST /api/v1/auth/mfa/totp/verification",
+      "POST /api/v1/auth/native/email-address/login",
       "POST /api/v1/auth/oauth/:provider/continue",
+      "POST /api/v1/auth/oauth/authorizations/:flowId/complete",
       "POST /api/v1/auth/passkeys/authentication/verify"
     ]
   },
