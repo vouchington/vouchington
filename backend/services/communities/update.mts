@@ -63,15 +63,6 @@ export async function updateCommunity(
       await using transaction = await beginTransaction()
       outcome = await run(transaction)
       await transaction.commit()
-      const changedImageIds = [
-        ...('profile_image_id' in input
-          ? [outcome.prior?.profileImageId, outcome.updated?.profile_image_id]
-          : []),
-        ...('banner_image_id' in input
-          ? [outcome.prior?.bannerImageId, outcome.updated?.banner_image_id]
-          : []),
-      ].filter((id): id is string => Boolean(id))
-      if (changedImageIds.length > 0) void enqueueSyncMediaDeliveryRegistryImages(changedImageIds)
     }
   } catch (err) {
     if (isUniqueViolation(err)) {
@@ -89,6 +80,17 @@ export async function updateCommunity(
   }
   if (options?.query) registerPostCommitAction(options.query, addBloomKeys)
   else await addBloomKeys()
+  const changedImageIds = [
+    ...('profile_image_id' in input
+      ? [priorCommunity?.profileImageId, updated.profile_image_id]
+      : []),
+    ...('banner_image_id' in input ? [priorCommunity?.bannerImageId, updated.banner_image_id] : []),
+  ].filter((id): id is string => Boolean(id))
+  const publishImages = async () => {
+    void enqueueSyncMediaDeliveryRegistryImages(changedImageIds)
+  }
+  if (options?.query) registerPostCommitAction(options.query, publishImages)
+  else await publishImages()
   if (updated.profile_image_id !== community.profile_image_id)
     enqueueCommunityImageListener(updated.profile_image_id, options?.query)
   if (updated.banner_image_id !== community.banner_image_id)
