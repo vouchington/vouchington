@@ -1,3 +1,4 @@
+import { PathBreadcrumbs } from '@/components/shared/path-breadcrumbs'
 import { SettingsNav } from './settings-nav'
 
 interface SettingsPageHeaderProps {
@@ -6,7 +7,7 @@ interface SettingsPageHeaderProps {
 }
 
 /**
- * Page title, description, then the settings tabs. The title always sits above the tabs;
+ * Breadcrumbs, page title, description, then the settings tabs. The title always sits above the tabs;
  * `SettingsNav` renders nothing on routes outside the settings tab groups.
  */
 export function SettingsPageHeader({ description, title }: SettingsPageHeaderProps) {
@@ -15,6 +16,7 @@ export function SettingsPageHeader({ description, title }: SettingsPageHeaderPro
       className='space-y-4'
       data-pw='settings-page-header'
     >
+      <PathBreadcrumbs title={title} />
       {/* Room for the floating aside toggle, which hangs over the column's top right. */}
       <div className='pr-12'>
         <h1

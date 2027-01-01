@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { PostsDiscoveryAside } from '@/components/asides/posts-discovery-aside'
 import { PageWithAside } from '@/components/page-with-aside'
+import { PathBreadcrumbs } from '@/components/shared/path-breadcrumbs'
 
 export function EditPostPageBody({
   title,
@@ -17,6 +18,7 @@ export function EditPostPageBody({
       showFooter={false}
     >
       <div className='max-w-2xl space-y-4'>
+        <PathBreadcrumbs title={title} />
         <h1
           className='text-2xl font-bold'
           data-pw='edit-post-page-heading'

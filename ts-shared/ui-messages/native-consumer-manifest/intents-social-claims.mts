@@ -36,7 +36,6 @@ export const INTENTS_SOCIAL_CLAIMS = [
   { key: 'extracted.intents.productPosts.followedPosts_f39d9e4e', consumers: ['dotnet'] },
   { key: 'extracted.intents.productPosts.hiddenPosts_b4330740', consumers: ['dotnet'] },
   { key: 'extracted.intents.productPosts.links_9024c197', consumers: ['dotnet'] },
-  { key: 'extracted.intents.productPosts.myPostsFeed_a1ed6e47', consumers: ['dotnet'] },
   { key: 'extracted.intents.productPosts.posts_a80811cf', consumers: ['dotnet'] },
   { key: 'extracted.intents.productPosts.reviews_84cb7871', consumers: ['dotnet'] },
   { key: 'extracted.intents.productPosts.savedPosts_2e550416', consumers: ['dotnet'] },
@@ -71,4 +70,9 @@ export const INTENTS_SOCIAL_CLAIMS = [
   { key: 'extracted.intents.productSocial.subscribedToPosts_d21eed77', consumers: ['dotnet'] },
   { key: 'extracted.intents.productSocial.usersFriends_5291e860', consumers: ['dotnet'] },
   { key: 'extracted.intents.productSocial.users_6b0cc904', consumers: ['dotnet'] },
+  {
+    key: 'extracted.lib.feedRouteConfigData.postsFeed_a7a6413a',
+    consumers: ['dotnet'],
+    pending: true,
+  },
 ] as const satisfies readonly NativeConsumerManifestEntry[]

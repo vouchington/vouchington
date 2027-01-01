@@ -3,6 +3,7 @@ import { createPageMetadata } from '@/lib/seo/metadata'
 import { getTranslations } from '@/lib/i18n/get-translations'
 import Link from 'next/link'
 import { AdminPageHeader } from '@/components/admin/admin-page-header'
+import { CopyrightBreadcrumbs } from '@/components/copyright/copyright-breadcrumbs'
 
 export const dynamic = 'force-dynamic'
 export async function generateMetadata(): Promise<Metadata> {
@@ -16,6 +17,7 @@ export default async function RepeatInfringerPolicyPage() {
   const t = await getTranslations()
   return (
     <div className='max-w-3xl space-y-4'>
+      <CopyrightBreadcrumbs title={t('copyright.pageTitle.repeatInfringerPolicy')} />
       <AdminPageHeader title='Repeat-infringer policy' />
       <p>
         This policy is not in effect. Copyright intake stays off until the program is activated. The

@@ -10,6 +10,7 @@ import type { ReferralClickLogResponseBody } from '@/types/api-responses'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { ExternalLink } from '@/components/ui/external-link'
 import { TableScrollRegion } from '@/components/ui/table-scroll-region'
+import { PathBreadcrumbs } from '@/components/shared/path-breadcrumbs'
 
 function truncateUrl(url: string, maxLen = 50): string {
   try {
@@ -35,6 +36,7 @@ export function ReferralClicksPage({ initialData }: { initialData: ReferralClick
 
   return (
     <div className='space-y-4'>
+      <PathBreadcrumbs title={t('extracted.my.referralClicksPage.referrals_76ffc344')} />
       <div>
         <h1
           id='referral-clicks-heading'

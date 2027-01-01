@@ -9,6 +9,7 @@ import { getContributionTimeMs, isContributionGated } from '@/components/posts/c
 import { getContributionWaitSeconds } from '@/lib/api/contribution-limit-message'
 import { PageWithAside } from '@/components/page-with-aside'
 import { getTranslations } from '@/lib/i18n/get-translations'
+import { PathBreadcrumbs } from '@/components/shared/path-breadcrumbs'
 
 export const dynamic = 'force-dynamic'
 export const generateMetadata = translatedNoIndexMetadata(
@@ -37,6 +38,15 @@ export default async function CreateTopicRecommendationPage({
   return (
     <PageWithAside showFooter={false}>
       <div className='max-w-4xl space-y-4'>
+        <PathBreadcrumbs
+          title={t('extracted.create.page.suggestATopic_65a2fcd5')}
+          parents={[
+            {
+              nameKey: 'extracted.topicRecommendations.page.newTopicRecommendations_a28b10d9',
+              path: '/topic-recommendations',
+            },
+          ]}
+        />
         <div>
           <h1
             className='text-3xl font-semibold tracking-tight'

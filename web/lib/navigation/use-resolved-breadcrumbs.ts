@@ -1,7 +1,7 @@
 'use client'
 
 import { usePathname } from 'next/navigation'
-import { useAuth } from '@/lib/auth/context'
+import { useOptionalAuth } from '@/lib/auth/context'
 import { useResolvedIntent } from '@/lib/navigation/intents/nav-intent-context'
 import { getIntentById } from '@/lib/navigation/intents'
 import { buildBreadcrumbs } from '@/lib/navigation/breadcrumbs'
@@ -22,13 +22,13 @@ export function useResolvedBreadcrumbs({
   intentCrumbOverride,
 }: UseResolvedBreadcrumbsArgs): BreadcrumbNavItem[] {
   const pathname = usePathname()
-  const { currentUser, isAuthenticated } = useAuth()
+  const auth = useOptionalAuth()
   const resolvedIntentId = useResolvedIntent(pathname)
   const intent = resolvedIntentId !== null ? getIntentById(resolvedIntentId) : null
   return buildBreadcrumbs({
     intent,
-    isAuthenticated,
-    userRoles: currentUser?.roles ?? [],
+    isAuthenticated: auth?.isAuthenticated ?? false,
+    userRoles: auth?.currentUser?.roles ?? [],
     tail,
     intentCrumbOverride,
   })

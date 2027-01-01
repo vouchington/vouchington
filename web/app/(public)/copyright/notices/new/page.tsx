@@ -4,6 +4,7 @@ import { CopyrightNoticeForm } from '@/components/copyright/copyright-notice-for
 import { CopyrightNoticeClosed } from '@/components/copyright/copyright-notice-closed'
 import { getCopyrightJurisdictionAvailabilityServer } from '@/lib/api/server/copyright-notices'
 import { AdminPageHeader } from '@/components/admin/admin-page-header'
+import { CopyrightBreadcrumbs } from '@/components/copyright/copyright-breadcrumbs'
 export const dynamic = 'force-dynamic'
 export const generateMetadata = translatedNoIndexMetadata('shared.pageTitle.copyrightNotice')
 export default async function NewCopyrightNoticePage() {
@@ -16,6 +17,7 @@ export default async function NewCopyrightNoticePage() {
   ])
   return (
     <div className='max-w-2xl space-y-5'>
+      <CopyrightBreadcrumbs title={t('shared.pageTitle.copyrightNotice')} />
       <AdminPageHeader title={t('shared.pageTitle.copyrightNotice')} />
       {intakeOpen ? (
         <>

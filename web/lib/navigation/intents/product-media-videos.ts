@@ -12,7 +12,7 @@ export const VIDEOS_INTENT: NavIntent = {
       dataPw: 'sidebar-group-browse',
       items: [
         {
-          label: 'extracted.intents.productMediaVideos.myVideoFeed_d4cade0f',
+          label: 'extracted.lib.feedRouteConfigData.videoFeed_9d4b38d8',
           href: '/feed/videos',
           dataPw: 'sidebar-nav-your-videos-feed',
           requiresAuth: true,

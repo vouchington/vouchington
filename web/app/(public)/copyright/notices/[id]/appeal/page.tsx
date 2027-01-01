@@ -5,6 +5,7 @@ import { getPosterResponseNotice } from '@/lib/copyright/participant-notice-acce
 import { CopyrightAppealForm } from '@/components/copyright/copyright-appeal-form'
 import { notFound } from 'next/navigation'
 import { AdminPageHeader } from '@/components/admin/admin-page-header'
+import { CopyrightBreadcrumbs } from '@/components/copyright/copyright-breadcrumbs'
 export const dynamic = 'force-dynamic'
 
 // A viewer who gets a 404 must not see this page's title.
@@ -19,11 +20,15 @@ export async function generateMetadata({
   return createNoIndexMetadata(t('copyright.pageTitle.appeal'))
 }
 export default async function CopyrightAppealPage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params
+  const [t, { id }] = await Promise.all([getTranslations(), params])
   const notice = await getPosterResponseNotice(id)
   if (!notice) notFound()
   return (
     <div className='max-w-2xl space-y-4'>
+      <CopyrightBreadcrumbs
+        title={t('copyright.pageTitle.appeal')}
+        noticeId={id}
+      />
       <AdminPageHeader title='Appeal copyright action' />
       <CopyrightAppealForm
         noticeId={id}

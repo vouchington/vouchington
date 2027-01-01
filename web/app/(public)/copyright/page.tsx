@@ -5,6 +5,7 @@ import { getTranslations } from '@/lib/i18n/get-translations'
 import { createTranslatedPageMetadata } from '@/lib/seo/translated-page-metadata'
 import { getCopyrightJurisdictionAvailabilityServer } from '@/lib/api/server/copyright-notices'
 import { AdminPageHeader } from '@/components/admin/admin-page-header'
+import { PathBreadcrumbs } from '@/components/shared/path-breadcrumbs'
 
 export const dynamic = 'force-dynamic'
 export function generateMetadata(): Promise<Metadata> {
@@ -26,6 +27,7 @@ export default async function CopyrightPage() {
   }
   return (
     <div className='max-w-3xl space-y-6'>
+      <PathBreadcrumbs title={t('shared.pages.titles.copyright')} />
       <AdminPageHeader title={t('shared.pages.titles.copyright')} />
       <p>{t('shared.pages.copyright.process')}</p>
       <p>

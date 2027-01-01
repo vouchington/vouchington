@@ -6,6 +6,7 @@ import { getComplaintNotice } from '@/lib/copyright/participant-notice-access'
 import { CopyrightEuComplaintForm } from '@/components/copyright/copyright-eu-complaint-form'
 import { PageWithAside } from '@/components/page-with-aside'
 import { AdminPageHeader } from '@/components/admin/admin-page-header'
+import { CopyrightBreadcrumbs } from '@/components/copyright/copyright-breadcrumbs'
 
 export const dynamic = 'force-dynamic'
 
@@ -26,11 +27,15 @@ export default async function CopyrightComplaintPage({
 }: {
   params: Promise<{ id: string }>
 }) {
-  const { id } = await params
+  const [t, { id }] = await Promise.all([getTranslations(), params])
   if (!(await getComplaintNotice(id))) notFound()
   return (
     <PageWithAside>
       <div className='max-w-2xl space-y-4'>
+        <CopyrightBreadcrumbs
+          title={t('copyright.pageTitle.complaint')}
+          noticeId={id}
+        />
         <AdminPageHeader title='Copyright decision complaint' />
         <CopyrightEuComplaintForm noticeId={id} />
       </div>

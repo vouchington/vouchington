@@ -12,7 +12,7 @@ export const PODCASTS_INTENT: NavIntent = {
       dataPw: 'sidebar-group-browse',
       items: [
         {
-          label: 'extracted.intents.productMediaPodcasts.myPodcastEpisodesFeed_a0c523e2',
+          label: 'extracted.lib.feedRouteConfigData.podcastEpisodesFeed_a0e2cc3f',
           href: '/feed/podcasts',
           dataPw: 'sidebar-nav-your-podcasts-feed',
           requiresAuth: true,

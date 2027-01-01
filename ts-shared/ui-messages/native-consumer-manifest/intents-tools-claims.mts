@@ -30,7 +30,6 @@ export const INTENTS_TOOLS_CLAIMS = [
   { key: 'extracted.intents.productOther.followedTopics_e60a6db0', consumers: ['dotnet'] },
   { key: 'extracted.intents.productOther.importExport_42191ef4', consumers: ['dotnet'] },
   { key: 'extracted.intents.productOther.mutedTopics_b2caf51a', consumers: ['dotnet'] },
-  { key: 'extracted.intents.productOther.myReferralLinkFeed_d8f7c5a4', consumers: ['dotnet'] },
   { key: 'extracted.intents.productOther.myReferralLinks_ce5b4e52', consumers: ['dotnet'] },
   { key: 'extracted.intents.productOther.myReferrals_679e6b61', consumers: ['dotnet'] },
   { key: 'extracted.intents.productOther.recentlyViewedTopics_f93ba041', consumers: ['dotnet'] },
@@ -58,4 +57,9 @@ export const INTENTS_TOOLS_CLAIMS = [
   { key: 'extracted.intents.productSettings.profile_d696a35b', consumers: ['dotnet'] },
   { key: 'extracted.intents.productSettings.settings_74a883a0', consumers: ['dotnet'] },
   { key: 'extracted.intents.productSettings.yourData_0fdcada4', consumers: ['dotnet'] },
+  {
+    key: 'extracted.lib.feedRouteConfigData.referralLinksFeed_77c0e8f1',
+    consumers: ['dotnet'],
+    pending: true,
+  },
 ] as const satisfies readonly NativeConsumerManifestEntry[]

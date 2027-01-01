@@ -8,11 +8,11 @@ import { feedRouteConfigData } from '@/lib/feed-route-config-data'
 // client-side, so this mirrors the real synchronous JSX/labels for visual coverage instead
 // of translating them.
 const feedTitleLabels: Record<FeedCategory, string> = {
-  posts: 'My Posts Feed',
-  news: 'My News Feed',
-  podcasts: 'My Podcast Episodes Feed',
-  videos: 'My Video Feed',
-  'referral-links': 'My Referral Link Feed',
+  posts: 'Posts Feed',
+  news: 'News Feed',
+  podcasts: 'Podcast Episodes Feed',
+  videos: 'Video Feed',
+  'referral-links': 'Referral Links Feed',
 }
 
 export function FeedPageHeader({

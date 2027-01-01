@@ -6,6 +6,7 @@ import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { UsernameRequiredDialog } from '@/components/shared/username-required-dialog'
 import { useTranslations } from '@/lib/i18n/use-translations'
+import { PathBreadcrumbs } from '@/components/shared/path-breadcrumbs'
 
 export function LandingPagesUsernameRequired() {
   const t = useTranslations()
@@ -14,6 +15,9 @@ export function LandingPagesUsernameRequired() {
 
   return (
     <div className='space-y-3 rounded-lg border p-4'>
+      <PathBreadcrumbs
+        title={t('extracted.my.landingPagesManagerSections.landingPages_6e8d0e5d')}
+      />
       <h1
         className='text-2xl font-bold'
         data-pw='landing-pages-required-heading'

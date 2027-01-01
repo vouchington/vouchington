@@ -7,6 +7,9 @@ import { getMyLandingPage, getMyLandingPages } from '@/lib/api/server'
 import { ApiError, returnNullForMissingEntity } from '@vouchington/api-client'
 import { LandingPageAnalyticsDashboard } from '@/components/my/landing-page-analytics-dashboard'
 import { LandingPageAnalyticsMembershipRequired } from '@/components/my/landing-page-analytics-membership-required'
+import { PathBreadcrumbs } from '@/components/shared/path-breadcrumbs'
+import { getTranslations } from '@/lib/i18n/get-translations'
+import { myLandingPageHref } from '@/lib/links/entity-href'
 import { translatedNoIndexMetadata } from '@/lib/seo/translated-metadata'
 
 export const generateMetadata = translatedNoIndexMetadata(
@@ -32,7 +35,7 @@ async function readAnalytics(pageId: string) {
 
 export default async function LandingPageAnalyticsPage({ params }: PageProps) {
   const { slug } = await params
-  const currentUser = await getCurrentUser()
+  const [t, currentUser] = await Promise.all([getTranslations(), getCurrentUser()])
   if (!currentUser) notFound()
 
   const pagesData = await getMyLandingPages()
@@ -43,13 +46,22 @@ export default async function LandingPageAnalyticsPage({ params }: PageProps) {
     readAnalytics(pageRow.id),
     returnNullForMissingEntity(getMyLandingPage(pageRow.id)),
   ])
-  if (analytics === 'membership-required') return <LandingPageAnalyticsMembershipRequired />
   if (!analytics) notFound()
 
   return (
-    <LandingPageAnalyticsDashboard
-      analytics={analytics}
-      items={landingPage?.landing_page?.items ?? []}
-    />
+    <div className='mx-auto max-w-3xl space-y-4'>
+      <PathBreadcrumbs
+        title={t('extracted.my.landingPageAnalyticsDashboard.analytics_94c116ee')}
+        parents={[{ name: pageRow.title, path: myLandingPageHref(pageRow) }]}
+      />
+      {analytics === 'membership-required' ? (
+        <LandingPageAnalyticsMembershipRequired />
+      ) : (
+        <LandingPageAnalyticsDashboard
+          analytics={analytics}
+          items={landingPage?.landing_page?.items ?? []}
+        />
+      )}
+    </div>
   )
 }

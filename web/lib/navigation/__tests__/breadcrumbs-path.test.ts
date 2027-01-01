@@ -35,14 +35,16 @@ describe('buildBreadcrumbsForPath', () => {
     expect(result[0]).toEqual({ nameKey: 'nav.home', path: '/' })
   })
 
-  it('derives messages intent from /my/notifications for authed user (collapsed — landing === leaf)', () => {
+  it('derives messages intent from /my/notifications for authed user (landing === leaf, so it starts from Home)', () => {
     const result = buildBreadcrumbsForPath('/my/notifications', {
       isAuthenticated: true,
       userRoles: [],
       tail: [{ name: 'Notifications', path: '/my/notifications' }],
     })
-    // Messages landing = /my/notifications === tail leaf → deduped to 1 item → collapsed to []
-    expect(result).toEqual([])
+    expect(result).toEqual([
+      { nameKey: 'nav.home', path: '/' },
+      { name: 'Notifications', path: '/my/notifications' },
+    ])
   })
 
   it('derives topics intent from /compare/a-vs-b', () => {

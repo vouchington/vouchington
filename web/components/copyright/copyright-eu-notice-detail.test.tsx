@@ -1,3 +1,4 @@
+import '@/test-helpers/components/path-breadcrumbs.mock-support'
 import { defaultTranslator } from '@/test-helpers/i18n/default-translator'
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'

@@ -12,7 +12,7 @@ export const POSTS_INTENT: NavIntent = {
       dataPw: 'sidebar-group-browse',
       items: [
         {
-          label: 'extracted.intents.productPosts.myPostsFeed_a1ed6e47',
+          label: 'extracted.lib.feedRouteConfigData.postsFeed_a7a6413a',
           href: '/feed/posts',
           dataPw: 'sidebar-nav-your-posts',
           requiresAuth: true,
