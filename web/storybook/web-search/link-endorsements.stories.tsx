@@ -34,3 +34,26 @@ export const Community: Story = {
     ],
   },
 }
+
+export const MixedNotes: Story = {
+  args: {
+    endorsements: [
+      {
+        signal: 'vouched',
+        users: [
+          {
+            id: 'one',
+            username: 'maya-bakes',
+            vouch_note: { id: 'a', text: 'The step-by-step photos helped me shape my first loaf.' },
+          },
+          { id: 'two', username: 'tomas-cycles' },
+          {
+            id: 'three',
+            username: 'ines-reads',
+            vouch_note: { id: 'c', text: 'Try the overnight version if you have time.' },
+          },
+        ],
+      },
+    ],
+  },
+}

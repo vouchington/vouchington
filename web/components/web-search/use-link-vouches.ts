@@ -12,6 +12,7 @@ import onError from '@/lib/on-error'
 import type { UrlVouchResponseBody, UrlVouchSummary } from '@/types/api-responses'
 
 export interface LinkVouchState {
+  noteRemoved?: boolean
   vouches: UrlVouchSummary
   isSaving: boolean
   handleToggle: () => Promise<void>
@@ -34,7 +35,7 @@ export function useLinkVouches(
   const emailRecovery = useEmailVerificationRecovery()
   const { loadingIds, runWithLoadingId } = useLoadingIds()
   const [saved, setSaved] = useState<
-    ReadonlyMap<string, { from: UrlVouchSummary; current: UrlVouchSummary }>
+    ReadonlyMap<string, { from: UrlVouchSummary; current: UrlVouchSummary; noteRemoved: boolean }>
   >(() => new Map())
 
   // A refresh replaces only the first results, so the first address of a page has its newest numbers.
@@ -47,7 +48,16 @@ export function useLinkVouches(
   const changed = useEffectEvent((event: Event) => {
     const { url_id, vouches } = (event as CustomEvent<UrlVouchResponseBody>).detail
     const from = loaded.get(url_id)
-    if (from) setSaved(previous => new Map(previous).set(url_id, { from, current: vouches }))
+    if (from)
+      setSaved(previous =>
+        new Map(previous).set(url_id, {
+          from,
+          current: vouches,
+          noteRemoved:
+            vouches.viewer_vouch_url_id === null ||
+            (previous.get(url_id)?.from === from && previous.get(url_id)?.noteRemoved === true),
+        }),
+      )
   })
   useEffect(() => {
     window.addEventListener('url-vouch-changed', changed)
@@ -82,6 +92,11 @@ export function useLinkVouches(
       }
     }
 
-    return { vouches, isSaving: loadingIds.has(key), handleToggle }
+    return {
+      vouches,
+      noteRemoved: change?.from === from && change.noteRemoved,
+      isSaving: loadingIds.has(key),
+      handleToggle,
+    }
   }
 }

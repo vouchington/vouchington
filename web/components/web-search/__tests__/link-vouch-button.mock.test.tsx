@@ -1,3 +1,4 @@
+import { ProfileVouches } from '../profile-vouches'
 import { link } from '@/test-helpers/components/web-search-link'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -17,7 +18,7 @@ vi.mock(
   async importOriginal =>
     ({
       ...(await importOriginal()),
-      useOptionalAuth: () => ({ currentUser: null, isAuthenticated: true }),
+      useOptionalAuth: () => ({ currentUser: { id: 'me' }, isAuthenticated: true }),
     }) as unknown as typeof import('@/lib/auth/context'),
 )
 
@@ -132,4 +133,40 @@ describe('LinkVouchButton in the results list', () => {
     expect(fast).toBeEnabled()
     expect(slow).toBeDisabled()
   })
+})
+
+describe('Profile vouches', () => {
+  it.each(['me', 'another'])(
+    'only hides the removed note on the viewer’s own profile (%s)',
+    async authorId => {
+      vi.mocked(unbookmarkEntity).mockResolvedValue(undefined)
+      render(
+        <ProfileVouches
+          authorId={authorId}
+          returnHref='/'
+          rows={[
+            {
+              id: 'page',
+              title: 'Example',
+              url: 'https://example.com',
+              hostname: 'example.com',
+              description: null,
+              created_at: '2026-01-01T00:00:00Z',
+              note: 'My reason',
+              note_id: 'note',
+              vouches: { count: 2, viewer_vouch_url_id: 'page' },
+            },
+          ]}
+        />,
+      )
+      expect(screen.getByText('My reason')).toBeVisible()
+      const toggle = screen.getByRole('button', { pressed: true })
+      fireEvent.click(toggle)
+      await waitFor(() => expect(toggle).toHaveAttribute('aria-pressed', 'false'))
+      expect(Boolean(screen.queryByText('My reason'))).toBe(authorId !== 'me')
+      fireEvent.click(toggle)
+      await waitFor(() => expect(toggle).toHaveAttribute('aria-pressed', 'true'))
+      expect(Boolean(screen.queryByText('My reason'))).toBe(authorId !== 'me')
+    },
+  )
 })
