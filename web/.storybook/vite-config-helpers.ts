@@ -69,12 +69,17 @@ export function buildStorybookAliases(workspaceAliases: Alias[]): Alias[] {
       [
         ['@/components/asides/contribute-cta-aside', 'contribute-cta-aside.tsx'],
         ['@/components/asides/upgrade-membership-aside', 'upgrade-membership-aside.tsx'],
-        ['@/components/communities/communities-sidebar-group', 'communities-sidebar-group.tsx'],
       ] as const
     ).map(([find, file]) => ({
       find,
       replacement: fileURLToPath(new URL(`../storybook/mocks/${file}`, import.meta.url)),
     })),
+    {
+      find: '@/components/communities/communities-sidebar-group',
+      replacement: fileURLToPath(
+        new URL('../storybook/mocks/communities-sidebar-group.tsx', import.meta.url),
+      ),
+    },
     {
       // InboxButton opens live client state and notifications APIs; keep browser stories inert.
       find: '@/components/notifications/inbox-button',
@@ -128,9 +133,7 @@ export function buildStorybookAliases(workspaceAliases: Alias[]): Alias[] {
       ),
     },
     {
-      // ReferralValidationsSettings is an async Server Component (calls getTranslations(),
-      // which reaches next/headers). React 19 cannot render async components client-side, so
-      // stub it.
+      // ReferralValidationsSettings is an async Server Component that calls getTranslations().
       find: '@/components/topics/settings/referral-validations-settings',
       replacement: fileURLToPath(
         new URL('../storybook/mocks/referral-validations-settings.tsx', import.meta.url),
