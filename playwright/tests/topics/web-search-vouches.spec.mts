@@ -88,6 +88,16 @@ test.describe('Web search link vouches', () => {
     await page.getByTestId('vouch-link-open').click()
     await page.getByTestId('vouch-link-input').fill(`${host}/page`)
     await page.getByTestId('vouch-link-submit').click()
+    const dialog = page.getByRole('dialog')
+    const saved = dialog.getByRole('status')
+    await expect(saved).toBeVisible()
+    await expect(saved).toHaveCSS('display', 'block')
+    const address = saved.getByText(host, { exact: false })
+    await expect(address).toHaveCSS('-webkit-line-clamp', '2')
+    const sentence = saved.getByText('You vouched for this link.', { exact: true })
+    expect(await address.evaluate(el => el.getBoundingClientRect().top)).toBeGreaterThan(
+      await sentence.evaluate(el => el.getBoundingClientRect().bottom),
+    )
     await page.getByTestId('vouch-link-list').click()
     await expect(page).toHaveURL('/my/urls/vouched')
     await waitForBelowFoldHydration(page)
@@ -95,9 +105,26 @@ test.describe('Web search link vouches', () => {
     await row.getByTestId('vouched-link-remove').click()
     await expect(row).toHaveCount(0)
     await page.getByTestId('vouched-link-undo').click()
-    await expect(row).toBeVisible()
+    await expect(row).toBeFocused()
     await reloadPage(page)
     await expect(row).toBeVisible()
+  })
+
+  test('aligns the header action with Search and stacks it after the description on a phone', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 800 })
+    await navigateTo(page, '/web-search')
+    const action = page.getByTestId('vouch-link-login')
+    await expect(action).toBeVisible()
+    const search = page.getByRole('main').getByTestId('client-search-submit')
+    const right = (element: Element) => element.getBoundingClientRect().right
+    await expect.poll(() => action.evaluate(right)).toBeCloseTo(await search.evaluate(right), 0)
+    await page.setViewportSize({ width: 320, height: 640 })
+    const description = page.getByTestId('page-header-description')
+    await expect
+      .poll(() => action.evaluate(el => el.getBoundingClientRect().top))
+      .toBeGreaterThan(await description.evaluate(el => el.getBoundingClientRect().bottom))
   })
 
   test('sends signed-out visitors to sign in', async ({ page }) => {
