@@ -1,4 +1,5 @@
 import { getUserShares } from '@services/follower-distributions/user-shares'
+import { currentUserCanViewShares } from '@services/users/visible-sharer'
 import assert from 'node:assert/strict'
 import { beginTransaction, read } from '@data-stores/psql'
 import { assertCanDistribute } from '@services/follower-distributions/create-guards'
@@ -6,6 +7,7 @@ import { recoverCommunityModerationRunForPost } from '@services/communities/publ
 import { registerScenarioContract } from '../plan-expectations.mts'
 import { runAndCapture, seedPostId, seedUser } from '../run-support.mts'
 import { deleteRetentionCandidates } from '@services/data-retention/cleanup-federation-delete'
+import { listRetentionCandidates } from '@services/data-retention/cleanup-federation-candidates'
 import { postSeedTimestampMs, seedUuidAtTimestamp, seedUuid } from '../seed-data/common.mts'
 
 export async function runFollowerDistributionScenarios(): Promise<void> {
@@ -50,10 +52,45 @@ export async function runFollowerDistributionScenarios(): Promise<void> {
     assert.equal(page.results.length, 25)
     assert.equal(page.page_info.has_next_page, true)
   })
+  await runProfileSharesReadScenarios()
   await runSelectedRecipientsScenario()
   await runRetentionScenario('deliveries', 600_000)
   await runRetentionScenario('selected', 600_001)
+  await runRetentionCandidatesScenario()
   await runCommunityModerationRecoveryScenario()
+}
+
+// The RSS feed reads anonymously; the signed-in metrics read adds the audience lookup.
+async function runProfileSharesReadScenarios(): Promise<void> {
+  const sharerId = seedUuid(10_000, '01')
+  registerScenarioContract('profile-shares-rss', {
+    expectations: [
+      { kind: 'queryBinds', token: 'sender_user_id' },
+      { kind: 'maxProcessedRows', relation: 'follower_distributions', max: 30 },
+    ],
+  })
+  await runAndCapture('profile-shares-rss', async () => {
+    assert.equal((await getUserShares(null, sharerId, { limit: 20 })).results.length, 20)
+  })
+  registerScenarioContract('profile-shares-audience', {
+    expectations: [{ kind: 'maxProcessedRows', relation: 'users', max: 1 }],
+  })
+  await runAndCapture('profile-shares-audience', async () => {
+    assert.equal(await currentUserCanViewShares(seedUser, sharerId), true)
+  })
+}
+
+// Retained profile shares are older than every eligible row here, so the page walks past all of
+// them before it fills: the bound is the 1,000 seeded shares plus one page.
+async function runRetentionCandidatesScenario(): Promise<void> {
+  registerScenarioContract('follower-retention-candidates', {
+    expectations: [{ kind: 'maxProcessedRows', relation: 'follower_distributions', max: 1_600 }],
+  })
+  await runAndCapture('follower-retention-candidates', async () => {
+    await using query = await beginTransaction()
+    const cutoff = new Date(postSeedTimestampMs(0) + 1)
+    assert.equal((await listRetentionCandidates(query, cutoff, new Date(0), 501)).length, 501)
+  })
 }
 
 async function runCommunityModerationRecoveryScenario(): Promise<void> {
