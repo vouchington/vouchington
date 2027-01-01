@@ -10,7 +10,7 @@ import {
   getUrlHostnameByAnyCachedBatch,
 } from '@services/entity-fetch'
 import { getBookmarkPostVisibility } from '@services/posts/comment-read-state'
-import { getRssFeedItemsByIdBatch } from '@services/rss-feed-items/get-batch'
+import { getVisibleRssFeedItemIds } from '@services/rss-feed-items/get-source-state'
 import { queryCachedCommunitiesWithViewer } from '@services/communities/load-with-viewer'
 import { currentUserCanViewCommunity } from '@services/communities/authorization'
 import { currentUserCanFilterHostnameModeration } from '@services/urls-hostnames'
@@ -72,7 +72,10 @@ export function resolveBookmarkTargets<T extends Target>(currentUser: PrivateUse
     return ids.map(id => (active.has(id.toLowerCase()) ? id : null))
   })
   resolve('rss_feed', async ids => allowed(ids, await getRssFeedByIdCachedBatch(ids)))
-  resolve('rss_feed_item', async ids => allowed(ids, await getRssFeedItemsByIdBatch(ids)))
+  resolve('rss_feed_item', async ids => {
+    const visible = await getVisibleRssFeedItemIds(ids)
+    return ids.map(id => (visible.has(id.toLowerCase()) ? id : null))
+  })
   resolve('url', async ids => {
     const urls = await getUrlSummariesByIdCachedBatch(
       ids,

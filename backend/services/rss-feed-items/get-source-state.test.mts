@@ -14,7 +14,7 @@ import { mergeTopicForTest, softDeleteTopic } from '@voucha/test-helpers/entitie
 import { setTestRssFeedDiscoverable } from '@voucha/test-helpers/entities/rss-feeds-discovery'
 import { softDeleteTestRssFeed } from '@voucha/test-helpers/entities/url-ranking'
 import { getRssFeedItemById } from './get.mts'
-import { getRssFeedItemSourceState } from './get-source-state.mts'
+import { getRssFeedItemSourceState, getVisibleRssFeedItemIds } from './get-source-state.mts'
 
 /** An item in two feeds; `first` outranks `second` on topic votes alone. */
 async function itemWithRankedFeeds() {
@@ -96,5 +96,41 @@ describe('getRssFeedItemSourceState', () => {
     const visible = { id: otherDeleted.itemId, is_discoverable: true }
     expect(await getRssFeedItemSourceState(otherDeleted.itemId)).toEqual(visible)
     expect(await stateFromView(otherDeleted.itemId)).toEqual(visible)
+  })
+})
+
+describe('getVisibleRssFeedItemIds', () => {
+  it('returns the same items as the view', async () => {
+    const [visible, deleted, feedless, topicDeleted, topicMerged, otherTopicDeleted, user, target] =
+      await Promise.all([
+        itemWithRankedFeeds(),
+        itemWithRankedFeeds(),
+        itemWithRankedFeeds(),
+        itemWithRankedFeeds(),
+        itemWithRankedFeeds(),
+        itemWithRankedFeeds(),
+        createTestUser(),
+        createTestTopic(),
+      ])
+    await Promise.all([
+      softDeleteRssFeedItemsForTest([deleted.itemId]),
+      softDeleteTestRssFeed(feedless.first),
+      softDeleteTestRssFeed(feedless.second),
+      softDeleteTopic(topicDeleted.firstTopic.id, user.id),
+      mergeTopicForTest(topicMerged.firstTopic.id, target.id, user.id),
+      softDeleteTopic(otherTopicDeleted.secondTopic.id, user.id),
+    ])
+    const shown = [visible.itemId, otherTopicDeleted.itemId]
+    const hidden = [
+      randomUUID(),
+      deleted.itemId,
+      feedless.itemId,
+      topicDeleted.itemId,
+      topicMerged.itemId,
+    ]
+
+    expect(await getVisibleRssFeedItemIds([...hidden, ...shown])).toEqual(new Set(shown))
+    for (const id of shown) expect(await stateFromView(id)).not.toBeNull()
+    for (const id of hidden) expect(await stateFromView(id)).toBeNull()
   })
 })
