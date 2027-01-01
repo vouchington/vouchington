@@ -85,7 +85,7 @@ export async function searchPostsVertical(
 export async function searchNewsVertical(
   options: OmnisearchOptions,
   embedding?: number[],
-): Promise<OmnisearchNewsItem[]> {
+): Promise<Array<OmnisearchNewsItem & { storyId: string | null }>> {
   const {
     currentUser,
     textSearchQuery,
@@ -121,6 +121,7 @@ export async function searchNewsVertical(
     return [
       {
         id: result.id,
+        storyId: result.story_id ?? null,
         url: item.url.url,
         title: item.data.title ?? '',
         feed_title: item.rss_feed.title ?? '',

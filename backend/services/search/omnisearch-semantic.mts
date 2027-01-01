@@ -34,7 +34,7 @@ export async function queryEmbedding(
   }
 }
 
-export async function fillMatches<T extends { id: string }>(
+export async function fillMatches<T extends { id: string; storyId?: string | null }>(
   words: T[],
   limit: number,
   embedding: Promise<number[] | undefined>,
@@ -43,10 +43,10 @@ export async function fillMatches<T extends { id: string }>(
   if (words.length >= limit) return words
   const vector = await embedding
   if (!vector) return words
-  const ids = new Set(words.map(row => row.id))
+  const ids = new Set(words.map(row => row.storyId ?? row.id))
   const matches = await search(vector).catch((err: unknown) => {
     onError(err instanceof Error ? err : new Error(String(err)))
     return []
   })
-  return [...words, ...matches.filter(row => !ids.has(row.id))].slice(0, limit)
+  return [...words, ...matches.filter(row => !ids.has(row.storyId ?? row.id))].slice(0, limit)
 }

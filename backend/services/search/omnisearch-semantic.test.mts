@@ -6,6 +6,8 @@ import {
   createTestUser,
   createTestPost,
   insertTestRssFeedDirect,
+  insertTestStory,
+  setTestItemStoryId,
   insertEntityRelation,
   makeRandomEmbedding,
   makeNearbyEmbedding,
@@ -71,19 +73,25 @@ describe('semantic omnisearch', () => {
     for (const row of [post, hidden, mutedPost, blockedPost])
       await addDummyEmbeddingToPost(row.id, { embedding: makeNearbyEmbedding(vector) })
     const feed = await insertTestRssFeedDirect({})
-    const [item] = await upsertRssFeedItems(feed.id, [
-      {
-        title: 'Sunshine',
+    const [item, article, alternate] = await upsertRssFeedItems(
+      feed.id,
+      ['Sunshine', textSearchQuery, 'Another forecast'].map(title => ({
+        title,
         link: `https://example.com/${crypto.randomUUID()}`,
         guid: crypto.randomUUID(),
         pubDate: new Date().toISOString(),
-      },
-    ])
-    await addDummyEmbeddingToRssFeedItem(item.id, { embedding: makeNearbyEmbedding(vector) })
+      })),
+    )
+    const story = await insertTestStory({})
+    await setTestItemStoryId(article.id, story.id)
+    await setTestItemStoryId(alternate.id, story.id)
+    for (const row of [item, alternate])
+      await addDummyEmbeddingToRssFeedItem(row.id, { embedding: makeNearbyEmbedding(vector) })
     const result = await searchOmnisearch({ currentUser, textSearchQuery, limit: 10 }, lookup)
     expect(lookup).toHaveBeenCalledTimes(1)
     expect(result.posts.map(row => row.id)).toEqual([word.id, post.id])
-    expect(result.news.map(row => row.id)).toContain(item.id)
+    expect(result.news.map(row => row.id)).toEqual([article.id, item.id])
+    expect(result.news[0]).not.toHaveProperty('storyId')
   })
 
   it.each(['failure', 'timeout'])('preserves word matches on %s', async mode => {

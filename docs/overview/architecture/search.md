@@ -40,7 +40,7 @@ hashtags and queries with no remaining text skip the lookup. The two content sec
 100 ms from the start of the lookup. A timeout, quota error or failed lookup leaves word results
 intact. A late cache fill can benefit a later request.
 
-Word matches keep their order. Each section with space left appends distinct results from its
+Word matches keep their order. News keeps one article per story across both searches. Each section with space left appends distinct results from its
 existing semantic search in relevance order, keeping hashtag filters and applying viewer exclusions
 to semantic posts. Post suggestions use only the first HNSW scan so selective filters can leave
 slots empty without extending the scan. Combining both query fields directly would require both matches for posts and

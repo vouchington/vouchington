@@ -158,7 +158,8 @@ export async function searchOmnisearch(
     topics: topics.filter(topic => !sourceTopicIds.has(topic.id)).slice(0, options.limit),
     posts: posts.results,
     posts_page_info: posts.page_info,
-    news: newsR.status === 'fulfilled' ? newsR.value : [],
+    news:
+      newsR.status === 'fulfilled' ? newsR.value.map(({ storyId: _storyId, ...item }) => item) : [],
     domains: domainsR.status === 'fulfilled' ? domainsR.value : [],
     communities: communitiesR.status === 'fulfilled' ? communitiesR.value : [],
     people: peopleR.status === 'fulfilled' ? peopleR.value : [],
