@@ -60,6 +60,7 @@ export async function getViewableRssFeedItemIds(
       -- No source feed yields NULL, which rejects the item like a dead owning topic.
       AND (
         SELECT t.deleted_at IS NULL AND t.merged_into_topic_id IS NULL
+        -- no-mistakes-disable-next-line postgres-required-predicates: Rank deleted and merged topics' feeds as view_rss_feed_items does; both filters apply to the chosen feed's topic.
         FROM rss_feed_item_sources rfis
         JOIN rss_feeds rf ON rf.id = rfis.rss_feed_id
         JOIN topics t ON t.id = rf.topic_id
