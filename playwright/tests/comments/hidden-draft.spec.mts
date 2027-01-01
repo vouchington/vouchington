@@ -113,6 +113,23 @@ test.describe('failed writes', () => {
     await retry()
   })
 
+  test('an unchanged edit can leave after a failed save without a discard prompt', async ({
+    page,
+  }) => {
+    const { node, id } = await openDiscussion(page)
+    await node.getByTestId('comment-edit-button').click()
+    await expect(node.getByTestId('comment-edit-textarea')).toHaveValue('By the station.')
+    await page.route(
+      `**/api/v1/posts/${id}`,
+      route => route.fulfill({ status: 500, json: { message: 'Save failed.' } }),
+      { times: 1 },
+    )
+    await node.getByTestId('comment-edit-save-button').click()
+    await expect(page.locator('[data-sonner-toast][data-type="error"]')).toBeVisible()
+    await node.getByTestId('comment-permalink-link').click()
+    await expect(page).toHaveURL(new RegExp(`/comment/${id}$`))
+  })
+
   test('a folded reply can retry its failed write anonymously', async ({ page }) => {
     const { anonymous, retry } = await failWhileFolded(page, 'reply')
     await expect(anonymous).toBeChecked()
