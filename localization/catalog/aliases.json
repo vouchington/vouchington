@@ -8008,6 +8008,7 @@
 {"alias":"extracted.lists.listsSidebarGroup.myLists_94de1d96","consumer":"web","copyId":"copy.extracted.lists.listsSidebarGroup.myLists_94de1d96"},
 {"alias":"extracted.lists.myLists.listsYouFollow","consumer":"web","copyId":"copy.extracted.lists.myLists.listsYouFollow"},
 {"alias":"extracted.lists.myLists.unfollowUnavailable","consumer":"web","copyId":"copy.extracted.lists.myLists.unfollowUnavailable"},
+{"alias":"extracted.lists.myLists.yourLists","consumer":"web","copyId":"copy.extracted.lists.myLists.yourLists"},
 {"alias":"extracted.lists.page.manageYourCuratedLists_1a2b3c4d","consumer":"web","copyId":"copy.extracted.lists.page.manageYourCuratedLists_1a2b3c4d"},
 {"alias":"extracted.lists.page.myLists_94de1d96","consumer":"web","copyId":"copy.extracted.lists.listsSidebarGroup.myLists_94de1d96"},
 {"alias":"extracted.lists.page.youHaveNoListsYet_7ef3cbb9","consumer":"web","copyId":"copy.extracted.lists.page.youHaveNoListsYet_7ef3cbb9"},

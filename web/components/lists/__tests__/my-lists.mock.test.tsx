@@ -121,6 +121,29 @@ describe('MyLists', () => {
     expect(screen.queryByRole('button', { name: 'Load more' })).toBeNull()
   })
 
+  it('heads own lists only when followed lists are shown above them', () => {
+    const { unmount } = render(
+      <MyLists
+        initialData={page(['own'], null)}
+        followedData={page(['followed'], null)}
+      />,
+    )
+    expect(screen.getByRole('region', { name: 'Your lists' })).toHaveTextContent('List own')
+    expect(screen.getByRole('region', { name: 'Lists you follow' })).toHaveTextContent(
+      'List followed',
+    )
+    unmount()
+
+    render(
+      <MyLists
+        initialData={page(['own'], null)}
+        followedData={page([], null)}
+      />,
+    )
+    expect(screen.queryByRole('heading')).toBeNull()
+    expect(screen.queryByRole('region')).toBeNull()
+  })
+
   it('says so when there are no lists', () => {
     render(
       <MyLists

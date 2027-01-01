@@ -65,6 +65,7 @@ export function MyLists({
   const { focus, pending, rows, unfollow } = useUnavailableFollows(unavailable)
   const hasFollowedSection =
     followedLists.length > 0 || followedPagination.hasNextPage || rows.length > 0
+  const showOwnHeading = hasFollowedSection && lists.length > 0
 
   return (
     <div className='space-y-6'>
@@ -137,53 +138,63 @@ export function MyLists({
           </InfiniteScroll>
         </section>
       )}
-      <InfiniteScroll
-        hasNextPage={hasNextPage}
-        endCursor={endCursor}
-        onLoadMore={loadMore}
-        loadingMore={loadingMore}
-        fetchError={fetchError}
-        clearError={clearError}
-        resetKey={resetKey}
-        itemCount={lists.length}
-        emptyState={
-          hasFollowedSection ? null : (
-            <p
-              className='text-muted-foreground'
-              data-pw='my-lists-empty'
-            >
-              {t('extracted.lists.page.youHaveNoListsYet_7ef3cbb9')}
-            </p>
-          )
-        }
-      >
-        <ul className='wrap-anywhere space-y-2'>
-          {lists.map(list => (
-            <li
-              key={list.id}
-              data-pw='my-list-row'
-            >
-              <div className='flex flex-wrap items-center gap-2'>
-                <Link
-                  href={listHref(list)}
-                  data-pw='my-list-item'
-                  className='font-medium hover:underline'
-                >
-                  {list.name}
-                </Link>
-                <ProvenanceBadges
-                  testIdPrefix='list'
-                  provenance={list.provenance}
-                  staffProvenance={list.staff_provenance}
-                />
-              </div>
-              {list.description && (
-                <p className='text-sm text-muted-foreground'>{list.description}</p>
-              )}
-            </li>
-          ))}
-        </ul>
-      </InfiniteScroll>
+      <section aria-labelledby={showOwnHeading ? 'own-lists-heading' : undefined}>
+        {showOwnHeading && (
+          <h2
+            id='own-lists-heading'
+            className='mb-2 text-lg font-semibold'
+          >
+            {t('extracted.lists.myLists.yourLists')}
+          </h2>
+        )}
+        <InfiniteScroll
+          hasNextPage={hasNextPage}
+          endCursor={endCursor}
+          onLoadMore={loadMore}
+          loadingMore={loadingMore}
+          fetchError={fetchError}
+          clearError={clearError}
+          resetKey={resetKey}
+          itemCount={lists.length}
+          emptyState={
+            hasFollowedSection ? null : (
+              <p
+                className='text-muted-foreground'
+                data-pw='my-lists-empty'
+              >
+                {t('extracted.lists.page.youHaveNoListsYet_7ef3cbb9')}
+              </p>
+            )
+          }
+        >
+          <ul className='wrap-anywhere space-y-2'>
+            {lists.map(list => (
+              <li
+                key={list.id}
+                data-pw='my-list-row'
+              >
+                <div className='flex flex-wrap items-center gap-2'>
+                  <Link
+                    href={listHref(list)}
+                    data-pw='my-list-item'
+                    className='font-medium hover:underline'
+                  >
+                    {list.name}
+                  </Link>
+                  <ProvenanceBadges
+                    testIdPrefix='list'
+                    provenance={list.provenance}
+                    staffProvenance={list.staff_provenance}
+                  />
+                </div>
+                {list.description && (
+                  <p className='text-sm text-muted-foreground'>{list.description}</p>
+                )}
+              </li>
+            ))}
+          </ul>
+        </InfiniteScroll>
+      </section>
     </div>
   )
 }

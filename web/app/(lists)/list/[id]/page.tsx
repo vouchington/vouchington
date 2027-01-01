@@ -129,6 +129,7 @@ export default async function ListPage({
                 entityType='list'
                 entityId={list.id}
                 predicate='follow'
+                size='touchSm'
                 inactiveLabel={t('extracted.asides.recommendedTopicsAsideContent.follow_641d1ef6')}
                 activeLabel={t('extracted.shared.followButton.following_344b4271')}
                 errorLabel={t('extracted.asides.recommendedTopicsAsideContent.follow_641d1ef6')}
