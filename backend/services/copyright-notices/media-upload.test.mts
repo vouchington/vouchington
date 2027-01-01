@@ -1,7 +1,10 @@
 import { appendTestCopyrightNoticeSubmission } from '@voucha/test-helpers/copyright-notice-submissions'
 import { appendCopyrightLegalHoldAssessment, resolveCopyrightLegalHold } from './index.mts'
 import { describe, expect, it } from 'vitest'
-import { write } from '@data-stores/psql'
+import {
+  completedUpload,
+  countUploadMatches,
+} from '@voucha/test-helpers/entities/copyright-uploads'
 import { createTestUserDirect } from '@voucha/test-helpers'
 import { useFeatureFlags } from '@voucha/test-helpers/feature-flags'
 import {
@@ -13,21 +16,6 @@ import { canDeliverMediaObject } from '@services/images/media-delivery'
 import { acceptCopyrightNoticeAndImposeRestriction } from './restrictions.mts'
 import { processCopyrightActionIntent } from './action-delivery-process.mts'
 import { randomBytes } from 'node:crypto'
-
-async function completedUpload(owner: string, type: string, digest: Buffer) {
-  const { rows } = await write<{ id: string }>(
-    `/* createPrivateTestUpload */
-    INSERT INTO media_uploads(user_id,content_type,content_length,status)
-    VALUES ($1,$2,100,'processing') RETURNING id`,
-    [owner, type],
-  )
-  const id = rows[0]!.id
-  await write(
-    `/* finishPrivateTestUpload */ UPDATE media_uploads SET status='complete', sha256=$2 WHERE id=$1`,
-    [id, digest],
-  )
-  return id
-}
 
 describe('private upload copyright', () => {
   useFeatureFlags('privateMediaUploads')
@@ -51,12 +39,7 @@ describe('private upload copyright', () => {
     const key = `derived/${id}/mobile.mp4`
     expect(await canDeliverMediaObject(id, key)).toBe(false)
     const copy = await completedUpload(owner.id, type, digest)
-    const matches = () =>
-      write(
-        `/* testUploadMatches */ SELECT id FROM copyright_staydown_matches WHERE media_upload_id=$1 AND match_kind='exact'`,
-        [copy],
-      )
-    expect((await matches()).rowCount).toBe(1)
+    expect(await countUploadMatches(copy)).toBe(1)
     const { now, restore } = await createCounterNoticeRestoreIntent({
       claimant: owner,
       moderator,
@@ -67,7 +50,7 @@ describe('private upload copyright', () => {
     })
     expect(await processCopyrightActionIntent(restore.id, now)).toBe('applied')
     expect(await canDeliverMediaObject(id, key)).toBe(true)
-    expect((await matches()).rowCount).toBe(0)
+    expect(await countUploadMatches(copy)).toBe(0)
     const holdSubmission = await appendTestCopyrightNoticeSubmission({
       noticeId: notice.id,
       kind: 'court_or_ccb_hold',

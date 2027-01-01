@@ -1,5 +1,8 @@
 import { useFeatureFlags } from '@voucha/test-helpers/feature-flags'
-import { write } from '@data-stores/psql'
+import {
+  completedUpload,
+  readStaffUploadTarget,
+} from '@voucha/test-helpers/entities/copyright-uploads'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createParsedCopyrightEmailIntake } from '@voucha/test-helpers/copyright-email-intake-fixtures'
 import { createCopyrightFormFixture } from '@voucha/test-helpers/copyright-route-fixtures'
@@ -68,17 +71,7 @@ describe('staff approval of a private upload', () => {
     const staff = createRequest()
     await staff.authenticateAs(await createTestUser({ extraRoles: ['moderator'] }))
     const owner = await createTestUser()
-    const { rows } = await write<{ id: string }>(
-      `/* staffReviewTestUpload */
-      INSERT INTO media_uploads(user_id,content_type,content_length,status)
-      VALUES ($1,'video/mp4',100,'processing') RETURNING id`,
-      [owner.id],
-    )
-    const id = rows[0]!.id
-    await write(
-      `/* validateStaffReviewTestUpload */ UPDATE media_uploads SET status='complete', sha256=$2 WHERE id=$1`,
-      [id, Buffer.alloc(32)],
-    )
+    const id = await completedUpload(owner.id, 'video/mp4', Buffer.alloc(32))
     const response = await staff
       .post(`/api/v1/copyright-email-intakes/${intake.id}/approvals`)
       .send({
@@ -88,13 +81,8 @@ describe('staff approval of a private upload', () => {
         manual_fallback_reason: 'No recommendation available.',
       })
       .expect(201)
-    const result = await write(
-      `/* readStaffUploadTarget */
-      SELECT binding.media_upload_id FROM copyright_notice_targets target
-      JOIN copyright_notice_target_images binding ON binding.copyright_notice_target_id=target.id
-      WHERE target.copyright_notice_id=$1`,
-      [response.body.copyright_notice.id],
-    )
-    expect(result.rows).toEqual([{ media_upload_id: id }])
+    expect(await readStaffUploadTarget(response.body.copyright_notice.id)).toEqual([
+      { media_upload_id: id },
+    ])
   })
 })
