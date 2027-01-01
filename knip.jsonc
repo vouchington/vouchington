@@ -320,7 +320,7 @@
         // Invoked by shell smoke tests and the Docker health check.
         "scripts/check-client-chunks.ts",
         "scripts/check-health.ts",
-        "scripts/tests/check-origin-cache.mts",
+        "test-helpers/check-origin-cache.mts",
         "test-helpers/compile-localization-smoke-catalog.mts",
         "test-helpers/localization-smoke-backend.mts",
         // Reached only via the `web-storybook-browser` Vitest project's `setupFiles` string

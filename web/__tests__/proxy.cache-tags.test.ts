@@ -1,5 +1,6 @@
 import {
   installProxyTestDoubles,
+  mockNextResponseRewrite,
   makeRequest,
   resetProxyTestDoubles,
 } from '@/test-helpers/proxy-session.mock-support'
@@ -105,6 +106,14 @@ describe('shared HTML cache tags', () => {
       expect.objectContaining({ method: 'HEAD' }),
     )
     expect(response.headers.get('Cache-Tag')).toBe('user:author-id')
+  })
+  it('renders a public missing post through the unmatched route without another lookup', async () => {
+    fetchMock.mockResolvedValueOnce(new Response(null, { status: 404 }))
+    await proxy(cacheFill('/discussion/missing'))
+    expect(mockNextResponseRewrite).toHaveBeenCalledWith(
+      new URL('http://localhost/missing-post'),
+      expect.objectContaining({ headers: { 'Cache-Control': 'public' } }),
+    )
   })
 
   it('prevents a shared cache fill when the author dependency lookup fails', async () => {
