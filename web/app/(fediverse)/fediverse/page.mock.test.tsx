@@ -1,5 +1,4 @@
 import '@/test-helpers/i18n/mock-json-messages'
-import type { ReactNode } from 'react'
 import { render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -40,21 +39,9 @@ vi.mock(import('@/components/page-with-aside'), () => ({
   PageWithAside: mockPageWithAside,
 }))
 
-vi.mock(
-  import('@/components/ui/button'),
-  () =>
-    ({
-      Button: ({ children }: { children: ReactNode }) => children,
-    }) as unknown as typeof import('@/components/ui/button'),
-)
-
-vi.mock(
-  import('@/components/ui/input'),
-  () =>
-    ({
-      Input: (props: React.InputHTMLAttributes<HTMLInputElement>) => <input {...props} />,
-    }) as unknown as typeof import('@/components/ui/input'),
-)
+vi.mock(import('./search-controls'), () => ({
+  FediverseFilters: () => <div />,
+}))
 
 vi.mock(import('@/lib/seo/metadata'), () => ({
   createPageMetadata: vi.fn<VitestLooseMock>().mockReturnValue({}),
@@ -148,17 +135,14 @@ describe('FediversePage', () => {
     expect(screen.getByText('No results from this provider.')).toBeInTheDocument()
   })
 
-  it('renders the Lemmy provider filter and searches it end-to-end', async () => {
+  it('searches only Lemmy when the address names it', async () => {
     mockGetFediverseSearch.mockResolvedValue({
       buckets: [{ provider: 'lemmy', status: 'ok', items: [] }],
     })
 
-    const ui = await FediversePage({
-      searchParams: Promise.resolve({ q: 'test', provider: 'lemmy' }),
-    })
-    render(ui)
+    render(await FediversePage({ searchParams: Promise.resolve({ q: 'test', provider: 'lemmy' }) }))
 
-    expect(screen.getByRole('link', { name: 'Lemmy' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Lemmy' })).toBeInTheDocument()
     expect(mockGetFediverseSearch).toHaveBeenCalledWith({
       q: 'test',
       providers: ['lemmy'],

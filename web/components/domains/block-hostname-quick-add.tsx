@@ -15,6 +15,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
+import { FILTER_CONTROL_HEIGHT } from '@/components/shared/filter-control-height'
 import { createHostname } from '@/lib/api/client/hostnames'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { toastError } from '@/lib/on-error'
@@ -74,13 +75,14 @@ export function BlockHostnameQuickAdd({ isAdmin }: Props) {
           value={hostname}
           onChange={e => setHostname(e.target.value)}
           placeholder={t('extracted.domains.blockHostnameQuickAdd.exampleCom_a379a6f6')}
-          className='min-w-40 flex-1'
+          className={`min-w-40 flex-1 ${FILTER_CONTROL_HEIGHT}`}
           disabled={isBusy}
         />
         <Button
           data-pw='block-hostname-quick-add-block-hostname'
           type='submit'
           variant='destructive'
+          className={FILTER_CONTROL_HEIGHT}
           disabled={isBusy || !hostname.trim()}
         >
           {t('extracted.domains.blockHostnameQuickAdd.blockHostname_60473140')}

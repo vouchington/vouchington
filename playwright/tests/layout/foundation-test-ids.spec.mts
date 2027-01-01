@@ -59,11 +59,11 @@ test.describe('Signed-out foundation test ids', () => {
     const searchInput = page.getByLabel('Search Fediverse')
     await expect(searchInput).toBeEnabled()
     await searchInput.pressSequentially('voucha')
-    const submitButton = page.getByTestId('fediverse-submit')
+    const submitButton = page.getByTestId('list-filters-search-submit')
     await expect(submitButton).toBeEnabled()
     await submitButton.click()
 
-    await expect(page).toHaveURL(/\/fediverse\?q=voucha&provider=peertube/)
+    await expect(page).toHaveURL(/\/fediverse\?provider=peertube&q=voucha/)
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Fediverse')
     await expect(searchInput).toHaveValue('voucha')
   })

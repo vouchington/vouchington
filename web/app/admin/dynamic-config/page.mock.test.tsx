@@ -58,7 +58,7 @@ describe('DynamicConfigPage', () => {
     expect(screen.getByText('Feature Flags')).toBeInTheDocument()
     expect(screen.getByText('reCAPTCHA')).toBeInTheDocument()
 
-    fireEvent.change(screen.getByRole('textbox', { name: 'Search namespaces' }), {
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Search namespaces' }), {
       target: { value: 'captcha' },
     })
 

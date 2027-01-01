@@ -46,12 +46,14 @@ test.describe('Admin OAuth Clients', () => {
     await page.setViewportSize({ width: 1440, height: 900 })
     await navigateTo(page, '/admin/oauth-clients')
     await page
-      .getByRole('group', { name: 'Verification status' })
+      .getByRole('navigation', { name: 'Verification status' })
       .getByRole('link', { name: 'Verified', exact: true })
       .click()
     await expect(page).toHaveURL(/verification=verified/)
 
-    const filterLinks = page.getByRole('group', { name: 'Verification status' }).getByRole('link')
+    const filterLinks = page
+      .getByRole('navigation', { name: 'Verification status' })
+      .getByRole('link')
     await expect(filterLinks).toHaveCount(3)
     const boxes = await filterLinks.evaluateAll(nodes =>
       nodes.map(node => {
@@ -69,7 +71,7 @@ test.describe('Admin OAuth Clients', () => {
     cleanup.defer(() => deleteTestOAuthClients(ids))
     await navigateTo(page, '/admin/oauth-clients')
     const allFilter = page
-      .getByRole('group', { name: 'Verification status' })
+      .getByRole('navigation', { name: 'Verification status' })
       .getByRole('link', { name: 'All', exact: true })
     await expect(allFilter).toBeVisible()
     await allFilter.click()
@@ -135,7 +137,7 @@ test.describe('Admin OAuth Clients', () => {
       await navigateTo(page, '/admin/oauth-clients')
       await expect(page.getByTestId('admin-oauth-clients-filter-unverified')).toBeVisible()
       await page
-        .getByRole('group', { name: 'Verification status' })
+        .getByRole('navigation', { name: 'Verification status' })
         .getByRole('link', { name: 'Unverified', exact: true })
         .click()
       await expect(page).toHaveURL(/\/admin\/oauth-clients\?verification=unverified$/)

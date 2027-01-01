@@ -2,7 +2,6 @@ export const dynamic = 'force-dynamic'
 
 import { notFound } from 'next/navigation'
 import { Suspense } from 'react'
-import Link from 'next/link'
 import type { Metadata } from 'next'
 import { getList, getListItems } from '@/lib/api/server/lists'
 import { getCurrentUser } from '@/lib/auth/get-current-user'
@@ -13,6 +12,7 @@ import { ListItemsAccumulator } from './list-items-accumulator'
 import { getTranslations } from '@/lib/i18n/get-translations'
 import { listHref } from '@/lib/links/entity-href'
 import { createPageMetadata, createUnlistedPageMetadata } from '@/lib/seo/metadata'
+import { LinkTab, LinkTabs } from '@/components/shared/link-tabs'
 import { UnreadFilter } from '@/components/shared/unread-filter'
 import { RssFeedLink } from '@/components/shared/rss-feed-link'
 import nextDynamic from 'next/dynamic'
@@ -149,36 +149,27 @@ export default async function ListPage({
         )}
       </div>
 
-      <nav
-        className='flex gap-1 border-b'
-        aria-label={t('extracted.id.page.contentType_6f51cb04')}
+      <LinkTabs
+        label={t('extracted.id.page.contentType_6f51cb04')}
         data-pw='list-tabs'
       >
         {tabs.map(tab => {
           const query = new URLSearchParams()
           if (tab.key !== 'all') query.set('tab', tab.key)
           if (unread) query.set('unread', '1')
-          const href = query.size ? `/list/${id}?${query}` : `/list/${id}`
-          const isActive = activeTab === tab.key
           return (
-            <Link
+            <LinkTab
               key={tab.key}
-              href={href}
-              prefetch={false}
-              className={`px-3 py-2 text-sm font-medium transition-colors ${
-                isActive
-                  ? 'border-b-2 border-primary text-primary'
-                  : 'text-muted-foreground hover:text-foreground'
-              }`}
+              href={query.size ? `/list/${id}?${query}` : `/list/${id}`}
+              active={activeTab === tab.key}
               // oxlint-disable-next-line no-mistakes/playwright-literals -- static template over finite tab key enum
               data-pw={`list-tab-${tab.key}`}
-              aria-current={isActive ? 'page' : undefined}
             >
               {tab.label}
-            </Link>
+            </LinkTab>
           )
         })}
-      </nav>
+      </LinkTabs>
 
       <Suspense>
         <UnreadFilter />

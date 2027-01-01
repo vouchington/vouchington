@@ -28,6 +28,7 @@ export function ReportIntegrityFlagsHeader(props: ReportIntegrityFlagsHeaderProp
         pending: t('extracted.flags.reportIntegrityFlagsHeader.pending_331551b0'),
         refresh: t('extracted.flags.reportIntegrityFlagsHeader.refreshFlags_2bf69363'),
         resolved: t('extracted.flags.reportIntegrityFlagsHeader.resolved_5be3c2c8'),
+        sections: t('extracted.intents.admin.reportIntegrity_7d7661b2'),
         status: t('extracted.flags.reportIntegrityFlagsHeader.filterFlagsByStatus_dc937672'),
         title: t('extracted.flags.reportIntegrityFlagsHeader.reportIntegrityFlags_b3271a57'),
       }}

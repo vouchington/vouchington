@@ -1,6 +1,7 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
+import { FILTER_CONTROL_HEIGHT } from '@/components/shared/filter-control-height'
 import { Label } from '@/components/ui/label'
 import {
   Select,
@@ -51,7 +52,7 @@ export function DateRangeFilter({ range }: Props) {
       >
         <SelectTrigger
           id='range-select'
-          className='w-36'
+          className={`w-36 ${FILTER_CONTROL_HEIGHT}`}
         >
           <SelectValue placeholder={t('extracted.growth.dateRangeFilter.selectRange_7ee47c02')} />
         </SelectTrigger>

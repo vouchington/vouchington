@@ -7,7 +7,7 @@ import { AdminPageHeader } from '@/components/admin/admin-page-header'
 import { Breadcrumbs } from '@/components/ui/breadcrumb'
 import { buildBreadcrumbsForPath } from '@/lib/navigation/breadcrumbs'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
+import { SearchInput } from '@/components/shared/search-input'
 import { DynamicConfigNamespacePanel } from './namespace-panel'
 import { useDynamicConfigState } from './dynamic-config-state'
 import { useTranslations } from '@/lib/i18n/use-translations'
@@ -54,7 +54,7 @@ export default function DynamicConfigPage() {
       </div>
       <div className='grid grid-cols-1 gap-6 lg:grid-cols-[280px_minmax(0,1fr)]'>
         <aside className='min-w-0 space-y-3'>
-          <Input
+          <SearchInput
             value={query}
             onChange={event => setQuery(event.target.value)}
             placeholder={t('extracted.dynamicConfig.page.searchNamespaces_0fc2213d')}

@@ -25,5 +25,6 @@ describe('RssBookmarkTypeFilter', () => {
       '/my/news-items/saved',
     )
     expect(screen.getByRole('link', { name: 'Videos' })).toHaveAttribute('href', '/my/videos/saved')
+    expect(screen.getByRole('link', { current: 'page' })).toHaveTextContent('Videos')
   })
 })

@@ -1,10 +1,10 @@
 'use client'
 
-import Link from 'next/link'
 import { RefreshCw } from 'lucide-react'
 import { AdminPageHeader } from '@/components/admin/admin-page-header'
+import { FILTER_CONTROL_HEIGHT } from '@/components/shared/filter-control-height'
+import { LinkTab, LinkTabs } from '@/components/shared/link-tabs'
 import { Button } from '@/components/ui/button'
-import { ButtonGroup } from '@/components/ui/button-group'
 import {
   Select,
   SelectContent,
@@ -22,6 +22,8 @@ interface IntegrityFlagsHeaderLabels {
   pending: string
   refresh: string
   resolved: string
+  /** Names the row of links between the flags and the penalties. */
+  sections: string
   status: string
   title: string
 }
@@ -58,41 +60,32 @@ export function IntegrityFlagsHeader({
         title={labels.title}
         description={labels.description}
       >
-        <ButtonGroup>
-          <Button
-            asChild
-            variant='secondary'
-            size='touchSm'
+        <LinkTabs
+          label={labels.sections}
+          className='w-auto max-w-full'
+        >
+          <LinkTab
+            href={flagsHref}
+            active
+            data-pw='integrity-flags-header-flags-link'
           >
-            <Link
-              data-pw='integrity-flags-header-flags-link'
-              href={flagsHref}
-              prefetch={false}
-            >
-              {labels.flags}
-            </Link>
-          </Button>
-          <Button
-            asChild
-            variant='outline'
-            size='touchSm'
+            {labels.flags}
+          </LinkTab>
+          <LinkTab
+            href={penaltiesHref}
+            active={false}
+            // oxlint-disable-next-line no-mistakes/playwright-literals, no-mistakes/playwright-defaults -- each flags page passes its own literal penalties tab id
+            data-pw={penaltiesPw}
           >
-            <Link
-              href={penaltiesHref}
-              prefetch={false}
-              // oxlint-disable-next-line no-mistakes/playwright-literals, no-mistakes/playwright-defaults -- each flags page passes its own literal penalties tab id
-              data-pw={penaltiesPw}
-            >
-              {labels.penalties}
-            </Link>
-          </Button>
-        </ButtonGroup>
+            {labels.penalties}
+          </LinkTab>
+        </LinkTabs>
         <Select
           value={selectedStatus}
           onValueChange={value => onStatusChange(value as IntegrityFlagStatusFilter)}
         >
           <SelectTrigger
-            className='w-36'
+            className={`w-36 ${FILTER_CONTROL_HEIGHT}`}
             aria-label={labels.status}
             // oxlint-disable-next-line no-mistakes/playwright-literals, no-mistakes/playwright-defaults -- vote passes a literal id; report omits it so a default would add a ghost selector
             data-pw={statusFilterPw}
@@ -109,7 +102,7 @@ export function IntegrityFlagsHeader({
         <Button
           data-pw='integrity-flags-header-refresh'
           variant='outline'
-          size='touchIcon'
+          className={`w-11 px-0 sm:w-9 ${FILTER_CONTROL_HEIGHT}`}
           onClick={onRefresh}
           aria-label={labels.refresh}
           disabled={isPending}

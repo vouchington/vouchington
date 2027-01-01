@@ -1,12 +1,7 @@
-web/app/(fediverse)/fediverse/page.tsx 'All'
-web/app/(fediverse)/fediverse/page.tsx 'Fediverse providers'
 web/app/(fediverse)/fediverse/page.tsx 'Fediverse'
-web/app/(fediverse)/fediverse/page.tsx 'Search Fediverse'
-web/app/(fediverse)/fediverse/page.tsx 'Search posts, profiles, videos, and instances'
 web/app/(fediverse)/fediverse/page.tsx Enter a search term to start.
 web/app/(fediverse)/fediverse/page.tsx Fediverse
 web/app/(fediverse)/fediverse/page.tsx No Fediverse results found.
-web/app/(fediverse)/fediverse/page.tsx Search
 web/app/(fediverse)/fediverse/page.tsx Search PeerTube, Mastodon, Lemmy, and Bluesky.
 web/app/(fediverse)/fediverse/provider-bucket.tsx No results from this provider.
 web/app/(podcasts)/podcasts/[category]/page.tsx `${displayName} Podcasts`
