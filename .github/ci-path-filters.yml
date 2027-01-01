@@ -138,7 +138,9 @@ web:
   - 'pnpm-workspace.yaml'
   - 'backend/types/**'
   - 'ts-shared/**'
+  - 'localization/catalog/aliases.json'
   - 'localization/catalog/routes.json'
+  - 'localization/catalog/translations/*.json'
   - 'web/**'
 storybook:
   - '.github/ci-path-filters.yml'
@@ -449,7 +451,9 @@ build-web:
   - '.trivyignore.yaml'
   - 'ci/resolve-published-images.sh'
   - 'ci/curl-to.sh'
+  - 'localization/catalog/aliases.json'
   - 'localization/catalog/routes.json'
+  - 'localization/catalog/translations/*.json'
   - 'web/**'
   - 'web/Dockerfile'
   - 'ts-shared/**'
@@ -533,7 +537,7 @@ portability:
 
 # Runtime filters use the every quantifier; primary filters above use some.
 runtime-web:
-  - '{.github/ci-path-filters.yml,test-helpers/bun-test/**,backend/test-helpers/aws-emulator*.mts,backend/test-helpers/vitest.setup.aws-emulator*.mts,backend/test-helpers/s3-test-environment.mts,ci/setup-web-integration.mts,ci/run-pnpm-command.mts,ci/timeout-headroom.mts,ci/stale-test-cache-cleanup.mts,api-contracts/**,api-fixtures/**,vitest.config.mts,test-helpers/vitest-config/storybook-browser-project.mts,test-helpers/vitest-config/web-projects.mts,package.json,pnpm-lock.yaml,pnpm-workspace.yaml,backend/types/**,ts-shared/**,localization/catalog/routes.json,web/**}'
+  - '{.github/ci-path-filters.yml,test-helpers/bun-test/**,backend/test-helpers/aws-emulator*.mts,backend/test-helpers/vitest.setup.aws-emulator*.mts,backend/test-helpers/s3-test-environment.mts,ci/setup-web-integration.mts,ci/run-pnpm-command.mts,ci/timeout-headroom.mts,ci/stale-test-cache-cleanup.mts,api-contracts/**,api-fixtures/**,vitest.config.mts,test-helpers/vitest-config/storybook-browser-project.mts,test-helpers/vitest-config/web-projects.mts,package.json,pnpm-lock.yaml,pnpm-workspace.yaml,backend/types/**,ts-shared/**,localization/catalog/aliases.json,localization/catalog/routes.json,localization/catalog/translations/*.json,web/**}'
 runtime-storybook:
   - '{.github/ci-path-filters.yml,test-helpers/bun-test/**,ci/storybook-pages*.mts,cloudflare-worker/package.json,cloudflare-worker/src/internal-reference-basic-auth-challenge.mts,cloudflare-worker/src/storybook-pages-auth.mts,localization/catalog/routes.json,web/**,vitest.config.mts,test-helpers/vitest-config/environment.mts,test-helpers/vitest-config/storybook-browser-aliases.mts,test-helpers/vitest-config/storybook-browser-project.mts,test-helpers/vitest-config/storybook-browser-optimize-deps.mts,test-helpers/vitest-config/web-projects.mts,pnpm-lock.yaml}'
   - '!web/.dependency-cruiser.cjs'
@@ -620,7 +624,7 @@ runtime-web-integration:
   - '!web/**/*.stories.tsx'
   - '!cloudflare-worker/**/test-*.mts'
 runtime-build-web:
-  - '{.github/ci-path-filters.yml,playwright/**,.github/actions/build-web-images/**,.github/workflows/publish-web-images.yml,.trivyignore.yaml,ci/curl-to.sh,ci/resolve-published-images.sh,ci/prepare-trivy-db.sh,package.json,pnpm-lock.yaml,pnpm-workspace.yaml,localization/catalog/routes.json,web/**,web/Dockerfile,ts-shared/**,backend/types/**,.dockerignore,.hadolint.yaml}'
+  - '{.github/ci-path-filters.yml,playwright/**,.github/actions/build-web-images/**,.github/workflows/publish-web-images.yml,.trivyignore.yaml,ci/curl-to.sh,ci/resolve-published-images.sh,ci/prepare-trivy-db.sh,package.json,pnpm-lock.yaml,pnpm-workspace.yaml,localization/catalog/aliases.json,localization/catalog/routes.json,localization/catalog/translations/*.json,web/**,web/Dockerfile,ts-shared/**,backend/types/**,.dockerignore,.hadolint.yaml}'
   - '!web/.dependency-cruiser.cjs'
   - '!**/*.md'
   - '!**/*.mdx'

@@ -14,6 +14,12 @@ export const UNRESOLVED_IMPORT_EXCLUSIONS: readonly UnresolvedImportExclusion[] 
     reason:
       'Not committed: no-mistakes leaves ignored files out (jongleberry/no-mistakes#8682). It holds no message keys.',
   },
+  {
+    file: 'web/lib/i18n/error-page-translator.ts',
+    specifier: './error-page-messages.generated.mts',
+    reason:
+      'Not committed: no-mistakes leaves ignored files out (jongleberry/no-mistakes#8682). The error pages name the message keys they use.',
+  },
 ]
 
 export function asResolveCheckBatch(result: unknown): ResolveCheckBatchResult | undefined {

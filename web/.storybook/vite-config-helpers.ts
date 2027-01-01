@@ -1,3 +1,4 @@
+import '../generate-error-page-messages.mts'
 import { fileURLToPath } from 'node:url'
 import { postDetailAlias, postDetailAsideAliases } from './post-detail-aside-aliases'
 import { transformWithOxc, type Alias, type Plugin } from 'vite'
@@ -132,9 +133,7 @@ export function buildStorybookAliases(workspaceAliases: Alias[]): Alias[] {
       ),
     },
     {
-      // ReferralValidationsSettings is an async Server Component (calls getTranslations(),
-      // which reaches next/headers). React 19 cannot render async components client-side, so
-      // stub it.
+      // ReferralValidationsSettings is an async Server Component that calls getTranslations().
       find: '@/components/topics/settings/referral-validations-settings',
       replacement: fileURLToPath(
         new URL('../storybook/mocks/referral-validations-settings.tsx', import.meta.url),

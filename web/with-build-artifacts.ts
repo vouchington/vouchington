@@ -3,7 +3,11 @@ import { join } from 'node:path'
 import type { NextConfig } from 'next'
 import { PHASE_DEVELOPMENT_SERVER, PHASE_PRODUCTION_BUILD } from 'next/constants'
 
-const GENERATORS = ['generate-membership-benefit-catalog.ts', 'generate-route-selectors.mts']
+const GENERATORS = [
+  'generate-membership-benefit-catalog.ts',
+  'generate-error-page-messages.mts',
+  'generate-route-selectors.mts',
+]
 
 /** The standalone server uses the bundled artifacts without build-time dependencies. */
 export function withBuildArtifacts(config: NextConfig) {
