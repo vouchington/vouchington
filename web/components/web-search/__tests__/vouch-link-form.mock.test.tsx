@@ -135,7 +135,7 @@ describe('VouchLinkButton', () => {
   it.each([
     ['https://example.com/a', 'https://example.com/a'],
     ['  example.com/a  ', 'example.com/a'],
-    ['mailto:alice@example.com', 'mailto:alice@example.com'],
+    ['mailto:tests+linkvouch@voucha.ai', 'mailto:tests+linkvouch@voucha.ai'],
   ])('vouches for %j and refreshes the list', async (typed, sent) => {
     render(<VouchLinkButton />)
     submit(typed)

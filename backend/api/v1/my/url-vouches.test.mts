@@ -112,10 +112,9 @@ describe('POST /api/v1/my/url-vouches', () => {
     'not a link',
     'ftp://example.com/file',
     'http://localhost/x',
-    'mailto:alice@example.com',
-    'mailto:42@example.com',
-    'alice@example.com',
-    'https://alice@example.com/page',
+    'mailto:tests+linkvouch@voucha.ai',
+    'tests+linkvouch@voucha.ai',
+    'https://tests+linkvouch@voucha.ai/page',
   ])('refuses %s', async url => {
     const request = await signIn(await createTestUser())
     await request.post('/api/v1/my/url-vouches').send({ url }).expect(422)
