@@ -16,4 +16,5 @@ export type EntityRelationEntityType =
   | 'review'
   | 'discussion'
   | 'community'
+  | 'list'
   | 'remote_actor'

@@ -8,28 +8,19 @@ import { getList, getListItems } from '@/lib/api/server/lists'
 import { getCurrentUser } from '@/lib/auth/get-current-user'
 import { ProvenanceBadges } from '@/components/provenance/provenance-badges'
 import { ListPageActions } from './list-page-actions'
+import { getListMediaTabs, TAB_MEDIA_TYPES } from './list-tabs'
 import { ListItemsAccumulator } from './list-items-accumulator'
 import { getTranslations } from '@/lib/i18n/get-translations'
 import { listHref } from '@/lib/links/entity-href'
 import { createPageMetadata, createUnlistedPageMetadata } from '@/lib/seo/metadata'
 import { UnreadFilter } from '@/components/shared/unread-filter'
+import { RssFeedLink } from '@/components/shared/rss-feed-link'
+import nextDynamic from 'next/dynamic'
+import type { EntityBookmarkButtonProps } from '@/components/shared/entity-bookmark-button'
 
-type Translate = Awaited<ReturnType<typeof getTranslations>>
-
-const TAB_MEDIA_TYPES: Record<string, string | undefined> = {
-  reading: 'article',
-  watch: 'video',
-  listen: 'audio',
-}
-
-function getTabs(t: Translate) {
-  return [
-    { key: 'all', label: t('extracted.id.page.all_1d2e3f4a') },
-    { key: 'reading', label: t('extracted.id.page.reading_5b6c7d8e') },
-    { key: 'watch', label: t('extracted.id.page.watch_9f0a1b2c') },
-    { key: 'listen', label: t('extracted.id.page.listen_3d4e5f6a') },
-  ] as const
-}
+const EntityBookmarkButton = nextDynamic<EntityBookmarkButtonProps>(() =>
+  import('@/components/shared/entity-bookmark-button').then(mod => mod.EntityBookmarkButton),
+)
 
 export async function generateMetadata({
   params,
@@ -42,11 +33,22 @@ export async function generateMetadata({
   const { list } = data
   const createMetadata =
     list.visibility === 'public' ? createPageMetadata : createUnlistedPageMetadata
-  return createMetadata({
+  const metadata = createMetadata({
     title: list.name,
     description: list.description ?? undefined,
     path: listHref(list),
   })
+  if (list.visibility !== 'public') return metadata
+  return {
+    ...metadata,
+    alternates: {
+      ...metadata.alternates,
+      types: {
+        ...metadata.alternates?.types,
+        'application/rss+xml': `/rss/lists/${list.id}`,
+      },
+    },
+  }
 }
 
 export default async function ListPage({
@@ -68,7 +70,7 @@ export default async function ListPage({
   if (!listData) notFound()
   const { list } = listData
 
-  const tabs = getTabs(t)
+  const tabs = getListMediaTabs(t)
   const rawTab = sp.tab ?? 'all'
   const activeTab = tabs.some(tab => tab.key === rawTab)
     ? (rawTab as (typeof tabs)[number]['key'])
@@ -119,6 +121,29 @@ export default async function ListPage({
               visibility: list.visibility,
             }}
           />
+        )}
+        {list.visibility === 'public' && (
+          <div className='flex items-center gap-2'>
+            {currentUser && !isOwner && (
+              <EntityBookmarkButton
+                entityType='list'
+                entityId={list.id}
+                predicate='follow'
+                size='touchSm'
+                inactiveLabel={t('extracted.asides.recommendedTopicsAsideContent.follow_641d1ef6')}
+                activeLabel={t('extracted.shared.followButton.following_344b4271')}
+                errorLabel={t('extracted.asides.recommendedTopicsAsideContent.follow_641d1ef6')}
+                data-pw='list-follow-button'
+              />
+            )}
+            <RssFeedLink
+              href={`/rss/lists/${list.id}`}
+              label={t('extracted.apiKeysManager.createApiKeyForm.rssFeed_8058db69')}
+              withLabel
+              asButton
+              data-pw='list-rss-link'
+            />
+          </div>
         )}
       </div>
 

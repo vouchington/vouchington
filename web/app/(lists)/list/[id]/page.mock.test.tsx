@@ -59,6 +59,9 @@ vi.mock(import('@/components/lists/list-item-row'), () => ({
 vi.mock(import('./list-page-actions'), () => ({
   ListPageActions: () => <div data-testid='list-page-actions' />,
 }))
+vi.mock(import('@/components/shared/entity-bookmark-button'), () => ({
+  EntityBookmarkButton: ({ inactiveLabel }) => <button type='button'>{inactiveLabel}</button>,
+}))
 
 import ListPage, { generateMetadata } from './page'
 
@@ -104,6 +107,20 @@ describe('ListPage', () => {
     render(await ListPage({ params: Promise.resolve({ id: 'list-1' }) }))
     const heading = document.querySelector('[data-pw="list-name"]')
     expect(heading?.textContent).toContain('My Reading List')
+  })
+
+  it('offers follow and RSS to a signed-in visitor to a public list', async () => {
+    mockGetCurrentUser.mockResolvedValue({ id: 'visitor' })
+    mockGetList.mockResolvedValue({ list: makeList({ visibility: 'public' }) })
+    mockGetListItems.mockResolvedValue(emptyItemsResponse)
+    const metadata = await generateMetadata({ params: Promise.resolve({ id: 'list-1' }) })
+    expect(metadata.alternates?.types?.['application/rss+xml']).toBe('/rss/lists/list-1')
+    render(await ListPage({ params: Promise.resolve({ id: 'list-1' }) }))
+    expect(await screen.findByRole('button', { name: 'Follow' })).toBeEnabled()
+    expect(screen.getByRole('link', { name: 'RSS feed' })).toHaveAttribute(
+      'href',
+      '/rss/lists/list-1',
+    )
   })
 
   it('shows empty state when list has no items', async () => {

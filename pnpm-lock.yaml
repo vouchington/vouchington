@@ -3699,15 +3699,30 @@ importers:
       '@jongleberry/api-server':
         specifier: ^3.1.2
         version: 3.1.2
+      '@modules/utils':
+        specifier: workspace:^
+        version: link:../modules/utils
       '@services/api-keys':
         specifier: workspace:^
         version: link:../services/api-keys
+      '@services/lists':
+        specifier: workspace:^
+        version: link:../services/lists
+      '@services/posts':
+        specifier: workspace:^
+        version: link:../services/posts
+      '@services/rss-feed-items':
+        specifier: workspace:^
+        version: link:../services/rss-feed-items
       '@services/rss-xml':
         specifier: workspace:^
         version: link:../services/rss-xml
       '@ts-shared/cache':
         specifier: workspace:^
         version: link:../../ts-shared/cache
+      '@ts-shared/utils':
+        specifier: workspace:^
+        version: link:../../ts-shared/utils
       '@voucha/api':
         specifier: workspace:^
         version: link:../api
@@ -7338,6 +7353,9 @@ importers:
       '@services/entity-relations':
         specifier: workspace:^
         version: link:../entity-relations
+      '@services/lists':
+        specifier: workspace:^
+        version: link:../lists
       '@services/posts':
         specifier: workspace:^
         version: link:../posts

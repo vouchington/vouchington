@@ -1,6 +1,7 @@
 import sql from 'sql-template-strings'
 
 export type ListItemReadOptions = {
+  includeRootPostType?: boolean
   unreadKeys?: boolean
   read?: boolean
   currentUserId?: string

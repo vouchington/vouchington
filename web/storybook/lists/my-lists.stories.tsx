@@ -35,9 +35,18 @@ export const Default: Story = {
       },
       page_info,
     },
+    followedData: {
+      unavailable_list_ids: ['hidden-list'],
+      results: [{ __entity_type: 'list', id: 'list-essays' }],
+      lists: { 'list-essays': { id: 'list-essays', name: 'Essays', description: null } },
+      page_info,
+    },
   },
 }
 
 export const Empty: Story = {
-  args: { initialData: { results: [], lists: {}, page_info } },
+  args: {
+    initialData: { results: [], lists: {}, page_info },
+    followedData: { results: [], lists: {}, page_info, unavailable_list_ids: [] },
+  },
 }

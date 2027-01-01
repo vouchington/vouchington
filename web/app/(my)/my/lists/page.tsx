@@ -2,7 +2,7 @@ export const dynamic = 'force-dynamic'
 
 import { translatedNoIndexMetadata } from '@/lib/seo/translated-metadata'
 import { requireCurrentUser } from '@/lib/auth/require-current-user'
-import { getMyLists } from '@/lib/api/server/lists'
+import { getFollowedLists, getMyLists } from '@/lib/api/server/lists'
 import { SettingsPageHeader } from '@/components/my/settings-page-header'
 import { CreateListButton } from '@/components/lists/create-list-button'
 import { MyLists } from '@/components/lists/my-lists'
@@ -12,7 +12,7 @@ export const generateMetadata = translatedNoIndexMetadata('extracted.lists.page.
 
 export default async function MyListsPage() {
   const [t] = await Promise.all([getTranslations(), requireCurrentUser()])
-  const data = await getMyLists()
+  const [data, followedData] = await Promise.all([getMyLists(), getFollowedLists()])
   const lists = Object.fromEntries(
     Object.values(data.lists).map(
       ({ id, name, description, provenance, staff_provenance: staffProvenance }) => [
@@ -31,7 +31,22 @@ export default async function MyListsPage() {
         description={t('extracted.lists.page.manageYourCuratedLists_1a2b3c4d')}
       />
       <CreateListButton />
-      <MyLists initialData={{ results: data.results, page_info: data.page_info, lists }} />
+      <MyLists
+        followedData={{
+          unavailable_list_ids: followedData.unavailable_list_ids,
+          results: followedData.results,
+          page_info: followedData.page_info,
+          lists: Object.fromEntries(
+            followedData.results.flatMap(({ id }) => {
+              const list = followedData.lists[id]
+              return list
+                ? [[id, { id: list.id, name: list.name, description: list.description }] as const]
+                : []
+            }),
+          ),
+        }}
+        initialData={{ results: data.results, page_info: data.page_info, lists }}
+      />
     </div>
   )
 }

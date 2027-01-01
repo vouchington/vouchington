@@ -5,6 +5,7 @@ import {
   HACKER_NEWS_POST_TIME_RANGES,
 } from '@services/urls/hacker-news-visibility-config'
 import { listImportRegistryEntry } from './registry-list-import-entry.mts'
+import { listRssRegistryEntry } from './registry-list-rss-entry.mts'
 import { moderationAiConfig, moderationAiDispatchConfig } from '@services/moderation-ai-config'
 import {
   FETCH_RETRY_INTERVAL_MAX_MS,
@@ -49,6 +50,7 @@ export const operationalDynamicConfigRegistryEntries = [
     },
   }),
   listImportRegistryEntry,
+  listRssRegistryEntry,
   ...postRelatedUrlDisplayRegistryEntries,
   storyRelatedItemsRegistryEntry,
   membershipBillingRegistryEntry,

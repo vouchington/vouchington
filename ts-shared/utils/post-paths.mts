@@ -18,3 +18,12 @@ export function getPostPagePath(postType: string, slugOrId: string): string {
   const segment = hasPostPage(postType) ? POST_PAGE_SEGMENTS[postType] : 'discussion'
   return `/${segment}/${slugOrId}`
 }
+
+/** The page path for a comment, nested under the public page of its root post. */
+export function getPostCommentPagePath(
+  rootPostType: string,
+  rootSlugOrId: string,
+  commentId: string,
+): string {
+  return `${getPostPagePath(rootPostType, rootSlugOrId)}/comment/${commentId}`
+}

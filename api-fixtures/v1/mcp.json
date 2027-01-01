@@ -7170,13 +7170,13 @@
           "tool": {
             "name": "read_my_lists",
             "title": "Read My Lists",
-            "description": "containing: Find which of the current user's lists contain a post or RSS item; read their ids with read_my_lists (option get). Public and unlisted lists are included. Private lists require post-relations.owned-private:write consent; mcp.user:write alone does not grant it. Without consent they are hidden. Removed lists are omitted.\nitems: List a readable list's posts and RSS items, newest first. entity_label identifies each item in presentation; read entity_id with read_posts (option details) or read_rss_feed_item (option details). Access follows read_my_lists (option get). Unreadable posts are omitted. Follow page_info even when a page is short or empty. media_type filters RSS items only.\nget: Get a list by UUID, including name, owner and visibility. Anyone with the id can read public or unlisted lists. Private lists require ownership and post-relations.owned-private:write consent; mcp.user:write alone does not grant it. Unknown, removed and inaccessible lists return List not found. Use read_my_lists (option items) for contents.\nlist: List the current user's lists, newest first. Public and unlisted lists are included. Private lists require post-relations.owned-private:write consent; mcp.user:write alone does not grant it. Without consent they are hidden. Use read_my_lists (option items) for contents.",
+            "description": "containing: Your active lists containing a post or RSS item. Use get for details. Includes public and unlisted lists. Private lists require post-relations.owned-private:write consent; mcp.user:write alone does not grant it.\nitems: List a readable list's posts and RSS items, newest first. entity_label identifies each item in presentation; read entity_id with read_posts (option details) or read_rss_feed_item (option details). Access follows read_my_lists (option get). Unreadable posts are omitted. Follow page_info even when a page is short or empty. media_type filters RSS items only.\nget: Get a list by UUID, including name, owner and visibility. Anyone with the id can read public or unlisted lists. Private lists require ownership and post-relations.owned-private:write consent; mcp.user:write alone does not grant it. Unknown, removed and inaccessible lists return List not found. Use read_my_lists (option items) for contents.\nlist: Your public and unlisted lists, newest first. Private lists require post-relations.owned-private:write consent; mcp.user:write alone does not grant it. Use items for contents.\nfollowing: Followed public lists and unavailable_list_ids to unfollow. Page both with one cursor.",
             "inputSchema": {
               "type": "object",
               "properties": {
                 "option": {
                   "type": "string",
-                  "enum": ["containing", "items", "get", "list"]
+                  "enum": ["containing", "items", "get", "list", "following"]
                 },
                 "arguments": {
                   "anyOf": [
@@ -7252,6 +7252,23 @@
                       },
                       "required": [],
                       "additionalProperties": false
+                    },
+                    {
+                      "title": "following",
+                      "type": "object",
+                      "properties": {
+                        "limit": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 25,
+                          "description": "Followed lists per page; defaults to 20."
+                        },
+                        "after": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [],
+                      "additionalProperties": false
                     }
                   ]
                 }
@@ -7282,7 +7299,7 @@
                       "additionalProperties": false
                     },
                     {
-                      "$ref": "#/$defs/S2"
+                      "$ref": "#/$defs/S3"
                     }
                   ]
                 },
@@ -7357,14 +7374,14 @@
                           }
                         },
                         "page_info": {
-                          "$ref": "#/$defs/S3"
+                          "$ref": "#/$defs/S2"
                         }
                       },
                       "required": ["success", "results", "page_info"],
                       "additionalProperties": false
                     },
                     {
-                      "$ref": "#/$defs/S2"
+                      "$ref": "#/$defs/S3"
                     }
                   ]
                 },
@@ -7385,7 +7402,7 @@
                       "additionalProperties": false
                     },
                     {
-                      "$ref": "#/$defs/S2"
+                      "$ref": "#/$defs/S3"
                     }
                   ]
                 },
@@ -7405,14 +7422,48 @@
                           }
                         },
                         "page_info": {
-                          "$ref": "#/$defs/S3"
+                          "$ref": "#/$defs/S2"
                         }
                       },
                       "required": ["success", "results", "page_info"],
                       "additionalProperties": false
                     },
                     {
-                      "$ref": "#/$defs/S2"
+                      "$ref": "#/$defs/S3"
+                    }
+                  ]
+                },
+                {
+                  "type": "object",
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "success": {
+                          "const": true
+                        },
+                        "results": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/$defs/S1"
+                          }
+                        },
+                        "page_info": {
+                          "$ref": "#/$defs/S2"
+                        },
+                        "unavailable_list_ids": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "format": "uuid"
+                          }
+                        }
+                      },
+                      "required": ["success", "results", "page_info", "unavailable_list_ids"],
+                      "additionalProperties": false
+                    },
+                    {
+                      "$ref": "#/$defs/S3"
                     }
                   ]
                 }
@@ -7525,19 +7576,6 @@
                 "S2": {
                   "type": "object",
                   "properties": {
-                    "success": {
-                      "const": false
-                    },
-                    "error": {
-                      "type": "string"
-                    }
-                  },
-                  "required": ["success", "error"],
-                  "additionalProperties": false
-                },
-                "S3": {
-                  "type": "object",
-                  "properties": {
                     "has_next_page": {
                       "type": "boolean"
                     },
@@ -7564,6 +7602,19 @@
                   },
                   "required": ["has_next_page", "start_cursor", "end_cursor"],
                   "additionalProperties": false
+                },
+                "S3": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "const": false
+                    },
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": ["success", "error"],
+                  "additionalProperties": false
                 }
               }
             },
@@ -7577,7 +7628,8 @@
                 "containing": "#/anyOf/0",
                 "items": "#/anyOf/1",
                 "get": "#/anyOf/2",
-                "list": "#/anyOf/3"
+                "list": "#/anyOf/3",
+                "following": "#/anyOf/4"
               }
             }
           },
@@ -7599,6 +7651,10 @@
             {
               "method": "GET",
               "path": "/api/v1/lists"
+            },
+            {
+              "method": "GET",
+              "path": "/api/v1/lists/following"
             }
           ]
         },
@@ -9399,7 +9455,8 @@
                     "rss_feed_item",
                     "url",
                     "url_hostname",
-                    "community"
+                    "community",
+                    "list"
                   ],
                   "description": "Entity type."
                 },

@@ -58,6 +58,15 @@ When a user mutes or blocks an entity, the system automatically removes any acti
 
 Muting a **user** does not remove the follow. Users may want to stay connected (e.g. appear in each other's follower counts) while suppressing notifications.
 
+## Public Lists
+
+Users follow public lists through the ordinary `user -> follow -> list` bookmark relation. A user
+can follow at most 50 lists by default; the runtime cap is adjustable up to 100. A list owner
+changing a list to unlisted or private hides it from followers and their list reads. The follow
+relation stays active, so the list returns when its owner makes it public again. The list page
+advertises `/rss/lists/<id>` only while the list is public; RSS reads use the list's current
+visibility and item visibility checks.
+
 ## Implicit Vouch
 
 Following a **user** auto-casts a Like (`+1`) for that user, mirroring how Disavow

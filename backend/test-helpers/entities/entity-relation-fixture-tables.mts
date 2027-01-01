@@ -22,6 +22,7 @@ const relationTables = Object.freeze({
   relation__user__block__user: 'relation__user__block__user',
   relation__user__dismiss_recommendation__user: 'relation__user__dismiss_recommendation__user',
   relation__user__follow__rss_feed: 'relation__user__follow__rss_feed',
+  relation__user__follow__list: 'relation__user__follow__list',
   relation__user__subscribe__rss_feed: 'relation__user__subscribe__rss_feed',
   relation__user__mute__rss_feed: 'relation__user__mute__rss_feed',
   relation__user__save__rss_feed_item: 'relation__user__save__rss_feed_item',
