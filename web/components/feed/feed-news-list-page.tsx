@@ -45,7 +45,6 @@ export async function FeedNewsListPage({ config, searchParams, action }: FeedNew
     const filter = searchParams[HACKER_NEWS_FILTER_PARAM] === '1' ? await configPromise : undefined
     const queryParams = {
       limit: readerPageSize(inline),
-      ...(inline ? { include_content: true } : {}),
       ...(searchParams.unread === '1' ? { read: false } : {}),
       ...(query ? { q: query } : {}),
       ...(mediaType ? { media_type: mediaType } : {}),
@@ -68,12 +67,7 @@ export async function FeedNewsListPage({ config, searchParams, action }: FeedNew
   const [t, hnConfig] = await Promise.all([translations, configPromise])
   const emptyState = getMediaFeedEmptyState(config.feedType, config.category, t)
 
-  const modal = (
-    <RssFeedItemModal
-      pathname={config.path}
-      searchParams={searchParams}
-    />
-  )
+  const modal = <RssFeedItemModal searchParams={searchParams} />
   return (
     <HackerNewsConfigProvider initialConfig={hnConfig}>
       <div className='space-y-4'>
@@ -102,7 +96,7 @@ export async function FeedNewsListPage({ config, searchParams, action }: FeedNew
             return data ? (
               <NewsItemClusterList
                 impressions={{ list_kind: 'feed_news' }}
-                data={projectMediaListing(data, inline)}
+                data={projectMediaListing(data)}
                 inline={inline}
                 nextPageEndpoint={endpoint}
                 nextPageParams={queryParams}

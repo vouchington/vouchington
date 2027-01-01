@@ -18,13 +18,11 @@ export async function renderTopicNewsPage({
   stream,
   id,
   topicId,
-  pathname,
   searchParams,
 }: {
   stream?: boolean
   id: string
   topicId?: string
-  pathname: string
   searchParams: Record<string, string | string[] | undefined>
 }) {
   const translations = getTranslations()
@@ -46,12 +44,7 @@ export async function renderTopicNewsPage({
   // Also covers a failure before translations resolve; a signed-out section reports its own.
   observeSectionRequest(request, 'topic-news', viewerRequest ?? Promise.resolve(null))
   const [t, currentUser] = await Promise.all([translations, viewerRequest])
-  const modal = (
-    <RssFeedItemModal
-      pathname={pathname}
-      searchParams={searchParams}
-    />
-  )
+  const modal = <RssFeedItemModal searchParams={searchParams} />
   return (
     <div className='space-y-4'>
       <RecentlyViewedAside />
@@ -70,7 +63,7 @@ export async function renderTopicNewsPage({
         ) : (
           <NewsItemList
             impressions={{ list_kind: 'topic_news', list_id: topicId }}
-            data={projectMediaListing(dataResult, inline)}
+            data={projectMediaListing(dataResult)}
             inline={inline}
             nextPageEndpoint='/api/v1/rss-feed-items'
             nextPageParams={queryParams}

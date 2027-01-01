@@ -24,8 +24,8 @@ export type InlineArticleProps = Pick<
   marked: boolean
   observeEnd: (id: string, element: Element) => () => void
   contentHtml?: string
-  /** Still loading or hidden, so reaching the end does not mean it was read. */
-  contentPending?: boolean
+  /** In a closed list, so its end is not the end of something read. */
+  hidden?: boolean
   /** Rendered between the text and the action row. */
   children?: ReactNode
   actions: (readAction: ReactNode) => ReactNode
@@ -38,7 +38,7 @@ export function InlineArticle({
   marked,
   observeEnd,
   contentHtml,
-  contentPending = false,
+  hidden = false,
   badge,
   thumbnailUrl,
   embed,
@@ -67,11 +67,11 @@ export function InlineArticle({
   const href = isExternalHref(item.url.url) ? appendUtm(item.url.url, OUTBOUND_UTM) : item.url.url
   const endRef = useCallback(
     (target: HTMLDivElement | null) => {
-      return target && isAuthenticated && !read && !manuallyUnread && !contentPending
+      return target && isAuthenticated && !read && !manuallyUnread && !hidden
         ? observeEnd(id, target)
         : undefined
     },
-    [id, isAuthenticated, observeEnd, read, manuallyUnread, contentPending],
+    [id, isAuthenticated, observeEnd, read, manuallyUnread, hidden],
   )
 
   const body = (

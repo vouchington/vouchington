@@ -17,6 +17,7 @@ import { useFeedStyle } from '@/lib/preferences/use-feed-style'
 import { usePaginatedList, type PaginatedListParams } from '@/hooks/use-paginated-list'
 import { mergePageResultsById, mergeRecords } from '@ts-shared/utils/collections'
 import type { MediaListing } from '@/lib/view-models/media-listing'
+import { listedArticle } from '@/lib/view-models/listed-article'
 import { RssItemNavProvider } from '@/lib/rss-item-nav-provider'
 import { RSS_ITEM_HIDDEN_EVENT } from '@/lib/rss-item-modal'
 import { useTranslations } from '@/lib/i18n/use-translations'
@@ -101,25 +102,29 @@ function NewsItemCards({
       resetKey={resetKey}
       loadingMore={loadingMore}
       onLoadMore={loadMore}
+      getArticle={id => {
+        const page = pages.find(({ rss_feed_items }) => rss_feed_items[id])
+        return page && listedArticle(page, id)
+      }}
     >
-      <InfiniteScroll
-        hasNextPage={canLoadMore}
-        endCursor={endCursor}
-        onLoadMore={loadMore}
-        loadingMore={loadingMore}
-        fetchError={fetchError}
-        clearError={clearError}
-        resetKey={resetKey}
-        itemCount={visibleRows.length}
-        emptyState={
-          <EmptyState
-            title={t('extracted.feed.newsItemList.noNewsFound_1cb8f117')}
-            description={t('extracted.feed.newsItemList.followTopicsOrSourcesToSee_48a88aa2')}
-            icon='inbox'
-          />
-        }
-      >
-        <HackerNewsReferencesProvider references={allHackerNewsReferences}>
+      <HackerNewsReferencesProvider references={allHackerNewsReferences}>
+        <InfiniteScroll
+          hasNextPage={canLoadMore}
+          endCursor={endCursor}
+          onLoadMore={loadMore}
+          loadingMore={loadingMore}
+          fetchError={fetchError}
+          clearError={clearError}
+          resetKey={resetKey}
+          itemCount={visibleRows.length}
+          emptyState={
+            <EmptyState
+              title={t('extracted.feed.newsItemList.noNewsFound_1cb8f117')}
+              description={t('extracted.feed.newsItemList.followTopicsOrSourcesToSee_48a88aa2')}
+              icon='inbox'
+            />
+          }
+        >
           <div
             ref={observeList}
             className='space-y-4'
@@ -157,9 +162,9 @@ function NewsItemCards({
               )
             })}
           </div>
-        </HackerNewsReferencesProvider>
-      </InfiniteScroll>
-      {children}
+        </InfiniteScroll>
+        {children}
+      </HackerNewsReferencesProvider>
     </RssItemNavProvider>
   )
 }

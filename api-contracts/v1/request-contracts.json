@@ -46754,9 +46754,6 @@
           "has_related_posts": {
             "type": "boolean"
           },
-          "include_content": {
-            "type": "boolean"
-          },
           "limit": {
             "default": 25,
             "maximum": 100,
@@ -47873,9 +47870,6 @@
             "type": "boolean"
           },
           "has_related_posts": {
-            "type": "boolean"
-          },
-          "include_content": {
             "type": "boolean"
           },
           "limit": {

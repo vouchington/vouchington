@@ -60,6 +60,7 @@ describe('RSS dialog input at the URL change', () => {
           value={{ orderedItemIds: ids, hasNextPage: true, loadingMore: false, loadMore }}
         >
           <RssItemNavigation
+            itemId='b'
             closeUrl='/news'
             initialResponse={article('b')}
           >

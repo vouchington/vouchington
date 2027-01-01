@@ -31,7 +31,10 @@ export const Empty: Story = {
 export const ShowMore: Story = {
   render: () => (
     <StoryFrame width='max-w-sm'>
-      <ShowMoreLink href='/news?rss_item=rss-item-0' />
+      <ShowMoreLink
+        itemId='rss-item-0'
+        href='/news?rss_item=rss-item-0'
+      />
     </StoryFrame>
   ),
 }

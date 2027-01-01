@@ -22,7 +22,8 @@ vi.mock(
     }) as unknown as typeof import('next/link'),
 )
 
-vi.mock(import('@ts-shared/utils/format'), () => ({
+vi.mock(import('@ts-shared/utils/format'), async load => ({
+  ...(await load()),
   formatUtcDate: (date: string) => `formatted:${date}`,
 }))
 
@@ -47,6 +48,7 @@ vi.mock(import('@/components/feed/category-chips'), () => ({
 }))
 
 import { NewsItemHeader } from '../news-item-header'
+import { HackerNewsReferencesProvider } from '@/components/hacker-news/hacker-news-references-context'
 import type { RssFeedItem } from '@/types/rss-feed-items'
 
 const MOCK_ITEM: RssFeedItem = makeRssFeedItem({
@@ -129,5 +131,16 @@ describe('NewsItemHeader', () => {
     expect(header).not.toBeNull()
     expect(header!.contains(chips)).toBe(true)
     expect(chips.textContent).toContain('ai')
+  })
+
+  it('shows the Hacker News menu right after the date', () => {
+    render(
+      <HackerNewsReferencesProvider references={{ 'item-1': { story_count: 2, comment_count: 0 } }}>
+        <NewsItemHeader item={MOCK_ITEM} />
+      </HackerNewsReferencesProvider>,
+    )
+    const menu = screen.getByRole('button', { name: /Seen on Hacker News · 2/ })
+    expect(menu).toHaveAttribute('aria-haspopup', 'menu')
+    expect(menu.previousElementSibling).toBe(screen.getByText('formatted:2026-01-01T00:00:00Z'))
   })
 })

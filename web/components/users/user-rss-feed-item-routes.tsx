@@ -4,7 +4,6 @@ import { RssFeedItemModal } from '@/components/rss-feed-items/rss-feed-item-moda
 import { PaginatedUserRssFeedItemList } from './paginated-user-rss-feed-item-list'
 import { USER_RELATION_ACTIONS } from './user-relation-actions'
 import { getOwnerRelationAction } from './user-relation-owner-action'
-import { createUserPathname } from '@/lib/links/entity-href'
 import { getTranslations } from '@/lib/i18n/get-translations'
 
 type PageSearchParams = Record<string, string | string[] | undefined>
@@ -14,13 +13,11 @@ export async function UserHiddenRssFeedItemsRoute({
   searchParams,
   mediaType,
   showHeading = true,
-  modalPathname,
 }: {
   idOrUsername: string
   searchParams: PageSearchParams
   mediaType?: 'article' | 'audio' | 'video'
   showHeading?: boolean
-  modalPathname?: string
 }) {
   const [t, itemsData] = await Promise.all([
     getTranslations(),
@@ -46,10 +43,7 @@ export async function UserHiddenRssFeedItemsRoute({
           USER_RELATION_ACTIONS.rssFeedItem.hidden,
         )}
       >
-        <RssFeedItemModal
-          pathname={modalPathname ?? createUserPathname(idOrUsername, '/rss-feed-items/hidden')}
-          searchParams={searchParams}
-        />
+        <RssFeedItemModal searchParams={searchParams} />
       </PaginatedUserRssFeedItemList>
     </>
   )
@@ -59,12 +53,10 @@ export async function UserSavedRssFeedItemsRoute({
   idOrUsername,
   searchParams,
   mediaType,
-  modalPathname,
 }: {
   idOrUsername: string
   searchParams: PageSearchParams
   mediaType?: 'article' | 'audio' | 'video'
-  modalPathname?: string
 }) {
   const [t, itemsData] = await Promise.all([
     getTranslations(),
@@ -84,10 +76,7 @@ export async function UserSavedRssFeedItemsRoute({
         USER_RELATION_ACTIONS.rssFeedItem.saved,
       )}
     >
-      <RssFeedItemModal
-        pathname={modalPathname ?? createUserPathname(idOrUsername, '/rss-feed-items/saved')}
-        searchParams={searchParams}
-      />
+      <RssFeedItemModal searchParams={searchParams} />
     </PaginatedUserRssFeedItemList>
   )
 }
@@ -96,12 +85,10 @@ export async function UserViewedRssFeedItemsRoute({
   idOrUsername,
   searchParams,
   mediaType,
-  modalPathname,
 }: {
   idOrUsername: string
   searchParams: PageSearchParams
   mediaType?: 'article' | 'audio' | 'video'
-  modalPathname?: string
 }) {
   const [t, itemsData] = await Promise.all([
     getTranslations(),
@@ -117,10 +104,7 @@ export async function UserViewedRssFeedItemsRoute({
       emptyTitle={t('shared.emptyList.viewedItems')}
       emptyDescription={t('shared.emptyList.viewedItemsHint')}
     >
-      <RssFeedItemModal
-        pathname={modalPathname ?? createUserPathname(idOrUsername, '/rss-feed-items/viewed')}
-        searchParams={searchParams}
-      />
+      <RssFeedItemModal searchParams={searchParams} />
     </PaginatedUserRssFeedItemList>
   )
 }

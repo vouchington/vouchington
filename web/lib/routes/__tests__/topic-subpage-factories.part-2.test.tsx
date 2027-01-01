@@ -146,9 +146,7 @@ describe('topic factory functions', () => {
         searchParams: Promise.resolve({}),
       })
       render(result)
-      expect(screen.getByTestId('topic-latest-page').getAttribute('data-pathname')).toBe(
-        '/topic/topic-1/latest',
-      )
+      expect(screen.getByTestId('topic-latest-page')).toBeInTheDocument()
       expect(createTopicSectionStructuredData).toHaveBeenCalledWith(
         expect.any(Function),
         baseTopic,
@@ -179,9 +177,7 @@ describe('topic factory functions', () => {
       })
       expect(renderTopicNewsPage).toHaveBeenCalledOnce()
       render(result)
-      expect(screen.getByTestId('topic-news-page').getAttribute('data-pathname')).toBe(
-        '/topic/topic-1/news',
-      )
+      expect(screen.getByTestId('topic-news-page')).toBeInTheDocument()
       expect(createTopicSectionStructuredData).toHaveBeenCalledWith(
         expect.any(Function),
         baseTopic,
