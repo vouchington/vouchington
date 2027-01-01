@@ -1,3 +1,4 @@
+import { deleteMediaUpload } from '@services/images/media-uploads'
 import { readCopyrightStaydownEntries } from '@voucha/test-helpers/data-stores/psql/copyright-staydown'
 import {
   backfillCopyrightStaydownExactMatchesPage,
@@ -34,18 +35,7 @@ describe('private upload copyright', () => {
       completedUpload(owner.id, type, digest),
       completedUpload(owner.id, type, randomBytes(32)),
     ])
-    const { notice, aggregate, assessment, moderator } =
-      await createCopyrightRestorationHoldFixture(1, undefined, id)
-    const targetId = aggregate.targets[0]!.id
-    const restriction = await acceptCopyrightNoticeAndImposeRestriction({
-      noticeId: notice.id,
-      targetId,
-      assessmentId: assessment.id,
-      imposedAt: new Date('2026-07-01T12:00:00.000Z'),
-      imposedById: moderator.id,
-    })
-    const current = await getCopyrightNoticePrivateAggregate(notice.id)
-    const intent = current!.actionIntents.find(row => row.action === 'withhold')!
+    const { notice, targetId, restriction, intent, moderator } = await restrictUpload(id)
     expect(await processCopyrightActionIntent(intent.id)).toBe('applied')
     const key = `derived/${id}/mobile.mp4`
     expect(await canDeliverMediaObject(id, key)).toBe(false)
@@ -77,27 +67,7 @@ describe('private upload copyright', () => {
     expect(await processCopyrightActionIntent(restore.id, now)).toBe('applied')
     expect(await canDeliverMediaObject(id, key)).toBe(true)
     expect(await Promise.all([first, second, copy].map(countUploadMatches))).toEqual([0, 0, 0])
-    const holdSubmission = await appendTestCopyrightNoticeSubmission({
-      noticeId: notice.id,
-      kind: 'court_or_ccb_hold',
-      receivedAt: new Date('2026-07-03T12:00:00.000Z'),
-      sourceKind: 'email',
-      submittedByUserId: null,
-      bodyCiphertext: 'court filing',
-    })
-    const hold = await appendCopyrightLegalHoldAssessment({
-      currentUser: moderator,
-      submissionId: holdSubmission.id,
-      assessedAt: new Date(now.getTime() + 60000),
-      fromOriginalClaimant: true,
-      proceedingKind: 'federal_court',
-      ccbClaimKind: null,
-      commencedAt: new Date('2026-07-03T11:00:00.000Z'),
-      receivedByDesignatedAgentAt: new Date('2026-07-03T12:00:00.000Z'),
-      sameMaterial: true,
-      targetIds: [targetId],
-      rationale: 'Verified federal court filing.',
-    })
+    const dismiss = await imposeHold({ notice, targetId, moderator }, now)
     expect(await canDeliverMediaObject(id, key)).toBe(false)
     const held = await getCopyrightNoticePrivateAggregate(notice.id)
     const denial = held!.actionIntents.find(
@@ -106,13 +76,7 @@ describe('private upload copyright', () => {
     expect(await processCopyrightActionIntent(denial.id, new Date(now.getTime() + 120000))).toBe(
       'applied',
     )
-    await resolveCopyrightLegalHold({
-      currentUser: moderator,
-      assessmentId: hold.id,
-      resolvedAt: new Date(now.getTime() + 180000),
-      resolutionKind: 'dismissed',
-      rationale: 'Court dismissed the case.',
-    })
+    await dismiss()
     const released = await getCopyrightNoticePrivateAggregate(notice.id)
     const release = released!.actionIntents.find(
       row => row.action === 'restore' && row.id !== restore.id,
@@ -122,4 +86,113 @@ describe('private upload copyright', () => {
     )
     expect(await canDeliverMediaObject(id, key)).toBe(true)
   })
+
+  it('treats withholding a deleted upload as stale', async () => {
+    const owner = await createTestUserDirect()
+    const id = await completedUpload(owner.id, 'video/mp4', randomBytes(32))
+    const { intent } = await restrictUpload(id)
+    await deleteMediaUpload(owner.id, id)
+    expect(await processCopyrightActionIntent(intent.id)).toBe('stale')
+    expect(await canDeliverMediaObject(id, `uploads/${id}`)).toBe(false)
+  })
+  it('finishes restoration without republishing a deleted upload', async () => {
+    const owner = await createTestUserDirect()
+    const id = await completedUpload(owner.id, 'audio/wav', randomBytes(32))
+    const { notice, targetId, restriction, intent, moderator } = await restrictUpload(id)
+    expect(await processCopyrightActionIntent(intent.id)).toBe('applied')
+    const { now, restore } = await createCounterNoticeRestoreIntent({
+      claimant: owner,
+      moderator,
+      noticeId: notice.id,
+      targetId,
+      restrictionId: restriction.id,
+      placementRevision: 0,
+    })
+
+    await deleteMediaUpload(owner.id, id)
+    expect(await processCopyrightActionIntent(restore.id, now)).toBe('applied')
+    expect(await canDeliverMediaObject(id, `uploads/${id}`)).toBe(false)
+  })
+  it('replays a blocked upload restoration after dismissal', async () => {
+    const owner = await createTestUserDirect()
+    const id = await completedUpload(owner.id, 'audio/wav', randomBytes(32))
+    const { notice, targetId, restriction, intent, moderator } = await restrictUpload(id)
+    expect(await processCopyrightActionIntent(intent.id)).toBe('applied')
+    const { now, restore } = await createCounterNoticeRestoreIntent({
+      claimant: owner,
+      moderator,
+      noticeId: notice.id,
+      targetId,
+      restrictionId: restriction.id,
+      placementRevision: 0,
+    })
+
+    const dismiss = await imposeHold({ notice, targetId, moderator }, now)
+    expect(await processCopyrightActionIntent(restore.id, new Date(now.getTime() + 120000))).toBe(
+      'not_claimed',
+    )
+    expect(await canDeliverMediaObject(id, `uploads/${id}`)).toBe(false)
+    await dismiss()
+    expect(await processCopyrightActionIntent(restore.id, new Date(now.getTime() + 240000))).toBe(
+      'applied',
+    )
+    expect(await canDeliverMediaObject(id, `uploads/${id}`)).toBe(true)
+  })
 })
+async function restrictUpload(id: string) {
+  const { notice, aggregate, assessment, moderator } = await createCopyrightRestorationHoldFixture(
+    1,
+    undefined,
+    id,
+  )
+  const targetId = aggregate.targets[0]!.id
+  const restriction = await acceptCopyrightNoticeAndImposeRestriction({
+    noticeId: notice.id,
+    targetId,
+    assessmentId: assessment.id,
+    imposedAt: new Date('2026-07-01T12:00:00.000Z'),
+    imposedById: moderator.id,
+  })
+  const current = await getCopyrightNoticePrivateAggregate(notice.id)
+  const intent = current!.actionIntents.find(row => row.action === 'withhold')!
+  return { notice, targetId, restriction, intent, moderator }
+}
+
+async function imposeHold(
+  {
+    notice,
+    targetId,
+    moderator,
+  }: Pick<Awaited<ReturnType<typeof restrictUpload>>, 'notice' | 'targetId' | 'moderator'>,
+  now: Date,
+) {
+  const holdSubmission = await appendTestCopyrightNoticeSubmission({
+    noticeId: notice.id,
+    kind: 'court_or_ccb_hold',
+    receivedAt: new Date('2026-07-03T12:00:00.000Z'),
+    sourceKind: 'email',
+    submittedByUserId: null,
+    bodyCiphertext: 'court filing',
+  })
+  const hold = await appendCopyrightLegalHoldAssessment({
+    currentUser: moderator,
+    submissionId: holdSubmission.id,
+    assessedAt: new Date(now.getTime() + 60000),
+    fromOriginalClaimant: true,
+    proceedingKind: 'federal_court',
+    ccbClaimKind: null,
+    commencedAt: new Date('2026-07-03T11:00:00.000Z'),
+    receivedByDesignatedAgentAt: new Date('2026-07-03T12:00:00.000Z'),
+    sameMaterial: true,
+    targetIds: [targetId],
+    rationale: 'Verified federal court filing.',
+  })
+  return () =>
+    resolveCopyrightLegalHold({
+      currentUser: moderator,
+      assessmentId: hold.id,
+      resolvedAt: new Date(now.getTime() + 180000),
+      resolutionKind: 'dismissed',
+      rationale: 'Court dismissed the case.',
+    })
+}

@@ -1,8 +1,5 @@
+import { lockRestoreForPreparation } from './action-delivery-restore-locks.mts'
 import { applyPrivateUploadAction } from './action-delivery-upload.mts'
-import { lockCopyrightRepeatInfringerReviewAccounts } from './repeat-infringer-locks.mts'
-import { lockCopyrightPlacementTransitions } from './action-delivery-placement-locking.mts'
-import { renewCopyrightActionIntentLease } from './action-delivery-claims.mts'
-import { lockCopyrightCaseForWrite } from './case-write-lock.mts'
 import { prepareUnavailableCopyrightRestore } from './action-delivery-preparation-unavailable.mts'
 import {
   beginCopyrightRestorePreparation,
@@ -38,15 +35,7 @@ export async function prepareCopyrightAction(intent: CopyrightClaimedActionInten
     let legal = await readCopyrightActionPreparation(intent.id, intent.lease_token, transaction)
     if (!legal) return commitCopyrightPreparationOutcome(transaction, 'not_claimed')
     if (legal.action === 'restore') {
-      if (legal.copyright_notice_deadline_id)
-        await lockCopyrightRepeatInfringerReviewAccounts(legal.copyright_notice_id, transaction)
-      await lockCopyrightCaseForWrite(legal.copyright_notice_id, transaction)
-      legal = await readCopyrightActionPreparation(intent.id, intent.lease_token, transaction)
-      if (!legal) return 'not_claimed'
-      if (!(await renewCopyrightActionIntentLease(intent.id, intent.lease_token, transaction)))
-        return 'not_claimed'
-      await lockCopyrightPlacementTransitions([legal.placement_id], transaction)
-      legal = await readCopyrightActionPreparation(intent.id, intent.lease_token, transaction)
+      legal = await lockRestoreForPreparation(intent, legal, transaction)
       if (!legal) return 'not_claimed'
     }
     if (legal.action === 'withhold' && legal.restriction_lifted_at !== null)
