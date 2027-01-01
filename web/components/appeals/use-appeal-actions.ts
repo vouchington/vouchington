@@ -1,18 +1,15 @@
 'use client'
 
 import { useEffect, useEffectEvent, useRef, type Dispatch } from 'react'
-import { ApiError } from '@vouchington/api-client'
+import { useAppealApproval } from './use-appeal-approval'
 import onError from '@/lib/on-error/on-error'
 import { useLoadingIds } from '@/hooks/use-loading-ids'
 import {
-  approveAppeal,
   sendAppealResolution,
-  updateAppealDraft,
   resolveAppeal,
   enqueueAppealAIDraftRerun,
   reconcileAppealAIDraft,
   getModerationAppealClient,
-  getAuthoritativeModerationAppealClient,
   AppealDraftReconciliationTimeoutError,
 } from '@/lib/api/client/appeals'
 import { useTranslations } from '@/lib/i18n/use-translations'
@@ -26,6 +23,7 @@ type Action = Parameters<typeof appealsClientReducer>[1]
 export function useAppealActions(state: State, dispatch: Dispatch<Action>) {
   const t = useTranslations()
   const { loadingIds, runWithLoadingId } = useLoadingIds()
+  const approval = useAppealApproval(state, dispatch, runWithLoadingId)
   const rerunEnqueuesRef = useRef(new Map<string, ReturnType<typeof enqueueAppealAIDraftRerun>>())
   const detail = useRef<AbortController | null>(null)
   const selection = useRef(0)
@@ -73,31 +71,6 @@ export function useAppealActions(state: State, dispatch: Dispatch<Action>) {
       }
     })
   }
-  async function refreshResponse(id: string) {
-    try {
-      dispatch({
-        type: 'replace_response',
-        appeal: await getAuthoritativeModerationAppealClient(id),
-      })
-    } catch (err) {
-      dispatch({ type: 'refresh_failed', id })
-      throw err
-    }
-  }
-  const handleApprove = (id: string, reviewed: string) =>
-    run(
-      id,
-      'appeal-approve',
-      t('extracted.appeals.appealsClient.failedToApproveAppeal_b5452349'),
-      async () => {
-        try {
-          return await approveAppeal(id, reviewed)
-        } catch (err) {
-          if (err instanceof ApiError && err.status === 409) await refreshResponse(id)
-          throw err
-        }
-      },
-    )
   const handleSend = (id: string) =>
     run(
       id,
@@ -162,36 +135,13 @@ export function useAppealActions(state: State, dispatch: Dispatch<Action>) {
     if (state.openId) resumeRerun(state.openId)
     return () => controller.abort()
   }, [state.openId])
-  async function handleSaveAndApprove(id: string) {
-    const text = state.draftEdits[id]
-    const reviewed = text ?? state.appealOverrides[id]?.public_response
-    if (!reviewed?.trim()) return
-    if (text !== undefined && text !== state.appealOverrides[id]?.public_response) {
-      try {
-        const { appeal } = await runWithLoadingId(id, () =>
-          updateAppealDraft(id, { public_response: text }),
-        )
-        dispatch({ type: 'update_appeal', appeal })
-      } catch (err) {
-        onError(err, {
-          fallback: t('extracted.appeals.appealsClient.failedToSaveDraft_350705d0'),
-        })
-        return
-      }
-    }
-    await handleApprove(id, reviewed)
-  }
   return {
     loadingIds,
     handleOpen,
-    retryRefresh: (id: string) =>
-      runWithLoadingId(id, () => refreshResponse(id)).catch((err: unknown) =>
-        onError(err, { fallback: t('extracted.appeals.appealsClient.failedToLoad_9cbf78a2') }),
-      ),
+    ...approval,
     handleSend,
     handleResolve,
     handleRerunAI,
-    handleSaveAndApprove,
     handleDialogCloseAutoFocus,
   }
 }
