@@ -1,6 +1,6 @@
 import { createReadStream } from 'node:fs'
 import { pipeline } from 'node:stream/promises'
-import { beginTransaction, write } from '@data-stores/psql'
+import { beginTransaction } from '@data-stores/psql'
 import { from as copyFrom } from 'pg-copy-streams'
 
 export async function applyImageBatchUpdates(filePath: string): Promise<string[]> {
@@ -21,25 +21,20 @@ export async function applyImageBatchUpdates(filePath: string): Promise<string[]
   )
   await pipeline(createReadStream(filePath), copyStream)
 
-  const { rows: staged } = await query<{ entity_id: string }>(
-    `/* applyImageBatchUpdates metadata */ SELECT entity_id FROM temp_image_embedding_updates`,
-  )
-  const imageIds = staged.map(row => row.entity_id)
-  const { rows } = await write<{ id: string }>(
+  // The batch ID array keeps a single images_pkey scan at the 1,000-row
+  // ingestion limit. A plain join probed the index once per staged row.
+  const { rows } = await query<{ id: string }>(
     `/* applyImageBatchUpdates */ UPDATE images
       SET gemini_embedding_2_embedding = u.embedding,
         gemini_embedding_2_embedding_created_at = NOW()
       FROM temp_image_embedding_updates u
-      WHERE images.id = ANY($1::uuid[])
+      WHERE images.id = ANY(ARRAY(SELECT entity_id::uuid FROM temp_image_embedding_updates))
         AND images.id = u.entity_id::uuid
         AND images.sha_256 = u.image_sha_256
       RETURNING images.id`,
-    [imageIds],
-    { query },
   )
-  const updatedIds = rows.map((r: { id: string }) => r.id)
 
   await query.commit()
 
-  return updatedIds
+  return rows.map(row => row.id)
 }

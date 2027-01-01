@@ -24,6 +24,13 @@ export async function embeddingCopyFile(
 ): Promise<string> {
   const directory = await mkdtemp(join(tmpdir(), 'embedding-copy-'))
   onTestFinished(() => rm(directory, { recursive: true, force: true }))
+  if (rows.length === 0) {
+    // The batch processor emits no file for zero results. Exercise the writer
+    // with a valid binary COPY header (no extensions) and the -1 trailer.
+    const empty = join(directory, 'empty.copy')
+    await writeFile(empty, Buffer.from('5047434f50590aff0d0a000000000000000000ffff', 'hex'))
+    return empty
+  }
   const manifestPath = join(directory, 'manifest.csv')
   const inputPath = join(directory, 'results.jsonl')
   const manifest = rows.map(row => {
