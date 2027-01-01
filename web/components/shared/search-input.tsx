@@ -70,7 +70,7 @@ export function SearchInput({
         autoComplete={autoComplete}
         value={value}
         className={cn(
-          'h-full border-0 bg-transparent shadow-none focus-visible:ring-0 pl-0 [&::-webkit-search-cancel-button]:hidden',
+          'h-full text-ellipsis border-0 bg-transparent shadow-none focus-visible:ring-0 pl-0 [&::-webkit-search-cancel-button]:hidden',
           inputClassName,
         )}
         {...props}

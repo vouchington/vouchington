@@ -165,7 +165,13 @@ export function ListFilters<T extends string = string, U extends string = T>({
         />
       </form>
       {sortSelect}
-      {childrenBelow ? <div className='basis-full'>{children}</div> : children}
+      {childrenBelow ? (
+        <div className='mr-[calc(-1*var(--filter-toggle-space,0px))] basis-[calc(100%+var(--filter-toggle-space,0px))]'>
+          {children}
+        </div>
+      ) : (
+        children
+      )}
       <span
         hidden
         data-list-filters-end

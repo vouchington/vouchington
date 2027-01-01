@@ -47,7 +47,7 @@ export function LinkSelectDropdown({
           variant='outline'
           size='touchSm'
           aria-label={accessibleName}
-          className={cn('w-auto whitespace-nowrap', FILTER_CONTROL_HEIGHT)}
+          className={cn('w-auto whitespace-nowrap sm:px-3 sm:text-sm', FILTER_CONTROL_HEIGHT)}
           data-pw={dataPw}
         >
           {label}

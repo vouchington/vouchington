@@ -35,7 +35,7 @@ export function ReportsStatusSelect({ statusFilter }: ReportsStatusSelectProps) 
     >
       <SelectTrigger
         aria-label={t('extracted.admin.reportsClient.filterReportsByStatus')}
-        className={cn('w-44', FILTER_CONTROL_HEIGHT)}
+        className={cn('w-auto min-w-fit flex-1 sm:w-44 sm:flex-none', FILTER_CONTROL_HEIGHT)}
         data-pw='reports-status-trigger'
       >
         <SelectValue placeholder={t('extracted.admin.reportsClient.filterReportsByStatus')} />

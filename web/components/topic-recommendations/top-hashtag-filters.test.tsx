@@ -25,4 +25,21 @@ describe('TopHashtagFilters', () => {
     expect(onSearch).toHaveBeenNthCalledWith(3, 'unlinked')
     expect(onSearch).toHaveBeenCalledTimes(3)
   })
+
+  it('searches with the current mapping from the search button', () => {
+    const onSearch = vi.fn<(mapping?: TopHashtagMapping) => void>()
+
+    render(
+      <TopHashtagFilters
+        query='travel'
+        mapping='linked'
+        onQueryChange={vi.fn<(query: string) => void>()}
+        onSearch={onSearch}
+      />,
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'Search' }))
+
+    expect(onSearch.mock.calls).toStrictEqual([[]])
+  })
 })

@@ -143,11 +143,11 @@ describe('TopHashtags errors', () => {
       />,
     )
 
-    const search = screen.getByRole('textbox', { name: 'Search hashtags' })
+    const search = screen.getByRole('searchbox', { name: 'Search hashtags' })
     fireEvent.change(search, { target: { value: 'first' } })
-    fireEvent.keyDown(search, { key: 'Enter' })
+    fireEvent.click(screen.getByRole('button', { name: 'Search' }))
     fireEvent.change(search, { target: { value: 'second' } })
-    fireEvent.keyDown(search, { key: 'Enter' })
+    fireEvent.click(screen.getByRole('button', { name: 'Search' }))
 
     await act(async () => {
       secondSearch.resolve({

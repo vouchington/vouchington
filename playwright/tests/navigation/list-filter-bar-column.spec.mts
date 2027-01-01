@@ -1,6 +1,7 @@
 import { expect, test } from '../../helpers/test.mts'
 import { withCleanUser } from '../../helpers/auth.mts'
 import { navigateTo } from '../../helpers/hydration.mts'
+import { SEEDED_ROUTE_SWEEP_DEFAULTS } from '../../helpers/route-sweep/catalog.mts'
 
 // The browser can paint while the HTML for the view toggle, which follows the filters, has not
 // arrived. Taking the toggle's part out of the loaded page gives the layout of that paint without
@@ -208,3 +209,26 @@ for (const [title, path, width, height] of [
     expect([...new Set(heights)]).toStrictEqual([height])
   })
 }
+
+test('signed-in phone /news puts both on/off filters on one row', async ({ page }) => {
+  await withCleanUser(page)
+  await page.setViewportSize({ width: 390, height: 844 })
+  await navigateTo(page, '/news')
+  const unread = await page.getByTestId('unread-filter').boundingBox()
+  const hackerNews = await page.getByTestId('hacker-news-filter').boundingBox()
+  const toggle = await page.getByTestId('feed-view-toggle-trigger').boundingBox()
+
+  expect(hackerNews!.y).toBe(unread!.y)
+  expect(unread!.y).toBeGreaterThan(toggle!.y + toggle!.height)
+})
+
+test('phone community news puts the type dropdown after the search', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await navigateTo(page, `/communities/${SEEDED_ROUTE_SWEEP_DEFAULTS.popularCommunitySlug}/news`)
+  const submit = await page.getByTestId('list-filters-search-submit').boundingBox()
+  const toggle = await page.getByTestId('feed-view-toggle-trigger').boundingBox()
+  const dropdown = await page.getByTestId('feed-sub-filter-trigger').boundingBox()
+
+  expect(toggle!.y).toBe(submit!.y)
+  expect(dropdown!.y).toBeGreaterThanOrEqual(submit!.y + submit!.height)
+})

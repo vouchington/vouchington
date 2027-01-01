@@ -40,7 +40,7 @@ export function ReportsSortSelect({ viewerTier, sortOrder }: ReportsNavigationPr
     >
       <SelectTrigger
         aria-label={t('extracted.admin.reportsClient.sortReports_87711bde')}
-        className={cn('w-44', FILTER_CONTROL_HEIGHT)}
+        className={cn('w-auto min-w-fit flex-1 sm:w-44 sm:flex-none', FILTER_CONTROL_HEIGHT)}
         data-pw='reports-sort-trigger'
       >
         <SelectValue placeholder={t('extracted.admin.reportsClient.sortReports_87711bde')} />

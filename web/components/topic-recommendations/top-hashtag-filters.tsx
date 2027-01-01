@@ -1,6 +1,7 @@
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import { FILTER_CONTROL_HEIGHT } from '@/components/shared/filter-control-height'
+import { SearchInput } from '@/components/shared/search-input'
+import { SearchSubmitButton } from '@/components/shared/search-submit-button'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import type { TopHashtagMapping } from '@/lib/api/client/topic-recommendations'
 import { normalizeHashtagQuery } from '@ts-shared/utils'
@@ -20,17 +21,26 @@ export function TopHashtagFilters({
 
   return (
     <div className='flex flex-col gap-2 sm:flex-row'>
-      <Input
-        value={query}
-        onChange={event => onQueryChange(normalizeHashtagQuery(event.target.value))}
-        onKeyDown={event => {
-          if (event.key === 'Enter') onSearch()
+      <form
+        className='flex min-w-0 flex-1 gap-2'
+        onSubmit={event => {
+          event.preventDefault()
+          onSearch()
         }}
-        placeholder={t('extracted.topicRecommendations.topHashtags.searchHashtags_b0cf6180')}
-        aria-label={t('extracted.topicRecommendations.topHashtags.searchHashtags_b0cf6180')}
-        data-pw='top-hashtags-search'
-        className={FILTER_CONTROL_HEIGHT}
-      />
+      >
+        <SearchInput
+          value={query}
+          onChange={event => onQueryChange(normalizeHashtagQuery(event.target.value))}
+          placeholder={t('extracted.topicRecommendations.topHashtags.searchHashtags_b0cf6180')}
+          aria-label={t('extracted.topicRecommendations.topHashtags.searchHashtags_b0cf6180')}
+          data-pw='top-hashtags-search'
+          className='min-w-0 flex-1'
+        />
+        <SearchSubmitButton
+          label={t('extracted.shared.listFilters.search_49c266ba')}
+          data-pw='top-hashtags-search-submit'
+        />
+      </form>
       <div
         className='flex gap-2'
         data-pw='top-hashtags-mapping'

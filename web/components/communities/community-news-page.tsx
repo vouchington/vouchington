@@ -100,20 +100,21 @@ export async function CommunityNewsPage({ filter, params, searchParams }: Commun
     <div className='space-y-4'>
       <RecentlyViewedAside />
       <FilterBar viewToggle={<FeedViewToggle inline={inline} />}>
-        <LinkSelectDropdown
-          label={t(filter.label)}
-          ariaLabel={t('shared.navigation.communityNewsFilter')}
-          items={COMMUNITY_NEWS_FILTERS.map(item => {
-            const href = item.segment ? `${basePath}/${item.segment}` : basePath
-            const finalHref = q ? `${href}?q=${encodeURIComponent(q)}` : href
-            return {
-              label: t(item.label),
-              href: finalHref,
-              active: item.feedType === filter.feedType,
-            }
-          })}
-        />
-        <NewsFilters searchKind='news' />
+        <NewsFilters searchKind='news'>
+          <LinkSelectDropdown
+            label={t(filter.label)}
+            ariaLabel={t('shared.navigation.communityNewsFilter')}
+            items={COMMUNITY_NEWS_FILTERS.map(item => {
+              const href = item.segment ? `${basePath}/${item.segment}` : basePath
+              const finalHref = q ? `${href}?q=${encodeURIComponent(q)}` : href
+              return {
+                label: t(item.label),
+                href: finalHref,
+                active: item.feedType === filter.feedType,
+              }
+            })}
+          />
+        </NewsFilters>
       </FilterBar>
       {await renderStreamedSection(!!currentUser, request, t, newsData =>
         isListSearchErrorResult(newsData) ? (

@@ -84,7 +84,8 @@ export function DomainsSearchForm({
           queryRef.current?.focus()
         }}
         placeholder={t('extracted.domains.domainsSearchForm.searchDomains_df3b2794')}
-        className='min-w-40 flex-1'
+        // With the staff dropdowns in the row, the field takes the first phone line.
+        className={cn('min-w-40 flex-1', isAdmin && 'basis-full sm:basis-0')}
       />
       {isAdmin && (
         <>
@@ -94,7 +95,7 @@ export function DomainsSearchForm({
           >
             <SelectTrigger
               aria-label={t('extracted.domains.domainsSearchForm.blockedFilter_7f66e071')}
-              className={cn('w-40', FILTER_CONTROL_HEIGHT)}
+              className={cn('w-auto min-w-fit flex-1 sm:w-40 sm:flex-none', FILTER_CONTROL_HEIGHT)}
             >
               <SelectValue
                 placeholder={t('extracted.domains.domainsSearchForm.allBlocked_8a7b119c')}
@@ -118,7 +119,7 @@ export function DomainsSearchForm({
           >
             <SelectTrigger
               aria-label={t('extracted.domains.domainsSearchForm.crawlableFilter_d309fd94')}
-              className={cn('w-44', FILTER_CONTROL_HEIGHT)}
+              className={cn('w-auto min-w-fit flex-1 sm:w-44 sm:flex-none', FILTER_CONTROL_HEIGHT)}
             >
               <SelectValue
                 placeholder={t('extracted.domains.domainsSearchForm.allCrawlable_4467c377')}
