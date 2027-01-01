@@ -59,7 +59,16 @@ export function SharedItems({
           data-focus-row={item.id}
           className='space-y-2 rounded-md border p-4'
         >
-          {item.note && <p className='whitespace-pre-wrap wrap-anywhere'>{item.note}</p>}
+          {/* The author's language is unknown; never inherit or guess it from the reader's locale. */}
+          {item.note && (
+            <p
+              className='whitespace-pre-wrap wrap-anywhere'
+              lang=''
+              dir='auto'
+            >
+              {item.note}
+            </p>
+          )}
           <Link
             data-focus-return
             className='block font-medium underline'

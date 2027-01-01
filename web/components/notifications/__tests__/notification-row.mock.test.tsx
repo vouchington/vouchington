@@ -67,6 +67,28 @@ describe('NotificationRow', () => {
     expect(screen.queryByText('You have been invited to join a household.')).not.toBeInTheDocument()
   })
 
+  it.each([false, true])(
+    'gives a sender note its own language and direction (compact: %s)',
+    compact => {
+      render(
+        <NotificationRow
+          notification={{
+            ...baseNotification,
+            entity_type: 'rss_feed_item',
+            kind: 'rss_item_manual_send',
+          }}
+          hydration={{ public_texts: { 'notif-1': 'مرحبا' } }}
+          onOpen={vi.fn<() => void>()}
+          onDelete={vi.fn<() => void>()}
+          compact={compact}
+        />,
+      )
+
+      expect(screen.getByText('مرحبا')).toHaveAttribute('dir', 'auto')
+      expect(screen.getByText('مرحبا')).toHaveAttribute('lang', '')
+    },
+  )
+
   describe('non-compact mode', () => {
     it('renders the title and calls onOpen when the main button is clicked', () => {
       const onOpen = vi.fn<VitestLooseMock>()

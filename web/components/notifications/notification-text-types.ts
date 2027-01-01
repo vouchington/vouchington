@@ -4,8 +4,11 @@ import type { NotificationListNotification } from './notification-list-notificat
 
 export type NotificationT = ReturnType<typeof useTranslations>
 
-/** The sentence a notification row shows; an empty body means the row has only a title. */
-export type NotificationText = { title: string; body: string }
+/**
+ * The sentence a notification row shows; an empty body means the row has only a title. A sender's
+ * `note` is kept apart because it has its own, unknown language and direction.
+ */
+export type NotificationText = { title: string; body: string; note?: string }
 
 export type NotificationTextInput = {
   t: NotificationT

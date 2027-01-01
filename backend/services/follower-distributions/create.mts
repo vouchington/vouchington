@@ -82,6 +82,7 @@ async function createDistribution(
     })
   }
   await using query = await beginTransaction()
+  // lock-reason: prevents: a note committing after erasure has passed the sender's rows; writer: account deletion.
   if (options.note) await lockActiveUserSubjectsForMutation(query, [currentUser.id])
   const { target, selectedRecipientIds } = await validateDistribution(
     currentUser,

@@ -218,6 +218,15 @@ describe('renderNotificationText', () => {
     expect(
       render('rss_item_manual_send', { rss_feed_item_id: 'item-1', sent_by_id: 'user-1' }),
     ).toEqual({ title: '@ada sent you an article', body: 'Headline' })
+    // The sender's note stays apart from the snippet.
+    expect(render('rss_item_manual_send', {}, { public_texts: { 'n-1': 'שלום' } })).toMatchObject({
+      note: 'שלום',
+      body: '',
+    })
+    expect(render('post_manual_send', {}, { public_texts: { 'n-1': 'Look' } })).toMatchObject({
+      note: 'Look',
+      body: '',
+    })
     expect(render('rss_item_manual_send').title).toBe('Someone sent you an article')
   })
 
