@@ -1,5 +1,9 @@
 'use client'
 
+import Link from 'next/link'
+import { unbookmarkEntity } from '@/lib/api/client/bookmarks'
+import { focusIfLost } from '@/lib/focus/focus-if-lost'
+import type { UrlVouchResponseBody } from '@/types/api-responses'
 import { useRouter } from 'next/navigation'
 import { useId, useState } from 'react'
 import { Button } from '@/components/ui/button'
@@ -11,7 +15,7 @@ import {
   useEmailVerificationRecovery,
 } from '@/lib/email-verification-recovery-context'
 import { useTranslations } from '@/lib/i18n/use-translations'
-import onError, { onSuccess } from '@/lib/on-error'
+import onError from '@/lib/on-error'
 
 const URL_MAX_LENGTH = 2083
 
@@ -20,7 +24,8 @@ function withScheme(address: string): string {
   return /^[a-z][a-z\d+.-]*:\/\//iu.test(address) ? address : `https://${address}`
 }
 
-export function VouchLinkForm() {
+export function VouchLinkForm({ onChange }: { onChange?: (urlId: string) => void }) {
+  const [saved, setSaved] = useState<UrlVouchResponseBody | null>(null)
   const t = useTranslations()
   const router = useRouter()
   const emailRecovery = useEmailVerificationRecovery()
@@ -34,10 +39,9 @@ export function VouchLinkForm() {
     if (!trimmed || isSaving) return
     setIsSaving(true)
     try {
-      await vouchForLink(withScheme(trimmed))
-      setAddress('')
-      onSuccess(t('shared.webSearch.vouch.saved'))
-      router.refresh()
+      const result = await vouchForLink(withScheme(trimmed))
+      setSaved(result)
+      publish(result)
     } catch (err) {
       if (isEmailVerificationRequired(err)) emailRecovery?.openEmailVerificationRecovery()
       else onError(err, { fallback: t('shared.webSearch.vouch.failed') })
@@ -45,6 +49,69 @@ export function VouchLinkForm() {
       setIsSaving(false)
     }
   }
+
+  function publish(result: UrlVouchResponseBody) {
+    window.dispatchEvent(new CustomEvent('url-vouch-changed', { detail: result }))
+    onChange?.(result.url_id)
+    router.refresh()
+  }
+
+  async function undo() {
+    if (!saved || isSaving) return
+    setIsSaving(true)
+    try {
+      await unbookmarkEntity('url', saved.url_id, 'vouch')
+      publish({
+        ...saved,
+        vouches: { count: Math.max(0, saved.vouches.count - 1), viewer_vouch_url_id: null },
+      })
+      setSaved(null)
+    } catch (err) {
+      onError(err, { fallback: t('shared.webSearch.vouch.failed') })
+    } finally {
+      setIsSaving(false)
+    }
+  }
+
+  if (saved)
+    return (
+      <div className='min-w-0 space-y-3'>
+        <output
+          ref={focusIfLost}
+          tabIndex={-1}
+          className='wrap-anywhere'
+        >
+          {t('shared.webSearch.vouch.saved')} {saved.title ?? address.trim()}
+        </output>
+        <div className='flex flex-wrap items-center gap-2'>
+          <Button
+            variant='outline'
+            disabled={isSaving}
+            onClick={undo}
+            data-pw='vouch-link-undo'
+          >
+            {t('shared.webSearch.vouch.undo')}
+          </Button>
+          <Link
+            className='text-primary underline'
+            href='/my/urls/vouched'
+            prefetch={false}
+            data-pw='vouch-link-list'
+          >
+            {t('shared.webSearch.vouch.list')}
+          </Link>
+          <Button
+            disabled={isSaving}
+            onClick={() => {
+              setAddress('')
+              setSaved(null)
+            }}
+          >
+            {t('shared.webSearch.vouch.another')}
+          </Button>
+        </div>
+      </div>
+    )
 
   return (
     <form
@@ -55,9 +122,10 @@ export function VouchLinkForm() {
         disabled={isSaving}
         className='min-w-0 space-y-1'
       >
-        <Label htmlFor={inputId}>{t('shared.webSearch.vouch.formLabel')}</Label>
-        <div className='flex gap-2'>
+        <Label htmlFor={inputId}>{t('shared.webSearch.vouch.address')}</Label>
+        <div className='flex flex-col gap-2 sm:flex-row'>
           <Input
+            ref={focusIfLost}
             id={inputId}
             name='url'
             inputMode='url'
@@ -69,7 +137,7 @@ export function VouchLinkForm() {
             placeholder='https://example.com/page'
             value={address}
             onChange={event => setAddress(event.target.value)}
-            className='min-w-0 flex-1'
+            className='min-w-0 sm:flex-1'
             data-pw='vouch-link-input'
           />
           <Button

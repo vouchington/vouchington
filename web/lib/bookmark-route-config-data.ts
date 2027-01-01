@@ -134,6 +134,13 @@ export const bookmarkRouteConfigData = {
       path: '/domains',
     },
   },
+  'urls/vouched': {
+    family: null,
+    path: '/my/urls/vouched',
+    title: 'shared.webSearch.vouch.list',
+    description: 'shared.webSearch.siteHint',
+    breadcrumb: { name: 'extracted.webSearch.page.webSearch_d04fc7d7', path: '/web-search' },
+  },
   'urls/saved': {
     family: 'saved' as const,
     path: '/my/urls/saved',

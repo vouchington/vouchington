@@ -39,6 +39,7 @@ export const ContentMatch: Story = {
     result: {
       url: mockUrl,
       title: null,
+      description: null,
       vouches: { count: 0, viewer_vouch_url_id: null },
       endorsements: [],
       snippet: 'An article about ⟦MARK⟧travel⟦/MARK⟧ destinations in Europe.',
@@ -54,6 +55,7 @@ export const UrlMatch: Story = {
     result: {
       url: mockUrl,
       title: null,
+      description: null,
       vouches: { count: 0, viewer_vouch_url_id: null },
       endorsements: [],
       snippet: null,
@@ -69,6 +71,7 @@ export const VouchedByPeopleIFollow: Story = {
     result: {
       url: mockUrl,
       title: 'Ten quiet places to visit in Europe',
+      description: 'A guide to quiet mountain villages and coastal walks.',
       snippet: null,
       match_type: null,
       vouches: { count: 12, viewer_vouch_url_id: null },
