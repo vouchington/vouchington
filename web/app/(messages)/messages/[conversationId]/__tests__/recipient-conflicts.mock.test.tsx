@@ -81,6 +81,19 @@ describe('changed message recipients', () => {
     expect(onParticipantsChange).not.toHaveBeenCalled()
   })
 
+  it('keeps the original refusal when the conversation still has a recipient', async () => {
+    const refusal = new ApiError('Access denied', 403)
+    send.mockRejectedValueOnce(refusal)
+    getRoster.mockResolvedValueOnce([participant])
+    const { input, onParticipantsChange } = sendDraft()
+    await waitFor(() =>
+      expect(mockOnError).toHaveBeenCalledWith(refusal, { fallback: 'Failed to send message' }),
+    )
+    expect(input).toHaveValue('My draft')
+    expect(onParticipantsChange).not.toHaveBeenCalled()
+    expect(send).toHaveBeenCalledTimes(1)
+  })
+
   function useRoster() {
     return useParticipantRoster({
       conversationId: 'group',

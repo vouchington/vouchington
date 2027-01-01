@@ -1,5 +1,6 @@
 'use client'
 
+import { requestNavigation } from '@vouchington/react-unsaved-changes'
 import { codeLabel } from '@/lib/i18n/code-label'
 import * as Sentry from '@sentry/nextjs'
 import { UserAvatar } from '@/components/shared/user-avatar'
@@ -118,9 +119,13 @@ export function ParticipantsPanel(props: ParticipantRosterProps) {
         <Button
           size='sm'
           variant='outline'
-          disabled={updating}
+          disabled={updating || props.sending}
           data-pw='leave-conversation-button'
-          onClick={() => handleRemoveParticipant(currentUserId).catch(Sentry.captureException)}
+          onClick={() =>
+            requestNavigation('/messages', () => {
+              void handleRemoveParticipant(currentUserId).catch(Sentry.captureException)
+            })
+          }
         >
           {t('extracted.messages.participantsPanel.leaveConversation_cd3693d4')}
         </Button>

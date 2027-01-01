@@ -50,7 +50,10 @@ export function MessagesInboxClient({
       try {
         const res = await getMyMessagesClient()
         if (generationRef.current !== generation) return
-        setConversations(prev => mergeByRecentActivity(prev, res.results))
+        // Only a complete page proves a missing conversation is no longer available.
+        setConversations(prev =>
+          res.page_info.has_next_page ? mergeByRecentActivity(prev, res.results) : res.results,
+        )
         setHasMore(res.page_info.has_next_page)
         setEndCursor(res.page_info.end_cursor)
         setRefreshGeneration(value => value + 1)

@@ -105,7 +105,10 @@ export function NewMessageClient({ currentUserId }: Props) {
       const text = body.trim()
       await sendMessageOnce({ conversationId, text })
       setIsSent(true)
-      sidebar?.prependConversation(conversation)
+      sidebar?.prependConversation({
+        ...conversation,
+        participant_usernames: recipients.flatMap(user => (user.username ? [user.username] : [])),
+      })
       router.push(`/messages/${conversation.id}`)
     } catch (err) {
       if (conversation && err instanceof ApiError && err.status === 412) {

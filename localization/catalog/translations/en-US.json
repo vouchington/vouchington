@@ -8088,6 +8088,7 @@
 {"id":"copy.shared.requestError.legal","value":"We could not record that legal process."},
 {"id":"copy.shared.requestError.participantBlocked","value":"A block or mute prevents this person from joining the group."},
 {"id":"copy.shared.requestError.participantChanged","value":"The recipients changed. Review the list before sending again."},
+{"id":"copy.shared.requestError.participantEmpty","value":"Nobody else is in this conversation. Add a participant to send a message."},
 {"id":"copy.shared.requestError.participantLimit","value":"This group has reached its participant limit."},
 {"id":"copy.shared.requestError.participantRefresh","value":"Could not refresh the participant list. Reload before sending a message."},
 {"id":"copy.shared.requestError.participantRefused","value":"This person does not accept messages from you."},

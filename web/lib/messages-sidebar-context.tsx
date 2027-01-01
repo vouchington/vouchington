@@ -11,6 +11,8 @@ export interface MessagesSidebarContextValue {
   isLoaded: boolean
   replaceFirstPage: (conversations: DirectConversation[], pageInfo: MessagesSidebarPageInfo) => void
   appendPage: (conversations: DirectConversation[], pageInfo: MessagesSidebarPageInfo) => void
+  updateParticipants: (id: string, usernames: string[]) => void
+  removeConversation: (id: string) => void
   prependConversation: (conversation: DirectConversation) => void
 }
 

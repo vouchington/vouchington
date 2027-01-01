@@ -21,6 +21,15 @@ vi.mock(import('@/components/shared/time-ago'), () => ({
 import { DirectMessagePageClient } from '../conversation-page-client'
 import type { DirectMessage } from '@/types/messages'
 
+const recipient = {
+  id: 'p-2',
+  conversation_id: 'conv-1',
+  user_id: 'user-2',
+  role: 'member',
+  created_at: '2026-01-01T00:00:00Z',
+  username: 'alice',
+} as const
+
 function makeMessage(id: string, text: string): DirectMessage {
   return {
     id,
@@ -152,7 +161,7 @@ describe('DirectMessagePageClient', () => {
         initialMessages={[]}
         initialHasMore={false}
         initialEndCursor={null}
-        initialParticipants={[]}
+        initialParticipants={[recipient]}
         isOwner={false}
         initialParticipantAddPolicy='owner_only'
       />,
@@ -165,7 +174,9 @@ describe('DirectMessagePageClient', () => {
     fireEvent.submit(form)
 
     await waitFor(() => {
-      expect(mockSendDirectMessage).toHaveBeenCalledWith('conv-1', 'Hello!', expect.any(String), [])
+      expect(mockSendDirectMessage).toHaveBeenCalledWith('conv-1', 'Hello!', expect.any(String), [
+        recipient.user_id,
+      ])
     })
     expect(textarea).toHaveFocus()
     await waitFor(() => expect(textarea).not.toHaveAttribute('readonly'))
@@ -268,7 +279,7 @@ describe('DirectMessagePageClient', () => {
         initialMessages={[]}
         initialHasMore={false}
         initialEndCursor={null}
-        initialParticipants={[]}
+        initialParticipants={[recipient]}
         isOwner={false}
         initialParticipantAddPolicy='owner_only'
       />,

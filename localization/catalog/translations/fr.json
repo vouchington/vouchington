@@ -8082,6 +8082,7 @@
 {"id":"copy.shared.requestError.legal","value":"Impossible d’enregistrer cette procédure judiciaire."},
 {"id":"copy.shared.requestError.participantBlocked","value":"Un blocage ou une mise en sourdine empêche cette personne de rejoindre le groupe."},
 {"id":"copy.shared.requestError.participantChanged","value":"Les destinataires ont changé. Vérifiez la liste avant de renvoyer le message."},
+{"id":"copy.shared.requestError.participantEmpty","value":"Il n’y a personne d’autre dans cette conversation. Ajoutez un participant pour envoyer un message."},
 {"id":"copy.shared.requestError.participantLimit","value":"Ce groupe a atteint sa limite de participants."},
 {"id":"copy.shared.requestError.participantRefresh","value":"Impossible d’actualiser la liste des participants. Rechargez la page avant d’envoyer un message."},
 {"id":"copy.shared.requestError.participantRefused","value":"Cette personne n’accepte pas vos messages."},

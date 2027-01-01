@@ -33,6 +33,8 @@ async function confirmRemovalAfterLeave(
   await navigateTo(page, path)
   const rows = page.getByTestId('participant-item')
   const header = page.getByTestId('group-thread-header')
+  const sidebar = page.getByTestId('messages-conversation-link')
+  await expect(sidebar).toContainText(String(departed.username))
   await expect(rows).toHaveCount(3)
   await rows
     .filter({ hasText: `@${target.username}` })
@@ -52,6 +54,7 @@ async function confirmRemovalAfterLeave(
   await expect(rows).toHaveCount(sameTarget ? 2 : 1)
   await expect(rows.filter({ hasText: `@${departed.username}` })).toHaveCount(0)
   await expect(header).not.toContainText(`@${departed.username}`)
+  await expect(sidebar).not.toContainText(String(departed.username))
   return { header, other }
 }
 

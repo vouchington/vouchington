@@ -28,6 +28,18 @@ function MessagesSidebarProvider({ children }: { children: ReactNode }) {
   const prependConversation = useCallback((conversation: DirectConversation) => {
     setConversations(prev => dedupeConversations([conversation, ...prev]))
   }, [])
+  const removeConversation = useCallback((id: string) => {
+    setConversations(current => current.filter(conversation => conversation.id !== id))
+  }, [])
+  const updateParticipants = useCallback((id: string, usernames: string[]) => {
+    setConversations(current =>
+      current.map(conversation =>
+        conversation.id === id
+          ? { ...conversation, participant_usernames: usernames }
+          : conversation,
+      ),
+    )
+  }, [])
   const value = useMemo(
     () => ({
       conversations,
@@ -36,8 +48,19 @@ function MessagesSidebarProvider({ children }: { children: ReactNode }) {
       replaceFirstPage,
       appendPage,
       prependConversation,
+      updateParticipants,
+      removeConversation,
     }),
-    [conversations, pageInfo, isLoaded, replaceFirstPage, appendPage, prependConversation],
+    [
+      conversations,
+      pageInfo,
+      isLoaded,
+      replaceFirstPage,
+      appendPage,
+      prependConversation,
+      updateParticipants,
+      removeConversation,
+    ],
   )
   return <MessagesSidebarContext.Provider value={value}>{children}</MessagesSidebarContext.Provider>
 }
