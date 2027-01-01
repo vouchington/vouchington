@@ -41,15 +41,13 @@ export function buildCommunityLinksQuery(
     .append(
       params.scope === 'following' && currentUser
         ? followingSignals(currentUser, params)
-        : communitySignals(params),
+        : communitySignals(currentUser, params),
     )
     .append(sql`,
     url_signals AS (
       SELECT url_id, user_id, signal, at FROM direct_signals
       `)
-    .append(
-      params.random ? sql` WHERE signal = 'vouched'` : indirectSignals(currentUser, params.scope),
-    )
+    .append(params.random ? sql`` : indirectSignals(currentUser, params.scope))
     .append(sql`
     ),
     canonical_signals AS (
@@ -58,7 +56,6 @@ export function buildCommunityLinksQuery(
       FROM url_signals signal
       JOIN urls source ON source.id = signal.url_id
       `)
-    .append(communityBlockFilter(currentUser, params.scope))
     .append(linkRows(params))
     .append(siteFilterSql(params.reversedSite))
     .append(params.text === '' ? sql`` : textFilterSql(params))
@@ -94,30 +91,29 @@ function indirectSignals(currentUser: BasicUser | null, scope: CommunityLinksQue
     .append(itemHasDiscoverableSourceSql('item.id'))
 }
 
-function communityBlockFilter(
-  currentUser: BasicUser | null,
-  scope: CommunityLinksQueryParams['scope'],
-) {
-  return currentUser && scope === 'community'
-    ? sql`WHERE signal.signal <> 'vouched' OR NOT EXISTS (
-        SELECT 1 FROM relation__user__block__user b WHERE b.deleted_at IS NULL AND
-        ((b.subject_id = ${currentUser.id} AND b.object_id=signal.user_id) OR (b.object_id=${currentUser.id} AND b.subject_id=signal.user_id))
-      )`
-    : sql``
-}
-
 // Keep identities inside the aggregate only. Community exposes signal kinds, never people.
+// Feed eligibility joins in page order so LIMIT can stop hostname lookups early.
 function linkRows(params: CommunityLinksQueryParams) {
   return sql`
     ),
     links AS (
-      SELECT url_id, (EXTRACT(EPOCH FROM MAX(at)) * 1000000)::bigint AS activity,
+      SELECT url_id, `
+    .append(
+      params.random
+        ? sql`(url_id IS DISTINCT FROM ${params.random.previous}::uuid) AS alternative,`
+        : sql``,
+    )
+    .append(sql` (EXTRACT(EPOCH FROM MAX(at)) * 1000000)::bigint AS activity,
         (COUNT(DISTINCT user_id) FILTER (WHERE signal='vouched'))::int AS count,
         jsonb_agg(DISTINCT jsonb_build_object('signal', signal, 'user_id', CASE WHEN ${params.scope === 'following'} THEN user_id END)) AS signals
       FROM canonical_signals
       GROUP BY url_id
+      ORDER BY `)
+    .append(params.random ? sql`alternative DESC,` : params.mostVouched ? sql`count DESC,` : sql``)
+    .append(sql`activity DESC, url_id DESC
     )
-    `.append(params.random ? sql`, candidates AS MATERIALIZED (` : sql``)
+    `)
+    .append(params.random ? sql`, candidates AS MATERIALIZED (` : sql``)
     .append(sql`SELECT links.url_id, links.count, links.activity::text AS activity, links.signals
     FROM links
     JOIN urls ON urls.id = links.url_id
@@ -133,16 +129,17 @@ function randomPage(
   return statement.append(
     currentUser
       ? sql`
-    AND NOT EXISTS (
-      SELECT 1 FROM relation__user__vouch__url v JOIN urls a ON a.id=v.object_id
-      WHERE v.subject_id=${currentUser.id} AND v.deleted_at IS NULL
-        AND COALESCE(a.canonical_url_id,a.id)=links.url_id
+    AND NOT EXISTS (SELECT 1 FROM (
+      SELECT DISTINCT COALESCE(a.canonical_url_id, a.id) AS id
+      FROM relation__user__vouch__url v JOIN urls a ON a.id = v.object_id
+      WHERE v.subject_id = ${currentUser.id} AND v.deleted_at IS NULL
+    ) own WHERE own.id = links.url_id
     )`
       : sql``,
   ).append(sql`
-    ORDER BY (links.url_id IS DISTINCT FROM ${previous}::uuid) DESC,links.activity DESC,links.url_id DESC
+    ORDER BY links.alternative DESC,links.activity DESC,links.url_id DESC
     LIMIT ${getSearchSetting('random_cap')}
-    ) SELECT * FROM candidates
+    ) SELECT url_id, count, activity, signals FROM candidates
     ORDER BY (url_id IS DISTINCT FROM ${previous}::uuid) DESC, random() LIMIT 1`)
 }
 

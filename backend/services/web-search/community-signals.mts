@@ -1,3 +1,6 @@
+import type { BasicUser } from '@services/users/types'
+import { blockedPeople } from './block-filter.mts'
+import type { CommunityLinksQueryParams } from './community-query.mts'
 import sql, { type SQLStatement } from 'sql-template-strings'
 
 /**
@@ -5,14 +8,11 @@ import sql, { type SQLStatement } from 'sql-template-strings'
  * they are dated by the post's creation or the article's publication. This scope is public, so a
  * share counts only when its sender shows shares to everyone.
  */
-export function communitySignals({
-  cutoff,
-  cutoffId,
-}: {
-  cutoff: Date
-  cutoffId: string
-}): SQLStatement {
-  return sql`
+export function communitySignals(
+  viewer: BasicUser | null,
+  { cutoff, cutoffId, random }: CommunityLinksQueryParams,
+): SQLStatement {
+  const direct = sql`
     direct_signals AS (
       SELECT vouch.object_id AS url_id, voucher.id AS user_id, 'vouched' AS signal,
         vouch.created_at AS at
@@ -24,6 +24,11 @@ export function communitySignals({
           SELECT 1 FROM user_suspensions
           WHERE user_id = voucher.id AND lifted_at IS NULL
         )
+`.append(
+    viewer ? sql` AND voucher.id NOT IN (`.append(blockedPeople(viewer.id)).append(')') : sql``,
+  )
+  if (random) return direct.append(')')
+  return direct.append(sql`
       UNION ALL
       SELECT entry.url_id, NULL, 'listed', entry.created_at
       FROM community_list_urls entry
@@ -94,5 +99,5 @@ export function communitySignals({
       SELECT share.rss_feed_item_id, NULL, 'shared', share.at
       FROM shares share
       WHERE share.rss_feed_item_id IS NOT NULL
-    )`
+    )`)
 }
