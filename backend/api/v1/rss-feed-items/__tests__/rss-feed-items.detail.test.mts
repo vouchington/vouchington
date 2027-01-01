@@ -112,7 +112,6 @@ describe('RSS Feed Items Routes', () => {
       const response = await request.get(`/api/v1/rss-feed-items/${itemId}`).expect(200)
 
       expect(response.body.rss_feed_item.id).toBe(itemId)
-      expect(response.body.rss_feed_item.guid).toBe(guid)
       expect(response.body.election_vote).toMatchObject({
         entity_id: itemId,
         user_id: viewer.id,

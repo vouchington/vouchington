@@ -1,10 +1,9 @@
-import { feedCategoryTopic } from './feed-projection.mts'
+import { feedItemTopic } from './feed-projection.mts'
 import { emptyFeedSidecars } from './rss-feed-items-data.mts'
-import { pageInfo, rssFeed, rssFeedItem, timestamp, topic, user } from './data.mts'
+import { pageInfo, rssFeedItem, timestamp, topic, user } from './data.mts'
 import { publicNativeUrlEmbed } from './native-domain-url-data.mts'
 
 const swiftPodcastEpisodeId = 'episode-1'
-const swiftPodcastEpisodeChaptersUrl = 'https://example.com/podcast-ep-1/chapters.json'
 
 export const swiftPodcastEpisodeChaptersBody = {
   chapters: [
@@ -46,59 +45,31 @@ export const swiftPodcastEpisodeBody = {
     [swiftPodcastEpisodeId]: {
       __entity_type: 'rss_feed_item',
       id: swiftPodcastEpisodeId,
-      guid: swiftPodcastEpisodeId,
       published_at: timestamp,
       media_type: 'audio',
       lingua_rs_detected_language: null,
       data: {
-        chapters_type: 'application/json+chapters',
-        chapters_url: swiftPodcastEpisodeChaptersUrl,
         description: 'A short podcast snippet',
-        duration_seconds: 1830,
-        enclosure_length: 50000000,
-        enclosure_type: 'audio/mpeg',
-        enclosure_url: 'https://example.com/podcast-ep-1.mp3',
-        guid: swiftPodcastEpisodeId,
-        link: 'https://example.com/podcast-ep-1',
-        media_type: 'audio',
-        thumbnail_url: 'https://images.example.com/sideload/episode-1-thumbnail.jpg?w=400',
         title: 'Test Podcast Episode 1',
       },
       url: {
-        ...rssFeedItem.url,
-        pathname: '/podcast-ep-1',
         id: 'url-episode-1',
         url: 'https://example.com/podcast-ep-1',
-        canonical_url_id: null,
       },
       rss_feed: {
-        ...rssFeed,
+        ...rssFeedItem.rss_feed,
         id: 'feed-podcast-1',
         title: 'Example Podcast Feed',
         feed_type: 'podcast',
-        rss_feed_url: {
-          ...rssFeed.rss_feed_url,
-          id: 'url-feed-podcast-1',
-          url: 'https://example.com/podcast.xml',
-          pathname: '/podcast.xml',
-        },
         podcast_show: {
           cover_art_url: 'https://images.example.com/sideload/show-podcast-1-cover.jpg?w=400',
-          description: null,
-          itunes_author: 'Test Host',
-          itunes_owner_name: 'Test Network',
-          itunes_type: 'episodic',
-          is_explicit: false,
         },
       },
-      rss_feed_sources: [],
       categories: [
         {
           id: 'category-1',
           category_text: 'Travel',
-          hashtag: null,
-          topic: feedCategoryTopic(topic),
-          votes_score_net: 3,
+          topic: { ...feedItemTopic(topic), name: 'Tech', slug: 'tech' },
         },
       ],
     },

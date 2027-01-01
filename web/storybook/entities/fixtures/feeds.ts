@@ -47,9 +47,9 @@ export const newsItems = [0, 1, 2, 3].map(index => {
     __entity_type: 'rss_feed_item',
     id: `rss-item-${index}`,
     published_at: now,
+    media_type:
+      feed.feed_type === 'podcast' ? 'audio' : feed.feed_type === 'video' ? 'video' : 'article',
     data: {
-      link: `https://feeds.example/story-${index}`,
-      guid: `guid-${index}`,
       title:
         [
           'Bank launches transfer bonus',
@@ -61,12 +61,7 @@ export const newsItems = [0, 1, 2, 3].map(index => {
         feed.feed_type === 'video'
           ? 'YouTube video description with chapters, source links, and production notes.'
           : 'News fixture with publisher metadata, categories, related posts, and action footer.',
-      categories: ['cards', 'travel'],
-      media_type:
-        feed.feed_type === 'podcast' ? 'audio' : feed.feed_type === 'video' ? 'video' : 'article',
-      duration_seconds: feed.feed_type === 'podcast' ? 1800 : undefined,
       video_platform: feed.feed_type === 'video' ? 'youtube' : undefined,
-      video_id: feed.feed_type === 'video' ? 'dQw4w9WgXcQ' : undefined,
       player_url:
         feed.feed_type === 'video'
           ? 'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ'
@@ -80,12 +75,10 @@ export const newsItems = [0, 1, 2, 3].map(index => {
       __entity_type: 'rss_feed',
       id: feed.id,
       title: feed.title,
-      is_discoverable: feed.is_discoverable,
       topic: feed.topic,
       feed_type: feed.feed_type,
     },
-    rss_feed_sources: [],
-    categories: [{ id: 'rel-cards', category_text: 'Cards', topic: topics[1], votes_score_net: 1 }],
+    categories: [{ id: 'rel-cards', category_text: 'Cards', topic: topics[1] }],
   }
 }) as unknown as RssFeedItem[]
 export const newsResponse: RssFeedItemsFeedResponseBody = {

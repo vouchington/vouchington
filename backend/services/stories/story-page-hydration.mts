@@ -9,7 +9,7 @@ import {
 import { getBookmarkMapsForEntityGroups } from '@services/bookmarks/get'
 import { getRssFeedItemElectionVotesByUser } from '@services/elections-votes/rss-feed-item'
 import { getRssFeedItemEmbedsByItems, proxyThumbnailUrls } from '@services/rss-feed-items'
-import { proxyRssFeedItemCoverArt } from '@services/rss-feed-items/proxy-cover-art'
+import { rssFeedItemResponse } from '@services/rss-feed-items/item-response'
 import { renderRssFeedItemContentHtml } from '@services/markdown/rss-feed-items'
 import { getRssFeedItemHackerNewsSummaries } from '@services/urls/hacker-news-sidecars'
 import { getStoryPageRelatedPosts } from './story-page-related-posts.mts'
@@ -39,7 +39,7 @@ export async function hydrateStoryMemberPage(
     getRssFeedItemHackerNewsSummaries(items),
   ])
   return {
-    rss_feed_items: indexById(items.map(proxyRssFeedItemCoverArt)),
+    rss_feed_items: indexById(items.map(rssFeedItemResponse)),
     rss_feed_item_elections: indexById(elections),
     rss_feed_item_embeds: embeds,
     rss_feed_item_thumbnail_url: proxyThumbnailUrls(items),

@@ -29,8 +29,6 @@ const newsItem = {
   published_at: '2026-09-20T12:00:00.000Z',
   lingua_rs_detected_language: 'en',
   data: {
-    link: 'https://fintech.example/sapphire-reserve-fee',
-    guid: 'sapphire-fee',
     title: 'Sapphire Reserve annual fee changes for 2026',
   },
   url: { id: 'url-sapphire-fee', url: 'https://fintech.example/sapphire-reserve-fee' },
@@ -38,7 +36,6 @@ const newsItem = {
     __entity_type: 'rss_feed',
     id: 'feed-fintech-daily',
     title: 'Fintech Daily',
-    is_discoverable: true,
     topic: {
       id: 'topic-open-banking',
       name: 'Open Banking',
@@ -47,7 +44,6 @@ const newsItem = {
     },
     feed_type: 'article',
   },
-  rss_feed_sources: [],
   categories: [],
 } as RssFeedItem
 

@@ -90,8 +90,6 @@ const makeItem = (id: string, title: string, excerpt: string) =>
     id,
     published_at: '2025-01-15T10:00:00Z',
     data: {
-      link: `https://example.com/${id}`,
-      guid: `guid-${id}`,
       title,
       description: excerpt,
     },

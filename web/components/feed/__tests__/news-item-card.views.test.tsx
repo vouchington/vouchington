@@ -9,17 +9,11 @@ import type { RssFeedItem } from '@/types/rss-feed-items'
 const mockItem: RssFeedItem = makeRssFeedItem({
   id: 'item-1',
   published_at: '2025-01-15T10:00:00Z',
+  media_type: 'article',
   data: {
-    link: 'https://example.com/article1',
-    guid: 'test-guid-1',
     title: 'Test Article Title',
     description: 'This is a test article excerpt.',
-    media_type: undefined,
     video_platform: undefined,
-    video_id: undefined,
-    enclosure_url: undefined,
-    enclosure_type: undefined,
-    duration_seconds: undefined,
   },
   url: { id: 'url-1', url: 'https://example.com/article1' },
   rss_feed: {
@@ -55,9 +49,9 @@ describe('NewsItemCard summary view (default)', () => {
   it('does not render YouTube metadata row for non-YouTube items', () => {
     const item: RssFeedItem = {
       ...mockItem,
+      media_type: 'video',
       data: {
         ...mockItem.data,
-        media_type: 'video',
         video_platform: 'vimeo',
         'media:statistics': { views: 11_740 },
       },
@@ -122,11 +116,10 @@ describe('NewsItemCard summary view (default)', () => {
   it('does not render summary thumbnail for video items even when thumbnailUrl is set', () => {
     const videoItem: RssFeedItem = {
       ...mockItem,
+      media_type: 'video',
       data: {
         ...mockItem.data,
-        media_type: 'video',
         video_platform: 'youtube',
-        video_id: 'abc123',
         player_url: 'https://www.youtube-nocookie.com/embed/abc123',
       },
     }

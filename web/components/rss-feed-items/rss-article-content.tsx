@@ -49,7 +49,7 @@ export function RssArticleContent({
   const contentLanguage = getEffectiveContentLanguage({
     detectedLanguage: item.lingua_rs_detected_language,
   })
-  const audio = selectEmbedAudio(embed, item.data)
+  const audio = selectEmbedAudio(embed, { media_type: item.media_type })
   const hasMedia =
     audio.mediaType === 'video' || (audio.mediaType === 'audio' && !!audio.enclosureUrl)
   const media = hasMedia ? (

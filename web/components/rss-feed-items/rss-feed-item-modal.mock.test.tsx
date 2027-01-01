@@ -168,8 +168,6 @@ describe('RssFeedItemModal', () => {
       rss_feed_item: {
         ...rssFeedItem,
         data: {
-          link: rssFeedItem.data.link,
-          guid: rssFeedItem.data.guid,
           video_platform: 'youtube',
         },
       },
@@ -196,15 +194,11 @@ describe('RssFeedItemModal', () => {
     expect(screen.queryByText('No article summary available.')).toBeNull()
   })
 
-  it('renders only the authoritative video player when RSS data also has an audio enclosure', async () => {
+  it('renders only the authoritative video player when the item is stored as audio', async () => {
     mockGetRssFeedItem.mockResolvedValue({
       rss_feed_item: {
         ...rssFeedItem,
-        data: {
-          ...rssFeedItem.data,
-          media_type: 'audio',
-          enclosure_url: 'https://example.com/episode.mp3',
-        },
+        media_type: 'audio',
       },
       rss_feed_item_embeds: {
         [ITEM_ID]: { ...videoEmbed, player_url: 'https://player.vimeo.com/video/987654321' },
@@ -224,18 +218,9 @@ describe('RssFeedItemModal', () => {
     expect(container.querySelector('[data-pw="podcast-episode-player"]')).toBeNull()
   })
 
-  it('plays a sidecar enclosure when RSS also has an enclosure', async () => {
+  it('plays the enclosure from the embed', async () => {
     mockGetRssFeedItem.mockResolvedValue({
-      rss_feed_item: {
-        ...rssFeedItem,
-        data: {
-          ...rssFeedItem.data,
-          media_type: 'audio',
-          enclosure_url: 'https://example.com/rss-episode.mp3',
-          enclosure_type: 'audio/mpeg',
-          duration_seconds: 84,
-        },
-      },
+      rss_feed_item: rssFeedItem,
       rss_feed_item_embeds: {
         [ITEM_ID]: {
           ...videoEmbed,

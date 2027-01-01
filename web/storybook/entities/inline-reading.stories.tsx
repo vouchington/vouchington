@@ -42,8 +42,6 @@ export const Article: StoryObj = {
                   id: 'long',
                   category_text: LONG_CATEGORY,
                   topic: null,
-                  hashtag: null,
-                  votes_score_net: 0,
                 },
               ],
             }}

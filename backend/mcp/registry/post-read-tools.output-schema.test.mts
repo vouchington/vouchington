@@ -97,7 +97,7 @@ describe('post and story read tool output schemas', () => {
     const properties = propertiesOf(mcpStoryItemSchema())
 
     expect(properties['id']).toEqual(documented('ViewRssFeedItem', 'id'))
-    expect(properties['guid']).toEqual(documented('ViewRssFeedItem', 'guid'))
+    expect(properties['guid']).toEqual({ type: 'string' })
     expect(properties['published_at']).toEqual(documented('ViewRssFeedItem', 'published_at'))
     expect(properties['url']).toEqual(documented('ViewUrl', 'url'))
     expect(properties['rss_feed_id']).toEqual(documented('ViewRssFeed', 'id'))

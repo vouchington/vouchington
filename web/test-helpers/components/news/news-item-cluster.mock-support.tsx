@@ -106,8 +106,6 @@ export const makeItem = (id: string, title: string): RssFeedItem =>
     id,
     published_at: '2025-01-15T10:00:00Z',
     data: {
-      link: `https://example.com/${id}`,
-      guid: `guid-${id}`,
       title,
       description: `Excerpt for ${title}.`,
     },

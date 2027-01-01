@@ -698,11 +698,6 @@
         kind: yaml-string-selector
         key: 'backendResponseContracts.["GET:/api/v1/users/:idOrSlug/posts/:listType"].schema.definitions.StaffContentProvenance.properties.created_via.schema.variants.[].value'
         minSize: 2
-      - name: 'GET:/api/v1/users/:idOrSlug/rss-feed-items/:listType StaffContentProvenance.created_via'
-        file: 'api-fixtures/v1/manifest.json'
-        kind: yaml-string-selector
-        key: 'backendResponseContracts.["GET:/api/v1/users/:idOrSlug/rss-feed-items/:listType"].schema.definitions.StaffContentProvenance.properties.created_via.schema.variants.[].value'
-        minSize: 2
       - name: 'GET:/api/v1/users/:idOrSlug/rss-feeds/:listType StaffContentProvenance.created_via'
         file: 'api-fixtures/v1/manifest.json'
         kind: yaml-string-selector
@@ -903,20 +898,30 @@
         kind: yaml-string-selector
         key: 'backendResponseContracts.["GET:/api/v1/rss-feeds"].schema.definitions.TopicBasic.properties.topic_type.schema.variants.[].value'
         minSize: 2
-      - name: 'GET:/api/v1/stories/:id TopicBasic.topic_type'
+      - name: 'GET:/api/v1/stories/:id ViewRssFeedItem.rss_feed.topic.topic_type'
         file: 'api-fixtures/v1/manifest.json'
         kind: yaml-string-selector
-        key: 'backendResponseContracts.["GET:/api/v1/stories/:id"].schema.definitions.TopicBasic.properties.topic_type.schema.variants.[].value'
+        key: 'backendResponseContracts.["GET:/api/v1/stories/:id"].schema.definitions.ViewRssFeedItem.properties.rss_feed.schema.properties.topic.schema.properties.topic_type.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/stories/:id ViewRssFeedItem.categories.topic.topic_type'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/stories/:id"].schema.definitions.ViewRssFeedItem.properties.categories.schema.items.properties.topic.schema.variants.0.properties.topic_type.schema.variants.[].value'
         minSize: 2
       - name: 'GET:/api/v1/topics/top-hashtags TopicBasic.topic_type'
         file: 'api-fixtures/v1/manifest.json'
         kind: yaml-string-selector
         key: 'backendResponseContracts.["GET:/api/v1/topics/top-hashtags"].schema.definitions.TopicBasic.properties.topic_type.schema.variants.[].value'
         minSize: 2
-      - name: 'GET:/api/v1/users/:idOrSlug/rss-feed-items/:listType TopicBasic.topic_type'
+      - name: 'GET:/api/v1/users/:idOrSlug/rss-feed-items/:listType ViewRssFeedItem.rss_feed.topic.topic_type'
         file: 'api-fixtures/v1/manifest.json'
         kind: yaml-string-selector
-        key: 'backendResponseContracts.["GET:/api/v1/users/:idOrSlug/rss-feed-items/:listType"].schema.definitions.TopicBasic.properties.topic_type.schema.variants.[].value'
+        key: 'backendResponseContracts.["GET:/api/v1/users/:idOrSlug/rss-feed-items/:listType"].schema.definitions.ViewRssFeedItem.properties.rss_feed.schema.properties.topic.schema.properties.topic_type.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/users/:idOrSlug/rss-feed-items/:listType ViewRssFeedItem.categories.topic.topic_type'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/users/:idOrSlug/rss-feed-items/:listType"].schema.definitions.ViewRssFeedItem.properties.categories.schema.items.properties.topic.schema.variants.0.properties.topic_type.schema.variants.[].value'
         minSize: 2
       - name: 'GET:/api/v1/users/:idOrSlug/rss-feeds/:listType TopicBasic.topic_type'
         file: 'api-fixtures/v1/manifest.json'
@@ -1428,11 +1433,6 @@
         kind: yaml-string-selector
         key: 'backendResponseContracts.["GET:/api/v1/users/:idOrSlug/posts/:listType"].schema.definitions.AccountType.variants.[].value'
         minSize: 2
-      - name: 'GET:/api/v1/users/:idOrSlug/rss-feed-items/:listType AccountType'
-        file: 'api-fixtures/v1/manifest.json'
-        kind: yaml-string-selector
-        key: 'backendResponseContracts.["GET:/api/v1/users/:idOrSlug/rss-feed-items/:listType"].schema.definitions.AccountType.variants.[].value'
-        minSize: 2
       - name: 'GET:/api/v1/users/:idOrSlug/rss-feeds/:listType AccountType'
         file: 'api-fixtures/v1/manifest.json'
         kind: yaml-string-selector
@@ -1553,11 +1553,6 @@
         kind: yaml-string-selector
         key: 'backendResponseContracts.["GET:/api/v1/users/:idOrSlug/posts/:listType"].schema.definitions.BasicUser.properties.use_display_name_from.schema.variants.[].value'
         minSize: 2
-      - name: 'GET:/api/v1/users/:idOrSlug/rss-feed-items/:listType BasicUser.use_display_name_from'
-        file: 'api-fixtures/v1/manifest.json'
-        kind: yaml-string-selector
-        key: 'backendResponseContracts.["GET:/api/v1/users/:idOrSlug/rss-feed-items/:listType"].schema.definitions.BasicUser.properties.use_display_name_from.schema.variants.[].value'
-        minSize: 2
       - name: 'GET:/api/v1/users/:idOrSlug/rss-feeds/:listType BasicUser.use_display_name_from'
         file: 'api-fixtures/v1/manifest.json'
         kind: yaml-string-selector
@@ -1677,11 +1672,6 @@
         file: 'api-fixtures/v1/manifest.json'
         kind: yaml-string-selector
         key: 'backendResponseContracts.["GET:/api/v1/users/:idOrSlug/posts/:listType"].schema.definitions.BasicUser.properties.verification_status.schema.variants.[].value'
-        minSize: 2
-      - name: 'GET:/api/v1/users/:idOrSlug/rss-feed-items/:listType BasicUser.verification_status'
-        file: 'api-fixtures/v1/manifest.json'
-        kind: yaml-string-selector
-        key: 'backendResponseContracts.["GET:/api/v1/users/:idOrSlug/rss-feed-items/:listType"].schema.definitions.BasicUser.properties.verification_status.schema.variants.[].value'
         minSize: 2
       - name: 'GET:/api/v1/users/:idOrSlug/rss-feeds/:listType BasicUser.verification_status'
         file: 'api-fixtures/v1/manifest.json'
@@ -2288,11 +2278,6 @@
         kind: yaml-string-selector
         key: 'backendResponseContracts.["GET:/api/v1/users/:idOrSlug/posts/:listType"].schema.definitions.OAuthContentCreationChannel.variants.[].value'
         minSize: 2
-      - name: 'GET:/api/v1/users/:idOrSlug/rss-feed-items/:listType OAuthContentCreationChannel'
-        file: 'api-fixtures/v1/manifest.json'
-        kind: yaml-string-selector
-        key: 'backendResponseContracts.["GET:/api/v1/users/:idOrSlug/rss-feed-items/:listType"].schema.definitions.OAuthContentCreationChannel.variants.[].value'
-        minSize: 2
       - name: 'GET:/api/v1/users/:idOrSlug/rss-feeds/:listType OAuthContentCreationChannel'
         file: 'api-fixtures/v1/manifest.json'
         kind: yaml-string-selector
@@ -2563,16 +2548,6 @@
         kind: yaml-string-selector
         key: 'backendResponseContracts.["GET:/api/v1/rss-feeds"].schema.definitions.PodcastShow.properties.itunes_type.schema.variants.[].value'
         minSize: 2
-      - name: 'GET:/api/v1/stories/:id PodcastShow.itunes_type'
-        file: 'api-fixtures/v1/manifest.json'
-        kind: yaml-string-selector
-        key: 'backendResponseContracts.["GET:/api/v1/stories/:id"].schema.definitions.PodcastShow.properties.itunes_type.schema.variants.[].value'
-        minSize: 2
-      - name: 'GET:/api/v1/users/:idOrSlug/rss-feed-items/:listType PodcastShow.itunes_type'
-        file: 'api-fixtures/v1/manifest.json'
-        kind: yaml-string-selector
-        key: 'backendResponseContracts.["GET:/api/v1/users/:idOrSlug/rss-feed-items/:listType"].schema.definitions.PodcastShow.properties.itunes_type.schema.variants.[].value'
-        minSize: 2
       - name: 'GET:/api/v1/users/:idOrSlug/rss-feeds/:listType PodcastShow.itunes_type'
         file: 'api-fixtures/v1/manifest.json'
         kind: yaml-string-selector
@@ -2593,15 +2568,15 @@
         kind: yaml-string-selector
         key: 'backendResponseContracts.["GET:/api/v1/rss-feeds"].schema.definitions.ViewRssFeed.properties.feed_type.schema.variants.[].value'
         minSize: 2
-      - name: 'GET:/api/v1/stories/:id ViewRssFeed.feed_type'
+      - name: 'GET:/api/v1/stories/:id ViewRssFeedItem.rss_feed.feed_type'
         file: 'api-fixtures/v1/manifest.json'
         kind: yaml-string-selector
-        key: 'backendResponseContracts.["GET:/api/v1/stories/:id"].schema.definitions.ViewRssFeed.properties.feed_type.schema.variants.[].value'
+        key: 'backendResponseContracts.["GET:/api/v1/stories/:id"].schema.definitions.ViewRssFeedItem.properties.rss_feed.schema.properties.feed_type.schema.variants.[].value'
         minSize: 2
-      - name: 'GET:/api/v1/users/:idOrSlug/rss-feed-items/:listType ViewRssFeed.feed_type'
+      - name: 'GET:/api/v1/users/:idOrSlug/rss-feed-items/:listType ViewRssFeedItem.rss_feed.feed_type'
         file: 'api-fixtures/v1/manifest.json'
         kind: yaml-string-selector
-        key: 'backendResponseContracts.["GET:/api/v1/users/:idOrSlug/rss-feed-items/:listType"].schema.definitions.ViewRssFeed.properties.feed_type.schema.variants.[].value'
+        key: 'backendResponseContracts.["GET:/api/v1/users/:idOrSlug/rss-feed-items/:listType"].schema.definitions.ViewRssFeedItem.properties.rss_feed.schema.properties.feed_type.schema.variants.[].value'
         minSize: 2
       - name: 'GET:/api/v1/users/:idOrSlug/rss-feeds/:listType ViewRssFeed.feed_type'
         file: 'api-fixtures/v1/manifest.json'
@@ -2883,11 +2858,6 @@
         kind: yaml-string-selector
         key: 'backendResponseContracts.["GET:/api/v1/posts"].schema.definitions.UrlEmbed.properties.media_type.schema.variants.[].value'
         minSize: 2
-      - name: 'GET:/api/v1/stories/:id RssFeedItemToUpsert.media_type'
-        file: 'api-fixtures/v1/manifest.json'
-        kind: yaml-string-selector
-        key: 'backendResponseContracts.["GET:/api/v1/stories/:id"].schema.definitions.RssFeedItemToUpsert.properties.media_type.schema.variants.[].value'
-        minSize: 2
       - name: 'GET:/api/v1/stories/:id UrlEmbed.media_type'
         file: 'api-fixtures/v1/manifest.json'
         kind: yaml-string-selector
@@ -2897,11 +2867,6 @@
         file: 'api-fixtures/v1/manifest.json'
         kind: yaml-string-selector
         key: 'backendResponseContracts.["GET:/api/v1/stories/:id"].schema.definitions.ViewRssFeedItem.properties.media_type.schema.variants.[].value'
-        minSize: 2
-      - name: 'GET:/api/v1/users/:idOrSlug/rss-feed-items/:listType RssFeedItemToUpsert.media_type'
-        file: 'api-fixtures/v1/manifest.json'
-        kind: yaml-string-selector
-        key: 'backendResponseContracts.["GET:/api/v1/users/:idOrSlug/rss-feed-items/:listType"].schema.definitions.RssFeedItemToUpsert.properties.media_type.schema.variants.[].value'
         minSize: 2
       - name: 'GET:/api/v1/users/:idOrSlug/rss-feed-items/:listType UrlEmbed.media_type'
         file: 'api-fixtures/v1/manifest.json'
@@ -3645,8 +3610,6 @@
       - left: 'contentCreationChannels'
         right: 'GET:/api/v1/users/:idOrSlug/posts/:listType StaffContentProvenance.created_via'
       - left: 'contentCreationChannels'
-        right: 'GET:/api/v1/users/:idOrSlug/rss-feed-items/:listType StaffContentProvenance.created_via'
-      - left: 'contentCreationChannels'
         right: 'GET:/api/v1/users/:idOrSlug/rss-feeds/:listType StaffContentProvenance.created_via'
       - left: 'contentCreationChannels'
         right: 'GET:/api/v1/users/:idOrSlug/topics/:listType StaffContentProvenance.created_via'
@@ -3725,11 +3688,15 @@
       - left: 'topicTypes'
         right: 'GET:/api/v1/rss-feeds TopicBasic.topic_type'
       - left: 'topicTypes'
-        right: 'GET:/api/v1/stories/:id TopicBasic.topic_type'
+        right: 'GET:/api/v1/stories/:id ViewRssFeedItem.rss_feed.topic.topic_type'
+      - left: 'topicTypes'
+        right: 'GET:/api/v1/stories/:id ViewRssFeedItem.categories.topic.topic_type'
       - left: 'topicTypes'
         right: 'GET:/api/v1/topics/top-hashtags TopicBasic.topic_type'
       - left: 'topicTypes'
-        right: 'GET:/api/v1/users/:idOrSlug/rss-feed-items/:listType TopicBasic.topic_type'
+        right: 'GET:/api/v1/users/:idOrSlug/rss-feed-items/:listType ViewRssFeedItem.rss_feed.topic.topic_type'
+      - left: 'topicTypes'
+        right: 'GET:/api/v1/users/:idOrSlug/rss-feed-items/:listType ViewRssFeedItem.categories.topic.topic_type'
       - left: 'topicTypes'
         right: 'GET:/api/v1/users/:idOrSlug/rss-feeds/:listType TopicBasic.topic_type'
       - left: 'topicTypes'
@@ -3887,8 +3854,6 @@
       - left: 'AccountType'
         right: 'GET:/api/v1/users/:idOrSlug/posts/:listType AccountType'
       - left: 'AccountType'
-        right: 'GET:/api/v1/users/:idOrSlug/rss-feed-items/:listType AccountType'
-      - left: 'AccountType'
         right: 'GET:/api/v1/users/:idOrSlug/rss-feeds/:listType AccountType'
       - left: 'AccountType'
         right: 'GET:/api/v1/users/:idOrSlug/topics/:listType AccountType'
@@ -3937,8 +3902,6 @@
       - left: 'DisplayNameSource'
         right: 'GET:/api/v1/users/:idOrSlug/posts/:listType BasicUser.use_display_name_from'
       - left: 'DisplayNameSource'
-        right: 'GET:/api/v1/users/:idOrSlug/rss-feed-items/:listType BasicUser.use_display_name_from'
-      - left: 'DisplayNameSource'
         right: 'GET:/api/v1/users/:idOrSlug/rss-feeds/:listType BasicUser.use_display_name_from'
       - left: 'DisplayNameSource'
         right: 'GET:/api/v1/users/:idOrSlug/topics/:listType BasicUser.use_display_name_from'
@@ -3986,8 +3949,6 @@
         right: 'GET:/api/v1/users/:idOrSlug#self BasicUser.verification_status'
       - left: 'IdentityVerificationStatus'
         right: 'GET:/api/v1/users/:idOrSlug/posts/:listType BasicUser.verification_status'
-      - left: 'IdentityVerificationStatus'
-        right: 'GET:/api/v1/users/:idOrSlug/rss-feed-items/:listType BasicUser.verification_status'
       - left: 'IdentityVerificationStatus'
         right: 'GET:/api/v1/users/:idOrSlug/rss-feeds/:listType BasicUser.verification_status'
       - left: 'IdentityVerificationStatus'
@@ -4209,8 +4170,6 @@
       - left: 'OAuthContentCreationChannel'
         right: 'GET:/api/v1/users/:idOrSlug/posts/:listType OAuthContentCreationChannel'
       - left: 'OAuthContentCreationChannel'
-        right: 'GET:/api/v1/users/:idOrSlug/rss-feed-items/:listType OAuthContentCreationChannel'
-      - left: 'OAuthContentCreationChannel'
         right: 'GET:/api/v1/users/:idOrSlug/rss-feeds/:listType OAuthContentCreationChannel'
       - left: 'OAuthContentCreationChannel'
         right: 'GET:/api/v1/users/:idOrSlug/topics/:listType OAuthContentCreationChannel'
@@ -4301,19 +4260,15 @@
       - left: 'podcast_itunes_types'
         right: 'GET:/api/v1/rss-feeds PodcastShow.itunes_type'
       - left: 'podcast_itunes_types'
-        right: 'GET:/api/v1/stories/:id PodcastShow.itunes_type'
-      - left: 'podcast_itunes_types'
-        right: 'GET:/api/v1/users/:idOrSlug/rss-feed-items/:listType PodcastShow.itunes_type'
-      - left: 'podcast_itunes_types'
         right: 'GET:/api/v1/users/:idOrSlug/rss-feeds/:listType PodcastShow.itunes_type'
       - left: 'rss_feed_content_types'
         right: 'GET:/api/v1/hostnames/:id#public ViewRssFeed.feed_type'
       - left: 'rss_feed_content_types'
         right: 'GET:/api/v1/rss-feeds ViewRssFeed.feed_type'
       - left: 'rss_feed_content_types'
-        right: 'GET:/api/v1/stories/:id ViewRssFeed.feed_type'
+        right: 'GET:/api/v1/stories/:id ViewRssFeedItem.rss_feed.feed_type'
       - left: 'rss_feed_content_types'
-        right: 'GET:/api/v1/users/:idOrSlug/rss-feed-items/:listType ViewRssFeed.feed_type'
+        right: 'GET:/api/v1/users/:idOrSlug/rss-feed-items/:listType ViewRssFeedItem.rss_feed.feed_type'
       - left: 'rss_feed_content_types'
         right: 'GET:/api/v1/users/:idOrSlug/rss-feeds/:listType ViewRssFeed.feed_type'
       - left: 'MembershipPurchaseProvider'
@@ -4403,13 +4358,9 @@
       - left: 'rss_feed_item_media_types'
         right: 'GET:/api/v1/posts UrlEmbed.media_type'
       - left: 'rss_feed_item_media_types'
-        right: 'GET:/api/v1/stories/:id RssFeedItemToUpsert.media_type'
-      - left: 'rss_feed_item_media_types'
         right: 'GET:/api/v1/stories/:id UrlEmbed.media_type'
       - left: 'rss_feed_item_media_types'
         right: 'GET:/api/v1/stories/:id ViewRssFeedItem.media_type'
-      - left: 'rss_feed_item_media_types'
-        right: 'GET:/api/v1/users/:idOrSlug/rss-feed-items/:listType RssFeedItemToUpsert.media_type'
       - left: 'rss_feed_item_media_types'
         right: 'GET:/api/v1/users/:idOrSlug/rss-feed-items/:listType UrlEmbed.media_type'
       - left: 'rss_feed_item_media_types'

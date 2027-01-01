@@ -1,7 +1,7 @@
 import { encodeScopedUuidCursor } from '@modules/pagination'
 import { rssFeedItem, timestamp, user } from './data.mts'
 import { electionVotes, rssFeedItemElection } from './election-data.mts'
-import { nativeHostname, nativeUrl, publicNativeUrlEmbed } from './native-domain-url-data.mts'
+import { publicNativeUrlEmbed } from './native-domain-url-data.mts'
 import { completeNativePost, completePostMetrics } from './native-post-data.mts'
 
 export const nativeStoryId = '01950000-0000-7000-8000-000000000001'
@@ -27,21 +27,14 @@ function peerItem(id: string) {
   return {
     ...rssFeedItem,
     id,
-    guid: id,
     categories: rssFeedItem.categories.map(category => ({ ...category, topic: null })),
     data: {
       ...rssFeedItem.data,
-      guid: id,
       title: id === firstPeerId ? 'First related report' : 'Another related report',
-      link: `https://example.com/story/${id}`,
-      markdown: 'Related reporting',
     },
     url: {
-      ...nativeUrl,
       id: `url-${id}`,
       url: `https://example.com/story/${id}`,
-      pathname: `/story/${id}`,
-      hostname: nativeHostname,
     },
   }
 }

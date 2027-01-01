@@ -147,29 +147,21 @@ export const CategoryChipsMixedOrder: Story = {
             id: null,
             category_text: 'free-alpha',
             topic: null,
-            hashtag: null,
-            votes_score_net: null,
           },
           {
             id: 'rel-1',
             category_text: 'ignored',
             topic: { id: 'topic-1', name: 'Topic One', slug: 'topic-one', topic_type: 'topic' },
-            hashtag: null,
-            votes_score_net: 1,
           },
           {
             id: null,
             category_text: 'free-beta',
             topic: null,
-            hashtag: null,
-            votes_score_net: null,
           },
           {
             id: 'rel-2',
             category_text: 'ignored-2',
             topic: { id: 'topic-2', name: 'Topic Two', slug: 'topic-two', topic_type: 'topic' },
-            hashtag: null,
-            votes_score_net: 1,
           },
         ]}
       />
