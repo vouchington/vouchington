@@ -47,8 +47,11 @@ export function updateAppealDraft(
   return clientApi.patch(`/api/v1/appeals/${appealId}`, data)
 }
 
-export function approveAppeal(appealId: string): Promise<{ appeal: ModerationAppeal }> {
-  return clientApi.post(`/api/v1/appeals/${appealId}/approval`, {})
+export function approveAppeal(
+  appealId: string,
+  publicResponse: string,
+): Promise<{ appeal: ModerationAppeal }> {
+  return clientApi.post(`/api/v1/appeals/${appealId}/approval`, { public_response: publicResponse })
 }
 
 export function sendAppealResolution(appealId: string): Promise<{ appeal: ModerationAppeal }> {
@@ -69,7 +72,7 @@ export class AppealDraftReconciliationTimeoutError extends Error {
   override name = 'AppealDraftReconciliationTimeoutError'
 }
 
-function getAuthoritativeModerationAppealClient(
+export function getAuthoritativeModerationAppealClient(
   appealId: string,
   signal?: AbortSignal,
 ): Promise<ModerationAppeal> {

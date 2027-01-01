@@ -21,6 +21,7 @@ import {
 import { apiResponse } from '@vouchington/utils/api-response-contract'
 import { withPrimaryReads } from '@data-stores/psql'
 
+type ApproveAppealRequest = { public_response: string }
 type UpdateAppealDraftRequest = { public_response?: string; internal_notes?: string }
 type ResolveAppealRequest = { action: ModerationAppealAction }
 
@@ -52,9 +53,15 @@ app.route('/api/v1/appeals/:id/approval').post(async (ctx: Context) => {
     'POST:/api/v1/appeals/:id/approval',
   )
   const id = validateUUIDParam(ctx, 'id')
-  validateRequestContract(ctx, 'POST:/api/v1/appeals/:id/approval', { path: ctx.params })
+  const body = await parseJsonBody<ApproveAppealRequest>(ctx)
+  validateRequestContract(ctx, 'POST:/api/v1/appeals/:id/approval', { body, path: ctx.params })
 
-  const appeal = await approveModerationAppeal(currentUser.id, id, currentUser)
+  const appeal = await approveModerationAppeal(
+    currentUser.id,
+    id,
+    body.public_response,
+    currentUser,
+  )
 
   ctx.setStatus(200)
   ctx.json(apiResponse('POST:/api/v1/appeals/:id/approval#staff', { appeal }))

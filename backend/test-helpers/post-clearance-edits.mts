@@ -99,7 +99,7 @@ export async function openPostRemovalAppeal(author: ClearanceEditAuthor, postId:
 /** Staff answer the appeal and accept it, through the appeal services. */
 export async function acceptPostRemovalAppeal(staff: ClearanceEditAuthor, appealId: string) {
   await updateModerationAppealDraft(staff.id, appealId, { publicResponse: 'You were right.' })
-  await approveModerationAppeal(staff.id, appealId)
+  await approveModerationAppeal(staff.id, appealId, 'You were right.')
   await sendApprovedModerationAppealResolution(staff.id, appealId)
   await resolveModerationAppealAccept(staff, appealId, 'staff_or_user')
 }

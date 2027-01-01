@@ -1,7 +1,7 @@
 'use client'
 
-import { useCommentWrite } from './use-comment-write'
-import { useId, useState } from 'react'
+import { useCommentDraft } from './use-comment-draft'
+import { useId } from 'react'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
@@ -28,8 +28,12 @@ export function CommentNodeEditForm({
   onCancel: () => void
 }) {
   const t = useTranslations()
-  const [markdown, setMarkdown] = useState(post.markdown ?? '')
-  const write = useCommentWrite(session ?? `edit:${post.id}`, markdown !== (post.markdown ?? ''))
+  const { markdown, setMarkdown, write, discard, guard } = useCommentDraft(
+    `edit:${post.id}`,
+    post.markdown ?? '',
+    onCancel,
+    session,
+  )
   const { isSubmitting } = write
   const textareaId = useId()
   const markdownLimit = usePostMarkdownLimit(markdown.trim(), post.markdown)
@@ -37,13 +41,15 @@ export function CommentNodeEditForm({
   async function handleSubmit(e: React.SubmitEvent<HTMLFormElement>) {
     e.preventDefault()
     if (!markdown.trim() || markdownLimit.isTooLong || write.busy) return
-    const hasNewDraft = write.begin()
+    const { hasNewDraft, success, failure } = write.begin()
     try {
       const { post: updatedPost } = await updatePost(post.id, { markdown: markdown.trim() })
+      success()
       onSuccess(t('extracted.comments.commentNodeEditForm.commentUpdated_651de1d5'))
       onSave(updatedPost)
       if (!hasNewDraft.current) onSavedClose?.()
     } catch (err) {
+      failure()
       onError(err, {
         fallback: t('extracted.comments.commentNodeEditForm.failedToSaveComment_78443791'),
         displayMessageByCode: getPostMarkdownLimitDisplayMessages(t, err),
@@ -60,7 +66,7 @@ export function CommentNodeEditForm({
       className='mb-2 space-y-2'
       data-pw='comment-edit-form'
     >
-      <UnsavedChangesGuard dirty={markdown !== (post.markdown ?? '')} />
+      <UnsavedChangesGuard dirty={guard} />
       <Label
         htmlFor={textareaId}
         className='sr-only'
@@ -104,7 +110,7 @@ export function CommentNodeEditForm({
           type='button'
           variant='ghost'
           size='sm'
-          onClick={onCancel}
+          onClick={discard}
           disabled={isSubmitting}
         >
           {t('extracted.comments.commentNodeEditForm.cancel_19766ed6')}

@@ -8094,6 +8094,7 @@
 {"descriptor":null,"id":"copy.shared.requestError.legal"},
 {"descriptor":null,"id":"copy.shared.requestError.participantBlocked"},
 {"descriptor":null,"id":"copy.shared.requestError.participantChanged"},
+{"descriptor":null,"id":"copy.shared.requestError.participantEmpty"},
 {"descriptor":null,"id":"copy.shared.requestError.participantLimit"},
 {"descriptor":null,"id":"copy.shared.requestError.participantRefresh"},
 {"descriptor":null,"id":"copy.shared.requestError.participantRefused"},

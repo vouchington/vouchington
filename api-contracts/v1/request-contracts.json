@@ -38019,6 +38019,16 @@
       "required": ["category_text", "item_count", "rejected"],
       "type": "object"
     },
+    "ApproveAppealRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "public_response": {
+          "type": "string"
+        }
+      },
+      "required": ["public_response"],
+      "type": "object"
+    },
     "UpdateAppealDraftRequest": {
       "additionalProperties": false,
       "properties": {
@@ -51963,6 +51973,9 @@
       }
     },
     "POST:/api/v1/appeals/:id/approval": {
+      "body": {
+        "$ref": "#/components/schemas/ApproveAppealRequest"
+      },
       "path": {
         "properties": {
           "id": {

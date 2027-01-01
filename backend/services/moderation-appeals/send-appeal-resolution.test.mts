@@ -68,7 +68,11 @@ describe('sendApprovedModerationAppealResolution', () => {
     await updateModerationAppealDraft(staff.id, appeal.id, {
       publicResponse: 'Your appeal has been reviewed and we stand by our decision.',
     })
-    await approveModerationAppeal(staff.id, appeal.id)
+    await approveModerationAppeal(
+      staff.id,
+      appeal.id,
+      'Your appeal has been reviewed and we stand by our decision.',
+    )
 
     const result = await sendApprovedModerationAppealResolution(staff.id, appeal.id)
 
@@ -81,7 +85,7 @@ describe('sendApprovedModerationAppealResolution', () => {
     await updateModerationAppealDraft(staff.id, appeal.id, {
       publicResponse: 'Your appeal response.',
     })
-    await approveModerationAppeal(staff.id, appeal.id)
+    await approveModerationAppeal(staff.id, appeal.id, 'Your appeal response.')
     await sendApprovedModerationAppealResolution(staff.id, appeal.id)
 
     await expect(sendApprovedModerationAppealResolution(staff.id, appeal.id)).rejects.toMatchObject(

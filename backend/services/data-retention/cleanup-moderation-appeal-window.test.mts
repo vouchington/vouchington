@@ -81,7 +81,7 @@ describe('appeal cleanup window', () => {
     await updateModerationAppealDraft(staff.id, appeal.id, {
       publicResponse: 'Your appeal was reviewed.',
     })
-    const approved = await approveModerationAppeal(staff.id, appeal.id)
+    const approved = await approveModerationAppeal(staff.id, appeal.id, 'Your appeal was reviewed.')
     const expiredAt = new Date('2000-01-01T00:00:00.000Z')
     await resolveTestModerationAppeal({
       appealId: appeal.id,

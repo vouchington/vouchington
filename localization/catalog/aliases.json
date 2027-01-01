@@ -11705,6 +11705,7 @@
 {"alias":"shared.requestError.operationFailed","consumer":"web","copyId":"copy.native.dotnet.paymentCards.operationFailed"},
 {"alias":"shared.requestError.participantBlocked","consumer":"web","copyId":"copy.shared.requestError.participantBlocked"},
 {"alias":"shared.requestError.participantChanged","consumer":"web","copyId":"copy.shared.requestError.participantChanged"},
+{"alias":"shared.requestError.participantEmpty","consumer":"web","copyId":"copy.shared.requestError.participantEmpty"},
 {"alias":"shared.requestError.participantLimit","consumer":"web","copyId":"copy.shared.requestError.participantLimit"},
 {"alias":"shared.requestError.participantRefresh","consumer":"web","copyId":"copy.shared.requestError.participantRefresh"},
 {"alias":"shared.requestError.participantRefused","consumer":"web","copyId":"copy.shared.requestError.participantRefused"},

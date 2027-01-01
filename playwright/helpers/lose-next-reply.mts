@@ -3,7 +3,7 @@ import type { Page } from './test.mts'
 /** Lets the next matching write reach the server, then answers the page with a timeout. */
 export async function loseNextReply(
   page: Page,
-  method: 'POST' | 'PATCH' | 'DELETE',
+  method: 'POST' | 'PATCH' | 'DELETE' | 'PUT',
   url: string,
 ): Promise<void> {
   await page.route(

@@ -66,8 +66,14 @@ export function AppealDetail({
   const isPending = appeal.status === 'pending'
   const canModerate = viewerRole === 'administrator' || viewerRole === 'moderator'
   const canRerun = canModerate && isPending && !appeal.approved_at && !appeal.sent_at
-  const canApprove = canModerate && appeal.public_response && !appeal.approved_at && !appeal.sent_at
-  const canSend = canModerate && Boolean(appeal.approved_at && !appeal.sent_at)
+  const canApprove =
+    canModerate &&
+    isPending &&
+    appeal.public_response?.trim() &&
+    !appeal.approved_at &&
+    !appeal.sent_at
+  const canSend =
+    canModerate && Boolean(appeal.approved_at && !appeal.sent_at && appeal.public_response?.trim())
   const canAccept = canResolveModerationAppealAction(appeal, 'accept', viewerRole)
   const canReduce = canResolveModerationAppealAction(appeal, 'reduce', viewerRole)
   const canDeny = canResolveModerationAppealAction(appeal, 'deny', viewerRole)

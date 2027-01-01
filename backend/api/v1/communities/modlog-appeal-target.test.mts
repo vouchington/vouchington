@@ -69,7 +69,7 @@ describe('community modlog: target of an appeal decision', () => {
         const { appeal } = await createModerationAppeal(author, WEB_PROVENANCE, input)
         const url = `/api/v1/appeals/${appeal.id}`
         await request.patch(url).send({ public_response: 'Reviewed' }).expect(200)
-        await request.post(`${url}/approval`).expect(200)
+        await request.post(`${url}/approval`).send({ public_response: 'Reviewed' }).expect(200)
         await request.post(`${url}/delivery`).expect(200)
         await request.post(`${url}/resolution`).send({ action }).expect(200)
         return appeal.id

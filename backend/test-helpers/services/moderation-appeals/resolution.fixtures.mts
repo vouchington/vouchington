@@ -17,5 +17,5 @@ async function draftAndApproveModerationAppealForTest(
   await updateModerationAppealDraft(staffUserId, appealId, {
     publicResponse: 'Human-approved appeal response.',
   })
-  await approveModerationAppeal(staffUserId, appealId)
+  await approveModerationAppeal(staffUserId, appealId, 'Human-approved appeal response.')
 }

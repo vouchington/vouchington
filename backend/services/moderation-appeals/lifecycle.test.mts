@@ -61,7 +61,7 @@ describe('lifecycle change reflected in latest_lifecycle_change_id', () => {
     await updateModerationAppealDraft(staff.id, created.id, {
       publicResponse: 'Draft response',
     })
-    await approveModerationAppeal(staff.id, created.id)
+    await approveModerationAppeal(staff.id, created.id, 'Draft response')
 
     const updated = await getModerationAppealById(created.id)
     expect(updated!.latest_lifecycle_change_id).not.toBeNull()

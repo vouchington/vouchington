@@ -1,7 +1,7 @@
 'use client'
 import { PublishedCommentChange } from './published-comment-change'
 import { PostingReply } from './posting-reply'
-import { useCommentWrite } from './use-comment-write'
+import { useCommentDraft } from './use-comment-draft'
 import { useReplyQuote } from './use-reply-quote'
 import { use, useId, useState } from 'react'
 import { Label } from '@/components/ui/label'
@@ -62,14 +62,13 @@ export function CommentReplyForm({
   const resolvedPlaceholder =
     placeholder ?? t('extracted.comments.commentReplyForm.writeAComment_a89a1ed2')
   const { isAuthenticated } = useAuth()
-  const [markdown, setMarkdown] = useState(initialMarkdown)
-  const [isAnonymous, setIsAnonymous] = useState(false)
-  const write = useCommentWrite(`reply:${parentId}`, markdown !== initialMarkdown || isAnonymous)
+  const { markdown, setMarkdown, isAnonymous, setIsAnonymous, discard, write, guard } =
+    useCommentDraft(`reply:${parentId}`, initialMarkdown, onCancel)
   const { isSubmitting } = write
   const [showPreview, setShowPreview] = useState(false)
   const [quotaError, setQuotaError] = useState<ContributionQuotaError | null>(null)
   // Mount Turnstile only for active editors.
-  const [showTurnstile, setShowTurnstile] = useState(initialMarkdown.trim().length > 0)
+  const [showTurnstile, setShowTurnstile] = useState(markdown.trim().length > 0)
   const turnstile = useTurnstileToken('posts.create')
   const recaptcha = useRecaptchaToken()
   const { previewHtml, previewLoading } = useCommentReplyPreview(showPreview, markdown, t)
@@ -82,7 +81,7 @@ export function CommentReplyForm({
     e.preventDefault()
     if (!canReply || write.busy) return
     setQuotaError(null)
-    const hasNewDraft = write.begin()
+    const { hasNewDraft, success, failure } = write.begin()
 
     try {
       const recaptchaToken = await recaptcha.execute('create_comment')
@@ -102,14 +101,14 @@ export function CommentReplyForm({
         html = undefined
       }
       setShowPreview(false)
-      setMarkdown('')
-      setIsAnonymous(false)
+      success()
       if (textareaRef.current) textareaRef.current.style.height = 'auto'
       notifySuccess(t('extracted.comments.commentReplyForm.commentPosted_f79769cc'))
       if (comment.clearance_status === 'approved') recordChange?.('added', comment)
       onSuccess(comment, html)
       if (!hasNewDraft.current) onSavedClose?.()
     } catch (err) {
+      failure()
       const quota = readContributionQuotaError(t, uiLocale, err, 'comment')
       if (quota) setQuotaError(quota)
       onError(err, {
@@ -134,7 +133,7 @@ export function CommentReplyForm({
       className='space-y-2'
     >
       {write.busy && !isSubmitting && <PostingReply />}
-      <UnsavedChangesGuard dirty={markdown.trim() !== initialMarkdown.trim()} />
+      <UnsavedChangesGuard dirty={guard} />
       <Label
         htmlFor={textareaId}
         className='sr-only'
@@ -191,7 +190,7 @@ export function CommentReplyForm({
         showPreview={showPreview}
         onTogglePreview={() => setShowPreview(p => !p)}
         showCancel={showCancel}
-        onCancel={onCancel}
+        onCancel={discard}
       />
     </form>
   )

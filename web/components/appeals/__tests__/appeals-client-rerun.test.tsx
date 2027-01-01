@@ -105,7 +105,7 @@ describe('AppealsClient — draft reruns', () => {
     expect((textarea as HTMLTextAreaElement).value).toBe('Authoritative public response')
     expect(screen.queryByDisplayValue('Stale local response')).not.toBeInTheDocument()
     await clickApprove()
-    expect(h.mockApproveAppeal).toHaveBeenCalledWith('appeal-1')
+    expect(h.mockApproveAppeal).toHaveBeenCalledWith('appeal-1', 'Authoritative public response')
     expect(h.mockUpdateAppealDraft).not.toHaveBeenCalled()
   })
 

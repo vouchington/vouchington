@@ -5,6 +5,7 @@ import { moderationParityEndpointRegistry } from './moderation-parity-registry'
 const flatReportId = '019f6559-6b31-7171-b5b1-ccd9d702c45e'
 const clusteredPage1EndCursor =
   'eyJjbHVzdGVyIjp0cnVlLCJjcmVhdGVkX2F0IjoiMjAyNi0wNi0wMVQxMjowNTowMC4wMDAwMDBaIiwiZW50aXR5X3R5cGUiOiJwb3N0IiwiaWQiOiIwMDAwMDAwMC0wMDAwLTcwMDAtODAwMC0wMDAwMDAwMDAxMDMiLCJzb3J0IjoiY3JlYXRlZF9hdF9kZXNjIiwic3RhdHVzIjoicGVuZGluZyIsInNjb3BlIjoie1wiYXVkaWVuY2VcIjpcInN0YWZmXCIsXCJvd25lcklkXCI6bnVsbH0ifQ'
+const reviewedResponse = 'We reviewed your appeal and reduced the action.'
 const appealFirstPageEndCursor =
   'eyJpZCI6IjAwMDAwMDAwLTAwMDAtNzAwMC04MDAwLTAwMDAwMDAwMDEwMiIsInNjb3BlIjoiYXBwZWFsczpwZW5kaW5nOnN0YWZmLWFsbDppZC1kZXNjIn0'
 const reviewQueueInReviewPostId = '019e8300-5e60-7000-8000-000000000000'
@@ -116,13 +117,12 @@ const moderationCoreEndpointRegistry: Record<string, ManifestEndpoint> = {
   'native.moderation.appeals.update.default': {
     method: 'PATCH',
     path: '/api/v1/appeals/00000000-0000-7000-8000-000000000102',
-    requestBody: {
-      public_response: 'We reviewed your appeal and reduced the action.',
-    },
+    requestBody: { public_response: reviewedResponse },
   },
   'native.moderation.appeals.approval.default': {
     method: 'POST',
     path: '/api/v1/appeals/00000000-0000-7000-8000-000000000102/approval',
+    requestBody: { public_response: reviewedResponse },
   },
   'native.moderation.appeals.delivery.default': {
     method: 'POST',

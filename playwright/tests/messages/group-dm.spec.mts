@@ -84,6 +84,9 @@ test.describe('New message compose page', () => {
     await page.getByTestId('new-message-submit-button').click()
 
     await expect(page).toHaveURL(/\/messages\/[a-z0-9-]+$/)
+    await expect(page.getByTestId('messages-conversation-link').first()).toContainText(
+      `gdm-member-${inviteeSuffix}`,
+    )
   })
 })
 

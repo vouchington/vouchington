@@ -1,5 +1,6 @@
 'use client'
 
+import { EditRetry } from '@/lib/edit-retry'
 import { recommendationPatch } from './topic-recommendation-form-codecs'
 import {
   createTopicRecommendation,
@@ -17,6 +18,7 @@ import { getPostMarkdownLimitDisplayMessages } from '@/lib/api/post-markdown-lim
 import type { useTranslations } from '@/lib/i18n/use-translations'
 
 interface SubmitCallbacks {
+  retry: EditRetry
   saved: TopicRecommendationMutationInput
   isEdit: boolean
   recommendationId?: string
@@ -33,6 +35,7 @@ interface SubmitCallbacks {
 export async function submitTopicRecommendation(
   payload: TopicRecommendationMutationInput,
   {
+    retry,
     isEdit,
     saved,
     recommendationId,
@@ -51,9 +54,9 @@ export async function submitTopicRecommendation(
   try {
     if (isEdit) {
       if (!recommendationId) throw new Error('Cannot update a recommendation without an id')
-      updated = await updateTopicRecommendation(
-        recommendationId,
-        recommendationPatch(saved, payload),
+      const patch = recommendationPatch(saved, payload, retry.pending(recommendationId))
+      updated = await retry.send(recommendationId, patch, () =>
+        updateTopicRecommendation(recommendationId, patch),
       )
       onSuccess(t('extracted.actions.recommendationUpdated_6c93879a'))
     } else {

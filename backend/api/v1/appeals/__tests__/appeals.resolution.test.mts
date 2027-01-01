@@ -242,7 +242,7 @@ describe('POST /api/v1/appeals/:id/resolution-drafts — rerun AI', () => {
     await updateModerationAppealDraft(staff.id, appeal.id, {
       publicResponse: 'Approved response',
     })
-    await approveModerationAppeal(staff.id, appeal.id)
+    await approveModerationAppeal(staff.id, appeal.id, 'Approved response')
 
     const request = createRequest()
     await request.authenticateAs(staff)

@@ -1,3 +1,4 @@
+import { withCleanUser } from '../../helpers/auth.mts'
 import { randomSuffix } from '@vouchington/playwright'
 import { insertTestPost } from '../../../backend/test-helpers/index.mts'
 import { ADMIN_AUTH_STATE } from '../../helpers/auth-state.mts'
@@ -78,4 +79,61 @@ test('posting an earlier reply leaves a newer draft open', async ({ page }) => {
   }
   await expect(park).toContainText('Bring a picnic')
   await expect(draft).toHaveValue('Tickets are free')
+})
+
+test('folding a thread and changing reply targets keep drafts separate', async ({ page }) => {
+  const user = await withCleanUser(page)
+  const suffix = randomSuffix()
+  const rootId = await insertTestPost({
+    title: 'Walking tour',
+    slug: `walk-${suffix}`,
+    postType: 'discussion',
+    createdById: user.id,
+    markdown: 'Join a guided walk.',
+  })
+  for (const place of ['Gallery', 'Plaza']) {
+    await insertTestPost({
+      title: '',
+      slug: `walk-${place.toLowerCase()}-${suffix}`,
+      postType: 'comment',
+      createdById: user.id,
+      markdown: place,
+      parentId: rootId,
+      rootId,
+    })
+  }
+  await navigateTo(page, `/discussion/${rootId}`)
+  const tree = page.getByTestId('comment-tree')
+  await waitForCommentTree(tree)
+  const first = tree.getByTestId('comment-node').first()
+  const second = tree.getByTestId('comment-node').nth(1)
+  await first.getByTestId('comment-reply-button').click()
+  const draft = first.getByTestId('comment-reply-textarea')
+  const box = first.getByRole('checkbox', { name: 'Reply anonymously' })
+  await draft.pressSequentially('I can come on Friday')
+  await box.check()
+  const toggle = first.getByTestId('comment-collapse-button')
+  await toggle.click()
+  await expect(draft).toBeHidden()
+  await toggle.click()
+  await expect(draft).toHaveValue('I can come on Friday')
+  await expect(box).toBeChecked()
+  await second.getByTestId('comment-reply-button').click()
+  await expect(second.getByTestId('comment-reply-textarea')).toHaveValue('')
+  await expect(second.getByRole('checkbox', { name: 'Reply anonymously' })).not.toBeChecked()
+  await first.getByTestId('comment-reply-button').click()
+  await expect(draft).toHaveValue('I can come on Friday')
+  await expect(box).toBeChecked()
+  await first.getByTestId('comment-reply-cancel').click()
+  await first.getByTestId('comment-reply-button').click()
+  await expect(draft).toHaveValue('')
+  await expect(box).not.toBeChecked()
+  await first.getByTestId('comment-reply-cancel').click()
+  await first.getByTestId('comment-edit-button').click()
+  const edit = first.getByTestId('comment-edit-textarea')
+  await edit.fill('Please keep this edit')
+  await toggle.click()
+  await expect(edit).toBeHidden()
+  await toggle.click()
+  await expect(edit).toHaveValue('Please keep this edit')
 })

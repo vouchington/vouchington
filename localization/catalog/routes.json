@@ -37918,6 +37918,7 @@
 {"alias":"shared.messagesStart","consumer":"web","pattern":"/messages/[conversationId]"},
 {"alias":"shared.requestError.participantBlocked","consumer":"web","pattern":"/messages/[conversationId]"},
 {"alias":"shared.requestError.participantChanged","consumer":"web","pattern":"/messages/[conversationId]"},
+{"alias":"shared.requestError.participantEmpty","consumer":"web","pattern":"/messages/[conversationId]"},
 {"alias":"shared.requestError.participantLimit","consumer":"web","pattern":"/messages/[conversationId]"},
 {"alias":"shared.requestError.participantRefresh","consumer":"web","pattern":"/messages/[conversationId]"},
 {"alias":"shared.requestError.participantRefused","consumer":"web","pattern":"/messages/[conversationId]"},

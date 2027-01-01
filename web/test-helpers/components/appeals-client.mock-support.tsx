@@ -11,6 +11,7 @@ const h = vi.hoisted(() => ({
   mockEnqueueAppealAIDraftRerun: vi.fn<VitestLooseMock>(),
   mockReconcileAppealAIDraft: vi.fn<VitestLooseMock>(),
   mockUpdateAppealDraft: vi.fn<VitestLooseMock>(),
+  mockGetAuthoritativeAppeal: vi.fn<VitestLooseMock>(),
   mockGetModerationAppeal: vi.fn<VitestLooseMock>(),
   mockOnError: vi.fn<VitestLooseMock>(),
   mockListModerationAppealsClient: vi.fn<VitestLooseMock>(),
@@ -24,6 +25,7 @@ vi.mock(import('@/lib/api/client/appeals'), () => ({
   enqueueAppealAIDraftRerun: h.mockEnqueueAppealAIDraftRerun,
   reconcileAppealAIDraft: h.mockReconcileAppealAIDraft,
   updateAppealDraft: h.mockUpdateAppealDraft,
+  getAuthoritativeModerationAppealClient: h.mockGetAuthoritativeAppeal,
   getModerationAppealClient: h.mockGetModerationAppeal,
   listModerationAppealsClient: h.mockListModerationAppealsClient,
 }))

@@ -129108,6 +129108,9 @@
       "migratedFrom": ["backend/api/v1/appeals/appeals.mts"],
       "path": "/api/v1/appeals/00000000-0000-7000-8000-000000000102/approval",
       "pending": true,
+      "requestBody": {
+        "public_response": "We reviewed your appeal and reduced the action."
+      },
       "responseSchema": {
         "hash": "df6e1fa6a6495fb4501716b9954c480b740f051d358a18842a8e13687735040d",
         "key": "native.moderation.appeals.approval.default"

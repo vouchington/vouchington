@@ -86,7 +86,10 @@ describe('moderation appeals: appellant of a warning', () => {
     const primary = await request.get(`${url}?consistency=primary`).expect(200)
     const list = await request.get('/api/v1/appeals?limit=100').expect(200)
     const drafted = await request.patch(url).send({ public_response: 'Reviewed' }).expect(200)
-    const approved = await request.post(`${url}/approval`).expect(200)
+    const approved = await request
+      .post(`${url}/approval`)
+      .send({ public_response: 'Reviewed' })
+      .expect(200)
     const delivered = await request.post(`${url}/delivery`).expect(200)
     const resolved = await request.post(`${url}/resolution`).send({ action }).expect(200)
     const route = '/api/v1/appeals/:id'

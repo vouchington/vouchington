@@ -87,8 +87,10 @@ describe('appeals client api helpers', () => {
 
   describe('approveAppeal', () => {
     it('calls POST /api/v1/appeals/:id/approval', async () => {
-      await approveAppeal('appeal-1')
-      expect(mockPost).toHaveBeenCalledWith('/api/v1/appeals/appeal-1/approval', {})
+      await approveAppeal('appeal-1', 'Reviewed')
+      expect(mockPost).toHaveBeenCalledWith('/api/v1/appeals/appeal-1/approval', {
+        public_response: 'Reviewed',
+      })
     })
   })
 

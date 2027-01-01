@@ -3,6 +3,7 @@
 import { toast } from 'sonner'
 import { useState } from 'react'
 import { ApiError } from '@vouchington/api-client'
+import { useOptionalMessagesSidebar } from '@/lib/messages-sidebar-context'
 import { useRouter } from 'next/navigation'
 import {
   addConversationParticipant,
@@ -23,6 +24,8 @@ export interface ParticipantRosterProps {
   isOwner: boolean
   initialParticipants: DirectMessageParticipant[]
   initialParticipantAddPolicy: 'owner_only' | 'all_members'
+  sending?: boolean
+  onLeavingChange?: (leaving: boolean) => void
   onParticipantsChange?: (participants: DirectMessageParticipant[]) => void
 }
 
@@ -32,10 +35,12 @@ export function useParticipantRoster({
   isOwner,
   initialParticipants,
   initialParticipantAddPolicy,
+  onLeavingChange,
   onParticipantsChange,
 }: ParticipantRosterProps) {
   const t = useTranslations()
   const router = useRouter()
+  const sidebar = useOptionalMessagesSidebar()
   const [localParticipants, setLocalParticipants] = useState(initialParticipants)
   const participants = onParticipantsChange ? initialParticipants : localParticipants
   const [policy, setPolicy] = useState(initialParticipantAddPolicy)
@@ -107,6 +112,7 @@ export function useParticipantRoster({
     if (updating) return
     setUpdating(true)
     setPendingRemoveId(null)
+    if (userId === currentUserId) onLeavingChange?.(true)
     try {
       try {
         await removeConversationParticipant(conversationId, userId)
@@ -114,6 +120,7 @@ export function useParticipantRoster({
         if (userId === currentUserId || !(err instanceof ApiError && err.status === 404)) throw err
       }
       if (userId === currentUserId) {
+        sidebar?.removeConversation(conversationId)
         router.push('/messages')
         return
       }
@@ -124,6 +131,7 @@ export function useParticipantRoster({
         warnAboutStaleRoster(err)
       }
     } catch (err) {
+      if (userId === currentUserId) onLeavingChange?.(false)
       onError(err, {
         fallback: t('extracted.messages.participantsPanel.failedToRemoveParticipant_16c63aa8'),
       })
