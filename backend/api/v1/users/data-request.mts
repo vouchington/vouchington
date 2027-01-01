@@ -31,10 +31,7 @@ import { startSSE, pipeChannelToSSE, watchForAbortBeforeSSE } from '../../sse-he
 const ACTIVE_EXPORT_CONFLICT_ERROR = 'A data export is already in progress'
 
 function activeRequestConflict(existing: UserDataRequest | null) {
-  if (!existing) {
-    return { error: ACTIVE_EXPORT_CONFLICT_ERROR }
-  }
-
+  if (!existing) return { error: ACTIVE_EXPORT_CONFLICT_ERROR }
   return {
     error: ACTIVE_EXPORT_CONFLICT_ERROR,
     id: existing.id,
@@ -89,6 +86,7 @@ app.route('/api/v1/users/:idOrSlug/data-request').get(async (ctx: Context) => {
     currentUser.username?.toLowerCase() === idOrSlug.toLowerCase()
   const user = isSelf ? currentUser : await getPrivateUserByIdOrSlug(idOrSlug)
   ctx.assert(user, 404, 'User not found')
+  if (currentUser.id !== user.id) assertNotSuspended(currentUser)
   ctx.assert(currentUserCanAccessDataRequest(currentUser, user.id), 403, 'Forbidden')
 
   const request = await getLatestDataRequest(user.id, currentUser.id)
@@ -123,6 +121,7 @@ app.route('/api/v1/users/:idOrSlug/data-request/stream').get(async (ctx: Context
     currentUser.username?.toLowerCase() === idOrSlug.toLowerCase()
   const user = isSelf ? currentUser : await getPrivateUserByIdOrSlug(idOrSlug)
   ctx.assert(user, 404, 'User not found')
+  if (currentUser.id !== user.id) assertNotSuspended(currentUser)
   ctx.assert(currentUserCanAccessDataRequest(currentUser, user.id), 403, 'Forbidden')
 
   const requestIdParam = typeof ctx.query.request_id === 'string' ? ctx.query.request_id : undefined
