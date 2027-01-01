@@ -20,6 +20,7 @@ type Body = Record<string, unknown>
 type WebResult = {
   url: { id: string; url: string; hostname: Body | null }
   title: string | null
+  description: string | null
   snippet: string | null
   match_type: 'content' | 'url' | null
   vouch_count: number
@@ -70,6 +71,7 @@ describe('search_web — real DB', () => {
     const { id: crawlId } = await insertTestCrawl({
       urlId: contentUrlId,
       statusCode: 200,
+      metaTags: { description: 'A page about sentinels' },
       markdown,
     })
     await insertTestCrawlChunksBulk([
@@ -94,6 +96,10 @@ describe('search_web — real DB', () => {
     const { results } = await search({ query: `sentinel ${token}` })
     const match = results.find(result => result.url.id === contentUrlId)!
 
+    expect(match.description).toContain('A page about sentinels')
+    expect(match.description).toMatch(
+      /^<external-content source="web_search"[\s\S]*<\/external-content>/,
+    )
     expect(match.match_type).toBe('content')
     expect(match.url.url).toBe(`https://${contentHost}/page`)
     expect(Object.keys(match.url.hostname!).toSorted()).toEqual(['hostname', 'id', 'topic_id'])

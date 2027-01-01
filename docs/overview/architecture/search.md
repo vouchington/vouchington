@@ -78,6 +78,11 @@ Web search reads one of three sets of links:
 | `community` | Links any member endorsed publicly          | Newest activity | Everyone    |
 | `following` | Links endorsed by people the viewer follows | Newest activity | The viewer  |
 
+All scopes read the title and up to 500 characters of description together from the latest
+successful crawl. The RSS embed extractor prefers embed metadata, then Open Graph, Twitter
+and plain description tags. Results show matching text in place of the description when available.
+MCP wraps both fields and titles as external text.
+
 An endorsement is a vouch, a post that holds the link, an upvote, a share with followers, or an
 entry in a public list. Each result says which of these put it there. Saves, reads, hides, private
 sends and clicks are private, so they never count, and an anonymous post never names its author.

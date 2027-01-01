@@ -92,6 +92,7 @@ describe('GET /api/v1/web-search?scope=following', () => {
       statusCode: 200,
       title: 'A page title',
       markdown: 'A page',
+      metaTags: { 'og:description': 'x'.repeat(600) },
     })
     await insertEntityRelation(VOUCH, friend.id, link.urlId)
     await insertEntityRelation(VOUCH, stranger.id, link.urlId)
@@ -103,6 +104,7 @@ describe('GET /api/v1/web-search?scope=following', () => {
     expect(endorsementsOf(results, link.urlId)).toEqual([['vouched', [friend.id]]])
     expect(results[0]).toMatchObject({
       title: 'A page title',
+      description: 'x'.repeat(500),
       vouches: { count: 2, viewer_vouch_url_id: null },
     })
   })

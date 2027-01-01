@@ -1,3 +1,4 @@
+import { crawlDescriptionSql } from '@modules/feed-query-builders/crawl-description'
 import { read } from '@data-stores/psql'
 import type { QueryOptions } from '@data-stores/psql/types'
 import { primarySourceSql } from '@modules/feed-query-builders/primary-source-sql'
@@ -52,7 +53,10 @@ export async function getUrlEmbedsByUrlIds(
         cu.origin_url_id,
         NULLIF(TRIM(c.embed_metadata #>> '{thumbnail,url}'), '') AS embed_thumbnail_url,
         NULLIF(TRIM(c.embed_metadata->>'title'), '') AS embed_title,
-        NULLIF(TRIM(c.embed_metadata->>'description'), '') AS embed_description,
+        `
+      .append(crawlDescriptionSql())
+      .append(
+        sql` AS description,
         NULLIF(TRIM(c.embed_metadata #>> '{provider,name}'), '') AS embed_provider_name,
         (SELECT NULLIF(TRIM(tag.value #>> '{}'), '')
           FROM jsonb_each(COALESCE(c.meta_tags, '{}'::jsonb)) AS tag(key, value)
@@ -74,14 +78,6 @@ export async function getUrlEmbedsByUrlIds(
           FROM jsonb_each(COALESCE(c.meta_tags, '{}'::jsonb)) AS tag(key, value)
           WHERE LOWER(tag.key) = 'twitter:title' AND jsonb_typeof(tag.value) = 'string'
           LIMIT 1) AS twitter_title,
-        (SELECT NULLIF(TRIM(tag.value #>> '{}'), '')
-          FROM jsonb_each(COALESCE(c.meta_tags, '{}'::jsonb)) AS tag(key, value)
-          WHERE LOWER(tag.key) = 'og:description' AND jsonb_typeof(tag.value) = 'string'
-          LIMIT 1) AS og_description,
-        (SELECT NULLIF(TRIM(tag.value #>> '{}'), '')
-          FROM jsonb_each(COALESCE(c.meta_tags, '{}'::jsonb)) AS tag(key, value)
-          WHERE LOWER(tag.key) = 'twitter:description' AND jsonb_typeof(tag.value) = 'string'
-          LIMIT 1) AS twitter_description,
         (SELECT NULLIF(TRIM(tag.value #>> '{}'), '')
           FROM jsonb_each(COALESCE(c.meta_tags, '{}'::jsonb)) AS tag(key, value)
           WHERE LOWER(tag.key) = 'og:site_name' AND jsonb_typeof(tag.value) = 'string'
@@ -116,7 +112,7 @@ export async function getUrlEmbedsByUrlIds(
             OR EXISTS (
               SELECT 1 FROM jsonb_each(COALESCE(c.meta_tags, '{}'::jsonb)) AS tag(key, value)
               WHERE LOWER(tag.key) IN ('og:image', 'twitter:image', 'og:audio', 'og:title',
-                'twitter:title', 'og:description', 'twitter:description', 'og:site_name')
+                'twitter:title', 'description', 'og:description', 'twitter:description', 'og:site_name')
                 AND jsonb_typeof(tag.value) = 'string' AND NULLIF(TRIM(tag.value #>> '{}'), '') IS NOT NULL
             )
             OR c.embed_oembed_resolved_at IS NOT NULL
@@ -143,11 +139,7 @@ export async function getUrlEmbedsByUrlIds(
         i.item_title,
         c.crawl_title
       ) AS title,
-      COALESCE(
-        ec.embed_description,
-        ec.og_description,
-        ec.twitter_description
-      ) AS description,
+      ec.description,
       COALESCE(
         ec.embed_provider_name,
         ec.og_provider_name
@@ -188,6 +180,7 @@ export async function getUrlEmbedsByUrlIds(
     LEFT JOIN embed_crawl ec ON ec.origin_url_id = u.id
     WHERE u.id = ANY(${urlIds})
   `),
+      ),
     options,
   )
   const result: Record<string, UrlEmbed> = {}
