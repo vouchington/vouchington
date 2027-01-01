@@ -11,10 +11,7 @@ import {
   requireAuth,
   validateRequestContract,
 } from '../../response-helpers.mts'
-import {
-  loadCommunityForPublicationModerator,
-  searchPendingPosts,
-} from '@services/communities'
+import { loadCommunityForPublicationModerator, searchPendingPosts } from '@services/communities'
 import { getPinnedPostIds, getPinnedPostIdsCached } from '@services/communities/publications/pinned'
 import {
   shouldExcludeCommunityPinnedPosts,

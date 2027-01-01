@@ -8,11 +8,7 @@ import {
   requireAuth,
   validateRequestContract,
 } from '../../response-helpers.mts'
-import {
-  loadCommunityForModerator,
-  getPinnedPosts,
-  setPinnedPosts,
-} from '@services/communities'
+import { loadCommunityForModerator, getPinnedPosts, setPinnedPosts } from '@services/communities'
 
 app.route('/api/v1/communities/:idOrSlug/pinned-posts').get(async (ctx: Context) => {
   const currentUser = await getOptionalAuthAndRateLimit(
