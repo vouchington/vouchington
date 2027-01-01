@@ -1,4 +1,4 @@
-import { loadCommunityForRead } from './load-community-for-read.mts'
+import { loadCommunityForRead } from './community-read-helpers.mts'
 import { getAnonymousCommunityPostsCached } from '@services/posts/anonymous-snapshot'
 import { getPostIdsCached } from '@services/entity-fetch/search-caches'
 import { clampAnonLimit } from '@services/pagination'

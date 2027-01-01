@@ -1,4 +1,4 @@
-import { loadCommunityForRead } from './load-community-for-read.mts'
+import { loadCommunityForRead } from './community-read-helpers.mts'
 import { clampAnonLimit } from '@services/pagination'
 import {
   getCommunityNewsIdsCached,

@@ -1,4 +1,4 @@
-import { loadCommunityForRead } from './load-community-for-read.mts'
+import { loadCommunityForRead } from './community-read-helpers.mts'
 import { isUniqueViolation } from '@vouchington/postgres'
 import { topicListData } from '../../topic-list-response.mts'
 import { setAnonymousPublicCacheHeaders } from '../../cache-headers.mts'

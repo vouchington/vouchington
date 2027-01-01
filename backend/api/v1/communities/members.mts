@@ -1,4 +1,4 @@
-import { loadCommunityForRead } from './load-community-for-read.mts'
+import { loadCommunityForRead } from './community-read-helpers.mts'
 import { setAnonymousPublicCacheHeaders } from '../../cache-headers.mts'
 import app from '../../app.mts'
 import { apiQuery } from '../../api-query-contract.mts'
