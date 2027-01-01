@@ -27,7 +27,8 @@ function SearchInputShell({
     <div
       data-pw={dataPw}
       className={cn(
-        'flex items-center rounded-md border bg-background px-3 shadow-sm ring-offset-background focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2',
+        'flex items-center rounded-md border border-input bg-background px-3 shadow-sm focus-within:ring-1 focus-within:ring-ring',
+        FILTER_CONTROL_HEIGHT,
         className,
       )}
     >
@@ -69,8 +70,7 @@ export function SearchInput({
         autoComplete={autoComplete}
         value={value}
         className={cn(
-          FILTER_CONTROL_HEIGHT,
-          'border-0 bg-transparent shadow-none focus-visible:ring-0 pl-0 [&::-webkit-search-cancel-button]:hidden',
+          'h-full border-0 bg-transparent shadow-none focus-visible:ring-0 pl-0 [&::-webkit-search-cancel-button]:hidden',
           inputClassName,
         )}
         {...props}

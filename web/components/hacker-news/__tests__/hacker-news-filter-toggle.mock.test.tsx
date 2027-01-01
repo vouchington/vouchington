@@ -11,7 +11,7 @@ vi.mock(
 )
 const nav = createNavMock()
 
-const LABEL = 'Seen or mentioned on Hacker News'
+const LABEL = 'Hacker News'
 
 describe('HackerNewsFilterToggle', () => {
   beforeEach(() => {

@@ -166,19 +166,19 @@ test.describe('Post search and pagination', () => {
   })
 
   test.describe('ListFilters DOM order', () => {
-    test('submit button appears after sort trigger in DOM order', async ({ page }) => {
+    test('submit button appears before sort trigger in DOM order', async ({ page }) => {
       await navigateTo(page, '/posts')
 
       await expect(page.getByTestId('list-filters-sort-trigger')).toBeVisible()
       await expect(page.getByTestId('list-filters-search-submit')).toBeVisible()
 
-      const submitFollowsSort = await page.evaluate(() => {
+      const sortFollowsSubmit = await page.evaluate(() => {
         const sort = document.querySelector('[data-pw="list-filters-sort-trigger"]')
         const submit = document.querySelector('[data-pw="list-filters-search-submit"]')
         if (!sort || !submit) return false
-        return !!(sort.compareDocumentPosition(submit) & Node.DOCUMENT_POSITION_FOLLOWING)
+        return !!(submit.compareDocumentPosition(sort) & Node.DOCUMENT_POSITION_FOLLOWING)
       })
-      expect(submitFollowsSort).toBe(true)
+      expect(sortFollowsSubmit).toBe(true)
     })
   })
 

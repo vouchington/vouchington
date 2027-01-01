@@ -7826,7 +7826,7 @@
 {"id":"copy.shared.footer.shortcuts","value":"Shortcuts"},
 {"id":"copy.shared.footer.terms","value":"Terms"},
 {"id":"copy.shared.hackerNews.commentOn","value":"Comment on {date}"},
-{"id":"copy.shared.hackerNews.filterLabel","value":"Seen or mentioned on Hacker News"},
+{"id":"copy.shared.hackerNews.filterLabel","value":"Hacker News"},
 {"id":"copy.shared.hackerNews.mentionedCount","value":"Mentioned · {count}"},
 {"id":"copy.shared.hackerNews.mentionedOnCount","value":"Mentioned on Hacker News · {count}"},
 {"id":"copy.shared.hackerNews.mentionedOnHeading","value":"Mentioned on Hacker News"},

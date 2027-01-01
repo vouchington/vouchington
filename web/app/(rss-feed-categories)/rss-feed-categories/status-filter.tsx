@@ -10,6 +10,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import { FILTER_CONTROL_HEIGHT } from '@/components/shared/filter-control-height'
+import { cn } from '@/lib/utils'
 import type { UnmappedCategoryStatus } from '@/types/rss-feed-categories'
 import { useTranslations } from '@/lib/i18n/use-translations'
 
@@ -50,7 +52,7 @@ function RssFeedCategoryStatusFilterContent() {
       <SelectTrigger
         aria-label={t('extracted.rssFeedCategories.statusFilter.categoryStatusFilter_a6fff94d')}
         data-pw='rss-category-status-filter'
-        className='w-40'
+        className={cn('w-40', FILTER_CONTROL_HEIGHT)}
       >
         <SelectValue placeholder={t('extracted.rssFeedCategories.statusFilter.pending_331551b0')} />
       </SelectTrigger>

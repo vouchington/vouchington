@@ -91,10 +91,10 @@ for (const [title, width] of [
     await expect(page.getByTestId('list-filters-search-submit')).toBeEnabled()
 
     const controls = [
+      'list-filters-search-submit',
+      'list-filters-sort-trigger',
       'post-time-range-trigger',
       'hacker-news-filter',
-      'list-filters-sort-trigger',
-      'list-filters-search-submit',
     ]
     const result = await page.evaluate(async testIds => {
       // Without its scripts, only the parser changes the page.
@@ -172,5 +172,39 @@ for (const [title, width] of [
     }, controls)
 
     expect(result).toStrictEqual({ shifts: [], visibleAtEnd: controls })
+  })
+}
+
+for (const [title, path, width, height] of [
+  ['wide /news filter controls are all 36px high', '/news', 1280, 36],
+  ['phone /news filter controls are all 44px high', '/news', 390, 44],
+  ['wide /posts filter controls are all 36px high', '/posts', 1280, 36],
+  ['phone /posts filter controls are all 44px high', '/posts', 390, 44],
+  ['wide /referral-programs filter controls are all 36px high', '/referral-programs', 1280, 36],
+  ['phone /referral-programs filter controls are all 44px high', '/referral-programs', 390, 44],
+] as const) {
+  test(title, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 })
+    await navigateTo(page, path)
+    await expect(page.getByTestId('list-filters-search-submit')).toBeVisible()
+
+    const heights = await page.evaluate(() => {
+      const boxes = [
+        '[data-pw="search-input-shell"]:has([data-pw="list-filters-search-input"])',
+        '[data-pw="list-filters-search-submit"]',
+        '[data-label]:has([data-pw="hacker-news-filter"])',
+        '[data-pw="post-time-range-trigger"]',
+        '[data-pw="list-filters-sort-trigger"]',
+        '[data-pw="post-view-toggle-trigger"]',
+        '[data-pw="feed-view-toggle-trigger"]',
+      ]
+      return boxes
+        .flatMap(box => [...document.querySelectorAll(box)])
+        .map(element => element.getBoundingClientRect().height)
+    })
+
+    // The field, its button and at least one more control.
+    expect(heights.length).toBeGreaterThanOrEqual(3)
+    expect([...new Set(heights)]).toStrictEqual([height])
   })
 }

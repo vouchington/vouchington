@@ -7,7 +7,6 @@ import { SearchInput } from './search-input'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import type { Topic } from '@/types/topics'
-import { FILTER_CONTROL_HEIGHT } from './filter-control-height'
 
 type HashtagSearchInputProps = Omit<ComponentProps<typeof SearchInput>, 'onChange' | 'value'> & {
   value: string
@@ -135,7 +134,7 @@ export function HashtagSearchInput({
           }
           onKeyDown?.(event)
         }}
-        className={cn(FILTER_CONTROL_HEIGHT, 'min-w-0')}
+        className='min-w-0'
       />
       {topics.length > 0 ? (
         <div

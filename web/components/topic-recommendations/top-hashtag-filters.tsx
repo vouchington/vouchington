@@ -1,5 +1,6 @@
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { FILTER_CONTROL_HEIGHT } from '@/components/shared/filter-control-height'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import type { TopHashtagMapping } from '@/lib/api/client/topic-recommendations'
 import { normalizeHashtagQuery } from '@ts-shared/utils'
@@ -28,6 +29,7 @@ export function TopHashtagFilters({
         placeholder={t('extracted.topicRecommendations.topHashtags.searchHashtags_b0cf6180')}
         aria-label={t('extracted.topicRecommendations.topHashtags.searchHashtags_b0cf6180')}
         data-pw='top-hashtags-search'
+        className={FILTER_CONTROL_HEIGHT}
       />
       <div
         className='flex gap-2'
@@ -36,6 +38,7 @@ export function TopHashtagFilters({
         <Button
           data-pw='top-hashtag-filters-all'
           type='button'
+          className={FILTER_CONTROL_HEIGHT}
           variant={mapping === 'all' ? 'default' : 'outline'}
           onClick={() => onSearch('all')}
         >
@@ -44,6 +47,7 @@ export function TopHashtagFilters({
         <Button
           data-pw='top-hashtag-filters-linked'
           type='button'
+          className={FILTER_CONTROL_HEIGHT}
           variant={mapping === 'linked' ? 'default' : 'outline'}
           onClick={() => onSearch('linked')}
         >
@@ -52,6 +56,7 @@ export function TopHashtagFilters({
         <Button
           data-pw='top-hashtag-filters-unlinked'
           type='button'
+          className={FILTER_CONTROL_HEIGHT}
           variant={mapping === 'unlinked' ? 'default' : 'outline'}
           onClick={() => onSearch('unlinked')}
         >

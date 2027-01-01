@@ -7,6 +7,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import { FILTER_CONTROL_HEIGHT } from '@/components/shared/filter-control-height'
+import { cn } from '@/lib/utils'
 import type { ModerationReportSortParam } from '@/lib/api/client/reports'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { ModQueueReports } from './mod-queue-reports'
@@ -50,7 +52,7 @@ export function ModQueueReportsPanel({
           onValueChange={value => queue.handleReportSortChange(value as ModerationReportSortParam)}
         >
           <SelectTrigger
-            className='h-9 w-[180px]'
+            className={cn('w-44', FILTER_CONTROL_HEIGHT)}
             aria-label={t('extracted.communities.modQueue.sortReports_87711bde')}
             data-pw='community-report-sort'
           >

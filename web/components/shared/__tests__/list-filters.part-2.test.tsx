@@ -172,24 +172,7 @@ describe('ListFilters', () => {
     expect(listFiltersNav.push).toHaveBeenCalledWith('?sort=best&q=hello', { scroll: false })
   })
 
-  it('renders the search submit button as the last interactive control in the row', () => {
-    render(
-      <ListFilters
-        searchKind='topics'
-        placeholder='Search topics...'
-        defaultSort='new'
-        sortOptions={[{ label: 'New', value: 'new' }]}
-      />,
-    )
-    const sortTrigger = screen.getByLabelText('Sort list')
-    const submitButton = screen.getByRole('button', { name: 'Search' })
-    // Submit button must come after the sort trigger in DOM order
-    expect(
-      sortTrigger.compareDocumentPosition(submitButton) & Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy()
-  })
-
-  it('renders children before the sort dropdown and submit button', () => {
+  it('keeps the submit button beside the search field, then the sort select, then the children', () => {
     render(
       <ListFilters
         searchKind='topics'
@@ -200,16 +183,16 @@ describe('ListFilters', () => {
         <button type='button'>Custom child</button>
       </ListFilters>,
     )
-    const child = screen.getByRole('button', { name: 'Custom child' })
-    const sortTrigger = screen.getByLabelText('Sort list')
-    const submitButton = screen.getByRole('button', { name: 'Search' })
-    // Child before sort
-    expect(
-      child.compareDocumentPosition(sortTrigger) & Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy()
-    // Child before submit
-    expect(
-      child.compareDocumentPosition(submitButton) & Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy()
+    const controls = [
+      screen.getByPlaceholderText('Search topics...'),
+      screen.getByRole('button', { name: 'Search' }),
+      screen.getByLabelText('Sort list'),
+      screen.getByRole('button', { name: 'Custom child' }),
+    ]
+    const inDomOrder = [...controls].toSorted((a, b) =>
+      a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1,
+    )
+    expect(inDomOrder).toStrictEqual(controls)
+    expect(controls[1]!.closest('form')).toBe(controls[0]!.closest('form'))
   })
 })

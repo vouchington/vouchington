@@ -72,7 +72,7 @@ export function PostTimeRangeSelect({
       <SelectTrigger
         aria-label={t('extracted.posts.postTimeRangeSelect.label')}
         data-pw='post-time-range-trigger'
-        className={`w-40 ${FILTER_CONTROL_HEIGHT}`}
+        className={`w-32 sm:w-36 ${FILTER_CONTROL_HEIGHT}`}
       >
         <SelectValue />
       </SelectTrigger>

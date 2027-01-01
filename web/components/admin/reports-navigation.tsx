@@ -10,6 +10,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import { FILTER_CONTROL_HEIGHT } from '@/components/shared/filter-control-height'
+import { cn } from '@/lib/utils'
 import { buildReportsPageHref } from './reports-clustered-format'
 import type { ModerationReportSortParam } from '@/lib/api/client/reports'
 
@@ -38,7 +40,7 @@ export function ReportsSortSelect({ viewerTier, sortOrder }: ReportsNavigationPr
     >
       <SelectTrigger
         aria-label={t('extracted.admin.reportsClient.sortReports_87711bde')}
-        className='h-11 w-44 sm:h-9'
+        className={cn('w-44', FILTER_CONTROL_HEIGHT)}
         data-pw='reports-sort-trigger'
       >
         <SelectValue placeholder={t('extracted.admin.reportsClient.sortReports_87711bde')} />

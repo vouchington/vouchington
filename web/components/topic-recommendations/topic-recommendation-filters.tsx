@@ -11,6 +11,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import { FILTER_CONTROL_HEIGHT } from '@/components/shared/filter-control-height'
+import { cn } from '@/lib/utils'
 import { useTranslations } from '@/lib/i18n/use-translations'
 
 function TopicRecommendationFiltersContent() {
@@ -68,7 +70,7 @@ function TopicRecommendationFiltersContent() {
           aria-label={t(
             'extracted.topicRecommendations.topicRecommendationFilters.status_920e413c',
           )}
-          className='h-11 w-40 sm:h-9'
+          className={cn('w-32 sm:w-36', FILTER_CONTROL_HEIGHT)}
           data-pw='topic-recommendation-status-filter'
         >
           <SelectValue

@@ -22764,6 +22764,7 @@
 {"alias":"extracted.domains.page.searchDomainsInspectTheLinkedTopic_6a8e3d17","consumer":"web","pattern":"/domains"},
 {"alias":"extracted.feed.manageCategoriesMenuItem.loading_47d2a515","consumer":"web","pattern":"/domains"},
 {"alias":"extracted.shared.saveButton.failedToUpdatePleaseTryAgain_358a97b9","consumer":"web","pattern":"/domains"},
+{"alias":"extracted.shared.searchInput.clearSearch_3b7ea517","consumer":"web","pattern":"/domains"},
 {"alias":"extracted.sources.sourceListItemMeta.unrated_c29bb93b","consumer":"web","pattern":"/domains"},
 {"alias":"extracted.ui.breadcrumb.breadcrumb_d6dc6b5e","consumer":"web","pattern":"/domains"},
 {"alias":"extracted.votes.semanticVote.accurate","consumer":"web","pattern":"/domains"},

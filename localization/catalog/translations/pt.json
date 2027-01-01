@@ -7820,7 +7820,7 @@
 {"id":"copy.shared.footer.shortcuts","value":"Atalhos"},
 {"id":"copy.shared.footer.terms","value":"Termos"},
 {"id":"copy.shared.hackerNews.commentOn","value":"Comentário de {date}"},
-{"id":"copy.shared.hackerNews.filterLabel","value":"Visto ou mencionado no Hacker News"},
+{"id":"copy.shared.hackerNews.filterLabel","value":"Hacker News"},
 {"id":"copy.shared.hackerNews.mentionedCount","value":"Mencionado · {count}"},
 {"id":"copy.shared.hackerNews.mentionedOnCount","value":"Mencionado no Hacker News · {count}"},
 {"id":"copy.shared.hackerNews.mentionedOnHeading","value":"Mencionado no Hacker News"},

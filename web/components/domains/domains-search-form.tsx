@@ -3,8 +3,6 @@
 import { recordFilter, recordSearch } from '@/lib/api/client/reader-interaction'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import {
   Select,
   SelectContent,
@@ -14,6 +12,8 @@ import {
 } from '@/components/ui/select'
 import { cn } from '@/lib/utils'
 import { FILTER_CONTROL_HEIGHT } from '@/components/shared/filter-control-height'
+import { SearchInput } from '@/components/shared/search-input'
+import { SearchSubmitButton } from '@/components/shared/search-submit-button'
 import { useTranslations } from '@/lib/i18n/use-translations'
 
 interface Props {
@@ -69,16 +69,15 @@ export function DomainsSearchForm({
           recordFilter('domains', 'crawlable', crawlable)
         router.push(`${window.location.pathname}?${params.toString()}`)
       }}
-      className='flex flex-wrap gap-3'
+      className='flex flex-wrap gap-2'
     >
-      <Input
+      <SearchInput
         aria-label={t('extracted.domains.domainsSearchForm.searchDomains_df3b2794')}
         data-pw='domains-search-input'
-        type='search'
         value={query}
         onChange={event => setQuery(event.target.value)}
         placeholder={t('extracted.domains.domainsSearchForm.searchDomains_df3b2794')}
-        className={cn('min-w-40 flex-1', FILTER_CONTROL_HEIGHT)}
+        className='min-w-40 flex-1'
       />
       {isAdmin && (
         <>
@@ -132,13 +131,10 @@ export function DomainsSearchForm({
           </Select>
         </>
       )}
-      <Button
-        type='submit'
+      <SearchSubmitButton
+        label={t('extracted.domains.domainsSearchForm.search_49c266ba')}
         data-pw='domains-search-submit'
-        className={FILTER_CONTROL_HEIGHT}
-      >
-        {t('extracted.domains.domainsSearchForm.search_49c266ba')}
-      </Button>
+      />
     </form>
   )
 }

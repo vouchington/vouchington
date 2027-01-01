@@ -25,7 +25,7 @@ export function NewsFilters({
       enableHashtagSearch
       childrenBelow
     >
-      <div className='flex flex-wrap items-center gap-x-4 gap-y-2'>
+      <div className='flex flex-wrap items-center gap-2'>
         <UnreadFilter />
         {showHackerNewsFilter ? <HackerNewsFilterToggle searchKind={searchKind} /> : null}
       </div>

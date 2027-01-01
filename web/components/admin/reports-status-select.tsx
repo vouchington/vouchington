@@ -9,6 +9,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import { FILTER_CONTROL_HEIGHT } from '@/components/shared/filter-control-height'
+import { cn } from '@/lib/utils'
 
 type ReportsStatusSelectProps = {
   statusFilter?: string
@@ -33,7 +35,7 @@ export function ReportsStatusSelect({ statusFilter }: ReportsStatusSelectProps) 
     >
       <SelectTrigger
         aria-label={t('extracted.admin.reportsClient.filterReportsByStatus')}
-        className='h-11 w-44 sm:h-9'
+        className={cn('w-44', FILTER_CONTROL_HEIGHT)}
         data-pw='reports-status-trigger'
       >
         <SelectValue placeholder={t('extracted.admin.reportsClient.filterReportsByStatus')} />

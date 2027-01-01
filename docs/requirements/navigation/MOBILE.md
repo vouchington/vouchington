@@ -14,6 +14,11 @@ for feed title/category controls so the combined search input remains usable. A 
 the filters fills the column `FilterBar` reserves for it. Feed splits are a visible row of links that
 scrolls sideways inside its own box.
 
+Every control in a filter row has the same height, `FILTER_CONTROL_HEIGHT`: 44px on phones and 36px
+from `sm` up. The order is search, sort, other dropdowns, then on/off filters. An on/off filter is a
+`FilterCheckbox`, not a bare checkbox; news lists put these on their own row (`childrenBelow`). The search button sits directly after the controls it submits:
+beside the field when the other filters apply at once, last when it submits them too, as on Domains.
+
 ### Touch Targets
 
 Interactive elements must meet WCAG 2.5.5 minimum touch target size:

@@ -10,6 +10,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import { FILTER_CONTROL_HEIGHT } from '@/components/shared/filter-control-height'
+import { cn } from '@/lib/utils'
 import { PUBLISHER_TYPES } from '@/lib/publisher-types'
 import { useTranslations } from '@/lib/i18n/use-translations'
 
@@ -53,7 +55,7 @@ export function SourcesFilterForm({ defaultPublisherType }: SourcesFilterFormPro
         <SelectTrigger
           aria-label={t('extracted.topics.sourcesFilterForm.publisherType_91d08a68')}
           data-pw='sources-filter-publisher-type-trigger'
-          className='h-11 w-52 sm:h-9'
+          className={cn('w-52', FILTER_CONTROL_HEIGHT)}
         >
           <SelectValue
             placeholder={t('extracted.topics.sourcesFilterForm.allPublisherTypes_22532c6a')}

@@ -54,7 +54,6 @@ export default async function UsersPage({ searchParams }: PageProps) {
           }
           label={t('extracted.users.page.searchUsers_8b4f2e63')}
           className='max-w-2xl'
-          inputClassName='min-w-0'
         />
         {request ? (
           await renderStreamedSection(true, request, t, data => (

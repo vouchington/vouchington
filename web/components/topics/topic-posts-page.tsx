@@ -36,7 +36,7 @@ export async function renderTopicPostsPage({ stream, id, searchParams }: TopicPo
   if (stream && currentUser) observeSectionRequest(request, 'topic-posts')
 
   const filtersNode = (
-    <div className='min-h-11'>
+    <div className='min-h-11 sm:min-h-9'>
       <PostFilters
         sortOptions={topicPostSortOptions(t)}
         defaultSort={sort}

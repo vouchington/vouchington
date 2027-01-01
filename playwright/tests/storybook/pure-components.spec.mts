@@ -160,6 +160,20 @@ test.describe('Storybook pure component stories', { tag: '@smoke' }, () => {
     await expect(page.getByTestId('checkbox-card-disabled')).toBeVisible()
   })
 
+  test('toggles a filter checkbox from the edge of its box', async ({ page }) => {
+    await requireCurrentStorybookBundle(page)
+    await openStory(page, 'shared-filtercheckbox--beside-submit')
+    await expect(page.getByTestId('search-submit-button')).toBeVisible()
+
+    const checkbox = page.getByTestId('filter-checkbox')
+    await expect(checkbox).not.toBeChecked()
+    // The padding at the box's corner, clear of both the checkbox and the label text.
+    await page.locator('[data-label="Unread only"]').click({ position: { x: 4, y: 4 } })
+    await expect(checkbox).toBeChecked()
+    await checkbox.click()
+    await expect(checkbox).not.toBeChecked()
+  })
+
   test('renders an avatar fallback', async ({ page }) => {
     await requireCurrentStorybookBundle(page)
     await openStory(page, 'design-system-components-avatar--fallback')
