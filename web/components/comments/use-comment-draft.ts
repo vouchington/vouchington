@@ -1,16 +1,30 @@
 'use client'
 
-import { createContext, use, useLayoutEffect, useState } from 'react'
-
+import { createContext, use, useState, type SetStateAction } from 'react'
 import { useCommentWrite } from './use-comment-write'
 
-export interface Draft {
+interface Draft {
   markdown: string
   anonymous: boolean
   quote: string
+  pending?: boolean
 }
 
-export const CommentDraftContext = createContext<Map<string, Draft> | null>(null)
+export function useCommentDrafts() {
+  const [entries, setEntries] = useState(new Map<string, Draft>())
+  function update(key: string, draft?: Draft, expected?: Draft) {
+    setEntries(current => {
+      if (expected && current.get(key) !== expected) return current
+      const next = new Map(current)
+      if (draft) next.set(key, draft)
+      else next.delete(key)
+      return next
+    })
+  }
+  return { entries, update }
+}
+
+export const CommentDraftContext = createContext<ReturnType<typeof useCommentDrafts> | null>(null)
 
 export function useCommentDraft(
   key: string,
@@ -18,26 +32,50 @@ export function useCommentDraft(
   onCancel?: () => void,
   session?: symbol,
 ) {
-  const drafts = use(CommentDraftContext)
+  const tree = use(CommentDraftContext)
+  const local = useCommentDrafts()
+  const { entries, update } = tree ?? local
+  const held = entries.get(key)
   const quote = key.startsWith('reply:') ? initial : ''
-  const [markdown, setMarkdown] = useState(() => {
-    const held = drafts?.get(key)
-    if (!held) return initial
-    if (quote && quote !== held.quote && !held.markdown.includes(quote))
-      return quote + held.markdown
-    return held.markdown
-  })
-  const [isAnonymous, setIsAnonymous] = useState(() => drafts?.get(key)?.anonymous ?? false)
-  const dirty = markdown !== initial || isAnonymous
+  const write = useCommentWrite(session ?? key, !!held && !held.pending)
+  // A reopened editor can start a replacement while the earlier request is pending.
+  const draft = held?.pending && !write.isSubmitting ? undefined : held
+  const markdown =
+    draft && quote && draft.quote !== quote && !draft.markdown.includes(quote)
+      ? quote + draft.markdown
+      : (draft?.markdown ?? initial)
+  const isAnonymous = draft?.anonymous ?? false
+  function change(text: string, anonymous: boolean) {
+    update(key, text !== initial || anonymous ? { markdown: text, anonymous, quote } : undefined)
+  }
+  function setMarkdown(value: SetStateAction<string>) {
+    change(typeof value === 'function' ? value(markdown) : value, isAnonymous)
+  }
+  function setIsAnonymous(value: boolean) {
+    change(markdown, value)
+  }
   function discard() {
-    drafts?.delete(key)
+    update(key)
     onCancel?.()
   }
-  const write = useCommentWrite(session ?? key, dirty)
-  const submitting = write.isSubmitting
-  useLayoutEffect(() => {
-    if (submitting || !dirty) drafts?.delete(key)
-    else drafts?.set(key, { markdown, anonymous: isAnonymous, quote })
-  }, [drafts, key, dirty, markdown, isAnonymous, submitting, quote])
-  return { markdown, setMarkdown, isAnonymous, setIsAnonymous, discard, write }
+  function begin() {
+    const hasNewDraft = write.begin()
+    const submitted = { markdown, anonymous: isAnonymous, quote, pending: true }
+    update(key, markdown !== initial || isAnonymous ? submitted : undefined)
+    // A later draft or explicit discard wins over either outcome of this request.
+    return {
+      hasNewDraft,
+      success: () => update(key, undefined, submitted),
+      failure: () => update(key, { markdown, anonymous: isAnonymous, quote }, submitted),
+    }
+  }
+  return {
+    markdown,
+    setMarkdown,
+    isAnonymous,
+    setIsAnonymous,
+    discard,
+    write: { ...write, begin },
+    guard: !tree && !!held,
+  }
 }
