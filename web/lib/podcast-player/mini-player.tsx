@@ -2,7 +2,6 @@
 
 import { useAudioPlayback } from '@/hooks/use-audio-playback'
 import { useCallback, useState } from 'react'
-import { ButtonGroup } from '@/components/ui/button-group'
 import { Button } from '@/components/ui/button'
 import { ProxiedImage as Image } from '@/components/shared/proxied-image'
 import Link from 'next/link'
@@ -12,10 +11,9 @@ import { podcastEpisodeModalHref } from '@/lib/rss-item-modal'
 import type { PodcastEpisode } from './types'
 import { formatChapterTime } from './format-chapter-time'
 import { useMeasuredHeight } from './use-measured-height'
+import { PlaybackRateButtons } from './playback-rate-buttons'
 import { useVisibleChapters } from './use-visible-chapters'
 import { useTranslations } from '@/lib/i18n/use-translations'
-
-const PODCAST_PLAYBACK_RATES = [0.75, 1, 1.25, 1.5, 2] as const
 
 export function PodcastMiniPlayer({
   episode,
@@ -34,6 +32,7 @@ export function PodcastMiniPlayer({
   const episodeModalHref = podcastEpisodeModalHref(episode.episodeId)
   const containerRef = useMeasuredHeight<HTMLDivElement>(onHeightChange)
   const [playbackRate, setPlaybackRate] = useState(1)
+  const [failedSrc, setFailedSrc] = useState<string>()
   const visibleChapters = useVisibleChapters(episode.episodeId)
 
   const setAudioPlaybackRate = useCallback(
@@ -120,31 +119,23 @@ export function PodcastMiniPlayer({
           controls
           aria-label={episode.title}
           className='mt-1 w-full'
+          onLoadStart={() => setFailedSrc(undefined)}
           onLoadedMetadata={() => setAudioPlaybackRate(playbackRate)}
+          onError={() => setFailedSrc(src)}
         />
+        {failedSrc === src && (
+          <p
+            role='alert'
+            className='mt-1 text-sm text-destructive'
+          >
+            {t('extracted.podcastPlayer.miniPlayer.loadFailed')}
+          </p>
+        )}
         <div className='mt-2 flex flex-col gap-2'>
-          <ButtonGroup className='flex-wrap'>
-            {PODCAST_PLAYBACK_RATES.map(rate => {
-              const isActive = playbackRate === rate
-              return (
-                <Button
-                  key={rate}
-                  variant={isActive ? 'default' : 'outline'}
-                  size='touchSm'
-                  aria-pressed={isActive}
-                  aria-label={t(
-                    'extracted.podcastPlayer.miniPlayer.setPlaybackSpeedToRateX_2fbc576b',
-                    {
-                      rate,
-                    },
-                  )}
-                  onClick={() => setAudioPlaybackRate(rate)}
-                >
-                  {t('extracted.podcastPlayer.miniPlayer.rateX_77f7014e', { rate })}
-                </Button>
-              )
-            })}
-          </ButtonGroup>
+          <PlaybackRateButtons
+            playbackRate={playbackRate}
+            onChange={setAudioPlaybackRate}
+          />
           {visibleChapters.length > 0 ? (
             <div className='flex items-center gap-2 overflow-x-auto scrollbar-hide'>
               {visibleChapters.map(chapter => {
