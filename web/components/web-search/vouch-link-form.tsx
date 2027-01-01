@@ -48,7 +48,8 @@ export function VouchLinkForm({ onChange }: { onChange?: (urlId: string) => void
     } catch (err) {
       const problem = note.trim() && vouchNoteError(err)
       if (problem) return setError(t(problem))
-      if (isEmailVerificationRequired(err)) emailRecovery?.openEmailVerificationRecovery()
+      if (isEmailVerificationRequired(err) && emailRecovery)
+        emailRecovery.openEmailVerificationRecovery()
       else onError(err, { fallback: t('shared.webSearch.vouch.failed') })
     } finally {
       setIsSaving(false)

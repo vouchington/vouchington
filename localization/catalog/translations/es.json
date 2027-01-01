@@ -8227,6 +8227,7 @@
 {"id":"copy.shared.webSearch.vouch.noteRefused","value":"Esta nota infringe nuestras normas. Edítala e inténtalo de nuevo."},
 {"id":"copy.shared.webSearch.vouch.noteRemove","value":"Eliminar nota"},
 {"id":"copy.shared.webSearch.vouch.noteRemoved","value":"Deshacer restaura el aval sin tu nota."},
+{"id":"copy.shared.webSearch.vouch.noteTooLong","value":"Tu nota es demasiado larga. Acórtala e inténtalo de nuevo."},
 {"id":"copy.shared.webSearch.vouch.noteUnavailable","value":"No pudimos revisar tu nota. Inténtalo más tarde."},
 {"id":"copy.shared.webSearch.vouch.removed","value":"Retiraste tu aval de {link}."},
 {"id":"copy.shared.webSearch.vouch.saved","value":"Avalaste este enlace."},

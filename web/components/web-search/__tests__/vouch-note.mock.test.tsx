@@ -1,5 +1,8 @@
 import '@/test-helpers/next-navigation.mock-support'
-import { render, screen, fireEvent } from '@testing-library/react'
+import { ApiError } from '@vouchington/api-client'
+import { EmailVerificationRecoveryContext } from '@/lib/email-verification-recovery-context'
+import { VouchNoteEditor } from '../vouch-note-editor'
+import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { editVouchNote } from '@/lib/api/client/url-vouches'
 import { VouchedLinks } from '../vouched-links'
@@ -43,12 +46,14 @@ describe('public vouch notes', () => {
     const click = (name: string) => fireEvent.click(screen.getByRole('button', { name }))
     click('Edit note')
     const field = screen.getByLabelText('Public note (optional)')
+    expect(field).toHaveFocus()
     fireEvent.change(field, { target: { value: 'Changed' } })
     click('Save')
     expect(await screen.findByRole('alert')).toHaveTextContent('We couldn’t check your note.')
     expect(field).toHaveValue('Changed')
     click('Save')
     await screen.findByRole('button', { name: 'Edit note' })
+    expect(screen.getByRole('button', { name: 'Edit note' })).toHaveFocus()
     expect(screen.getByText('Changed')).toBeVisible()
     expect(editVouchNote).toHaveBeenCalledWith('page', 'Changed')
     click('Edit note')
@@ -58,6 +63,7 @@ describe('public vouch notes', () => {
     expect(editVouchNote).toHaveBeenLastCalledWith('page', null)
     click('Add note')
     click('Cancel')
+    expect(screen.getByRole('button', { name: 'Add note' })).toHaveFocus()
     expect(screen.queryByLabelText('Public note (optional)')).toBeNull()
   })
   it('links the named voucher to the list and keeps their note plain text', () => {
@@ -80,5 +86,73 @@ describe('public vouch notes', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Remove note' }))
     expect(await screen.findByText('Note removed.')).toBeVisible()
     expect(removeReportedVouchNote).toHaveBeenCalledWith('report')
+  })
+})
+
+describe('Note errors', () => {
+  it.each([
+    [{ code: 'NOTE_TOO_LONG' }, 'Your note is too long. Shorten it and try again.'],
+    [{ code: 'MODERATION_VIOLATION' }, 'This note violates our guidelines. Edit it and try again.'],
+    [new ApiError('Vote quota reached', 429, { code: 'QUOTA' }), 'Vote quota reached'],
+  ] as const)('keeps text on %o', async (error, message) => {
+    vi.mocked(editVouchNote).mockRejectedValueOnce(error)
+    render(
+      <VouchNoteEditor
+        id='one'
+        note='Keep'
+        disabled={false}
+        onSave={vi.fn<() => void>()}
+      />,
+    )
+    fireEvent.click(screen.getByText('Edit note'))
+    fireEvent.click(screen.getByText('Save'))
+    expect(await screen.findByRole('alert')).toHaveTextContent(message)
+    expect(screen.getByRole('textbox')).toHaveValue('Keep')
+  })
+  it('opens email recovery without discarding text', async () => {
+    const open = vi.fn<() => void>()
+    vi.mocked(editVouchNote).mockRejectedValueOnce({ code: 'EMAIL_VERIFICATION_REQUIRED' })
+    render(
+      <EmailVerificationRecoveryContext value={{ openEmailVerificationRecovery: open }}>
+        <VouchNoteEditor
+          id='one'
+          note='Keep'
+          disabled={false}
+          onSave={vi.fn<() => void>()}
+        />
+      </EmailVerificationRecoveryContext>,
+    )
+    fireEvent.click(screen.getByText('Edit note'))
+    fireEvent.click(screen.getByText('Save'))
+    await waitFor(() => expect(open).toHaveBeenCalledOnce())
+    expect(screen.getByRole('textbox')).toHaveValue('Keep')
+  })
+})
+
+describe('Endorsement punctuation', () => {
+  it('separates people when any voucher has a note and keeps ordinary names inline', () => {
+    const alice = { id: 'one', username: 'alice' }
+    const ben = { id: 'two', username: 'ben' }
+    const cam = { id: 'three', username: 'cam' }
+    const { rerender } = render(
+      <LinkEndorsements
+        endorsements={[
+          {
+            signal: 'vouched',
+            users: [
+              { ...alice, vouch_note: { id: 'a', text: 'First' } },
+              ben,
+              { ...cam, vouch_note: { id: 'b', text: 'Last' } },
+            ],
+          },
+        ]}
+      />,
+    )
+    expect(screen.getByRole('listitem').textContent).not.toContain(',')
+    expect(screen.getAllByRole('link')).toHaveLength(3)
+    expect(screen.getByText('First')).toBeVisible()
+    expect(screen.getByText('Last')).toBeVisible()
+    rerender(<LinkEndorsements endorsements={[{ signal: 'vouched', users: [alice, ben, cam] }]} />)
+    expect(screen.getByRole('listitem').textContent).toContain('@alice, @ben, @cam')
   })
 })

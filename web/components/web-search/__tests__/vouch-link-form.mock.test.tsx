@@ -72,9 +72,8 @@ describe('VouchLinkButton', () => {
       />,
     )
     const title = screen.getByRole('heading', { level: 1, name: 'Vouched Links' })
-    expect(title.parentElement).toContainElement(
-      screen.getByRole('button', { name: 'Vouch for a link' }),
-    )
+    const open = screen.getByRole('button', { name: 'Vouch for a link' })
+    expect(title.parentElement).toContainElement(open)
     expect(screen.getByText('Links you vouched for. Only you can see this list.')).toBeVisible()
     const hint = screen.getByText('Add site:example.com to search one site.')
     expect(
@@ -187,6 +186,7 @@ describe('VouchLinkButton', () => {
   })
 
   it.each([
+    [{ code: 'NOTE_TOO_LONG' }, 'Your note is too long. Shorten it and try again.'],
     [{ code: 'MODERATION_VIOLATION' }, 'This note violates our guidelines. Edit it and try again.'],
     [{ status: 503 }, 'We couldn’t check your note. Try again later.'],
   ] as const)('keeps a draft after %o', async (failure, message) => {
@@ -194,7 +194,7 @@ describe('VouchLinkButton', () => {
     render(<VouchLinkButton />)
     submit('example.com', 'My reason')
     expect(await screen.findByText(message)).toBeVisible()
-    expect(vouchForLink).toHaveBeenCalledWith('https://example.com', 'My reason')
+    expect(vouchForLink).toHaveBeenCalledWith('example.com', 'My reason')
     expect(screen.getByLabelText('Public note (optional)')).toHaveValue('My reason')
   })
 })

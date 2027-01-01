@@ -8227,6 +8227,7 @@
 {"id":"copy.shared.webSearch.vouch.noteRefused","value":"Esta nota viola nossas regras. Edite e tente novamente."},
 {"id":"copy.shared.webSearch.vouch.noteRemove","value":"Remover nota"},
 {"id":"copy.shared.webSearch.vouch.noteRemoved","value":"Desfazer restaura a recomendação sem a sua nota."},
+{"id":"copy.shared.webSearch.vouch.noteTooLong","value":"Sua nota é muito longa. Encurte o texto e tente novamente."},
 {"id":"copy.shared.webSearch.vouch.noteUnavailable","value":"Não foi possível verificar sua nota. Tente novamente mais tarde."},
 {"id":"copy.shared.webSearch.vouch.removed","value":"Recomendação removida de {link}."},
 {"id":"copy.shared.webSearch.vouch.saved","value":"Você recomendou este link."},
