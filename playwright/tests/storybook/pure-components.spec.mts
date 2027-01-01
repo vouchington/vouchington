@@ -167,6 +167,7 @@ test.describe('Storybook pure component stories', { tag: '@smoke' }, () => {
 
     const checkbox = page.getByTestId('filter-checkbox')
     await expect(checkbox).not.toBeChecked()
+    await expect(checkbox).toBeEnabled()
     // The padding at the box's corner, clear of both the checkbox and the label text.
     await page.locator('[data-label="Unread only"]').click({ position: { x: 4, y: 4 } })
     await expect(checkbox).toBeChecked()

@@ -6,6 +6,7 @@ import { openRadixDropdown } from '@vouchington/playwright'
 export async function openFilterMenu(page: Page): Promise<void> {
   const trigger = page.getByTestId('filter-menu-trigger')
   await expect(trigger).toBeVisible()
+  await expect(trigger).toBeEnabled()
   // A focused trigger does not scroll back into view when a key is pressed on it.
   await trigger.scrollIntoViewIfNeeded()
   await openRadixDropdown(trigger)
@@ -21,6 +22,7 @@ export async function selectInstantFilter(
   await waitForBelowFoldHydration(page)
   const trigger = page.getByRole('combobox', { name: options.combobox })
   await expect(trigger).toBeVisible()
+  await expect(trigger).toBeEnabled()
   await openRadixDropdown(trigger)
   await page.getByRole('option', { name: options.option, exact: true }).click()
   await expect(page).toHaveURL(url => url.searchParams.get(options.param) === options.value)

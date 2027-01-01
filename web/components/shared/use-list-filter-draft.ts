@@ -50,7 +50,13 @@ export function useListFilterDraft(
       setDraft(current => ({
         ...current,
         changes: { ...current.changes, ...changes },
-        reports: report ? { ...current.reports, [report[1]]: report } : current.reports,
+        // A choice that this update replaces is never applied, so it is not reported.
+        reports: {
+          ...Object.fromEntries(
+            Object.entries(current.reports).filter(([name]) => !(name in changes)),
+          ),
+          ...(report ? { [report[1]]: report } : {}),
+        },
       }))
     },
     path: draft.path ?? currentPath,
