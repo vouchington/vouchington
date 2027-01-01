@@ -25,6 +25,7 @@ interface BookmarkButtonState {
   initialActive: boolean | undefined
   isActive: boolean
   isPending: boolean
+  /** Undefined until recovery starts. False marks the return from the retry button. */
   unconfirmed?: boolean
   didLoadInitial: boolean
 }

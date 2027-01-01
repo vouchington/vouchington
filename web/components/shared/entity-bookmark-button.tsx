@@ -1,4 +1,5 @@
 'use client'
+import { focusIfLost } from '@/lib/focus/focus-if-lost'
 import type { ReactNode } from 'react'
 import { Button, type ButtonProps } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
@@ -96,6 +97,7 @@ export function EntityBookmarkButton({
       type='button'
       variant={buttonVariant}
       size={size}
+      ref={unconfirmed === false ? focusIfLost : undefined}
       onClick={handleToggle}
       disabled={isPending || !canToggle}
       aria-pressed={isActive}

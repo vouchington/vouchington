@@ -4,7 +4,8 @@ import { useState } from 'react'
 import { Button, type ButtonProps } from '@/components/ui/button'
 import { getEntityBookmarks } from '@/lib/api/client/bookmarks'
 import { useTranslations } from '@/lib/i18n/use-translations'
-import { toastError } from '@/lib/on-error'
+import { focusIfLost } from '@/lib/focus/focus-if-lost'
+import onError from '@/lib/on-error'
 
 interface Props {
   userId: string
@@ -23,7 +24,7 @@ export function RetryBlockRead({ userId, size, onConfirmed }: Props) {
       const { bookmarks } = await getEntityBookmarks('user', userId)
       onConfirmed(bookmarks.block === true)
     } catch (err) {
-      toastError(err, t('shared.blockUnconfirmed'))
+      onError(err, { fallback: t('shared.blockUnconfirmed'), tags: { action: 'retry-block-read' } })
     } finally {
       setPending(false)
     }
@@ -32,6 +33,8 @@ export function RetryBlockRead({ userId, size, onConfirmed }: Props) {
   return (
     <Button
       type='button'
+      ref={focusIfLost}
+      data-pw='user-block-retry-button'
       size={size}
       variant='outline'
       loading={pending}
