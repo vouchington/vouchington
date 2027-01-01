@@ -38,14 +38,14 @@ export const adminAppealsLifecycleTools = [
       }
     },
   }),
-  createAdminTool<{ id: string; public_response: string }>({
+  createAdminTool<{ id: string; latest_lifecycle_change_id: string }>({
     name: 'approve_appeal_response',
-    description: 'Approve appeal response.',
+    description: 'Approve the reviewed appeal revision from read_moderation_appeal.',
     scope: 'moderation:approve',
     api: { method: 'POST', path: '/api/v1/appeals/:id/approval' },
-    parameters: adminInput({ id: UUID_INPUT, public_response: TEXT_INPUT }, [
+    parameters: adminInput({ id: UUID_INPUT, latest_lifecycle_change_id: UUID_INPUT }, [
       'id',
-      'public_response',
+      'latest_lifecycle_change_id',
     ]),
     outputSchema: adminRouteOutputSchema(
       { method: 'POST', path: '/api/v1/appeals/:id/approval' },
@@ -58,7 +58,15 @@ export const adminAppealsLifecycleTools = [
       openWorldHint: false,
     },
     run: async (user, args) => {
-      return { appeal: await approveModerationAppeal(user.id, args.id, args.public_response, user) }
+      // MCP fences and sanitizes text, so use the revision returned with the response.
+      return {
+        appeal: await approveModerationAppeal(
+          user.id,
+          args.id,
+          { latestLifecycleChangeId: args.latest_lifecycle_change_id },
+          user,
+        ),
+      }
     },
   }),
   createAdminTool<{ id: string }>({

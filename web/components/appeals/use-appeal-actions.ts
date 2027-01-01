@@ -27,11 +27,9 @@ export function useAppealActions(state: State, dispatch: Dispatch<Action>) {
   const t = useTranslations()
   const { loadingIds, runWithLoadingId } = useLoadingIds()
   const rerunEnqueuesRef = useRef(new Map<string, ReturnType<typeof enqueueAppealAIDraftRerun>>())
-
   const detail = useRef<AbortController | null>(null)
   const selection = useRef(0)
   const openerRef = useRef<HTMLElement | null>(null)
-
   function handleDialogCloseAutoFocus(event: Event) {
     const opener = openerRef.current
     openerRef.current = null
@@ -55,7 +53,6 @@ export function useAppealActions(state: State, dispatch: Dispatch<Action>) {
       }
     })
   }
-
   async function handleOpen(id: string) {
     const request = ++selection.current
     // Capture before runWithLoadingId disables the focused button and the browser moves focus to body.
@@ -76,7 +73,17 @@ export function useAppealActions(state: State, dispatch: Dispatch<Action>) {
       }
     })
   }
-
+  async function refreshResponse(id: string) {
+    try {
+      dispatch({
+        type: 'replace_response',
+        appeal: await getAuthoritativeModerationAppealClient(id),
+      })
+    } catch (err) {
+      dispatch({ type: 'refresh_failed', id })
+      throw err
+    }
+  }
   const handleApprove = (id: string, reviewed: string) =>
     run(
       id,
@@ -86,15 +93,11 @@ export function useAppealActions(state: State, dispatch: Dispatch<Action>) {
         try {
           return await approveAppeal(id, reviewed)
         } catch (err) {
-          if (err instanceof ApiError && err.status === 409) {
-            const appeal = await getAuthoritativeModerationAppealClient(id)
-            dispatch({ type: 'replace_response', appeal })
-          }
+          if (err instanceof ApiError && err.status === 409) await refreshResponse(id)
           throw err
         }
       },
     )
-
   const handleSend = (id: string) =>
     run(
       id,
@@ -102,7 +105,6 @@ export function useAppealActions(state: State, dispatch: Dispatch<Action>) {
       t('extracted.appeals.appealsClient.failedToSendAppealResolution_87938c2e'),
       () => sendAppealResolution(id),
     )
-
   const handleResolve = (id: string, action: ModerationAppealAction) =>
     run(
       id,
@@ -110,7 +112,6 @@ export function useAppealActions(state: State, dispatch: Dispatch<Action>) {
       t('extracted.appeals.appealsClient.failedToResolveAppeal_162e0dc1'),
       () => resolveAppeal(id, action),
     )
-
   async function handleRerunAI(id: string) {
     const signal = detail.current?.signal
     if (!signal || signal.aborted || id !== state.openId) return
@@ -151,7 +152,6 @@ export function useAppealActions(state: State, dispatch: Dispatch<Action>) {
       }
     })
   }
-
   // A closed detail cancels reads, but the queued rerun still replaces the local edit.
   const resumeRerun = useEffectEvent((id: string) => {
     if (rerunEnqueuesRef.current.has(id)) void handleRerunAI(id)
@@ -162,7 +162,6 @@ export function useAppealActions(state: State, dispatch: Dispatch<Action>) {
     if (state.openId) resumeRerun(state.openId)
     return () => controller.abort()
   }, [state.openId])
-
   async function handleSaveAndApprove(id: string) {
     const text = state.draftEdits[id]
     const reviewed = text ?? state.appealOverrides[id]?.public_response
@@ -182,10 +181,13 @@ export function useAppealActions(state: State, dispatch: Dispatch<Action>) {
     }
     await handleApprove(id, reviewed)
   }
-
   return {
     loadingIds,
     handleOpen,
+    retryRefresh: (id: string) =>
+      runWithLoadingId(id, () => refreshResponse(id)).catch((err: unknown) =>
+        onError(err, { fallback: t('extracted.appeals.appealsClient.failedToLoad_9cbf78a2') }),
+      ),
     handleSend,
     handleResolve,
     handleRerunAI,

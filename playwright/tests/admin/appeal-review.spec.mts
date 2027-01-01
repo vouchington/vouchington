@@ -114,6 +114,9 @@ test.describe('concurrent approval', () => {
   }) => {
     const appeal = await makeAppeal()
     const field = await openAppeal(page, appeal.id)
+    // Undoing an edit must not save the old text over a newer decision.
+    await field.fill('Temporary wording')
+    await field.fill(original)
     await withMonitoredPage(async other => {
       const changed = await openAppeal(other, appeal.id)
       const path = `**/api/v1/appeals/${appeal.id}/approval`

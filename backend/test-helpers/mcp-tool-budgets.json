@@ -1251,8 +1251,8 @@
       },
       "approve_review_response": {
         "measured": {
-          "list": 8988,
-          "core": 666
+          "list": 9036,
+          "core": 714
         },
         "max": {
           "list": 10000,

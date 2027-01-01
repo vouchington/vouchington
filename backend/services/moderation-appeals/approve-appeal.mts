@@ -20,12 +20,16 @@ type ApprovedAppeal = Pick<
 export async function approveModerationAppeal(
   staffUserId: string,
   appealId: string,
-  publicResponse: string,
+  reviewed: string | { latestLifecycleChangeId: string },
   viewer?: PrivateUser | null,
 ): Promise<ModerationAppealResponse> {
-  assert(publicResponse.trim(), 422, 'Appeal response cannot be blank')
+  if (typeof reviewed === 'string') assert(reviewed.trim(), 422, 'Appeal response cannot be blank')
+  const match =
+    typeof reviewed === 'string'
+      ? sql`public_response = ${reviewed}`
+      : sql`lifecycle_revision_token = ${reviewed.latestLifecycleChangeId}`
   const now = new Date()
-  const { rows } = await write<ApprovedAppeal>(sql`/* approveModerationAppeal */
+  const statement = sql`/* approveModerationAppeal */
     WITH lifecycle_change_id AS (
       SELECT uuidv7() AS id
     ),
@@ -38,7 +42,8 @@ export async function approveModerationAppeal(
         AND sent_at IS NULL
         AND resolved_at IS NULL
         AND approved_at IS NULL
-        AND public_response = ${publicResponse}
+        AND public_response ~ '[^[:space:]]'
+        AND `.append(match).append(sql`
       RETURNING
         id, drafted_at, edited_at, approved_at, sent_at, resolved_at, resolution_action
     ),
@@ -61,6 +66,7 @@ export async function approveModerationAppeal(
     )
     SELECT * FROM updated
   `)
+  const { rows } = await write<ApprovedAppeal>(statement)
   if (!rows[0]) {
     const appeal = await getModerationAppealByIdFromPrimary(appealId)
     assert(
@@ -68,6 +74,7 @@ export async function approveModerationAppeal(
       404,
       'Appeal not found, already sent, or has no public response to approve',
     )
+    assert(appeal.public_response.trim(), 422, 'Appeal response cannot be blank')
     assert(false, 409, 'Appeal changed. Review the current response before approving.')
   }
   return getModerationAppealAfterMutation(appealId, { viewer })

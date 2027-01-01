@@ -68,6 +68,33 @@ describe('AppealsClient — rendering and staff actions', () => {
     expect(h.mockApproveAppeal).toHaveBeenLastCalledWith('appeal-1', 'Latest decision')
   })
 
+  it('skips a reverted edit and lets the current approver stand', async () => {
+    await openStaffClient()
+    const field = screen.getByPlaceholderText('Edit the public response...')
+    fireEvent.change(field, { target: { value: 'Temporary edit' } })
+    fireEvent.change(field, { target: { value: 'Some response' } })
+    h.mockApproveAppeal.mockRejectedValueOnce(new ApiError('Changed', 409))
+    h.mockGetAuthoritativeAppeal.mockResolvedValueOnce(makeAppeal({ approved_at: 'x' }))
+    await clickApprove()
+    expect(h.mockUpdateAppealDraft).not.toHaveBeenCalled()
+    expect(field).toBeDisabled()
+  })
+
+  it('only retries the read when the approval conflict refresh fails', async () => {
+    await openStaffClient()
+    h.mockApproveAppeal.mockRejectedValueOnce(new ApiError('Changed', 409))
+    h.mockGetAuthoritativeAppeal.mockRejectedValueOnce(new Error('Disconnected'))
+    await clickApprove()
+    expect(screen.queryByRole('button', { name: /approve/i })).toBeNull()
+    h.mockGetAuthoritativeAppeal.mockResolvedValueOnce(makeAppeal({ public_response: 'Current' }))
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /try again/i }))
+    })
+    expect(screen.getByPlaceholderText('Edit the public response...')).toHaveValue('Current')
+    expect(h.mockApproveAppeal).toHaveBeenCalledOnce()
+    expect(h.mockUpdateAppealDraft).not.toHaveBeenCalled()
+  })
+
   it('calls onError when approveAppeal fails', async () => {
     h.mockApproveAppeal.mockRejectedValueOnce(new Error('Network error'))
     await openStaffClient()

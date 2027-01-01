@@ -1466,7 +1466,7 @@
     "I206": [["banId", "community"]],
     "I207": [["after", "community", "limit", "userId"]],
     "I208": [["multipliers"]],
-    "I209": [["id", "public_response"]]
+    "I209": [["id", "latest_lifecycle_change_id"]]
   },
   "routes": {
     "DELETE:/api/v1/agent-moderations/:id/vote": [

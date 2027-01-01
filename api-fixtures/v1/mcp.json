@@ -38095,7 +38095,7 @@
           "tool": {
             "name": "approve_review_response",
             "title": "Approve Review Response",
-            "description": "appeal: Approve appeal response.\ndispute: Approve dispute response.",
+            "description": "appeal: Approve the reviewed appeal revision from read_moderation_appeal.\ndispute: Approve dispute response.",
             "inputSchema": {
               "type": "object",
               "properties": {
@@ -38113,13 +38113,12 @@
                           "type": "string",
                           "format": "uuid"
                         },
-                        "public_response": {
+                        "latest_lifecycle_change_id": {
                           "type": "string",
-                          "minLength": 1,
-                          "maxLength": 2000
+                          "format": "uuid"
                         }
                       },
-                      "required": ["id", "public_response"],
+                      "required": ["id", "latest_lifecycle_change_id"],
                       "additionalProperties": false
                     },
                     {

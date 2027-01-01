@@ -199,19 +199,20 @@ describe('registered catalog SDK', () => {
       try {
         const catalog = await createSdkCatalogAssertions(client)
         const { id } = await createStaffResolutionFixture(kind, false)
-        expect(
-          await callAndValidate(catalog, 'draft_review_response', kind, {
-            id,
-            public_response: 'Reviewed through the SDK',
-            internal_notes: 'Acceptance fixture',
-          }),
-        ).toBeDefined()
+        const draft = (await callAndValidate(catalog, 'draft_review_response', kind, {
+          id,
+          public_response: 'Reviewed through the SDK',
+          internal_notes: 'Acceptance fixture',
+        })) as { appeal?: { latest_lifecycle_change_id: string } }
+        expect(draft).toBeDefined()
         expect(
           await callAndValidate(
             catalog,
             'approve_review_response',
             kind,
-            kind === 'appeal' ? { id, public_response: 'Reviewed through the SDK' } : { id },
+            kind === 'appeal'
+              ? { id, latest_lifecycle_change_id: draft.appeal?.latest_lifecycle_change_id }
+              : { id },
           ),
         ).toBeDefined()
         expect(
