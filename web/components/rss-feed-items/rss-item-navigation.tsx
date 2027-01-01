@@ -21,6 +21,7 @@ import { fetchRssFeedItem } from '@/lib/api/client/rss-feed-items'
 import type { NewsCommunityDiscussionTarget } from '@/components/news/community-discussion-types'
 import type { RssFeedItemResponseBody } from '@/types/api-responses'
 import { Navigation } from './rss-item-navigation-context'
+import { useArticlePreload } from './use-article-preload'
 
 // Keep SSR enabled so an open dialog can preload the renderer with its first article.
 // ast-grep-ignore: no-dynamic-server-components -- stepped-rss-article declares use client
@@ -38,6 +39,7 @@ interface RssItemRouteProps {
 
 // The address decides whether an article is open, so Back closes it and Forward opens it again.
 export function RssItemRoute({ missingId, ...props }: RssItemRouteProps) {
+  useArticlePreload()
   const params = useSearchParams()
   const pathname = usePathname()
   const itemId = parseRssItemId(params?.get(RSS_ITEM_PARAM))?.id

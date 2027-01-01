@@ -4,7 +4,6 @@ import type { ComponentProps, MouseEvent } from 'react'
 import Link from 'next/link'
 import { isPlainPrimaryClick } from '@/lib/navigation/scroll-preservation'
 import { useRssItemNav } from '@/lib/rss-item-nav-context'
-import { preloadArticle } from './preload-article'
 
 /**
  * Opens an article in the modal. When the list holds the article, only the address changes and the
@@ -31,8 +30,6 @@ export function RssItemModalLink({
       scroll={false}
       prefetch={false}
       onClick={openFromList}
-      onPointerEnter={preloadArticle}
-      onFocus={preloadArticle}
     />
   )
 }
