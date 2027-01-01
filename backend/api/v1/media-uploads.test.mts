@@ -1,5 +1,4 @@
 import { canDeliverMediaObject } from '@services/images/media-delivery'
-import { write } from '@data-stores/psql'
 import { deleteUserForTest } from '@voucha/test-helpers/services/users/delete-test-support'
 import { processUserDeletionPhaseBatch } from '@services/users/delete-phases'
 import { streamMediaUploads } from '@services/account-data-requests/stream'
@@ -12,7 +11,7 @@ import { suspendUserForTest } from '@voucha/test-helpers/entities/suspend-user-f
 import { imagesWorkConfig } from '@services/images/work-limits'
 import { featureFlagsConfig } from '@services/feature-flags/config'
 import { processMediaUpload, recoverMediaUploads } from '@services/images/process-media-upload'
-import { ageMediaGrant } from '@voucha/test-helpers/entities/media-uploads'
+import { ageMediaGrant, setTestUploadWithheld } from '@voucha/test-helpers/entities/media-uploads'
 import { randomUUID } from 'node:crypto'
 
 import * as mediaStorage from '@services/images/media-storage'
@@ -84,19 +83,11 @@ describe('private uploads', () => {
       expect(await canDeliverMediaObject(id, original)).toBe(true)
       expect(await canDeliverMediaObject(id, poster)).toBe(true)
       expect(await canDeliverMediaObject(id, `derived/${id}0/poster.jpg`)).toBe(false)
-      await write(
-        `/* withholdTestUpload */ UPDATE media_placements
-         SET copyright_withheld_at = now(), revision = revision + 1 WHERE id = $1`,
-        [id],
-      )
+      await setTestUploadWithheld(id, true)
       expect(await canDeliverMediaObject(id, original)).toBe(false)
       expect(await canDeliverMediaObject(id, poster)).toBe(false)
       expect(await canDeliverMediaObject(id, `derived/${id}/later/audio.mp4`)).toBe(false)
-      await write(
-        `/* restoreTestUpload */ UPDATE media_placements
-         SET copyright_withheld_at = NULL, revision = revision + 1 WHERE id = $1`,
-        [id],
-      )
+      await setTestUploadWithheld(id, false)
       expect(await canDeliverMediaObject(id, poster)).toBe(true)
       await request.delete(path).expect(204)
       expect(await canDeliverMediaObject(id, poster)).toBe(false)
