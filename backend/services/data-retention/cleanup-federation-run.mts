@@ -4,7 +4,7 @@ import { deleteRetentionCandidates } from './cleanup-federation-delete.mts'
 import type { FederationRetentionPage } from './cleanup-federation.types.mts'
 import { getDataRetentionLimits } from './config.mts'
 import {
-  FOLLOWER_DELIVERY_RETENTION_DAYS,
+  getFollowerDeliveryRetentionDays,
   getProfileShareRetentionDays,
   getPrunedSendNoteRetentionDays,
 } from './follower-retention-windows.mts'
@@ -17,7 +17,7 @@ export async function cleanupSweepWithQuery(
 ): Promise<FederationRetentionPage> {
   // UUIDv7 timestamps begin at the Unix epoch.
   const now = (options.now ?? new Date()).getTime()
-  const cutoff = new Date(Math.max(0, now - FOLLOWER_DELIVERY_RETENTION_DAYS * DAY_MS))
+  const cutoff = new Date(Math.max(0, now - getFollowerDeliveryRetentionDays() * DAY_MS))
   const profileCutoff = new Date(Math.max(0, now - getProfileShareRetentionDays() * DAY_MS))
   const prunedCutoff = new Date(Math.max(0, now - getPrunedSendNoteRetentionDays() * DAY_MS))
   // One transaction drains one shared child page. Remaining rows are the durable
