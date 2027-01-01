@@ -114,8 +114,7 @@ export async function processMediaUpload(id: string) {
       )
       if (!claimed.rowCount) return
       const job = await submitConversion(id, verified.probe)
-      await recordConversion(id, job)
-      await processMediaUpload(id)
+      if (await recordConversion(id, job)) await processMediaUpload(id)
       return
     }
   }

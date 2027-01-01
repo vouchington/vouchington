@@ -8117,7 +8117,7 @@ importers:
   backend/services/images:
     dependencies:
       '@aws-sdk/client-mediaconvert':
-        specifier: 3.1197.0
+        specifier: ^3.1197.0
         version: 3.1197.0
       '@aws-sdk/client-s3':
         specifier: ^3.1197.0
@@ -8198,7 +8198,7 @@ importers:
         specifier: ^2.0.1
         version: 2.0.1
       mediainfo.js:
-        specifier: 0.3.9
+        specifier: ^0.3.9
         version: 0.3.9
       sql-template-strings:
         specifier: ^2.2.2

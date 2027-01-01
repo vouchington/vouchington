@@ -24,7 +24,7 @@
   },
   "scripts": {},
   "dependencies": {
-    "@aws-sdk/client-mediaconvert": "3.1197.0",
+    "@aws-sdk/client-mediaconvert": "^3.1197.0",
     "@aws-sdk/client-s3": "^3.1197.0",
     "@aws-sdk/s3-request-presigner": "^3.1197.0",
     "@data-stores/psql": "workspace:^",
@@ -51,7 +51,7 @@
     "@vouchington/server-utils": "^0.2.0",
     "http-assert": "^1.5.0",
     "http-errors": "^2.0.1",
-    "mediainfo.js": "0.3.9",
+    "mediainfo.js": "^0.3.9",
     "sql-template-strings": "^2.2.2",
     "valkyries": "^1.1.0"
   },
