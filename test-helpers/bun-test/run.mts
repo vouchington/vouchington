@@ -7,7 +7,7 @@ import { relative, resolve } from 'node:path'
 import { isDeepStrictEqual, parseArgs } from 'node:util'
 import { keepRepositoryCoverage } from './repository-coverage.mts'
 import { checkBunSkips } from './junit.mts'
-import { nodeSetup, suites } from './suites.mts'
+import { coordinatorFor, suites } from './suites.mts'
 
 const root = resolve(import.meta.dirname, '../..')
 const { values, positionals } = parseArgs({
@@ -54,7 +54,7 @@ type ProjectEntry = {
   test?: ProjectTest
   resolve?: { alias?: Record<string, string> | AliasEntry[] }
 }
-// The scheduled diagnostic uses the same per-project exclusions as its Vitest jobs.
+// The scheduled diagnostic adds clock-incompatible paths to each project's exclusions.
 const forwardClock = values['forward-clock']
 const { default: config } = (
   forwardClock
@@ -68,7 +68,7 @@ const projectEntry = config.test?.projects?.find(
 )
 const projectTest = projectEntry?.test
 // Reject drift before file selection. Preloads cannot replace arbitrary custom runners.
-const setup = nodeSetup(project, suite)
+const setup = coordinatorFor(project, suite)
 if (projectTest?.runner !== setup?.runner || projectTest?.browser !== undefined) {
   console.error(`${project}: unsupported Vitest runner or browser in vitest.config.mts`)
   process.exit(2)
@@ -180,7 +180,8 @@ const options = { cwd: root, stdio: 'inherit', env } as const
 let run: { status: number | null }
 if (setup) {
   const { runWebChild } = await import('./web-child.mts')
-  run = await runWebChild('node', [...setup.command, process.execPath, ...args], options)
+  const [runtime, ...command] = setup.command
+  run = await runWebChild(runtime, [...command, process.execPath, ...args], options)
 } else {
   run = spawnSync(process.execPath, args, options)
 }
