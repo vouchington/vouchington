@@ -169,10 +169,6 @@ export function buildUnboundedUnpartitionedTables(
       ...AI_USAGE_GROWTH_POLICIES,
       ...CLASSIFIER_GROWTH_POLICIES,
       [
-        'notification_push_intents',
-        'Pending delivery work is retained until terminal and can grow without a time bound; terminal intents are deleted after 90 days, while the composite notification key and pending-work index keep recovery selective.',
-      ],
-      [
         'notification_push_intent_subscription_receipts',
         'Generation receipts retained with pending push intents; terminal intents expire after 90 days. Tombstone cleanup preserves subscriptions while any receipt survives.',
       ],
