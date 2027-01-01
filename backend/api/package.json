@@ -228,6 +228,7 @@
     "@ts-shared/deploy-environment": "workspace:^",
     "@ts-shared/feed-capabilities": "workspace:^",
     "@ts-shared/money": "workspace:^",
+    "@ts-shared/request-client-info": "workspace:^",
     "@ts-shared/route-classification": "workspace:^",
     "@ts-shared/session-jwt": "workspace:^",
     "@ts-shared/url-signing": "workspace:^",

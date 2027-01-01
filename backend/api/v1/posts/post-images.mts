@@ -16,6 +16,7 @@ app.route('/api/v1/posts/:idOrSlug/images').get(async (ctx: Context) => {
   const currentUser = await getOptionalAuthAndRateLimit(ctx, 'GET:/api/v1/posts/:idOrSlug/images')
   validateRequestContract(ctx, 'GET:/api/v1/posts/:idOrSlug/images', { path: ctx.params })
   const { post, root } = await getRoutePostByAnyCached(ctx.params.idOrSlug!)
+  setAnonymousPublicCacheHeaders(ctx, currentUser)
   ctx.assert(post, 404, 'Post not found')
   ctx.assert(!post.deleted_at, 404, 'Post not found')
 
@@ -27,7 +28,6 @@ app.route('/api/v1/posts/:idOrSlug/images').get(async (ctx: Context) => {
   ctx.assert(readable, 404, 'Post not found')
 
   const images = await getPostImages(post.id)
-  setAnonymousPublicCacheHeaders(ctx, currentUser)
   ctx.json({ images })
 })
 

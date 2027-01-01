@@ -26,14 +26,13 @@ type FediverseIntegrationChangeRequest = {
 app.route('/api/v1/fediverse/instances/:id').get(async (ctx: Context) => {
   const currentUser = await getOptionalAuthAndRateLimit(ctx, 'GET:/api/v1/fediverse/instances/:id')
   validateRequestContract(ctx, 'GET:/api/v1/fediverse/instances/:id', { path: ctx.params })
+  setAnonymousPublicCacheHeaders(ctx, currentUser)
   const topic = await getTopicByAnyCached(ctx.params.id!)
   ctx.assert(
     topic && topic.topic_type === 'fediverse_instance',
     404,
     'Fediverse instance not found',
   )
-
-  setAnonymousPublicCacheHeaders(ctx, currentUser)
 
   const [[labeledTopic], [fediverseInstance], elections] = await Promise.all([
     attachTopicProvenance([topic], currentUser),

@@ -15,7 +15,7 @@ import { getPostHackerNewsDetails } from '@services/urls/hacker-news-sidecars'
 import { DELETED_USER_ID, isAdminUser, isFollowingUser } from '@services/users'
 import { userTag } from '@ts-shared/cache/cache-tags'
 import app from '../../../app.mts'
-import { setPublicCacheHeaders } from '../../../cache-headers.mts'
+import { setAnonymousPublicCacheHeaders } from '../../../cache-headers.mts'
 import { getOptionalAuthAndRateLimit, validateRequestContract } from '../../../response-helpers.mts'
 import { isReadOnlyCommunityReviewState } from '@services/communities/publications/author-review-state'
 import { postDetailExperienceFields } from '../../../experience-series-response.mts'
@@ -34,11 +34,11 @@ app.route('/api/v1/posts/:idOrSlug').get(async (ctx: Context) => {
   const currentUser = await getOptionalAuthAndRateLimit(ctx, 'GET:/api/v1/posts/:idOrSlug')
   validateRequestContract(ctx, 'GET:/api/v1/posts/:idOrSlug', { path: ctx.params })
   const { post, readState } = await getPostDetailRead(currentUser, ctx.params.idOrSlug!)
+  setAnonymousPublicCacheHeaders(ctx, currentUser)
   ctx.assert(post, 404, 'Post not found')
   ctx.assert(readState, 404, 'Post not found')
-  ctx.set('Cache-Control', 'private, no-store')
-  if (!currentUser && post.post_type !== 'experience' && post.post_type !== 'review')
-    setPublicCacheHeaders(ctx)
+  if (post.post_type === 'experience' || post.post_type === 'review')
+    ctx.set('Cache-Control', 'private, no-store')
   if (readState === 'placeholder') {
     // A deleted or unmoderated comment with a valid reply below it: its place in the thread only.
     if (ctx.req.method === 'HEAD') {

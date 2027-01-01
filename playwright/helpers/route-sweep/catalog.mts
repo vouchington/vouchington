@@ -64,6 +64,8 @@ export const SEEDED_ROUTE_SWEEP_DEFAULTS = {
 } as const
 
 export const ROUTE_SWEEP_EXCLUDED_PATTERNS: Readonly<Record<string, string>> = {
+  '/[...unmatched]':
+    'Always renders the 404 boundary, exercised by the standalone origin smoke test',
   '/auth/callback/apple': 'OAuth callback requiring external provider state',
   '/auth/callback/broker': 'OAuth broker callback requiring provider handoff state',
   '/auth/callback/github': 'OAuth callback requiring external provider state',

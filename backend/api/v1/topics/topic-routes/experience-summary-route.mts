@@ -14,9 +14,9 @@ app.route('/api/v1/topics/:idOrSlug/experience-summary').get(async (ctx: Context
     path: ctx.params,
   })
   const topic = await getTopicByAnyCached(ctx.params.idOrSlug!)
+  setAnonymousPublicCacheHeaders(ctx, currentUser)
   if (!topic) ctx.throw(404, 'Topic not found')
 
   const experience_summary = await getTopicExperienceSummary(topic.id)
-  setAnonymousPublicCacheHeaders(ctx, currentUser)
   ctx.json({ experience_summary })
 })

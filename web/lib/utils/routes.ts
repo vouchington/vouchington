@@ -1,6 +1,6 @@
+import { isPrivateDiscoveryPath } from '@ts-shared/route-classification'
+
 // Paths that the Next.js proxy should skip entirely (Next.js internals, static assets).
-// Backend routing is now handled by the Cloudflare Worker — proxy.ts only handles
-// session validation and cookie management for web page requests.
 const PROXY_BYPASS_EXACT_PATHS = ['/favicon.ico', '/storybook'] as const
 
 const PROXY_BYPASS_PREFIX_PATHS = [
@@ -36,7 +36,11 @@ export function isBackendPath(pathname: string): boolean {
 
 export function shouldBypassProxyPath(pathname: string): boolean {
   // URL detail pages can end in the extension of the URL they describe.
-  if (isBackendPath(pathname) || pathname.startsWith('/url/')) {
+  if (
+    isBackendPath(pathname) ||
+    pathname.startsWith('/url/') ||
+    pathname.startsWith('/data-point/')
+  ) {
     return false
   }
 
@@ -49,4 +53,36 @@ export function shouldBypassProxyPath(pathname: string): boolean {
   }
 
   return STATIC_ASSET_PATH_PATTERN.test(pathname)
+}
+
+// These destinations depend on identity, access or a notification lookup.
+export function hasPrivateDestination(pathname: string): boolean {
+  return (
+    isPrivateDiscoveryPath(pathname) ||
+    [
+      '/notification-redirect',
+      '/oauth/consent',
+      '/crawlers',
+      '/topic-claims',
+      '/copyright/notices',
+      '/copyright/email-review',
+      '/copyright/review-queue',
+    ].some(path => pathname === path || pathname.startsWith(`${path}/`)) ||
+    /^\/landing\/[^/]+\/[^/]+\/analytics$/.test(pathname)
+  )
+}
+
+// Next config redirects discard custom headers before the proxy runs.
+export function experienceRedirect(path: string): string | null {
+  if (path === '/data-points' || path === '/data-points/create')
+    return path.replace('/data-points', '/experiences')
+  if (path.startsWith('/data-point/') && path.length > '/data-point/'.length)
+    return path.replace('/data-point/', '/experience/')
+  if (
+    /^\/(bank-account|card|instance|referral-program|rewards-program-status|rewards-program|source|topic)\/[^/]+\/data-points$/.test(
+      path,
+    )
+  )
+    return path.replace(/data-points$/, 'experiences')
+  return null
 }

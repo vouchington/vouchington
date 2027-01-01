@@ -13,7 +13,6 @@ async function sendPublicLandingPage(
 ): Promise<void> {
   const { markdown } = landingPage.user
   const user_bio_html = markdown ? await renderMarkdown(markdown) : null
-  setPublicCacheHeaders(ctx)
   ctx.set('Cache-Tag', userTag(landingPage.user.id))
   ctx.json({ ...landingPage, user_bio_html })
 }
@@ -22,6 +21,7 @@ app.route('/api/v1/users/:username/landing-page').get(async (ctx: Context) => {
   await ctx.applyRouteRateLimit('GET:/api/v1/users/:username/landing-page')
   validateRequestContract(ctx, 'GET:/api/v1/users/:username/landing-page', { path: ctx.params })
   const landingPage = await getPublicLandingPage(ctx.params.username!)
+  setPublicCacheHeaders(ctx)
   ctx.assert(landingPage, 404, 'Landing page not found')
   await sendPublicLandingPage(ctx, landingPage)
 })
@@ -32,6 +32,7 @@ app.route('/api/v1/users/:username/landing-pages/:slug').get(async (ctx: Context
     path: ctx.params,
   })
   const landingPage = await getPublicLandingPage(ctx.params.username!, ctx.params.slug!)
+  setPublicCacheHeaders(ctx)
   ctx.assert(landingPage, 404, 'Landing page not found')
   await sendPublicLandingPage(ctx, landingPage)
 })

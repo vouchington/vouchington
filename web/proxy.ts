@@ -1,7 +1,12 @@
 import { readSession, renewSession } from '@/lib/auth/proxy-session'
 import { NextResponse, type NextRequest, after } from 'next/server'
 import { isbot } from 'isbot'
-import { isBackendPath, shouldBypassProxyPath } from '@/lib/utils/routes'
+import {
+  isBackendPath,
+  shouldBypassProxyPath,
+  hasPrivateDestination,
+  experienceRedirect,
+} from '@/lib/utils/routes'
 import { safeFeatureFlagCookiePart } from '@/lib/feature-flags/shared'
 import { recordProxyReferralAttribution, getProxyClientHeaders } from '@/lib/api/server/proxy'
 import { tagCacheFill } from '@/lib/api/server/cache-fill-tags'
@@ -65,6 +70,15 @@ async function proxy(request: NextRequest) {
   // Defensive duplicate of `config.matcher`: skip Next internals and static assets entirely.
   if (shouldBypassProxyPath(request.nextUrl.pathname)) {
     return NextResponse.next()
+  }
+  const destination = experienceRedirect(request.nextUrl.pathname)
+  if (destination) {
+    const response = new NextResponse(null, { status: 308 })
+    const url = new URL(request.nextUrl.toString())
+    url.pathname = destination
+    response.headers.set('Location', url.href)
+    if (isPublicPageFill(request, response)) response.headers.set('Cache-Control', 'public')
+    return response
   }
   const isBotRequest = isbot(request.headers.get('user-agent'))
 
@@ -133,10 +147,21 @@ async function proxy(request: NextRequest) {
     ? NextResponse.rewrite(rewriteUrl, { request: { headers: requestHeaders } })
     : NextResponse.next({ request: { headers: requestHeaders } })
 
-  await tagCacheFill(response, request, backendUrl, getProxyClientHeaders(request))
+  const result = await tagCacheFill(response, request, backendUrl, getProxyClientHeaders(request))
 
   if (isPageRequest && isPublicPageFill(request, response)) {
-    response.headers.set('Cache-Control', 'public')
+    if (result === 'missing-post') {
+      // Render the catch-all 404. A second post lookup could race a restore and
+      // share a real post without the author tag needed for account deletion.
+      return NextResponse.rewrite(new URL('/missing-post', request.nextUrl.toString()), {
+        request: { headers: requestHeaders },
+        headers: { 'Cache-Control': 'public' },
+      })
+    }
+    response.headers.set(
+      'Cache-Control',
+      hasPrivateDestination(request.nextUrl.pathname) ? 'private, no-store' : 'public',
+    )
   }
 
   return response
@@ -154,6 +179,7 @@ export const config = {
     '/((?!_next/|favicon\\.ico$|storybook(?:/|$)|.*\\.(?:avif|bmp|css|gif|ico|jpe?g|js|json|map|mjs|png|svg|txt|webmanifest|webp|woff2?)$).*)',
     '/(api|infra|sitemaps)/:path*',
     '/url/:path*',
+    '/data-point/:path*',
     '/sitemap.xml',
   ],
 }

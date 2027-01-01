@@ -22,6 +22,7 @@ app.route('/api/v1/topics/:idOrSlug/relation-previews').get(async ctx => {
     path: ctx.params,
   })
   const topic = await getTopicByAnyCached(ctx.params.idOrSlug!)
+  setAnonymousPublicCacheHeaders(ctx, currentUser)
   if (!topic) return ctx.throw(404, 'Topic not found')
 
   const sections = await getTopicRelationPreviews(entityRelationViewerFor(currentUser), topic)
@@ -36,7 +37,6 @@ app.route('/api/v1/topics/:idOrSlug/relation-previews').get(async ctx => {
   )
   const elections = await getEntityRelationElectionByTargetCachedBatch(targets)
   const byTable = Map.groupBy(elections, (_, index) => targets[index]!.relationTable)
-  setAnonymousPublicCacheHeaders(ctx, currentUser)
   ctx.json(
     Object.fromEntries(
       pages.map(({ parsed, relations: rows, votes, hasNextPage, relationTable }) => {

@@ -31,6 +31,7 @@ app
     validateRequestContract(ctx, 'GET:/api/v1/communities/:idOrSlug', { path: ctx.params })
     const { idOrSlug } = ctx.params as { idOrSlug: string }
 
+    setAnonymousPublicCacheHeaders(ctx, currentUser)
     const { community, membership, hasPendingApplication, hasActiveBan, applicationOnly } =
       await loadCommunityDetail(currentUser, idOrSlug)
 
@@ -41,7 +42,6 @@ app
       })
       return
     }
-    setAnonymousPublicCacheHeaders(ctx, currentUser)
 
     const { owner, ...communityData } = community
     const [labelledCommunity] = await attachCommunityProvenance([communityData], currentUser)

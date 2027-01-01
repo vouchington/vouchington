@@ -28,6 +28,7 @@ describe('GET /api/v1/auth/bluesky/callback invalid saved app state', () => {
         .get(`/api/v1/auth/bluesky/callback?code=unused&state=${stateKey}`)
         .expect(302)
 
+      expect(response.headers['cache-control']).toBe('private, no-store')
       const location = new URL(response.headers.location)
       expect(location.pathname).toBe('/my/identity')
       expect(location.searchParams.get('bluesky_error')).toBe('invalid_request')

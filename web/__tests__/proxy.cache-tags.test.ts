@@ -23,9 +23,39 @@ describe('shared HTML cache tags', () => {
       headers: { 'x-voucha-request-kind': 'cache-fill', 'cf-connecting-ip': '192.0.2.10' },
     }) as any
 
+  it.each([
+    ['/data-points?sort=new', '/experiences?sort=new'],
+    ['/data-points/create?topic=bank', '/experiences/create?topic=bank'],
+    ['/data-point/example', '/experience/example'],
+    ['/data-point/example/comment/123', '/experience/example/comment/123'],
+    ['/bank-account/example/data-points?after=1', '/bank-account/example/experiences?after=1'],
+  ])('permanently redirects %s to %s', async (source, destination) => {
+    const request = cacheFill(source)
+    const response = await proxy(request)
+    expect(response.status).toBe(308)
+    expect(new URL(response.headers.get('location')!).href).toBe(
+      new URL(destination, request.nextUrl.toString()).href,
+    )
+    expect(response.headers.get('cache-control')).toBe('public')
+  })
+
   it.each(['/', '/posts'])('labels a signed-out fill for %s public', async path => {
     const response = await proxy(cacheFill(path))
     expect(response.headers.get('cache-control')).toBe('public')
+  })
+
+  it.each([
+    '/notification-redirect',
+    '/messages',
+    '/oauth/consent',
+    '/discussions/create',
+    '/communities/example/apply',
+    '/my/membership',
+    '/url/example',
+    '/admin',
+  ])('keeps viewer-dependent destinations private for %s', async path => {
+    const response = await proxy(cacheFill(path))
+    expect(response.headers.get('cache-control')).toBe('private, no-store')
   })
 
   it('keeps unsubscribe tokens out of shared HTML', async () => {
@@ -97,8 +127,8 @@ describe('shared HTML cache tags', () => {
     expect(response.headers.has('cache-control')).toBe(false)
   })
 
-  it('does not cache an HTML page after a non-OK backend detail lookup', async () => {
-    fetchMock.mockResolvedValueOnce(new Response('missing', { status: 404 }))
+  it('does not cache an HTML page after a backend detail failure', async () => {
+    fetchMock.mockResolvedValueOnce(new Response('unavailable', { status: 503 }))
 
     const response = await proxy(cacheFill('/discussion/post-id'))
 

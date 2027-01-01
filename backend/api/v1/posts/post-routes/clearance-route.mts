@@ -20,7 +20,7 @@ import type { CommunityMemberRole } from '@services/communities/types'
 import { isAdminUser } from '@services/users'
 import app from '../../../app.mts'
 import { prepareCommentPage } from '../comment-permissions.mts'
-import { setPublicCacheHeaders } from '../../../cache-headers.mts'
+import { setAnonymousPublicCacheHeaders } from '../../../cache-headers.mts'
 import { getOptionalAuthAndRateLimit, validateRequestContract } from '../../../response-helpers.mts'
 import { apiQuery } from '../../../api-query-contract.mts'
 import { prepareQueryForValidation } from '@modules/pagination/prepare-query'
@@ -65,6 +65,7 @@ app.route('/api/v1/posts/:idOrSlug/descendants').get(async (ctx: Context) => {
         }
       })()
     : await getAnonymousPostSnapshotByAnyCached(ctx.params.idOrSlug!)
+  setAnonymousPublicCacheHeaders(ctx, currentUser)
   ctx.assert(post, 404, 'Post not found')
 
   // A placeholder comment can start a walk, so a collapsed one can be expanded.
@@ -95,9 +96,6 @@ app.route('/api/v1/posts/:idOrSlug/descendants').get(async (ctx: Context) => {
     ranking: 0,
     search_vector_ts: null,
   }))
-
-  ctx.set('Cache-Control', 'private, no-store')
-  if (!currentUser) setPublicCacheHeaders(ctx)
 
   let communityMemberRole: CommunityMemberRole | null = null
   if (currentUser && rootPost.community_id) {
