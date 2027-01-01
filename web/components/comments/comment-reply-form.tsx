@@ -1,7 +1,7 @@
 'use client'
 import { PublishedCommentChange } from './published-comment-change'
 import { PostingReply } from './posting-reply'
-import { useCommentWrite } from './use-comment-write'
+import { useCommentDraft } from './use-comment-draft'
 import { useReplyQuote } from './use-reply-quote'
 import { use, useId, useState } from 'react'
 import { Label } from '@/components/ui/label'
@@ -62,14 +62,16 @@ export function CommentReplyForm({
   const resolvedPlaceholder =
     placeholder ?? t('extracted.comments.commentReplyForm.writeAComment_a89a1ed2')
   const { isAuthenticated } = useAuth()
-  const [markdown, setMarkdown] = useState(initialMarkdown)
-  const [isAnonymous, setIsAnonymous] = useState(false)
-  const write = useCommentWrite(`reply:${parentId}`, markdown !== initialMarkdown || isAnonymous)
+  const { markdown, setMarkdown, isAnonymous, setIsAnonymous, discard, write } = useCommentDraft(
+    `reply:${parentId}`,
+    initialMarkdown,
+    onCancel,
+  )
   const { isSubmitting } = write
   const [showPreview, setShowPreview] = useState(false)
   const [quotaError, setQuotaError] = useState<ContributionQuotaError | null>(null)
   // Mount Turnstile only for active editors.
-  const [showTurnstile, setShowTurnstile] = useState(initialMarkdown.trim().length > 0)
+  const [showTurnstile, setShowTurnstile] = useState(markdown.trim().length > 0)
   const turnstile = useTurnstileToken('posts.create')
   const recaptcha = useRecaptchaToken()
   const { previewHtml, previewLoading } = useCommentReplyPreview(showPreview, markdown, t)
@@ -191,7 +193,7 @@ export function CommentReplyForm({
         showPreview={showPreview}
         onTogglePreview={() => setShowPreview(p => !p)}
         showCancel={showCancel}
-        onCancel={onCancel}
+        onCancel={discard}
       />
     </form>
   )
