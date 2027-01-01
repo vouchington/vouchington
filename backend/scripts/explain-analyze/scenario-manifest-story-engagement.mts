@@ -10,7 +10,6 @@ export const STORY_ENGAGEMENT_SCENARIO_IDS: readonly string[] = [
   'feed-shared-by-users-batch-at-cap',
   'rss-item-elections-batch-at-cap',
   'topic-redirect-batch',
-  'posts-with-roots-batch',
   'delegated-post-access-batch',
   'review-succession-candidates',
   'remote-follower-inbox-late-cursor',

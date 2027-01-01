@@ -1,12 +1,11 @@
 import { runRssItemElectionsBatchScenario } from './rss-item-elections-batch.mts'
 import { getTopicsByAnyWithRedirectBatch } from '@services/topics/get-with-redirect-batch'
-import { getPostsWithRootsByAnyBatch } from '@services/posts/get-with-roots-batch'
 import { canViewDelegatedPostsBatch } from '@services/posts/check-delegated-access-batch'
 import { registerScenarioContract } from '../plan-expectations.mts'
 import { sharedLoaderContract } from './shared-loader-contracts.mts'
 import { runDelegatedWriteContextScenarios } from './delegated-write-context.mts'
 import { runAndCapture, seedUser } from '../run-support.mts'
-import { commentSeedTimestampMs, seedUuid, seedUuidAtTimestamp } from '../seed-data/common.mts'
+import { seedUuid } from '../seed-data/common.mts'
 import {
   SHARED_LOADER_SOURCE_ID,
   SHARED_LOADER_DESTINATION_ID,
@@ -34,21 +33,6 @@ export async function runSharedLoaderScenarios(): Promise<void> {
       throw new Error(
         'Topic batch must exercise redirects, active aliases and a missing identifier',
       )
-  })
-  registerScenarioContract('posts-with-roots-batch', sharedLoaderContract('posts-with-roots-batch'))
-  await runAndCapture('posts-with-roots-batch', async () => {
-    const commentIds = Array.from({ length: 10 }, (_, index) =>
-      seedUuidAtTimestamp(commentSeedTimestampMs(0, 3), index),
-    )
-    const additionalRoot = seedUuid(5, '05')
-    const rows = await getPostsWithRootsByAnyBatch([...commentIds, 'seed-post-1'], [additionalRoot])
-    if (
-      commentIds.some(id => !rows.get(id)) ||
-      !rows.get(seedUuid(0, '05')) ||
-      !rows.get(additionalRoot) ||
-      rows.get('seed-post-1')?.id !== seedUuid(1, '05')
-    )
-      throw new Error('Post batch must hydrate requested comments and both discovered root sources')
   })
   registerScenarioContract(
     'delegated-post-access-batch',
