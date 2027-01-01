@@ -1,3 +1,4 @@
+import { ApiError } from '@vouchington/api-client'
 import {
   h,
   renderStaffClient,
@@ -41,7 +42,30 @@ describe('AppealsClient — rendering and staff actions', () => {
     h.mockApproveAppeal.mockResolvedValueOnce({ appeal: makeAppeal({ approved_at: 'x' }) })
     await openStaffClient()
     await clickApprove()
-    expect(h.mockApproveAppeal).toHaveBeenCalledWith('appeal-1')
+    expect(h.mockApproveAppeal).toHaveBeenCalledWith('appeal-1', 'Some response')
+  })
+
+  it('requires a fresh approval after another moderator replaces a saved edit', async () => {
+    await openStaffClient()
+    const field = screen.getByPlaceholderText('Edit the public response...')
+    fireEvent.change(field, { target: { value: 'Reviewed edit' } })
+    h.mockUpdateAppealDraft.mockResolvedValueOnce({
+      appeal: makeAppeal({ public_response: 'Reviewed edit' }),
+    })
+    h.mockApproveAppeal.mockRejectedValueOnce(new ApiError('Changed', 409))
+    h.mockGetAuthoritativeAppeal.mockResolvedValueOnce(
+      makeAppeal({ public_response: 'Latest decision' }),
+    )
+    await clickApprove()
+    expect(h.mockApproveAppeal).toHaveBeenCalledExactlyOnceWith('appeal-1', 'Reviewed edit')
+    expect(field).toHaveValue('Latest decision')
+    expect(screen.getByRole('button', { name: /send/i })).toBeDisabled()
+    h.mockApproveAppeal.mockResolvedValueOnce({
+      appeal: makeAppeal({ approved_at: 'x', public_response: 'Latest decision' }),
+    })
+    await clickApprove()
+    expect(h.mockUpdateAppealDraft).toHaveBeenCalledOnce()
+    expect(h.mockApproveAppeal).toHaveBeenLastCalledWith('appeal-1', 'Latest decision')
   })
 
   it('calls onError when approveAppeal fails', async () => {
@@ -98,7 +122,7 @@ describe('AppealsClient — rendering and staff actions', () => {
     fireEvent.change(textarea, { target: { value: 'New draft' } })
     await clickApprove()
     expect(h.mockUpdateAppealDraft).toHaveBeenCalled()
-    expect(h.mockApproveAppeal).toHaveBeenCalledWith('appeal-1')
+    expect(h.mockApproveAppeal).toHaveBeenCalledWith('appeal-1', 'New draft')
   })
 
   it('locks the editor while saving and shows the recorded reply after approval', async () => {
@@ -119,7 +143,7 @@ describe('AppealsClient — rendering and staff actions', () => {
     expect(textarea).toBeDisabled()
     expect(h.mockApproveAppeal).not.toHaveBeenCalled()
     await act(async () => save.resolve({ appeal: makeAppeal(draft) }))
-    expect(h.mockApproveAppeal).toHaveBeenCalledWith('appeal-1')
+    expect(h.mockApproveAppeal).toHaveBeenCalledWith('appeal-1', 'New draft')
     expect(canLeave()).toBe(true)
     expect(textarea).toHaveValue('Recorded draft')
     expect(textarea).toBeDisabled()

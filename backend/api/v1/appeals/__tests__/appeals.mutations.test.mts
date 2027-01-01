@@ -103,7 +103,10 @@ describe('moderation appeal mutation responses', () => {
     const editedLifecycleId = patchResponse.body.appeal.latest_lifecycle_change_id
     expect(editedLifecycleId).not.toBe(appeal.latest_lifecycle_change_id)
 
-    const approvalResponse = await request.post(`/api/v1/appeals/${appeal.id}/approval`).expect(200)
+    const approvalResponse = await request
+      .post(`/api/v1/appeals/${appeal.id}/approval`)
+      .send({ public_response: 'Canonical response' })
+      .expect(200)
     expectCanonicalAppeal(approvalResponse.body.appeal, {
       id: appeal.id,
       caseId: appeal.case_id,

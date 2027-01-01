@@ -1251,11 +1251,11 @@
       },
       "approve_review_response": {
         "measured": {
-          "list": 8801,
-          "core": 479
+          "list": 8988,
+          "core": 666
         },
         "max": {
-          "list": 9000,
+          "list": 10000,
           "core": 1000
         }
       },

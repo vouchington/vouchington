@@ -36,6 +36,8 @@ function error(result: Awaited<ReturnType<typeof invoke>>, status: number) {
 describe.each(['appeal', 'dispute'] as const)('registered %s workflows', kind => {
   const action = kind === 'appeal' ? 'deny' : 'dismiss'
   const call = (args: Record<string, unknown>) => ({ option: kind, arguments: args })
+  const approval = (id: string) =>
+    call(kind === 'appeal' ? { id, public_response: 'Reviewed response' } : { id })
 
   it('drafts, approves, delivers and resolves with attributed history and no agent training', async () => {
     const admin = await createTestUser({ administrator: true })
@@ -49,7 +51,7 @@ describe.each(['appeal', 'dispute'] as const)('registered %s workflows', kind =>
         internal_notes: 'Private review',
       }),
     )
-    await success(admin, 'approve_review_response', call({ id }))
+    await success(admin, 'approve_review_response', approval(id))
     await success(admin, 'deliver_review_response', call({ id }))
     const lifecycle = await readAdminWorkflowLifecycle(kind, id)
     for (const change of ['edit', 'approve', 'send']) {
@@ -78,7 +80,7 @@ describe.each(['appeal', 'dispute'] as const)('registered %s workflows', kind =>
     const { id } = await createStaffResolutionFixture(kind, false)
     const state = await readStaffResolutionState(kind, id)
     const lifecycle = await readAdminWorkflowLifecycle(kind, id)
-    error(await invoke(admin, 'approve_review_response', call({ id })), 404)
+    error(await invoke(admin, 'approve_review_response', approval(id)), 404)
     error(await invoke(admin, 'deliver_review_response', call({ id })), 422)
     error(await invoke(admin, 'resolve_review_case', call({ id, action })), 422)
     expect(await readStaffResolutionState(kind, id)).toEqual(state)
@@ -96,7 +98,7 @@ describe.each(['appeal', 'dispute'] as const)('registered %s workflows', kind =>
       await invoke(admin, 'draft_review_response', call({ id, public_response: 'Replacement' })),
       404,
     )
-    error(await invoke(admin, 'approve_review_response', call({ id })), 404)
+    error(await invoke(admin, 'approve_review_response', approval(id)), 404)
     error(await invoke(admin, 'deliver_review_response', call({ id })), 422)
     error(await invoke(admin, 'rerun_review_resolution_draft', call({ id })), 422)
     expect(await readStaffResolutionState(kind, id)).toEqual(state)

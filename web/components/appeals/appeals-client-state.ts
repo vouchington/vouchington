@@ -15,7 +15,7 @@ type Action =
   | { type: 'update_appeal'; appeal: ModerationAppeal }
   | { type: 'open_appeal'; appeal: ModerationAppeal }
   | { type: 'close_appeal' }
-  | { type: 'reconcile_rerun_appeal'; appeal: ModerationAppeal }
+  | { type: 'replace_response'; appeal: ModerationAppeal }
   | { type: 'edit_draft'; id: string; text: string }
 
 export const initialAppealsClientState: State = {
@@ -42,7 +42,7 @@ export function appealsClientReducer(state: State, action: Action): State {
     case 'close_appeal': {
       return { ...state, openId: null }
     }
-    case 'reconcile_rerun_appeal': {
+    case 'replace_response': {
       const draftEdits = Object.fromEntries(
         Object.entries(state.draftEdits).filter(([id]) => id !== action.appeal.id),
       )

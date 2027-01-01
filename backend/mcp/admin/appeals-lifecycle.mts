@@ -38,12 +38,15 @@ export const adminAppealsLifecycleTools = [
       }
     },
   }),
-  createAdminTool<{ id: string }>({
+  createAdminTool<{ id: string; public_response: string }>({
     name: 'approve_appeal_response',
     description: 'Approve appeal response.',
     scope: 'moderation:approve',
     api: { method: 'POST', path: '/api/v1/appeals/:id/approval' },
-    parameters: adminInput({ id: UUID_INPUT }, ['id']),
+    parameters: adminInput({ id: UUID_INPUT, public_response: TEXT_INPUT }, [
+      'id',
+      'public_response',
+    ]),
     outputSchema: adminRouteOutputSchema(
       { method: 'POST', path: '/api/v1/appeals/:id/approval' },
       'staff',
@@ -55,7 +58,7 @@ export const adminAppealsLifecycleTools = [
       openWorldHint: false,
     },
     run: async (user, args) => {
-      return { appeal: await approveModerationAppeal(user.id, args.id, user) }
+      return { appeal: await approveModerationAppeal(user.id, args.id, args.public_response, user) }
     },
   }),
   createAdminTool<{ id: string }>({

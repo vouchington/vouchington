@@ -207,7 +207,12 @@ describe('registered catalog SDK', () => {
           }),
         ).toBeDefined()
         expect(
-          await callAndValidate(catalog, 'approve_review_response', kind, { id }),
+          await callAndValidate(
+            catalog,
+            'approve_review_response',
+            kind,
+            kind === 'appeal' ? { id, public_response: 'Reviewed through the SDK' } : { id },
+          ),
         ).toBeDefined()
         expect(
           await callAndValidate(catalog, 'deliver_review_response', kind, { id }),

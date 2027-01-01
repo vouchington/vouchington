@@ -121,7 +121,7 @@ describe('runAppealResolutionAgent concurrency', () => {
       delayedModel,
     )
     await modelStarted.promise
-    const approved = await approveModerationAppeal(staff.id, appeal.id)
+    const approved = await approveModerationAppeal(staff.id, appeal.id, 'Human-reviewed response.')
     modelReleased.resolve()
     await queuedRun
 
@@ -172,7 +172,7 @@ describe('runAppealResolutionAgent concurrency', () => {
     const completed = await getModerationAppealById(appeal.id)
     expect(completed!.ai_draft_run_id).toBe(newRunInput.runId)
     expect(completed!.public_response).toBe('Current draft.')
-    const approved = await approveModerationAppeal(staff.id, appeal.id)
+    const approved = await approveModerationAppeal(staff.id, appeal.id, 'Current draft.')
     expect(approved.latest_lifecycle_change_id).not.toBe(completed!.latest_lifecycle_change_id)
     expect(await getAppealResolutionRunOutcome(appeal.id, newRunInput.runId)).toMatchObject({
       status: 'succeeded',

@@ -38098,27 +38098,43 @@
             "description": "appeal: Approve appeal response.\ndispute: Approve dispute response.",
             "inputSchema": {
               "type": "object",
-              "$defs": {
-                "S1": {
-                  "type": "object",
-                  "properties": {
-                    "id": {
-                      "type": "string",
-                      "format": "uuid"
-                    }
-                  },
-                  "required": ["id"],
-                  "additionalProperties": false
-                }
-              },
               "properties": {
                 "option": {
                   "type": "string",
                   "enum": ["appeal", "dispute"]
                 },
                 "arguments": {
-                  "title": "appeal | dispute",
-                  "$ref": "#/$defs/S1"
+                  "anyOf": [
+                    {
+                      "title": "appeal",
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "public_response": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 2000
+                        }
+                      },
+                      "required": ["id", "public_response"],
+                      "additionalProperties": false
+                    },
+                    {
+                      "title": "dispute",
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        }
+                      },
+                      "required": ["id"],
+                      "additionalProperties": false
+                    }
+                  ]
                 }
               },
               "required": ["option", "arguments"],
