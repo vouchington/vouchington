@@ -8,6 +8,7 @@ import {
 } from '@voucha/test-helpers'
 import type { PrivateUser } from '@services/users/types'
 import { lockPost, unlockPost } from './lock.mts'
+import { getPostByAny } from './get.mts'
 
 describe('lock', () => {
   let user: PrivateUser
@@ -99,12 +100,14 @@ describe('lock', () => {
       (await getModeratorActionRowsForTest({ postId })).filter(row => row.action_type === 'lock'),
     ).toHaveLength(1)
     await Promise.all([unlockPost(postId, moderator.id), unlockPost(postId, moderator.id)])
-    expect((await getPostLockedFields(postId))?.locked_at).toBeNull()
+    expect(await getPostByAny(postId)).toMatchObject({ locked_at: null, locked_by_id: null })
     expect(
       (await getModeratorActionRowsForTest({ postId })).filter(row => row.action_type === 'unlock'),
     ).toHaveLength(1)
     await lockPost(postId, moderator.id)
-    expect((await getPostLockedFields(postId))?.locked_at).not.toBeNull()
+    const relocked = await getPostByAny(postId)
+    expect(relocked?.locked_at).toBeInstanceOf(Date)
+    expect(relocked?.locked_by_id).toBe(moderator.id)
     expect(
       (await getModeratorActionRowsForTest({ postId })).filter(row => row.action_type === 'lock'),
     ).toHaveLength(2)
@@ -140,9 +143,12 @@ describe('lock', () => {
 
       await lockPost(postId, author.id)
 
+      expect((await getPostByAny(postId))?.locked_by_id).toBe(author.id)
+      await unlockPost(postId, author.id)
       const rows = await getModeratorActionRowsForTest({ postId })
-      const lockRow = rows.find(r => r.action_type === 'lock')
-      expect(lockRow).toBeUndefined()
+      expect(
+        rows.filter(row => row.action_type === 'lock' || row.action_type === 'unlock'),
+      ).toEqual([])
     })
   })
 })
