@@ -29,7 +29,7 @@ const PRE_MESSAGE_DIGEST = 'a16d5c9f0abe3664579e1d9d48f22384bf539ebdc45dd8e7e69b
 const UMBRELLA_ONLY_DIGEST = '7d7cc2c1561ca5ea52517619057270a3b2e4dd132d0f3293cfd4f3ae90878b15'
 =======
   'c961e433292fb0519420ada8e010fe0f31548eeab89e7a285bd15eaad9c87695'
-const PRE_MESSAGE_DIGEST = 'e8f1331e94e64952cd38a15f734c18d087ca95298401d1c6926b9b6465dad0f1'
+const PRE_MESSAGE_DIGEST = '2df15cb6016037b677564c4088dbbaade63b735ed208e0489bf549f848d342ea'
 const UMBRELLA_ONLY_DIGEST = '45990560ceb6910439f7c7102e02138bc3842a181862d26c5eddf8bf59bce83d'
 >>>>>>> 4c35983709 (fix: one moderation report per follower note)
 // Released native MCP bridges (.NET MemberMcpInputSchema, Swift NativeChatMCPInputSchema) reject
