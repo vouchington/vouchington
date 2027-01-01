@@ -23,4 +23,10 @@ export async function seedUrlVouches(): Promise<void> {
       ],
     )
   }
+  await write(
+    `/* seedExplainData */ INSERT INTO url_vouch_notes (user_id, url_id, note)
+     SELECT v.subject_id, COALESCE(u.canonical_url_id, u.id), 'A helpful guide.'
+     FROM relation__user__vouch__url v JOIN urls u ON u.id=v.object_id
+     WHERE v.deleted_at IS NULL ON CONFLICT DO NOTHING`,
+  )
 }

@@ -38,6 +38,8 @@ export const SEEDED_ROW_COUNT_TARGETS: readonly TableInfo[] = [
   { table: 'rss_feed_item_guids', column: 'guid', pattern: 'seed-item-guid-%' },
   { table: 'rss_feed_item_sources', column: 'rss_feed_id' },
   { table: 'rss_feed_item_categories', column: 'topic_id' },
+  { table: 'relation__user__vouch__url', column: 'subject_id' },
+  { table: 'url_vouch_notes', column: 'user_id' },
   { table: 'relation__user__follow__user', column: 'subject_id' },
   { table: 'relation__user__mute__user', column: 'subject_id' },
   { table: 'relation__user__block__user', column: 'subject_id' },
