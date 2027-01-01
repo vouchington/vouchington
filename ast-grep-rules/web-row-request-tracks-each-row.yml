@@ -11,8 +11,6 @@ files:
 ignores:
   - 'web/storybook/**'
   - 'web/**/*.test.tsx'
-  # One request at a time: `isPending` disables every row until the delete finishes.
-  - 'web/components/admin/official-referral-links/official-referral-links-table.tsx'
 rule:
   kind: jsx_attribute
   all:
