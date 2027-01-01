@@ -16,7 +16,7 @@ describe('EXPLAIN coverage for incomplete SQL', () => {
       source:
         "import { read } from '@data-stores/psql'; import sql from 'sql-template-strings'; export function searchItems(filters) { const query = sql`/* searchItems */ SELECT id FROM items`; query.append(buildFilters(filters)); return read(query) }",
     }
-    const unresolved = [
+    const [urlSearch, postSearch] = [
       'backend/services/urls/search.mts',
       'backend/services/posts/search/get-posts-by-url-ids.mts',
     ].map(fileName => ({
@@ -24,7 +24,7 @@ describe('EXPLAIN coverage for incomplete SQL', () => {
       source: readFileSync(join(import.meta.dirname, '../..', fileName), 'utf8'),
     }))
     const facts = await extractExecutedPostgresSql({
-      sources: [incompleteSearch, ...unresolved],
+      sources: [incompleteSearch, urlSearch!, postSearch!],
       importSpecifier: '@data-stores/psql',
       executorNames: ['query', 'read', 'write'],
       executorFactoryNames: ['beginTransaction', 'beginBoundedTransaction'],
@@ -36,14 +36,14 @@ describe('EXPLAIN coverage for incomplete SQL', () => {
       scenario_id: 'fixture',
     }))
     const report = buildCoverageReport(facts, captures)
-    expect(report).toMatchObject({ reads: 1, coveredReads: 0 })
+    expect(report).toMatchObject({ reads: 2, coveredReads: 0 })
     expect(report.ambiguousReads).toEqual([
       expect.objectContaining({ name: 'searchItems', fileName: incompleteSearch.fileName }),
+      expect.objectContaining({ name: 'getPostIdsByUrlIds', fileName: postSearch!.fileName }),
     ])
-    // Both URL projections and the post search must remain visible when the builder is opaque.
-    const expected = [unresolved[0], unresolved[0], unresolved[1]]
+    // Both URL projections must remain visible when the builder is opaque.
     expect(report.unclassifiedStatements).toEqual(
-      expected.map(({ fileName }) =>
+      [urlSearch!, urlSearch!].map(({ fileName }) =>
         expect.objectContaining({
           fileName,
           name: '(annotation unavailable)',

@@ -2,7 +2,7 @@ import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { chromeSelectorId, routeSelectorId } from '@vouchington/localization'
+import { CHROME_SELECTOR_ID, routeSelectorId } from '@vouchington/localization'
 import { clearFakeGitEnv, installFakeGit } from 'vouchington-tooling/shared-context'
 import { globalChromeFiles } from './global-chrome-files.mts'
 import { assertCatalogAliases } from './route-alias-map-assembly.mts'
@@ -63,7 +63,7 @@ describe('exact web route aliases', () => {
     )
 
     expect(after.chromeSelector).toBe(before.chromeSelector)
-    expect(after.routes[0]?.selectorId).not.toBe(before.routes[0]?.selectorId)
+    expect(after.routes[0]?.selectorId).toBe(before.routes[0]?.selectorId)
     expect(after.routes[1]?.selectorId).toBe(before.routes[1]?.selectorId)
     expect(after.routes[0]?.aliases).toContain('extracted.one.page.subtitle')
   })
@@ -86,20 +86,20 @@ describe('exact web route aliases', () => {
       [],
     )
 
-    expect(before.chromeSelector).toBe(chromeSelectorId([]))
-    expect(after.chromeSelector).toBe(chromeSelectorId(['nav.home']))
+    expect(before.chromeSelector).toBe(CHROME_SELECTOR_ID)
+    expect(after.chromeSelector).toBe(CHROME_SELECTOR_ID)
     expect(after.chrome).toEqual(['nav.home'])
-    expect(after.routes[0]?.selectorId).not.toBe(before.routes[0]?.selectorId)
+    expect(after.routes[0]?.selectorId).toBe(before.routes[0]?.selectorId)
     expect(after.routes[1]?.selectorId).toBe(before.routes[1]?.selectorId)
     expect(after.routes).toEqual([
       {
         pattern: '/one',
-        selectorId: routeSelectorId('/one', ['extracted.one.page.title']),
+        selectorId: routeSelectorId('/one'),
         aliases: ['extracted.one.page.title'],
       },
       {
         pattern: '/two',
-        selectorId: routeSelectorId('/two', ['extracted.two.page.title']),
+        selectorId: routeSelectorId('/two'),
         aliases: ['extracted.two.page.title'],
       },
     ])

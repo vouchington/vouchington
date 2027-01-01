@@ -9,7 +9,10 @@ import {
 import { insertTestPendingCommunityPostReview } from '@voucha/test-helpers/entities/community-post-reviews'
 import { insertTestPost } from '@voucha/test-helpers/entities/posts'
 import { claimTestModerationEmailSend } from '@voucha/test-helpers/moderation-summary-retention'
-import { hasModerationEmailSent } from '@services/communities/moderation-summary-emails'
+import {
+  hasModerationEmailSent,
+  isModerationEmailsEnabled,
+} from '@services/communities/moderation-summary-emails'
 import { formatLocalDate } from '@services/communities/moderation-summary-schedule'
 import { createSesBounceEvent } from '@services/ses-bounce-events'
 import { updateUserFields } from '@services/users/update-fields'
@@ -237,5 +240,49 @@ describe('moderation summary queued retention', () => {
     )
     await expect(processSendCommunityModerationSummaryEmail(input, variables)).resolves.toBeNull()
     expect(ses.sendEmail).toHaveBeenCalledTimes(1)
+  })
+
+  it('skips a queued summary when processing is restricted', async () => {
+    const user = await createTestUser()
+    await updateUserFields(user!.id, { is_moderation_emails_enabled: true })
+    const community = await insertTestCommunity({ createdById: user!.id })
+    await insertTestCommunityMember({
+      communityId: community.id,
+      userId: user!.id,
+      role: 'owner',
+      approvedById: user!.id,
+    })
+    const postId = await insertTestPost({
+      title: 'Restricted moderator post',
+      slug: `restricted-moderator-post-${user!.id}`,
+      createdById: user!.id,
+      markdown: 'Needs review.',
+      communityId: community.id,
+    })
+    await insertTestPendingCommunityPostReview({
+      communityId: community.id,
+      postId,
+      submittedById: user!.id,
+    })
+    const { trackingKey, windowEnd, dispatchTimeZone } = await claimCurrentModerationSummaryForTest(
+      user!.id,
+    )
+    await updateUserFields(user!.id, { processing_restricted_at: true })
+
+    await expect(isModerationEmailsEnabled(user!.id)).resolves.toBe(false)
+    await expect(
+      processSendCommunityModerationSummaryEmail(
+        { userId: user!.id, trackingKey, windowEnd },
+        {
+          generatedForDate: '2026-07-11',
+          dispatchTimeZone,
+          settingsUrl: 'https://voucha.ai/my/notification-settings',
+          ...moderationSummaryVariableDefaults(),
+          communities: [],
+        },
+      ),
+    ).resolves.toBeNull()
+    expect(ses.sendEmail).not.toHaveBeenCalled()
+    await expect(hasModerationEmailSent(user!.id, trackingKey)).resolves.toBe(false)
   })
 })

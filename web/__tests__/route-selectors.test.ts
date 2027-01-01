@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { chromeSelectorId, routeSelectorId } from '@vouchington/localization'
+import { CHROME_SELECTOR_ID, routeSelectorId } from '@vouchington/localization'
 import { renderRouteSelectors, routeSelectorsFrom } from '../route-selectors.mts'
 
 describe('route selectors', () => {
-  it('derives one selector per route from its message keys, in any row order', () => {
+  it('derives one selector per route from its pattern, whatever message keys it has', () => {
     expect(
       routeSelectorsFrom([
         { consumer: 'web', pattern: '/copy', alias: 'copy.title' },
@@ -13,14 +13,14 @@ describe('route selectors', () => {
         { consumer: 'native', pattern: '/native', alias: 'native.title' },
       ]),
     ).toEqual({
-      chromeSelector: chromeSelectorId(['nav.home']),
+      chromeSelector: CHROME_SELECTOR_ID,
       routes: [
         {
           pattern: '/copy',
-          selectorId: routeSelectorId('/copy', ['copy.body', 'copy.title']),
+          selectorId: routeSelectorId('/copy'),
           hasMembership: true,
         },
-        { pattern: '/empty', selectorId: routeSelectorId('/empty', []), hasMembership: false },
+        { pattern: '/empty', selectorId: routeSelectorId('/empty'), hasMembership: false },
       ],
     })
   })

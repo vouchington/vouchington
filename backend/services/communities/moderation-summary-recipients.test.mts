@@ -7,6 +7,7 @@ import {
 import { createTestUserDirect } from '@voucha/test-helpers/entities/users'
 import { encodeCursor, decodeCursor } from '@modules/pagination'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
+import { updateUserFields } from '@services/users/update-fields'
 import { communitiesWorkConfig } from './work-limits.mts'
 import { getModerationSummaryRecipients } from './moderation-summary-recipients.mts'
 
@@ -51,6 +52,37 @@ describe('moderation recipient inspected-membership cursor', () => {
       const next = await getModerationSummaryRecipients(page.afterId)
       expect(next.recipients.filter(row => row.id === user.id)).toHaveLength(1)
       expect(next.afterId).not.toBe(page.afterId)
+    } finally {
+      restore()
+    }
+  })
+
+  it('excludes processing-restricted moderators while advancing the cursor', async () => {
+    const user = await createTestUser()
+    await updateUserFields(user.id, {
+      is_moderation_emails_enabled: true,
+      processing_restricted_at: true,
+    })
+    const community = await insertTestCommunity({ createdById: user.id })
+    await insertTestCommunityMember({ communityId: community.id, userId: user.id, role: 'owner' })
+    const restore = overrideDynamicConfigFieldsForTest(communitiesWorkConfig, {
+      summary_email_batch_size: 1,
+    })
+    try {
+      const restrictedPage = await getModerationSummaryRecipients(
+        encodeCursor({ id: user.id, communityId: minimum }),
+      )
+      expect(restrictedPage.recipients).toEqual([])
+      expect(decodeCursor(restrictedPage.afterId!)).toEqual({
+        id: user.id,
+        communityId: community.id,
+      })
+
+      await updateUserFields(user.id, { processing_restricted_at: false })
+      const eligiblePage = await getModerationSummaryRecipients(
+        encodeCursor({ id: user.id, communityId: minimum }),
+      )
+      expect(eligiblePage.recipients.map(row => row.id)).toEqual([user.id])
     } finally {
       restore()
     }

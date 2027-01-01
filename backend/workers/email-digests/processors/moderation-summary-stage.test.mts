@@ -41,4 +41,22 @@ describe('moderation summary stage job guards', () => {
       ),
     ).toBeNull()
   })
+
+  it('ends a stage without continuing when processing is restricted', async () => {
+    const user = await createTestUser()
+    await updateUserFields(user.id, {
+      is_moderation_emails_enabled: true,
+      processing_restricted_at: true,
+    })
+    const { trackingKey, windowEnd, dispatchTimeZone } = await claimCurrentModerationSummaryForTest(
+      user.id,
+    )
+    expect(
+      await processModerationSummaryStage(
+        'reviews',
+        { userId: user.id, trackingKey, windowEnd },
+        variables(dispatchTimeZone),
+      ),
+    ).toBeNull()
+  })
 })

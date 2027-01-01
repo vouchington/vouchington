@@ -7,6 +7,11 @@ const acceptedDistribution = {
   distribution_id: '01900000-0000-7000-8000-000000000501',
 }
 
+const rejectedNote = {
+  code: 'MODERATION_VIOLATION',
+  message: 'Content violates moderation policy',
+}
+
 export const swiftUserApiFixtureCases: ApiFixtureCase[] = [
   {
     id: 'swift.users.following.default',
@@ -79,6 +84,45 @@ export const swiftUserApiFixtureCases: ApiFixtureCase[] = [
     ],
   },
   ...followerDistributionMutationCases(),
+  {
+    id: 'native.posts.followers.share-moderated',
+    pending: true,
+    method: 'POST',
+    path: '/api/v1/posts/post-abc/shares',
+    route: {
+      routeTemplate: '/api/v1/posts/:idOrSlug/shares',
+      pathParams: { idOrSlug: 'post-abc' },
+    },
+    requestBody: { note: 'Example note' },
+    auth: 'fixture-user',
+    status: 400,
+    backendResponseContractKey: 'POST:/api/v1/posts/:idOrSlug/shares#moderation-violation',
+    body: rejectedNote,
+    consumers: ['swift-core', 'dotnet-core'],
+    migratedFrom: ['backend/api/v1/posts/post-share-send.mts'],
+  },
+  {
+    id: 'native.rss-feed-items.followers.send-moderated',
+    pending: true,
+    method: 'POST',
+    path: '/api/v1/rss-feed-items/01900000-0000-7000-8000-000000000503/sends',
+    route: {
+      routeTemplate: '/api/v1/rss-feed-items/:rssFeedItemId/sends',
+      pathParams: { rssFeedItemId: '01900000-0000-7000-8000-000000000503' },
+    },
+    requestBody: {
+      audience: 'selected_followers',
+      recipient_user_ids: ['01900000-0000-7000-8000-000000000502'],
+      note: 'Example note',
+    },
+    auth: 'fixture-user',
+    status: 400,
+    backendResponseContractKey:
+      'POST:/api/v1/rss-feed-items/:rssFeedItemId/sends#moderation-violation',
+    body: rejectedNote,
+    consumers: ['swift-core', 'dotnet-core'],
+    migratedFrom: ['backend/api/v1/rss-feed-items/share-send.mts'],
+  },
 ]
 
 function followerDistributionMutationCases(): ApiFixtureCase[] {

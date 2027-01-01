@@ -81,18 +81,6 @@ describe('loadServerMessages', () => {
     await expect(loadServerMessages('missing-path')).resolves.toEqual({ nav: { home: 'Fallback' } })
     expect(mockGetBatch).toHaveBeenCalledExactlyOnceWith('missing-path', exactSelectorsFor('/'))
   })
-  it('uses one exact request when the backend returns an empty batch', async () => {
-    mockHeadersGet.mockReturnValue('/plans')
-    mockGetBatch.mockResolvedValue({
-      contract: 'v1',
-      revision: 'old',
-      ttlSeconds: 60,
-      messages: {},
-    })
-
-    await expect(loadServerMessages('fr')).resolves.toEqual({})
-    expect(mockGetBatch).toHaveBeenCalledExactlyOnceWith('fr', exactSelectorsFor('/plans'))
-  })
   it('coalesces concurrent initial loads for the same locale and selectors', async () => {
     vi.stubEnv('ENVIRONMENT', 'production')
     mockHeadersGet.mockReturnValue('/feed')

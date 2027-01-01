@@ -1,5 +1,5 @@
 import {
-  chromeSelectorId,
+  CHROME_SELECTOR_ID,
   routeSelectorId,
   type LocalizationCatalog,
 } from '@vouchington/localization'
@@ -10,7 +10,6 @@ export function createRouteLocalizationFixture() {
     'extracted.app.unauthorized.signInRequired_255346f2',
     'extracted.components.keyboardShortcutsDialog.viewAllShortcuts_8576e656',
   ]
-  const chromeSelector = chromeSelectorId(chromeAliases)
   const memberships: Readonly<Record<string, readonly string[]>> = {
     '/plans': [
       'extracted.memberships.benefitCatalog.access_0c11c1a5',
@@ -32,7 +31,7 @@ export function createRouteLocalizationFixture() {
   }
   const routes = Object.entries(memberships).map(([pattern, aliases]) => ({
     pattern,
-    selectorId: routeSelectorId(pattern, aliases),
+    selectorId: routeSelectorId(pattern),
     hasMembership: aliases.length > 0,
   }))
   const aliases = [...new Set([...chromeAliases, ...Object.values(memberships).flat()])]
@@ -46,13 +45,13 @@ export function createRouteLocalizationFixture() {
       ]),
     ),
     routeSelectors: [
-      { consumer: 'web', selectorId: chromeSelector },
+      { consumer: 'web', selectorId: CHROME_SELECTOR_ID },
       ...routes.map(route => ({ consumer: 'web' as const, selectorId: route.selectorId })),
     ],
     routeMembership: [
       ...chromeAliases.map(alias => ({
         consumer: 'web' as const,
-        selectorId: chromeSelector,
+        selectorId: CHROME_SELECTOR_ID,
         alias,
       })),
       ...routes.flatMap(route =>
@@ -65,7 +64,7 @@ export function createRouteLocalizationFixture() {
     ],
   }
   const sourceRouteRows = [
-    ...chromeAliases.map(alias => ({ consumer: 'web', pattern: 'web.chrome', alias })),
+    ...chromeAliases.map(alias => ({ consumer: 'web', pattern: CHROME_SELECTOR_ID, alias })),
     ...Object.entries(memberships).flatMap(([pattern, routeAliases]) =>
       routeAliases.length
         ? routeAliases.map(alias => ({ consumer: 'web', pattern, alias }))
@@ -76,7 +75,7 @@ export function createRouteLocalizationFixture() {
     sourceRouteRows,
     catalog,
     routes,
-    chromeSelector,
+    chromeSelector: CHROME_SELECTOR_ID,
     staffActionAliases: ['moderation.staffActions.fixture'],
   }
 }

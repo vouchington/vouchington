@@ -9,10 +9,14 @@ import {
   setPostDeletedForTest,
 } from '@voucha/test-helpers'
 import { withDominantPostFixtures } from '@voucha/test-helpers/entities/trending-posts'
+import { buildStablePostHotRankExpression } from '@services/posts/search/stable-hot-rank'
 import { postsWorkConfig } from '@services/posts/work-limits'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
-import { encodeCursor } from '@modules/pagination'
+import { createFeedWalkWindow, getFeedCursorAtPost } from '@voucha/test-helpers/feed-walk-window'
 import { getPostFeedIds } from '../get-ids.mts'
+
+const DAY_MS = 24 * 60 * 60 * 1000
+const HOT_RANK = buildStablePostHotRankExpression('posts')
 
 describe('topic feed inspected-row continuation', () => {
   it.each([
@@ -27,8 +31,8 @@ describe('topic feed inspected-row continuation', () => {
         feed_inspected_row_cap: 2,
       })
       try {
-        // NEW starts inside an owned valid timestamp window, below unrelated terminal UUID fixtures.
-        const fixturePrefix = sort === 'new' ? '9998-12-31T23:59:59.' : '9999-12-31T23:59:59.'
+        const { at, votesScoreUp } = createFeedWalkWindow()
+        const asOf = new Date('2026-11-10T00:00:00Z')
         const viewer = await createTestUser()
         const author = await createTestUser()
         const sharer = await createTestUser()
@@ -36,28 +40,18 @@ describe('topic feed inspected-row continuation', () => {
         await followUser(viewer, author)
         await withDominantPostFixtures(
           [996, 997, 998, 999].map(milliseconds => ({
-            createdAt: new Date(`${fixturePrefix}${milliseconds}Z`),
+            createdAt: at(milliseconds),
             createdById: author.id,
-            votesScoreUp: 100_000_001,
+            votesScoreUp,
           })),
           async ([oldest, matching, , newest]) => {
-            await insertScoredPostTopicCategoryRelation(
-              oldest!,
-              topic.id,
-              author.id,
-              new Date(`${fixturePrefix}998Z`),
-            )
-            await insertScoredPostTopicCategoryRelation(
-              matching!,
-              topic.id,
-              author.id,
-              new Date(`${fixturePrefix}998Z`),
-            )
+            for (const postId of [oldest!, matching!])
+              await insertScoredPostTopicCategoryRelation(postId, topic.id, author.id, at(998))
             const share = await insertPostFeedShareForTest({
               recipientUserId: viewer.id,
               sharedByUserId: sharer.id,
               postId: oldest!,
-              sortAt: new Date(`${fixturePrefix}995Z`),
+              sortAt: at(995),
             })
             const options = {
               feed_type: 'follow_users' as const,
@@ -65,23 +59,17 @@ describe('topic feed inspected-row continuation', () => {
               sort,
               time_range,
               limit: 5,
-              after:
-                sort === 'new'
-                  ? encodeCursor({ timestamp: `${fixturePrefix}999999Z`, id: newest! })
-                  : undefined,
             }
-            const first = await getPostFeedIds(viewer, options, new Date('2026-11-10T00:00:00Z'))
+            const walk = sort === 'hot' && time_range === 'all' ? 'best' : sort
+            const start = await getFeedCursorAtPost(newest!, walk, asOf, HOT_RANK)
+            const first = await getPostFeedIds(viewer, { ...options, after: start }, asOf)
             expect(first.results).toEqual([])
             expect(first.page_info.has_next_page).toBe(true)
             expect(first.page_info.end_cursor).toBeTruthy()
             const seen: string[] = []
             let after = first.page_info.end_cursor!
             for (let pages = 0; pages < 4; pages += 1) {
-              const page = await getPostFeedIds(
-                viewer,
-                { ...options, after },
-                new Date('2026-11-10T00:00:00Z'),
-              )
+              const page = await getPostFeedIds(viewer, { ...options, after }, asOf)
               seen.push(...page.results.map(row => row.id))
               if (!page.page_info.has_next_page) break
               expect(page.page_info.end_cursor).not.toBe(after)
@@ -109,21 +97,12 @@ describe('topic feed inspected-row continuation', () => {
       const topic = await createTestTopic({ user: viewer })
       await followUser(viewer, author)
       await blockUser(viewer, blockedSharer)
+      const { at, votesScoreUp } = createFeedWalkWindow()
+      const asOf = new Date('2026-11-11T00:00:00Z')
       await withDominantPostFixtures(
-        [
-          {
-            createdAt: new Date('9999-12-31T23:59:59.996Z'),
-            createdById: author.id,
-            votesScoreUp: 1_000_000_000,
-          },
-        ],
+        [{ createdAt: at(996), createdById: author.id, votesScoreUp }],
         async ([postId]) => {
-          await insertScoredPostTopicCategoryRelation(
-            postId!,
-            topic.id,
-            author.id,
-            new Date('9999-12-31T23:59:59.998Z'),
-          )
+          await insertScoredPostTopicCategoryRelation(postId!, topic.id, author.id, at(998))
           const validShares: string[] = []
           for (let index = 0; index < 4; index += 1)
             validShares.push(
@@ -146,14 +125,10 @@ describe('topic feed inspected-row continuation', () => {
             limit: 1,
           }
           const seen: string[] = []
-          let after: string | undefined
+          let after = await getFeedCursorAtPost(postId!, 'best', asOf, HOT_RANK)
           let collected = false
           for (let pageIndex = 0; pageIndex < 8; pageIndex += 1) {
-            const page = await getPostFeedIds(
-              viewer,
-              { ...options, after },
-              new Date('2026-11-11T00:00:00Z'),
-            )
+            const page = await getPostFeedIds(viewer, { ...options, after }, asOf)
             expect(page.results.length).toBeLessThanOrEqual(1)
             seen.push(...page.results.map(result => result.id))
             expect(page.results.some(result => result.id === rejectedShare)).toBe(false)
@@ -190,20 +165,17 @@ describe('topic feed inspected-row continuation', () => {
         const author = await createTestUser()
         const sharer = await createTestUser()
         const topic = await createTestTopic({ user: viewer })
+        const { at, votesScoreUp } = createFeedWalkWindow()
+        const asOf = new Date('2026-11-11T00:00:00Z')
         await withDominantPostFixtures(
           [997, 998].map(milliseconds => ({
-            createdAt: new Date(`9999-12-31T23:59:59.${milliseconds}Z`),
+            createdAt: at(milliseconds),
             createdById: author.id,
-            votesScoreUp: 1_000_000_000,
+            votesScoreUp,
           })),
           async ([older, cursorPost]) => {
             for (const postId of [older!, cursorPost!])
-              await insertScoredPostTopicCategoryRelation(
-                postId,
-                topic.id,
-                author.id,
-                new Date('9999-12-31T23:59:59.999Z'),
-              )
+              await insertScoredPostTopicCategoryRelation(postId, topic.id, author.id, at(999))
             const cursorShare = await insertPostFeedShareForTest({
               recipientUserId: viewer.id,
               sharedByUserId: sharer.id,
@@ -222,14 +194,16 @@ describe('topic feed inspected-row continuation', () => {
               time_range,
               limit: 1,
             }
-            const first = await getPostFeedIds(viewer, options, new Date('2026-11-11T00:00:00Z'))
+            const walk = time_range === 'all' ? 'best' : sort
+            const start = await getFeedCursorAtPost(cursorPost!, walk, asOf, HOT_RANK)
+            const first = await getPostFeedIds(viewer, { ...options, after: start }, asOf)
             expect(first.results.map(row => row.id)).toEqual([cursorShare])
             expect(first.page_info.end_cursor).toBeTruthy()
             await setPostDeletedForTest(cursorPost!)
             const second = await getPostFeedIds(
               viewer,
               { ...options, after: first.page_info.end_cursor! },
-              new Date('2026-11-11T00:00:00Z'),
+              asOf,
             )
             expect(second.results.map(row => row.id)).toEqual([nextShare])
           },
@@ -248,27 +222,24 @@ describe('topic feed inspected-row continuation', () => {
       const viewer = await createTestUser()
       const author = await createTestUser()
       const topic = await createTestTopic({ user: viewer })
+      const { at, votesScoreUp } = createFeedWalkWindow()
+      const asOf = at(30 * DAY_MS)
       await withDominantPostFixtures(
-        ['9999-12-01T00:00:00Z', '9999-12-02T00:00:00Z'].map(createdAt => ({
-          createdAt: new Date(createdAt),
+        [0, 1].map(milliseconds => ({
+          createdAt: at(milliseconds),
           createdById: author.id,
-          votesScoreUp: 1_000_000_000,
+          votesScoreUp,
         })),
-        async ([target]) => {
-          await insertScoredPostTopicCategoryRelation(
-            target!,
-            topic.id,
-            author.id,
-            new Date('9999-12-03T00:00:00Z'),
-          )
+        async ([target, newer]) => {
+          await insertScoredPostTopicCategoryRelation(target!, topic.id, author.id, at(2))
           const shareId = await insertPostFeedShareForTest({
             recipientUserId: viewer.id,
             sharedByUserId: author.id,
             postId: target!,
-            sortAt: new Date('9999-12-30T00:00:00Z'),
+            sortAt: at(29 * DAY_MS),
           })
           const seen: string[] = []
-          let after: string | undefined
+          let after = await getFeedCursorAtPost(newer!, 'hot', asOf, HOT_RANK)
           for (let index = 0; index < 4; index += 1) {
             const page = await getPostFeedIds(
               viewer,
@@ -280,7 +251,7 @@ describe('topic feed inspected-row continuation', () => {
                 limit: 1,
                 after,
               },
-              new Date('9999-12-31T00:00:00Z'),
+              asOf,
             )
             seen.push(...page.results.map(row => row.id))
             if (seen.includes(shareId)) break
