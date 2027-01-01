@@ -33,6 +33,7 @@ async function assertNoticeFormAlignsWithReports(
   if (!expectSidebar) {
     await page.getByTestId('sidebar-trigger').click()
   }
+  await page.getByTestId('sidebar-footer-more-toggle').click()
   const copyrightLink = page.getByTestId('footer-site-link-copyright')
   await expect(copyrightLink).toBeVisible()
   await copyrightLink.click()
