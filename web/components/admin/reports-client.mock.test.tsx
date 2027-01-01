@@ -113,8 +113,8 @@ describe('ReportsClient', () => {
   })
 
   it.each([
-    [1, '1 report on this target'],
-    [2, '2 reports on this target'],
+    [1, '1 report on this target in this view'],
+    [2, '2 reports on this target in this view'],
   ] as const)('labels the target total for a count of %i', (count, label) => {
     const { container } = render(
       <ReportsClient
