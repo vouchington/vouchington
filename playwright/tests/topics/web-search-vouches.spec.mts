@@ -98,10 +98,17 @@ test.describe('Web search link vouches', () => {
     expect(await address.evaluate(el => el.getBoundingClientRect().top)).toBeGreaterThan(
       await sentence.evaluate(el => el.getBoundingClientRect().bottom),
     )
+    await dialog.getByTestId('vouch-link-undo').click()
+    await expect(page.getByTestId('vouch-link-input')).toHaveValue(`${host}/page`)
+    await page.getByTestId('vouch-link-submit').click()
     await page.getByTestId('vouch-link-list').click()
     await expect(page).toHaveURL('/my/urls/vouched')
     await waitForBelowFoldHydration(page)
-    const row = page.getByTestId('relation-row').filter({ hasText: host })
+    await expect(page.getByTestId('my-urls-vouched-page')).toBeVisible()
+    const row = page
+      .getByTestId('vouched-links-list')
+      .getByTestId('relation-row')
+      .filter({ hasText: host })
     await row.getByTestId('vouched-link-remove').click()
     await expect(row).toHaveCount(0)
     await page.getByTestId('vouched-link-undo').click()
