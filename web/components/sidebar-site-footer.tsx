@@ -1,9 +1,9 @@
 /* oxlint-disable no-mistakes/playwright-literals -- Footer IDs come from static link data; ast-grep still bans inline calls in data-pw. */
 'use client'
 
-import { useId, useState } from 'react'
+import { useId, useState, type ToggleEvent } from 'react'
 import Link from 'next/link'
-import { ChevronUp } from 'lucide-react'
+import { ChevronDown } from 'lucide-react'
 import { ExternalLink } from '@/components/ui/external-link'
 import { getFooterLinkGroups, getFooterPrimaryLinks, type FooterLink } from './footer-links'
 import { useTranslations } from '@/lib/i18n/use-translations'
@@ -56,26 +56,36 @@ function FooterLinkList({
   )
 }
 
+function revealOpenedLinks({ currentTarget }: ToggleEvent<HTMLDetailsElement>) {
+  if (currentTarget.open) {
+    // The slot also holds the toggle. Nearest shows all of it, or its top when too tall.
+    currentTarget.closest('[data-slot=footer-more]')?.scrollIntoView({ block: 'nearest' })
+  }
+}
+
 // A native <details> keeps the collapsed links in the server HTML for crawlers and works before
-// hydration. Its summary is pinned to the copyright row, so the groups open upward while the
-// toggle stays under the pointer.
+// hydration. The groups open below the toggle, so a footer taller than the sidebar overflows
+// under the toggle instead of pushing it out of view.
 function FooterMore() {
   const t = useTranslations()
   const id = useId()
   return (
-    <details className='group'>
+    <details
+      className='group'
+      onToggle={revealOpenedLinks}
+    >
       <summary
         data-pw='sidebar-footer-more-toggle'
-        className='absolute right-2 bottom-1 flex min-h-6 cursor-pointer list-none items-center gap-1 rounded-sm px-1 hover:text-foreground max-md:min-h-11 [&::-webkit-details-marker]:hidden'
+        className='absolute top-0 right-0 flex min-h-6 cursor-pointer list-none items-center gap-1 rounded-sm px-1 hover:text-foreground max-md:min-h-11 [&::-webkit-details-marker]:hidden'
       >
         <span className='group-open:hidden'>{t('shared.footer.more')}</span>
         <span className='hidden group-open:inline'>{t('shared.footer.less')}</span>
-        <ChevronUp
+        <ChevronDown
           aria-hidden='true'
           className='size-3.5 group-open:rotate-180'
         />
       </summary>
-      <div className='flex flex-col gap-2 border-b pb-2'>
+      <div className='flex flex-col gap-2 border-t pt-2'>
         {getFooterLinkGroups(t).map(group => (
           <div key={group.id}>
             <p
@@ -105,21 +115,26 @@ export function SidebarSiteFooter() {
   // oxlint-disable-next-line react/hook-use-state -- omitting the unused setter
   const [year] = useState(readCopyrightYear)
   // A streamed chunk can end inside the links. Painting a partial bottom-aligned
-  // footer moves every visible row upward as the remaining HTML arrives.
+  // footer moves every visible row upward as the remaining HTML arrives. Wait for the element after
+  // the summary: a <details> without its summary shows a default one, which takes a row.
   // Use gap because space-y adds a trailing margin until the parser sees </footer>.
   return (
     <footer
       data-pw='sidebar-site-footer'
-      className='relative flex flex-col gap-1 px-2 py-1 text-xs text-muted-foreground [&:not(:has(>[data-slot=copyright]:not(:empty)))]:hidden'
+      className='flex flex-col gap-1 px-2 py-1 text-xs text-muted-foreground [&:not(:has(summary+div))]:hidden'
     >
-      <FooterMore />
       <FooterLinkList links={getFooterPrimaryLinks(t)} />
       <div
-        data-slot='copyright'
-        suppressHydrationWarning
-        className='flex min-h-6 items-center px-1 pr-16 max-md:min-h-11'
+        data-slot='footer-more'
+        className='relative'
       >
-        {t('shared.footer.copyrightLine', { year })}
+        <p
+          suppressHydrationWarning
+          className='flex min-h-6 items-center px-1 pr-16 max-md:min-h-11'
+        >
+          {t('shared.footer.copyrightLine', { year })}
+        </p>
+        <FooterMore />
       </div>
     </footer>
   )
