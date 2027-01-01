@@ -14,9 +14,13 @@ const PAGE_SIZE = 10
 const OTHER_DISPUTE_COUNT = 30
 const RELATION = 'review_dispute_resolution_runs'
 const LIFECYCLE_HISTORY = 'review_dispute_lifecycle_changes'
-const LATEST_EVENT_LOOKUP = {
-  [LIFECYCLE_HISTORY]: 'The latest retained event is sought by dispute ID across event-ID ranges.',
-}
+// Both detail and post reads must use the revision on the dispute, even with long history.
+const CURRENT_REVISION_READ = {
+  expectations: [
+    { kind: 'noSeqScan', relation: LIFECYCLE_HISTORY },
+    { kind: 'maxProcessedRows', relation: LIFECYCLE_HISTORY, max: 0 },
+  ],
+} as const
 
 /** Old terminal dispute runs page by id; a page must not walk the whole old cohort. */
 export async function runReviewDisputeRetentionScenario(): Promise<void> {
@@ -102,21 +106,19 @@ async function captureDisputeLifecycleRead(disputeId: string): Promise<void> {
   )
   const { rows } = await write<{ id: string }>(
     `/* seedDisputeLifecycleNewest */
-     INSERT INTO review_dispute_lifecycle_changes (review_dispute_id, change_type)
-     VALUES ($1::uuid, 'approve') RETURNING id`,
+     WITH approved AS (
+       UPDATE review_disputes SET lifecycle_revision_token = uuidv7()
+       WHERE id = $1::uuid RETURNING id, lifecycle_revision_token
+     )
+     INSERT INTO review_dispute_lifecycle_changes (id, review_dispute_id, change_type)
+     SELECT lifecycle_revision_token, id, 'approve' FROM approved RETURNING id`,
     [disputeId],
   )
   await write(
     '/* vacuumDisputeLifecycleHistory */ VACUUM (ANALYZE) review_dispute_lifecycle_changes',
   )
   const scenario = 'review-dispute-current-lifecycle-change'
-  registerScenarioContract(scenario, {
-    crossPartition: LATEST_EVENT_LOOKUP,
-    expectations: [
-      { kind: 'noSeqScan', relation: LIFECYCLE_HISTORY },
-      { kind: 'maxProcessedRows', relation: LIFECYCLE_HISTORY, max: 1 },
-    ],
-  })
+  registerScenarioContract(scenario, CURRENT_REVISION_READ)
   await runAndCapture(
     scenario,
     async () => {
@@ -127,17 +129,7 @@ async function captureDisputeLifecycleRead(disputeId: string): Promise<void> {
     'getReviewDisputeById',
   )
   const listScenario = 'review-dispute-post-lifecycle-changes'
-  registerScenarioContract(listScenario, {
-    crossPartition: LATEST_EVENT_LOOKUP,
-    expectations: [
-      { kind: 'noSeqScan', relation: LIFECYCLE_HISTORY },
-      {
-        kind: 'maxProcessedRows',
-        relation: LIFECYCLE_HISTORY,
-        max: OTHER_DISPUTE_COUNT + 1,
-      },
-    ],
-  })
+  registerScenarioContract(listScenario, CURRENT_REVISION_READ)
   await runAndCapture(listScenario, async () => {
     const disputes = await listDisputesForPost(seedUuid(20, '05'))
     assert.equal(disputes.length, OTHER_DISPUTE_COUNT + 1)
