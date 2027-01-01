@@ -6,7 +6,7 @@ import {
 } from '@aws-sdk/client-s3'
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner'
 import { S3ImageUploadsClient, browserS3Url } from '@modules/aws'
-import type { MediaInput } from './media-uploads.mts'
+export type MediaInput = { content_type: string; content_length: number }
 
 function location(id: string) {
   const Bucket = process.env.S3_BUCKET_PRIVATE_MEDIA

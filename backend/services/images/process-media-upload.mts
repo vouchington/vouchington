@@ -68,13 +68,13 @@ export async function processMediaUpload(id: string) {
   if (!row.active || row.status === 'deleted') {
     await removeMediaObject(id)
     await write(
-      `/* acknowledgeMediaRemoval */ DELETE FROM media_uploads WHERE id=$1 AND
-    (user_id IS NULL OR (status='deleted' AND created_at < now()-interval '24 hours'))`,
-      [id],
-    )
-    await write(
-      `/* keepMediaQuota */ UPDATE media_uploads SET next_attempt_at=created_at+interval '24 hours'
-    WHERE id=$1 AND status='deleted' AND user_id IS NOT NULL`,
+      `/* acknowledgeMediaRemoval */
+      WITH removed AS (
+        DELETE FROM media_uploads WHERE id=$1 AND
+          (user_id IS NULL OR (status='deleted' AND id < fn_min_uuidv7(now()-interval '24 hours')))
+      )
+      UPDATE media_uploads SET next_attempt_at=created_at+interval '24 hours'
+      WHERE id=$1 AND status='deleted' AND user_id IS NOT NULL AND id >= fn_min_uuidv7(now()-interval '24 hours')`,
       [id],
     )
     return
@@ -101,7 +101,7 @@ export async function processMediaUpload(id: string) {
   }
   const failed = await write(
     `/* failMediaUpload */ UPDATE media_uploads SET status='failed',next_attempt_at=now()+interval '10 minutes'
- WHERE id=$1 AND (status IN ('processing','failed') OR (status='pending' AND created_at<=now()-interval '1 hour'))`,
+ WHERE id=$1 AND (status IN ('processing','failed') OR (status='pending' AND id < fn_min_uuidv7(now()-interval '1 hour')))`,
     [id],
   )
   if (failed.rowCount) {

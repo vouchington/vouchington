@@ -4,9 +4,9 @@ import onError from '@modules/on-error'
 import { enqueueMediaUpload } from '@queues/content-analysis/enqueues/image-jobs'
 import createHttpError from 'http-errors'
 import { getImagesWorkLimit, imagesWorkConfig } from './work-limits.mts'
-import { signMediaPut } from './media-storage.mts'
+import { signMediaPut, type MediaInput } from './media-storage.mts'
 
-export type MediaInput = { content_type: string; content_length: number }
+export type { MediaInput } from './media-storage.mts'
 type State = { id: string; status: string }
 export async function createMediaUpload(userId: string, input: MediaInput) {
   const { content_type: type, content_length: length } = input
@@ -27,16 +27,18 @@ export async function createMediaUpload(userId: string, input: MediaInput) {
     [userId],
   )
   if (!owner.rowCount) throw createHttpError(403, 'Forbidden')
+  const cap = getImagesWorkLimit('media_daily_cap')
   const quota = await tx<{ retry: number }>(
     `/* mediaUploadQuota */
  SELECT ceil(extract(epoch FROM uuid_extract_timestamp(id) + interval '24 hours' - statement_timestamp()))::integer AS retry
  FROM media_uploads WHERE user_id=$1 AND id >= fn_min_uuidv7(statement_timestamp()-interval '24 hours')
- ORDER BY id DESC LIMIT 1 OFFSET $2`,
-    [userId, getImagesWorkLimit('media_daily_cap') - 1],
+ ORDER BY id DESC LIMIT $2`,
+    [userId, cap],
   )
-  if (quota.rows[0])
+  const oldest = quota.rows[cap - 1]
+  if (oldest)
     throw createHttpError(429, 'Daily media upload limit reached', {
-      headers: { 'Retry-After': String(Math.max(1, quota.rows[0].retry)) },
+      headers: { 'Retry-After': String(Math.max(1, oldest.retry)) },
     })
   await tx(
     `/* createMediaUpload */ INSERT INTO media_uploads(id,user_id,content_type,content_length) VALUES ($1,$2,$3,$4)`,
@@ -64,7 +66,7 @@ export async function completeMediaUpload(userId: string, id: string) {
   const result = await write<State>(
     `/* completeMediaUpload */
  UPDATE media_uploads SET status='processing', next_attempt_at=now()+interval '10 minutes'
- WHERE id=$1 AND user_id=$2 AND status='pending' AND created_at>now()-interval '1 hour'
+ WHERE id=$1 AND user_id=$2 AND status='pending' AND id >= fn_min_uuidv7(now()-interval '1 hour')
  AND EXISTS (SELECT 1 FROM users WHERE id=$2 AND deleted_at IS NULL AND NOT EXISTS (SELECT 1 FROM user_suspensions WHERE user_id=users.id AND lifted_at IS NULL))
  RETURNING id,status`,
     [id, userId],
