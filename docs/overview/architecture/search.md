@@ -83,7 +83,8 @@ entry in a public list. Each result says which of these put it there. Saves, rea
 sends and clicks are private, so they never count, and an anonymous post never names its author.
 Following applies each person's `likes_visibility` and `shares_visibility`. Community names nobody,
 its list entries come only from public communities' link lists, and it counts a share only when the
-sender's `shares_visibility` is `everyone`.
+sender's `shares_visibility` is `everyone`. It also ignores a post, and every signal from it,
+while the post's net vote score is negative. People I follow has no such filter.
 
 Community reads stored vote totals instead of every vote, so an upvote is dated by the post's creation
 or the article's publication. A new upvote does not move an older link up or bring back one from

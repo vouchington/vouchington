@@ -32,6 +32,7 @@ function renderItem(result: WebSearchResultItemType) {
   return render(
     <WebSearchResultItem
       result={result}
+      vouch={{ vouches: result.vouches, isSaving: false, handleToggle: () => Promise.resolve() }}
       returnHref='/web-search?query=test'
     />,
   )

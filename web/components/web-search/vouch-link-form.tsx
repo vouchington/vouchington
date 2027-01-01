@@ -6,6 +6,10 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { vouchForLink } from '@/lib/api/client/url-vouches'
+import {
+  isEmailVerificationRequired,
+  useEmailVerificationRecovery,
+} from '@/lib/email-verification-recovery-context'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import onError, { onSuccess } from '@/lib/on-error'
 
@@ -19,6 +23,7 @@ function withScheme(address: string): string {
 export function VouchLinkForm() {
   const t = useTranslations()
   const router = useRouter()
+  const emailRecovery = useEmailVerificationRecovery()
   const inputId = useId()
   const [address, setAddress] = useState('')
   const [isSaving, setIsSaving] = useState(false)
@@ -34,7 +39,8 @@ export function VouchLinkForm() {
       onSuccess(t('shared.webSearch.vouch.saved'))
       router.refresh()
     } catch (err) {
-      onError(err, { fallback: t('shared.webSearch.vouch.failed') })
+      if (isEmailVerificationRequired(err)) emailRecovery?.openEmailVerificationRecovery()
+      else onError(err, { fallback: t('shared.webSearch.vouch.failed') })
     } finally {
       setIsSaving(false)
     }

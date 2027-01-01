@@ -4,6 +4,7 @@ import type { ReactNode } from 'react'
 import type { WebSearchResultItem as WebSearchResult } from '@/types/api-responses'
 import { LinkEndorsements } from './link-endorsements'
 import { LinkVouchButton } from './link-vouch-button'
+import type { LinkVouchState } from './use-link-vouches'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { cn } from '@/lib/utils'
 
@@ -37,13 +38,14 @@ function SnippetText({ snippet }: { snippet: string }): ReactNode {
 
 interface Props {
   result: WebSearchResult
+  vouch: LinkVouchState
   /** This search's own address, for the way back from signing in. */
   returnHref: string
 }
 
-export function WebSearchResultItem({ result, returnHref }: Props) {
+export function WebSearchResultItem({ result, vouch, returnHref }: Props) {
   const t = useTranslations()
-  const { url, title, snippet, match_type, vouches, endorsements } = result
+  const { url, title, snippet, match_type, endorsements } = result
 
   return (
     <div
@@ -80,9 +82,8 @@ export function WebSearchResultItem({ result, returnHref }: Props) {
       )}
       <LinkEndorsements endorsements={endorsements} />
       <LinkVouchButton
-        urlId={url.id}
         linkName={title ?? url.url}
-        vouches={vouches}
+        vouch={vouch}
         returnHref={returnHref}
       />
     </div>
