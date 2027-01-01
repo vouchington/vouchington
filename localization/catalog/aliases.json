@@ -10452,6 +10452,7 @@
 {"alias":"moderation.ruleHistory.turnedOff","consumer":"web","copyId":"copy.moderation.ruleHistory.turnedOff"},
 {"alias":"moderation.ruleHistory.turnedOn","consumer":"web","copyId":"copy.moderation.ruleHistory.turnedOn"},
 {"alias":"moderation.ruleHistory.yes","consumer":"web","copyId":"copy.moderation.ruleHistory.yes"},
+{"alias":"moderation.ruleText.readLiterally","consumer":"web","copyId":"copy.moderation.ruleText.readLiterally"},
 {"alias":"moderation.staffActions.agent_moderation_vote_delete","consumer":"web","copyId":"copy.moderation.staffActions.agent_moderation_vote_delete"},
 {"alias":"moderation.staffActions.agent_moderation_vote_set","consumer":"web","copyId":"copy.moderation.staffActions.agent_moderation_vote_set"},
 {"alias":"moderation.staffActions.appeal_resolution_draft_rerun","consumer":"web","copyId":"copy.moderation.staffActions.appeal_resolution_draft_rerun"},

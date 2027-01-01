@@ -4705,6 +4705,7 @@
 {"id":"copy.moderation.ruleHistory.turnedOff","value":"Désactivée le"},
 {"id":"copy.moderation.ruleHistory.turnedOn","value":"Activée le"},
 {"id":"copy.moderation.ruleHistory.yes","value":"Oui"},
+{"id":"copy.moderation.ruleText.readLiterally","value":"Les règles sont interprétées littéralement : précisez donc tout ce qui compte. Par exemple, une règle contre les liens de parrainage peut laisser passer une publication qui renvoie seulement à un lien dans un profil."},
 {"id":"copy.moderation.staffActions.agent_moderation_vote_delete","value":"Supprimer un vote de modération"},
 {"id":"copy.moderation.staffActions.agent_moderation_vote_set","value":"Définir un vote de modération"},
 {"id":"copy.moderation.staffActions.appeal_resolution_draft_rerun","value":"Régénérer le brouillon de recours"},

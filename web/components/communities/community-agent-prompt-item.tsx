@@ -2,7 +2,6 @@
 
 import { communityAutomodActionLabel } from './community-automod-action-options'
 import { CommunityRuleAction } from './community-rule-action'
-import { Textarea } from '@/components/ui/textarea'
 import {
   updateCommunityAgentPrompt,
   deleteCommunityAgentPrompt,
@@ -13,6 +12,7 @@ import {
 import onError, { onSuccess } from '@/lib/on-error'
 import { useRouter } from 'next/navigation'
 import { useState, useTransition } from 'react'
+import { CommunityAgentPromptEditText } from './community-agent-prompt-edit-text'
 import { CommunityAgentPromptStatus } from './community-agent-prompt-status'
 import { CommunityAgentPromptTestPanel } from './community-agent-prompt-test-panel'
 import { CommunityAgentPromptItemActions } from './community-agent-prompt-item-actions'
@@ -139,14 +139,10 @@ export function CommunityAgentPromptItem({ prompt, communitySlug, onPromptUpdate
       >
         <div className='min-w-0 space-y-1 text-sm'>
           {isEditing && prompt.can_edit_text ? (
-            <Textarea // ast-grep-ignore: web-textarea-form-needs-unsaved-guard -- CommunityAgentPromptItemActions holds the guard
+            <CommunityAgentPromptEditText
               value={editText}
-              onChange={e => setEditText(e.target.value)}
-              rows={4}
+              onChange={setEditText}
               disabled={disabled}
-              aria-label={t(
-                'extracted.communities.communityAgentPromptItem.editAgentPrompt_519966b7',
-              )}
             />
           ) : (
             <p className='break-words'>

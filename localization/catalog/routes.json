@@ -18654,6 +18654,7 @@
 {"alias":"moderation.ruleHistory.turnedOff","consumer":"web","pattern":"/communities/[slug]/settings/moderation"},
 {"alias":"moderation.ruleHistory.turnedOn","consumer":"web","pattern":"/communities/[slug]/settings/moderation"},
 {"alias":"moderation.ruleHistory.yes","consumer":"web","pattern":"/communities/[slug]/settings/moderation"},
+{"alias":"moderation.ruleText.readLiterally","consumer":"web","pattern":"/communities/[slug]/settings/moderation"},
 {"alias":"moderation.staffActions.agent_moderation_vote_delete","consumer":"web","pattern":"/communities/[slug]/settings/moderation"},
 {"alias":"moderation.staffActions.agent_moderation_vote_set","consumer":"web","pattern":"/communities/[slug]/settings/moderation"},
 {"alias":"moderation.staffActions.appeal_resolution_draft_rerun","consumer":"web","pattern":"/communities/[slug]/settings/moderation"},

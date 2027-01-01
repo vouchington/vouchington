@@ -4705,6 +4705,7 @@
 {"id":"copy.moderation.ruleHistory.turnedOff","value":"Desactivada"},
 {"id":"copy.moderation.ruleHistory.turnedOn","value":"Activada"},
 {"id":"copy.moderation.ruleHistory.yes","value":"Sí"},
+{"id":"copy.moderation.ruleText.readLiterally","value":"Las reglas se interpretan literalmente, así que menciona todo lo que cuenta. Por ejemplo, una regla contra los enlaces de referido puede pasar por alto una publicación que solo remite a un enlace en un perfil."},
 {"id":"copy.moderation.staffActions.agent_moderation_vote_delete","value":"Eliminar voto de moderación"},
 {"id":"copy.moderation.staffActions.agent_moderation_vote_set","value":"Establecer voto de moderación"},
 {"id":"copy.moderation.staffActions.appeal_resolution_draft_rerun","value":"Regenerar borrador de apelación"},
