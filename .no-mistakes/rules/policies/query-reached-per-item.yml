@@ -219,11 +219,11 @@
           callee: 'cleanupSoftDeletedUser',
           line: 78,
         }
-      # Each root family in SWEEP_ORDER advances its own cursor by at most 1,000 identities per sweep.
+      # Each of 11 root families in SWEEP_ORDER advances its own cursor by at most 1,000 identities per sweep.
       - {
           file: backend/services/data-retention/cleanup-retained-identities.mts,
           callee: 'cleanupRetainedIdentityFamily',
-          line: 56,
+          line: 57,
         }
       # Each elected relation table has a separate cursor and processes at most 1,000 keys per sweep.
       - {
