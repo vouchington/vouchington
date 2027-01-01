@@ -76,7 +76,10 @@ describe('MyLists', () => {
     fireEvent.click(button)
     await waitFor(() => expect(button).not.toBeInTheDocument())
     expect(screen.getByRole('link', { name: 'List visible' })).toBeVisible()
-    expect(screen.getByRole('heading', { name: 'Lists you follow' })).toHaveFocus()
+    // The focus moves in an effect, which can run after the button has gone.
+    await waitFor(() =>
+      expect(screen.getByRole('heading', { name: 'Lists you follow' })).toHaveFocus(),
+    )
   })
 
   it('keeps removals while loading unavailable follows from later pages', async () => {
