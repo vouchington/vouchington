@@ -37,7 +37,7 @@ export function ListFiltersSortSelect<T extends string = string>({
       <SelectTrigger
         aria-label={t('extracted.shared.listFilters.sortList_8d6c012f')}
         data-pw='list-filters-sort-trigger'
-        className={`w-40 ${FILTER_CONTROL_HEIGHT}`}
+        className={`w-32 sm:w-36 ${FILTER_CONTROL_HEIGHT}`}
       >
         <SelectValue placeholder={t('extracted.shared.listFilters.sort_bec69036')} />
       </SelectTrigger>

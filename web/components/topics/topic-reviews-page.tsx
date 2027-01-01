@@ -40,10 +40,10 @@ export async function renderTopicReviewsPage({
 
   return (
     <div className='space-y-4'>
-      <div className='min-h-11'>
+      <div className='min-h-11 sm:min-h-9'>
         <PostFilters
           sortOptions={topicPostSortOptions(t)}
-          defaultSort={sort}
+          defaultSort={getTopicPostSort(undefined, currentUser)}
           showTimeRange
         />
       </div>

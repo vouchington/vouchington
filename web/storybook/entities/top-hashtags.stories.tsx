@@ -56,6 +56,7 @@ export const Filters: Story = {
     <EntityStoryFrame title='Top hashtag filters'>
       <TopHashtagFilters
         mapping='all'
+        onMappingChange={() => {}}
         onQueryChange={() => {}}
         onSearch={() => {}}
         query='travel-deals'

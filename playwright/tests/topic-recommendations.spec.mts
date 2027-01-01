@@ -71,10 +71,12 @@ test.describe('Topic Recommendations', () => {
     await search.pressSequentially('credit.cards')
     await expect(search).toHaveValue('credit-cards')
     await search.press('Enter')
-    await expect(hashtags.getByTestId('top-hashtags-mapping')).toBeVisible()
-    await expect(hashtags.getByTestId('top-hashtag-filters-all')).toBeVisible()
-    await expect(hashtags.getByTestId('top-hashtag-filters-linked')).toBeVisible()
-    await expect(hashtags.getByTestId('top-hashtag-filters-unlinked')).toBeVisible()
+    const mapping = hashtags.getByTestId('top-hashtags-mapping')
+    await expect(mapping).toBeVisible()
+    await mapping.press(' ')
+    await expect(page.getByTestId('top-hashtag-filters-all')).toBeVisible()
+    await expect(page.getByTestId('top-hashtag-filters-linked')).toBeVisible()
+    await expect(page.getByTestId('top-hashtag-filters-unlinked')).toBeVisible()
   })
 
   test('renders tabs without horizontal overflow at 390px', async ({ page }) => {

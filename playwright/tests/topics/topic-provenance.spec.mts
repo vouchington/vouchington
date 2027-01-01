@@ -57,6 +57,7 @@ async function filterTopics(page: Page) {
   const newOption = page.getByRole('option', { name: 'New', exact: true })
   await expect(newOption).toBeAttached()
   await newOption.click()
+  await page.getByTestId('list-filters-search-submit').click()
   await expect(page).toHaveURL(
     url =>
       url.pathname === '/topics' &&

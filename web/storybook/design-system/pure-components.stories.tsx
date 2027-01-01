@@ -5,9 +5,9 @@ import { UserAccountBadge } from '@/components/shared/user-account-badge'
 import { RssFeedLink } from '@/components/shared/rss-feed-link'
 import { SearchInput } from '@/components/shared/search-input'
 import { HashtagSearchInput } from '@/components/shared/hashtag-search-input'
-import { LinkSelectDropdown } from '@/components/shared/link-select-dropdown'
 import { ListSearchError } from '@/components/shared/list-search-error'
 import { TitleRouteDropdown } from '@/components/shared/title-route-dropdown'
+import { ListFiltersPathSelect } from '@/components/shared/list-filters-path-select'
 import { ViewModeDropdown } from '@/components/shared/view-mode-dropdown'
 import { ExperienceRow } from '@/components/posts/experience-detail-fields'
 import { ReviewContentCounter } from '@/components/posts/review-content-counter'
@@ -71,14 +71,17 @@ export const SharedDropdownControls: Story = {
         ]}
       />
       <div className='flex flex-wrap gap-2'>
-        <LinkSelectDropdown
-          label='Topics'
-          ariaLabel='Select feed filter'
-          dataPw='storybook-feed-filter'
-          items={[
-            { label: 'All', href: '/feed/posts' },
-            { label: 'Topics', href: '/feed/posts/topics', active: true },
-          ]}
+        <ListFiltersPathSelect
+          paths={{
+            label: 'News type',
+            current: '/news',
+            options: [
+              { label: 'All', href: '/news' },
+              { label: 'Sources', href: '/news/sources' },
+            ],
+          }}
+          value='/news'
+          onValueChange={() => {}}
         />
         <ViewModeDropdown
           value='list'

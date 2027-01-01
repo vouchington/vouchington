@@ -57,6 +57,7 @@ test.describe('Explore Communities Page', () => {
       await expect(page.getByTestId('list-filters-sort-option-discovery')).toBeVisible()
       await expect(page.getByTestId('list-filters-sort-option-name')).toBeVisible()
       await page.getByTestId('list-filters-sort-option-members').click()
+      await page.getByTestId('list-filters-search-submit').click()
       await expect(page).toHaveURL(/sort=members/)
       await expect(trigger).toHaveText('Most Members')
     })
@@ -66,6 +67,7 @@ test.describe('Explore Communities Page', () => {
 
       await page.getByTestId('list-filters-sort-trigger').press(' ')
       await page.getByTestId('list-filters-sort-option-name').click()
+      await page.getByTestId('list-filters-search-submit').click()
       await expect(page).toHaveURL(/sort=name/)
     })
 

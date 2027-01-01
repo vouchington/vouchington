@@ -1,7 +1,8 @@
 import { navigateTo, waitForBelowFoldHydration, reloadPage } from '../../helpers/hydration.mts'
 import { test, expect, type Page } from '../../helpers/test.mts'
+import { selectNewSort } from '../../helpers/list-filters.mts'
 import { loginAsTestUser, loginAsUser } from '../../helpers/auth.mts'
-import { openRadixDropdown, randomSuffix, requireTestValue } from '@vouchington/playwright'
+import { randomSuffix, requireTestValue } from '@vouchington/playwright'
 import {
   createTestUser,
   getPostArchivedFields,
@@ -24,15 +25,7 @@ function waitForArchiveResponse(page: Page, postId: string, slug: string, archiv
 }
 
 async function filterDiscussionsByNewestQuery(page: Page, query: string) {
-  await page.waitForLoadState('load')
-  await waitForBelowFoldHydration(page)
-  const sortTrigger = page.getByRole('combobox', { name: 'Sort list' })
-  await expect(sortTrigger).toBeVisible()
-  await openRadixDropdown(sortTrigger)
-  const newOption = page.getByRole('option', { name: 'New', exact: true })
-  await expect(newOption).toBeAttached()
-  await newOption.click()
-  await expect(page).toHaveURL(url => url.searchParams.get('sort') === 'new')
+  await selectNewSort(page)
 
   await page.getByLabel('Search list').fill(query)
   await page.getByRole('button', { name: 'Search', exact: true }).click()

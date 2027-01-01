@@ -14,6 +14,16 @@ for feed title/category controls so the combined search input remains usable. A 
 the filters fills the column `FilterBar` reserves for it. Feed splits are a visible row of links that
 scrolls sideways inside its own box.
 
+Every control in a filter row has the same height, `FILTER_CONTROL_HEIGHT`: 44px on phones and 36px
+from `sm` up. A row with a search field is one form on one line: the field, the filters, then the
+search button last. Nothing applies until the search button or Enter, so a control inside it changes
+the address through `useFilterForm`, never by itself. Two or more filters share one Filters menu,
+with a count of those that differ from their default; a single filter shows in the row from `sm` up
+and moves into the menu on phones. The view toggle is not a filter: it stays outside the form and
+applies at once. Filters with no search field beside them also apply at once and have no button. An
+on/off filter is a `FilterCheckbox`, not a bare checkbox. A search hint that does not fit ends in an
+ellipsis.
+
 ### Touch Targets
 
 Interactive elements must meet WCAG 2.5.5 minimum touch target size:

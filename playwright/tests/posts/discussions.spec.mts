@@ -55,30 +55,28 @@ test.describe('Discussions Page', () => {
     expect(page.url()).toContain('q=test')
   })
 
-  test('search, sort dropdown, and view toggle all render at desktop viewport', async ({
-    page,
-  }) => {
+  test('search, filter menu, and view toggle all render at desktop viewport', async ({ page }) => {
     await page.setViewportSize(DESKTOP_VIEWPORT)
     await navigateTo(page, '/discussions')
 
     const searchInput = page.getByTestId('list-filters-search-input')
-    const sortSelect = page.getByTestId('list-filters-sort-trigger')
+    const filterMenu = page.getByTestId('filter-menu-trigger')
     const viewDropdown = page.getByTestId('post-view-toggle-trigger')
 
     await expect(searchInput).toBeVisible()
-    await expect(sortSelect).toBeVisible()
+    await expect(filterMenu).toBeVisible()
     await expect(viewDropdown).toBeVisible()
 
     const searchBox = await searchInput.boundingBox()
-    const sortBox = await sortSelect.boundingBox()
+    const filterBox = await filterMenu.boundingBox()
     const viewBox = await viewDropdown.boundingBox()
 
     expect(searchBox).not.toBeNull()
-    expect(sortBox).not.toBeNull()
+    expect(filterBox).not.toBeNull()
     expect(viewBox).not.toBeNull()
 
     expect(searchBox?.width).toBeGreaterThan(0)
-    expect(sortBox?.width).toBeGreaterThan(0)
+    expect(filterBox?.width).toBeGreaterThan(0)
     expect(viewBox?.width).toBeGreaterThan(0)
   })
 })

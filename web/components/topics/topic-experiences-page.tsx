@@ -77,9 +77,9 @@ export async function renderTopicExperiencesPage({
       />
     )
   const filters = (
-    <div className='min-h-11'>
+    <div className='min-h-11 sm:min-h-9'>
       <PostFilters
-        defaultSort={sort}
+        defaultSort={getStandardPostSort(undefined)}
         showTimeRange
       />
     </div>

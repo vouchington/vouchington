@@ -3,7 +3,6 @@ import { RecentlyViewedAside } from '@/components/news/recently-viewed-aside'
 import { projectMediaListing } from '@/lib/view-models/media-listing'
 import { observeSectionRequest, renderStreamedSection } from '@/components/shared/stream-section'
 import { notFound } from 'next/navigation'
-import { LinkSelectDropdown } from '@/components/shared/link-select-dropdown'
 import { NewsItemClusterList } from '@/components/news/news-item-cluster-list'
 import { EmptyState } from '@/components/shared/empty-state'
 import { RssFeedItemModal } from '@/components/rss-feed-items/rss-feed-item-modal'
@@ -100,20 +99,17 @@ export async function CommunityNewsPage({ filter, params, searchParams }: Commun
     <div className='space-y-4'>
       <RecentlyViewedAside />
       <FilterBar viewToggle={<FeedViewToggle inline={inline} />}>
-        <LinkSelectDropdown
-          label={t(filter.label)}
-          ariaLabel={t('shared.navigation.communityNewsFilter')}
-          items={COMMUNITY_NEWS_FILTERS.map(item => {
-            const href = item.segment ? `${basePath}/${item.segment}` : basePath
-            const finalHref = q ? `${href}?q=${encodeURIComponent(q)}` : href
-            return {
+        <NewsFilters
+          searchKind='news'
+          paths={{
+            label: t('shared.navigation.communityNewsFilter'),
+            current: filter.segment ? `${basePath}/${filter.segment}` : basePath,
+            options: COMMUNITY_NEWS_FILTERS.map(item => ({
               label: t(item.label),
-              href: finalHref,
-              active: item.feedType === filter.feedType,
-            }
-          })}
+              href: item.segment ? `${basePath}/${item.segment}` : basePath,
+            })),
+          }}
         />
-        <NewsFilters searchKind='news' />
       </FilterBar>
       {await renderStreamedSection(!!currentUser, request, t, newsData =>
         isListSearchErrorResult(newsData) ? (

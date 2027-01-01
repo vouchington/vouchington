@@ -20,6 +20,7 @@ import {
   upsertTestArticleUrl,
 } from '../../helpers/rss-article-fixture.mts'
 import { expect, test } from '../../helpers/test.mts'
+import { applyFilterMenu, openFilterMenu } from '../../helpers/list-filters.mts'
 
 test.describe('Hacker News references', () => {
   test.use({ storageState: AUTH_STATE })
@@ -92,7 +93,9 @@ test.describe('Hacker News references', () => {
 
   test('links the stored threads in the RSS item modal', async ({ page }) => {
     await navigateTo(page, '/news')
+    await openFilterMenu(page)
     await page.getByTestId('hacker-news-filter').click()
+    await applyFilterMenu(page)
     await expect(page).toHaveURL(/hacker_news=1/)
 
     const card = page.getByTestId('news-item-card').filter({ hasText: feedTitle }).first()
@@ -117,9 +120,11 @@ test.describe('Hacker News references', () => {
 
   test('opens the stored threads from a list card and keeps the filter on', async ({ page }) => {
     await navigateTo(page, '/news')
+    await openFilterMenu(page)
     await page.getByTestId('hacker-news-filter').click()
+    await applyFilterMenu(page)
     await expect(page).toHaveURL(/hacker_news=1/)
-    await expect(page.getByTestId('hacker-news-filter')).toBeChecked()
+    await expect(page.getByTestId('filter-menu-trigger')).toHaveAccessibleName('Filters 1')
 
     const card = page.getByTestId('news-item-card').filter({ hasText: feedTitle }).first()
     await card.getByTestId('hacker-news-references-menu-trigger').click()
@@ -172,21 +177,31 @@ test('labels post cards with the counts', async ({ page }) => {
 test('bounds the post time range when filtering Hacker News references', async ({ page }) => {
   // ast-grep-ignore: playwright-no-query-string-navigation -- verifies HackerNewsFilterToggle strips a pre-existing stale after cursor from a shared URL while capping time_range and preserving q; /posts uses infinite scroll so no UI control sets ?after=
   await navigateTo(page, '/posts?time_range=all&after=old&q=example')
-  await page.getByTestId('hacker-news-filter').click()
+  const filter = page.getByTestId('hacker-news-filter')
+  const timeRange = page.getByTestId('post-time-range-trigger')
+  await openFilterMenu(page)
+  await filter.click()
+  await applyFilterMenu(page)
   await expect(page).toHaveURL(/hacker_news=1/)
-  await expect(page.getByTestId('hacker-news-filter')).toBeChecked()
   await expect(page).toHaveURL(/time_range=1y/)
   await expect(page).not.toHaveURL(/after=/)
   await expect(page).toHaveURL(/q=example/)
 
-  await page.getByTestId('post-time-range-trigger').click()
+  await openFilterMenu(page)
+  await expect(filter).toBeChecked()
+  await timeRange.press(' ')
+  await expect(page.getByTestId('post-time-range-option-1m')).toBeVisible()
   await expect(page.getByTestId('post-time-range-option-all')).toHaveCount(0)
   await page.getByTestId('post-time-range-option-1m').click()
+  await applyFilterMenu(page)
   await expect(page).toHaveURL(/time_range=1m/)
 
-  await page.getByTestId('hacker-news-filter').click()
-  await expect(page).not.toHaveURL(/hacker_news=1/)
-  await expect(page.getByTestId('hacker-news-filter')).not.toBeChecked()
-  await page.getByTestId('post-time-range-trigger').click()
+  await openFilterMenu(page)
+  await filter.click()
+  await expect(filter).not.toBeChecked()
+  await timeRange.press(' ')
   await expect(page.getByTestId('post-time-range-option-all')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await applyFilterMenu(page)
+  await expect(page).not.toHaveURL(/hacker_news=1/)
 })

@@ -4,12 +4,11 @@ import type { SearchKind } from '@ts-shared/utils/analytics-event'
 import { recordSearch } from '@/lib/api/client/reader-interaction'
 import { useId, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { SearchInput } from '@/components/shared/search-input'
 import { cn } from '@/lib/utils'
 import { getFormText } from '@/lib/form-data'
-import { FILTER_CONTROL_HEIGHT } from './filter-control-height'
+import { SearchSubmitButton } from './search-submit-button'
 import { useTranslations } from '@/lib/i18n/use-translations'
 
 interface ClientSearchFormProps {
@@ -20,7 +19,6 @@ interface ClientSearchFormProps {
   label: string
   buttonLabel?: string
   className?: string
-  inputClassName?: string
 }
 
 export function ClientSearchForm({
@@ -31,7 +29,6 @@ export function ClientSearchForm({
   label,
   buttonLabel,
   className,
-  inputClassName,
 }: ClientSearchFormProps) {
   const t = useTranslations()
   const resolvedButtonLabel = buttonLabel ?? t('extracted.shared.clientSearchForm.search_49c266ba')
@@ -64,7 +61,7 @@ export function ClientSearchForm({
           scroll: false,
         })
       }}
-      className={cn('flex gap-4', className)}
+      className={cn('flex gap-2', className)}
     >
       <Label
         htmlFor={inputId}
@@ -78,17 +75,14 @@ export function ClientSearchForm({
         placeholder={placeholder}
         value={searchQuery}
         onChange={event => setSearchQuery(event.target.value)}
-        className={cn('flex-1', inputClassName)}
+        className='min-w-0 flex-1'
         aria-label={label}
         data-pw='client-search-input'
       />
-      <Button
-        type='submit'
+      <SearchSubmitButton
+        label={resolvedButtonLabel}
         data-pw='client-search-submit'
-        className={cn(FILTER_CONTROL_HEIGHT)}
-      >
-        {resolvedButtonLabel}
-      </Button>
+      />
     </form>
   )
 }

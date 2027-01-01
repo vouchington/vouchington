@@ -1,12 +1,13 @@
-import { navigateTo, waitForBelowFoldHydration } from '../../helpers/hydration.mts'
+import { navigateTo } from '../../helpers/hydration.mts'
 import { expect, test, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
+import { selectNewSort } from '../../helpers/list-filters.mts'
 import {
   createTestUser,
   insertTestPost,
   suspendTestUser,
 } from '../../../backend/test-helpers/index.mts'
 import { loginAsMfaUser, loginAsUser } from '../../helpers/auth.mts'
-import { openRadixDropdown, randomSuffix } from '@vouchington/playwright'
+import { randomSuffix } from '@vouchington/playwright'
 
 let suspendedUserId = ''
 let authorUserId = ''
@@ -77,15 +78,7 @@ test.describe('Moderation notices', () => {
     await navigateTo(page, '/discussions')
 
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
-    await waitForBelowFoldHydration(page)
-
-    const sortTrigger = page.getByRole('combobox', { name: 'Sort list' })
-    await expect(sortTrigger).toBeVisible()
-    await openRadixDropdown(sortTrigger)
-    const newOption = page.getByRole('option', { name: 'New', exact: true })
-    await expect(newOption).toBeAttached()
-    await newOption.click()
-    await expect(page).toHaveURL(/[?&]sort=new(?:&|$)/)
+    await selectNewSort(page)
 
     const seededCard = page
       .getByTestId('post-card-root')
@@ -116,15 +109,7 @@ test.describe('Moderation notices', () => {
     await navigateTo(page, '/discussions')
 
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
-    await waitForBelowFoldHydration(page)
-
-    const sortTrigger = page.getByRole('combobox', { name: 'Sort list' })
-    await expect(sortTrigger).toBeVisible()
-    await openRadixDropdown(sortTrigger)
-    const newOption = page.getByRole('option', { name: 'New', exact: true })
-    await expect(newOption).toBeAttached()
-    await newOption.click()
-    await expect(page).toHaveURL(/[?&]sort=new(?:&|$)/)
+    await selectNewSort(page)
 
     const seededCard = page
       .getByTestId('post-card-root')

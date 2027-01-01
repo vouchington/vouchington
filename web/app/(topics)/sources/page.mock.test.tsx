@@ -9,7 +9,6 @@ import SourcesPage from './page'
 const mockGetCurrentUser = vi.hoisted(() => vi.fn<VitestLooseMock>())
 const mockGetRssFeeds = vi.hoisted(() => vi.fn<VitestLooseMock>())
 const mockCreateItemListSchema = vi.hoisted(() => vi.fn<VitestLooseMock>().mockReturnValue({}))
-const mockSourcesFilterForm = vi.hoisted(() => vi.fn<VitestLooseMock>())
 
 vi.mock(
   import('next/link'),
@@ -51,10 +50,7 @@ vi.mock(import('@/components/sources/sources-list-client'), () => ({
 }))
 
 vi.mock(import('@/components/topics/sources-filter-form'), () => ({
-  SourcesFilterForm: (props: { defaultPublisherType?: string }) => {
-    mockSourcesFilterForm(props)
-    return <div data-testid='sources-filter-form' />
-  },
+  SourcesFilterForm: () => <div data-testid='sources-filter-form' />,
 }))
 
 vi.mock(import('@/components/page-with-aside'), () => ({
@@ -142,9 +138,6 @@ describe('SourcesPage', () => {
         apply_mutes: true,
       }),
     })
-    expect(mockSourcesFilterForm).toHaveBeenCalledWith(
-      expect.objectContaining({ defaultPublisherType: 'blog' }),
-    )
     expect(screen.getByTestId('sources-filter-form')).toBeInTheDocument()
   })
 
@@ -167,17 +160,6 @@ describe('SourcesPage', () => {
     const call = mockGetRssFeeds.mock.calls[0]![0] as { searchParams: Record<string, unknown> }
     expect(call.searchParams).not.toHaveProperty('topics')
     expect(call.searchParams).not.toHaveProperty('topic_match')
-  })
-
-  it('passes undefined defaultPublisherType when publisher_type is absent', async () => {
-    const ui = await SourcesPage({
-      searchParams: Promise.resolve({}),
-    })
-    render(ui)
-
-    expect(mockSourcesFilterForm).toHaveBeenCalledWith(
-      expect.objectContaining({ defaultPublisherType: undefined }),
-    )
   })
 
   it('renders inline error when getRssFeeds rejects with a 400 ApiError', async () => {

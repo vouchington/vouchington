@@ -1,7 +1,7 @@
 import { navigateTo, waitForBelowFoldHydration } from '../../helpers/hydration.mts'
 import { test, expect } from '../../helpers/test.mts'
 import { AUTH_STATE } from '../../helpers/auth-state.mts'
-import { selectNewSort } from '../../helpers/list-filters.mts'
+import { openFilterMenu, selectNewSort } from '../../helpers/list-filters.mts'
 import { forceMainScrollableBeforeHydration, scrollToLoadMore } from '@vouchington/playwright'
 
 test.describe('Post search and pagination', () => {
@@ -166,19 +166,19 @@ test.describe('Post search and pagination', () => {
   })
 
   test.describe('ListFilters DOM order', () => {
-    test('submit button appears after sort trigger in DOM order', async ({ page }) => {
+    test('submit button comes after the filters in DOM order', async ({ page }) => {
       await navigateTo(page, '/posts')
 
-      await expect(page.getByTestId('list-filters-sort-trigger')).toBeVisible()
+      await expect(page.getByTestId('filter-menu-trigger')).toBeVisible()
       await expect(page.getByTestId('list-filters-search-submit')).toBeVisible()
 
-      const submitFollowsSort = await page.evaluate(() => {
-        const sort = document.querySelector('[data-pw="list-filters-sort-trigger"]')
+      const submitFollowsFilters = await page.evaluate(() => {
+        const filters = document.querySelector('[data-pw="filter-menu-trigger"]')
         const submit = document.querySelector('[data-pw="list-filters-search-submit"]')
-        if (!sort || !submit) return false
-        return !!(sort.compareDocumentPosition(submit) & Node.DOCUMENT_POSITION_FOLLOWING)
+        if (!filters || !submit) return false
+        return !!(filters.compareDocumentPosition(submit) & Node.DOCUMENT_POSITION_FOLLOWING)
       })
-      expect(submitFollowsSort).toBe(true)
+      expect(submitFollowsFilters).toBe(true)
     })
   })
 
@@ -186,15 +186,19 @@ test.describe('Post search and pagination', () => {
     test('Relevance sort appears when search is active', async ({ page }) => {
       await navigateTo(page, '/posts')
 
+      await openFilterMenu(page)
       await page.getByTestId('list-filters-sort-trigger').press(' ')
       await expect(page.getByTestId('list-filters-sort-option-relevance')).toBeHidden()
       await page.keyboard.press('Escape')
+      await page.keyboard.press('Escape')
+      await expect(page.getByTestId('filter-menu')).toHaveCount(0)
 
       const searchInput = page.getByTestId('list-filters-search-input')
       await searchInput.pressSequentially('test')
       await searchInput.press('Enter')
 
       await expect(page).toHaveURL(/sort=relevance/)
+      await openFilterMenu(page)
       await page.getByTestId('list-filters-sort-trigger').press(' ')
       await expect(page.getByTestId('list-filters-sort-option-relevance')).toBeVisible()
     })

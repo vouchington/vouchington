@@ -1,5 +1,6 @@
 import { navigateTo, waitForBelowFoldHydration } from '../../helpers/hydration.mts'
 import { test, expect, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
+import { openFilterMenu } from '../../helpers/list-filters.mts'
 import { randomSuffix } from '@vouchington/playwright'
 import { ADMIN_AUTH_STATE } from '../../helpers/auth-state.mts'
 import { insertTestCrawler, insertTestUrlHostname } from '../../../backend/test-helpers/index.mts'
@@ -39,6 +40,8 @@ test.describe('Admin Domains', () => {
 
     const blockedFilter = page.getByLabel('Blocked filter', { exact: true })
     const crawlableFilter = page.getByLabel('Crawlable filter', { exact: true })
+    await expect(page.getByTestId('domains-search-input')).toBeVisible()
+    await expect(page.getByTestId('filter-menu-trigger')).toHaveCount(0)
     await expect(blockedFilter).toBeHidden()
     await expect(crawlableFilter).toBeHidden()
   })
@@ -52,8 +55,10 @@ test.describe('Admin Domains', () => {
 
     const blockedFilterAdmin = page.getByLabel('Blocked filter', { exact: true })
     const crawlableFilterAdmin = page.getByLabel('Crawlable filter', { exact: true })
+    await openFilterMenu(page)
     await expect(blockedFilterAdmin).toBeVisible()
     await expect(crawlableFilterAdmin).toBeVisible()
+    await page.keyboard.press('Escape')
 
     await expect(page.getByTestId('block-hostname-quick-add')).toBeVisible()
     await expect(page.getByTestId('block-hostname-quick-add-block-hostname')).toBeVisible()

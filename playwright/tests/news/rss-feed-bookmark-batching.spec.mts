@@ -2,6 +2,7 @@ import { upsertRecentlyViewed } from '../../../backend/services/recently-viewed/
 import { navigateTo, reloadPage } from '../../helpers/hydration.mts'
 import { createHash } from 'node:crypto'
 import { test, expect, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
+import { applyFilterMenu, openFilterMenu } from '../../helpers/list-filters.mts'
 import { randomSuffix } from '@vouchington/playwright'
 import { withCleanUser } from '../../helpers/auth.mts'
 import { searchNews } from '../../helpers/search-news.mts'
@@ -109,9 +110,11 @@ test.describe('News page RSS feed bookmark batching', () => {
     await page.keyboard.press('Escape')
     await expect(dialog).toHaveCount(0)
     await expect(card).toHaveAttribute('data-read', 'true')
+    await openFilterMenu(page)
     const unreadFilter = page.getByTestId('unread-filter')
     await expect(unreadFilter).toHaveAccessibleName('Unread only')
     await unreadFilter.click()
+    await applyFilterMenu(page)
     await expect(page).toHaveURL(url => url.searchParams.get('unread') === '1')
     await expect(card).toHaveCount(0)
   })
@@ -174,7 +177,9 @@ test.describe('News page RSS feed bookmark batching', () => {
     await expect(first).toBeVisible()
     await expect(first).not.toHaveAttribute('data-read', 'true')
     const firstId = await first.getAttribute('data-rss-item-id')
+    await openFilterMenu(page)
     await page.getByTestId('unread-filter').click()
+    await applyFilterMenu(page)
     await expect(page).toHaveURL(url => url.searchParams.get('unread') === '1')
     const item = page
       .getByTestId('inline-news-item')
@@ -188,7 +193,9 @@ test.describe('News page RSS feed bookmark batching', () => {
       .toBe('true')
     // The current unread page keeps the item after the bookmark succeeds.
     await expect(item).toHaveCount(1)
+    await openFilterMenu(page)
     await page.getByTestId('unread-filter').click()
+    await applyFilterMenu(page)
     await expect(page).toHaveURL(url => !url.searchParams.has('unread'))
     await reloadPage(page)
     await expect(item).toHaveAttribute('data-read', 'true')
