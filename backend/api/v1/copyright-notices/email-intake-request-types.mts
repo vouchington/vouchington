@@ -5,7 +5,7 @@ import type { CopyrightNoticeTargetRequest } from './request-types.mts'
 
 // Closed request bodies for the staff email-intake decision routes. The generated request
 // contract is the shape and drift guard; the route-level parsers in
-// `@services/copyright-notices/http-input` and `moderator-http-input` run first so each rejection
+// `@services/copyright-notices/http-input`, `moderator-http-input` and `staff-notice-input` run first so each rejection
 // keeps its field-named message. Every decision records `rationale` and either the agent
 // `recommendation_id` it rested on or the `manual_fallback_reason` staff went without one. The
 // kind-specific rules of a correspondence submission stay in those parsers: the schema lists every

@@ -1,3 +1,8 @@
+import { verifyCopyrightCaseChildPage } from './retention-case-purge-children.mts'
+import { COPYRIGHT_CASE_PURGE_PHASES } from './retention-case-purge-order.mts'
+import { purgeCopyrightCase } from './retention-case-purge-page.mts'
+import { beginTransaction } from '@data-stores/psql'
+import { useCopyrightCasePurgePageSize } from '@voucha/test-helpers/services/copyright-notices/retention-case-purge-fixture'
 import { deleteMediaUpload } from '@services/images/media-uploads'
 import { readCopyrightStaydownEntries } from '@voucha/test-helpers/data-stores/psql/copyright-staydown'
 import {
@@ -25,6 +30,70 @@ import { randomBytes } from 'node:crypto'
 
 describe('private upload copyright', () => {
   useFeatureFlags('privateMediaUploads')
+  const setPageSize = useCopyrightCasePurgePageSize()
+  it('records both notices at the same upload revision', async () => {
+    const owner = await createTestUserDirect()
+    const id = await completedUpload(owner.id, 'audio/wav', randomBytes(32))
+    const first = await restrictUpload(id)
+    const second = await restrictUpload(id)
+    for (const row of [first, second]) {
+      expect(await processCopyrightActionIntent(row.intent.id)).toBe('applied')
+      const current = await getCopyrightNoticePrivateAggregate(row.notice.id)
+      expect(current?.lifecycleEvents.map(event => event.change_type)).toContain(
+        'placement_withheld',
+      )
+    }
+  })
+  it('blocks a one-row purge page with an active upload match', async () => {
+    await setPageSize(1)
+    const owner = await createTestUserDirect()
+    const digest = randomBytes(32)
+    const id = await completedUpload(owner.id, 'audio/wav', digest)
+    const { notice, intent } = await restrictUpload(id)
+    await processCopyrightActionIntent(intent.id)
+    const copy = await completedUpload(owner.id, 'audio/wav', digest)
+    expect(await countUploadMatches(copy)).toBe(1)
+    expect(await purgeCopyrightCase(notice.id, new Date('2100-01-01'))).toBe(false)
+    // Other blockers can short-circuit verification before the match phase.
+    await using query = await beginTransaction()
+    const phase = COPYRIGHT_CASE_PURGE_PHASES.findIndex(
+      ([table]) => table === 'copyright_staydown_matches',
+    )
+    const page = await verifyCopyrightCaseChildPage(query, notice.id, phase, undefined, 1)
+    expect(page.processed).toBe(1)
+    const next = await verifyCopyrightCaseChildPage(query, notice.id, phase, page.childFrames, 1)
+    expect(next.processed).toBe(0)
+  })
+  it.each([false, true])(
+    'creates a late upload hold intent when already withheld is %s',
+    async overlap => {
+      const owner = await createTestUserDirect()
+      const id = await completedUpload(owner.id, 'audio/wav', randomBytes(32))
+      const row = await restrictUpload(id)
+      const other = overlap ? await restrictUpload(id) : undefined
+      expect(await processCopyrightActionIntent(row.intent.id)).toBe('applied')
+      const { now, restore } = await createCounterNoticeRestoreIntent({
+        claimant: owner,
+        moderator: row.moderator,
+        noticeId: row.notice.id,
+        targetId: row.targetId,
+        restrictionId: row.restriction.id,
+        placementRevision: 0,
+      })
+      expect(await processCopyrightActionIntent(restore.id, now)).toBe('applied')
+      expect(await canDeliverMediaObject(id, `uploads/${id}`)).toBe(!other)
+      await imposeHold(row, now)
+      const current = await getCopyrightNoticePrivateAggregate(row.notice.id)
+      const late = current?.actionIntents.find(
+        intent => intent.action === 'withhold' && intent.id !== row.intent.id,
+      )
+      expect(late).toBeDefined()
+      expect(await processCopyrightActionIntent(late!.id, new Date(now.getTime() + 120000))).toBe(
+        'applied',
+      )
+      expect(await canDeliverMediaObject(id, `uploads/${id}`)).toBe(false)
+    },
+  )
   it.each(['video/mp4', 'audio/wav'])('withholds and restores %s', async type => {
     const owner = await createTestUserDirect()
     const digest = randomBytes(32)

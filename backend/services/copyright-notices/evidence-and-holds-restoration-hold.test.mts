@@ -1,3 +1,8 @@
+import { completedUpload } from '@voucha/test-helpers/entities/copyright-uploads'
+import { createTestUserDirect } from '@voucha/test-helpers'
+import { canDeliverMediaObject } from '@services/images/media-delivery'
+import { useFeatureFlags } from '@voucha/test-helpers/feature-flags'
+import { randomBytes } from 'node:crypto'
 import { runWithCapturedQueries } from '@data-stores/psql/query-capture'
 import { appendTestCopyrightNoticeSubmission } from '@voucha/test-helpers/copyright-notice-submissions'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
@@ -164,10 +169,19 @@ describe('copyright notice restoration holds', () => {
     expect(aggregate?.actionIntents).toEqual([])
   })
 
-  it('activates late legal holds in ascending target-id order across chunks and matches single-page results', async () => {
-    async function runLateHold(batchSize: number) {
+  useFeatureFlags('privateMediaUploads')
+  it.each([
+    [false, 2],
+    [false, 100],
+    [true, 2],
+  ] as const)('late hold mixed=%s batch=%i', async (mixed, batchSize) => {
+    async function runLateHold() {
+      const owner = mixed ? await createTestUserDirect() : undefined
+      const uploadId = owner
+        ? await completedUpload(owner.id, 'video/mp4', randomBytes(32))
+        : undefined
       const { aggregate, assessment, claimant, moderator, notice } =
-        await createCopyrightRestorationHoldFixture(3)
+        await createCopyrightRestorationHoldFixture(3, undefined, uploadId, owner)
       const restrictions = []
       for (const target of aggregate.targets) {
         restrictions.push(
@@ -241,8 +255,14 @@ describe('copyright notice restoration holds', () => {
         )
         const after = await getCopyrightNoticePrivateAggregate(notice.id)
         const placements = await Promise.all(
-          aggregate.targets.map(target => getImagePlacementForCopyright(target.placement_id)),
+          aggregate.targets
+            .filter(target => target.placement_id !== uploadId)
+            .map(target => getImagePlacementForCopyright(target.placement_id)),
         )
+        const uploadAllowed = uploadId
+          ? await canDeliverMediaObject(uploadId, `uploads/${uploadId}`)
+          : undefined
+        expect(uploadAllowed).toBe(mixed ? false : undefined)
         const activationChunks = captured.queries
           .filter(query => query.text.includes('activateLateCopyrightLegalHoldRestrictions'))
           .map(query => query.values?.[0] as string[])
@@ -262,19 +282,11 @@ describe('copyright notice restoration holds', () => {
       }
     }
 
-    const multiPage = await runLateHold(2)
-    const singlePage = await runLateHold(100)
-
-    expect(multiPage.activationChunks).toEqual([
-      [multiPage.sortedTargetIds[0], multiPage.sortedTargetIds[1]],
-      [multiPage.sortedTargetIds[2]],
-    ])
-    expect(singlePage.activationChunks).toEqual([singlePage.sortedTargetIds])
-    expect(multiPage.activeRestrictionCount).toBe(3)
-    expect(multiPage.newWithholdIntentCount).toBe(3)
-    expect(multiPage.activeRestrictionCount).toBe(singlePage.activeRestrictionCount)
-    expect(multiPage.newWithholdIntentCount).toBe(singlePage.newWithholdIntentCount)
-    expect(multiPage.withheldFlags).toEqual(singlePage.withheldFlags)
-    expect(multiPage.withheldFlags).toEqual([true, true, true])
+    const page = await runLateHold()
+    const ids = page.sortedTargetIds
+    expect(page.activationChunks).toEqual(batchSize === 2 ? [ids.slice(0, 2), ids.slice(2)] : [ids])
+    expect(page.activeRestrictionCount).toBe(3)
+    expect(page.newWithholdIntentCount).toBe(3)
+    expect(page.withheldFlags).toEqual(mixed ? [true, true] : [true, true, true])
   })
 })

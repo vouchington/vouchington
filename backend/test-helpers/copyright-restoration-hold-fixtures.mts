@@ -21,12 +21,13 @@ export async function createCopyrightRestorationHoldFixture(
   targetCount = 1,
   shared?: SharedPlacement,
   mediaUploadId?: string,
+  uploadOwner?: SharedPlacement['claimant'],
 ) {
   const [newClaimant, moderatorRecord] = await Promise.all([
     createTestUserDirect(),
     createTestUserDirect(),
   ])
-  const claimant = shared?.claimant ?? newClaimant
+  const claimant = shared?.claimant ?? uploadOwner ?? newClaimant
   const moderator = { ...moderatorRecord, roles: ['moderator'] } as typeof moderatorRecord
   const targets = mediaUploadId
     ? [
@@ -37,6 +38,7 @@ export async function createCopyrightRestorationHoldFixture(
           placementRevision: 0,
           hostedUseUrl: `https://voucha.ai/api/v1/media/${mediaUploadId}`,
         },
+        ...(targetCount > 1 ? await createFixtureTargets(claimant.id, targetCount - 1) : []),
       ]
     : shared
       ? [await currentSharedTarget(shared)]
