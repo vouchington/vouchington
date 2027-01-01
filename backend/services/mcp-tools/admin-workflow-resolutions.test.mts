@@ -128,6 +128,27 @@ describe.each(['appeal', 'dispute'] as const)('registered %s workflows', kind =>
 })
 
 describe('appeal approval by revision', () => {
+  it('refuses a current revision containing only Unicode whitespace', async () => {
+    const admin = await createTestUser({ administrator: true })
+    const { id } = await createStaffResolutionFixture('appeal', false)
+    const draft = await updateModerationAppealDraft(admin.id, id, {
+      publicResponse: '\u00a0\ufeff\u202f',
+    })
+    const lifecycle = await readAdminWorkflowLifecycle('appeal', id)
+    error(
+      await invoke(admin, 'approve_review_response', {
+        option: 'appeal',
+        arguments: { id, latest_lifecycle_change_id: draft.latest_lifecycle_change_id },
+      }),
+      422,
+    )
+    expect(await readStaffResolutionState('appeal', id)).toMatchObject({
+      approved_at: null,
+      approved_by_id: null,
+    })
+    expect(await readAdminWorkflowLifecycle('appeal', id)).toEqual(lifecycle)
+  })
+
   it('approves a long fenced response by its reviewed revision and rejects a stale one', async () => {
     const admin = await createTestUser({ administrator: true })
     const { id } = await createStaffResolutionFixture('appeal', false)
