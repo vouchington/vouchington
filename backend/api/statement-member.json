@@ -1035,6 +1035,11 @@
     "warm": 1,
     "isolation": { "owned": "Authenticated fixture user ID" }
   },
+  "GET /api/v1/my/url-vouches": {
+    "cold": 2,
+    "warm": 1,
+    "isolation": { "owned": "Authenticated fixture user ID" }
+  },
   "GET /api/v1/my/warnings": {
     "cold": 2,
     "warm": 1,
