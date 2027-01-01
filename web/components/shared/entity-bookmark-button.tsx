@@ -1,4 +1,5 @@
 'use client'
+import { focusIfLost } from '@/lib/focus/focus-if-lost'
 import type { ReactNode } from 'react'
 import { Button, type ButtonProps } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
@@ -6,6 +7,7 @@ import { useTranslations } from '@/lib/i18n/use-translations'
 import { BOOKMARK_PRESETS, type EntityBookmarkPreset } from './entity-bookmark-button-presets'
 import { EntityActionIcons, type EntityActionIconKey } from './entity-action-icons'
 
+import { RetryBlockRead } from './retry-block-read'
 import { useEntityBookmarkState } from './use-entity-bookmark-state'
 
 export interface EntityBookmarkButtonProps {
@@ -67,15 +69,26 @@ export function EntityBookmarkButton({
   if (!resolvedPredicate || !resolvedActiveLabel || !resolvedInactiveLabel) {
     throw new Error('EntityBookmarkButton requires a preset or predicate and labels.')
   }
-  const { isActive, isPending, canToggle, handleToggle } = useEntityBookmarkState({
-    entityType,
-    entityId,
-    resolvedPredicate,
-    initialActive,
-    resolvedErrorLabel,
-    onChange,
-    onResolved,
-  })
+  const { isActive, isPending, canToggle, handleToggle, unconfirmed, confirmBlock } =
+    useEntityBookmarkState({
+      entityType,
+      entityId,
+      resolvedPredicate,
+      initialActive,
+      resolvedErrorLabel,
+      onChange,
+      onResolved,
+    })
+  if (unconfirmed) {
+    return (
+      <RetryBlockRead
+        key={entityId}
+        userId={entityId}
+        size={size}
+        onConfirmed={confirmBlock}
+      />
+    )
+  }
   const buttonLabel = isActive ? resolvedActiveLabel : resolvedInactiveLabel
   const buttonVariant = isActive ? 'secondary' : resolvedVariant
   const Icon = iconKey ? EntityActionIcons[iconKey] : undefined
@@ -84,6 +97,7 @@ export function EntityBookmarkButton({
       type='button'
       variant={buttonVariant}
       size={size}
+      ref={unconfirmed === false ? focusIfLost : undefined}
       onClick={handleToggle}
       disabled={isPending || !canToggle}
       aria-pressed={isActive}
@@ -95,7 +109,7 @@ export function EntityBookmarkButton({
       {buttonLabel}
     </Button>
   )
-  const stateTooltip = tooltip !== undefined ? tooltip : isActive ? activeTooltip : inactiveTooltip
+  const stateTooltip = resolveTooltip(tooltip, isActive, activeTooltip, inactiveTooltip)
   const currentTooltip =
     resolvedLoadingTooltip && !canToggle ? resolvedLoadingTooltip : stateTooltip
   const tooltipTrigger =
@@ -126,4 +140,14 @@ export function EntityBookmarkButton({
     )
   }
   return button
+}
+
+function resolveTooltip(
+  tooltip: ReactNode,
+  active: boolean,
+  activeTooltip?: string,
+  inactiveTooltip?: string,
+) {
+  if (tooltip !== undefined) return tooltip
+  return active ? activeTooltip : inactiveTooltip
 }

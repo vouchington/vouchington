@@ -20,7 +20,7 @@ test.use({
   allowErrorToasts: 'The server commits before a simulated gateway timeout.',
   expectedServerErrors: [
     {
-      pattern: /\/financial-access$|\/block$|\/api\/v1\/users\//,
+      pattern: /\/financial-access$|\/bookmarks\/user\/[^/]+$|\/block$|\/api\/v1\/users\//,
       reason: 'Dropped write responses',
     },
   ],
@@ -46,8 +46,8 @@ test('a member can remove financial access after losing the grant response', asy
   await loseNextReply(page, 'PUT', url)
   await button.click()
   await expect(button).toHaveText('Remove access')
-  await expect(page.getByTestId('household-financial-access-status')).not.toContainText(
-    'cannot see',
+  await expect(page.getByTestId('household-financial-access-status')).toContainText(
+    'couldn’t confirm',
   )
   await withMonitoredPage(async other => {
     await loginAsUser(other, owner.id)
@@ -74,10 +74,28 @@ test('a lost visibility reply still lets the owner hide following', async ({
   await expect(field).toContainText('Nobody')
   const url = `**/api/v1/users/${owner.id}`
   await loseNextReply(page, 'PATCH', url)
+  const refresh = Promise.withResolvers<void>()
+  const release = Promise.withResolvers<void>()
+  await page.route(
+    '**/my/privacy?*',
+    async route => {
+      refresh.resolve()
+      await release.promise
+      await route.continue()
+    },
+    { times: 1 },
+  )
   const failed = page.waitForResponse(url)
   await field.click()
   await page.getByTestId('follows-visibility-option-everyone').click()
-  expect((await failed).status()).toBe(504)
+  try {
+    expect((await failed).status()).toBe(504)
+    await refresh.promise
+    await expect(field).toBeDisabled()
+  } finally {
+    release.resolve()
+  }
+  await expect(field).toBeEnabled()
   await expect(field).toContainText('Everyone')
   await withMonitoredPage(async other => {
     await withCleanUser(other)
@@ -111,10 +129,23 @@ test('a committed block hides posts and clears Following even after a timeout', 
   await expect(follow).toHaveAttribute('aria-pressed', 'true')
   const url = '**/api/v1/bookmarks/user/*/block'
   await loseNextReply(page, 'PUT', url)
+  const readUrl = `**/api/v1/bookmarks/user/${target.id}`
+  await page.route(
+    readUrl,
+    route => route.fulfill({ status: 503, json: { code: 'UNAVAILABLE' } }),
+    { times: 1 },
+  )
   const dropped = page.waitForResponse(url)
-  await block.click()
+  await block.press('Enter')
   expect((await dropped).status()).toBe(504)
-  await expect(block).toBeEnabled()
+  const check = page.getByTestId('user-block-retry-button')
+  await expect(check).toHaveText('Block status unknown. Check again')
+  await expect(check).toBeFocused()
+  await expect(check).not.toHaveAttribute('aria-pressed')
+  const retry = page.waitForResponse(readUrl)
+  await check.press('Enter')
+  expect((await retry).request().method()).toBe('GET')
+  await expect(block).toBeFocused()
   await expect(block).toHaveAttribute('aria-pressed', 'true')
   await expect(post).toHaveCount(0)
   await expect(follow).toHaveAttribute('aria-pressed', 'false')

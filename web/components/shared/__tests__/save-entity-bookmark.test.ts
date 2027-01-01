@@ -11,11 +11,11 @@ describe('Confirming a user block after a lost reply', () => {
   it('accepts a committed block and removal only when the read confirms the requested state', async () => {
     mockBookmarkEntity.mockRejectedValueOnce(new ApiError('Timeout', 504))
     mockGetEntityBookmarks.mockResolvedValueOnce({ bookmarks: { block: true } })
-    await expect(saveEntityBookmark('user', 'member', 'block', true)).resolves.toBeUndefined()
+    await expect(saveEntityBookmark('user', 'member', 'block', true)).resolves.toBe('confirmed')
     expect(mockGetEntityBookmarks).toHaveBeenCalledWith('user', 'member')
     mockUnbookmarkEntity.mockRejectedValueOnce(new Error('offline'))
     mockGetEntityBookmarks.mockResolvedValueOnce({ bookmarks: {} })
-    await expect(saveEntityBookmark('user', 'member', 'block', false)).resolves.toBeUndefined()
+    await expect(saveEntityBookmark('user', 'member', 'block', false)).resolves.toBe('confirmed')
     expect(mockGetEntityBookmarks).toHaveBeenCalledTimes(2)
   })
   it('preserves the write failure if the block did not land', async () => {
@@ -24,10 +24,10 @@ describe('Confirming a user block after a lost reply', () => {
     mockGetEntityBookmarks.mockResolvedValueOnce({ bookmarks: {} })
     await expect(saveEntityBookmark('user', 'member', 'block', true)).rejects.toBe(failure)
   })
-  it('preserves the write failure if checking the saved block fails', async () => {
+  it('distinguishes an unconfirmed block from a refused write', async () => {
     const failure = new Error('No reply')
     mockBookmarkEntity.mockRejectedValueOnce(failure)
     mockGetEntityBookmarks.mockRejectedValueOnce(new Error('Read failed'))
-    await expect(saveEntityBookmark('user', 'member', 'block', true)).rejects.toBe(failure)
+    await expect(saveEntityBookmark('user', 'member', 'block', true)).resolves.toBe('unconfirmed')
   })
 })

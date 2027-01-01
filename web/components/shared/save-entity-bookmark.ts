@@ -7,7 +7,7 @@ export async function saveEntityBookmark(
   entityId: string,
   predicate: string,
   active: boolean,
-) {
+): Promise<'confirmed' | 'unconfirmed'> {
   try {
     if (active) await bookmarkEntity(entityType, entityId, predicate)
     else await unbookmarkEntity(entityType, entityId, predicate)
@@ -19,6 +19,8 @@ export async function saveEntityBookmark(
       Sentry.captureException(err_)
       return undefined
     })
-    if (!current || (current.bookmarks.block === true) !== active) throw err
+    if (!current) return 'unconfirmed'
+    if ((current.bookmarks.block === true) !== active) throw err
   }
+  return 'confirmed'
 }

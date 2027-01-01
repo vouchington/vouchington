@@ -25,6 +25,8 @@ interface BookmarkButtonState {
   initialActive: boolean | undefined
   isActive: boolean
   isPending: boolean
+  /** Undefined until recovery starts. False marks the return from the retry button. */
+  unconfirmed?: boolean
   didLoadInitial: boolean
 }
 export function useEntityBookmarkState({
@@ -108,14 +110,27 @@ export function useEntityBookmarkState({
       cancelFetch?.()
     }
   }, [bookmarkKey, entityType, entityId, resolvedPredicate, instanceId])
+  function updateCurrent(
+    patch: Partial<Pick<BookmarkButtonState, 'isActive' | 'isPending' | 'unconfirmed'>>,
+  ) {
+    setStoredBookmarkState(state => (state.key === bookmarkKey ? { ...state, ...patch } : state))
+  }
+  function confirmBlock(blocked: boolean) {
+    updateCurrent({ isActive: blocked, unconfirmed: false })
+    emitBookmarkChange(entityType, entityId, resolvedPredicate, instanceId)
+    emitBookmarkChange(entityType, entityId, 'follow', instanceId)
+    onChange?.(blocked)
+  }
   const handleToggle = async () => {
     if (isPending || !canToggle) return
     const next = !isActive
-    setStoredBookmarkState(state =>
-      state.key === bookmarkKey ? { ...state, isActive: next, isPending: true } : state,
-    )
+    updateCurrent({ isActive: next, isPending: true })
     try {
-      await saveEntityBookmark(entityType, entityId, resolvedPredicate, next)
+      const result = await saveEntityBookmark(entityType, entityId, resolvedPredicate, next)
+      if (result === 'unconfirmed') {
+        updateCurrent({ unconfirmed: true })
+        return
+      }
       emitBookmarkChange(entityType, entityId, resolvedPredicate, instanceId)
       if (next) {
         const implicitUnfollow = IMPLICIT_UNFOLLOW[`${entityType}:${resolvedPredicate}`]
@@ -125,9 +140,7 @@ export function useEntityBookmarkState({
       }
       onChange?.(next)
     } catch (err) {
-      setStoredBookmarkState(state =>
-        state.key === bookmarkKey ? { ...state, isActive: !next } : state,
-      )
+      updateCurrent({ isActive: !next })
       toastError(
         err,
         getRelationLimitMessage(err, resolvedPredicate, t) ??
@@ -138,12 +151,17 @@ export function useEntityBookmarkState({
               })),
       )
     } finally {
-      setStoredBookmarkState(state =>
-        state.key === bookmarkKey ? { ...state, isPending: false } : state,
-      )
+      updateCurrent({ isPending: false })
     }
   }
-  return { isActive, isPending, canToggle, handleToggle }
+  return {
+    isActive,
+    isPending,
+    canToggle,
+    handleToggle,
+    unconfirmed: bookmarkState.unconfirmed,
+    confirmBlock,
+  }
 }
 
 function makeBookmarkState(key: string, initialActive?: boolean): BookmarkButtonState {

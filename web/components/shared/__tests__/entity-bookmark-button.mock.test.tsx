@@ -238,4 +238,39 @@ describe('EntityBookmarkButton', () => {
 
     expect(screen.getByRole('button', { name: 'Subscribe' })).toBeInTheDocument()
   })
+
+  it('retries only the block read until the server confirms the relationship', async () => {
+    const onChange = vi.fn<(blocked: boolean) => void>()
+    mockBookmarkEntity.mockRejectedValueOnce(new Error('Lost reply'))
+    mockGetEntityBookmarks
+      .mockRejectedValueOnce(new Error('Offline'))
+      .mockRejectedValueOnce(new Error('Still offline'))
+      .mockResolvedValueOnce({ bookmarks: {} })
+    render(
+      <EntityBookmarkButton
+        entityType='user'
+        entityId='member'
+        preset='block'
+        initialActive={false}
+        onChange={onChange}
+      />,
+    )
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button'))
+    })
+    const retry = screen.getByRole('button', { name: 'Block status unknown. Check again' })
+    expect(retry).not.toHaveAttribute('aria-pressed')
+    await act(async () => {
+      fireEvent.click(retry)
+    })
+    expect(retry).toBeEnabled()
+    expect(onChange).not.toHaveBeenCalled()
+    await act(async () => {
+      fireEvent.click(retry)
+    })
+    expect(screen.getByRole('button')).toHaveAttribute('aria-pressed', 'false')
+    expect(onChange).toHaveBeenCalledWith(false)
+    expect(mockBookmarkEntity).toHaveBeenCalledTimes(1)
+    expect(mockGetEntityBookmarks).toHaveBeenCalledTimes(3)
+  })
 })
