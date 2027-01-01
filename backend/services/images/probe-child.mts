@@ -1,8 +1,8 @@
 import { open } from 'node:fs/promises'
 import factory from 'mediainfo.js'
 
-async function main() {
-  const file = await open(process.argv[2]!, 'r')
+export async function inspectMedia(path: string) {
+  await using file = await open(path, 'r')
   const size = (await file.stat()).size
   const parser = await factory()
   let budget = 32 * 1024 * 1024
@@ -48,14 +48,16 @@ async function main() {
   ) {
     type = general.Format_Profile === 'QuickTime' ? 'video/quicktime' : 'video/mp4'
   }
-  console.log(
-    JSON.stringify({
-      type,
-      seconds,
-      audio: !!a,
-      width: rotated ? v?.Height : v?.Width,
-      height: rotated ? v?.Width : v?.Height,
-    }),
-  )
+  parser.close()
+  return {
+    type,
+    seconds,
+    audio: !!a,
+    width: rotated ? v?.Height : v?.Width,
+    height: rotated ? v?.Width : v?.Height,
+  }
 }
-void main()
+if (import.meta.main) {
+  const metadata = await inspectMedia(process.argv[2]!)
+  console.log(JSON.stringify(metadata))
+}

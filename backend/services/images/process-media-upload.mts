@@ -62,27 +62,8 @@ export async function processMediaUpload(id: string) {
   if (!row) return
   const deleting = !row.active || row.status === 'deleted'
   if (row.status === 'complete' && !deleting) return
-  if (deleting && !row.submitted_at && !(await purgeDerived(id))) return
-  if (row.submitted_at) {
-    if (!row.conversion_job_id) {
-      // An ambiguous response can still be resolved by an EventBridge callback.
-      if (!row.expired) return
-      if (!(await purgeDerived(id))) return
-    } else {
-      const state = await conversionStatus(row.conversion_job_id, deleting)
-      if (state !== 'COMPLETE' && state !== 'ERROR' && state !== 'CANCELED') return
-      if (!deleting && row.status === 'processing' && state === 'COMPLETE') {
-        await write(
-          `/* finishMediaConversion */ UPDATE media_uploads SET status='complete',conversion_job_id=NULL,submitted_at=NULL,next_attempt_at=NULL
-        WHERE id=$1 AND status='processing' AND conversion_job_id=$2 AND EXISTS
-        (SELECT 1 FROM users WHERE id=media_uploads.user_id AND deleted_at IS NULL)`,
-          [id, row.conversion_job_id],
-        )
-        return
-      }
-      if (!(await purgeDerived(id))) return
-    }
-  }
+  if (row.submitted_at && !(await reconcileConversion(id, row, deleting))) return
+  if ((deleting || row.submitted_at) && !(await purgeDerived(id))) return
   if (deleting) {
     await removeMediaObject(id)
     await write(
@@ -157,4 +138,21 @@ export async function recordConversion(id: string, job: string) {
     [id, job],
   )
   return Boolean(updated.rowCount)
+}
+
+// Cleanup is safe only after the provider has stopped writing. A successful
+// conversion for a live owner keeps the files and ends processing here.
+async function reconcileConversion(id: string, row: Work, deleting: boolean) {
+  if (!row.conversion_job_id) return row.expired
+  const state = await conversionStatus(row.conversion_job_id, deleting)
+  if (state === 'ERROR' || state === 'CANCELED') return true
+  if (state !== 'COMPLETE') return false
+  if (deleting || row.status !== 'processing') return true
+  await write(
+    `/* finishMediaConversion */ UPDATE media_uploads SET status='complete',conversion_job_id=NULL,submitted_at=NULL,next_attempt_at=NULL
+    WHERE id=$1 AND status='processing' AND conversion_job_id=$2 AND EXISTS
+    (SELECT 1 FROM users WHERE id=media_uploads.user_id AND deleted_at IS NULL)`,
+    [id, row.conversion_job_id],
+  )
+  return false
 }
