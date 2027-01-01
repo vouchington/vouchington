@@ -83,6 +83,8 @@ async function postPing(hubUrl: string, feedUrls: string[]): Promise<void> {
   handleHttpErrors({ response, url: hubUrl })
   cancelResponseBody(response)
   if (!response.ok) {
-    throw createHttpError(response.status, `Hub answered with status ${response.status}`)
+    // A redirect is not an HTTP error status, so it is reported as a bad gateway.
+    const status = response.status < 400 ? 502 : response.status
+    throw createHttpError(status, `Hub answered with status ${response.status}`)
   }
 }

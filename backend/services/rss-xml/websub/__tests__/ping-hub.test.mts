@@ -85,6 +85,12 @@ describe('pingHubForFeed', () => {
     await expect(pingHubForFeed({ scope: 'posts' })).rejects.toMatchObject({ status: 503 })
   })
 
+  it('fails when the hub redirects', async () => {
+    fetchWithTimeout.mockResolvedValue(hubResponse(302))
+    await expect(pingHubForFeed({ scope: 'posts' })).rejects.toThrow('status 302')
+    expect(fetchWithTimeout).toHaveBeenCalledTimes(1)
+  })
+
   it('sends nothing for a topic that is gone, or while publishing is off', async () => {
     const gone = '00000000-0000-7000-8000-000000000000'
     expect(await pingHubForFeed({ scope: 'news_category_topic', id: gone })).toEqual({ pinged: [] })
