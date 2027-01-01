@@ -1,10 +1,10 @@
 import { rewritePostgresTransactionRowsForTest } from '@voucha/test-helpers/injected-postgres-transactions'
 import { recoverBlockedCopyrightHoldRestoration } from './hold-restoration-recovery.mts'
-import { verifyCopyrightCaseChildPage } from './retention-case-purge-children.mts'
-import { COPYRIGHT_CASE_PURGE_PHASES } from './retention-case-purge-order.mts'
 import { purgeCopyrightCase } from './retention-case-purge-page.mts'
-import { beginTransaction } from '@data-stores/psql'
-import { useCopyrightCasePurgePageSize } from '@voucha/test-helpers/services/copyright-notices/retention-case-purge-fixture'
+import {
+  readUploadMatchPurgePages,
+  useCopyrightCasePurgePageSize,
+} from '@voucha/test-helpers/services/copyright-notices/retention-case-purge-fixture'
 import { deleteMediaUpload } from '@services/images/media-uploads'
 import { readCopyrightStaydownEntries } from '@voucha/test-helpers/data-stores/psql/copyright-staydown'
 import {
@@ -70,14 +70,7 @@ describe('private upload copyright', () => {
     expect(await countUploadMatches(copy)).toBe(1)
     expect(await purgeCopyrightCase(notice.id, new Date('2100-01-01'))).toBe(false)
     // Other blockers can short-circuit verification before the match phase.
-    await using query = await beginTransaction()
-    const phase = COPYRIGHT_CASE_PURGE_PHASES.findIndex(
-      ([table]) => table === 'copyright_staydown_matches',
-    )
-    const page = await verifyCopyrightCaseChildPage(query, notice.id, phase, undefined, 1)
-    expect(page.processed).toBe(1)
-    const next = await verifyCopyrightCaseChildPage(query, notice.id, phase, page.childFrames, 1)
-    expect(next.processed).toBe(0)
+    expect(await readUploadMatchPurgePages(notice.id)).toEqual([1, 0])
   })
   it.each([false, true])(
     'creates a late upload hold intent when already withheld is %s',
