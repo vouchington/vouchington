@@ -44,7 +44,6 @@ app.route('/api/v1/my/url-vouches').post(async (ctx: Context) => {
   validateRequestContract(ctx, 'POST:/api/v1/my/url-vouches', { body })
 
   const { note } = parseShareNote({ note: body.note })
-  if (note) await moderatePublicNote(note)
   const { url_id } = await vouchForLink(currentUser, body.url, note)
   const [summaries, pages] = await Promise.all([
     getUrlVouchSummaries(currentUser.id, [url_id]),

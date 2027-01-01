@@ -7377,6 +7377,9 @@ importers:
       '@services/lists':
         specifier: workspace:^
         version: link:../lists
+      '@services/openai-moderation':
+        specifier: workspace:^
+        version: link:../openai-moderation
       '@services/posts':
         specifier: workspace:^
         version: link:../posts

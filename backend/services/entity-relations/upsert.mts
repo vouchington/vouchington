@@ -1,3 +1,4 @@
+import { saveUrlVouchNote } from './url-vouch-note.mts'
 import sql from 'sql-template-strings'
 import { assertFollowsAllowed } from './user-block.mts'
 import type { BasicUser } from '@voucha/types/entities/user'
@@ -72,11 +73,12 @@ export const upsertEntityRelation = async (
         )
         const { rows } = await transactionQuery<InternalEntityRelationMutationResult>(query)
         if (relation.table_name === 'relation__user__vouch__url' && relationOptions?.urlVouchNote) {
-          await transactionQuery(sql`/* createUrlVouchNote */
-            INSERT INTO url_vouch_notes (user_id, url_id, note)
-            VALUES (${subject.id}, ${objects[0]!.id}, ${relationOptions.urlVouchNote})
-            ON CONFLICT (user_id, url_id) DO UPDATE SET note = EXCLUDED.note
-          `)
+          await saveUrlVouchNote(
+            transactionQuery,
+            subject.id,
+            objects[0]!.id,
+            relationOptions.urlVouchNote,
+          )
         }
         return rows
       },

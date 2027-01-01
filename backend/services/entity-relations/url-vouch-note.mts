@@ -1,4 +1,4 @@
-import { beginTransaction } from '@data-stores/psql'
+import { beginTransaction, type TransactionQuery } from '@data-stores/psql'
 import { lockActiveUserSubjectsForMutation } from '@services/user-deletions/active-user-mutation-lock'
 import assert from 'http-assert'
 import sql from 'sql-template-strings'
@@ -24,11 +24,21 @@ export async function editUrlVouchNote(userId: string, addressId: string, note: 
       DELETE FROM url_vouch_notes WHERE user_id = ${userId} AND url_id = ${page.page_id}
     `)
   } else {
-    await query(sql`/* editUrlVouchNote */
-      INSERT INTO url_vouch_notes (user_id, url_id, note)
-      VALUES (${userId}, ${page.page_id}, ${note})
-      ON CONFLICT (user_id, url_id) DO UPDATE SET note = EXCLUDED.note
-    `)
+    await saveUrlVouchNote(query, userId, page.page_id, note)
   }
   await query.commit()
+}
+
+/** Caller has locked the active author and inserted or locked a live vouch on this page. */
+export async function saveUrlVouchNote(
+  query: TransactionQuery,
+  userId: string,
+  pageId: string,
+  note: string,
+) {
+  await query(sql`/* saveUrlVouchNote */
+    INSERT INTO url_vouch_notes (user_id, url_id, note)
+    VALUES (${userId}, ${pageId}, ${note})
+    ON CONFLICT (user_id, url_id) DO UPDATE SET note = EXCLUDED.note
+  `)
 }

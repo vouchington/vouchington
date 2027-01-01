@@ -22,11 +22,7 @@ function processAccountDataBatchOnce(userId: string, requestId: string, batchSiz
     `)
     if (media.rowCount) return { hasMore: true }
 
-    const vouchNotes = await query(sql`/* processUserDeletionAccountData:vouchNotes */
-      DELETE FROM url_vouch_notes WHERE user_id = ${userId} AND url_id IN (
-        SELECT url_id FROM url_vouch_notes WHERE user_id = ${userId} ORDER BY url_id LIMIT ${batchSize}
-      )
-    `)
+    const vouchNotes = await query(eraseVouchNotesQuery(userId, batchSize))
     if (vouchNotes.rowCount) return { hasMore: true }
 
     const notes = await query(sql`/* processUserDeletionAccountData:followerNotes */
@@ -164,4 +160,12 @@ function processAccountDataBatchOnce(userId: string, requestId: string, batchSiz
     `)
     return { hasMore: (stripeWork.rowCount ?? 0) > 0 }
   })
+}
+
+export function eraseVouchNotesQuery(userId: string, batchSize: number) {
+  return sql`/* processUserDeletionAccountData:vouchNotes */
+      DELETE FROM url_vouch_notes WHERE user_id = ${userId} AND url_id IN (
+        SELECT url_id FROM url_vouch_notes WHERE user_id = ${userId} ORDER BY url_id LIMIT ${batchSize}
+      )
+    `
 }
