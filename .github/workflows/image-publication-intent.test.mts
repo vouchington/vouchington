@@ -82,9 +82,12 @@ describe('image publication intent', () => {
   it.each([
     ['pnpm-lock.yaml', true, true],
     ['backend/services/example.mts', true, false],
-    ['localization/catalog/en.json', true, false],
+    ['localization/catalog/copies.json', true, false],
     // The web build derives its route selectors from this file; both images must ship together.
     ['localization/catalog/routes.json', true, true],
+    // The web build also takes the error pages' text from these files.
+    ['localization/catalog/aliases.json', true, true],
+    ['localization/catalog/translations/es.json', true, true],
     ['backend/scripts/bun-compiler/compile-backend-binaries.mts', true, false],
     ['backend/scripts/bun-compiler/compile-runtime-files.mts', true, false],
     ['web/app/page.tsx', false, true],

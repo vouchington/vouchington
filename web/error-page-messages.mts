@@ -23,7 +23,7 @@ interface TranslationRow {
 
 export type ErrorPageMessages = Record<string, Record<string, string>>
 
-/** Picks the error pages' text from the catalog and fails the build when any of it is missing. */
+/** Picks the error pages' text; fails on an empty group or a listed string with no plain translation. */
 export function errorPageMessagesFrom(
   aliases: readonly AliasRow[],
   translations: ReadonlyMap<string, readonly TranslationRow[]>,
