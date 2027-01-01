@@ -16,7 +16,7 @@ test('signed-in /posts sends its header controls in place', async ({ page }) => 
       return {
         viewToggle: !!header?.querySelector('[data-pw="post-view-toggle-trigger"]'),
         searchInput: !!header?.querySelector('[data-pw="list-filters-search-input"]'),
-        timeRange: !!header?.querySelector('[data-pw="post-time-range-trigger"]'),
+        filterMenu: !!header?.querySelector('[data-pw="filter-menu-trigger"]'),
         openSidebarSection: document.querySelector(
           '[data-pw="aside-accordion-about-voucha"] [role="region"]',
         )?.className,
@@ -25,7 +25,7 @@ test('signed-in /posts sends its header controls in place', async ({ page }) => 
     await response.text(),
   )
 
-  expect(sent).toMatchObject({ viewToggle: true, searchInput: true, timeRange: true })
+  expect(sent).toMatchObject({ viewToggle: true, searchInput: true, filterMenu: true })
   // An open section that animates on first paint pushes the sections under it down.
   expect(sent.openSidebarSection).toContain('animate-none')
 })

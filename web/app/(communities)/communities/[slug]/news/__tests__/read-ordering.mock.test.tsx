@@ -35,13 +35,6 @@ vi.mock(
       RssFeedItemModal: () => null,
     }) as unknown as typeof import('@/components/rss-feed-items/rss-feed-item-modal'),
 )
-vi.mock(
-  import('@/components/shared/link-select-dropdown'),
-  () =>
-    ({
-      LinkSelectDropdown: () => null,
-    }) as unknown as typeof import('@/components/shared/link-select-dropdown'),
-)
 
 describe('CommunityNewsPage read ordering', () => {
   it('starts the community read before translations resolve', async () => {

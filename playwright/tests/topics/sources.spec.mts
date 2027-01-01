@@ -58,11 +58,12 @@ test.describe('Sources Page', () => {
     await expect(page).toHaveURL(url => url.searchParams.get('q') === 'fintech')
   })
 
-  test('should filter sources by publisher type via the inline select', async ({ page }) => {
+  test('should filter sources by publisher type', async ({ page }) => {
     await navigateTo(page, '/sources')
 
     await page.getByTestId('sources-filter-publisher-type-trigger').click()
     await page.getByTestId('sources-filter-publisher-type-option-blog').click()
+    await page.getByTestId('list-filters-search-submit').click()
 
     await expect(page).toHaveURL(url => url.searchParams.get('publisher_type') === 'blog')
   })

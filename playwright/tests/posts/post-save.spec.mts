@@ -1,5 +1,6 @@
 import { navigateTo, reloadPage } from '../../helpers/hydration.mts'
 import { test, expect, type Page, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
+import { selectNewSort } from '../../helpers/list-filters.mts'
 import { loginAsTestUser, loginAsUser } from '../../helpers/auth.mts'
 import { randomSuffix, requireTestValue } from '@vouchington/playwright'
 import { insertTestPost, createTestUser } from '../../../backend/test-helpers/index.mts'
@@ -82,9 +83,7 @@ test.describe('Post Save', () => {
       .and(page.locator(`[data-post-slug="${cardSlug}"]`))
     await navigateTo(page, '/discussions')
 
-    await page.getByRole('combobox', { name: 'Sort list' }).press(' ')
-    await page.getByRole('option', { name: 'New', exact: true }).click()
-    await expect(page).toHaveURL(url => url.searchParams.get('sort') === 'new')
+    await selectNewSort(page)
 
     await page.getByLabel('Search list').fill(cardQuery)
     await page.getByRole('button', { name: 'Search', exact: true }).click()

@@ -28,6 +28,7 @@ async function openSecondPage(page: Page, ownerId: string, query: string) {
   await expect(page).toHaveURL(url => url.searchParams.get('q') === query)
   await page.getByTestId('list-filters-sort-trigger').click()
   await page.getByTestId('list-filters-sort-option-name').click()
+  await page.getByTestId('list-filters-search-submit').click()
   await expect(page).toHaveURL(url => url.searchParams.get('sort') === 'name')
   const cards = page.getByTestId('community-card')
   await expect(cards).toHaveCount(20)

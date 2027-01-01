@@ -1,10 +1,15 @@
 import type { ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen, fireEvent } from '@testing-library/react'
+import { render, screen, fireEvent, within } from '@testing-library/react'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { navMockModule, createNavMock } from '@/test-helpers/next-navigation-mock'
 import { PostFilters } from '../post-filters'
 import { HackerNewsConfigContext } from '@/components/hacker-news/hacker-news-config-context'
+
+/** Two or more filters share a menu. */
+function openFilters() {
+  fireEvent.click(screen.getByRole('button', { name: /^Filters/ }))
+}
 
 function renderWithProviders(ui: ReactNode) {
   return render(<TooltipProvider>{ui}</TooltipProvider>)
@@ -89,12 +94,15 @@ describe('PostFilters', () => {
     expect(screen.getAllByLabelText('Sort list')).toHaveLength(1)
     unmount()
     renderWithProviders(<PostFilters showTimeRange />)
+    openFilters()
     expect(screen.getAllByLabelText('Sort list')).toHaveLength(2)
   })
 
-  it('updates URL when sort dropdown changes', () => {
+  it('applies the sort with the search button', () => {
     renderWithProviders(<PostFilters />)
     fireEvent.change(screen.getByLabelText('Sort list'), { target: { value: 'new' } })
+    expect(mockNav.push).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'Search' }))
 
     expect(mockNav.push).toHaveBeenCalledWith(
       expect.stringContaining('sort=new'),
@@ -151,10 +159,36 @@ describe('Hacker News range cap', () => {
         />
       </HackerNewsConfigContext.Provider>,
     )
+    openFilters()
     const select = screen
       .getAllByLabelText<HTMLSelectElement>('Sort list')
       .find(element => Array.from(element.options).some(option => option.value === '1w'))!
     expect(Array.from(select.options).map(option => option.value)).toEqual(options)
     expect(select.value).toBe(cap)
+  })
+  it('bounds the time range as soon as the filter is ticked, before it is applied', () => {
+    mockNav.reset()
+    renderWithProviders(
+      <HackerNewsConfigContext.Provider value={rangeConfigs['1y']}>
+        <PostFilters
+          showTimeRange
+          showHackerNewsFilter
+        />
+      </HackerNewsConfigContext.Provider>,
+    )
+    openFilters()
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Hacker News' }))
+    const range = screen
+      .getAllByLabelText<HTMLSelectElement>('Sort list')
+      .find(element => Array.from(element.options).some(option => option.value === '1w'))!
+
+    expect(range).toHaveValue('1y')
+    expect(Array.from(range.options).map(option => option.value)).not.toContain('all')
+    expect(mockNav.push).not.toHaveBeenCalled()
+
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Search' }))
+    expect(mockNav.push).toHaveBeenCalledExactlyOnceWith('?hacker_news=1&time_range=1y', {
+      scroll: false,
+    })
   })
 })

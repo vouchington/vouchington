@@ -33,7 +33,7 @@ test.describe('Right-side aside', () => {
     await navigateTo(page, '/discussions')
 
     const aside = page.locator('main aside')
-    await expect(page.getByTestId('list-filters-sort-trigger')).toBeVisible()
+    await expect(page.getByTestId('filter-menu-trigger')).toBeVisible()
     await expect(aside).toBeHidden()
   })
 
@@ -42,7 +42,7 @@ test.describe('Right-side aside', () => {
     await navigateTo(page, '/discussions')
 
     const aside = page.locator('main aside')
-    await expect(page.getByTestId('list-filters-sort-trigger')).toBeVisible()
+    await expect(page.getByTestId('filter-menu-trigger')).toBeVisible()
     await expect(aside).toBeHidden()
   })
 

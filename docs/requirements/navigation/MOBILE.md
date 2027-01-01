@@ -15,12 +15,14 @@ the filters fills the column `FilterBar` reserves for it. Feed splits are a visi
 scrolls sideways inside its own box.
 
 Every control in a filter row has the same height, `FILTER_CONTROL_HEIGHT`: 44px on phones and 36px
-from `sm` up. The order is search, sort, other dropdowns, then on/off filters. An on/off filter is a
-`FilterCheckbox`, not a bare checkbox; news lists put these on their own row (`childrenBelow`). That
-row also holds their dropdowns and runs under the view toggle, so a phone fits two filters on it. A
-search hint that does not fit ends in an ellipsis. The search button sits directly after the
-controls it submits: beside the field when the other filters apply at once, last when it submits
-them too, as on Domains.
+from `sm` up. A row with a search field is one form on one line: the field, the filters, then the
+search button last. Nothing applies until the search button or Enter, so a control inside it changes
+the address through `useFilterForm`, never by itself. Two or more filters share one Filters menu,
+with a count of those that differ from their default; a single filter shows in the row from `sm` up
+and moves into the menu on phones. The view toggle is not a filter: it stays outside the form and
+applies at once. Filters with no search field beside them also apply at once and have no button. An
+on/off filter is a `FilterCheckbox`, not a bare checkbox. A search hint that does not fit ends in an
+ellipsis.
 
 ### Touch Targets
 

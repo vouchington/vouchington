@@ -5,6 +5,7 @@ import {
 } from '@/test-helpers/components/shared/list-filters.mock-support'
 
 import { fireEvent, render, screen } from '@testing-library/react'
+import '@/test-helpers/i18n/mock-json-messages'
 import * as events from '@/lib/api/client/events'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -34,6 +35,8 @@ describe('ListFilters', () => {
       />,
     )
     fireEvent.change(screen.getByLabelText('Sort list'), { target: { value } })
+    expect(queue).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'Search' }))
     expect(queue).toHaveBeenCalledExactlyOnceWith({
       type: 'filter',
       search_kind: 'topics',
@@ -45,7 +48,7 @@ describe('ListFilters', () => {
     })
   })
 
-  it('updates URL when sort dropdown changes', () => {
+  it('applies a changed sort only with the search button, together with the typed text', () => {
     render(
       <ListFilters
         searchKind='topics'
@@ -59,8 +62,12 @@ describe('ListFilters', () => {
     )
 
     fireEvent.change(screen.getByLabelText('Sort list'), { target: { value: 'best' } })
+    fireEvent.change(screen.getByPlaceholderText('Search topics...'), { target: { value: 'visa' } })
+    expect(listFiltersNav.push).not.toHaveBeenCalled()
 
-    expect(listFiltersNav.push).toHaveBeenCalledWith('?sort=best', { scroll: false })
+    fireEvent.click(screen.getByRole('button', { name: 'Search' }))
+
+    expect(listFiltersNav.push).toHaveBeenCalledWith('?sort=best&q=visa', { scroll: false })
     // Guard against duplicate-call regressions (note: mock uses native <select>, not Radix BubbleInput)
     expect(listFiltersNav.push).toHaveBeenCalledTimes(1)
   })
@@ -130,7 +137,7 @@ describe('ListFilters', () => {
     expect(listFiltersNav.push).toHaveBeenCalledWith('?', { scroll: false })
   })
 
-  it('trims whitespace before submit and clears on X click', () => {
+  it('trims whitespace before submit, and the clear button waits for the submit too', () => {
     listFiltersNav.setSearchParams('q=hello')
     render(
       <ListFilters
@@ -145,6 +152,10 @@ describe('ListFilters', () => {
     fireEvent.submit(input.closest('form')!)
     expect(listFiltersNav.push).toHaveBeenCalledWith('?q=world', { scroll: false })
     fireEvent.click(screen.getByRole('button', { name: 'Clear search' }))
+    expect(input).toHaveValue('')
+    expect(input).toHaveFocus()
+    expect(listFiltersNav.push).toHaveBeenCalledTimes(1)
+    fireEvent.submit(input.closest('form')!)
     expect(listFiltersNav.push).toHaveBeenLastCalledWith('?', { scroll: false })
   })
 
@@ -172,27 +183,40 @@ describe('ListFilters', () => {
     expect(listFiltersNav.push).toHaveBeenCalledWith('?sort=best&q=hello', { scroll: false })
   })
 
-  it('keeps the submit button beside the search field, then the sort select, then the children', () => {
+  it('applies each filter at once when the search field is hidden', () => {
+    listFiltersNav.setSearchParams('after=cursor')
+    render(
+      <ListFilters
+        searchKind='topics'
+        defaultSort='new'
+        sortOptions={[
+          { label: 'New', value: 'new' },
+          { label: 'Best', value: 'best' },
+        ]}
+        showSearch={false}
+      />,
+    )
+
+    fireEvent.change(screen.getByLabelText('Sort list'), { target: { value: 'best' } })
+
+    expect(listFiltersNav.push).toHaveBeenCalledExactlyOnceWith('?sort=best', { scroll: false })
+    expect(screen.queryByRole('button', { name: 'Search' })).toBeNull()
+  })
+
+  it('offers the relevance sort once text is typed', () => {
     render(
       <ListFilters
         searchKind='topics'
         placeholder='Search topics...'
         defaultSort='new'
         sortOptions={[{ label: 'New', value: 'new' }]}
-      >
-        <button type='button'>Custom child</button>
-      </ListFilters>,
+        searchOnlySortOptions={[{ label: 'Relevance', value: 'relevance' }]}
+      />,
     )
-    const controls = [
-      screen.getByPlaceholderText('Search topics...'),
-      screen.getByRole('button', { name: 'Search' }),
-      screen.getByLabelText('Sort list'),
-      screen.getByRole('button', { name: 'Custom child' }),
-    ]
-    const inDomOrder = [...controls].toSorted((a, b) =>
-      a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1,
-    )
-    expect(inDomOrder).toStrictEqual(controls)
-    expect(controls[1]!.closest('form')).toBe(controls[0]!.closest('form'))
+    expect(screen.queryByRole('option', { name: 'Relevance' })).toBeNull()
+
+    fireEvent.change(screen.getByPlaceholderText('Search topics...'), { target: { value: 'visa' } })
+
+    expect(screen.getByRole('option', { name: 'Relevance' })).toBeInTheDocument()
   })
 })

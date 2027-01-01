@@ -5,10 +5,7 @@ import { TooltipButton } from '@/components/ui/_button-tooltip'
 import { cn } from '@/lib/utils'
 import { FILTER_CONTROL_HEIGHT } from './filter-control-height'
 
-/**
- * The square icon button that submits a search form. It sits right after the controls it submits:
- * beside the field when the other filters apply at once, or last when it submits those too.
- */
+/** The square icon button that submits a search form, last in its row. */
 export function SearchSubmitButton({
   label,
   'data-pw': dataPw = 'search-submit-button',

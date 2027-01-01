@@ -54,14 +54,6 @@ export const ListPage: Story = {
 export const ListForm: Story = {
   render: () => (
     <EntityStoryFrame title='Source filters'>
-      <SourcesFilterForm defaultPublisherType='blog' />
-    </EntityStoryFrame>
-  ),
-}
-
-export const ListFormDefault: Story = {
-  render: () => (
-    <EntityStoryFrame title='Source filters — default'>
       <SourcesFilterForm />
     </EntityStoryFrame>
   ),

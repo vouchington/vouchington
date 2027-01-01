@@ -125,7 +125,7 @@ describe('TopHashtags errors', () => {
       />,
     )
 
-    fireEvent.click(screen.getByRole('button', { name: 'All' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Search' }))
 
     await waitFor(() => expect(onErrorMock).toHaveBeenCalledWith(error, expect.any(Object)))
   })

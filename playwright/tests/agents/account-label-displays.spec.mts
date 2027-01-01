@@ -1,5 +1,6 @@
 import { navigateTo, waitForBelowFoldHydration } from '../../helpers/hydration.mts'
 import { test, expect, type Locator } from '../../helpers/test.mts'
+import { applyFilterMenu, openFilterMenu } from '../../helpers/list-filters.mts'
 import { loginAsUser } from '../../helpers/auth.mts'
 import { openRadixDropdown } from '@vouchington/playwright'
 
@@ -86,12 +87,14 @@ test.describe('Public account labels', () => {
       await expect(page).toHaveURL(new RegExp(`/user/${username}/discussions$`))
       await waitForBelowFoldHydration(page)
 
+      await openFilterMenu(page)
       const timeRangeTrigger = page.getByTestId('post-time-range-trigger')
       await expect(timeRangeTrigger).toBeEnabled()
       await openRadixDropdown(timeRangeTrigger)
       const allTimeOption = page.getByTestId('post-time-range-option-all')
       await expect(allTimeOption).toBeAttached()
       await allTimeOption.click()
+      await applyFilterMenu(page)
       await expect(page).toHaveURL(`/user/${username}/discussions?time_range=all`)
 
       const card = page
@@ -113,12 +116,14 @@ test.describe('Public account labels', () => {
   test('shows the label in each comment header', async ({ page }) => {
     await navigateTo(page, '/user/pw-label-member/discussions')
 
+    await openFilterMenu(page)
     const timeRangeTrigger = page.getByTestId('post-time-range-trigger')
     await expect(timeRangeTrigger).toBeEnabled()
     await openRadixDropdown(timeRangeTrigger)
     const allTimeOption = page.getByTestId('post-time-range-option-all')
     await expect(allTimeOption).toBeAttached()
     await allTimeOption.click()
+    await applyFilterMenu(page)
     await expect(page).toHaveURL('/user/pw-label-member/discussions?time_range=all')
 
     const card = page

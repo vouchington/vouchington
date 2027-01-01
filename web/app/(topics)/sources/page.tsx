@@ -100,7 +100,7 @@ export default async function SourcesPage({ searchParams }: PageProps) {
           {currentUser && <SubmitSourceButton />}
         </div>
 
-        <SourcesFilterForm defaultPublisherType={publisherType} />
+        <SourcesFilterForm />
 
         {await renderStreamedSection(
           !!currentUser,

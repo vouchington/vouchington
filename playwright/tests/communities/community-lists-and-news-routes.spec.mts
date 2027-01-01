@@ -114,10 +114,11 @@ test('displays seeded feed items on /communities/[slug]/news, filters by Sources
   await expect(newsCard).toBeVisible()
   await expect(categoryCard).toBeVisible()
 
-  const filterTrigger = page.getByTestId('feed-sub-filter-trigger')
+  const filterTrigger = page.getByTestId('list-filters-path-trigger')
   await expect(filterTrigger).toBeEnabled()
-  await filterTrigger.click()
-  await page.getByRole('menuitem', { name: 'Sources' }).click()
+  await filterTrigger.press(' ')
+  await page.getByTestId('list-filters-path-option').filter({ hasText: 'Sources' }).click()
+  await page.getByTestId('list-filters-search-submit').click()
 
   await expect(page).toHaveURL(`/communities/${community.slug}/news/sources`)
   await expect(newsCard).toBeVisible()

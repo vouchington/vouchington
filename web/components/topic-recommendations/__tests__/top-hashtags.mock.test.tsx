@@ -1,3 +1,4 @@
+import '@/test-helpers/components/shared/list-filters.mock-support'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -206,7 +207,8 @@ describe('TopHashtags request races', () => {
     fireEvent.change(screen.getByRole('searchbox', { name: 'Search hashtags' }), {
       target: { value: 'fresh' },
     })
-    fireEvent.click(screen.getByRole('button', { name: 'Linked' }))
+    fireEvent.change(screen.getByLabelText('Sort list'), { target: { value: 'linked' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Search' }))
     await waitFor(() => expect(fetchTopHashtagsMock).toHaveBeenCalledTimes(1))
 
     await act(async () => {

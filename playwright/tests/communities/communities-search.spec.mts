@@ -73,8 +73,8 @@ test.describe('Communities search – hashtag topic filter', () => {
     const controlsInDomOrder = await page.evaluate(() => {
       const controls = [
         document.querySelector('[data-pw="list-filters-search-input"]'),
-        document.querySelector('[data-pw="list-filters-search-submit"]'),
         document.querySelector('[data-pw="list-filters-sort-trigger"]'),
+        document.querySelector('[data-pw="list-filters-search-submit"]'),
       ]
       return controls
         .slice(1)

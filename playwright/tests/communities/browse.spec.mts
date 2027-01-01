@@ -46,6 +46,7 @@ test.describe('Communities Browse Page', () => {
 
     await page.getByTestId('list-filters-sort-trigger').click()
     await page.getByTestId('list-filters-sort-option-name').click()
+    await page.getByTestId('list-filters-search-submit').click()
 
     await expect(page).toHaveURL(/sort=name/)
     await expect(page.getByTestId('community-card').first()).toBeVisible()

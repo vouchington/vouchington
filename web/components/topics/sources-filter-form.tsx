@@ -1,7 +1,6 @@
 'use client'
 
-import { recordFilter } from '@/lib/api/client/reader-interaction'
-import { useRouter } from 'next/navigation'
+import { useFilterForm } from '@/components/shared/filter-form-context'
 import { ListFilters } from '@/components/shared/list-filters'
 import {
   Select,
@@ -15,28 +14,13 @@ import { cn } from '@/lib/utils'
 import { PUBLISHER_TYPES } from '@/lib/publisher-types'
 import { useTranslations } from '@/lib/i18n/use-translations'
 
-interface SourcesFilterFormProps {
-  defaultPublisherType?: string
-}
-
 const ALL_PUBLISHER_TYPES = '__all__'
 
-export function SourcesFilterForm({ defaultPublisherType }: SourcesFilterFormProps) {
+export function SourcesFilterForm() {
   const t = useTranslations()
-  const { push } = useRouter()
   const sourcesSortOptions = [
     { label: t('extracted.topics.sourcesFilterForm.new_18fdd549'), value: 'new' },
   ]
-
-  const currentPublisherType = defaultPublisherType || ALL_PUBLISHER_TYPES
-  function handlePublisherTypeChange(value: string) {
-    const params = new URLSearchParams(window.location.search)
-    if (value && value !== ALL_PUBLISHER_TYPES) params.set('publisher_type', value)
-    else params.delete('publisher_type')
-    params.delete('after')
-    if (value !== currentPublisherType) recordFilter('sources', 'publisher_type', value)
-    push(`?${params.toString()}`, { scroll: false })
-  }
 
   return (
     <ListFilters
@@ -47,36 +31,57 @@ export function SourcesFilterForm({ defaultPublisherType }: SourcesFilterFormPro
       sortOptions={sourcesSortOptions}
       showSort={false}
       enableHashtagSearch
+      filters={[
+        {
+          param: 'publisher_type',
+          label: t('extracted.topics.sourcesFilterForm.publisherType_91d08a68'),
+          control: <PublisherTypeFilter />,
+        },
+      ]}
+    />
+  )
+}
+
+function PublisherTypeFilter() {
+  const t = useTranslations()
+  const { params, update } = useFilterForm()
+  const requested = params.get('publisher_type')
+  const currentPublisherType =
+    PUBLISHER_TYPES.find(type => type.slug === requested)?.slug ?? ALL_PUBLISHER_TYPES
+  return (
+    <Select
+      value={currentPublisherType}
+      onValueChange={value =>
+        update(
+          { publisher_type: value === ALL_PUBLISHER_TYPES ? undefined : value },
+          value === currentPublisherType ? undefined : ['sources', 'publisher_type', value],
+        )
+      }
     >
-      <Select
-        value={currentPublisherType}
-        onValueChange={handlePublisherTypeChange}
+      <SelectTrigger
+        aria-label={t('extracted.topics.sourcesFilterForm.publisherType_91d08a68')}
+        data-pw='sources-filter-publisher-type-trigger'
+        className={cn('w-52', FILTER_CONTROL_HEIGHT)}
       >
-        <SelectTrigger
-          aria-label={t('extracted.topics.sourcesFilterForm.publisherType_91d08a68')}
-          data-pw='sources-filter-publisher-type-trigger'
-          className={cn('w-52', FILTER_CONTROL_HEIGHT)}
-        >
-          <SelectValue
-            placeholder={t('extracted.topics.sourcesFilterForm.allPublisherTypes_22532c6a')}
-          />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value={ALL_PUBLISHER_TYPES}>
-            {t('extracted.topics.sourcesFilterForm.allPublisherTypes_22532c6a')}
+        <SelectValue
+          placeholder={t('extracted.topics.sourcesFilterForm.allPublisherTypes_22532c6a')}
+        />
+      </SelectTrigger>
+      <SelectContent>
+        <SelectItem value={ALL_PUBLISHER_TYPES}>
+          {t('extracted.topics.sourcesFilterForm.allPublisherTypes_22532c6a')}
+        </SelectItem>
+        {PUBLISHER_TYPES.map(type => (
+          <SelectItem
+            key={type.slug}
+            value={type.slug}
+            // oxlint-disable-next-line no-mistakes/playwright-literals -- dynamic identifier from row data
+            data-pw={`sources-filter-publisher-type-option-${type.slug}`}
+          >
+            {type.label}
           </SelectItem>
-          {PUBLISHER_TYPES.map(type => (
-            <SelectItem
-              key={type.slug}
-              value={type.slug}
-              // oxlint-disable-next-line no-mistakes/playwright-literals -- dynamic identifier from row data
-              data-pw={`sources-filter-publisher-type-option-${type.slug}`}
-            >
-              {type.label}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-    </ListFilters>
+        ))}
+      </SelectContent>
+    </Select>
   )
 }

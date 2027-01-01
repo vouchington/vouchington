@@ -73,7 +73,6 @@ export function TopHashtags({
     } catch (err) {
       if (generation === fetchGeneration.current) {
         requestedFiltersRef.current = activeFiltersRef.current
-        setMapping(activeFiltersRef.current.mapping)
         throw err
       }
     } finally {
@@ -146,12 +145,13 @@ export function TopHashtags({
       <TopHashtagFilters
         mapping={mapping}
         onQueryChange={updateQuery}
-        onSearch={nextMapping => {
-          if (nextMapping) {
-            if (nextMapping !== mapping) recordFilter('top-hashtags', 'mapping', nextMapping)
-            setMapping(nextMapping)
-          } else recordSearch('top-hashtags', q)
-          runSearch(nextMapping ? { mapping: nextMapping } : undefined)
+        onMappingChange={setMapping}
+        onSearch={() => {
+          const requested = requestedFiltersRef.current
+          const mappingChanged = mapping !== requested.mapping
+          if (mappingChanged) recordFilter('top-hashtags', 'mapping', mapping)
+          if (q !== requested.q || !mappingChanged) recordSearch('top-hashtags', q)
+          runSearch({ mapping })
         }}
         query={q}
       />

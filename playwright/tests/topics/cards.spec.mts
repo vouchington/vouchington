@@ -20,6 +20,7 @@ test.describe('Cards Page', () => {
 
     await page.getByTestId('list-filters-sort-trigger').press(' ')
     await page.getByTestId('list-filters-sort-option-best').click()
+    await page.getByTestId('list-filters-search-submit').click()
 
     await expect(page).toHaveURL(/sort=best/)
   })
@@ -33,6 +34,6 @@ test.describe('Cards Page', () => {
     const content = page.getByTestId('page-content-wrapper')
     await expect(content.getByTestId('list-filters-search-input')).toBeVisible()
     await expect(content.getByTestId('list-filters-search-submit')).toBeVisible()
-    await expect(content.getByTestId('list-filters-sort-trigger')).toBeVisible()
+    await expect(content.getByTestId('filter-menu-trigger')).toBeVisible()
   })
 })

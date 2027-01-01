@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { DomainsSearchForm } from '../domains-search-form'
 
@@ -24,6 +24,7 @@ describe('DomainsSearchForm after Back', () => {
 
     expect(box).toHaveValue('')
     expect(box).toHaveFocus()
+    fireEvent.click(screen.getByRole('button', { name: 'Filters' }))
     expect(screen.getByRole('combobox', { name: 'Blocked filter' })).toHaveTextContent(
       'All (blocked)',
     )
