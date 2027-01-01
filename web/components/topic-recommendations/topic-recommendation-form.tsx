@@ -1,5 +1,6 @@
 'use client'
 
+import { EditRetry } from '@/lib/edit-retry'
 import { UnsavedChangesGuard } from '@/components/shared/unsaved-changes-guard'
 import {
   getTopicRecommendationValidationError,
@@ -40,6 +41,7 @@ export function TopicRecommendationForm({ recommendation, initialType }: Props) 
   const uiLocale = useUiLocale()
   const { push, refresh } = useRouter()
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const retry = useRef(new EditRetry())
   const [dirty, setDirty] = useState(false)
   const [isSaved, setIsSaved] = useState(false)
   const [usernameDialogOpen, setUsernameDialogOpen] = useState(false)
@@ -65,6 +67,7 @@ export function TopicRecommendationForm({ recommendation, initialType }: Props) 
   async function handleSubmit(payload: TopicRecommendationMutationInput) {
     await submitTopicRecommendation(payload, {
       isEdit,
+      retry: retry.current,
       saved: buildTopicRecommendationMutationInput(defaults),
       recommendationId: recommendation?.id,
       turnstileToken: turnstile.token,

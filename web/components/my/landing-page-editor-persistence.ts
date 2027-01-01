@@ -1,3 +1,4 @@
+import { EditRetry } from '@/lib/edit-retry'
 import { reportMissingEntry } from './report-missing-entry'
 import { changedFields } from '@/lib/changed-fields'
 import type { Translator } from '@ts-shared/ui-messages'
@@ -15,6 +16,7 @@ import { toLandingPageItemInput } from '@/components/my/landing-pages-manager/op
 import type { LandingPageItem, LandingPageWithItems } from '@/types/landing-pages'
 
 export async function persistLandingPageDetails({
+  retry,
   t,
   page,
   title,
@@ -22,6 +24,7 @@ export async function persistLandingPageDetails({
   slug,
   onSaved,
 }: {
+  retry: EditRetry
   t: Translator
   page: Pick<LandingPageWithItems, 'id' | 'title' | 'subtitle' | 'slug'>
   title: string
@@ -30,13 +33,13 @@ export async function persistLandingPageDetails({
   onSaved: (saved: Omit<LandingPageWithItems, 'items'>) => void
 }) {
   try {
-    const { landing_page } = await updateMyLandingPage(
-      page.id,
-      changedFields(page, {
-        title,
-        subtitle: subtitle || null,
-        slug,
-      }),
+    const patch = changedFields(
+      page,
+      { title, subtitle: subtitle || null, slug },
+      retry.pending(page.id),
+    )
+    const { landing_page } = await retry.send(page.id, patch, () =>
+      updateMyLandingPage(page.id, patch),
     )
     const previousSlug = page.slug
     onSaved(landing_page)
