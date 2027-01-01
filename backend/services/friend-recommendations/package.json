@@ -31,7 +31,7 @@
     "@voucha/config": "workspace:^",
     "@voucha/types": "workspace:^",
     "@vouchington/postgres": "^0.14.0",
-    "valkyries": "^1.0.1"
+    "valkyries": "^1.1.0"
   },
   "devDependencies": {
     "@services/entity-relations": "workspace:^",

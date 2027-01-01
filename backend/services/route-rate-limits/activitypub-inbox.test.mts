@@ -6,7 +6,6 @@ import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic
 import { sentryCaptureExceptionMock } from '@voucha/test-helpers/vitest.setup.sentry-mock'
 import {
   isActivityPubInboxSenderRateLimited,
-  normalizeActivityPubInboxSenderLimitResult,
   recordActivityPubInboxAttempt,
   recordActivityPubInboxSenderDelivery,
   recordActivityPubInboxSenderDeliveryOnce,
@@ -18,21 +17,6 @@ function senderHostname(label: string): string {
 }
 
 describe('ActivityPub inbox sender rate limit', () => {
-  it.each([
-    [0, false],
-    [0n, false],
-    [1, true],
-    [1n, true],
-  ] as const)('normalizes sender-limit script result %s to %s', (result, expected) => {
-    expect(normalizeActivityPubInboxSenderLimitResult(result)).toBe(expected)
-  })
-
-  it('rejects an unexpected sender-limit script result', () => {
-    expect(() => normalizeActivityPubInboxSenderLimitResult(2)).toThrow(
-      'Unexpected ActivityPub inbox sender-limit result: 2',
-    )
-  })
-
   it('reports an attempt charge failure once and fails open', async () => {
     const error = new Error('Valkey unavailable')
     const ipParts = randomUUID().replaceAll('-', '').slice(8).match(/.{4}/g)

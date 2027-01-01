@@ -31,7 +31,7 @@
     "@ts-shared/utils": "workspace:^",
     "@vouchington/postgres": "^0.14.0",
     "sql-template-strings": "^2.2.2",
-    "valkyries": "^1.0.1"
+    "valkyries": "^1.1.0"
   },
   "devDependencies": {
     "@services/post-revisions": "workspace:^",

@@ -20,6 +20,6 @@
     "@data-stores/valkey": "workspace:^",
     "@data-stores/valkey-glide-mq": "workspace:^",
     "@modules/scheduled-job-manifest": "workspace:^",
-    "valkyries": "^1.0.1"
+    "valkyries": "^1.1.0"
   }
 }

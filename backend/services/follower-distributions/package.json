@@ -40,7 +40,7 @@
     "@ts-shared/utils": "workspace:^",
     "http-errors": "^2.0.1",
     "sql-template-strings": "^2.2.2",
-    "valkyries": "^1.0.1"
+    "valkyries": "^1.1.0"
   },
   "devDependencies": {
     "@modules/openai-utils": "workspace:^",
