@@ -182,6 +182,14 @@ describe('Bun project validation', () => {
 })
 
 describe('Bun emulator coordinators', () => {
+  it('keeps dotenv disabled for every coordinator including credentialed and web setup', () => {
+    for (const [project, suite] of Object.entries(suites)) {
+      const coordinator = coordinatorFor(project, suite)
+      if (coordinator)
+        expect(coordinator.command.slice(0, 2)).toEqual([process.execPath, '--no-env-file'])
+    }
+  })
+
   it('starts the AWS and GCS emulator hosts with the current Bun and no dotenv loading', () => {
     for (const [name, mode] of [
       ['backend-no-data-mocks', 'aws-gcs'],

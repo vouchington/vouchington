@@ -59,7 +59,7 @@ export const suites: Record<string, Suite> = {
   lambdas: { isolate: false, timeoutMs: 5_000, bail: 3, emulators: 'aws' },
   'lambdas-mocks': { isolate: true, timeoutMs: 5_000 },
   'web-integration': { isolate: false, timeoutMs: 5_000, bail: 3 },
-  // Reuse one API graph across the shard while the Node parent owns the stores and emulator.
+  // Reuse one API graph across the shard while the Bun parent owns the stores and emulator.
   'web-api': { isolate: false, timeoutMs: 5_000, bail: 3, maxWorkers: 1, emulators: 'stores-aws' },
   web: { isolate: true, timeoutMs: 5_000 },
   // A Node project whose files render client components, some under a per-file jsdom comment.
@@ -81,7 +81,7 @@ const awsPreload = './backend/test-helpers/vitest.setup.aws-emulator.mts'
 export function coordinatorFor(project: string, suite: Suite): Coordinator | undefined {
   if (project === 'web-integration') {
     return {
-      command: ['node', 'integration-tests/web/helpers/run-bun.mts'],
+      command: [process.execPath, '--no-env-file', 'integration-tests/web/helpers/run-bun.mts'],
       globalSetup: './integration-tests/web/helpers/global-setup.mts',
       requiredPreloads: [],
     }
@@ -90,7 +90,12 @@ export function coordinatorFor(project: string, suite: Suite): Coordinator | und
     const stores = './test-helpers/vitest.setup.data-stores.mts'
     const realAws = suite.credentialedAws === 'real'
     return {
-      command: ['node', 'test-helpers/bun-test/run-with-stores.mts', suite.credentialedAws],
+      command: [
+        process.execPath,
+        '--no-env-file',
+        'test-helpers/bun-test/run-with-stores.mts',
+        suite.credentialedAws,
+      ],
       globalSetup: realAws ? stores : [stores, awsSetup],
       runner: './test-helpers/vitest.runner.shared-db-scope-guard.mts',
       requiredPreloads: [
@@ -105,7 +110,7 @@ export function coordinatorFor(project: string, suite: Suite): Coordinator | und
     // The shared scope preload reports caught violations under Bun. Other Vitest
     // database runners have additional file or worker checks and remain unsupported.
     return {
-      command: ['node', awsWrapper, suite.emulators],
+      command: [process.execPath, '--no-env-file', awsWrapper, suite.emulators],
       globalSetup: ['./test-helpers/vitest.setup.data-stores.mts', awsSetup],
       runner: './test-helpers/vitest.runner.shared-db-scope-guard.mts',
       requiredPreloads: ['./test-helpers/vitest.setup.shared-db-scope-guard.mts', awsPreload],
