@@ -123,11 +123,9 @@ describe('bookmark target authorization', () => {
 
     const resolutions = resolveBookmarkTargets(viewer, targets)
 
-    expect(await Promise.all(targets.map(async target => (await resolutions.get(target)) ?? null))).toEqual([
-      null,
-      shown.id.toUpperCase(),
-      null,
-    ])
+    expect(
+      await Promise.all(targets.map(async target => (await resolutions.get(target)) ?? null)),
+    ).toEqual([null, shown.id.toUpperCase(), null])
   })
 
   it('fails closed for relation entity types without bookmark visibility support', async () => {
