@@ -79,7 +79,7 @@ export function NewsItemClusterRelatedItems({
           type='button'
           variant='ghost'
           size='sm'
-          className='h-auto px-2 py-1 text-xs text-muted-foreground hover:text-foreground'
+          className='-ml-2 h-auto px-2 py-1 text-xs text-muted-foreground hover:text-foreground'
           onClick={() => setExpanded(!isExpanded)}
           aria-expanded={isExpanded}
           aria-controls={storyItemsId}
@@ -149,6 +149,7 @@ export function NewsItemClusterRelatedItems({
               type='button'
               variant='ghost'
               size='sm'
+              className='-ml-2 px-2'
               disabled={loadingStoryItems}
               onClick={onLoadStoryMore}
               data-pw='news-item-cluster-related-load-more'
