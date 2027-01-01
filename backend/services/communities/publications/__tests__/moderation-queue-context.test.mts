@@ -1,3 +1,4 @@
+import { withPostgresTransactionForTest } from '@voucha/test-helpers/postgres-transaction'
 import { describe, it, expect, beforeAll } from 'vitest'
 import {
   createTestUser,
@@ -134,5 +135,37 @@ describe('searchCommunityModerationQueue — post_moderation_context', () => {
     expect('categories' in agentMod!).toBe(false)
     // agent_added_tags still present at public tier
     expect(ctx.agent_added_tags).toContain(topicSlug)
+  })
+
+  it('enriches queue entries sequentially on a borrowed transaction client', async () => {
+    const suffix = crypto.randomUUID().slice(0, 8)
+    const community = await insertTestCommunity({
+      createdById: author.id,
+      name: `PMC Queue Tx ${suffix}`,
+      slug: `pmc-queue-tx-${suffix}`,
+    })
+    const postId = await insertTestPost({
+      createdById: author.id,
+      slug: `pmc-queue-tx-post-${suffix}`,
+      title: `PMC Queue Tx Post ${suffix}`,
+      markdown: 'body',
+      communityId: community.id,
+    })
+    await insertTestModerationReport({
+      reporterUserId: reporter.id,
+      entityType: 'post',
+      entityId: postId,
+      reason: 'spam',
+    })
+    const result = await withPostgresTransactionForTest(tx =>
+      searchCommunityModerationQueue(community.id, {
+        limit: 50,
+        viewerTier: 'moderator',
+        query: tx,
+      }),
+    )
+    expect(result.entries).toHaveLength(1)
+    expect(result.entries[0]!.judgement).toBeNull()
+    expect(result.entries[0]!.post_moderation_context).not.toBeNull()
   })
 })

@@ -2,10 +2,7 @@ import { read, type QueryOptions } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 export type { CommunityBanEvasionContext } from './config.mts'
 import { assertMutableSortCursorIsCurrent } from './cursor-sort-keys.mts'
-import { applyDeletedTargetLabel } from './deleted-target-label.mts'
-import { attachJudgements } from './judgement-attach.mts'
-import { attachPostModerationContext } from './post-moderation-context-attach.mts'
-import { attachBanEvasionContext } from './ban-evasion-context-attach.mts'
+import { enrichModerationReports } from './enrich-reports.mts'
 import { maskReportTargetAuthor } from './target-author.mts'
 import type { PrivateUser } from '@services/users/types'
 import {
@@ -71,10 +68,7 @@ export async function listModerationReports(
   const hasNextPage = rows.length > limit
   let pageRows = hasNextPage ? (rows as PendingModerationReport[]).slice(0, limit) : rows
   if (cursorDirection === 'before') pageRows = pageRows.toReversed()
-  // ast-grep-ignore: no-three-sequential-awaits -- attachJudgements returns withJudgements consumed by attachPostModerationContext, whose withContext rows feed attachBanEvasionContext
-  const withJudgements = await attachJudgements(pageRows.map(applyDeletedTargetLabel), queryOptions)
-  const withContext = await attachPostModerationContext(withJudgements, 'staff', queryOptions)
-  const withBanEvasion = await attachBanEvasionContext(withContext, queryOptions)
+  const withBanEvasion = await enrichModerationReports(pageRows, queryOptions)
   const reports = withBanEvasion.map(report => maskReportTargetAuthor(report, viewer))
   return {
     reports,
