@@ -58,6 +58,9 @@ account holder, so it stays invisible to them.
   latest), and the `download_url` it carries return only requests the caller made. The account
   holder gets `404` for an administrator's request, and the administrator keeps the requests they
   made.
+- A suspended administrator cannot create, read or stream an export of another user's data (each
+  route returns `403` with `ACCOUNT_SUSPENDED`). A suspended user keeps access to create, read and
+  stream their own exports.
 - No notification is sent. The ready email, which carries a seven-day download link, goes only to the
   subject for an export they requested themselves.
 - An administrator's active export never blocks, or is revealed by a conflict on, the account

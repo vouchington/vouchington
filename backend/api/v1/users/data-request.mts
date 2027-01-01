@@ -22,24 +22,13 @@ import {
   type ChannelSubscription,
   type DataRequestStreamStatus,
 } from '@data-stores/valkey-pubsub'
+import { activeRequestConflict } from './data-request-conflict-response.mts'
 import { signExportDownloadUrlOrReport } from './data-request-download-url.mts'
 import { startSSE, pipeChannelToSSE, watchForAbortBeforeSSE } from '../../sse-helpers.mts'
 
 // An administrator can run an export for any account through the subject's own route (for example
 // a legal-process hold). Every read below is scoped to `currentUser`, so the account holder never
 // sees, downloads or is told about an export they did not request.
-const ACTIVE_EXPORT_CONFLICT_ERROR = 'A data export is already in progress'
-
-function activeRequestConflict(existing: UserDataRequest | null) {
-  if (!existing) return { error: ACTIVE_EXPORT_CONFLICT_ERROR }
-  return {
-    error: ACTIVE_EXPORT_CONFLICT_ERROR,
-    id: existing.id,
-    status: existing.status,
-    created_at: existing.created_at,
-    expires_at: existing.expires_at ?? null,
-  }
-}
 
 app.route('/api/v1/users/:idOrSlug/data-request').post(async (ctx: Context) => {
   const currentUser = await requireAuthForSuspendedException(
