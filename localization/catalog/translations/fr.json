@@ -8071,6 +8071,7 @@
 {"id":"copy.shared.reports.judgementFailed","value":"L’évaluation par l’IA n’a pas pu aboutir. Vous pouvez la relancer."},
 {"id":"copy.shared.reports.judgementSlow","value":"L’évaluation par l’IA prend plus de temps que prévu. Actualisez cette page pour vérifier à nouveau."},
 {"id":"copy.shared.reports.noReasons","value":"Aucun motif"},
+{"id":"copy.shared.reports.targetTotal","value":{"one":"{count} signalement pour cette cible dans cette vue","other":"{count} signalements pour cette cible dans cette vue"}},
 {"id":"copy.shared.requestError.archiveUpdate","value":"Impossible de modifier le statut d’archivage"},
 {"id":"copy.shared.requestError.authentication","value":"Échec de la connexion. Réessayez."},
 {"id":"copy.shared.requestError.backfills","value":"Impossible de charger les tâches de rattrapage"},

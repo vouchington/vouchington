@@ -8071,6 +8071,7 @@
 {"id":"copy.shared.reports.judgementFailed","value":"No se pudo completar la evaluación de la IA. Puedes volver a ejecutarla."},
 {"id":"copy.shared.reports.judgementSlow","value":"La evaluación de la IA está tardando más de lo esperado. Actualiza esta página para volver a comprobarlo."},
 {"id":"copy.shared.reports.noReasons","value":"Sin motivos"},
+{"id":"copy.shared.reports.targetTotal","value":{"one":"{count} denuncia sobre este elemento en esta vista","other":"{count} denuncias sobre este elemento en esta vista"}},
 {"id":"copy.shared.requestError.archiveUpdate","value":"No se pudo cambiar el estado de archivo"},
 {"id":"copy.shared.requestError.authentication","value":"No se pudo iniciar sesión. Vuelve a intentarlo."},
 {"id":"copy.shared.requestError.backfills","value":"No se pudieron cargar las tareas de relleno"},

@@ -108,7 +108,7 @@ function makeReport(overrides: Partial<AdminModerationReport> = {}): AdminModera
     reason: 'spam',
     note: null,
     status: 'pending',
-    report_count: 1,
+    report_count: 2,
     resolved_by_id: null,
     resolver_username: null,
     resolver_display_name: null,

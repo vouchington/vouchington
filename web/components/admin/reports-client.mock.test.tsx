@@ -112,16 +112,19 @@ describe('ReportsClient', () => {
     expect(mockResolveModerationReport).toHaveBeenCalledWith('report-1', 'reviewed')
   })
 
-  it('renders SLA and report-count badges', () => {
+  it.each([
+    [1, '1 report on this target in this view'],
+    [2, '2 reports on this target in this view'],
+  ] as const)('labels the target total for a count of %i', (count, label) => {
     const { container } = render(
       <ReportsClient
         viewerTier='staff'
-        data={makeReportsResponse({ report_count: 3 })}
+        data={makeReportsResponse({ report_count: count })}
       />,
     )
 
     expect(container.querySelector('[data-pw="moderation-sla-badge"]')).not.toBeNull()
-    expect(screen.getByText('3 reports')).toBeVisible()
+    expect(screen.getByText(label)).toBeVisible()
   })
 
   it.each([

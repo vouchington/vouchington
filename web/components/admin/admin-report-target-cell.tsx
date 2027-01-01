@@ -49,7 +49,7 @@ export function AdminReportTargetCell({
         {report.target_path ? (
           <Link
             href={report.target_path}
-            className='font-medium underline'
+            className='min-h-6 font-medium underline'
             prefetch={false}
           >
             <ReportTargetContent
@@ -74,14 +74,17 @@ export function AdminReportTargetCell({
         report.admin_action_path !== report.target_path ? (
           <Link
             href={report.admin_action_path}
-            className='inline-flex items-center gap-1 text-xs underline'
+            className='inline-flex min-h-6 items-center gap-1 text-xs underline'
             prefetch={false}
           >
             {t('extracted.admin.adminReportRow.moderationSurface_452781a6')}
             <ExternalLinkIcon className='size-3' />
           </Link>
         ) : null}
-        <ReportCountBadge count={report.report_count} />
+        <ReportCountBadge
+          count={report.report_count}
+          targetTotal
+        />
         {report.community_ban_evasion ? (
           <Popover>
             <PopoverTrigger

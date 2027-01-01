@@ -35,7 +35,13 @@ export function ModerationSlaBadge({ createdAt }: { createdAt: string }) {
   )
 }
 
-export function ReportCountBadge({ count }: { count: number | null | undefined }) {
+export function ReportCountBadge({
+  count,
+  targetTotal = false,
+}: {
+  count: number | null | undefined
+  targetTotal?: boolean
+}) {
   const t = useTranslations()
   const reportCount = typeof count === 'number' && Number.isFinite(count) ? count : 1
   return (
@@ -44,7 +50,9 @@ export function ReportCountBadge({ count }: { count: number | null | undefined }
       className='whitespace-nowrap'
       data-pw='moderation-report-count-badge'
     >
-      {t('shared.countLabel.format', { count: reportCount, unit: 'report' })}
+      {targetTotal
+        ? t('shared.reports.targetTotal', { count: reportCount })
+        : t('shared.countLabel.format', { count: reportCount, unit: 'report' })}
     </Badge>
   )
 }
