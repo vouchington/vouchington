@@ -37,7 +37,7 @@ export function VouchNoteEditor({
       <div data-focus-row={id}>
         {draft === null ? (
           <>
-            {note && <p className='whitespace-pre-wrap wrap-anywhere'>{note}</p>}
+            {note && <p className='mb-1 text-sm whitespace-pre-wrap wrap-anywhere'>{note}</p>}
             <Button
               variant='outline'
               data-focus-return
@@ -81,31 +81,40 @@ export function VouchNoteEditor({
               disabled={disabled || saving}
               className='min-w-0 space-y-2'
             >
-              <Label>
+              <Label className='block'>
                 {t('shared.webSearch.vouch.note')}
                 <Textarea
-                  className='w-full rounded-md border p-2'
+                  className='mt-2'
                   value={draft}
                   onChange={event => setDraft(event.target.value)}
                 />
               </Label>
-              {error && <p role='alert'>{error}</p>}
-              <Button
-                type='submit'
-                loading={saving}
-              >
-                {t('common.save')}
-              </Button>
-              <Button
-                type='button'
-                variant='outline'
-                onClick={() => {
-                  setDraft(null)
-                  setError('')
-                }}
-              >
-                {t('common.cancel')}
-              </Button>
+              {error && (
+                <p
+                  role='alert'
+                  className='text-sm text-destructive'
+                >
+                  {error}
+                </p>
+              )}
+              <div className='flex flex-wrap gap-2'>
+                <Button
+                  type='submit'
+                  loading={saving}
+                >
+                  {t('common.save')}
+                </Button>
+                <Button
+                  type='button'
+                  variant='outline'
+                  onClick={() => {
+                    setDraft(null)
+                    setError('')
+                  }}
+                >
+                  {t('common.cancel')}
+                </Button>
+              </div>
             </fieldset>
           </form>
         )}

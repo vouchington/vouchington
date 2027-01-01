@@ -31,7 +31,7 @@ vi.mock(
 function submit(address: string, note?: string) {
   fireEvent.click(screen.getByRole('button', { name: 'Vouch for a link' }))
   expect(screen.getByRole('dialog')).toHaveAccessibleDescription(
-    'Anyone can see the link in Community. Your followers can see you vouched for it if your likes visibility allows it.',
+    'Anyone can see the link in Community. Your likes visibility decides who can see your note and that you vouched.',
   )
   const field = screen.getByRole('textbox', { name: 'Web address' })
   if (note)
@@ -74,7 +74,11 @@ describe('VouchLinkButton', () => {
     const title = screen.getByRole('heading', { level: 1, name: 'Vouched Links' })
     const open = screen.getByRole('button', { name: 'Vouch for a link' })
     expect(title.parentElement).toContainElement(open)
-    expect(screen.getByText('Links you vouched for. Only you can see this list.')).toBeVisible()
+    expect(
+      screen.getByText(
+        'Links you vouched for. Your likes visibility decides who else can see them.',
+      ),
+    ).toBeVisible()
     const hint = screen.getByText('Add site:example.com to search one site.')
     expect(
       screen.getByPlaceholderText('Search by address or title').compareDocumentPosition(hint) &

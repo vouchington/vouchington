@@ -153,12 +153,18 @@ export function VouchLinkForm({ onChange }: { onChange?: (urlId: string) => void
         <Label htmlFor={`${inputId}-note`}>{t('shared.webSearch.vouch.note')}</Label>
         <Textarea
           id={`${inputId}-note`}
-          className='w-full rounded-md border p-2'
           value={note}
           onChange={event => setNote(event.target.value)}
           data-pw='vouch-link-note'
         />
-        {error && <p role='alert'>{error}</p>}
+        {error && (
+          <p
+            role='alert'
+            className='text-sm text-destructive'
+          >
+            {error}
+          </p>
+        )}
         <Button
           type='submit'
           loading={isSaving}

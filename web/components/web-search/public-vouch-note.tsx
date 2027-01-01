@@ -22,6 +22,7 @@ export function PublicVouchNote({
           entityId={authorId}
           reportedNote={{ vouchNoteId: note.id, text: note.text }}
           data-pw='report-vouch-note'
+          className='-my-3'
         />
       )}
     </span>
