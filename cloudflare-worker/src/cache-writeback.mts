@@ -1,7 +1,12 @@
 import type { ensureSession } from './auth/session-mint.mts'
 import { withEdgeSessionCookies } from './auth/session-cookies.mts'
 import { CACHE_RESULT, INTERNAL_FILL_PROBE, INTERNAL_CACHE_VARY_HEADER } from './cache-headers.mts'
-import { NO_STORE_HEADERS, withFailureNoStoreHeaders, withHeaders } from '@vouchington/edge'
+import {
+  appendHeaders,
+  NO_STORE_HEADERS,
+  withFailureNoStoreHeaders,
+  withHeaders,
+} from '@vouchington/edge'
 
 type CacheWritebackOptions = {
   edgeSession: Awaited<ReturnType<typeof ensureSession>>
@@ -46,9 +51,7 @@ export function finalizeOriginResponse({
   const responseForClient = forceNoStore
     ? withHeaders(sanitizedResponse, NO_STORE_HEADERS)
     : withFailureNoStoreHeaders(sanitizedResponse)
-  const headers = {
-    'x-voucha-cache': 'BYPASS',
-    'server-timing': `origin;dur=${fetchDuration}`,
-  }
-  return withEdgeSessionCookies(withHeaders(responseForClient, headers), edgeSession, isProduction)
+  const timed = appendHeaders(responseForClient, [['server-timing', `origin;dur=${fetchDuration}`]])
+  const response = withHeaders(timed, { 'x-voucha-cache': 'BYPASS' })
+  return withEdgeSessionCookies(response, edgeSession, isProduction)
 }

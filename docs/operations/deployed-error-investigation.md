@@ -50,6 +50,27 @@ response closed
 A query's duration includes the wait for a pool connection, except on a borrowed client such as a
 transaction's. A cursor's duration lasts until it closes.
 
+Outside production (staging and local), API responses also carry a `Server-Timing` header, which
+browser devtools show in the request's timing view
+([`server-timing.mts`](../../backend/api/context/server-timing.mts)). Event streams get none.
+
+```text
+server-timing: ttfb;dur=41.7, db;dur=58.3;desc="db summed, queries=6", origin;dur=63
+```
+
+| Entry    | Meaning                                                                          |
+| -------- | -------------------------------------------------------------------------------- |
+| `ttfb`   | API time until the response headers were written                                 |
+| `db`     | Durations of the queries finished by then, summed. Not wall time: they overlap   |
+| `origin` | Added by the Cloudflare Worker: its wait for the origin, or for its cached entry |
+
+- The header covers only work before the first byte. A streamed body is not in it.
+- A response that went through the Worker's shared cache, including the request that filled it,
+  carries only `origin`: the Worker drops the API's entries before storing. Signed-in
+  requests and writes skip that cache and carry all three.
+- Pages rendered on the server call the API from the web server, so those timings never reach the
+  browser.
+
 ## Escalation
 
 Escalate a confirmed regression with bounded, redacted evidence and the last

@@ -18,8 +18,20 @@ import type { Env } from './types.mts'
 import { isHtmlResponse, isInvalidWebDocumentResponse } from './web-document-response.mts'
 import { isCachePlaceholderNonceValid } from './env-validation.mts'
 
+// Server-Timing describes one origin request, so a stored copy would replay it to later ones.
+const withoutServerTiming = (response: Response): Response => {
+  if (!response.headers.has('server-timing')) return response
+  const headers = new Headers(response.headers)
+  headers.delete('server-timing')
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  })
+}
+
 export const finalizeCachedOriginResponse = async (
-  originResponse: Response,
+  received: Response,
   input: {
     audience: CacheAudience
     cacheTagOverride?: string
@@ -28,6 +40,7 @@ export const finalizeCachedOriginResponse = async (
     target: RouteTarget
   },
 ): Promise<Response> => {
+  const originResponse = withoutServerTiming(received)
   if (isInvalidWebDocumentResponse(originResponse, input.target, input.pathname)) {
     return edgeErrorResponse(502, 'Bad Gateway', 'BAD_GATEWAY')
   }

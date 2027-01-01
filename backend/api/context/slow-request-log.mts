@@ -1,9 +1,11 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { performance } from 'node:perf_hooks'
 import onError from '@modules/on-error'
+import { isProductionEnvironment } from '@ts-shared/deploy-environment'
 import { startRequestQueryStats } from '@modules/utils/request-context'
 import type { RequestQueryStats } from '@modules/utils/request-query-stats'
 import { isSSEResponse } from '../sse-helpers.mts'
+import { appendServerTiming } from './server-timing.mts'
 
 // A constant rather than DynamicConfig: it only decides what gets logged, and no existing config
 // covers it. One second is well past a healthy API response, so lines stay rare.
@@ -21,6 +23,8 @@ export type SlowRequestLogOptions = {
  * closed so that streamed work counts. The line carries the route pattern and query annotation
  * names only: never the path, query string, ids, caller or SQL. Event streams stay open by design
  * and are never logged. Runs inside the request context store.
+ *
+ * Outside production the same measurements also go out as the `Server-Timing` response header.
  */
 export function createSlowRequestLogListener<Result>(
   listener: (req: IncomingMessage, res: ServerResponse) => Result,
@@ -33,14 +37,19 @@ export function createSlowRequestLogListener<Result>(
     log = line => console.log(line),
   } = options
 
+  const sendServerTiming = !isProductionEnvironment()
+
   return (req, res) => {
     const startedAt = now()
     const stats = startRequestQueryStats()
     let firstByteMs: number | undefined
     const writeHead = res.writeHead
-    // oxlint-disable-next-line no-mistakes/no-object-mutation -- Node reports no event when headers are written, so this response's writeHead is wrapped to time the first byte.
+    // oxlint-disable-next-line no-mistakes/no-object-mutation -- Node reports no event when headers are written, so this response's writeHead is wrapped to time the first byte and add Server-Timing.
     res.writeHead = function (this: ServerResponse, ...args: Parameters<typeof writeHead>) {
-      firstByteMs ??= now() - startedAt
+      if (firstByteMs === undefined) {
+        firstByteMs = now() - startedAt
+        if (sendServerTiming) appendServerTiming(this, firstByteMs, stats)
+      }
       return writeHead.apply(this, args)
     } as typeof writeHead
     res.once('close', () => {

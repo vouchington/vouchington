@@ -96,6 +96,7 @@ export const backendNoDataUnitTestFiles = [
   'backend/modules/model-providers/google-client.no-data.test.mts',
   'backend/modules/model-providers/openai-generate.no-data.test.mts',
   'backend/modules/utils/http-egress-guardrail.no-data.test.mts',
+  'backend/api/context/server-timing.no-data.test.mts',
   'backend/api/response-helpers.no-data.test.mts',
   'backend/api/v1/reports/__tests__/reports-query-contract.no-data.test.mts',
   'backend/api/v1/users/__tests__/data-request-conflict-response.no-data.test.mts',
