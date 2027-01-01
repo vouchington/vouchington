@@ -1,6 +1,5 @@
 import type { TransactionQuery } from '@data-stores/psql/types'
 import { decryptSecret } from '@modules/token-secrets'
-import type { PrivateUser } from '@services/users/types'
 import { selectParticipantNoticeSubmissions } from './bounded-reads.mts'
 import { isCopyrightEuRedressEnabled } from './config.mts'
 import {
@@ -148,5 +147,3 @@ export async function buildEuParticipantCase(
     dispute_settlements_page_info: data.settlements.page_info,
   }
 }
-
-export type EuParticipantViewer = Pick<PrivateUser, 'id'>
