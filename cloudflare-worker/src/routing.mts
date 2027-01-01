@@ -1,6 +1,5 @@
 import { isRemovedSideloadRoute } from '@ts-shared/url-signing/media-source-policy'
 import { edgeErrorResponse } from '@vouchington/edge'
-import { getMarkdownAliasOriginPath } from './markdown-aliases.mts'
 import { getOAuthBrokerCallbackOriginPath } from './oauth-broker-callback-routing.mts'
 import { isOAuthAuthorizationServerRoute } from './oauth-authorization-server-routing.mts'
 import { getSitemapOriginPath, isSitemapRoute } from './sitemap-routing.mts'
@@ -30,6 +29,9 @@ const ORIGIN_ERROR_MESSAGES: Record<RouteTarget, string> = {
 export const API_ROUTE_RE = /^\/api(?:\/|$)/i
 const INFRA_ROUTE_RE = /^\/infra(?:\/|$)/i
 const MD_ROUTE_RE = /^\/md(?:\/|$)/i
+// The backend owns every `.md` URL and answers 404 for the ones it does not serve. A hostname or a
+// URL can itself end in `.md` (Moldova's domain, a README), so those two pages stay with the web app.
+const MD_EXTENSION_ROUTE_RE = /^\/(?!(?:domain|url)\/).+\.md$/
 export const RSS_ROUTE_RE = /^\/rss(?:\/|$)/i
 // WELL_KNOWN_ROUTE_RE is intentionally broad — it forwards every /.well-known/* path to backend
 // (webfinger/nodeinfo), but worker-owned static documents (security.txt, api-catalog, etc.) are
@@ -59,7 +61,7 @@ export const getRouteTarget = (pathname: string): RouteTarget => {
     return 'sitemaps'
   }
 
-  if (getMarkdownAliasOriginPath(pathname) || getOAuthBrokerCallbackOriginPath(pathname)) {
+  if (MD_EXTENSION_ROUTE_RE.test(pathname) || getOAuthBrokerCallbackOriginPath(pathname)) {
     return 'backend'
   }
 
@@ -101,4 +103,4 @@ export function rejectRemovedSideloadRoute(pathname: string): Response | undefin
 
 export const getOriginPathOverride = (pathname: string): string | null =>
   getOAuthBrokerCallbackOriginPath(pathname) ??
-  (isSitemapRoute(pathname) ? getSitemapOriginPath(pathname) : getMarkdownAliasOriginPath(pathname))
+  (isSitemapRoute(pathname) ? getSitemapOriginPath(pathname) : null)

@@ -10,7 +10,7 @@ import {
 import { getTopicIdsCached } from '@services/entity-fetch/search-caches'
 import { parseTopicsSearchParams, toSignedOutSearchQuery } from '@services/search-params'
 
-import { getTopicTypeSlug } from '@voucha/types/entities/topic'
+import { getTopicTypeSlug, topicTypes } from '@voucha/types/entities/topic'
 import { toFrontmatter } from '@modules/utils'
 import { linkUserText } from './markdown-link.mts'
 
@@ -21,15 +21,15 @@ function sendMarkdown(ctx: Context, content: string): void {
   ctx.response.buffer(Buffer.from(content, 'utf8'), MD_CONTENT_TYPE)
 }
 
-function parseTypeConstraint(value: unknown): string[] {
-  if (typeof value !== 'string') return []
-  return value.split(',').flatMap(v => {
-    const trimmed = v.trim()
-    return trimmed ? [trimmed] : []
-  })
+app.route('/md/topics').get(sendTopicList)
+app.route('/topics.md').get(sendTopicList)
+
+app.route('/md/topics/:idOrSlug').get(ctx => sendTopic(ctx))
+for (const [topicType, { slug }] of Object.entries(topicTypes)) {
+  app.route(`/${slug}/:idOrSlug.md`).get(ctx => sendTopic(ctx, topicType))
 }
 
-app.route('/md/topics').get(async (ctx: Context) => {
+async function sendTopicList(ctx: Context): Promise<void> {
   const { shouldReturnEmpty, searchOptions } = await parseTopicsSearchParams(
     toSignedOutSearchQuery(ctx.query),
     getPaginationLimits(25),
@@ -87,20 +87,16 @@ app.route('/md/topics').get(async (ctx: Context) => {
   }
 
   sendMarkdown(ctx, lines.join('\n'))
-})
+}
 
-app.route('/md/topics/:idOrSlug').get(async (ctx: Context) => {
+/** With `topicType`, a topic of another type is not found. */
+async function sendTopic(ctx: Context, topicType?: string): Promise<void> {
   // The by-any cache is keyed by the id, slug or alias and follows merges, so a repeat request
   // costs no resolution query.
   const resolved = await getTopicByAnyWithRedirectCached(ctx.params.idOrSlug!)
   ctx.assert(resolved, 404, 'Topic not found')
   const { topic } = resolved
-  const topicTypes = parseTypeConstraint(ctx.query.topic_types)
-  ctx.assert(
-    topicTypes.length === 0 || topicTypes.includes(topic.topic_type),
-    404,
-    'Topic not found',
-  )
+  ctx.assert(!topicType || topic.topic_type === topicType, 404, 'Topic not found')
   ctx.assert(!topic.is_noindexed, 404, 'Topic not found')
 
   setPublicCacheHeaders(ctx)
@@ -117,4 +113,4 @@ app.route('/md/topics/:idOrSlug').get(async (ctx: Context) => {
   })
 
   sendMarkdown(ctx, `${frontmatter}\n\n# ${topic.name}\n\n${topic.markdown}\n`)
-})
+}

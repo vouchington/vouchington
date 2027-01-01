@@ -267,28 +267,4 @@ describe('worker fetch handler — response headers and edge behaviors', () => {
     ])
     expect(fetchSpy).not.toHaveBeenCalled()
   })
-
-  it('rewrites .md aliases to backend markdown routes', async () => {
-    let capturedRequest: Request | undefined
-    globalThis.fetch = vi.fn<VitestLooseMock>((request: Request) => {
-      capturedRequest = request
-      return Promise.resolve(new Response('markdown'))
-    }) as unknown as typeof fetch
-
-    const env: Env = {
-      BACKEND_ORIGIN: 'https://backend.example.com',
-      WEB_ORIGIN: 'https://web.example.com',
-    }
-
-    const response = await worker.fetch(
-      new Request('https://voucha.ai/review/amex-gold.md'),
-      env,
-      createContext(env),
-    )
-
-    expect(response.status).toBe(200)
-    expect(capturedRequest?.url).toBe(
-      'https://backend.example.com/md/posts/amex-gold?post_types=review',
-    )
-  })
 })

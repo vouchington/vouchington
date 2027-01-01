@@ -7,7 +7,10 @@ import { toFrontmatter } from '@modules/utils'
 const siteOrigin = process.env.SITE_ORIGIN ?? 'https://voucha.ai'
 const MD_CONTENT_TYPE = 'text/markdown; charset=utf-8'
 
-app.route('/md/users/:idOrUsername').get(async (ctx: Context) => {
+app.route('/md/users/:idOrUsername').get(sendUser)
+app.route('/user/:idOrUsername.md').get(sendUser)
+
+async function sendUser(ctx: Context): Promise<void> {
   const user = await getUserPublicByAnyCached(ctx.params.idOrUsername!)
   ctx.assert(user, 404, 'User not found')
 
@@ -24,4 +27,4 @@ app.route('/md/users/:idOrUsername').get(async (ctx: Context) => {
   const displayName = user.username ?? 'Anonymous'
   const body = `${frontmatter}\n\n# ${displayName}\n\nProfile page for ${displayName}.\n`
   ctx.response.buffer(Buffer.from(body, 'utf8'), MD_CONTENT_TYPE)
-})
+}

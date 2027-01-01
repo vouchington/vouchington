@@ -99,23 +99,6 @@ describe('posts', () => {
       expect(response.text).not.toContain(`https://voucha.ai/data-point/${slug}`)
     })
 
-    it('enforces detail post type constraints', async () => {
-      const random = Math.random().toString(36).slice(2, 8)
-      const postId = await insertTestPost({
-        title: `Typed Constraint MD Post ${random}`,
-        slug: `typed-constraint-md-post-${random}`,
-        createdById: user.id,
-        markdown: 'Typed constraint content.',
-        postType: 'blog_post',
-        broadcast: 'everyone',
-        privacy: 'public',
-      })
-      await setMarkdownPostVotesForTest({ postId, countUp: 1 })
-      const request = createRequest()
-      await request.get(`/md/posts/${postId}?post_types=review`).expect(404)
-      await request.get(`/md/posts/${postId}?post_types=blog_post`).expect(200)
-    })
-
     it('uses AI summary markdown for story details', async () => {
       const random = Math.random().toString(36).slice(2, 8)
       const feed = await insertTestRssFeedDirect({})
