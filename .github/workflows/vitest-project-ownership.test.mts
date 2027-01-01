@@ -38,7 +38,7 @@ const bunCommands = new Map<string, string>()
 for (const project of Object.keys(projectToJob())) {
   if (project === budgetProject) {
     bunCommands.set(
-      `node ${budgetRunner} --batch "coverage-bun/$project" --workers 1 "\${coverage_args[@]}" || status=$?`,
+      `bun --no-env-file ${budgetRunner} --batch "coverage-bun/$project" --workers 1 "\${coverage_args[@]}" || status=$?`,
       project,
     )
     continue

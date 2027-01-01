@@ -65,11 +65,13 @@ export async function runDataStores(args: string[], run = runWebChild) {
       'Shared workers retain module state across files. Verify results against isolated runs.',
     )
   const result = await run(
-    process.execPath,
+    'bun',
     [
+      '--no-env-file',
       'test-helpers/bun-test/run-with-aws-emulator.mts',
       'aws-gcs',
-      process.execPath,
+      'bun',
+      '--no-env-file',
       fileURLToPath(import.meta.resolve('./data-store-batches.mts')),
       reports,
       String(workers),

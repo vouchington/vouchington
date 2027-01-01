@@ -50,12 +50,12 @@ For a local Bun diagnostic, initialize the backend worktree, load its test envir
 
 ```sh
 source .env
-node test-helpers/bun-test/platform-stats.mts --list
-node test-helpers/bun-test/platform-stats.mts backend/api/v1/platform-stats/platform-stats.test.mts --junit platform-stats.junit.xml
-node test-helpers/bun-test/platform-stats.mts --batch /tmp/budget-reports --coverage
+bun --no-env-file test-helpers/bun-test/platform-stats.mts --list
+bun --no-env-file test-helpers/bun-test/platform-stats.mts backend/api/v1/platform-stats/platform-stats.test.mts --junit platform-stats.junit.xml
+bun --no-env-file test-helpers/bun-test/platform-stats.mts --batch /tmp/budget-reports --coverage
 ```
 
-Pass a new directory to `--batch`. Each file gets a subdirectory with JUnit XML and optional LCOV. The Node parent prepares the stores and AWS and GCS emulators once. Every file runs in its own Bun process with a fresh private Valkey container that the parent removes after the run. A batch runs one file at a time by default. Set `--workers 2` or `--workers 3` if the machine has room for multiple containers and processes.
+Pass a new directory to `--batch`. Each file gets a subdirectory with JUnit XML and optional LCOV. The Bun parent prepares the stores and AWS and GCS emulators once. Every file runs in its own Bun process with a fresh private Valkey container that the parent removes after the run. A batch runs one file at a time by default. Set `--workers 2` or `--workers 3` if the machine has room for multiple containers and processes.
 
 When a backend-unit selection includes any budget file, CI reserves the first shard for the entire Bun batch with one worker. The manual `bun_budget_trial` dispatch runs just this shard with diagnostics and coverage. Run `pnpm exec vitest run --project backend-platform-stats-cache` for comparison.
 
@@ -92,7 +92,7 @@ Run the self-contained check with `bun --no-env-file test-helpers/bun-test/run.m
 From an initialized backend worktree on Linux with its test database, Valkey and test environment ready, pass explicit paths from the backend-data-stores project and a new report directory.
 
 ```sh
-node test-helpers/bun-test/data-stores.mts --reports /tmp/store-results backend/data-stores/psql/cursors.test.mts
+bun --no-env-file test-helpers/bun-test/data-stores.mts --reports /tmp/store-results backend/data-stores/psql/cursors.test.mts
 ```
 
 The diagnostic starts the data stores and AWS and GCS emulators once. It closes each file’s setup stores after the final queue drain. It runs up to 16 files at a time with two isolated Bun workers, then replaces the workers to limit memory growth. On a host with more memory, add `--workers 3` to run batches of 24 files. Both modes budget eight files per worker on average. Larger batches reduce process starts but retain more memory before each restart. Each numbered subdirectory contains its own JUnit and LCOV files by default. Set `VITEST_COVERAGE_ENABLED=false` to collect JUnit alone. A failed batch stops the run. Use a fresh directory when repeating it.

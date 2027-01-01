@@ -33,15 +33,18 @@ function runTrial(directory: string, mode: string) {
           mkdir -p backend/services
           touch "$FIRST" "$SECOND"
         fi
-        bun() {
-          case "$2" in
-            --eval) echo 3 ;;
-            */backend-bun.mts) command bun "$@" ;;
-            *) return 9 ;;
-          esac
-        }
         node() {
           case "$1" in
+            */data-stores.mts) return 9 ;;
+            *) echo "profile $*" ;;
+          esac
+        }
+        bun() {
+          [[ "$1" == --no-env-file ]] || return 9
+          shift
+          case "$1" in
+            --eval) echo 3 ;;
+            */backend-bun.mts) command bun --no-env-file "$@" ;;
             */data-stores.mts)
               [[ "$2" == --shared && "$7" == "$FIRST" && "$8" == "$SECOND" && "$#" == 8 ]] || return 9
               for i in 1 2; do
@@ -58,7 +61,7 @@ function runTrial(directory: string, mode: string) {
                   printf 'SF:%s\\nend_of_record' "$file" > "$6/$i/lcov.info"
                 fi
               done ;;
-            *) echo "profile $*" ;;
+            *) return 9 ;;
           esac
         }
         psql() { echo "open_legal_holds|0"; }

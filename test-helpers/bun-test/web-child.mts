@@ -1,7 +1,7 @@
 import { spawn, type ChildProcess } from 'node:child_process'
 import { once } from 'node:events'
 
-// The CLI and Node coordinator may each be the only process sent SIGTERM. Forward it down
+// The CLI and coordinator may each be the only process sent SIGTERM. Forward it down
 // the chain and let the coordinator finish cleanup before the CLI returns.
 export async function runWebChild(
   command: string,
