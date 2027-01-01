@@ -1,5 +1,4 @@
-import type { Page } from '@playwright/test'
-import { expect, test } from '../../helpers/test.mts'
+import { expect, test, type Page } from '../../helpers/test.mts'
 import { openFilterMenu } from '../../helpers/list-filters.mts'
 import { withCleanUser } from '../../helpers/auth.mts'
 import { navigateTo } from '../../helpers/hydration.mts'

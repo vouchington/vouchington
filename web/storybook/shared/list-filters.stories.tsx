@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
+import { FilterControls } from '@/components/shared/filter-controls'
 import { ListFilters } from '@/components/shared/list-filters'
 import { ListFiltersSortSelect } from '@/components/shared/list-filters-sort-select'
 import { HackerNewsFilterToggle } from '@/components/hacker-news/hacker-news-filter-toggle'
@@ -44,6 +45,35 @@ export const WithFilterMenu: Story = {
         defaultSort='new'
         sortOptions={sortOptions}
         filters={[{ param: 'hacker_news', control: <HackerNewsFilterToggle searchKind='posts' /> }]}
+      />
+    </Frame>
+  ),
+}
+
+export const FilterMenuWithActiveFilter: Story = {
+  render: () => (
+    <Frame>
+      <FilterControls
+        filters={[
+          {
+            key: 'sort',
+            label: 'Sort',
+            active: true,
+            control: (
+              <ListFiltersSortSelect
+                value='best'
+                options={sortOptions}
+                onValueChange={() => {}}
+              />
+            ),
+          },
+          {
+            key: 'hacker_news',
+            active: false,
+            control: <HackerNewsFilterToggle searchKind='posts' />,
+          },
+        ]}
+        onSubmit={() => {}}
       />
     </Frame>
   ),
