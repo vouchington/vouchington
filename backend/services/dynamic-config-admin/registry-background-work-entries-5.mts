@@ -136,10 +136,6 @@ export const backgroundWorkRegistryEntries5 = {
       bloom_batch_size: 'Bloom batch size for bookmarks processing.',
       bloom_lookup_batch_size: 'Bloom lookup batch size for bookmarks processing.',
       set_bookmark_max_targets: 'Maximum targets admitted by one MCP or REST bookmark batch.',
-      inline_read_batch_size:
-        'Most read marks the inline news view saves in one request, never above the bookmark batch maximum.',
-      inline_read_batch_delay_ms:
-        'Milliseconds the inline news view collects read marks before saving a batch that is not full.',
     },
   }),
   'mcp-tools-work-config': defineBoundedWorkNamespace({

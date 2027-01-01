@@ -8,15 +8,10 @@ import {
 import { useTranslations } from '@/lib/i18n/use-translations'
 import onError from '@/lib/on-error'
 
-// Used only when a listing carries no settings, which signed-in listings always do.
-const FALLBACK_BATCH_SIZE = 25
-const FALLBACK_BATCH_DELAY_MS = 200
+const BATCH_SIZE = 25
+const BATCH_DELAY_MS = 200
 
-export function useInlineReadBatches(
-  viewerId: string | undefined,
-  batchLimit = FALLBACK_BATCH_SIZE,
-  batchDelayMs = FALLBACK_BATCH_DELAY_MS,
-) {
+export function useInlineReadBatches(viewerId: string | undefined, batchLimit?: number) {
   const t = useTranslations()
   const [marked, setMarked] = useState<ReadonlySet<string>>(new Set())
   const add = useRef<((id: string) => void) | null>(null)
@@ -28,6 +23,10 @@ export function useInlineReadBatches(
 
   useEffect(() => {
     if (!viewerId) return
+    const batchSize =
+      batchLimit && Number.isSafeInteger(batchLimit)
+        ? Math.max(1, Math.min(BATCH_SIZE, batchLimit))
+        : BATCH_SIZE
     const pending = new Set<string>()
     const cleared = new Set<string>()
     let timer: ReturnType<typeof setTimeout> | undefined
@@ -49,7 +48,7 @@ export function useInlineReadBatches(
     })
 
     const sendNext = () => {
-      const ids = [...pending].slice(0, batchLimit)
+      const ids = [...pending].slice(0, batchSize)
       for (const id of ids) pending.delete(id)
       return saveInlineReadBatch(viewerId, ids).catch((err: unknown) => {
         if (!disposed) reportError(err)
@@ -78,8 +77,8 @@ export function useInlineReadBatches(
     add.current = id => {
       if (cleared.has(id)) return
       pending.add(id)
-      if (pending.size >= batchLimit) flush()
-      else timer ??= setTimeout(flush, batchDelayMs)
+      if (pending.size >= batchSize) flush()
+      else timer ??= setTimeout(flush, BATCH_DELAY_MS)
     }
     window.addEventListener('pagehide', drain)
     return () => {
@@ -89,7 +88,7 @@ export function useInlineReadBatches(
       unsubscribe()
       drain()
     }
-  }, [viewerId, batchLimit, batchDelayMs])
+  }, [viewerId, batchLimit])
 
   const enqueue = useCallback((id: string) => add.current?.(id), [])
   return { marked, enqueue }

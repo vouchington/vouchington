@@ -56,16 +56,6 @@ function newsItemKeys(items: readonly (Item | null | undefined)[]) {
   }
 }
 
-function inlineReadBatchSettings() {
-  return {
-    bookmark_batch_limit: Math.min(
-      getBookmarksWorkLimit('set_bookmark_max_targets'),
-      getBookmarksWorkLimit('inline_read_batch_size'),
-    ),
-    bookmark_batch_delay_ms: getBookmarksWorkLimit('inline_read_batch_delay_ms'),
-  }
-}
-
 export function getNewsListingSidecars(
   currentUser: PrivateUser | null,
   itemsPromise: Promise<readonly (Item | null | undefined)[]>,
@@ -81,7 +71,7 @@ export function getNewsListingSidecars(
     }
   }
   return {
-    ...(currentUser && inlineReadBatchSettings()),
+    ...(currentUser && { bookmark_batch_limit: getBookmarksWorkLimit('set_bookmark_max_targets') }),
     rss_feed_item_embeds: itemsPromise.then(items =>
       getRssFeedItemEmbedsByItems(
         items.filter(item => item != null),

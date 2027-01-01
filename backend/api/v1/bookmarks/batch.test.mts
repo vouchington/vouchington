@@ -43,29 +43,6 @@ describe('PUT /api/v1/bookmarks/batch', () => {
     for (const listing of listings) expect(listing.body.bookmark_batch_limit).toBe(1)
   })
 
-  it('advertises the inline read batch settings in signed-in listings', async () => {
-    const reader = await createTestUser()
-    const request = createRequest()
-    await request.authenticateAs(reader)
-    await bookmarksWorkConfig.waitForInitialization()
-    const listing = () => request.get('/api/v1/feeds/rss_feed_items/any').expect(200)
-
-    expect((await listing()).body).toMatchObject({
-      bookmark_batch_limit: 25,
-      bookmark_batch_delay_ms: 200,
-    })
-    onTestFinished(
-      overrideDynamicConfigFieldsForTest(bookmarksWorkConfig, {
-        inline_read_batch_size: 10,
-        inline_read_batch_delay_ms: 750,
-      }),
-    )
-    expect((await listing()).body).toMatchObject({
-      bookmark_batch_limit: 10,
-      bookmark_batch_delay_ms: 750,
-    })
-  })
-
   it('sets two read bookmarks in one batch and skips an unavailable item', async () => {
     const [reader, topic] = await Promise.all([createTestUser(), createTestTopic()])
     const feedId = await createTestRssFeedWithTiming(topic.id)

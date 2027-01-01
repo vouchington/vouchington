@@ -79,8 +79,7 @@ function body(selectedIds: string[], time_range: '1d' | '1m' | '1y' | 'all', has
     posts: {},
     posts_metrics: {},
     rss_feed_bookmarks: {},
-    bookmark_batch_limit: 25,
-    bookmark_batch_delay_ms: 200,
+    bookmark_batch_limit: 500,
   }
 }
 const common: Pick<

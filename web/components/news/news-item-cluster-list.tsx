@@ -130,7 +130,6 @@ export function ArticleCardClusters({
             <InlineReadingProvider
               viewerId={viewerId}
               batchLimit={data.bookmark_batch_limit}
-              batchDelayMs={data.bookmark_batch_delay_ms}
               clusters={news.visibleClusters}
               expandedStoryIds={news.expandedStoryIds}
               contentHtml={news.allContentHtml}

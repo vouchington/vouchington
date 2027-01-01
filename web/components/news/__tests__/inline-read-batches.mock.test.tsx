@@ -65,18 +65,6 @@ describe('inline read delivery', () => {
     expect(save).toHaveBeenCalledTimes(3)
   })
 
-  it('waits for the configured delay before saving a partial batch', async () => {
-    vi.useFakeTimers()
-    vi.mocked(markRssItemsRead).mockResolvedValue(['a'])
-    const { result, unmount } = renderHook(() => useInlineReadBatches('alice', 10, 1000))
-    result.current.enqueue('a')
-    await act(async () => vi.advanceTimersByTimeAsync(999))
-    expect(markRssItemsRead).not.toHaveBeenCalled()
-    await act(async () => vi.advanceTimersByTimeAsync(1))
-    expect(markRssItemsRead).toHaveBeenCalledExactlyOnceWith(['a'], 'alice')
-    unmount()
-  })
-
   it('flushes a delayed write for the old viewer on account change and does not replay it', async () => {
     vi.useFakeTimers()
     vi.mocked(markRssItemsRead).mockResolvedValue(['a'])
