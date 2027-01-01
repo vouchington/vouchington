@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import type { PaginatedPageFetcher } from '@vouchington/api-client/paginated-list'
 import { usePaginatedList, type PaginatedListParams } from '@/hooks/use-paginated-list'
 import { mergeRecords } from '@ts-shared/utils/collections'
 import { useAuth } from '@/lib/auth/context'
@@ -18,12 +19,13 @@ import { useNewsItemStoryContinuations } from './use-news-item-story-continuatio
 
 export type NewsItemClusterData = ReturnType<typeof useNewsItemClusters>['visibleClusters'][number]
 
-export function useNewsItemClusters(
-  data: MediaListing,
+export function useNewsItemClusters<T extends MediaListing>(
+  data: T,
   nextPageEndpoint: string,
   nextPageParams: PaginatedListParams,
+  fetchPage?: PaginatedPageFetcher<T>,
 ) {
-  const pagination = usePaginatedList(data, nextPageEndpoint, nextPageParams)
+  const pagination = usePaginatedList(data, nextPageEndpoint, nextPageParams, { fetchPage })
   const { pages } = pagination
   const viewerId = useAuth().currentUser?.id ?? null
   const hiddenItemIds = useHiddenNewsItems()

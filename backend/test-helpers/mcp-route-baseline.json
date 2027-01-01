@@ -3301,6 +3301,19 @@
         "decision": false
       }
     ],
+    "GET:/api/v1/lists/feed": [
+      {
+        "audience": "user",
+        "facts": "F51",
+        "inputFields": "I005",
+        "requestBodyFields": null,
+        "operation": {
+          "tool": "read_my_lists",
+          "option": "feed"
+        },
+        "decision": false
+      }
+    ],
     "GET:/api/v1/lists/contains": [
       {
         "audience": "user",

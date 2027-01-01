@@ -7791,6 +7791,7 @@
 {"id":"copy.shared.feedEmpty.browsePodcasts","value":"Explorar pódcasts"},
 {"id":"copy.shared.feedEmpty.browseSources","value":"Explorar fuentes"},
 {"id":"copy.shared.feedEmpty.followChannels","value":"Sigue canales para ver sus videos aquí"},
+{"id":"copy.shared.feedEmpty.followLists","value":"Busca una lista pública y síguela para ver aquí sus elementos nuevos"},
 {"id":"copy.shared.feedEmpty.followPeopleArticles","value":"Sigue a personas para ver los artículos que comparten"},
 {"id":"copy.shared.feedEmpty.followPeopleEpisodes","value":"Sigue a personas para ver los episodios de pódcast que comparten"},
 {"id":"copy.shared.feedEmpty.followPeopleVideos","value":"Sigue a personas para ver los videos que comparten"},

@@ -7193,13 +7193,21 @@
           "tool": {
             "name": "read_my_lists",
             "title": "Read My Lists",
-            "description": "containing: Your active lists containing a post or RSS item. Use get for details. Includes public and unlisted lists. Private lists require post-relations.owned-private:write consent; mcp.user:write alone does not grant it.\nitems: List a readable list's posts and RSS items, newest first. entity_label identifies each item in presentation; read entity_id with read_posts (option details) or read_rss_feed_item (option details). Access follows read_my_lists (option get). Unreadable posts are omitted. Follow page_info even when a page is short or empty. media_type filters RSS items only.\nget: Get a list by UUID, including name, owner and visibility. Anyone with the id can read public or unlisted lists. Private lists require ownership and post-relations.owned-private:write consent; mcp.user:write alone does not grant it. Unknown, removed and inaccessible lists return List not found. Use read_my_lists (option items) for contents.\nlist: Your public and unlisted lists, newest first. Private lists require post-relations.owned-private:write consent; mcp.user:write alone does not grant it. Use items for contents.\nfollowing: Followed public lists and unavailable_list_ids to unfollow. Page both with one cursor.",
+            "description": "containing: Your active lists containing a post or RSS item. Use get for details. Includes public and unlisted lists. Private lists require post-relations.owned-private:write consent; mcp.user:write alone does not grant it.\nitems: List a readable list's posts and RSS items, newest first. entity_label identifies each item in presentation; read entity_id with read_posts (option details) or read_rss_feed_item (option details). Access follows read_my_lists (option get). Unreadable posts are omitted. Follow page_info even when a page is short or empty. media_type filters RSS items only.\nfeed: Newest additions to public lists you follow. Look up each entity_id in posts or rss_feed_items. Only the latest list is credited. Follow page_info even on empty pages.\nget: Get a list by UUID, including name, owner and visibility. Anyone with the id can read public or unlisted lists. Private lists require ownership and post-relations.owned-private:write consent; mcp.user:write alone does not grant it. Unknown, removed and inaccessible lists return List not found. Use read_my_lists (option items) for contents.\nlist: Your public and unlisted lists, newest first. Private lists require post-relations.owned-private:write consent; mcp.user:write alone does not grant it. Use items for contents.\nfollowing: Followed public lists and unavailable_list_ids to unfollow. Page both with one cursor.",
             "inputSchema": {
               "type": "object",
+              "$defs": {
+                "S1": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 25,
+                  "description": "Items per page; defaults to 20."
+                }
+              },
               "properties": {
                 "option": {
                   "type": "string",
-                  "enum": ["containing", "items", "get", "list", "following"]
+                  "enum": ["containing", "items", "feed", "get", "list", "following"]
                 },
                 "arguments": {
                   "anyOf": [
@@ -7235,16 +7243,27 @@
                           "description": "Filter posts and RSS items by your read bookmarks."
                         },
                         "limit": {
-                          "type": "integer",
-                          "minimum": 1,
-                          "maximum": 25,
-                          "description": "Items per page; defaults to 20."
+                          "$ref": "#/$defs/S1"
                         },
                         "after": {
                           "type": "string"
                         }
                       },
                       "required": ["list_id"],
+                      "additionalProperties": false
+                    },
+                    {
+                      "title": "feed",
+                      "type": "object",
+                      "properties": {
+                        "limit": {
+                          "$ref": "#/$defs/S1"
+                        },
+                        "after": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [],
                       "additionalProperties": false
                     },
                     {
@@ -7347,21 +7366,13 @@
                                 "type": "string"
                               },
                               "item_type": {
-                                "enum": ["post", "rss_feed_item"],
-                                "type": "string"
+                                "$ref": "#/$defs/S6"
                               },
                               "entity_id": {
                                 "type": "string"
                               },
                               "entity_label": {
-                                "anyOf": [
-                                  {
-                                    "type": "null"
-                                  },
-                                  {
-                                    "type": "string"
-                                  }
-                                ]
+                                "$ref": "#/$defs/S4"
                               },
                               "is_read": {
                                 "type": "boolean"
@@ -7370,14 +7381,7 @@
                                 "type": "number"
                               },
                               "media_type": {
-                                "anyOf": [
-                                  {
-                                    "type": "null"
-                                  },
-                                  {
-                                    "type": "string"
-                                  }
-                                ]
+                                "$ref": "#/$defs/S4"
                               },
                               "created_at": {
                                 "type": "string"
@@ -7401,6 +7405,260 @@
                         }
                       },
                       "required": ["success", "results", "page_info"],
+                      "additionalProperties": false
+                    },
+                    {
+                      "$ref": "#/$defs/S3"
+                    }
+                  ]
+                },
+                {
+                  "type": "object",
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "success": {
+                          "const": true
+                        },
+                        "results": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "list_id": {
+                                "type": "string"
+                              },
+                              "item_type": {
+                                "$ref": "#/$defs/S6"
+                              },
+                              "entity_id": {
+                                "type": "string"
+                              },
+                              "entity_label": {
+                                "$ref": "#/$defs/S4"
+                              },
+                              "is_read": {
+                                "type": "boolean"
+                              },
+                              "order_index": {
+                                "type": "number"
+                              },
+                              "media_type": {
+                                "$ref": "#/$defs/S4"
+                              },
+                              "created_at": {
+                                "type": "string"
+                              },
+                              "list_name": {
+                                "type": "string"
+                              },
+                              "path": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "list_id",
+                              "item_type",
+                              "entity_id",
+                              "entity_label",
+                              "order_index",
+                              "media_type",
+                              "created_at",
+                              "list_name",
+                              "path"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "page_info": {
+                          "$ref": "#/$defs/S2"
+                        },
+                        "posts": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "slug": {
+                                "$ref": "#/$defs/S4"
+                              },
+                              "post_type": {
+                                "enum": [
+                                  "article",
+                                  "blog_post",
+                                  "comment",
+                                  "experience",
+                                  "discussion",
+                                  "link",
+                                  "review",
+                                  "story",
+                                  "topic_recommendation"
+                                ],
+                                "type": "string"
+                              },
+                              "title": {
+                                "type": "string"
+                              },
+                              "markdown": {
+                                "type": "string"
+                              },
+                              "parent_post_id": {
+                                "$ref": "#/$defs/S4"
+                              },
+                              "root_post_id": {
+                                "$ref": "#/$defs/S4"
+                              },
+                              "created_by_id": {
+                                "$ref": "#/$defs/S4"
+                              },
+                              "is_anonymous": {
+                                "type": "boolean"
+                              },
+                              "created_at": {
+                                "type": "string"
+                              },
+                              "updated_at": {
+                                "type": "string"
+                              },
+                              "provenance": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "app": {
+                                    "anyOf": [
+                                      {
+                                        "additionalProperties": false,
+                                        "properties": {
+                                          "client_id": {
+                                            "type": "string"
+                                          },
+                                          "client_name": {
+                                            "type": "string"
+                                          },
+                                          "kind": {
+                                            "const": "verified"
+                                          }
+                                        },
+                                        "required": ["client_id", "client_name", "kind"],
+                                        "type": "object"
+                                      },
+                                      {
+                                        "additionalProperties": false,
+                                        "properties": {
+                                          "hostname": {
+                                            "type": "string"
+                                          },
+                                          "kind": {
+                                            "const": "hostname"
+                                          }
+                                        },
+                                        "required": ["hostname", "kind"],
+                                        "type": "object"
+                                      },
+                                      {
+                                        "additionalProperties": false,
+                                        "properties": {
+                                          "key": {
+                                            "type": "string"
+                                          },
+                                          "kind": {
+                                            "const": "known"
+                                          }
+                                        },
+                                        "required": ["key", "kind"],
+                                        "type": "object"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "via": {
+                                    "enum": ["api", "mcp"],
+                                    "type": "string"
+                                  }
+                                },
+                                "required": ["app", "via"],
+                                "type": "object"
+                              },
+                              "placeholder_state": {
+                                "enum": ["deleted", "unmoderated"],
+                                "type": "string"
+                              },
+                              "hacker_news_references": {
+                                "$ref": "#/$defs/S5"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "slug",
+                              "post_type",
+                              "title",
+                              "markdown",
+                              "parent_post_id",
+                              "root_post_id",
+                              "created_by_id",
+                              "is_anonymous",
+                              "created_at",
+                              "updated_at"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "rss_feed_items": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": "object",
+                            "properties": {
+                              "hacker_news_references": {
+                                "$ref": "#/$defs/S5"
+                              },
+                              "id": {
+                                "type": "string"
+                              },
+                              "title": {
+                                "type": "string"
+                              },
+                              "markdown": {
+                                "type": "string"
+                              },
+                              "url": {
+                                "type": "string"
+                              },
+                              "guid": {
+                                "type": "string"
+                              },
+                              "published_at": {
+                                "type": "string"
+                              },
+                              "rss_feed_id": {
+                                "type": "string"
+                              },
+                              "rss_feed_title": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "title",
+                              "markdown",
+                              "url",
+                              "guid",
+                              "published_at",
+                              "rss_feed_id",
+                              "rss_feed_title"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": ["success", "results", "page_info", "posts", "rss_feed_items"],
                       "additionalProperties": false
                     },
                     {
@@ -7638,6 +7896,33 @@
                   },
                   "required": ["success", "error"],
                   "additionalProperties": false
+                },
+                "S4": {
+                  "anyOf": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
+                },
+                "S5": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "comment_count": {
+                      "type": "number"
+                    },
+                    "story_count": {
+                      "type": "number"
+                    }
+                  },
+                  "required": ["comment_count", "story_count"],
+                  "type": "object"
+                },
+                "S6": {
+                  "enum": ["post", "rss_feed_item"],
+                  "type": "string"
                 }
               }
             },
@@ -7650,9 +7935,10 @@
               "voucha/optionOutputPointers": {
                 "containing": "#/anyOf/0",
                 "items": "#/anyOf/1",
-                "get": "#/anyOf/2",
-                "list": "#/anyOf/3",
-                "following": "#/anyOf/4"
+                "feed": "#/anyOf/2",
+                "get": "#/anyOf/3",
+                "list": "#/anyOf/4",
+                "following": "#/anyOf/5"
               }
             }
           },
@@ -7666,6 +7952,10 @@
             {
               "method": "GET",
               "path": "/api/v1/lists/:id/items"
+            },
+            {
+              "method": "GET",
+              "path": "/api/v1/lists/feed"
             },
             {
               "method": "GET",

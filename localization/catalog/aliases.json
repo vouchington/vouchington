@@ -11345,6 +11345,7 @@
 {"alias":"shared.feedEmpty.browsePodcasts","consumer":"web","copyId":"copy.shared.feedEmpty.browsePodcasts"},
 {"alias":"shared.feedEmpty.browseSources","consumer":"web","copyId":"copy.shared.feedEmpty.browseSources"},
 {"alias":"shared.feedEmpty.followChannels","consumer":"web","copyId":"copy.shared.feedEmpty.followChannels"},
+{"alias":"shared.feedEmpty.followLists","consumer":"web","copyId":"copy.shared.feedEmpty.followLists"},
 {"alias":"shared.feedEmpty.followPeopleArticles","consumer":"web","copyId":"copy.shared.feedEmpty.followPeopleArticles"},
 {"alias":"shared.feedEmpty.followPeopleEpisodes","consumer":"web","copyId":"copy.shared.feedEmpty.followPeopleEpisodes"},
 {"alias":"shared.feedEmpty.followPeopleVideos","consumer":"web","copyId":"copy.shared.feedEmpty.followPeopleVideos"},

@@ -48,6 +48,7 @@ export const contentAndProfilesEndpointRegistry = {
     path: '/api/v1/posts/bounded-ancestor-comment-7/ancestors',
     query: { after: 'fixture-ancestor-deep-initial-end', limit: '5' },
   },
+  'native.followed-list-feed.default': { method: 'GET', path: '/api/v1/lists/feed' },
   'native.lists.default': { method: 'GET', path: '/api/v1/lists', query: { limit: '25' } },
   'native.list-items.default': {
     method: 'GET',

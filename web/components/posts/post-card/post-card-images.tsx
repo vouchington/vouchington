@@ -13,6 +13,7 @@ import type { Post } from '@/types/posts'
 import { getPostPath } from '@/lib/post-helpers'
 
 export function PostCardImages({
+  commentHref,
   post,
   routePath,
   view,
@@ -20,6 +21,7 @@ export function PostCardImages({
 }: {
   post: Post
   routePath: string
+  commentHref?: string
   view: 'card' | 'compact'
   priority?: boolean
 }) {
@@ -29,7 +31,7 @@ export function PostCardImages({
   if (view === 'compact' && firstImage) {
     return (
       <Link
-        href={getPostPath(routePath, post)}
+        href={commentHref ?? getPostPath(routePath, post)}
         prefetch={false}
       >
         <PostImage

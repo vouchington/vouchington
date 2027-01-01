@@ -19,6 +19,7 @@ import type { UrlEmbed } from '@/types/api-responses/posts-topics-and-feeds'
 import type { ReportedNote } from '@/components/shared/reported-note'
 
 interface NewsItemClusterProps {
+  attribution?: ReactNode
   primary: RssFeedItem
   primaryElection?: RssFeedItemElection | null
   primaryElectionVote?: ElectionVote | null
@@ -50,6 +51,7 @@ const EMPTY_STORY_ITEM_ACTION_CONTEXTS: NonNullable<
 const EMPTY_RELATED_POSTS: Post[] = []
 
 export function NewsItemCluster({
+  attribution,
   primary,
   primaryElection,
   primaryElectionVote,
@@ -157,7 +159,7 @@ export function NewsItemCluster({
         initialRead={viewerBookmarks?.read === true}
         item={primary}
         view={view}
-        badge={story ? renderOfficialBadge(primary) : null}
+        badge={story ? renderOfficialBadge(primary) : attribution}
         thumbnailUrl={thumbnailUrls?.[primary.id]}
         embed={embeds?.[primary.id]}
         sharedByUser={sharedByUser}

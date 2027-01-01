@@ -49,7 +49,7 @@ export async function createTestRssFeedWithTiming(topicId: string) {
  */
 export async function createTestRssFeedItemWithUrl(
   rssFeedId: string,
-  options?: { createdAt?: Date; id?: string; title?: string },
+  options?: { createdAt?: Date; id?: string; title?: string; markdown?: string },
 ) {
   const random = Math.random().toString(36).slice(2, 15)
   const guid = `guid-${random}`
@@ -63,7 +63,7 @@ export async function createTestRssFeedItemWithUrl(
     rssFeedId,
     urlId: urlObj!.id,
     guid,
-    itemData: { title },
+    itemData: { title, markdown: options?.markdown },
     contentSha256,
     createdAt: options?.createdAt,
   })

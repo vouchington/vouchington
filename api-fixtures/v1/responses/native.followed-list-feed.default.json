@@ -1,0 +1,90 @@
+{
+  "bookmark_batch_limit": 500,
+  "bookmarks": {
+    "item-1": {
+      "read": true
+    }
+  },
+  "communities": {},
+  "election_votes": {},
+  "list_items": {
+    "list-item-1": {
+      "__entity_type": "list_item",
+      "created_at": "2026-06-28T10:05:00Z",
+      "entity_id": "item-1",
+      "entity_label": "Saved article",
+      "id": "list-item-1",
+      "is_read": true,
+      "item_type": "rss_feed_item",
+      "list_id": "list-1",
+      "list_name": "Reading",
+      "media_type": "article",
+      "order_index": 0,
+      "path": "/news?rss_item=item-1"
+    }
+  },
+  "page_info": {
+    "end_cursor": null,
+    "has_next_page": false,
+    "start_cursor": null
+  },
+  "post_elections": {},
+  "post_hacker_news_references": {},
+  "posts": {},
+  "posts_metrics": {},
+  "related_posts_by_url_id": {},
+  "results": [
+    {
+      "__entity_type": "list_item",
+      "id": "list-item-1"
+    }
+  ],
+  "rss_feed_bookmarks": {},
+  "rss_feed_item_content_html": {},
+  "rss_feed_item_elections": {},
+  "rss_feed_item_embeds": {},
+  "rss_feed_item_hacker_news_references": {},
+  "rss_feed_item_thumbnail_url": {},
+  "rss_feed_items": {
+    "item-1": {
+      "__entity_type": "rss_feed_item",
+      "categories": [
+        {
+          "category_text": "#Travel",
+          "id": "category-1",
+          "topic": {
+            "id": "topic-1",
+            "name": "Tech",
+            "slug": "tech",
+            "topic_type": "topic"
+          }
+        }
+      ],
+      "data": {
+        "description": "A short snippet",
+        "title": "Saved article"
+      },
+      "id": "item-1",
+      "lingua_rs_detected_language": null,
+      "media_type": "article",
+      "published_at": "2026-01-01T00:00:00Z",
+      "rss_feed": {
+        "__entity_type": "rss_feed",
+        "feed_type": "article",
+        "id": "feed-1",
+        "podcast_show": null,
+        "title": "Example Feed",
+        "topic": {
+          "id": "topic-1",
+          "name": "Test Topic",
+          "slug": "test-topic",
+          "topic_type": "topic"
+        }
+      },
+      "url": {
+        "id": "url-1",
+        "url": "https://example.com/article"
+      }
+    }
+  }
+}

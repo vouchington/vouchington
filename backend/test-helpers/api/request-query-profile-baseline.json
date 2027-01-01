@@ -135,11 +135,27 @@
   },
   {
     "annotation": "fetchElectionVoteRowsByUser",
+    "maxCount": 2,
+    "reason": "A mixed page reads two distinct vote tables, once for posts and once for RSS items. The shared query builder uses the same annotation for both.",
+    "permanent": true,
+    "code": "backend/services/elections-votes/shared/vote-queries.mts:46",
+    "routes": ["GET /api/v1/lists/feed"]
+  },
+  {
+    "annotation": "fetchElectionVoteRowsByUser",
     "maxCount": null,
     "reason": "The caller's own vote is re-read under the election request lock after the pre-lock ballot admission. Visibility changes do not take that lock.",
     "permanent": true,
     "code": "backend/services/elections-votes/shared/vote-queries.mts:34",
     "routes": ["DELETE /api/v1/hostnames/:id/vote"]
+  },
+  {
+    "annotation": "getElectionsByIdBatch",
+    "maxCount": 2,
+    "reason": "A mixed page hydrates scores from the posts and rss_feed_items tables in separate batches. Both use the same election query builder.",
+    "permanent": true,
+    "code": "backend/services/elections-votes/shared/entity-service.mts:169",
+    "routes": ["GET /api/v1/lists/feed"]
   },
   {
     "annotation": "getAutomodFeedbackContext:agent",

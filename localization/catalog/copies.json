@@ -7797,6 +7797,7 @@
 {"descriptor":null,"id":"copy.shared.feedEmpty.browsePodcasts"},
 {"descriptor":null,"id":"copy.shared.feedEmpty.browseSources"},
 {"descriptor":null,"id":"copy.shared.feedEmpty.followChannels"},
+{"descriptor":null,"id":"copy.shared.feedEmpty.followLists"},
 {"descriptor":null,"id":"copy.shared.feedEmpty.followPeopleArticles"},
 {"descriptor":null,"id":"copy.shared.feedEmpty.followPeopleEpisodes"},
 {"descriptor":null,"id":"copy.shared.feedEmpty.followPeopleVideos"},

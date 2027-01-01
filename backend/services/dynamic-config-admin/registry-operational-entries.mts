@@ -5,6 +5,7 @@ import {
   HACKER_NEWS_POST_TIME_RANGES,
 } from '@services/urls/hacker-news-visibility-config'
 import { listImportRegistryEntry } from './registry-list-import-entry.mts'
+import { listFeedRegistryEntry } from './registry-list-feed-entry.mts'
 import { listRssRegistryEntry } from './registry-list-rss-entry.mts'
 import { moderationAiConfig, moderationAiDispatchConfig } from '@services/moderation-ai-config'
 import {
@@ -52,6 +53,7 @@ export const operationalDynamicConfigRegistryEntries = [
     },
   }),
   listImportRegistryEntry,
+  listFeedRegistryEntry,
   listRssRegistryEntry,
   ...postRelatedUrlDisplayRegistryEntries,
   storyRelatedItemsRegistryEntry,

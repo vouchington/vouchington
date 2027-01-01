@@ -9,6 +9,7 @@ import type { NewsCommunityDiscussionTarget } from './community-discussion-types
 import { reportedNoteOf } from '@/components/shared/reported-note'
 
 interface NewsItemClusterListRowProps {
+  attribution?: React.ReactNode
   allBookmarks: NonNullable<RssFeedItemsFeedResponseBody['bookmarks']>
   allElectionVotes: NonNullable<RssFeedItemsFeedResponseBody['election_votes']>
   allElections: NonNullable<RssFeedItemsFeedResponseBody['rss_feed_item_elections']>
@@ -28,6 +29,7 @@ interface NewsItemClusterListRowProps {
 }
 
 export function NewsItemClusterListRow({
+  attribution,
   allBookmarks,
   allElectionVotes,
   allElections,
@@ -69,6 +71,7 @@ export function NewsItemClusterListRow({
 
   return (
     <NewsItemCluster
+      attribution={attribution}
       key={cluster.primaryResult.id}
       primary={cluster.primary}
       primaryElection={allElections[cluster.primary.id]}

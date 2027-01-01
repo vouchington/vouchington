@@ -165,12 +165,12 @@
       },
       "read_my_lists": {
         "measured": {
-          "list": 6424,
-          "core": 2727
+          "list": 9802,
+          "core": 3093
         },
         "max": {
-          "list": 7000,
-          "core": 3000
+          "list": 10000,
+          "core": 4000
         }
       },
       "read_my_profile": {

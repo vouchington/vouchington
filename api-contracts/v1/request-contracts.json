@@ -48213,6 +48213,15 @@
         "type": "object"
       }
     },
+    "GET:/api/v1/lists/feed": {
+      "query": {
+        "properties": {
+          "after": { "type": "string" },
+          "limit": { "maximum": 100, "minimum": 1, "type": "integer" }
+        },
+        "type": "object"
+      }
+    },
     "GET:/api/v1/lists/contains": {
       "query": {
         "properties": {

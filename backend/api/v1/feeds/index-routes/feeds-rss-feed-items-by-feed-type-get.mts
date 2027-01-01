@@ -1,23 +1,11 @@
 import { validateTopicSearchTerms } from '@services/search-params'
-import { getNewsListingSidecars } from '@services/stories/news-caches'
+import { newsFeedResponse } from '../../../news-feed-response.mts'
+import { feedBookmarks } from '../../../feed-bookmarks-response.mts'
 import { streamJsonObject, type Context } from '@jongleberry/api-server'
 import { indexById } from '@modules/utils'
-import { rssFeedItemResponse } from '@services/rss-feed-items/item-response'
-import { proxyThumbnailUrls } from '@services/rss-feed-items'
-import { electionVotesMapToRecord } from '@modules/utils/collections'
-import { getBookmarkMapsForEntityGroups } from '@services/bookmarks/get'
-import { getRssFeedItemElectionVotesByUser } from '@services/elections-votes/rss-feed-item'
-import {
-  getPostByAnyCachedBatch,
-  getUserPublicByAnyCachedBatch,
-  getPostMetricsByAnyCachedBatch,
-  getRssFeedItemByIdCachedBatch,
-  getRssFeedItemElectionByIdCachedBatch,
-} from '@services/entity-fetch'
+import { getUserPublicByAnyCachedBatch } from '@services/entity-fetch'
 import { getRssFeedItemFeedIds } from '@services/feeds'
 import { VALID_RSS_FEED_ITEM_FEED_TYPES, type RssFeedItemFeedType } from '@services/feeds/types'
-import { labelAndMaskPosts } from '@services/content-provenance'
-import { getPostIdsByUrlIds } from '@services/posts/search/get-posts-by-url-ids'
 import {
   getFeedStoryExpansions,
   getStoryPreviews,
@@ -25,7 +13,6 @@ import {
   getStoriesByIdBatch,
 } from '@services/stories'
 import { parseBooleanish, parseNumberParams } from '@ts-shared/utils/query'
-import { renderRssFeedItemContentHtml } from '@services/markdown/rss-feed-items'
 import app from '../../../app.mts'
 import { requireAuth } from '../../../response-helpers.mts'
 import { collectNonPrimaryStoryItemIds } from './story-member-item-ids.mts'
@@ -104,82 +91,18 @@ app.route('/api/v1/feeds/rss_feed_items/:feed_type').get(async (ctx: Context) =>
     ...new Set(result.results.flatMap(r => (r.shared_by_id ? [r.shared_by_id] : []))),
   ]
 
-  // Use streaming pattern: pass promises directly to allow independent streaming
-  const itemsPromise = getRssFeedItemByIdCachedBatch(allItemIds)
-  const usersPromise = getUserPublicByAnyCachedBatch(sharedByUserIds)
-
-  // Look up related discussion posts by URL IDs from RSS feed items
-  const relatedPostsPromise = itemsPromise.then(async items => {
-    const urlIds = [...new Set(items.flatMap(item => (item?.url?.id ? [item.url.id] : [])))]
-    const storyPostIdValues = Object.values(storyPostIds)
-    if (urlIds.length === 0) return { related_posts_by_url_id: {}, postIds: storyPostIdValues }
-    const related_posts_by_url_id = await getPostIdsByUrlIds(currentUser, urlIds)
-    const postIds = [
-      ...new Set([...Object.values(related_posts_by_url_id).flat(), ...storyPostIdValues]),
-    ]
-    return { related_posts_by_url_id, postIds }
-  })
-
+  const news = newsFeedResponse(currentUser, allItemIds, storyPostIds)
   const output: Record<string, unknown> = {
-    rss_feed_item_content_html: itemsPromise.then(renderRssFeedItemContentHtml),
+    ...news,
+    ...feedBookmarks(currentUser, { rss_feed_items: news.rss_feed_items }),
     results: result.results,
     page_info: result.page_info,
     stories: indexById(storiesArr),
     story_member_pages: storyMemberPages,
     story_expansions: storyExpansions,
     story_post_ids: storyPostIds,
-    rss_feed_items: itemsPromise.then(items =>
-      indexById(items.map(item => (item == null ? item : rssFeedItemResponse(item)))),
-    ),
-    rss_feed_item_thumbnail_url: itemsPromise.then(items =>
-      proxyThumbnailUrls(items.filter((item): item is NonNullable<typeof item> => item != null)),
-    ),
-    ...getNewsListingSidecars(currentUser, itemsPromise, false),
-    rss_feed_item_elections: getRssFeedItemElectionByIdCachedBatch(allItemIds).then(indexById),
-    users: usersPromise.then(users => indexById(users.filter(Boolean))),
-    related_posts_by_url_id: relatedPostsPromise.then(r => r.related_posts_by_url_id),
-    posts: relatedPostsPromise.then(r =>
-      r.postIds.length > 0
-        ? getPostByAnyCachedBatch(r.postIds)
-            .then(posts => labelAndMaskPosts(posts, currentUser))
-            .then(indexById)
-        : {},
-    ),
-    posts_metrics: relatedPostsPromise.then(r =>
-      r.postIds.length > 0 ? getPostMetricsByAnyCachedBatch(r.postIds).then(indexById) : {},
-    ),
+    users: getUserPublicByAnyCachedBatch(sharedByUserIds).then(indexById),
   }
-
-  const bookmarkGroupsPromise = itemsPromise.then(async items => {
-    const itemIds = items.flatMap(item => (item != null ? [item.id] : []))
-    const feedIds = [...new Set(items.flatMap(item => (item != null ? [item.rss_feed.id] : [])))]
-    return {
-      itemIds,
-      feedIds,
-      maps: await getBookmarkMapsForEntityGroups(currentUser, [
-        { entityTypeName: 'rss_feed_item', entities: itemIds },
-        { entityTypeName: 'rss_feed', entities: feedIds },
-      ]),
-    }
-  })
-
-  output.bookmarks = bookmarkGroupsPromise.then(({ itemIds, maps: [bookmarks] }) =>
-    itemIds.length > 0 && Object.keys(bookmarks).length > 0 ? bookmarks : undefined,
-  )
-
-  output.election_votes = itemsPromise.then(async items => {
-    const itemIds = items.flatMap(item => (item != null ? [item.id] : []))
-    if (itemIds.length === 0) return undefined
-
-    const votes = await getRssFeedItemElectionVotesByUser(currentUser.id, itemIds)
-    const votesMap = new Map(votes.map(vote => [vote.entity_id, vote]))
-    const election_votes = electionVotesMapToRecord(votesMap)
-    return Object.keys(election_votes).length > 0 ? election_votes : undefined
-  })
-
-  output.rss_feed_bookmarks = bookmarkGroupsPromise.then(({ feedIds, maps: [, bookmarks] }) =>
-    feedIds.length > 0 && Object.keys(bookmarks).length > 0 ? bookmarks : {},
-  )
 
   ctx.setType('json')
   await ctx.pipeline(streamJsonObject(output))
