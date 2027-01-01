@@ -1,3 +1,4 @@
+import { recordSqsConsumerConfigMissing } from '@modules/on-error'
 import { SQSClient } from '@modules/aws'
 import {
   createSqsClientPort,
@@ -31,7 +32,10 @@ export async function handleMediaEvent(message: SqsMessage) {
 }
 export async function loadMediaEventsSqs() {
   const url = process.env.MEDIA_EVENTS_SQS_QUEUE_URL
-  if (!url) return null
+  if (!url) {
+    recordSqsConsumerConfigMissing('media-events-sqs', 'MEDIA_EVENTS_SQS_QUEUE_URL')
+    return null
+  }
   return createSqsConsumer({
     name: 'media-events-sqs',
     handleMessage: handleMediaEvent,
