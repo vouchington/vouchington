@@ -103,7 +103,7 @@ export async function CommunityNewsPage({ filter, params, searchParams }: Commun
           searchKind='news'
           paths={{
             label: t('shared.navigation.communityNewsFilter'),
-            current: pathname,
+            current: filter.segment ? `${basePath}/${filter.segment}` : basePath,
             options: COMMUNITY_NEWS_FILTERS.map(item => ({
               label: t(item.label),
               href: item.segment ? `${basePath}/${item.segment}` : basePath,
