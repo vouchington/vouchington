@@ -18,7 +18,10 @@ import {
   getTestBlacklistSourceLastFetchedAt,
   listBlacklistDomainsBySource,
 } from '@voucha/test-helpers'
-import { createFetchSafeTestServer } from '@voucha/test-helpers/fetch-safe-test-server'
+import {
+  createFetchSafeTestServer,
+  type FetchSafeTestServer,
+} from '@voucha/test-helpers/fetch-safe-test-server'
 import { syncBlacklistSourceById } from './sync.mts'
 import { sentryCaptureExceptionMock as captureException } from '../../test-helpers/vitest.setup.sentry-mock.mts'
 
@@ -37,6 +40,8 @@ function sourceNameSuffix(): string {
   ).join('')
 }
 
+let sourceServer: FetchSafeTestServer | undefined
+
 async function serveSource(
   respond: (request: IncomingMessage, response: ServerResponse) => void,
 ): Promise<{ url: (path: string) => string; seen: SeenRequest[] }> {
@@ -45,7 +50,7 @@ async function serveSource(
     seen.push({ method: request.method, url: request.url, headers: request.headers })
     respond(request, response)
   })
-  onTestFinished(() => server.close())
+  sourceServer = server
   return { url: path => server.url(path), seen }
 }
 
@@ -95,6 +100,10 @@ describe('syncBlacklistSourceById', () => {
 
   afterEach(async () => {
     vi.restoreAllMocks()
+    // onTestFinished would run after the fork leak check, which then counts both ends of every
+    // connection to this server as growth.
+    await sourceServer?.close()
+    sourceServer = undefined
     await removeQueuedBlocklistRebuilds()
   })
 
