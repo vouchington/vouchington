@@ -1,3 +1,4 @@
+import { Batch } from '@valkey/valkey-glide'
 import { cacheValkeyClient } from '@data-stores/valkey/clients'
 import { loadScript, registerScript } from '@data-stores/valkey/scripts'
 import { recentlyViewedEntityTypes, type RecentlyViewedEntityType } from './types.mts'
@@ -145,10 +146,14 @@ export async function searchRecentlyViewedPage(
   return rows
 }
 
-/** Count distinct retained entries, capped at RECENTLY_VIEWED_ZSET_LIMIT. */
-export async function countRecentlyViewed(
-  entityType: RecentlyViewedEntityType,
-  owner: RecentlyViewedOwner,
-): Promise<number> {
-  return cacheValkeyClient.zcard(getOwnerKey(entityType, owner))
+/** Read all three profile totals together. Each set retains at most RECENTLY_VIEWED_ZSET_LIMIT IDs. */
+export async function countRecentlyViewed(owner: RecentlyViewedOwner) {
+  const batch = new Batch(false)
+    .zcard(getOwnerKey('topic', owner))
+    .zcard(getOwnerKey('rss_feed_item', owner))
+    .zcard(getOwnerKey('rss_feed', owner))
+  const [topic, rssFeedItem, rssFeed] = (await cacheValkeyClient.exec(batch, true)) ?? []
+  if (typeof topic !== 'number' || typeof rssFeedItem !== 'number' || typeof rssFeed !== 'number')
+    throw new Error('Missing recently viewed counts')
+  return { topic, rssFeedItem, rssFeed }
 }

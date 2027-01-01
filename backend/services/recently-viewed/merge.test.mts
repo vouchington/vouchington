@@ -25,8 +25,8 @@ describe('mergeRecentlyViewed', () => {
       await cacheValkeyClient.zadd(userKey, { [first]: 1, [second]: 3, [fourth]: 1 })
       await upsertRecentlyViewed('post', first, sessionId, null)
       const owner = { sessionId }
-      expect(await countRecentlyViewed('topic', owner)).toBe(3)
-      expect(await countRecentlyViewed('topic', { sessionId: userId })).toBe(0)
+      expect((await countRecentlyViewed(owner)).topic).toBe(3)
+      expect((await countRecentlyViewed({ sessionId: userId })).topic).toBe(0)
       const page = await searchRecentlyViewedPage('topic', owner, 2)
       expect(page).toEqual([
         { id: first, score: 4 },
@@ -44,11 +44,11 @@ describe('mergeRecentlyViewed', () => {
         fourth,
       ])
       expect(await searchRecentlyViewed('post', null, userId)).toEqual([first])
-      expect(await countRecentlyViewed('topic', owner)).toBe(0)
+      expect((await countRecentlyViewed(owner)).topic).toBe(0)
       expect(await cacheValkeyClient.ttl(userKey)).toBeGreaterThan(30 * 86400 - 60)
       const otherUser = crypto.randomUUID()
       await mergeRecentlyViewed(otherUser, sessionId)
-      expect(await countRecentlyViewed('topic', otherUser)).toBe(0)
+      expect((await countRecentlyViewed(otherUser)).topic).toBe(0)
     } finally {
       await cacheValkeyClient.unlink([
         `recently-viewed:transfer:${sessionId}`,
@@ -74,8 +74,8 @@ describe('mergeRecentlyViewed', () => {
       await upsertRecentlyViewed('topic', id, sessionId, null, before)
       await upsertRecentlyViewed('topic', crypto.randomUUID(), sessionId, null, before + 2)
       expect(await searchRecentlyViewed('topic', null, first)).toEqual([id])
-      expect(await countRecentlyViewed('topic', second)).toBe(0)
-      expect(await countRecentlyViewed('topic', { sessionId })).toBe(0)
+      expect((await countRecentlyViewed(second)).topic).toBe(0)
+      expect((await countRecentlyViewed({ sessionId })).topic).toBe(0)
       expect(await cacheValkeyClient.ttl(marker)).toBeGreaterThan(0)
     } finally {
       await cacheValkeyClient.unlink([

@@ -11,7 +11,7 @@ export const cacheDefinitions = {
     suffix: PUBLIC_USER_SHAPE_CACHE_VERSION,
   },
   user_metrics: { adminGroup: 'users', prefix: 'user_metrics', suffix: 'v3' },
-  user_metrics_owner: { adminGroup: 'users', prefix: 'user_metrics_owner', suffix: 'v2' },
+  user_metrics_owner: { adminGroup: 'users', prefix: 'user_metrics_owner', suffix: 'v3' },
   markdown_admin: { adminGroup: 'users', prefix: 'markdown_admin' },
   profile_links: { adminGroup: 'users', prefix: 'profile_links' },
   public_bluesky_accounts: { adminGroup: 'users', prefix: 'public_bluesky_accounts' },

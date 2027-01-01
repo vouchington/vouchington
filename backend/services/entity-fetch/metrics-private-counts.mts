@@ -1,6 +1,6 @@
 import { read } from '@data-stores/psql'
 import type { QueryOptions } from '@data-stores/psql/types'
-import { countRecentlyViewed, type RecentlyViewedOwner } from '@services/recently-viewed'
+import { countRecentlyViewed } from '@services/recently-viewed'
 import {
   USER_PROFILE_COLLECTIONS,
   type UserProfileCollection,
@@ -26,70 +26,47 @@ export type PrivateCounts = {
   private_count_capped: NonNullable<UserMetrics['private_count_capped']>
 }
 
-/** Each count reads at most the cap plus one row, so a user's saved or hidden total never sets the cost. */
 export async function getPrivateCounts(
   userId: string,
   options: QueryOptions,
 ): Promise<PrivateCounts> {
+  const [counts, viewed] = await Promise.all([
+    getPrivateRelationCounts(userId, options),
+    countRecentlyViewed(userId),
+  ])
+  return withRecentlyViewedCounts(counts, viewed)
+}
+
+/** Each count reads at most the cap plus one row. Only these relation totals are cached. */
+export async function getPrivateRelationCounts(userId: string, options: QueryOptions) {
   const cap = getProfileCountCap()
-  const [{ rows }, viewed] = await Promise.all([
-    read(
-      `/* getPrivateCounts */
+  const { rows } = await read(
+    `/* getPrivateCounts */
     SELECT
       ${PRIVATE_COUNT_SELECT_SQL}
     `,
-      [userId, profileCountProbeLimit(cap)],
-      options,
-    ),
-    getRecentlyViewedPrivateCounts(userId),
-  ])
-
+    [userId, profileCountProbeLimit(cap)],
+    options,
+  )
   const row = rows[0] as Record<string, number | string | null> | undefined
-  const relationCounts = Object.fromEntries(
+  return Object.fromEntries(
     RELATION_PRIVATE_COUNT_COLLECTIONS.map(collection => [
       collection.metricKey,
       toCappedCount(row?.[collection.metricKey], cap),
     ]),
   )
-  return toPrivateCounts({ ...relationCounts, ...viewed })
 }
 
-/**
- * The recently-viewed counts, read from Valkey on every request. They change on every page view,
- * so the owner's cached metrics never hold them; callers merge them in with `withRecentlyViewedCounts`.
- */
-export async function getRecentlyViewedPrivateCounts(
-  owner: RecentlyViewedOwner,
-): Promise<Record<'topics_viewed' | 'rss_feed_items_viewed' | 'rss_feeds_viewed', CappedCount>> {
-  const [topicsViewed, rssFeedItemsViewed, rssFeedsViewed] = await Promise.all([
-    countRecentlyViewed('topic', owner),
-    countRecentlyViewed('rss_feed_item', owner),
-    countRecentlyViewed('rss_feed', owner),
-  ])
-  return {
-    topics_viewed: { count: topicsViewed, capped: false },
-    rss_feed_items_viewed: { count: rssFeedItemsViewed, capped: false },
-    rss_feeds_viewed: { count: rssFeedsViewed, capped: false },
-  }
-}
-
-/** Replaces the recently-viewed entries of cached private counts with current values. */
 export function withRecentlyViewedCounts(
-  privateCounts: PrivateCounts,
-  viewed: Awaited<ReturnType<typeof getRecentlyViewedPrivateCounts>>,
+  counts: Record<string, CappedCount>,
+  viewed: Awaited<ReturnType<typeof countRecentlyViewed>>,
 ): PrivateCounts {
-  const merged = { ...privateCounts }
-  merged.private_count = { ...privateCounts.private_count }
-  merged.private_count_capped = { ...privateCounts.private_count_capped }
-  for (const [key, value] of Object.entries(viewed) as [keyof typeof viewed, CappedCount][]) {
-    merged.private_count[key] = value.count
-    merged.private_count_capped[key] = value.capped
-  }
-  return merged
-}
-
-function toPrivateCounts(counts: Record<string, CappedCount>): PrivateCounts {
-  const entries = Object.entries(counts)
+  const entries = Object.entries({
+    ...counts,
+    topics_viewed: { count: viewed.topic, capped: false },
+    rss_feed_items_viewed: { count: viewed.rssFeedItem, capped: false },
+    rss_feeds_viewed: { count: viewed.rssFeed, capped: false },
+  })
   return {
     private_count: Object.fromEntries(
       entries.map(([key, value]) => [key, value.count]),

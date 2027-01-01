@@ -103,7 +103,7 @@ describe('upsertRecentlyViewed — user-only mode', () => {
       await cacheValkeyClient.zadd(key, entries)
       await upsertRecentlyViewed(entityType, newestId, null, userId)
 
-      expect(await countRecentlyViewed(entityType, userId)).toBe(RECENTLY_VIEWED_ZSET_LIMIT)
+      expect((await countRecentlyViewed(userId)).topic).toBe(RECENTLY_VIEWED_ZSET_LIMIT)
       const results = await searchRecentlyViewed(
         entityType,
         null,
