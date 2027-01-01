@@ -1,13 +1,12 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
-import { VouchLinkButton } from '@/components/web-search/vouch-link-button'
+import { VouchLinkForm } from '@/components/web-search/vouch-link-form'
 
 const meta = {
-  title: 'WebSearch/VouchLinkButton',
-  component: VouchLinkButton,
-} satisfies Meta<typeof VouchLinkButton>
+  title: 'WebSearch/VouchLinkForm',
+  component: VouchLinkForm,
+} satisfies Meta<typeof VouchLinkForm>
 
 export default meta
 type Story = StoryObj<typeof meta>
 
-export const SignedIn: Story = {}
-export const SignedOut: Story = { args: { loginReturnHref: '/web-search?query=guides' } }
+export const Empty: Story = {}
