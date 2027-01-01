@@ -35,6 +35,7 @@ export const REGISTRY_ORDER = [
   'rss-feed-discoverability-config',
   'gemini-embeddings-batch-config',
   'rss-feed-crawl-config',
+  'rss-feed-websub-config',
   'fetch-retry-config',
   'user-import-export-config',
   'data-retention-config',

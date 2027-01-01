@@ -14,6 +14,7 @@ const INDEFINITE_ENTITY_AND_CONTENT_TABLES = [
   'rss_category_identities',
   'rss_feeds',
   'rss_feed_fetch_states',
+  'rss_feed_websub_subscriptions',
   'topics',
   'url_hostnames',
   'urls',

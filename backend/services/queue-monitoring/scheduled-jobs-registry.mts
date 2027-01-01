@@ -25,6 +25,7 @@ const SCHEDULED_JOB_API_ORDER = [
   'copyright-repeat-review-retention',
   'copyright-delivery-replay-retention',
   'dispatchRssFeeds',
+  'dispatchRssFeedWebsubRequests',
   'refreshRssFeedCrawlTiers',
   'refreshTopHashtags',
   'refresh-platform-stats',

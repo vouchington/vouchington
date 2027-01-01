@@ -147,6 +147,7 @@ export const accountExclusions = [
     [
       'POST /memberships/apple-app-store/notifications',
       'POST /memberships/google-play/notifications',
+      'POST /websub/subscriptions/:id',
       'POST /mcp',
       'DELETE /mcp',
       'POST /email-unsubscribe',

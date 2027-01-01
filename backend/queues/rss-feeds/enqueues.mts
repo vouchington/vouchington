@@ -2,6 +2,8 @@ import { createBackgroundBulkEnqueue, createBackgroundEnqueue } from '@queues/ba
 import {
   RSS_FEEDS_DISPATCH_JOB,
   RSS_FEEDS_FETCH_JOB,
+  RSS_FEEDS_WEBSUB_DISPATCH_JOB,
+  RSS_FEEDS_WEBSUB_REQUEST_JOB,
 } from '@queues/background/enqueues/rss-feeds-jobs'
 import type { EnqueueReturnType } from '@voucha/types'
 import { RSS_FEEDS_ORDERING } from './config.mts'
@@ -72,4 +74,21 @@ export const enqueueBulkFetchRssFeeds = (
 
 export function enqueueDispatchRssFeeds(): EnqueueReturnType {
   return enqueueDispatchRssFeedsJob({}, { ordering: RSS_FEEDS_ORDERING.dispatcher })
+}
+
+export const enqueueBulkWebsubRequests = createBackgroundBulkEnqueue(
+  RSS_FEEDS_WEBSUB_REQUEST_JOB,
+  (subscriptionId: string) => ({
+    data: { subscriptionId },
+    opts: {
+      ordering: RSS_FEEDS_ORDERING.websub,
+      deduplication: { id: `rss-feed-websub__${subscriptionId}`, mode: 'simple' as const },
+    },
+  }),
+)
+
+const enqueueDispatchWebsubRequestsJob = createBackgroundEnqueue(RSS_FEEDS_WEBSUB_DISPATCH_JOB)
+
+export function enqueueDispatchWebsubRequests(): EnqueueReturnType {
+  return enqueueDispatchWebsubRequestsJob({}, { ordering: RSS_FEEDS_ORDERING.websub })
 }

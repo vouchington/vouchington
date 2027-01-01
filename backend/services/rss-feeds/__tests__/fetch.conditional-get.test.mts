@@ -162,14 +162,14 @@ describe('fetch.conditional-get', () => {
           responseCode: 304,
           feed: null,
           contentSha256: null,
-          headers: { etag: null, lastModified: null },
+          headers: { etag: null, lastModified: null, link: null },
         }
       }
       return {
         responseCode: 200,
         feed: fixtureFeed,
         contentSha256: fixtureContentSha256,
-        headers: { etag: '"fresh-etag"', lastModified: null },
+        headers: { etag: '"fresh-etag"', lastModified: null, link: null },
       }
     })
 
@@ -211,7 +211,7 @@ describe('fetch.conditional-get', () => {
       responseCode: 304,
       feed: null,
       contentSha256: null,
-      headers: { etag: null, lastModified: null },
+      headers: { etag: null, lastModified: null, link: null },
     })
 
     const result = await fetchRssFeedForTest(feed.id)
@@ -244,7 +244,7 @@ describe('fetch.conditional-get', () => {
         responseCode: 200,
         feed: parseFeedDocument(Buffer.from(xml)).feed,
         contentSha256: createHash('sha256').update(xml).digest(),
-        headers: { etag: null, lastModified: null },
+        headers: { etag: null, lastModified: null, link: null },
       })
     respond(xmlFor('en'))
     const [created] = await fetchRssFeedForTest(feed.id, 0)

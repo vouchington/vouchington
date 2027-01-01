@@ -11607,6 +11607,9 @@ importers:
       '@data-stores/valkey':
         specifier: workspace:^
         version: link:../../data-stores/valkey
+      '@data-stores/valkey-rate-limiter':
+        specifier: workspace:^
+        version: link:../../data-stores/valkey-rate-limiter
       '@modules/feed-query-builders':
         specifier: workspace:^
         version: link:../../modules/feed-query-builders
@@ -11625,6 +11628,9 @@ importers:
       '@modules/search-utils':
         specifier: workspace:^
         version: link:../../modules/search-utils
+      '@modules/token-secrets':
+        specifier: workspace:^
+        version: link:../../modules/token-secrets
       '@modules/utils':
         specifier: workspace:^
         version: link:../../modules/utils
@@ -11736,6 +11742,9 @@ importers:
       sql-template-strings:
         specifier: ^2.2.2
         version: 2.2.2
+      ssrf-guard:
+        specifier: ^2.3.0
+        version: 2.3.0
       uuid:
         specifier: ^14.0.3
         version: 14.0.3

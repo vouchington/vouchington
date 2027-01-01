@@ -1,6 +1,6 @@
 import { getRateLimitIp } from '@ts-shared/utils/rate-limit-ip'
 import { API_ROUTE_RE } from './routing.mts'
-import { isActivityPubInboxDeliveryRequest } from './activitypub-inbox-rate-limit.mts'
+import { isOriginRateLimitedIngress } from './external-server-ingress.mts'
 import { buildEdgeRateLimitKey, type EdgeBucket } from '@vouchington/rate-limit/edge'
 import type { BotTier } from './bot-tier.mts'
 import type { Env } from './types.mts'
@@ -45,7 +45,7 @@ const buildIdentityRateLimitKey = (
 }
 
 export function getIdentityRateLimitBuckets(input: IdentityRateLimitInput): EdgeBucket[] {
-  if (input.isFullyCachedRoute || isActivityPubInboxDeliveryRequest(input.method, input.pathname)) {
+  if (input.isFullyCachedRoute || isOriginRateLimitedIngress(input.method, input.pathname)) {
     return []
   }
 

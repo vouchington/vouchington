@@ -29,6 +29,8 @@ export interface CrawlerRssSuccess {
   headers: {
     etag: string | null
     lastModified: string | null
+    /** The `Link` header, which can advertise a WebSub hub. */
+    link: string | null
   }
 }
 
@@ -39,6 +41,7 @@ export interface CrawlerRssRedirect {
   headers: {
     etag: string | null
     lastModified: string | null
+    link: string | null
   }
   redirect: {
     location: string

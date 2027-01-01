@@ -26,6 +26,18 @@ const OAUTH_DISCOVERY_GET_INGRESS_PATHS: ReadonlySet<string> = new Set([
 const ACTIVITYPUB_ACTOR_PATH_RE =
   /^\/ap\/users\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 
+const WEBSUB_CALLBACK_PATH_RE =
+  /^\/api\/v1\/websub\/subscriptions\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
+
+/**
+ * Hub callbacks and federation deliveries. One sender reaches us from few addresses for many
+ * accounts or feeds, so the origin limits them by its own rules instead of the edge buckets. The
+ * match is exact: a trailing slash or other case stays limited at the edge.
+ */
+export const isOriginRateLimitedIngress = (method: string, pathname: string): boolean =>
+  (method === 'POST' && pathname === '/ap/inbox') ||
+  ((method === 'GET' || method === 'POST') && WEBSUB_CALLBACK_PATH_RE.test(pathname))
+
 const normalizeIngressPathname = (pathname: string): string => {
   const withoutTrailingSlash =
     pathname.length > 1 && pathname.endsWith('/') ? pathname.slice(0, -1) : pathname
@@ -52,11 +64,15 @@ export const isExternalServerToServerIngress = (method: string, pathname: string
 
   if (normalizedMethod === 'GET') {
     return (
+      WEBSUB_CALLBACK_PATH_RE.test(normalizedPathname) ||
       FEDERATION_GET_INGRESS_PATHS.has(normalizedPathname) ||
       OAUTH_DISCOVERY_GET_INGRESS_PATHS.has(normalizedPathname) ||
       ACTIVITYPUB_ACTOR_PATH_RE.test(normalizedPathname)
     )
   }
 
-  return normalizedMethod === 'POST' && normalizedPathname === '/ap/inbox'
+  return (
+    normalizedMethod === 'POST' &&
+    (normalizedPathname === '/ap/inbox' || WEBSUB_CALLBACK_PATH_RE.test(normalizedPathname))
+  )
 }

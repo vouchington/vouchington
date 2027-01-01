@@ -5,6 +5,8 @@ import { backgroundHandler } from '@queues/background/enqueues/define-handler'
 import {
   RSS_FEEDS_DISPATCH_JOB,
   RSS_FEEDS_FETCH_JOB,
+  RSS_FEEDS_WEBSUB_DISPATCH_JOB,
+  RSS_FEEDS_WEBSUB_REQUEST_JOB,
 } from '@queues/background/enqueues/rss-feeds-jobs'
 import { RSS_FEEDS_ORDERING } from '@queues/rss-feeds/config'
 import {
@@ -14,7 +16,12 @@ import {
   getCrawlRawReadBudget,
   RSS_FEED_CRAWL_MAX_VALUES,
 } from '@services/rss-feeds'
-import { processFetchRssFeed, processRssFeedsDispatcher } from './processors.mts'
+import { requestWebsubSubscription } from '@services/rss-feeds/websub/request-subscription'
+import {
+  processFetchRssFeed,
+  processRssFeedsDispatcher,
+  processWebsubDispatcher,
+} from './processors.mts'
 
 const enqueueRssContinuation = createBackgroundEnqueue(RSS_FEEDS_DISPATCH_JOB)
 
@@ -89,5 +96,11 @@ export const rssFeedsHandlers = [
     return processFetchRssFeed(rssFeedId, typeof ttl === 'number' ? ttl : undefined, {
       isFinalAttempt,
     })
+  }),
+  backgroundHandler(RSS_FEEDS_WEBSUB_DISPATCH_JOB, () => processWebsubDispatcher()),
+  backgroundHandler(RSS_FEEDS_WEBSUB_REQUEST_JOB, async job => {
+    const subscriptionId = job.data?.subscriptionId
+    if (!subscriptionId) throw new Error('WebSub request job .subscriptionId is required')
+    return { outcome: await requestWebsubSubscription(subscriptionId) }
   }),
 ]

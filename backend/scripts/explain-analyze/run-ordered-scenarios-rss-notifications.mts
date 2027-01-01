@@ -1,5 +1,6 @@
 import { runRssFeedDedupCapacity } from './run-scenarios/rss-feed-dedup-capacity.mts'
 import { runRssCrawlFetchLookupCapacity } from './run-scenarios/rss-crawl-fetch-lookup-capacity.mts'
+import { runRssFeedWebsubDueCapacity } from './run-scenarios/rss-feed-websub-due-capacity.mts'
 import { runRssFeedDiscoverabilityCapacity } from './run-scenarios/rss-feed-discoverability-capacity.mts'
 import { runRssTrendingCapacity } from './run-scenarios/rss-trending-capacity.mts'
 import { runNotificationRssSnapshotCapacity } from './run-scenarios/notification-rss-snapshot-capacity.mts'
@@ -9,6 +10,7 @@ import { runNotificationRedirectCapacity } from './run-scenarios/notification-re
 export const RSS_NOTIFICATIONS_RUNNERS: readonly (() => Promise<unknown>)[] = [
   runRssFeedDedupCapacity,
   runRssCrawlFetchLookupCapacity,
+  runRssFeedWebsubDueCapacity,
   runRssFeedDiscoverabilityCapacity,
   runRssTrendingCapacity,
   runNotificationRssSnapshotCapacity,
