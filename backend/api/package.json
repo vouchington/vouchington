@@ -237,7 +237,7 @@
     "@ts-shared/utm": "workspace:^",
     "@voucha/config": "workspace:^",
     "@voucha/types": "workspace:^",
-    "@vouchington/localization": "^0.3.1",
+    "@vouchington/localization": "^0.4.0",
     "@vouchington/mcp-server": "^0.4.0",
     "@vouchington/oauth-server": "^0.13.0",
     "@vouchington/pagination": "^0.0.5",
