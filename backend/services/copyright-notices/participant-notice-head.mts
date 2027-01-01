@@ -33,20 +33,25 @@ export async function selectCopyrightParticipantNoticeHead(
         notice.current_territorial_decision_identity_id,
         notice.territorial_decision_outcome,
         notice.territorial_decided_at,
-        (
-          (NOT ${canReview} AND notice.claimant_user_id IS DISTINCT FROM ${currentUser.id})
-          OR (
-            notice.jurisdiction = 'eu_dsa'
-            AND notice.current_territorial_decision_identity_id IS NOT NULL
-          )
-        ) AND EXISTS (
-          SELECT 1 FROM copyright_notice_targets target
-          CROSS JOIN LATERAL `
+        poster.user_id IS NOT NULL AS is_poster
+      FROM copyright_notices notice
+      LEFT JOIN LATERAL (
+        SELECT party.user_id
+        FROM copyright_notice_targets target
+        CROSS JOIN LATERAL `
   headSql.append(copyrightPlacementPartiesSql('respond'))
   headSql.append(sql` party
-          WHERE target.copyright_notice_id = notice.id AND party.user_id = ${currentUser.id}
-        ) AS is_poster
-      FROM copyright_notices notice
+        WHERE target.copyright_notice_id = notice.id
+          AND party.user_id = ${currentUser.id}
+          AND (
+            (NOT ${canReview} AND notice.claimant_user_id IS DISTINCT FROM ${currentUser.id})
+            OR (
+              notice.jurisdiction = 'eu_dsa'
+              AND notice.current_territorial_decision_identity_id IS NOT NULL
+            )
+          )
+        LIMIT 1
+      ) poster ON TRUE
       WHERE notice.id = ${noticeId}
     ),
     viewer AS (
