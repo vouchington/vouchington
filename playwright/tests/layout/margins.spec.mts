@@ -3,6 +3,7 @@
  * the page edge, the aside gap and the inside of a dialog are all 16px.
  */
 import { requireTestValue } from '@vouchington/playwright'
+import { AUTH_STATE } from '../../helpers/auth-state.mts'
 import { navigateTo } from '../../helpers/hydration.mts'
 import { expect, test, type Locator, type Page } from '../../helpers/test.mts'
 
@@ -65,6 +66,21 @@ test.describe('Margins', () => {
     const heading = await edges(page.getByRole('main').getByRole('heading', { level: 1 }))
     const logo = await edges(page.getByTestId('navbar-logo'))
     expect(heading.left).toBeCloseTo(logo.left, 0)
+  })
+
+  test.describe('signed in', () => {
+    test.use({ storageState: AUTH_STATE })
+
+    test('settings are centered, with the same space on both sides', async ({ page }) => {
+      await page.setViewportSize({ width: 1760, height: 900 })
+      await navigateTo(page, '/my/preferences')
+
+      const shell = await edges(page.getByTestId('my-page-shell'))
+      // The space is measured inside the column the shell sits in, beside any aside.
+      const column = await edges(page.getByTestId('my-page-shell').locator('..'))
+      expect(shell.left - column.left).toBeGreaterThan(MARGIN_PX)
+      expect(shell.left - column.left).toBeCloseTo(column.right - shell.right, 0)
+    })
   })
 
   test('article text in the news dialog lines up with its title and is not cut off', async ({
