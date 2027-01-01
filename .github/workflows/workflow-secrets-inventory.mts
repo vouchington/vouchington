@@ -47,9 +47,10 @@ export interface SecretInventoryEntry {
 
 export const SECRET_INVENTORY = {
   STAGING_PROBE_BASIC_AUTH_CREDENTIALS: {
-    provisioned: false,
+    provisioned: true,
+    requiredEnvironment: 'staging',
     notes:
-      'Pending setup. Require the main-only staging environment when provisioning the cache probe.',
+      'Staging login for the hourly public cache check (main-only staging environment secret).',
   },
   AWS_TEST_ROLE_ARN: {
     provisioned: true,
