@@ -58,3 +58,16 @@ region and outcome in metric labels. A single cold first request is expected.
 - When a real fill is slow, compare web backend request counts, Valkey hits and PostgreSQL
   statements by pool with the [anonymous route budgets](../../../../backend/api/statement-anonymous.json).
   Keep these origin metrics separate from edge hits, which skip the handler.
+
+## Query parameters on shared requests
+
+Before dispatch, the Worker builds one URL for both the Workers Cache key and the origin request.
+It keeps only exact names in [the app's public query list](../../../../ts-shared/cache/public-query-params.mts)
+and sorts by name, preserving the order of repeated values. For example, `/posts?x=1&q=cards`
+shares an entry with `/posts?q=cards`. A bracketed spelling is a distinct name. RSS keeps its
+per-feed lists, fixed documents keep no query, and bypass requests retain the original query.
+
+Add a name when introducing a public URL reader, including client-side controls and parameters
+forwarded through redirects or login return URLs. A test compares anonymous GET request contracts
+with the list. Web readers and uncontracted handlers still need manual review. A missing name
+disappears before rendering, while an allowed name can vary the cache even on unrelated routes.

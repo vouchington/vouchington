@@ -1,10 +1,12 @@
 import { RSS_FEED_PARAMS } from '@ts-shared/cache/rss-feed-params'
-import { DEFAULT_NO_VARY_SEARCH_PARAM_NAMES, normalizeCacheUrl } from '@vouchington/edge'
+import { PUBLIC_QUERY_PARAMS } from '@ts-shared/cache/public-query-params'
 import { RSS_ROUTE_RE } from './routing.mts'
 
-const NO_PARAMS: readonly string[] = []
+const NO_PARAMS = new Set<string>()
 
-const RSS_PARAMS_BY_PATH = new Map<string, readonly string[]>(Object.entries(RSS_FEED_PARAMS))
+const RSS_PARAMS_BY_PATH = new Map<string, ReadonlySet<string>>(
+  Object.entries(RSS_FEED_PARAMS).map(([path, names]) => [path, new Set<string>(names)]),
+)
 /** Documents that read no parameter. The Worker answers robots.txt, llms.txt and its own files inline. */
 const FIXED_DOCUMENT_PATHS = new Set([
   '/.well-known/nodeinfo',
@@ -26,8 +28,7 @@ const decodePath = (pathname: string): string => {
   }
 }
 
-/** The parameters a route reads, or null when the route does not have a fixed list. */
-const getKnownParams = (pathname: string): readonly string[] | null => {
+const getKnownParams = (pathname: string): ReadonlySet<string> => {
   if (RSS_ROUTE_RE.test(pathname)) {
     return (
       RSS_PARAMS_BY_PATH.get(decodePath(pathname).toLowerCase().replace(/\/$/, '')) ?? NO_PARAMS
@@ -35,14 +36,17 @@ const getKnownParams = (pathname: string): readonly string[] | null => {
   }
   return FIXED_DOCUMENT_PATHS.has(pathname) || pathname.startsWith(OAUTH_PROTECTED_RESOURCE_PREFIX)
     ? NO_PARAMS
-    : null
+    : PUBLIC_QUERY_PARAMS
 }
 
 // Normalize URL params so differences the response ignores share one cache entry.
 export const getCacheDispatchUrl = (url: URL): URL => {
   const knownParams = getKnownParams(url.pathname)
-  const stripParams = knownParams
-    ? [...url.searchParams.keys()].filter(name => !knownParams.includes(name))
-    : [...DEFAULT_NO_VARY_SEARCH_PARAM_NAMES, '_rsc']
-  return new URL(normalizeCacheUrl(url.toString(), { stripParams }))
+  const dispatch = new URL(url)
+  dispatch.search = ''
+  for (const [name, value] of url.searchParams) {
+    if (knownParams.has(name)) dispatch.searchParams.append(name, value)
+  }
+  dispatch.searchParams.sort()
+  return dispatch
 }
