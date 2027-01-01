@@ -1,12 +1,15 @@
 import type http from 'node:http'
 import { assertBackendSessionJwtConfiguration } from '@services/jwt-session/configuration'
 import { assertVertexEnvironment } from '@modules/vertex'
+import onError from '@modules/on-error'
 import { isDeployedEnvironment } from '@ts-shared/deploy-environment'
 import { REQUIRED_DEPLOYED_API_INPUTS } from '@ts-shared/env-contract/backend'
+import { warmNewsFeedConnections } from '@voucha/api/warm-news-feed-connections'
 import { shouldRejectPlaywrightTest } from './boot-guards.mts'
 
 type ApiStartupDeps = {
   waitForVisibilityConfig: () => Promise<void>
+  warmDatabaseConnections?: () => Promise<void>
   exitWithFailure: () => void
   flushErrorReporting: () => Promise<void>
   logListening: (port: number) => void
@@ -31,6 +34,7 @@ export async function startApiServer(
     logListening,
     reportFatalError,
     waitForVisibilityConfig,
+    warmDatabaseConnections = warmNewsFeedConnections,
   }: ApiStartupDeps,
 ): Promise<void> {
   function handleServerStartupError(error: Error) {
@@ -54,6 +58,9 @@ export async function startApiServer(
     handleServerStartupError(err as Error)
     return
   }
+
+  // A cold database connection only makes requests slow, so a failed warm-up does not stop startup.
+  if (isDeployedEnvironment()) await warmDatabaseConnections().catch(onError)
 
   server.once('error', handleServerStartupError)
   // IPv6-only ECS tasks (#7987) have no IPv4 address on the task ENI. Binding '::' with the
