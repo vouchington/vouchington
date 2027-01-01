@@ -91,7 +91,7 @@ type CacheDispatchInput = {
 /**
  * Dispatches a cacheable request to the CachedOrigin entrypoint (see
  * the Wrangler `exports.CachedOrigin` entrypoint and cached-origin.mts) and shapes
- * the response for the client. The RPC request carries a random probe on monitored paths, x-request-id,
+ * the response for the client. The RPC request carries a random probe, x-request-id,
  * DISPATCH_IP_HEADER (whenever the client IP is known), and — for
  * unknown-bot traffic only — DISPATCH_BOT_TIER_HEADER — so nothing
  * per-request that could vary cached bytes (cookies, the real nonce) ever
@@ -107,15 +107,9 @@ export async function dispatchToCachedOrigin(input: CacheDispatchInput): Promise
   if (input.audience === 'anon' || input.lang !== undefined) {
     dispatchHeaders.set('accept-language', input.lang ?? 'en')
   }
-  // Limit diagnostics to the two public, anonymous monitor paths. Only a fresh
-  // origin execution sees this dispatch's random value. A reused entry has an older one.
-  const probe =
-    input.audience === 'anon' &&
-    (input.dispatchUrl.pathname === '/explore' ||
-      input.dispatchUrl.pathname === '/api/v1/countries')
-      ? crypto.randomUUID()
-      : null
-  if (probe) dispatchHeaders.set(INTERNAL_FILL_PROBE, probe)
+  // The probe stays in a dispatch header, outside the URL and cache-key props.
+  const probe = crypto.randomUUID()
+  dispatchHeaders.set(INTERNAL_FILL_PROBE, probe)
   dispatchHeaders.set('x-request-id', input.requestId)
   if (input.ip) dispatchHeaders.set(DISPATCH_IP_HEADER, input.ip)
   if (input.botTier === 'unknown') {
@@ -157,7 +151,8 @@ export async function dispatchToCachedOrigin(input: CacheDispatchInput): Promise
     isInvalidWebDocumentResponse(responseWithClientVary, input.target, input.dispatchUrl.pathname)
   ) {
     discardBody(responseWithClientVary, input.context)
-    return forClientMethod(edgeErrorResponse(502, 'Bad Gateway', 'BAD_GATEWAY'), input)
+    const error = edgeErrorResponse(502, 'Bad Gateway', 'BAD_GATEWAY')
+    return forClientMethod(withHeaders(error, { [CACHE_RESULT]: 'REJECTED' }), input)
   }
 
   // Only web HTML carries a nonce to rewrite. `rewritePlaceholderNonce` decodes and transforms
@@ -183,7 +178,7 @@ export async function dispatchToCachedOrigin(input: CacheDispatchInput): Promise
   const responseForClient = withHeaders(withFailureNoStoreHeaders(rewritten), {
     'server-timing': `origin;dur=${dispatchDuration}`,
     'x-voucha-cache': 'DISPATCHED',
-    ...(probe ? { [CACHE_RESULT]: cacheResult(cachedResponse, probe) } : {}),
+    [CACHE_RESULT]: cacheResult(cachedResponse, probe),
     ...(isHtml ? { 'cache-control': 'no-store, max-age=0, must-revalidate' } : {}),
   })
   const selected =

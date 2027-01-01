@@ -40,7 +40,7 @@ const baseInput = (
 })
 
 describe('dispatchToCachedOrigin', () => {
-  it('sends only x-request-id when there is no bot-tier signal to relay', async () => {
+  it('sends the request ID, language and probe when there is no bot-tier signal to relay', async () => {
     let capturedRequest: Request | undefined
     const context = buildContext(request => {
       capturedRequest = request
@@ -61,7 +61,8 @@ describe('dispatchToCachedOrigin', () => {
     expect(capturedRequest?.headers.get('cookie')).toBeNull()
     expect(capturedRequest?.headers.get('x-request-id')).toBe('test-request-id')
     expect(capturedRequest?.headers.get('accept-language')).toBe('en')
-    expect([...(capturedRequest?.headers.entries() ?? [])]).toHaveLength(2)
+    expect(capturedRequest?.headers.has('x-voucha-internal-fill-probe')).toBe(true)
+    expect([...(capturedRequest?.headers.entries() ?? [])]).toHaveLength(3)
   })
 
   it('relays bot tier and IP as headers only when botTier is "unknown" — never via props', async () => {
@@ -86,7 +87,7 @@ describe('dispatchToCachedOrigin', () => {
     expect(capturedRequest?.headers.get('x-voucha-dispatch-bot-tier')).toBe('unknown')
     expect(capturedRequest?.headers.get('x-voucha-dispatch-ip')).toBe('1.2.3.4')
     expect(capturedRequest?.headers.get('accept-language')).toBe('en')
-    expect([...(capturedRequest?.headers.entries() ?? [])]).toHaveLength(4)
+    expect([...(capturedRequest?.headers.entries() ?? [])]).toHaveLength(5)
     expect(capturedProps).toEqual({ audience: 'anon', isRsc: false })
   })
 
@@ -115,7 +116,7 @@ describe('dispatchToCachedOrigin', () => {
     expect(capturedRequest?.headers.get('x-voucha-dispatch-bot-tier')).toBeNull()
     expect(capturedRequest?.headers.get('x-voucha-dispatch-ip')).toBe('1.2.3.4')
     expect(capturedRequest?.headers.get('accept-language')).toBe('en')
-    expect([...(capturedRequest?.headers.entries() ?? [])]).toHaveLength(3)
+    expect([...(capturedRequest?.headers.entries() ?? [])]).toHaveLength(4)
   })
 
   it('relays the IP header for ordinary (non-bot) traffic too, since IP relay is not bot-gated', async () => {
@@ -129,7 +130,7 @@ describe('dispatchToCachedOrigin', () => {
 
     expect(capturedRequest?.headers.get('x-voucha-dispatch-bot-tier')).toBeNull()
     expect(capturedRequest?.headers.get('x-voucha-dispatch-ip')).toBe('5.6.7.8')
-    expect([...(capturedRequest?.headers.entries() ?? [])]).toHaveLength(3)
+    expect([...(capturedRequest?.headers.entries() ?? [])]).toHaveLength(4)
   })
 
   it('relays the gateway request ID as x-request-id for backend trace correlation', async () => {

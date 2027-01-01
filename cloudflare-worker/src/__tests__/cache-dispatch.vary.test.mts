@@ -180,13 +180,15 @@ describe('localization validators', () => {
   })
 })
 
-describe('anonymous cache probes', () => {
+describe('cache probes', () => {
   it.each([
-    ['/explore', 'web', 'text/html'],
-    ['/api/v1/countries', 'backend', 'application/json'],
+    ['/', 'web', 'text/html', 'anon'],
+    ['/review/great-card', 'web', 'text/html', 'bot'],
+    ['/rss/posts', 'backend', 'application/rss+xml', 'static'],
+    ['/api/v1/countries', 'backend', 'application/json', 'anon'],
   ] as const)(
     'distinguishes a cached %s response from a new fill without leaking the probe',
-    async (path, target, contentType) => {
+    async (path, target, contentType, audience) => {
       let stored: Response | undefined
       const context = buildContext(request => {
         const probe = request.headers.get('x-voucha-internal-fill-probe')
@@ -203,6 +205,8 @@ describe('anonymous cache probes', () => {
       const input = baseInput({
         context,
         target,
+        audience,
+        botTier: audience === 'bot' ? 'unknown' : null,
         dispatchUrl: new URL(path, 'https://voucha.ai'),
         env: { CACHE_PLACEHOLDER_NONCE: 'placeholder-secret-safely-over-32-chars' },
       })

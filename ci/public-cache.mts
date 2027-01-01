@@ -1,5 +1,8 @@
 import { appendFileSync } from 'node:fs'
-import { checkPublicCache } from '../cloudflare-worker/scripts/sample-public-cache.mts'
+import {
+  checkPublicCache,
+  findStagingReview,
+} from '../cloudflare-worker/scripts/sample-public-cache.mts'
 
 export async function measureCache(target: string, gate: string | undefined, send = fetch) {
   if (target !== 'staging' && target !== 'production') throw new Error('Unknown environment')
@@ -24,21 +27,29 @@ export async function measureCache(target: string, gate: string | undefined, sen
   }
 
   // One fixed sample, independent of intermediate outcomes. Each pair drains its own fill.
+  const review = staging ? await findStagingReview(transport) : null
+  // Discovery is not a cache sample and must not change the region verdict.
+  regions.clear()
+  const skipped = staging && !review
   const pairs = [
-    await checkPublicCache(origin, transport),
-    await checkPublicCache(origin, transport),
-    await checkPublicCache(origin, transport),
+    await checkPublicCache(origin, transport, review),
+    await checkPublicCache(origin, transport, review),
+    await checkPublicCache(origin, transport, review),
   ]
   const region = regions.size > 1 ? 'mixed' : ([...regions][0] ?? 'unknown')
   const samples = pairs
-    .flatMap(pair => pair.map(({ route, first, second }) => `${route} ${first}/${second}`))
+    .flatMap(pair =>
+      pair.map(({ route, audience, first, second }) => `${route} ${audience} ${first}/${second}`),
+    )
     .join(', ')
-  const failed = pairs[0].some(({ route }) =>
-    pairs.every(pair => pair.some(sample => sample.route === route && !sample.passed)),
+  const failed = pairs[0].some(({ route, audience }) =>
+    pairs.every(pair =>
+      pair.some(sample => sample.route === route && sample.audience === audience && !sample.passed),
+    ),
   )
-  const healthy = pairs[2].every(sample => sample.passed)
+  const healthy = !skipped && pairs[2].every(sample => sample.passed)
   return {
-    samples: `${target} ${region} ${samples}`,
+    samples: `${target} ${region} ${samples}${skipped ? ', review SKIPPED' : ''}`,
     result: failed && regions.size <= 1 ? 'failed' : healthy ? 'healthy' : 'inconclusive',
   }
 }
