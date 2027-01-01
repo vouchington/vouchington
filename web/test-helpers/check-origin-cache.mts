@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict'
 import { randomBytes } from 'node:crypto'
+import { get, type IncomingMessage } from 'node:http'
+import { text } from 'node:stream/consumers'
 
 // Exercise standalone Next.js directly, without following the redirect under test.
 function fetchOriginFill(
@@ -9,15 +11,20 @@ function fetchOriginFill(
   headers: Record<string, string> = {},
 ) {
   const origin = new URL(`http://127.0.0.1:${port}`)
-  return fetch(new URL(path, origin), {
-    redirect: 'manual',
-    headers: {
-      ...headers,
-      'x-voucha-request-kind': 'cache-fill',
-      'x-nonce': nonce,
-      'content-security-policy': `script-src 'self' 'nonce-${nonce}'`,
-    },
-    signal: AbortSignal.timeout(30_000),
+  return new Promise<IncomingMessage>((resolve, reject) => {
+    get(
+      new URL(path, origin),
+      {
+        headers: {
+          ...headers,
+          'x-voucha-request-kind': 'cache-fill',
+          'x-nonce': nonce,
+          'content-security-policy': `script-src 'self' 'nonce-${nonce}'`,
+        },
+        signal: AbortSignal.timeout(30_000),
+      },
+      resolve,
+    ).on('error', reject)
   })
 }
 
@@ -44,10 +51,10 @@ const cases = [
 await Promise.all(
   cases.map(async ([path, status, policy, location]) => {
     const response = await fetchOriginFill(port, path, nonce)
-    const html = await response.text()
-    assert.equal(response.status, status, path)
-    assert.equal(response.headers.get('cache-control'), policy, path)
-    if (location) assert.equal(response.headers.get('location'), location, path)
+    const html = await text(response)
+    assert.equal(response.statusCode, status, path)
+    assert.equal(response.headers['cache-control'], policy, path)
+    if (location) assert.equal(response.headers.location, location, path)
     if (status === 404) assert.ok(html.includes(`nonce="${nonce}"`), path)
   }),
 )
@@ -55,7 +62,7 @@ await Promise.all(
 await Promise.all(
   ['cookie', 'authorization'].map(async name => {
     const response = await fetchOriginFill(port, '/data-points', nonce, { [name]: '1' })
-    await response.body?.cancel()
-    assert.notEqual(response.headers.get('cache-control'), 'public', name)
+    response.resume()
+    assert.notEqual(response.headers['cache-control'], 'public', name)
   }),
 )
