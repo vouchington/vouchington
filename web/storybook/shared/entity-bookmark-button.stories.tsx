@@ -1,4 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
+import { fn } from 'storybook/test'
+import { RetryBlockRead } from '@/components/shared/retry-block-read'
 import { EntityBookmarkButton } from '@/components/shared/entity-bookmark-button'
 
 const meta = {
@@ -55,6 +57,18 @@ export const MultipleButtonsSameEntity: Story = {
         entityId='storybook-user'
         preset='mute'
         initialActive={false}
+      />
+    </Frame>
+  ),
+}
+
+export const UnconfirmedBlock: Story = {
+  render: () => (
+    <Frame>
+      <RetryBlockRead
+        userId='storybook-user'
+        size='touchSm'
+        onConfirmed={fn()}
       />
     </Frame>
   ),
