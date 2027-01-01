@@ -49,11 +49,15 @@ describe('checkApiMessageSafety', () => {
     expect(moderation).not.toHaveBeenCalled()
   })
 
-  it('preserves provider errors', async () => {
-    const providerError = new Error('provider unavailable')
+  it('reports a provider rejection as our failure, without its status or message', async () => {
+    const providerError = Object.assign(new Error('provider account detail'), { status: 401 })
     moderation.mockRejectedValue(providerError)
 
-    await expect(checkApiMessageSafety('provider error')).rejects.toBe(providerError)
+    await expect(getSafetyError('provider error')).resolves.toMatchObject({
+      status: 503,
+      message: 'Content moderation is unavailable',
+      cause: providerError,
+    })
   })
 
   it('preserves the moderation policy error code and categories', async () => {
