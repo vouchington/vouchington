@@ -26450,7 +26450,9 @@
             }
           ]
         },
-        "url_vouch_note_id": { "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }] },
+        "url_vouch_note_id": {
+          "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
+        },
         "reported_note": {
           "type": ["string", "null"]
         },
@@ -29074,7 +29076,9 @@
             }
           ]
         },
-        "url_vouch_note_id": { "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }] },
+        "url_vouch_note_id": {
+          "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
+        },
         "reported_note": {
           "type": ["string", "null"]
         },
@@ -41939,7 +41943,9 @@
             }
           ]
         },
-        "url_vouch_note_id": { "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }] },
+        "url_vouch_note_id": {
+          "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
+        },
         "reported_note": {
           "type": ["string", "null"]
         },
@@ -44821,10 +44827,25 @@
         "type": "object"
       }
     },
-    "DELETE:/api/v1/reports/:id/vouch-note": { "path": { "type":"object", "properties": { "id": { "type":"string","format":"uuid" } }, "required":["id"] } },
+    "DELETE:/api/v1/reports/:id/vouch-note": {
+      "path": {
+        "type": "object",
+        "properties": { "id": { "type": "string", "format": "uuid" } },
+        "required": ["id"]
+      }
+    },
     "PATCH:/api/v1/my/url-vouches/:id/note": {
-      "path": { "type": "object", "properties": { "id": { "type":"string", "format":"uuid" } }, "required":["id"] },
-      "body": { "type":"object", "additionalProperties":false, "properties": { "note": { "anyOf":[{"type":"string"},{"type":"null"}] } }, "required":["note"] }
+      "path": {
+        "type": "object",
+        "properties": { "id": { "type": "string", "format": "uuid" } },
+        "required": ["id"]
+      },
+      "body": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": { "note": { "anyOf": [{ "type": "string" }, { "type": "null" }] } },
+        "required": ["note"]
+      }
     },
     "POST:/api/v1/my/url-vouches": {
       "body": {
@@ -50551,9 +50572,7 @@
             "type": "string"
           }
         },
-        "required": [
-          "idOrSlug"
-        ],
+        "required": ["idOrSlug"],
         "type": "object"
       },
       "query": {
@@ -57043,13 +57062,9 @@
     "GET:/api/v1/users/:idOrSlug/vouched-links": {
       "type": "object",
       "additionalProperties": false,
-      "required": [
-        "author_id",
-        "results",
-        "page_info"
-      ],
+      "required": ["author_id", "results", "page_info"],
       "properties": {
-        "author_id": {"type":"string","format":"uuid"},
+        "author_id": { "type": "string", "format": "uuid" },
         "page_info": {
           "$ref": "#/components/schemas/PageInfo"
         },
@@ -57144,10 +57159,7 @@
                     ]
                   }
                 },
-                "required": [
-                  "count",
-                  "viewer_vouch_url_id"
-                ],
+                "required": ["count", "viewer_vouch_url_id"],
                 "type": "object"
               }
             }
@@ -59336,10 +59348,19 @@
           "items": {
             "type": "object",
             "additionalProperties": false,
-            "required": ["id", "url", "hostname", "title", "description", "created_at", "note", "note_id"],
+            "required": [
+              "id",
+              "url",
+              "hostname",
+              "title",
+              "description",
+              "created_at",
+              "note",
+              "note_id"
+            ],
             "properties": {
               "note": { "anyOf": [{ "type": "string" }, { "type": "null" }] },
-              "note_id": { "anyOf": [{ "type": "string", "format":"uuid" }, { "type": "null" }] },
+              "note_id": { "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }] },
               "id": { "type": "string", "format": "uuid" },
               "url": { "type": "string" },
               "hostname": { "type": "string" },
@@ -59496,7 +59517,9 @@
             "reporter_user_id": {
               "type": "string"
             },
-        "url_vouch_note_id": { "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }] },
+            "url_vouch_note_id": {
+              "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
+            },
             "reported_note": {
               "type": ["string", "null"]
             },
