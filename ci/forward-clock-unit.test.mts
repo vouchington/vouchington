@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process'
-import { mkdirSync, mkdtempDisposableSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempDisposableSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
@@ -31,6 +31,25 @@ describe('forward-clock backend unit shards', () => {
     expect(projects.every(({ files }) => files.length > 0)).toBe(true)
     expect(projects.flatMap(({ files }) => files).toSorted()).toEqual(wanted.toSorted())
     expect(() => runClockUnit('9/9', 'empty.junit.xml', root.path)).toThrow('Empty forward-clock')
+  })
+
+  it('marks a passing prefix incomplete until every assigned project has finished', () => {
+    using root = mkdtempDisposableSync(join(tmpdir(), 'clock-unit-'))
+    seed(root.path, [store, mock])
+    const report = 'partial.junit.xml'
+    const xml = join(root.path, report)
+    const marker = `${xml}.failed`
+    let markers: boolean[] = []
+    runClockUnit('1/1', report, root.path, command => {
+      if (command === 'python3') {
+        writeFileSync(xml, '<testsuites/>')
+      } else {
+        markers = [...markers, existsSync(marker)]
+      }
+      return 0
+    })
+    expect(markers).toEqual([false, true])
+    expect(existsSync(marker)).toBe(false)
   })
 
   it.each(['pass', 'mismatch', 'fail'])(

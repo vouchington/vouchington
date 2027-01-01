@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process'
-import { mkdirSync, statSync, writeFileSync } from 'node:fs'
+import { mkdirSync, statSync, unlinkSync, writeFileSync } from 'node:fs'
 import { matchesGlob } from 'node:path'
 import { CLOCK_INCOMPATIBLE_TEST_GLOBS, projectsForJob } from './forward-clock.mts'
 import { backendBunFiles } from './vitest/backend-bun.mts'
@@ -31,6 +31,7 @@ export function runClockUnit(
     VITEST_JUNIT_OUTPUT_FILE: report,
   }
   mkdirSync(`${cwd}/coverage-bun`)
+  const marker = `${cwd}/${report}.failed`
   let mixed = '0'
   const failed: string[] = []
   for (const { project, files } of assignments) {
@@ -72,13 +73,18 @@ export function runClockUnit(
       env,
     )
     const present = statSync(`${cwd}/${report}`, { throwIfNoEntry: false })?.size
-    if (present) mixed = '1'
+    // An interrupted shard can upload a passing prefix of its assigned projects.
+    if (present && mixed === '0') {
+      writeFileSync(marker, 'incomplete')
+      mixed = '1'
+    }
     if (!present || status !== 0 || merged !== 0) failed.push(project)
   }
   if (failed.length) {
-    if (mixed === '1') writeFileSync(`${cwd}/${report}.failed`, failed.join('\n'))
+    if (mixed === '1') writeFileSync(marker, failed.join('\n'))
     throw new Error(`Forward-clock failures: ${failed.join(', ')}`)
   }
+  unlinkSync(marker)
 }
 
 if (import.meta.main) {
