@@ -36,7 +36,15 @@ test('following community news adds its articles without joining', async ({
   })
 
   await navigateTo(page, `/communities/${community.slug}`)
+  // The follow label is optimistic. The separate News page reads the saved relation.
+  const followed = page.waitForResponse(
+    response =>
+      response.request().method() === 'PUT' &&
+      new URL(response.url()).pathname ===
+        `/api/v1/bookmarks/community/${community.id}/proxy_follow`,
+  )
   await page.getByRole('button', { name: 'Follow community news', exact: true }).click()
+  expect((await followed).ok()).toBe(true)
   await expect(
     page.getByRole('button', { name: 'Following community news', exact: true }),
   ).toBeVisible()
