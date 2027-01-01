@@ -42,6 +42,11 @@ describe('isRoutePath', () => {
 })
 
 describe('routeA11yCoverage', () => {
+  it.each(['/my/urls/saved', '/my/urls/vouched'])('sweeps %s with axe when signed in', path => {
+    expect(routeA11yCoverage(path)).toMatchObject({ kind: 'checked', path })
+    expect(routeA11yRoutes('administrator', [path])).toMatchObject([{ pattern: path, path }])
+    expect(routeA11yRoutes('signed-out', [path])).toStrictEqual([])
+  })
   it('counts a page that always redirects as the page it leads to', () => {
     expect(routeA11yCoverage('/curated-asides')).toStrictEqual({
       kind: 'same-as',
