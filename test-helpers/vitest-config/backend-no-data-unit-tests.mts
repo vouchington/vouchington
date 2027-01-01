@@ -98,6 +98,7 @@ export const backendNoDataUnitTestFiles = [
   'backend/modules/utils/http-egress-guardrail.no-data.test.mts',
   'backend/api/response-helpers.no-data.test.mts',
   'backend/api/v1/reports/__tests__/reports-query-contract.no-data.test.mts',
+  'backend/api/v1/users/__tests__/data-request-conflict-response.no-data.test.mts',
   'backend/api/v1/users/users-query-contract.no-data.test.mts',
   'backend/data-stores/valkey/inflight-saturation.no-data.test.mts',
   'backend/entrypoints/worker-cpu/grafana-heartbeat-tracing.no-data.test.mts',
