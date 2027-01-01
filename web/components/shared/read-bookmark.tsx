@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useEffectEvent } from 'react'
+import { useEffect, useEffectEvent, useState } from 'react'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
@@ -45,6 +45,7 @@ export function MarkUnreadButton({
   onClear: () => Promise<void>
 }) {
   const t = useTranslations()
+  const [clearing, setClearing] = useState(false)
   if (!read) return null
   const label = t('shared.readBookmark.markUnread')
   const Icon = EntityActionIcons.markUnread
@@ -57,8 +58,18 @@ export function MarkUnreadButton({
             size='sm'
             variant='ghost'
             aria-label={label}
+            loading={clearing}
             onClick={async () => {
-              await onClear()
+              setClearing(true)
+              try {
+                await onClear()
+              } catch (err) {
+                onError(err, {
+                  fallback: t('extracted.api.errorHelpers.anErrorOccurredPleaseTryAgain_9c170dda'),
+                })
+              } finally {
+                setClearing(false)
+              }
             }}
             data-pw='mark-unread'
             className='h-auto min-h-11 min-w-11 shrink-0 px-1.5 py-1 text-muted-foreground'
