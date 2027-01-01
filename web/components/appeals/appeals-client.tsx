@@ -108,6 +108,11 @@ export function AppealsClient({
           }
           onClose={() => dispatch({ type: 'close_appeal' })}
           onCloseAutoFocus={actions.handleDialogCloseAutoFocus}
+          retryRefresh={
+            open && state.staleIds.includes(open.id)
+              ? () => actions.retryRefresh(open.id)
+              : undefined
+          }
           viewerRole={viewerRole}
           disabled={Boolean(open && actions.loadingIds.has(open.id))}
           onEdit={(id, text) => dispatch({ type: 'edit_draft', id, text })}

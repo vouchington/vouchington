@@ -1,12 +1,11 @@
 'use client'
 
 import { useEffect, useEffectEvent, useRef, type Dispatch } from 'react'
+import { useAppealApproval } from './use-appeal-approval'
 import onError from '@/lib/on-error/on-error'
 import { useLoadingIds } from '@/hooks/use-loading-ids'
 import {
-  approveAppeal,
   sendAppealResolution,
-  updateAppealDraft,
   resolveAppeal,
   enqueueAppealAIDraftRerun,
   reconcileAppealAIDraft,
@@ -24,11 +23,11 @@ type Action = Parameters<typeof appealsClientReducer>[1]
 export function useAppealActions(state: State, dispatch: Dispatch<Action>) {
   const t = useTranslations()
   const { loadingIds, runWithLoadingId } = useLoadingIds()
+  const approval = useAppealApproval(state, dispatch, runWithLoadingId)
   const rerunEnqueuesRef = useRef(new Map<string, ReturnType<typeof enqueueAppealAIDraftRerun>>())
-
   const detail = useRef<AbortController | null>(null)
+  const selection = useRef(0)
   const openerRef = useRef<HTMLElement | null>(null)
-
   function handleDialogCloseAutoFocus(event: Event) {
     const opener = openerRef.current
     openerRef.current = null
@@ -52,8 +51,8 @@ export function useAppealActions(state: State, dispatch: Dispatch<Action>) {
       }
     })
   }
-
   async function handleOpen(id: string) {
+    const request = ++selection.current
     // Capture before runWithLoadingId disables the focused button and the browser moves focus to body.
     openerRef.current =
       document.activeElement instanceof HTMLElement && document.activeElement !== document.body
@@ -61,8 +60,10 @@ export function useAppealActions(state: State, dispatch: Dispatch<Action>) {
         : null
     await runWithLoadingId(id, async () => {
       try {
-        dispatch({ type: 'open_appeal', appeal: await getModerationAppealClient(id) })
+        const appeal = await getModerationAppealClient(id)
+        if (request === selection.current) dispatch({ type: 'open_appeal', appeal })
       } catch (err) {
+        if (request !== selection.current) return
         onError(err, {
           fallback: t('extracted.appeals.appealsClient.failedToLoad_9cbf78a2'),
           tags: { form: 'appeal-open' },
@@ -70,15 +71,6 @@ export function useAppealActions(state: State, dispatch: Dispatch<Action>) {
       }
     })
   }
-
-  const handleApprove = (id: string) =>
-    run(
-      id,
-      'appeal-approve',
-      t('extracted.appeals.appealsClient.failedToApproveAppeal_b5452349'),
-      () => approveAppeal(id),
-    )
-
   const handleSend = (id: string) =>
     run(
       id,
@@ -86,7 +78,6 @@ export function useAppealActions(state: State, dispatch: Dispatch<Action>) {
       t('extracted.appeals.appealsClient.failedToSendAppealResolution_87938c2e'),
       () => sendAppealResolution(id),
     )
-
   const handleResolve = (id: string, action: ModerationAppealAction) =>
     run(
       id,
@@ -94,7 +85,6 @@ export function useAppealActions(state: State, dispatch: Dispatch<Action>) {
       t('extracted.appeals.appealsClient.failedToResolveAppeal_162e0dc1'),
       () => resolveAppeal(id, action),
     )
-
   async function handleRerunAI(id: string) {
     const signal = detail.current?.signal
     if (!signal || signal.aborted || id !== state.openId) return
@@ -125,7 +115,7 @@ export function useAppealActions(state: State, dispatch: Dispatch<Action>) {
           throw err
         }
         rerunEnqueuesRef.current.delete(id)
-        dispatch({ type: 'reconcile_rerun_appeal', appeal: result.appeal })
+        dispatch({ type: 'replace_response', appeal: result.appeal })
       } catch (err) {
         if (signal.aborted) return
         onError(err, {
@@ -135,7 +125,6 @@ export function useAppealActions(state: State, dispatch: Dispatch<Action>) {
       }
     })
   }
-
   // A closed detail cancels reads, but the queued rerun still replaces the local edit.
   const resumeRerun = useEffectEvent((id: string) => {
     if (rerunEnqueuesRef.current.has(id)) void handleRerunAI(id)
@@ -146,32 +135,13 @@ export function useAppealActions(state: State, dispatch: Dispatch<Action>) {
     if (state.openId) resumeRerun(state.openId)
     return () => controller.abort()
   }, [state.openId])
-
-  async function handleSaveAndApprove(id: string) {
-    const text = state.draftEdits[id]
-    if (text !== undefined) {
-      try {
-        const { appeal } = await runWithLoadingId(id, () =>
-          updateAppealDraft(id, { public_response: text }),
-        )
-        dispatch({ type: 'update_appeal', appeal })
-      } catch (err) {
-        onError(err, {
-          fallback: t('extracted.appeals.appealsClient.failedToSaveDraft_350705d0'),
-        })
-        return
-      }
-    }
-    await handleApprove(id)
-  }
-
   return {
     loadingIds,
     handleOpen,
+    ...approval,
     handleSend,
     handleResolve,
     handleRerunAI,
-    handleSaveAndApprove,
     handleDialogCloseAutoFocus,
   }
 }

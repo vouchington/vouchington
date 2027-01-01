@@ -8,6 +8,7 @@ interface State {
   /** Full appeals read when a row was opened, or returned by a staff action on it. */
   appealOverrides: Record<string, ModerationAppeal>
   draftEdits: Record<string, string>
+  staleIds: string[]
   openId: string | null
 }
 
@@ -15,12 +16,14 @@ type Action =
   | { type: 'update_appeal'; appeal: ModerationAppeal }
   | { type: 'open_appeal'; appeal: ModerationAppeal }
   | { type: 'close_appeal' }
-  | { type: 'reconcile_rerun_appeal'; appeal: ModerationAppeal }
+  | { type: 'replace_response'; appeal: ModerationAppeal }
+  | { type: 'refresh_failed'; id: string }
   | { type: 'edit_draft'; id: string; text: string }
 
 export const initialAppealsClientState: State = {
   appealOverrides: {},
   draftEdits: {},
+  staleIds: [],
   openId: null,
 }
 
@@ -42,13 +45,18 @@ export function appealsClientReducer(state: State, action: Action): State {
     case 'close_appeal': {
       return { ...state, openId: null }
     }
-    case 'reconcile_rerun_appeal': {
+    case 'refresh_failed':
+      return state.staleIds.includes(action.id)
+        ? state
+        : { ...state, staleIds: [...state.staleIds, action.id] }
+    case 'replace_response': {
       const draftEdits = Object.fromEntries(
         Object.entries(state.draftEdits).filter(([id]) => id !== action.appeal.id),
       )
       return {
         ...state,
         appealOverrides: { ...state.appealOverrides, [action.appeal.id]: action.appeal },
+        staleIds: state.staleIds.filter(id => id !== action.appeal.id),
         draftEdits,
       }
     }

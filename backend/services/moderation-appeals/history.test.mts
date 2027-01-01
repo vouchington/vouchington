@@ -87,7 +87,7 @@ describe('moderation-appeals staff history', () => {
   it('restores approval and draft text when writing the edit and audit entry fails', async () => {
     const { actorId, id } = await createStaffResolutionFixture('appeal', false)
     await updateDraft(actorId, id, { publicResponse: 'Approved response' })
-    await approveModerationAppeal(actorId, id)
+    await approveModerationAppeal(actorId, id, 'Approved response')
     const before = await readStaffResolutionState('appeal', id)
     const history = await readStaffDraftHistory('appeal', id)
     const failure = new Error('test draft write failure')

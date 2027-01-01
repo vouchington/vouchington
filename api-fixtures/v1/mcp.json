@@ -38118,30 +38118,45 @@
           "tool": {
             "name": "approve_review_response",
             "title": "Approve Review Response",
-            "description": "appeal: Approve appeal response.\ndispute: Approve dispute response.",
+            "description": "appeal: Approve the reviewed appeal revision from read_moderation_appeal.\ndispute: Approve dispute response.",
             "inputSchema": {
               "type": "object",
-              "$defs": {
-                "S1": {
-                  "type": "object",
-                  "properties": {
-                    "id": {
-                      "type": "string",
-                      "format": "uuid"
-                    }
-                  },
-                  "required": ["id"],
-                  "additionalProperties": false
-                }
-              },
               "properties": {
                 "option": {
                   "type": "string",
                   "enum": ["appeal", "dispute"]
                 },
                 "arguments": {
-                  "title": "appeal | dispute",
-                  "$ref": "#/$defs/S1"
+                  "anyOf": [
+                    {
+                      "title": "appeal",
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "latest_lifecycle_change_id": {
+                          "type": "string",
+                          "format": "uuid"
+                        }
+                      },
+                      "required": ["id", "latest_lifecycle_change_id"],
+                      "additionalProperties": false
+                    },
+                    {
+                      "title": "dispute",
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        }
+                      },
+                      "required": ["id"],
+                      "additionalProperties": false
+                    }
+                  ]
                 }
               },
               "required": ["option", "arguments"],

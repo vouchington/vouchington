@@ -1465,7 +1465,8 @@
     "I205": [["after", "claimant_user_id"]],
     "I206": [["banId", "community"]],
     "I207": [["after", "community", "limit", "userId"]],
-    "I208": [["multipliers"]]
+    "I208": [["multipliers"]],
+    "I209": [["id", "latest_lifecycle_change_id"]]
   },
   "routes": {
     "DELETE:/api/v1/agent-moderations/:id/vote": [
@@ -2255,8 +2256,8 @@
       {
         "audience": "admin",
         "facts": "F22",
-        "inputFields": "I001",
-        "requestBodyFields": null,
+        "inputFields": "I209",
+        "requestBodyFields": ["public_response"],
         "operation": {
           "tool": "approve_review_response",
           "option": "appeal"
