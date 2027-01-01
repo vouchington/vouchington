@@ -23,8 +23,8 @@ export function NewsFilters({
       sortOptions={newsSortOptions}
       showSort={false}
       enableHashtagSearch
+      childrenBelow
     >
-      {/* One flex item, so the checkboxes wrap below the search together. */}
       <div className='flex flex-wrap items-center gap-x-4 gap-y-2'>
         <UnreadFilter />
         {showHackerNewsFilter ? <HackerNewsFilterToggle searchKind={searchKind} /> : null}

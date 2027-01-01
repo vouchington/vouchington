@@ -22,11 +22,9 @@ export type InlineArticleProps = Pick<
   initialRead: boolean
   /** Read in this session by scrolling past the end of the text. */
   marked: boolean
-  /** Marked unread by hand, so reaching the end again does not mark it read. */
-  keptUnread?: boolean
   observeEnd: (id: string, element: Element) => () => void
   contentHtml?: string
-  /** The full text is still loading, so reaching the end does not mean it was read. */
+  /** Still loading or hidden, so reaching the end does not mean it was read. */
   contentPending?: boolean
   /** Rendered between the text and the action row. */
   children?: ReactNode
@@ -38,7 +36,6 @@ export function InlineArticle({
   item,
   initialRead,
   marked,
-  keptUnread = false,
   observeEnd,
   contentHtml,
   contentPending = false,
@@ -70,11 +67,11 @@ export function InlineArticle({
   const href = isExternalHref(item.url.url) ? appendUtm(item.url.url, OUTBOUND_UTM) : item.url.url
   const endRef = useCallback(
     (target: HTMLDivElement | null) => {
-      return target && isAuthenticated && !read && !manuallyUnread && !keptUnread && !contentPending
+      return target && isAuthenticated && !read && !manuallyUnread && !contentPending
         ? observeEnd(id, target)
         : undefined
     },
-    [id, isAuthenticated, observeEnd, read, manuallyUnread, keptUnread, contentPending],
+    [id, isAuthenticated, observeEnd, read, manuallyUnread, contentPending],
   )
 
   const body = (

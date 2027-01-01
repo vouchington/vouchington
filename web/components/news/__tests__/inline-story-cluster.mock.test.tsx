@@ -89,11 +89,12 @@ describe('inline reading of a story', () => {
     } as unknown as Awaited<ReturnType<typeof getStoryMemberPage>>)
     expect(await within(peer).findByText('Related full text')).toBeVisible()
 
-    // Closing the related articles must not bring back the read state the viewer cleared.
+    // Closing the related articles keeps each one mounted, so its saved or unread state stays.
     const toggle = screen.getByRole('button', { name: /1 related article$/i })
     fireEvent.click(toggle)
     fireEvent.click(toggle)
     const reopened = screen.getByText('Related article').closest('article')!
+    expect(reopened).toBe(peer)
     expect(within(reopened).queryByRole('button', { name: /mark unread/i })).not.toBeInTheDocument()
     expect(isObserved(reopened.lastElementChild!)).toBe(false)
   })
@@ -114,5 +115,10 @@ describe('inline reading of a story', () => {
     const text = await screen.findByText('Related full text')
     const end = text.closest('article')!.lastElementChild!
     await waitFor(() => expect(isObserved(end)).toBe(true))
+
+    // Hidden text is not tracked.
+    observer.mockUnobserve.mockClear()
+    fireEvent.click(screen.getByRole('button', { name: /1 related article$/i }))
+    expect(observer.mockUnobserve).toHaveBeenCalledWith(end)
   })
 })

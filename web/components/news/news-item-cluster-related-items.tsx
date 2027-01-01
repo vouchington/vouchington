@@ -1,6 +1,6 @@
 'use client'
 
-import { useContext } from 'react'
+import { useContext, useState } from 'react'
 import { ListContinuation } from '@/components/shared/list-continuation'
 import { ChevronDown, ChevronUp } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -65,8 +65,12 @@ export function NewsItemClusterRelatedItems({
 }: NewsItemClusterRelatedItemsProps) {
   const isHydrated = useDidHydrate()
   const t = useTranslations()
-  // Inline reading mounts an article only while it is open, so hidden text is never tracked as read.
-  const renderItems = !useContext(InlineReadingContext) || isExpanded
+  // Inline reading mounts an article, with its full text, once it is first opened. It then stays
+  // mounted, so closing the list keeps what the viewer did to it (saved, hidden, voted, unread).
+  const inline = useContext(InlineReadingContext)
+  const [opened, setOpened] = useState(isExpanded)
+  if (isExpanded && !opened) setOpened(true)
+  const renderItems = !inline || opened
 
   return (
     <div className='border-t border-border/50'>
@@ -112,6 +116,7 @@ export function NewsItemClusterRelatedItems({
                 item={item}
                 view={view}
                 bare
+                collapsed={!isExpanded}
                 badge={renderOfficialBadge(item)}
                 thumbnailUrl={thumbnailUrls?.[item.id]}
                 embed={embeds?.[item.id]}

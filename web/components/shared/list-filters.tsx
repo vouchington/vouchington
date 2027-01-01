@@ -31,6 +31,8 @@ interface ListFiltersProps<T extends string = string, U extends string = T> {
   showSort?: boolean
   enableHashtagSearch?: boolean
   children?: ReactNode
+  /** Give the children their own row, after the search button. Only for a list with no sort. */
+  childrenBelow?: boolean
 }
 
 export function ListFilters<T extends string = string, U extends string = T>({
@@ -45,6 +47,7 @@ export function ListFilters<T extends string = string, U extends string = T>({
   showSort = true,
   enableHashtagSearch = false,
   children,
+  childrenBelow = false,
 }: ListFiltersProps<T, U>) {
   const t = useTranslations()
   const resolvedSearchLabel = searchLabel ?? t('extracted.shared.listFilters.searchList_973f2b2b')
@@ -133,10 +136,9 @@ export function ListFilters<T extends string = string, U extends string = T>({
   // control is there.
   return (
     <div className='flex flex-1 flex-wrap items-center gap-2 not-has-[[data-list-filters-end]]:invisible'>
-      {/* The input and its submit button never wrap apart; the input takes the free width. */}
       <form
         id={formId}
-        className='flex min-w-0 grow basis-56 items-center gap-2'
+        className='contents'
         onSubmit={e => {
           e.preventDefault()
           submitSearch(searchQuery.trim())
@@ -155,25 +157,29 @@ export function ListFilters<T extends string = string, U extends string = T>({
           value={searchQuery}
           onValueChange={setSearchQuery}
           enableHashtagSearch={enableHashtagSearch}
+          appliedValue={currentQuery}
           // oxlint-disable-next-line no-sequences -- single JSX prop needs one expression; comma avoids block expansion
           onClearValue={() => (setSearchQuery(''), submitSearch(''))}
-          className='min-w-0 flex-1'
+          // With the other controls on their own row, the input may shrink to stay beside the button.
+          className={childrenBelow ? 'min-w-0 flex-1' : 'flex-1 min-w-44'}
           data-pw='list-filters-search-input'
           data-route-focus-target='primary'
         />
-        <TooltipButton
-          type='submit'
-          size='icon'
-          aria-label={t('extracted.shared.listFilters.search_49c266ba')}
-          tooltip={t('extracted.shared.listFilters.search_49c266ba')}
-          data-pw='list-filters-search-submit'
-          className={`w-11 shrink-0 sm:w-9 ${FILTER_CONTROL_HEIGHT}`}
-        >
-          <Search className='h-4 w-4' />
-        </TooltipButton>
       </form>
-      {children}
+      {!childrenBelow && children}
       {sortSelect}
+      <TooltipButton
+        type='submit'
+        form={formId}
+        size='icon'
+        aria-label={t('extracted.shared.listFilters.search_49c266ba')}
+        tooltip={t('extracted.shared.listFilters.search_49c266ba')}
+        data-pw='list-filters-search-submit'
+        className={`w-11 sm:w-9 ${FILTER_CONTROL_HEIGHT}`}
+      >
+        <Search className='h-4 w-4' />
+      </TooltipButton>
+      {childrenBelow && <div className='basis-full'>{children}</div>}
       <span
         data-list-filters-end=''
         hidden
