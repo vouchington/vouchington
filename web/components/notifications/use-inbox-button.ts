@@ -2,6 +2,8 @@
 
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { useMemo, useState, useSyncExternalStore } from 'react'
+import { requestNavigation } from '@vouchington/react-unsaved-changes'
+import { useLoadingIds } from '@/hooks/use-loading-ids'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
 import onError from '@/lib/on-error'
@@ -23,7 +25,8 @@ export function useInboxButton(userId: string) {
     () => createInboxStore(userId, loadFailureMessage),
     [userId, loadFailureMessage],
   )
-  const router = useRouter()
+  const { push } = useRouter()
+  const { loadingIds, runWithLoadingId } = useLoadingIds()
   const [open, setOpen] = useState(false)
   const { loading, summary } = useSyncExternalStore(
     store.subscribeInboxStore,
@@ -68,7 +71,7 @@ export function useInboxButton(userId: string) {
       toast.error(t('extracted.actions.invalidNotificationTarget_b0b45a82'))
       return
     }
-    router.push(safeTarget)
+    requestNavigation(safeTarget, push)
   }
 
   async function handleDeleteNotification(notificationId: string) {
@@ -82,8 +85,18 @@ export function useInboxButton(userId: string) {
 
   return {
     handleClickNotification,
-    handleDeleteNotification,
-    handleMarkAllRead,
+    handleDeleteNotification(id: string) {
+      if (!loadingIds.has(id)) return runWithLoadingId(id, () => handleDeleteNotification(id))
+    },
+    handleMarkAllRead() {
+      if (!loadingIds.has('read-all')) return runWithLoadingId('read-all', handleMarkAllRead)
+    },
+    handleViewAll() {
+      setOpen(false)
+      requestNavigation('/my/notifications', push)
+    },
+    deletingIds: loadingIds,
+    markingRead: loadingIds.has('read-all'),
     handleOpenChange,
     loading,
     open,

@@ -87,6 +87,7 @@ export function NotificationRow({
         {report}
         <Button
           data-pw='notification-row-delete-compact'
+          loading={deleting}
           type='button'
           variant='ghost'
           size='touchIcon'
