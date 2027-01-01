@@ -39,6 +39,10 @@ describe('getCacheDispatchUrl', () => {
 
   it.each([
     ['/posts?sort=new&x=1&topics=b&topics=a&q=cards', '/posts?q=cards&sort=new&topics=b&topics=a'],
+    [
+      '/api/v1/referral-links?user_id=u&x=1&referral_program_id=p&limit=100',
+      '/api/v1/referral-links?limit=100&referral_program_id=p&user_id=u',
+    ],
     ['/list/id?unread=1&tab=videos&after=c', '/list/id?after=c&tab=videos&unread=1'],
     [
       '/news?rss_item=id&reading=inline&hacker_news=1',

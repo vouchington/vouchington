@@ -55,6 +55,7 @@ export const PUBLIC_QUERY_PARAMS: ReadonlySet<string> = new Set([
   'q',
   'query',
   'read',
+  'referral_program_id',
   'review_topic',
   'role',
   'rss_feed',
@@ -83,6 +84,7 @@ export const PUBLIC_QUERY_PARAMS: ReadonlySet<string> = new Set([
   'trending_min_score',
   'type',
   'url',
+  'user_id',
   'username',
   'visibility',
   // WebFinger, web pages, client navigation and redirects.
