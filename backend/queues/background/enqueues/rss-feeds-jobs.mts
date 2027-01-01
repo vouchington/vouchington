@@ -1,4 +1,5 @@
 import { pagedDispatchJobOptions } from '@data-stores/valkey-glide-mq/paged-dispatcher'
+import type { RssFeedPublicationTarget } from '@voucha/types/rss-feed-publication'
 import { PRIORITY_DISPATCH, PRIORITY_TASK } from '../config.mts'
 import { defineBackgroundDomain, defineBackgroundJob } from './define-job.mts'
 
@@ -55,9 +56,15 @@ export const RSS_FEEDS_WEBSUB_DISPATCH_JOB = defineBackgroundJob(RSS_FEEDS_DOMAI
   ...DEFAULTS,
 })
 
+export const RSS_FEEDS_WEBSUB_PING_JOB = defineBackgroundJob<RssFeedPublicationTarget>(
+  RSS_FEEDS_DOMAIN,
+  { name: 'pingWebsubHub', priority: PRIORITY_TASK, ...DEFAULTS },
+)
+
 export const RSS_FEEDS_JOBS = [
   RSS_FEEDS_FETCH_JOB,
   RSS_FEEDS_DISPATCH_JOB,
   RSS_FEEDS_WEBSUB_REQUEST_JOB,
   RSS_FEEDS_WEBSUB_DISPATCH_JOB,
+  RSS_FEEDS_WEBSUB_PING_JOB,
 ] as const

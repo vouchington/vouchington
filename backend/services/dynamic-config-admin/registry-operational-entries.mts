@@ -27,6 +27,7 @@ import { dataRetentionRegistryEntry } from './registry-data-retention-entry.mts'
 import { postRelatedUrlDisplayRegistryEntries } from './registry-post-related-url-entries.mts'
 import { rssFeedCrawlRegistryEntry } from './registry-rss-feed-crawl-entry.mts'
 import { rssFeedWebsubRegistryEntry } from './registry-rss-feed-websub-entry.mts'
+import { rssWebsubPublisherRegistryEntry } from './registry-rss-websub-publisher-entry.mts'
 import { storyRelatedItemsRegistryEntry } from './registry-story-related-items-entry.mts'
 import { userImportExportRegistryEntry } from './registry-user-import-export-entry.mts'
 import { validateRssFeedDiscoverabilityConfig } from './product-config-validators.mts'
@@ -85,6 +86,7 @@ export const operationalDynamicConfigRegistryEntries = [
   }),
   rssFeedCrawlRegistryEntry,
   rssFeedWebsubRegistryEntry,
+  rssWebsubPublisherRegistryEntry,
   defineDynamicConfigNamespace({
     namespace: 'fetch-retry-config',
     label: 'Fetch Retry',

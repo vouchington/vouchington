@@ -116,6 +116,7 @@
     "@services/route-rate-limits": "workspace:^",
     "@services/rss-feed-items": "workspace:^",
     "@services/rss-feeds": "workspace:^",
+    "@services/rss-xml": "workspace:^",
     "@services/search-params": "workspace:^",
     "@services/sitemaps": "workspace:^",
     "@services/spam-detection": "workspace:^",

@@ -151,6 +151,7 @@
     "backend/services/rss-feeds/get-batch.mts:53#1",
     "backend/services/rss-feeds/hard-delete-next-page.mts:48#1",
     "backend/services/rss-feeds/state-changes.mts:51#1",
+    "backend/services/rss-xml/websub/publication-targets.mts:26#1",
     "backend/services/ses-bounce-events/create.mts:55#1",
     "backend/services/sitemaps/daily-queries.mts:24#1",
     "backend/services/spam-detection/duplicate-signals.mts:56#1",

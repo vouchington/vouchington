@@ -26,6 +26,9 @@ WebSub subscription requests need no backfill: each row holds its next due time,
 five minutes queues whatever is due. A conditional update claims the row before the request, so a
 repeated job sends nothing. A lost delivery job is covered by polling.
 
+WebSub pings for our own feeds are excluded from replay. A lost ping delays subscribers until the next
+change to that feed or their own next poll.
+
 ## Rules for new jobs
 
 - Side-effecting external sends (email, push, SMS, third-party webhooks) are excluded from replay,

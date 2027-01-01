@@ -1,3 +1,4 @@
+import { RSS_EDGE_CACHE_TTL_SECONDS } from '@ts-shared/cache/rss-feed-params'
 import { WELL_KNOWN_PATHS } from './specification-documents.mts'
 
 export type WorkerRequestConfig = {
@@ -17,7 +18,7 @@ export const WORKER_REQUEST_CONFIG: WorkerRequestConfig = {
   staticCacheTtlSeconds: ONE_DAY_SECONDS,
   botCacheTtlSeconds: ONE_DAY_SECONDS,
   anonCacheTtlSeconds: 30,
-  rssCacheTtlSeconds: 300,
+  rssCacheTtlSeconds: RSS_EDGE_CACHE_TTL_SECONDS,
   staticCachedPaths: new Set([
     '/favicon.ico',
     '/robots.txt',

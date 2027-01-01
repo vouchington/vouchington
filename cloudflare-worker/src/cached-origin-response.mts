@@ -12,7 +12,7 @@ import {
   VOUCHA_SAFE_SHARED_CACHE_VARY_TOKENS,
 } from './cache-headers.mts'
 import { WORKER_REQUEST_CONFIG } from './request-config.mts'
-import type { RouteTarget } from './routing.mts'
+import { RSS_ROUTE_RE, type RouteTarget } from './routing.mts'
 import type { Env } from './types.mts'
 import { isHtmlResponse, isInvalidWebDocumentResponse } from './web-document-response.mts'
 import { isCachePlaceholderNonceValid } from './env-validation.mts'
@@ -53,7 +53,10 @@ export const finalizeCachedOriginResponse = async (
     cacheControl:
       shortLived || (html && input.audience === 'anon')
         ? { staleWhileRevalidateFactor: 0, staleIfErrorSeconds: 0 }
-        : undefined,
+        : RSS_ROUTE_RE.test(input.pathname)
+          ? // A WebSub hub fetches once after a ping. A stale copy would hide the change from it.
+            { staleWhileRevalidateFactor: 0 }
+          : undefined,
     ttlSeconds,
     // Any other tag comes from the origin, which knows what the response shows.
     tags: [input.cacheTagOverride ?? LEGAL_REMOVAL_TAG],

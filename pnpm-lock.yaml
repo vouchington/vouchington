@@ -6627,6 +6627,9 @@ importers:
       '@services/rss-feeds':
         specifier: workspace:^
         version: link:../rss-feeds
+      '@services/rss-xml':
+        specifier: workspace:^
+        version: link:../rss-xml
       '@services/search-params':
         specifier: workspace:^
         version: link:../search-params
@@ -11773,15 +11776,27 @@ importers:
 
   backend/services/rss-xml:
     dependencies:
+      '@data-stores/psql':
+        specifier: workspace:^
+        version: link:../../data-stores/psql
+      '@data-stores/valkey':
+        specifier: workspace:^
+        version: link:../../data-stores/valkey
       '@data-stores/valkey-rate-limiter':
         specifier: workspace:^
         version: link:../../data-stores/valkey-rate-limiter
       '@jongleberry/vurst-html':
         specifier: ^0.9.0
         version: 0.9.0
+      '@modules/feed-query-builders':
+        specifier: workspace:^
+        version: link:../../modules/feed-query-builders
       '@modules/on-error':
         specifier: workspace:^
         version: link:../../modules/on-error
+      '@modules/utils':
+        specifier: workspace:^
+        version: link:../../modules/utils
       '@services/entity-cache':
         specifier: workspace:^
         version: link:../entity-cache
@@ -11806,6 +11821,9 @@ importers:
       '@services/users':
         specifier: workspace:^
         version: link:../users
+      '@ts-shared/cache':
+        specifier: workspace:^
+        version: link:../../../ts-shared/cache
       '@ts-shared/feed-capabilities':
         specifier: workspace:^
         version: link:../../../ts-shared/feed-capabilities
@@ -11815,12 +11833,24 @@ importers:
       '@voucha/config':
         specifier: workspace:^
         version: link:../../config
+      '@voucha/types':
+        specifier: workspace:^
+        version: link:../../types
       feedsmith:
         specifier: ^3.1.0
         version: 3.1.0
       http-errors:
         specifier: ^2.0.1
         version: 2.0.1
+      sql-template-strings:
+        specifier: ^2.2.2
+        version: 2.2.2
+      ssrf-guard:
+        specifier: ^2.3.0
+        version: 2.3.0
+      valkyries:
+        specifier: ^1.1.0
+        version: 1.1.0
     devDependencies:
       '@services/urls':
         specifier: workspace:^
@@ -11834,9 +11864,6 @@ importers:
       '@voucha/test-helpers':
         specifier: workspace:^
         version: link:../../test-helpers
-      valkyries:
-        specifier: ^1.1.0
-        version: 1.1.0
 
   backend/services/runtime-request-validation:
     dependencies:
@@ -15612,6 +15639,9 @@ importers:
       '@queues/rss-feed-maintenance':
         specifier: workspace:^
         version: link:../../queues/rss-feed-maintenance
+      '@queues/rss-feeds':
+        specifier: workspace:^
+        version: link:../../queues/rss-feeds
       '@queues/sitemaps':
         specifier: workspace:^
         version: link:../../queues/sitemaps
@@ -15630,6 +15660,12 @@ importers:
       '@services/posts':
         specifier: workspace:^
         version: link:../../services/posts
+      '@services/rss-xml':
+        specifier: workspace:^
+        version: link:../../services/rss-xml
+      '@ts-shared/cache':
+        specifier: workspace:^
+        version: link:../../../ts-shared/cache
       '@voucha/types':
         specifier: workspace:^
         version: link:../../types
@@ -15735,6 +15771,9 @@ importers:
       '@data-stores/valkey-glide-mq':
         specifier: workspace:^
         version: link:../../data-stores/valkey-glide-mq
+      '@modules/queue-errors':
+        specifier: workspace:^
+        version: link:../../modules/queue-errors
       '@queues/background':
         specifier: workspace:^
         version: link:../../queues/background
@@ -15747,6 +15786,9 @@ importers:
       '@services/rss-feeds':
         specifier: workspace:^
         version: link:../../services/rss-feeds
+      '@services/rss-xml':
+        specifier: workspace:^
+        version: link:../../services/rss-xml
 
   backend/workers/ses-bounce-sqs:
     dependencies:

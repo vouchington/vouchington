@@ -3,7 +3,9 @@ import { getPostIdsCached } from '@services/entity-fetch/search-caches'
 import { getTopicByAnyCachedBatch, getUserPublicByAnyCached } from '@services/entity-fetch'
 import { getPostPagePath } from '@ts-shared/utils/post-paths'
 import { SITEMAP_CONFIG } from '@voucha/config/sitemaps'
+import type { PostsFeedOptions } from './types.mts'
 import { buildRssXml, type RssChannel, type RssItem } from './xml-builder.mts'
+import { getPostsWebsubLinks } from './websub/feed-links.mts'
 import { renderPostDescriptions } from './posts-feed-descriptions.mts'
 import type { Post } from '@services/posts/types'
 import createHttpError from 'http-errors'
@@ -11,15 +13,6 @@ import onError from '@modules/on-error'
 import { VALID_RSS_POST_TYPES, isCatalogValue } from '@ts-shared/feed-capabilities'
 import { decodePostSearchCursor } from '@services/posts/search/get-ids-page-info'
 import { validateTopicSearchTerms } from '@services/search-params'
-
-export interface PostsFeedOptions {
-  topicSlugs?: string[]
-  postType?: string
-  username?: string
-  limit?: number
-  after?: string
-  apiKey?: string
-}
 
 function buildPostLink(post: Post, baseUrl: string): string {
   return baseUrl + getPostPagePath(post.post_type, post.slug ?? post.id)
@@ -70,6 +63,7 @@ async function buildPostsRssFeedImpl(options: PostsFeedOptions): Promise<string>
 
   // Look up user if username provided
   let userId: string | undefined
+  let canonicalUsername: string | null | undefined
   if (username) {
     const user = await getUserPublicByAnyCached(username)
     if (!user) {
@@ -81,17 +75,20 @@ async function buildPostsRssFeedImpl(options: PostsFeedOptions): Promise<string>
       return buildRssXml(channel, [])
     }
     userId = user.id
+    canonicalUsername = user.username
   }
 
   // Look up topics if topicSlugs provided
   const topicIds: string[] = []
   const topicNames: string[] = []
+  const canonicalSlugs: string[] = []
   if (topicSlugs && topicSlugs.length > 0) {
     const topicLookups = await getTopicByAnyCachedBatch(topicSlugs)
     for (const topic of topicLookups) {
       if (topic) {
         topicIds.push(topic.id)
         topicNames.push(topic.name)
+        canonicalSlugs.push(topic.slug)
       }
     }
     // If all slugs were invalid, return empty feed rather than all posts
@@ -125,6 +122,8 @@ async function buildPostsRssFeedImpl(options: PostsFeedOptions): Promise<string>
       ? buildPostsNextLink(options, page_info.end_cursor, baseUrl)
       : undefined
 
+  const websub = getPostsWebsubLinks(options, canonicalSlugs, canonicalUsername)
+
   if (results.length === 0) {
     const channel: RssChannel = {
       title: buildChannelTitle(options, topicNames),
@@ -132,6 +131,7 @@ async function buildPostsRssFeedImpl(options: PostsFeedOptions): Promise<string>
       description: buildChannelDescription(options, topicNames),
       lastBuildDate: new Date(),
       nextLink,
+      websub,
     }
     return buildRssXml(channel, [])
   }
@@ -157,6 +157,7 @@ async function buildPostsRssFeedImpl(options: PostsFeedOptions): Promise<string>
     description: buildChannelDescription(options, topicNames),
     lastBuildDate: new Date(),
     nextLink,
+    websub,
   }
 
   return buildRssXml(channel, rssItems)

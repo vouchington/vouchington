@@ -6,6 +6,7 @@ import {
   RSS_FEEDS_DISPATCH_JOB,
   RSS_FEEDS_FETCH_JOB,
   RSS_FEEDS_WEBSUB_DISPATCH_JOB,
+  RSS_FEEDS_WEBSUB_PING_JOB,
   RSS_FEEDS_WEBSUB_REQUEST_JOB,
 } from '@queues/background/enqueues/rss-feeds-jobs'
 import { RSS_FEEDS_ORDERING } from '@queues/rss-feeds/config'
@@ -16,6 +17,8 @@ import {
   getCrawlRawReadBudget,
   RSS_FEED_CRAWL_MAX_VALUES,
 } from '@services/rss-feeds'
+import { wrapHttpForRetry } from '@modules/queue-errors'
+import { pingHubForFeed } from '@services/rss-xml/websub/ping-hub'
 import { requestWebsubSubscription } from '@services/rss-feeds/websub/request-subscription'
 import {
   processFetchRssFeed,
@@ -102,5 +105,12 @@ export const rssFeedsHandlers = [
     const subscriptionId = job.data?.subscriptionId
     if (!subscriptionId) throw new Error('WebSub request job .subscriptionId is required')
     return { outcome: await requestWebsubSubscription(subscriptionId) }
+  }),
+  backgroundHandler(RSS_FEEDS_WEBSUB_PING_JOB, async job => {
+    try {
+      return await pingHubForFeed(job.data)
+    } catch (err) {
+      return wrapHttpForRetry(err)
+    }
   }),
 ]

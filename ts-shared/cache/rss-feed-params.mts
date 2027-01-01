@@ -6,3 +6,9 @@ export const RSS_FEED_PARAMS = {
   '/rss/news': ['apikey', 'category_topic', 'sources', 'topics'],
   '/rss/posts': ['after', 'apikey', 'post_type', 'topics', 'user'],
 } as const
+
+/**
+ * How long the edge serves a public feed before it fetches it again. A WebSub ping waits this long,
+ * so that the hub does not fetch the copy from before the change.
+ */
+export const RSS_EDGE_CACHE_TTL_SECONDS = 300

@@ -29,6 +29,7 @@ app.route('/rss/news').get(async (ctx: Context) => {
     topicSlugs,
     sourceTopicSlugs,
     categoryTopicSlugs,
+    apiKey: apikey,
   })
 
   if (apikey) {
