@@ -5656,6 +5656,8 @@
 {"id":"copy.native.dotnet.turnstile.description","value":"Completa la comprobación para continuar."},
 {"id":"copy.native.dotnet.turnstile.title","value":"Verificación"},
 {"id":"copy.native.dotnet.validation.captchaRequired","value":"Se requiere el token de captcha."},
+{"id":"copy.native.followerDistribution.noteRejected","value":"Esta nota infringe la política de contenido. Edítala y vuelve a intentarlo."},
+{"id":"copy.native.followerDistribution.unableToWithdraw","value":"No se pudo retirar el contenido compartido. Vuelve a intentarlo."},
 {"id":"copy.native.landingPages.analyticsStillComputing","value":"Las analíticas aún se están calculando. Actualiza en un minuto."},
 {"id":"copy.native.landingPages.discardAndReload","value":"Descartar los cambios en los elementos y volver a cargar"},
 {"id":"copy.native.language.english","value":"Inglés"},

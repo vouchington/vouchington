@@ -5662,6 +5662,8 @@
 {"id":"copy.native.dotnet.turnstile.description","value":"Complete the check to continue."},
 {"id":"copy.native.dotnet.turnstile.title","value":"Verification"},
 {"id":"copy.native.dotnet.validation.captchaRequired","value":"Captcha token is required."},
+{"id":"copy.native.followerDistribution.noteRejected","value":"This note violates the content policy. Edit it and try again."},
+{"id":"copy.native.followerDistribution.unableToWithdraw","value":"Unable to withdraw this share. Try again."},
 {"id":"copy.native.landingPages.analyticsStillComputing","value":"Analytics are still being computed. Refresh in a minute."},
 {"id":"copy.native.landingPages.discardAndReload","value":"Discard item edits and reload"},
 {"id":"copy.native.language.english","value":"English"},

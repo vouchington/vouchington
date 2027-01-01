@@ -112044,6 +112044,38 @@
       "statusCodes": [202],
       "statusKnowledge": "explicit"
     },
+    "POST:/api/v1/posts/:idOrSlug/shares#moderation-violation": {
+      "bodyKind": "content",
+      "hash": "169d99ed60b0f3baaff5c0a187e0697770a5e6a71253aa2985965f653fc24bac",
+      "mediaType": "application/json",
+      "mediaTypeKnowledge": "known",
+      "method": "POST",
+      "routeTemplate": "/api/v1/posts/:idOrSlug/shares",
+      "schema": {
+        "definitions": {},
+        "root": {
+          "additionalProperties": false,
+          "properties": {
+            "code": {
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            },
+            "message": {
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            }
+          },
+          "type": "object"
+        }
+      },
+      "source": "backend/api/v1/posts/post-share-send.mts",
+      "statusCodes": [400],
+      "statusKnowledge": "explicit"
+    },
     "POST:/api/v1/psql/jobs": {
       "bodyKind": "content",
       "hash": "62b2946c19b0c95fe66dfc3ec6e4efc43021f2dc8d2945a27f6fc7efe4e5251e",
@@ -112718,6 +112750,38 @@
       },
       "source": "backend/api/v1/rss-feed-items/share-send.mts",
       "statusCodes": [202],
+      "statusKnowledge": "explicit"
+    },
+    "POST:/api/v1/rss-feed-items/:rssFeedItemId/sends#moderation-violation": {
+      "bodyKind": "content",
+      "hash": "169d99ed60b0f3baaff5c0a187e0697770a5e6a71253aa2985965f653fc24bac",
+      "mediaType": "application/json",
+      "mediaTypeKnowledge": "known",
+      "method": "POST",
+      "routeTemplate": "/api/v1/rss-feed-items/:rssFeedItemId/sends",
+      "schema": {
+        "definitions": {},
+        "root": {
+          "additionalProperties": false,
+          "properties": {
+            "code": {
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            },
+            "message": {
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            }
+          },
+          "type": "object"
+        }
+      },
+      "source": "backend/api/v1/rss-feed-items/share-send.mts",
+      "statusCodes": [400],
       "statusKnowledge": "explicit"
     },
     "POST:/api/v1/rss-feed-items/:rssFeedItemId/shares": {
@@ -125771,6 +125835,64 @@
         "caseFile": "backend/test-helpers/api-fixtures/swift-cases.mts"
       },
       "status": 202
+    },
+    {
+      "auth": "fixture-user",
+      "backendResponseContractKey": "POST:/api/v1/posts/:idOrSlug/shares#moderation-violation",
+      "bodyFile": "responses/native.posts.followers.share-moderated.json",
+      "consumers": ["swift-core", "dotnet-core"],
+      "id": "native.posts.followers.share-moderated",
+      "method": "POST",
+      "migratedFrom": ["backend/api/v1/posts/post-share-send.mts"],
+      "path": "/api/v1/posts/post-abc/shares",
+      "pending": true,
+      "requestBody": {
+        "note": "Example note"
+      },
+      "responseSchema": {
+        "hash": "99bf708cb0cedd797029293ae07734fc205fce184be19bae21179cf98d8ece1f",
+        "key": "native.posts.followers.share-moderated"
+      },
+      "route": {
+        "pathParams": {
+          "idOrSlug": "post-abc"
+        },
+        "routeTemplate": "/api/v1/posts/:idOrSlug/shares"
+      },
+      "source": {
+        "caseFile": "backend/test-helpers/api-fixtures/swift-cases.mts"
+      },
+      "status": 400
+    },
+    {
+      "auth": "fixture-user",
+      "backendResponseContractKey": "POST:/api/v1/rss-feed-items/:rssFeedItemId/sends#moderation-violation",
+      "bodyFile": "responses/native.rss-feed-items.followers.send-moderated.json",
+      "consumers": ["swift-core", "dotnet-core"],
+      "id": "native.rss-feed-items.followers.send-moderated",
+      "method": "POST",
+      "migratedFrom": ["backend/api/v1/rss-feed-items/share-send.mts"],
+      "path": "/api/v1/rss-feed-items/01900000-0000-7000-8000-000000000503/sends",
+      "pending": true,
+      "requestBody": {
+        "audience": "selected_followers",
+        "note": "Example note",
+        "recipient_user_ids": ["01900000-0000-7000-8000-000000000502"]
+      },
+      "responseSchema": {
+        "hash": "99bf708cb0cedd797029293ae07734fc205fce184be19bae21179cf98d8ece1f",
+        "key": "native.rss-feed-items.followers.send-moderated"
+      },
+      "route": {
+        "pathParams": {
+          "rssFeedItemId": "01900000-0000-7000-8000-000000000503"
+        },
+        "routeTemplate": "/api/v1/rss-feed-items/:rssFeedItemId/sends"
+      },
+      "source": {
+        "caseFile": "backend/test-helpers/api-fixtures/swift-cases.mts"
+      },
+      "status": 400
     },
     {
       "auth": "fixture-user",
