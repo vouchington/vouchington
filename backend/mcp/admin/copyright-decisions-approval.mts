@@ -75,7 +75,7 @@ const TARGET_INPUT = {
 }
 
 export const APPROVE_COPYRIGHT_EMAIL_INTAKE_DESCRIPTION =
-  'Approve an email intake as a new notice. Read its raw email on the staff page; get_copyright_email_intake omits it. Recommendations are unchecked: supply claimant fields, hosted images or private upload IDs and both true statutory declarations from the email. Send recommendation_id if used, otherwise manual_fallback_reason. All other fields are required. If the thread changed, refresh and retry manually.'
+  'Read the original email on the staff page. Supply claimant details, hosted images or private upload IDs, and both statutory declarations. Include recommendation_id or manual_fallback_reason. Refresh if the thread changed.'
 
 export const APPROVE_COPYRIGHT_EMAIL_INTAKE_PROPERTIES = {
   intake_id: UUID_INPUT,

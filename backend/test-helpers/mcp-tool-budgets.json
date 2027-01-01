@@ -1333,7 +1333,7 @@
     "legal": {
       "list_copyright_review_queue": {
         "measured": {
-          "list": 14224,
+          "list": 14382,
           "core": 300
         },
         "max": {
@@ -1543,8 +1543,8 @@
       },
       "review_copyright_email_intake": {
         "measured": {
-          "list": 5105,
-          "core": 4384
+          "list": 5148,
+          "core": 4427
         },
         "max": {
           "list": 6000,

@@ -77,6 +77,8 @@ export const ROOT_FAMILIES = {
     references: [
       ['retained_image_placement_bindings', 'media_upload_id'],
       ['copyright_notice_target_images', 'media_upload_id'],
+      ['copyright_staydown_entries', 'media_upload_id'],
+      ['copyright_staydown_matches', 'media_upload_id'],
     ],
   },
   image: {
