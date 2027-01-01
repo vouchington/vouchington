@@ -28,7 +28,7 @@ export function CommentNodeEditForm({
   onCancel: () => void
 }) {
   const t = useTranslations()
-  const { markdown, setMarkdown, write, discard } = useCommentDraft(
+  const { markdown, setMarkdown, write, discard, guard } = useCommentDraft(
     `edit:${post.id}`,
     post.markdown ?? '',
     onCancel,
@@ -41,13 +41,15 @@ export function CommentNodeEditForm({
   async function handleSubmit(e: React.SubmitEvent<HTMLFormElement>) {
     e.preventDefault()
     if (!markdown.trim() || markdownLimit.isTooLong || write.busy) return
-    const hasNewDraft = write.begin()
+    const { hasNewDraft, success, failure } = write.begin()
     try {
       const { post: updatedPost } = await updatePost(post.id, { markdown: markdown.trim() })
+      success()
       onSuccess(t('extracted.comments.commentNodeEditForm.commentUpdated_651de1d5'))
       onSave(updatedPost)
       if (!hasNewDraft.current) onSavedClose?.()
     } catch (err) {
+      failure()
       onError(err, {
         fallback: t('extracted.comments.commentNodeEditForm.failedToSaveComment_78443791'),
         displayMessageByCode: getPostMarkdownLimitDisplayMessages(t, err),
@@ -64,7 +66,7 @@ export function CommentNodeEditForm({
       className='mb-2 space-y-2'
       data-pw='comment-edit-form'
     >
-      <UnsavedChangesGuard dirty={markdown !== (post.markdown ?? '')} />
+      <UnsavedChangesGuard dirty={guard} />
       <Label
         htmlFor={textareaId}
         className='sr-only'

@@ -108,19 +108,19 @@ export function CommentTree({
           </Select>
         </div>
 
-        {!isThreadLocked && (
-          <CommentReplyForm
-            key='root-reply'
-            parentId={rootPostId}
-            rootId={rootPostId}
-            onSuccess={(comment, html) => comments.handleCommentAdded(rootPostId, comment, html)}
-            placeholder={t('extracted.comments.commentTree.whatAreYourThoughts_3c9256e9')}
-            initialMarkdown=''
-            dataPw='root-comment-textarea'
-          />
-        )}
-
         <CommentDrafts>
+          {!isThreadLocked && (
+            <CommentReplyForm
+              key='root-reply'
+              parentId={rootPostId}
+              rootId={rootPostId}
+              onSuccess={(comment, html) => comments.handleCommentAdded(rootPostId, comment, html)}
+              placeholder={t('extracted.comments.commentTree.whatAreYourThoughts_3c9256e9')}
+              initialMarkdown=''
+              dataPw='root-comment-textarea'
+            />
+          )}
+
           <ActiveReplyEditor value={editor}>
             <div className='space-y-1'>
               {comments.commentNodes.map(node => (

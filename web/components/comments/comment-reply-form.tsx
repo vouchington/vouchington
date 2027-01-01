@@ -62,11 +62,8 @@ export function CommentReplyForm({
   const resolvedPlaceholder =
     placeholder ?? t('extracted.comments.commentReplyForm.writeAComment_a89a1ed2')
   const { isAuthenticated } = useAuth()
-  const { markdown, setMarkdown, isAnonymous, setIsAnonymous, discard, write } = useCommentDraft(
-    `reply:${parentId}`,
-    initialMarkdown,
-    onCancel,
-  )
+  const { markdown, setMarkdown, isAnonymous, setIsAnonymous, discard, write, guard } =
+    useCommentDraft(`reply:${parentId}`, initialMarkdown, onCancel)
   const { isSubmitting } = write
   const [showPreview, setShowPreview] = useState(false)
   const [quotaError, setQuotaError] = useState<ContributionQuotaError | null>(null)
@@ -84,7 +81,7 @@ export function CommentReplyForm({
     e.preventDefault()
     if (!canReply || write.busy) return
     setQuotaError(null)
-    const hasNewDraft = write.begin()
+    const { hasNewDraft, success, failure } = write.begin()
 
     try {
       const recaptchaToken = await recaptcha.execute('create_comment')
@@ -104,14 +101,14 @@ export function CommentReplyForm({
         html = undefined
       }
       setShowPreview(false)
-      setMarkdown('')
-      setIsAnonymous(false)
+      success()
       if (textareaRef.current) textareaRef.current.style.height = 'auto'
       notifySuccess(t('extracted.comments.commentReplyForm.commentPosted_f79769cc'))
       if (comment.clearance_status === 'approved') recordChange?.('added', comment)
       onSuccess(comment, html)
       if (!hasNewDraft.current) onSavedClose?.()
     } catch (err) {
+      failure()
       const quota = readContributionQuotaError(t, uiLocale, err, 'comment')
       if (quota) setQuotaError(quota)
       onError(err, {
@@ -136,7 +133,7 @@ export function CommentReplyForm({
       className='space-y-2'
     >
       {write.busy && !isSubmitting && <PostingReply />}
-      <UnsavedChangesGuard dirty={markdown.trim() !== initialMarkdown.trim()} />
+      <UnsavedChangesGuard dirty={guard} />
       <Label
         htmlFor={textareaId}
         className='sr-only'
