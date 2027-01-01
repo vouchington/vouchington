@@ -10,7 +10,7 @@ export function CommunityRuleTextTip({ id }: { id: string }) {
       id={id}
       className='text-sm text-muted-foreground'
     >
-      {t('communities.ruleText.readLiterally')}
+      {t('moderation.ruleText.readLiterally')}
     </p>
   )
 }
