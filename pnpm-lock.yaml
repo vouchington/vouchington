@@ -16588,6 +16588,9 @@ importers:
       '@vouchington/react-focus':
         specifier: ^0.1.1
         version: 0.1.1(react@19.3.1)
+      '@vouchington/react-unsaved-changes':
+        specifier: ^0.0.0
+        version: 0.0.0(react@19.3.1)
       '@vouchington/script-loader':
         specifier: ^0.4.0
         version: 0.4.0(react@19.3.1)
@@ -21774,6 +21777,12 @@ packages:
 
   '@vouchington/react-focus@0.1.1':
     resolution: {integrity: sha512-NG2lDwB/N0Rx1w6ZvFhcMfmi7XU4KgSvSiIzYaPdhAMfF9Dr5c3BZsRfvT3FFWTtoETwTKT/pPpwJNHqtDiunw==}
+    engines: {node: '>=24.0.0'}
+    peerDependencies:
+      react: ^19.0.0
+
+  '@vouchington/react-unsaved-changes@0.0.0':
+    resolution: {integrity: sha512-+rPWWW3S9ga4wE7Xw6GR08vxsqA/5bQTEi4E610awYXlZYH/HwH3U54WvQhDGlJKjHCCqSYNhaoZQcfEaNUjlw==}
     engines: {node: '>=24.0.0'}
     peerDependencies:
       react: ^19.0.0
@@ -29992,6 +30001,10 @@ snapshots:
       valkyries: 1.0.1
 
   '@vouchington/react-focus@0.1.1(react@19.3.1)':
+    dependencies:
+      react: 19.3.1
+
+  '@vouchington/react-unsaved-changes@0.0.0(react@19.3.1)':
     dependencies:
       react: 19.3.1
 

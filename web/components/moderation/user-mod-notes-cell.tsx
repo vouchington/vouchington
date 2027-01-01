@@ -1,7 +1,7 @@
 'use client'
 
 import { keepOpenForToasts } from '@/components/dialog-primitives'
-import { useGuardedDismissal } from '@/hooks/use-guarded-dismissal'
+import { useGuardedDismissal } from '@vouchington/react-unsaved-changes'
 import { useState } from 'react'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { UserModNotesPanel } from './user-mod-notes-panel'

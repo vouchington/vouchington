@@ -2,7 +2,7 @@
 'use client'
 
 import { articleLink } from '@/lib/api/client/reader-click'
-import { requestNavigation } from '@/hooks/use-unsaved-changes'
+import { requestNavigation } from '@vouchington/react-unsaved-changes'
 import { useId, useRef } from 'react'
 import { CommandItem } from '@/components/ui/command'
 import { TextLink } from '@/components/ui/text-link'

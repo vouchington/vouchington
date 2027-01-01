@@ -1,7 +1,7 @@
 'use client'
 
 import { UnsavedChangesGuard } from '@/components/shared/unsaved-changes-guard'
-import { useGuardedDismissal } from '@/hooks/use-guarded-dismissal'
+import { useGuardedDismissal } from '@vouchington/react-unsaved-changes'
 import { useEffect, useEffectEvent, useReducer, useState } from 'react'
 import {
   Dialog,
