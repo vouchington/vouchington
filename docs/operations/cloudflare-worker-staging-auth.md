@@ -78,14 +78,14 @@ record. If any check fails, stop the rollout and use the private rollback proced
 
 ## Public cache reuse
 
-**Public cache reuse** samples signed-out Explore HTML and countries JSON hourly in each
+**Public cache reuse** samples home and Explore HTML and countries JSON for both signed-out visitors and bots hourly in each
 enabled environment. Production and staging opt in independently. Manual dispatch on main
 can run only the staging job, and only when enabled.
 
 **Production.** Leave the repository variable `PRODUCTION_CACHE_PROBE_ENABLED` unset until
 launch. After deploying production, run
-`node cloudflare-worker/scripts/check-public-cache.mts https://voucha.ai` once. If both
-routes pass, set `PRODUCTION_CACHE_PROBE_ENABLED` to `1` to start hourly checks. Until then,
+`node cloudflare-worker/scripts/check-public-cache.mts https://voucha.ai` once. If all six
+route and audience pairs pass, set `PRODUCTION_CACHE_PROBE_ENABLED` to `1` to start hourly checks. Until then,
 the workflow provides no production coverage.
 
 **Staging.**
@@ -99,21 +99,31 @@ the workflow provides no production coverage.
    the staging job before any request. Unset the variable before removing the environment.
    Never supply application credentials, cookies, URL overrides or fault headers.
 
-Read the three pairs for each route in order. The job uses one runner per environment and
-reports only a region code and bounded outcomes. Three failed pairs on **one route** in one
+Staging makes one signed-out request to `/api/v1/posts?post_types=review&limit=1`. It reuses
+one public review for both audiences in all three rounds. If the lookup fails or returns no usable
+review, the report says `review SKIPPED`. The other samples still run and can fail independently.
+A skip alone is inconclusive and cannot clear an issue. Never print the slug or URL.
+
+Each round runs the pairs concurrently, with two sequential requests per pair. Production makes
+36 requests. Staging makes 49 including discovery, or 37 when review sampling is skipped.
+The ten-second request deadlines allow up to 70 seconds of network waits across three rounds
+and discovery, within the two-minute sampling step.
+
+Read the three pairs for each route and audience in order. The job uses one runner per environment and
+reports only a region code and bounded outcomes. Three failed pairs on **one route and audience** in one
 sample turn the job red and open or update one `testing` issue per environment. This gives a cold
-fill and an isolated eviction room to recover. A healthy final pair on both routes closes the
+fill and an isolated eviction room to recover. A healthy final pair for every route and audience closes the
 issue. Otherwise a partial failure or mixed-region failure leaves the issue alone. Check Actions
 for setup failures and inconclusive samples. Without region information, treat repeated transport
 errors as availability failures and verify connectivity first.
 
-| Pair or outcome      | Diagnosis and action                                                                                                                                                                                                                       |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| MISS/HIT or HIT/HIT  | Normal cold fill or warm reuse. No action. A stale hit may refresh in the background.                                                                                                                                                      |
-| BYPASS or BOT        | The request took another path. Verify the anonymous audience, browser headers, locale and absence of session or native markers. Preserve intended privacy exclusions. Check Worker routing if a clean probe still bypasses.                |
-| REJECTED             | The entrypoint declined storage. Check origin status, public cache policy, HTML acknowledgement, Vary and the presence of Set-Cookie. Correct the origin contract only for genuinely shared bytes.                                         |
-| Repeated second MISS | Confirm one region, stable cache key, language, audience and release. Check expiry, eviction and fill completion. If unchanged, investigate Worker cache writes and compare the last healthy release. Escalate through the tracking issue. |
-| UNKNOWN or ERROR     | Verify both Worker versions and marker preservation. Check status, content type, staging gate, rate limits and transport before attributing a miss.                                                                                        |
+| Pair or outcome          | Diagnosis and action                                                                                                                                                                                                                       |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| MISS/HIT or HIT/HIT      | Normal cold fill or warm reuse. No action. A stale hit may refresh in the background.                                                                                                                                                      |
+| BYPASS or WRONG_AUDIENCE | The request took another path. Verify the expected audience, browser headers, locale and absence of session or native markers. Preserve intended privacy exclusions. Check Worker routing if a clean probe still bypasses.                 |
+| REJECTED                 | The entrypoint declined storage. Check origin status, public cache policy, HTML acknowledgement, Vary and the presence of Set-Cookie. Correct the origin contract only for genuinely shared bytes.                                         |
+| Repeated second MISS     | Confirm one region, stable cache key, language, audience and release. Check expiry, eviction and fill completion. If unchanged, investigate Worker cache writes and compare the last healthy release. Escalate through the tracking issue. |
+| UNKNOWN or ERROR         | Verify both Worker versions and marker preservation. Check status, content type, staging gate, rate limits and transport before attributing a miss.                                                                                        |
 
 Use the [probe contract](../overview/infrastructure/cloudflare-worker/reference-caching.md#checking-real-cache-reuse)
 to interpret results. Dispatch alone proves no reuse. Keep request identifiers, URLs, response

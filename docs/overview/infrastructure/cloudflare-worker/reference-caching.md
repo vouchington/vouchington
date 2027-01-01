@@ -46,14 +46,16 @@ limited to eligible GETs without a referral signal. Unknown bots still pay on mi
 ## Checking real cache reuse
 
 Run `node cloudflare-worker/scripts/check-public-cache.mts https://voucha.ai` after deployment.
-For protected staging, the private runner calls `checkPublicCache(origin, send)` with its
-approved staging gate transport. Do not supply session cookies or overrides. This monitor requests
-`/explore` and `/api/v1/countries` twice each, draining the first response before the next request.
-The Worker also caches the signed-out homepage, but the monitor does not probe it.
+The CLI checks `/`, `/explore` and `/api/v1/countries` as a signed-out visitor and as a bot.
+It drains each first response before sending its matching second request. The scheduled staging
+job also discovers one public review per run and reuses it across both audiences and all rounds.
+See the [operator runbook](../../../operations/cloudflare-worker-staging-auth.md#public-cache-reuse)
+for request budgets and skipped reviews. Never supply session cookies or overrides.
 The monitor has no fault controls. The [staging canary](../../../operations/cloudflare-worker-staging-auth.md)
 remains the place to exercise faults.
 
-On those two anonymous paths the gateway sends a fresh random probe to the cache entrypoint.
+On every cache dispatch the gateway sends a fresh random probe in a header outside the
+[Workers Cache key](https://developers.cloudflare.com/workers/cache/).
 The entrypoint strips it before origin fetch and stamps it on the internal response. The gateway
 strips the stamp before delivery. An equal stamp means the entrypoint ran for this request
 (`MISS`). A different stamp means another fill supplied these bytes (`HIT`), which can include a
@@ -61,12 +63,12 @@ stale response during revalidation. A hit does not prove absence of background r
 The public result header is `x-voucha-cache-result`. The separate `DISPATCHED` value alone says
 nothing about reuse. Local Wrangler always runs the entrypoint.
 
-The monitor exits unsuccessfully unless both second samples are hits. For operator scheduling,
-baseline each route by environment and region after a deploy. Alert on three consecutive failed
-pairs from the same region and clear after a healthy pair. Keep only the route name, environment,
+The monitor exits unsuccessfully unless every pair starts with MISS or HIT and ends with HIT. For operator scheduling,
+baseline each route and audience by environment and region after a deploy. Alert on three consecutive failed
+pairs from the same region and clear after a healthy pair. Keep only the route name, audience, environment,
 region and outcome in metric labels. A single cold first request is expected.
 
-- For `BYPASS` or `BOT`, check the audience, cookies, native markers and Worker configuration.
+- For `BYPASS` or `WRONG_AUDIENCE`, check the audience, cookies, native markers and Worker configuration.
 - For `REJECTED`, inspect the origin status, content type, Cache-Control, Vary and
   Set-Cookie presence. Never record cookie or nonce values.
 - For `UNKNOWN`, confirm both Worker components are on the same release and the cache preserved

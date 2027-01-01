@@ -85,6 +85,7 @@ describe('dispatchToCachedOrigin HTML content-type gating', () => {
       )
 
       expect(response.status).toBe(502)
+      expect(response.headers.get('x-voucha-cache-result')).toBe('REJECTED')
       expect(response.headers.get('cache-control')).toContain('no-store')
       expect(await response.text()).toBe(
         JSON.stringify({ message: 'Bad Gateway', code: 'BAD_GATEWAY' }),
