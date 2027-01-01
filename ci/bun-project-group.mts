@@ -39,7 +39,7 @@ export function localProjectCommands(
     if (!stores.length) throw new Error('No backend-data-stores files found')
     // The entire store inventory exceeds macOS ARG_MAX. Keep whole 16-file batches together.
     const commands: Command[] = []
-    for (let i = 0; i < stores.length; i += 1024) {
+    for (let i = 0; i < stores.length; i += 496) {
       commands.push({
         command: 'bun',
         args: [
@@ -50,7 +50,7 @@ export function localProjectCommands(
           '3',
           '--reports',
           `${directory}-${i}`,
-          ...stores.slice(i, i + 1024),
+          ...stores.slice(i, i + 496),
         ],
       })
     }
