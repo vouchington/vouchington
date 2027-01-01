@@ -1,6 +1,6 @@
 import { CreateBucketCommand, S3Client, type S3ClientConfig } from '@aws-sdk/client-s3'
 import { join, resolve } from 'node:path'
-import undici from 'undici'
+import undici from 'undici/index.js'
 import {
   debArch,
   ensureAwsEmulatorBinary,

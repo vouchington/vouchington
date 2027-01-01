@@ -3,6 +3,7 @@ import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { coordinatorFor, suites } from '../test-helpers/bun-test/suites.mts'
 
 function runProject(name: string, settings: object, live?: boolean) {
   const cwd = mkdtempSync(join(tmpdir(), 'bun-test-project-'))
@@ -177,5 +178,21 @@ describe('Bun project validation', () => {
     const result = runProject('web-api', { ...guarded, ...override })
     expect(result.status).not.toBe(0)
     expect(result.stderr).toContain(error)
+  })
+})
+
+describe('Bun emulator coordinators', () => {
+  it('starts the AWS and GCS emulator hosts with the current Bun and no dotenv loading', () => {
+    for (const [name, mode] of [
+      ['backend-no-data-mocks', 'aws-gcs'],
+      ['lambdas', 'aws'],
+    ] as const) {
+      expect(coordinatorFor(name, suites[name]!)?.command).toEqual([
+        process.execPath,
+        '--no-env-file',
+        'test-helpers/bun-test/run-with-aws-emulator.mts',
+        mode,
+      ])
+    }
   })
 })

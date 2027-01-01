@@ -66,9 +66,9 @@ export const suites: Record<string, Suite> = {
   'web-storybook': { isolate: true, timeoutMs: 5_000, browserExports: true },
 }
 
-// Keep each supported Node coordinator next to the Vitest setup it replaces.
-type NodeSetup = {
-  command: string[]
+// Keep each supported coordinator next to the Vitest setup it replaces.
+type Coordinator = {
+  command: [string, ...string[]]
   globalSetup: string | string[]
   runner?: string
   requiredPreloads: string[]
@@ -78,10 +78,10 @@ const awsWrapper = 'test-helpers/bun-test/run-with-aws-emulator.mts'
 const awsSetup = './backend/test-helpers/vitest.setup.aws-emulator-server.mts'
 const awsPreload = './backend/test-helpers/vitest.setup.aws-emulator.mts'
 
-export function nodeSetup(project: string, suite: Suite): NodeSetup | undefined {
+export function coordinatorFor(project: string, suite: Suite): Coordinator | undefined {
   if (project === 'web-integration') {
     return {
-      command: ['integration-tests/web/helpers/run-bun.mts'],
+      command: ['node', 'integration-tests/web/helpers/run-bun.mts'],
       globalSetup: './integration-tests/web/helpers/global-setup.mts',
       requiredPreloads: [],
     }
@@ -90,7 +90,7 @@ export function nodeSetup(project: string, suite: Suite): NodeSetup | undefined 
     const stores = './test-helpers/vitest.setup.data-stores.mts'
     const realAws = suite.credentialedAws === 'real'
     return {
-      command: ['test-helpers/bun-test/run-with-stores.mts', suite.credentialedAws],
+      command: ['node', 'test-helpers/bun-test/run-with-stores.mts', suite.credentialedAws],
       globalSetup: realAws ? stores : [stores, awsSetup],
       runner: './test-helpers/vitest.runner.shared-db-scope-guard.mts',
       requiredPreloads: [
@@ -105,7 +105,7 @@ export function nodeSetup(project: string, suite: Suite): NodeSetup | undefined 
     // The shared scope preload reports caught violations under Bun. Other Vitest
     // database runners have additional file or worker checks and remain unsupported.
     return {
-      command: [awsWrapper, suite.emulators],
+      command: ['node', awsWrapper, suite.emulators],
       globalSetup: ['./test-helpers/vitest.setup.data-stores.mts', awsSetup],
       runner: './test-helpers/vitest.runner.shared-db-scope-guard.mts',
       requiredPreloads: ['./test-helpers/vitest.setup.shared-db-scope-guard.mts', awsPreload],
@@ -113,7 +113,7 @@ export function nodeSetup(project: string, suite: Suite): NodeSetup | undefined 
   }
   if (!suite.emulators) return undefined
   return {
-    command: [awsWrapper, suite.emulators],
+    command: [process.execPath, '--no-env-file', awsWrapper, suite.emulators],
     globalSetup:
       suite.emulators === 'aws-gcs'
         ? [awsSetup, './backend/test-helpers/vitest.setup.gcs-emulator-server.mts']

@@ -1,7 +1,7 @@
 import { setup, teardown } from '../../backend/test-helpers/vitest.setup.aws-emulator-server.mts'
 import { runWebChild } from './web-child.mts'
 
-// Keep emulator provisioning in Node. Bun's test workers share the same private emulator and
+// Store setup still needs Node module hooks. Bun's test workers share the same private emulator and
 // install its CA and credentials in vitest.setup.aws-emulator.mts before test modules load.
 export async function setupServices(emulators: string) {
   const gcs =
