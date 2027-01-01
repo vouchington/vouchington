@@ -1,5 +1,7 @@
 import { FollowedListsSection } from './followed-lists-section'
 import { FeedTopSection } from '@/components/feed/feed-top-section'
+import { FeedViewToggle } from '@/components/feed/feed-view-toggle'
+import { isInlineNewsReading } from '@/lib/preferences/news-reading-view'
 import { RssFeedItemModal } from '@/components/rss-feed-items/rss-feed-item-modal'
 import { requireCurrentUser } from '@/lib/auth/require-current-user'
 import { getTranslations } from '@/lib/i18n/get-translations'
@@ -40,21 +42,24 @@ export default async function FollowedListsPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>
 }) {
   await requireCurrentUser()
+  const params = await searchParams
+  const inline = isInlineNewsReading(params)
   return (
     <div className='space-y-4'>
       <FeedTopSection
         category='news'
         activeFilterPath='/feed/news/lists'
         filters={null}
-        viewToggle={null}
+        viewToggle={<FeedViewToggle inline={inline} />}
       />
       <SessionSuspense fallback={<ListsFeedSkeleton />}>
-        <FollowedListsSection />
+        <FollowedListsSection inline={inline}>
+          <RssFeedItemModal
+            pathname='/feed/news/lists'
+            searchParams={params}
+          />
+        </FollowedListsSection>
       </SessionSuspense>
-      <RssFeedItemModal
-        pathname='/feed/news/lists'
-        searchParams={await searchParams}
-      />
     </div>
   )
 }

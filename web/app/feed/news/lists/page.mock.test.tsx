@@ -1,14 +1,16 @@
 import '@/test-helpers/i18n/mock-json-messages'
 import { get } from '@/test-helpers/lib/api/followed-feed-requests'
+import { listsPage } from '@/test-helpers/app/lists-feed'
+import { setClusterMockViewerId } from '@/test-helpers/components/news/news-item-cluster-list.mock-support'
+import { createNavMock } from '@/test-helpers/next-navigation-mock'
 import { render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { FeedStyleProvider } from '@/lib/preferences/feed-style-context'
 import { FollowedListsSection } from './followed-lists-section'
-import { AuthContext } from '@/lib/auth/context'
 import FollowedListsPage, { generateMetadata } from './page'
 
-vi.mock(import('@/components/rss-feed-items/rss-feed-item-modal'), () => ({
-  RssFeedItemModal: (() =>
-    null) as unknown as typeof import('@/components/rss-feed-items/rss-feed-item-modal').RssFeedItemModal,
+vi.mock(import('@/lib/api/server/hacker-news-config'), () => ({
+  getHackerNewsConfig: vi.fn<VitestLooseMock>().mockResolvedValue({ references_visible: false }),
 }))
 vi.mock(import('@/lib/auth/require-current-user'), () => ({
   requireCurrentUser: vi.fn<VitestLooseMock>(),
@@ -17,99 +19,108 @@ vi.mock(import('@/components/shared/session-suspense'), () => ({
   SessionSuspense: (({ fallback }: { fallback?: React.ReactNode }) =>
     fallback) as unknown as typeof import('@/components/shared/session-suspense').SessionSuspense,
 }))
-vi.mock(import('@/components/feed/feed-top-section'), () => ({ FeedTopSection: () => <header /> }))
+vi.mock(import('@/components/feed/feed-top-section'), () => ({
+  FeedTopSection: ({ viewToggle }) => <header>{viewToggle}</header>,
+}))
 vi.mock(import('@/lib/i18n/get-resolved-ui-locale'), () => ({
   getResolvedUiLocale: async () => 'en' as const,
 }))
+
+async function renderSection(inline = false) {
+  return render(<FeedStyleProvider>{await FollowedListsSection({ inline })}</FeedStyleProvider>)
+}
 
 describe('News Lists continuation', () => {
   afterEach(() => {
     vi.unstubAllEnvs()
     get.mockReset()
+    createNavMock().reset()
+    setClusterMockViewerId(null)
   })
 
   it('offers continuation without claiming the feed is empty at the configured bound', async () => {
     vi.stubEnv('READER_EMPTY_PAGE_LIMIT', '2')
-    get
-      .mockResolvedValueOnce({ results: [], page_info: { has_next_page: true, end_cursor: 'a' } })
-      .mockResolvedValueOnce({ results: [], page_info: { has_next_page: true, end_cursor: 'b' } })
+    get.mockResolvedValueOnce(listsPage([], 'a')).mockResolvedValueOnce(listsPage([], 'b'))
     expect((await generateMetadata()).title).toBeTruthy()
-    const shell = render(await FollowedListsPage({ searchParams: Promise.resolve({}) }))
+    const shell = render(
+      <FeedStyleProvider>
+        {await FollowedListsPage({ searchParams: Promise.resolve({}) })}
+      </FeedStyleProvider>,
+    )
     expect(screen.getByRole('banner')).toBeInTheDocument()
+    expect(screen.getByTestId('feed-view-toggle-trigger')).toBeInTheDocument()
     expect(shell.container.querySelector('[aria-hidden]')).toBeInTheDocument()
     expect(get).not.toHaveBeenCalled()
     shell.unmount()
-    const { container } = render(await FollowedListsSection())
+    const { container } = await renderSection()
     expect(get).toHaveBeenCalledTimes(2)
     expect(screen.getByRole('button', { name: 'Load more' })).toBeInTheDocument()
     expect(container.textContent).not.toContain('No items yet')
   })
 
-  it('shows the first visible article with list attribution', async () => {
-    get.mockResolvedValueOnce({
-      results: [{ id: 'i' }],
-      list_items: {
-        i: {
-          list_id: 'l',
-          list_name: 'Weekend',
-          path: '/post/p',
-          item_type: 'post',
-          entity_id: 'p',
-          entity_label: 'Article',
-          created_at: '2026-01-01T00:00:00Z',
-          is_read: true,
-        },
-      },
-      page_info: { has_next_page: false, end_cursor: null },
-    })
-    const currentUser = { id: 'reader', roles: [], account_type: null }
-    render(
-      <AuthContext value={{ currentUser, isAuthenticated: true }}>
-        {await FollowedListsSection()}
-      </AuthContext>,
+  it('shows the hydrated post with its read state and list attribution', async () => {
+    setClusterMockViewerId('reader')
+    const page = listsPage(['discussion'])
+    page.bookmarks = { discussion: { read: true } }
+    get.mockResolvedValueOnce(page)
+    await renderSection()
+    expect(screen.getByRole('link', { name: 'Weekend' })).toHaveAttribute('href', '/list/list-1')
+    expect(screen.getByRole('link', { name: 'discussion' })).toBeVisible()
+    expect(screen.getByTestId('post-card-root')).toHaveAttribute('data-read', 'true')
+  })
+
+  it('continues past hidden items to a comment with its root post links', async () => {
+    vi.stubEnv('READER_EMPTY_PAGE_LIMIT', '2')
+    const hidden = listsPage(['article', 'post'], 'next')
+    hidden.bookmarks = { article: { hide: true }, post: { hide: true } }
+    const next = listsPage(['reply'])
+    next.posts.reply!.post_type = 'comment'
+    next.posts.reply!.root_post_id = 'root'
+    next.list_items.reply!.path = '/discussion/root/comment/reply'
+    get.mockResolvedValueOnce(hidden).mockResolvedValueOnce(next)
+    await renderSection()
+    expect(screen.getByRole('link', { name: 'Weekend' })).toBeVisible()
+    expect(screen.getByRole('link', { name: 'reply' })).toHaveAttribute(
+      'href',
+      '/discussion/root/comment/reply',
     )
-    expect(get).toHaveBeenCalledWith('/api/v1/lists/feed', { searchParams: { after: undefined } })
-    expect(screen.getByRole('link', { name: 'Article' })).toHaveAttribute('href', '/post/p')
-    expect(screen.getByRole('button', { name: 'Mark unread' }).closest('a')).toBeNull()
-    expect(screen.getAllByRole('link').map(link => link.textContent)).toEqual([
-      'Weekend',
-      'Article',
-    ])
+    expect(screen.getByRole('link', { name: '0 comments' })).toHaveAttribute(
+      'href',
+      '/discussion/root/comment/reply',
+    )
   })
 
   it('opens an article over the Lists tab so closing it returns here', async () => {
-    get.mockResolvedValueOnce({
-      results: [{ id: 'i' }],
-      list_items: {
-        i: {
-          list_id: 'l',
-          list_name: 'Weekend',
-          path: '/news?rss_item=a',
-          item_type: 'rss_feed_item',
-          entity_id: 'a',
-          entity_label: 'Article',
-          created_at: '2026-01-01T00:00:00Z',
-        },
-      },
-      page_info: { has_next_page: false, end_cursor: null },
-    })
-
-    render(await FollowedListsSection())
-
-    expect(screen.getByRole('link', { name: 'Article' })).toHaveAttribute(
+    createNavMock().setPathname('/feed/news/lists')
+    setClusterMockViewerId('reader')
+    const page = listsPage(['article'])
+    page.bookmarks = { article: { read: true } }
+    get.mockResolvedValueOnce(page)
+    await renderSection()
+    expect(screen.getByRole('link', { name: 'Show more' })).toHaveAttribute(
       'href',
-      '/feed/news/lists?rss_item=a',
+      '/feed/news/lists?rss_item=article',
     )
+    expect(screen.getByRole('link', { name: 'Weekend' })).toBeVisible()
+    expect(screen.getByRole('button', { name: 'Mark unread' }).closest('a')).toBeNull()
+  })
+
+  it('requests full bodies only in inline view', async () => {
+    vi.stubEnv('READER_INLINE_PAGE_SIZE', '4')
+    const page = listsPage(['article'])
+    page.rss_feed_item_content_html = { article: '<p>Full text</p>' }
+    get.mockResolvedValueOnce(page)
+    await renderSection(true)
+    expect(get).toHaveBeenCalledWith('/api/v1/lists/feed', {
+      searchParams: { after: undefined, limit: 4, include_content: true },
+    })
+    expect(screen.getByText('Full text')).toBeVisible()
+    expect(screen.queryByRole('link', { name: 'Show more' })).toBeNull()
   })
 
   it('shows an empty state when the initial feed is finished', async () => {
-    get.mockResolvedValueOnce({
-      results: [],
-      page_info: { has_next_page: false, end_cursor: null },
-    })
-
-    render(await FollowedListsSection())
-
+    get.mockResolvedValueOnce(listsPage([]))
+    await renderSection()
     expect(screen.getByRole('heading', { name: 'No items yet' })).toBeVisible()
     expect(
       screen.getByText('Search for a public list and follow it to see its new items here'),

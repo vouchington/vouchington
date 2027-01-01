@@ -12,6 +12,7 @@ const FollowerShareActions = dynamic(() =>
 )
 
 export function PostCardTitle({
+  commentHref,
   ownerUserId,
   post,
   routePath,
@@ -22,6 +23,7 @@ export function PostCardTitle({
   ownerUserId?: string | null
   post: Post
   routePath: string
+  commentHref?: string
   view: 'card' | 'compact'
   shareable: boolean
   hideBookmarkActions?: boolean
@@ -44,7 +46,7 @@ export function PostCardTitle({
       <div className='relative z-10'>
         <Link
           prefetch={false}
-          href={getPostPath(routePath, post)}
+          href={commentHref ?? getPostPath(routePath, post)}
           className='block after:absolute after:inset-0 after:z-0 after:content-[""] hover:underline'
           data-shortcut-item=''
           data-pw='post-card-title-link'
@@ -71,7 +73,7 @@ export function PostCardTitle({
     <div className='relative z-10 flex items-start justify-between gap-2'>
       <Link
         prefetch={false}
-        href={getPostPath(routePath, post)}
+        href={commentHref ?? getPostPath(routePath, post)}
         className='block after:absolute after:inset-0 after:z-0 after:content-[""] hover:underline'
         data-shortcut-item=''
       >

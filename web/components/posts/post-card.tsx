@@ -29,6 +29,9 @@ const FollowerShareActions = dynamic(() =>
 )
 
 interface PostCardProps extends ShareAttribution {
+  /** A comment opens under its root post, whose route only the list may know. */
+  commentHref?: string
+  attribution?: React.ReactNode
   post: Post
   metrics?: PostMetrics
   election?: PostElection
@@ -51,6 +54,8 @@ interface PostCardProps extends ShareAttribution {
 }
 
 export function PostCard({
+  commentHref,
+  attribution,
   post,
   metrics,
   election,
@@ -81,6 +86,7 @@ export function PostCard({
   const isStaff = isModerationStaff(currentUser)
   const config = Object.values(postRouteConfigs).find(c => c.postTypes?.includes(post.post_type))
   const routePath = config?.singularPath || 'post'
+  const target = { post, routePath, commentHref }
   const shareable =
     canSharePost(post) && currentUserId != null && currentUserId !== post.created_by_id
   const shareActions =
@@ -97,6 +103,13 @@ export function PostCard({
     detectedLanguage: post.lingua_rs_detected_language,
   })
   const canShowContent = post.clearance_status !== 'rejected' || isStaff
+  const images = canShowContent && (
+    <PostCardImages
+      {...target}
+      view={view}
+      priority={priority}
+    />
+  )
   const showLinkMedia = post.post_type === 'link' && linkEmbed && canShowContent
   const isLinkArticle = showLinkMedia && linkEmbed.media_type === 'article'
   return (
@@ -117,6 +130,9 @@ export function PostCard({
       ) : null}
       <div className='flex gap-4 p-4'>
         <div className='min-w-0 flex-1 space-y-3'>
+          {attribution && (
+            <div className={view === 'card' && shareable ? 'pr-14' : undefined}>{attribution}</div>
+          )}
           {sharedByUser ? (
             <SharedByline
               sharedByUser={sharedByUser}
@@ -126,9 +142,8 @@ export function PostCard({
             />
           ) : null}
           <PostCardTitle
+            {...target}
             ownerUserId={post.created_by_id}
-            post={post}
-            routePath={routePath}
             view={view}
             shareable={shareable}
             hideBookmarkActions={hideBookmarkActions}
@@ -151,14 +166,7 @@ export function PostCard({
               t={t}
             />
           )}
-          {view === 'card' && canShowContent ? (
-            <PostCardImages
-              post={post}
-              routePath={routePath}
-              view='card'
-              priority={priority}
-            />
-          ) : null}
+          {view === 'card' && images}
           {showLinkMedia && (!isLinkArticle || view !== 'compact') ? (
             <LinkPostMedia
               postId={post.id}
@@ -168,8 +176,7 @@ export function PostCard({
           ) : null}
           <HackerNewsReferenceLabel entityId={post.id} />
           <PostCardFooter
-            post={post}
-            routePath={routePath}
+            {...target}
             election={election}
             electionVote={electionVote}
             commentCount={metrics?.count.descendants || 0}
@@ -183,14 +190,7 @@ export function PostCard({
             hideBookmarkActions={hideBookmarkActions}
           />
         </div>
-        {view === 'compact' && canShowContent ? (
-          <PostCardImages
-            post={post}
-            routePath={routePath}
-            view='compact'
-            priority={priority}
-          />
-        ) : null}
+        {view === 'compact' && images}
       </div>
     </HoverableCard>
   )

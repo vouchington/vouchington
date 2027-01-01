@@ -48284,6 +48284,7 @@
       "query": {
         "properties": {
           "after": { "type": "string" },
+          "include_content": { "type": "boolean" },
           "limit": { "maximum": 100, "minimum": 1, "type": "integer" }
         },
         "type": "object"

@@ -1,4 +1,12 @@
 {
+  "bookmark_batch_limit": 500,
+  "bookmarks": {
+    "item-1": {
+      "read": true
+    }
+  },
+  "communities": {},
+  "election_votes": {},
   "list_items": {
     "list-item-1": {
       "__entity_type": "list_item",
@@ -20,10 +28,139 @@
     "has_next_page": false,
     "start_cursor": null
   },
+  "post_elections": {},
+  "post_hacker_news_references": {},
+  "posts": {},
+  "posts_metrics": {},
+  "related_posts_by_url_id": {},
   "results": [
     {
       "__entity_type": "list_item",
       "id": "list-item-1"
     }
-  ]
+  ],
+  "rss_feed_bookmarks": {},
+  "rss_feed_item_elections": {},
+  "rss_feed_item_embeds": {},
+  "rss_feed_item_hacker_news_references": {},
+  "rss_feed_item_thumbnail_url": {},
+  "rss_feed_items": {
+    "item-1": {
+      "__entity_type": "rss_feed_item",
+      "categories": [
+        {
+          "category_text": "#Travel",
+          "hashtag": {
+            "display_token": "#Travel",
+            "id": "00000000-0000-7000-8000-000000000101",
+            "key": "travel",
+            "topic_id": "topic-1"
+          },
+          "id": "category-1",
+          "topic": {
+            "__entity_type": "topic",
+            "created_at": "2026-01-01T00:00:00Z",
+            "experience_template_key": null,
+            "homepage_url_id": null,
+            "hostname_id": null,
+            "id": "topic-1",
+            "is_noindexed": false,
+            "lingua_rs_detected_language": null,
+            "markdown": "",
+            "name": "Tech",
+            "referral_program_id": null,
+            "referral_program_slug": null,
+            "rewards_program_id": null,
+            "should_allow_reviews": true,
+            "slug": "tech",
+            "topic_type": "topic"
+          },
+          "votes_score_net": 3
+        }
+      ],
+      "data": {
+        "description": "A short snippet",
+        "guid": "guid-1",
+        "link": "https://example.com/article",
+        "title": "Saved article"
+      },
+      "guid": "guid-1",
+      "id": "item-1",
+      "lingua_rs_detected_language": null,
+      "media_type": "article",
+      "published_at": "2026-01-01T00:00:00Z",
+      "rss_feed": {
+        "__entity_type": "rss_feed",
+        "categories": [],
+        "etag": null,
+        "feed_type": "article",
+        "home_page_url": null,
+        "hostname": null,
+        "id": "feed-1",
+        "is_discoverable": true,
+        "is_enabled": true,
+        "last_fetched_at": "2026-01-01T00:00:00Z",
+        "last_modified_at": null,
+        "podcast_show": null,
+        "publisher_type": {
+          "id": "publisher-type-blog",
+          "name": "Blog",
+          "slug": "blog",
+          "topic_type": "publisher_type"
+        },
+        "rss_feed_url": {
+          "__entity_type": "url",
+          "canonical_url_id": null,
+          "hostname": {
+            "__entity_type": "hostname",
+            "hostname": "example.com",
+            "id": "feed-hostname-1",
+            "topic_id": null
+          },
+          "id": "feed-url-1",
+          "pathname": "/feed.xml",
+          "search_params": {},
+          "url": "https://example.com/feed.xml"
+        },
+        "title": "Example Feed",
+        "topic": {
+          "__entity_type": "topic",
+          "created_at": "2026-01-01T00:00:00Z",
+          "experience_template_key": null,
+          "hero_image_id": null,
+          "hero_image_placement": null,
+          "homepage_url_id": null,
+          "hostname_id": null,
+          "id": "topic-1",
+          "is_noindexed": false,
+          "lingua_rs_detected_language": null,
+          "logo_image_id": null,
+          "logo_image_placement": null,
+          "markdown": "",
+          "name": "Test Topic",
+          "referral_program_id": null,
+          "referral_program_slug": null,
+          "rewards_program_id": null,
+          "should_allow_reviews": true,
+          "slug": "test-topic",
+          "topic_type": "topic"
+        }
+      },
+      "rss_feed_sources": [],
+      "url": {
+        "__entity_type": "url",
+        "canonical_url_id": null,
+        "hostname": {
+          "__entity_type": "hostname",
+          "hostname": "example.com",
+          "id": "hostname-1",
+          "topic_id": "topic-1"
+        },
+        "id": "url-1",
+        "pathname": "/article",
+        "search_params": {},
+        "url": "https://example.com/article"
+      }
+    }
+  }
 }

@@ -1,6 +1,14 @@
 import { createRequest } from '@voucha/test-helpers/api/server'
 import { callStructuredMcpTool, optionArgs } from '@voucha/test-helpers/mcp-tool-contract'
-import { createTestUser, insertTestList, insertTestPost } from '@voucha/test-helpers'
+import {
+  createTestUser,
+  insertTestList,
+  insertTestPost,
+  createTestTopic,
+  createTestRssFeedWithTiming,
+  createTestRssFeedItemWithUrl,
+  disableTestRssFeed,
+} from '@voucha/test-helpers'
 import { describe, expect, it, onTestFinished } from 'vitest'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { listFeedConfig } from '@services/lists/feed-config'
@@ -10,7 +18,7 @@ describe('GET /api/v1/lists/feed', () => {
     await createRequest().get('/api/v1/lists/feed').expect(401)
   })
 
-  it('links to comments under their root on REST and MCP', async () => {
+  it('hydrates news and comments in addition order and drops disabled sources on REST and MCP', async () => {
     const [owner, viewer] = await Promise.all([createTestUser(), createTestUser()])
     const list = await insertTestList({
       ownerUserId: owner.id,
@@ -38,16 +46,60 @@ describe('GET /api/v1/lists/feed', () => {
     await Promise.all([writer.authenticateAs(owner), reader.authenticateAs(viewer)])
     await reader.put(`/api/v1/bookmarks/list/${list.id}/follow`).expect(200)
     await writer.post(`/api/v1/lists/${list.id}/items/posts`).send({ post_id: comment }).expect(201)
-    const page = await reader.get('/api/v1/lists/feed').expect(200)
+    const topic = await createTestTopic()
+    const feed = await createTestRssFeedWithTiming(topic.id)
+    const item = await createTestRssFeedItemWithUrl(feed)
+    await writer
+      .post(`/api/v1/lists/${list.id}/items/rss-feed-items`)
+      .send({ rss_feed_item_id: item.id })
+      .expect(201)
+    const page = await reader.get('/api/v1/lists/feed').query({ include_content: true }).expect(200)
     const path = `/article/${root}/comment/${comment}`
-    expect(Object.values(page.body.list_items)).toEqual([expect.objectContaining({ path })])
-    const tool = await callStructuredMcpTool(
-      { ...viewer, membership_plan: null },
-      'read_my_lists',
-      optionArgs('feed', {}),
-      ['lists:read'],
-    )
-    expect(tool).toMatchObject({ results: [expect.objectContaining({ path })] })
+    expect(page.headers['cache-control']).toContain('no-store')
+    expect(
+      page.body.results.map(({ id }: { id: string }) => page.body.list_items[id]),
+    ).toMatchObject([
+      { entity_id: item.id, list_name: 'Replies' },
+      { entity_id: comment, path },
+    ])
+    expect(page.body.posts[comment]).toMatchObject({ id: comment, markdown: 'My choice' })
+    expect(page.body.rss_feed_items[item.id]).toMatchObject({
+      id: item.id,
+      data: { title: item.title },
+    })
+    expect(page.body.rss_feed_item_content_html).toEqual({})
+    const readFeed = () =>
+      callStructuredMcpTool(
+        { ...viewer, membership_plan: null },
+        'read_my_lists',
+        optionArgs('feed', {}),
+        ['lists:read'],
+      )
+    expect(await readFeed()).toMatchObject({
+      results: [
+        { entity_id: item.id, list_name: 'Replies' },
+        { entity_id: comment, path },
+      ],
+      posts: { [comment]: { id: comment, markdown: expect.stringContaining('My choice') } },
+      rss_feed_items: { [item.id]: { id: item.id, title: expect.stringContaining(item.title) } },
+    })
+    await disableTestRssFeed(feed)
+    const restricted = await reader.get('/api/v1/lists/feed').expect(200)
+    expect(restricted.body.rss_feed_items).toEqual({})
+    expect(restricted.body.rss_feed_item_content_html).toBeUndefined()
+    expect(Object.values(restricted.body.list_items)).toMatchObject([{ entity_id: comment }])
+    expect(await readFeed()).toMatchObject({
+      results: [{ entity_id: comment }],
+      rss_feed_items: {},
+    })
+    await writer.patch(`/api/v1/lists/${list.id}`).send({ visibility: 'private' }).expect(200)
+    const hidden = await reader.get('/api/v1/lists/feed').expect(200)
+    expect(hidden.body.results).toEqual([])
+    expect(hidden.body.list_items).toEqual({})
+    expect(hidden.body.posts).toEqual({})
+    const hiddenTool = await readFeed()
+    expect(hiddenTool.results).toEqual([])
+    expect(hiddenTool.posts).toEqual({})
   })
 
   it('attributes the most recent addition and skips older copies across pages', async () => {
@@ -107,6 +159,8 @@ describe('GET /api/v1/lists/feed', () => {
       .query({ after: page.body.page_info.end_cursor })
       .expect(200)
     expect(gap.body.results).toEqual([])
+    expect(gap.body.posts).toEqual({})
+    expect(gap.body.rss_feed_items).toEqual({})
     expect(gap.body.page_info.has_next_page).toBe(true)
     const fromTool = (after: string) =>
       callStructuredMcpTool(
@@ -115,10 +169,10 @@ describe('GET /api/v1/lists/feed', () => {
         optionArgs('feed', { after }),
         ['lists:read'],
       )
-    expect(await fromTool(page.body.page_info.end_cursor)).toMatchObject({
-      results: [],
-      page_info: gap.body.page_info,
-    })
+    const emptyToolPage = await fromTool(page.body.page_info.end_cursor)
+    expect(emptyToolPage).toMatchObject({ results: [], page_info: gap.body.page_info })
+    expect(emptyToolPage.posts).toEqual({})
+    expect(emptyToolPage.rss_feed_items).toEqual({})
     expect(await fromTool(gap.body.page_info.end_cursor)).toMatchObject({
       results: [expect.objectContaining({ entity_id: newer, list_name: 'First', is_read: true })],
     })

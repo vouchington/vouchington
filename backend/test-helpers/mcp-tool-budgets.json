@@ -165,11 +165,11 @@
       },
       "read_my_lists": {
         "measured": {
-          "list": 7555,
-          "core": 3036
+          "list": 9802,
+          "core": 3093
         },
         "max": {
-          "list": 8000,
+          "list": 10000,
           "core": 4000
         }
       },

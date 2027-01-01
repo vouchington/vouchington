@@ -44,12 +44,12 @@ export type McpPostSummary = Pick<McpPost, (typeof SUMMARY_FIELDS)[number]> & {
 }
 
 /** The published schema of an `McpPost`, from the generated `Post` contract. */
-export function mcpPostSchema(details = false) {
+export function mcpPostSchema(details: boolean | 'feed' = false) {
   return objectSchema(
     {
       ...pickProperties('Post', details ? PUBLIC_POST_FIELDS : SUMMARY_FIELDS),
-      ...(details ? pickProperties('Post', ['topic_recommendation']) : {}),
-      hacker_news_references: mcpHackerNewsReferenceSchema(details),
+      ...(details === true ? pickProperties('Post', ['topic_recommendation']) : {}),
+      hacker_news_references: mcpHackerNewsReferenceSchema(details === true),
     },
     ['provenance', 'placeholder_state', 'hacker_news_references', 'topic_recommendation'],
   )

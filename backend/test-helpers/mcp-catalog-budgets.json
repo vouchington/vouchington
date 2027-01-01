@@ -6,9 +6,9 @@
       "all": {
         "on": {
           "count": 70,
-          "list": 237000,
-          "core": 95000,
-          "output": 222000
+          "list": 239000,
+          "core": 96000,
+          "output": 224000
         }
       },
       "Reader": {

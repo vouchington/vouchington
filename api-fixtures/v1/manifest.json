@@ -35923,7 +35923,7 @@
     },
     "GET:/api/v1/lists/feed": {
       "bodyKind": "content",
-      "hash": "48d4ad84d3c2716b1062a0a65404f9889ac8e0a2fdeb50a46278ee66a7c2aec3",
+      "hash": "d4813cbb33316ce11748698fe700b1ce7138748df1a2210fbb1d04fe541794a2",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "GET",
@@ -36078,11 +36078,45 @@
               }
             },
             "type": "object"
+          },
+          "Record<string,unknown>": {
+            "additionalProperties": {
+              "type": "unknown"
+            },
+            "properties": {},
+            "type": "object"
           }
         },
         "root": {
           "additionalProperties": false,
           "properties": {
+            "bookmark_batch_limit": {
+              "required": true,
+              "schema": {
+                "type": "number"
+              }
+            },
+            "bookmarks": {
+              "required": false,
+              "schema": {
+                "name": "Record<string,unknown>",
+                "type": "ref"
+              }
+            },
+            "communities": {
+              "required": true,
+              "schema": {
+                "name": "Record<string,unknown>",
+                "type": "ref"
+              }
+            },
+            "election_votes": {
+              "required": false,
+              "schema": {
+                "name": "Record<string,unknown>",
+                "type": "ref"
+              }
+            },
             "list_items": {
               "required": true,
               "schema": {
@@ -36098,6 +36132,48 @@
               "required": true,
               "schema": {
                 "name": "PageInfo",
+                "type": "ref"
+              }
+            },
+            "post_elections": {
+              "required": true,
+              "schema": {
+                "name": "Record<string,unknown>",
+                "type": "ref"
+              }
+            },
+            "post_hacker_news_references": {
+              "required": true,
+              "schema": {
+                "name": "Record<string,unknown>",
+                "type": "ref"
+              }
+            },
+            "post_link_embeds": {
+              "required": false,
+              "schema": {
+                "name": "Record<string,unknown>",
+                "type": "ref"
+              }
+            },
+            "posts": {
+              "required": true,
+              "schema": {
+                "name": "Record<string,unknown>",
+                "type": "ref"
+              }
+            },
+            "posts_metrics": {
+              "required": true,
+              "schema": {
+                "name": "Record<string,unknown>",
+                "type": "ref"
+              }
+            },
+            "related_posts_by_url_id": {
+              "required": true,
+              "schema": {
+                "name": "Record<string,unknown>",
                 "type": "ref"
               }
             },
@@ -36124,6 +36200,58 @@
                   "type": "object"
                 },
                 "type": "array"
+              }
+            },
+            "rss_feed_bookmarks": {
+              "required": true,
+              "schema": {
+                "name": "Record<string,unknown>",
+                "type": "ref"
+              }
+            },
+            "rss_feed_item_content_html": {
+              "required": false,
+              "schema": {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "properties": {},
+                "type": "object"
+              }
+            },
+            "rss_feed_item_elections": {
+              "required": true,
+              "schema": {
+                "name": "Record<string,unknown>",
+                "type": "ref"
+              }
+            },
+            "rss_feed_item_embeds": {
+              "required": true,
+              "schema": {
+                "name": "Record<string,unknown>",
+                "type": "ref"
+              }
+            },
+            "rss_feed_item_hacker_news_references": {
+              "required": true,
+              "schema": {
+                "name": "Record<string,unknown>",
+                "type": "ref"
+              }
+            },
+            "rss_feed_item_thumbnail_url": {
+              "required": true,
+              "schema": {
+                "name": "Record<string,unknown>",
+                "type": "ref"
+              }
+            },
+            "rss_feed_items": {
+              "required": true,
+              "schema": {
+                "name": "Record<string,unknown>",
+                "type": "ref"
               }
             }
           },
@@ -129409,7 +129537,7 @@
       "migratedFrom": ["web/lib/api/server/lists.ts"],
       "path": "/api/v1/lists/feed",
       "responseSchema": {
-        "hash": "dcdbd83f1a369cb2c3993254dba154dc223c9ea5bd930038c587975904a19d3c",
+        "hash": "d03e824abdd4a446d79f036e36d10436977f639399c74399c397ae52b1861b88",
         "key": "native.followed-list-feed.default"
       },
       "route": {

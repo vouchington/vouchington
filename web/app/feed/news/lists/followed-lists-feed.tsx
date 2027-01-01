@@ -1,124 +1,123 @@
 'use client'
 
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import Link from 'next/link'
+import { ListIcon } from 'lucide-react'
+import { formatUtcDate } from '@ts-shared/utils/format'
 import { EmptyState } from '@/components/shared/empty-state'
-import { PaginatedListFooter } from '@/components/shared/paginated-list-footer'
-import { ListItemRow } from '@/components/lists/list-item-row'
+import { NewsItemClusterList } from '@/components/news/news-item-cluster-list'
+import { PostCard } from '@/components/posts/post-card'
 import { getPaginatedPage } from '@/lib/api/client'
 import { useTranslations } from '@/lib/i18n/use-translations'
+import { useUiLocale } from '@/lib/i18n/ui-locale-context'
 import { listHref } from '@/lib/links/entity-href'
-import onError from '@/lib/on-error'
-import { RSS_ITEM_PARAM } from '@/lib/rss-item-modal'
+import type { ListCardsPage } from '@/lib/view-models/list-cards'
 import type { ListsFeedResponseBody } from '@/types/api-responses'
 import { loadVisibleFeed } from './load-visible-feed'
+
+function ListByline({ entry }: { entry: ListCardsPage['entries'][number] }) {
+  const locale = useUiLocale()
+  return (
+    <div className='flex min-h-7 flex-wrap items-center gap-1 text-xs text-muted-foreground'>
+      <Link
+        prefetch={false}
+        href={listHref(entry.list_id)}
+        className='flex min-w-0 items-center gap-1 font-medium hover:text-foreground hover:underline'
+      >
+        <ListIcon
+          aria-hidden
+          className='size-4 shrink-0'
+        />
+        <bdi className='wrap-anywhere'>{entry.list_name}</bdi>
+      </Link>
+      <time dateTime={entry.created_at}>· {formatUtcDate(entry.created_at, locale)}</time>
+    </div>
+  )
+}
 
 export function FollowedListsFeed({
   initialData,
   maxPages,
+  inline,
+  limit,
+  children,
 }: {
-  initialData: ListsFeedResponseBody
+  initialData: ListCardsPage
   maxPages: number
+  inline: boolean
+  limit: number
+  children?: ReactNode
 }) {
   const t = useTranslations()
-  const initial = { pages: [initialData], loadingMore: false, fetchError: null as Error | null }
-  const [feed, setFeed] = useState(initial)
-  if (feed.pages[0] !== initialData) setFeed(initial)
-  const { pages, loadingMore, fetchError } = feed
-  const active = useRef<ListsFeedResponseBody | null>(null)
-  useLayoutEffect(() => {
-    active.current = initialData
-    return () => {
-      active.current = null
-    }
-  }, [initialData])
-  const lastPage = pages.at(-1)!
-  const hasNextPage = lastPage.page_info.has_next_page
-  const rows = [
-    ...new Map(
-      pages.flatMap(page =>
-        page.results.flatMap(({ id }) => {
-          const item = page.list_items[id]
-          return item ? [[`${item.item_type}:${item.entity_id}`, item] as const] : []
-        }),
-      ),
-    ).values(),
-  ]
-  const reachedEnd = pages.length > 1 && !hasNextPage && !fetchError
-  const loadMore = async () => {
-    if (loadingMore || !lastPage.page_info.end_cursor) return
-    setFeed({ pages, loadingMore: true, fetchError: null })
-    try {
-      const page = await loadVisibleFeed(
-        after =>
-          getPaginatedPage<ListsFeedResponseBody>('/api/v1/lists/feed', {
-            after,
-          }),
-        lastPage.page_info.end_cursor,
-        maxPages,
-      )
-      // A refresh may have replaced this reader's snapshot while the request ran.
-      setFeed(current =>
-        current.pages === pages ? { ...initial, pages: [...pages, page] } : current,
-      )
-    } catch (err) {
-      if (active.current !== initialData) return
-      onError(err, {
-        fallback: t('extracted.shared.paginatedListFooter.failedToLoadMore_e1499d61'),
-      })
-      const failure = err instanceof Error ? err : new Error(String(err))
-      setFeed(current =>
-        current.pages === pages ? { pages, loadingMore: false, fetchError: failure } : current,
-      )
-    }
-  }
-
+  const [hiddenPostIds, setHiddenPostIds] = useState(() => new Set<string>())
   return (
-    <div className='space-y-4'>
-      {rows.length
-        ? rows.map(item => (
-            <div
-              key={item.id}
-              className='space-y-1'
-            >
-              <Link
-                className='block w-fit text-sm underline'
-                href={listHref(item.list_id)}
-              >
-                {item.list_name}
-              </Link>
-              {/* Articles open over this tab, so closing one returns here. */}
-              <ListItemRow
-                item={item}
-                href={
-                  item.item_type === 'rss_feed_item'
-                    ? `/feed/news/lists?${RSS_ITEM_PARAM}=${item.entity_id}`
-                    : item.path
-                }
-                scroll={item.item_type !== 'rss_feed_item'}
-              />
-            </div>
-          ))
-        : !hasNextPage &&
-          !reachedEnd && (
-            <EmptyState
-              icon='inbox'
-              className='text-balance'
-              title={t('extracted.communities.communityListItemsList.noItemsYet_2e5bdbbd')}
-              description={t('shared.feedEmpty.followLists')}
-            />
-          )}
-      {reachedEnd && (
-        <p className='py-4 text-center text-sm text-muted-foreground'>{t('shared.listEnd')}</p>
-      )}
-      <PaginatedListFooter
-        fetchError={fetchError}
-        canLoadMore={hasNextPage}
-        loadingMore={loadingMore}
-        clearError={() => setFeed({ ...feed, fetchError: null })}
-        loadMore={loadMore}
-        endLabel={t('shared.listEnd')}
-      />
-    </div>
+    <NewsItemClusterList
+      inline={inline}
+      data={initialData}
+      manual
+      nextPageEndpoint='/api/v1/lists/feed'
+      nextPageParams={{ limit, ...(inline && { include_content: true }) }}
+      fetchPage={(endpoint, params) =>
+        loadVisibleFeed(
+          after => getPaginatedPage<ListsFeedResponseBody>(endpoint, { ...params, after }),
+          typeof params.after === 'string' ? params.after : undefined,
+          maxPages,
+          inline,
+        )
+      }
+      emptyState={
+        <EmptyState
+          icon='inbox'
+          className='text-balance'
+          title={t('extracted.communities.communityListItemsList.noItemsYet_2e5bdbbd')}
+          description={t('shared.feedEmpty.followLists')}
+        />
+      }
+      renderRows={(pages, clusters, renderArticle, view) => {
+        const articles = new Map(clusters.map(cluster => [cluster.primary.id, cluster]))
+        const seen = new Set<string>()
+        const cards: ReactNode[] = []
+        for (const page of pages) {
+          for (const entry of page.entries) {
+            const id = entry.entity_id
+            const key = `${entry.item_type}:${id}`
+            if (seen.has(key)) continue
+            seen.add(key)
+            const attribution = <ListByline entry={entry} />
+            if (entry.item_type === 'rss_feed_item') {
+              const cluster = articles.get(id)
+              if (cluster) cards.push(renderArticle(cluster, attribution))
+              continue
+            }
+            const post = page.posts[id]
+            const bookmarks = page.bookmarks?.[id]
+            if (!post || (post.post_type !== 'comment' && hiddenPostIds.has(id))) continue
+            cards.push(
+              <PostCard
+                key={key}
+                attribution={attribution}
+                post={post}
+                commentHref={entry.commentHref}
+                priority={cards.length === 0}
+                metrics={page.posts_metrics[id]}
+                election={page.post_elections?.[id]}
+                electionVote={page.election_votes?.[id]}
+                html={page.markdown_to_html?.[id]}
+                community={post.community_id ? page.communities?.[post.community_id] : undefined}
+                linkEmbed={page.post_link_embeds?.[id]}
+                view={!inline && view === 'compact' ? 'compact' : 'card'}
+                initialSaved={bookmarks?.save}
+                initialHidden={bookmarks?.hide}
+                initialRead={bookmarks?.read}
+                onHide={postId => setHiddenPostIds(current => new Set(current).add(postId))}
+              />,
+            )
+          }
+        }
+        return cards
+      }}
+    >
+      {children}
+    </NewsItemClusterList>
   )
 }
