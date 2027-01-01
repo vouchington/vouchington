@@ -34,9 +34,12 @@ dispatch or direct origin fetch. A cacheable link uses the same entry as its cle
 and unverified sessions still bypass on referral links. For people, a nonempty `referrer` still
 bypasses so the web proxy can record eligible visits.
 
-HEAD follows GET cache eligibility. The gateway dispatches a GET to `CachedOrigin` so a cold
-HEAD fills the complete entry. It applies the same document checks, nonce rewrite, validators,
+HEAD follows GET cache eligibility. The gateway dispatches a GET to `CachedOrigin`, so the origin
+sends the complete response. It applies the same document checks, nonce rewrite, validators,
 cookies and diagnostics, then cancels the stream and returns only the status and headers.
+Whether Cloudflare still stores the entry after that cancellation is unconfirmed on a deployed
+Worker. A response that cannot be stored, such as an anonymous read of a review or experience
+post, costs the origin a full GET on every HEAD.
 Bypassed HEAD requests reach the origin as HEAD. The fully cached rate-limit exemption remains
 limited to eligible GETs without a referral signal. Unknown bots still pay on misses and bypasses.
 
