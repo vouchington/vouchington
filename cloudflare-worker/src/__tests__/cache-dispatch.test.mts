@@ -255,9 +255,10 @@ describe('dispatchToCachedOrigin', () => {
     expect(response.headers.get('cache-control')).toBe('no-store, max-age=0, must-revalidate')
   })
 
-  it('applies minted session cookies from an anon-minted edge session', async () => {
+  it.each(['GET', 'HEAD'])('applies minted session cookies to %s', async method => {
     const response = await dispatchToCachedOrigin(
       baseInput({
+        method,
         edgeSession: {
           kind: 'anon-minted',
           dt: 'device-token',
@@ -282,12 +283,8 @@ describe('dispatchToCachedOrigin', () => {
     expect(response.headers.get('set-cookie')).toBeNull()
   })
 
-  // request-handler.mts's canDispatchToCache only ever dispatches target==='web'
-  // when CACHE_PLACEHOLDER_NONCE is configured, so this should be unreachable in
-  // production. Covered here to document that the invariant is enforced
-  // structurally: requireCachePlaceholderNonce throws rather than silently
-  // falling through with '', which would otherwise let rewritePlaceholderNonce
-  // insert the real nonce at every character boundary and corrupt the body.
+  // Web dispatch requires a configured placeholder. An empty replacement pattern would
+  // insert the real nonce at every character boundary and corrupt the document.
   it('throws when the placeholder secret is unset (should be unreachable in practice)', async () => {
     const context = buildContext(() =>
       Promise.resolve(new Response('ab', { headers: { 'content-type': 'text/html' } })),

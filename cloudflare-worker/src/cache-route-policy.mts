@@ -20,7 +20,7 @@ const PRIVATE_BACKEND_CACHE_BYPASS_PREFIXES = [
   '/api/v1/users/me/rss-feed-items/viewed',
 ]
 export const canUseCache = (request: Request, cacheMode: 'cache' | 'bypass'): boolean =>
-  cacheMode === 'cache' && request.method === 'GET'
+  cacheMode === 'cache' && (request.method === 'GET' || request.method === 'HEAD')
 
 export const isPrivateBackendCacheBypassRoute = (pathname: string): boolean => {
   const normalizedPathname = pathname.toLowerCase()

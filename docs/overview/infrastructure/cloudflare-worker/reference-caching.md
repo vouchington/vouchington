@@ -27,6 +27,22 @@ account deletion purges it first, and the `legal-removal` purge waits for the ot
 The staging cache canary and its fault controls are validated through the
 [staging Basic Auth runbook](../../../operations/cloudflare-worker-staging-auth.md#verify).
 
+## Referral links and HEAD requests
+
+For known and unknown bots, the gateway removes every `referrer` query parameter before cache
+dispatch or direct origin fetch. A cacheable link uses the same entry as its clean URL. Signed-in
+and unverified sessions still bypass on referral links. For people, a nonempty `referrer` still
+bypasses so the web proxy can record eligible visits.
+
+HEAD follows GET cache eligibility. The gateway dispatches a GET to `CachedOrigin`, so the origin
+sends the complete response. It applies the same document checks, nonce rewrite, validators,
+cookies and diagnostics, then cancels the stream and returns only the status and headers.
+Whether Cloudflare still stores the entry after that cancellation is unconfirmed on a deployed
+Worker. A response that cannot be stored, such as an anonymous read of a review or experience
+post, costs the origin a full GET on every HEAD.
+Bypassed HEAD requests reach the origin as HEAD. The fully cached rate-limit exemption remains
+limited to eligible GETs without a referral signal. Unknown bots still pay on misses and bypasses.
+
 ## Checking real cache reuse
 
 Run `node cloudflare-worker/scripts/check-public-cache.mts https://voucha.ai` after deployment.

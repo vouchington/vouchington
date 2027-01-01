@@ -41,7 +41,7 @@ describe('worker cache-aware rate-limit exemption', () => {
     ['sitemap', '/sitemap.xml'],
     ['RSS', '/rss/posts'],
     ['static web asset', '/favicon.ico'],
-  ])('rate-limits a HEAD %s request because HEAD cannot dispatch to cache', async (_name, path) => {
+  ])('rate-limits a HEAD %s request even when it can dispatch to cache', async (_name, path) => {
     const env = makeEnv({
       RATE_LIMITER_GET_HEAD: { limit: async () => ({ success: false }) },
     })
@@ -84,7 +84,7 @@ describe('worker cache-aware rate-limit exemption', () => {
     ['Bearer authorization', { method: 'GET', headers: { authorization: 'Bearer token' } }],
     ['an RSC request', { method: 'GET', headers: { rsc: '1' } }],
   ])(
-    'consumes the successful limiter and reaches origin for a %s cache bypass',
+    'consumes the successful limiter once and reaches the origin on a cold %s request',
     async (_name, requestInit) => {
       const limiter = vi.fn<VitestLooseMock>(() => ({ success: true }))
       const env = makeEnv({ RATE_LIMITER_GET_HEAD: { limit: limiter } })
