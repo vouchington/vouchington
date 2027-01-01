@@ -3,7 +3,7 @@ import { caches } from '@services/entity-cache/caches'
 import { updateUserFields } from '@services/users/update-fields'
 import { createTestUser, insertEntityRelation, suspendTestUser } from '@voucha/test-helpers'
 import { withCapturedTestQueries } from '@voucha/test-helpers/query-capture'
-import { fillValkeyCache } from '@voucha/test-helpers/valkey-cache-fill'
+import { primeValkeyCache } from '@voucha/test-helpers/prime-valkey-cache'
 import { getUserMetricsByAnyCached } from './metrics.mts'
 
 describe('profile collection visibility', () => {
@@ -15,7 +15,7 @@ describe('profile collection visibility', () => {
       followers_visibility: 'mutual_followers',
       shares_visibility: 'followers',
     })
-    await fillValkeyCache(caches.user_metrics, owner.id, () => getUserMetricsByAnyCached(owner.id))
+    await primeValkeyCache(caches.user_metrics, owner.id, () => getUserMetricsByAnyCached(owner.id))
     const read = () => getUserMetricsByAnyCached(owner.id, viewer)
     const { result, queries } = await withCapturedTestQueries(read)
     expect(result?.lists_visible).toMatchObject({
