@@ -5,6 +5,7 @@ import {
   createTestUser,
   createTestUserDirect,
   insertEntityRelation,
+  insertTestCrawl,
   insertTestUrl,
   insertTestUrlHostname,
   suspendTestUser,
@@ -24,6 +25,45 @@ async function createLink(isBlocked = false, canonicalUrlId?: string) {
   const url = `https://${hostname}/page`
   return { url, hostname, urlId: await insertTestUrl({ url, hostnameId, canonicalUrlId }) }
 }
+
+describe('GET /api/v1/my/url-vouches', () => {
+  const path = '/api/v1/my/url-vouches'
+
+  it('keeps the list private and pages canonical links in either order', async () => {
+    const user = await createTestUser()
+    const request = await signIn(user)
+    const first = await createLink()
+    const variant = await createLink(false, first.urlId)
+    const last = await createLink()
+    await insertTestCrawl({
+      urlId: first.urlId,
+      statusCode: 200,
+      markdown: '',
+      title: 'Quiet woods',
+      metaTags: { description: 'Trees' },
+    })
+    for (const link of [first, variant, last]) {
+      await insertEntityRelation('relation__user__vouch__url', user.id, link.urlId)
+    }
+    await createRequest().get(path).expect(401)
+    const other = await signIn(await createTestUser())
+    expect((await other.get(path).expect(200)).body.results).toEqual([])
+    const newest = (await request.get(path).query({ limit: 1 }).expect(200)).body
+    expect(newest.results).toMatchObject([{ id: last.urlId, description: null }])
+    const next = await request
+      .get(path)
+      .query({ limit: 1, after: newest.page_info.end_cursor })
+      .expect(200)
+    expect(next.body.results).toMatchObject([{ id: first.urlId, description: 'Trees' }])
+    expect(next.body.page_info.has_next_page).toBe(false)
+    const oldest = await request.get(path).query({ sort: 'oldest' }).expect(200)
+    expect(oldest.body.results).toMatchObject([{ id: first.urlId }, { id: last.urlId }])
+    for (const query of ['quiet', first.hostname, `site:${first.hostname}`]) {
+      const filtered = await request.get(path).query({ query }).expect(200)
+      expect(filtered.body.results).toMatchObject([{ id: first.urlId }])
+    }
+  })
+})
 
 describe('POST /api/v1/my/url-vouches', () => {
   it('adds a new link, vouches once, and lets the member remove the vouch', async () => {

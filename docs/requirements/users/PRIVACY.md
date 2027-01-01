@@ -82,6 +82,7 @@ surfaces remain owner/admin-only unless a separate product change adds public pr
   proxy follows, proxy mutes, and recently viewed history are private to the owner and admins for
   viewing. Only the owner gets relation action buttons because relation mutations act on the
   signed-in user's own bookmarks.
+- **Vouched links**: Only the signed-in owner can browse or search their list at `/my/urls/vouched`. The list has no profile endpoint. Individual vouches still contribute to community counts and follow-context results.
 - **Follow-context (votes)**: Users with `likes_visibility` set to a restrictive level are excluded from follow-context vote results for unauthorized viewers. The same setting hides their link vouches and upvotes from the People I follow tab of web search
 - **Follow-context (topic follows)**: Users with `topic_follows_visibility` set to a restrictive level are excluded from follow-context topic results for unauthorized viewers
 - **RSS recommendations**: Friend and collaborative RSS recommendations use another account's followed

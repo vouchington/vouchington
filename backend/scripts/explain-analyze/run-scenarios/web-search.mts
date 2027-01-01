@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { registerScenarioContract } from '../plan-expectations.mts'
 import { heavyFollowUser, runAndCapture, seedUser } from '../run-support.mts'
-import { searchLinks, searchWeb } from '../run-services.mts'
+import { listVouchedLinks, searchLinks, searchWeb } from '../run-services.mts'
 
 const PAGE_LIMIT = 25
 
@@ -19,6 +19,18 @@ export async function runWebSearchScenarios(): Promise<void> {
   await runAndCapture('web-search-common-term', async () => {
     const page = await searchWeb({ query: 'seed', limit: PAGE_LIMIT })
     assert.equal(page.results.length, PAGE_LIMIT)
+  })
+
+  registerScenarioContract('my-vouched-links', {
+    expectations: [{ kind: 'queryBinds', token: 'LIMIT' }],
+    crossPartition: { crawls: 'Vouches include pages from any crawl partition.' },
+  })
+  await runAndCapture('my-vouched-links', async () => {
+    await listVouchedLinks(seedUser.id, {
+      query: 'seed site:example.com',
+      sort: 'newest',
+      limit: PAGE_LIMIT,
+    })
   })
 
   // Signed-in viewers, so no result comes from the signed-out cache.
