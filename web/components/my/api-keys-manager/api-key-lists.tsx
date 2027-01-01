@@ -127,6 +127,7 @@ export function ActiveApiKeysList({
                     size='sm'
                     variant='outline'
                     onClick={onCancelRevoke}
+                    disabled={revokingIds.has(key.id)}
                   >
                     {t('extracted.apiKeysManager.apiKeyLists.cancel_19766ed6')}
                   </Button>
