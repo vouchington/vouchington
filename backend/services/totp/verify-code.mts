@@ -1,5 +1,6 @@
 import { write, type TransactionQuery, type QueryExecutor } from '@data-stores/psql'
 import { decryptSecret } from '@modules/token-secrets'
+import { USER_TOTP_AUTHENTICATORS_MAX } from '@services/user-product-limits'
 import sql from 'sql-template-strings'
 import { getTotpSecretPurpose } from '@modules/token-secrets/totp'
 import { matchTotpTimeStep } from './codes.mts'
@@ -11,10 +12,12 @@ export async function verifyTotpCode(
 ): Promise<{ authenticatorId: string } | null> {
   const now = options.now ?? Date.now()
   const query = options.query ?? write
+  // The hard maximum, not the configured cap: lowering the cap must not refuse a stored factor.
   const { rows } = await query<{ id: string; secret_ciphertext: string }>(sql`/* verifyTotpCode */
     SELECT id, secret_ciphertext
     FROM user_totp_authenticators
     WHERE user_id = ${userId} AND verified_at IS NOT NULL
+    LIMIT ${USER_TOTP_AUTHENTICATORS_MAX}
   `)
 
   const candidates: { id: string; timeStep: number }[] = []

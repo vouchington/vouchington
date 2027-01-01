@@ -10665,6 +10665,7 @@
 {"alias":"settings.apiKeys.scopeDescription.topicClaimsRead","consumer":"web","copyId":"copy.scopeDescription.topicClaimsRead"},
 {"alias":"settings.apiKeys.scopeDescription.topicClaimsWrite","consumer":"web","copyId":"copy.scopeDescription.topicClaimsWrite"},
 {"alias":"settings.apiKeys.year1","consumer":"web","copyId":"copy.settings.apiKeys.year1"},
+{"alias":"settings.authenticatorLimit","consumer":"web","copyId":"copy.settings.authenticatorLimit"},
 {"alias":"settings.connectedApps.authorizedConsentedatNotUsedYet","consumer":"web","copyId":"copy.my.connectedAppsManager.connectedAppRow.authorizedConsentedatNotUsedYet"},
 {"alias":"settings.connections.blueskyHandle","consumer":"web","copyId":"copy.settings.connections.blueskyHandle"},
 {"alias":"settings.connections.connect","consumer":"web","copyId":"copy.settings.connections.connect"},

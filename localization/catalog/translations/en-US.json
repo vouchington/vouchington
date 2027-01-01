@@ -7411,6 +7411,7 @@
 {"id":"copy.settings.apiKeys.rotateOrRevoke","value":"This administrator key cannot authenticate. Rotate or revoke it."},
 {"id":"copy.settings.apiKeys.rotationFailed","value":"Failed to rotate API key"},
 {"id":"copy.settings.apiKeys.year1","value":"1 year"},
+{"id":"copy.settings.authenticatorLimit","value":"You have reached the limit for authenticator apps. Remove one before adding another."},
 {"id":"copy.settings.connections.blueskyHandle","value":"Bluesky handle"},
 {"id":"copy.settings.connections.connect","value":"Connect"},
 {"id":"copy.settings.connections.connecting","value":"Connecting..."},

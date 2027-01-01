@@ -57,6 +57,9 @@ export function useTotpManager(initialData: ListResponse<TotpAuthenticator>, mfa
     } catch (err) {
       onError(err, {
         fallback: t('extracted.my.totpManager.failedToStartSetup_7f474813'),
+        displayMessageByCode: {
+          TOTP_AUTHENTICATOR_LIMIT_REACHED: t('settings.authenticatorLimit'),
+        },
         tags: { form: 'my-totp-setup' },
       })
     } finally {
@@ -94,6 +97,9 @@ export function useTotpManager(initialData: ListResponse<TotpAuthenticator>, mfa
         setSetupVerificationProof(null)
       onError(err, {
         fallback: t('extracted.my.totpManager.failedToVerifyCode_eff1b93c'),
+        displayMessageByCode: {
+          TOTP_AUTHENTICATOR_LIMIT_REACHED: t('settings.authenticatorLimit'),
+        },
         tags: { form: 'my-totp-setup' },
       })
       setSetupCode('')

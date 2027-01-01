@@ -7411,6 +7411,7 @@
 {"descriptor":null,"id":"copy.settings.apiKeys.rotateOrRevoke"},
 {"descriptor":null,"id":"copy.settings.apiKeys.rotationFailed"},
 {"descriptor":null,"id":"copy.settings.apiKeys.year1"},
+{"descriptor":null,"id":"copy.settings.authenticatorLimit"},
 {"descriptor":null,"id":"copy.settings.connections.blueskyHandle"},
 {"descriptor":null,"id":"copy.settings.connections.connect"},
 {"descriptor":null,"id":"copy.settings.connections.connecting"},

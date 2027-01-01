@@ -7,6 +7,7 @@ import { getBoundedPositiveIntegerField } from 'valkyries/dynamic-config'
  */
 export const USER_EMAIL_ADDRESSES_MAX = 25
 export const USER_PASSKEYS_MAX = 25
+export const USER_TOTP_AUTHENTICATORS_MAX = 25
 export const USER_PROFILE_LINKS_MAX = 50
 export const OAUTH_APP_SCOPES_MAX = 64
 export const MESSAGE_RECIPIENTS_MAX = 100
@@ -20,6 +21,7 @@ export const userProductLimitsConfig = new DynamicConfig({
   fieldTypes: {
     email_addresses_max: 'number',
     passkeys_max: 'number',
+    totp_authenticators_max: 'number',
     profile_links_max: 'number',
     oauth_app_scopes_max: 'number',
     message_recipients_max: 'number',
@@ -29,6 +31,7 @@ export const userProductLimitsConfig = new DynamicConfig({
   defaultFields: {
     email_addresses_max: 10,
     passkeys_max: 10,
+    totp_authenticators_max: 10,
     profile_links_max: 20,
     oauth_app_scopes_max: 32,
     message_recipients_max: 25,
@@ -50,6 +53,14 @@ export function getUserPasskeysMax(): number {
   return getBoundedPositiveIntegerField(userProductLimitsConfig, 'passkeys_max', {
     defaultValue: 10,
     maxValue: USER_PASSKEYS_MAX,
+  })
+}
+
+/** Verified authenticator apps one user may hold. */
+export function getUserTotpAuthenticatorsMax(): number {
+  return getBoundedPositiveIntegerField(userProductLimitsConfig, 'totp_authenticators_max', {
+    defaultValue: 10,
+    maxValue: USER_TOTP_AUTHENTICATORS_MAX,
   })
 }
 
