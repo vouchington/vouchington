@@ -20,7 +20,7 @@ import {
   following,
   createPair,
   endorsementsOf,
-} from './link-fixtures.mts'
+} from '@voucha/test-helpers/api/web-search-links'
 describe('link orders and random picks', () => {
   it.each(['web&sort=recent', 'community&sort=trusted', 'following&sort=relevance'])(
     'rejects %s',

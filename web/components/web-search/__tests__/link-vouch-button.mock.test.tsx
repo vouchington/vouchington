@@ -1,4 +1,4 @@
-import { link } from './link-fixture'
+import { link } from '@/test-helpers/components/web-search-link'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { bookmarkEntity, unbookmarkEntity } from '@/lib/api/client/bookmarks'

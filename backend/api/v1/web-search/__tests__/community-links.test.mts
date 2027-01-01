@@ -32,7 +32,7 @@ import {
   following,
   createPair,
   endorsementsOf,
-} from './link-fixtures.mts'
+} from '@voucha/test-helpers/api/web-search-links'
 
 async function setPrivacy(user: PrivateUser, settings: Record<string, string>) {
   const request = createRequest()

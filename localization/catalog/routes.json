@@ -94639,6 +94639,7 @@
 {"alias":"shared.webSearch.sort.trusted","consumer":"web","pattern":"/web-search"},
 {"alias":"shared.webSearch.sort.vouched","consumer":"web","pattern":"/web-search"},
 {"alias":"shared.webSearch.surprise.action","consumer":"web","pattern":"/web-search"},
+{"alias":"shared.webSearch.surprise.description","consumer":"web","pattern":"/web-search"},
 {"alias":"shared.webSearch.surprise.empty","consumer":"web","pattern":"/web-search"},
 {"alias":"shared.webSearch.surprise.error","consumer":"web","pattern":"/web-search"},
 {"alias":"shared.webSearch.surprise.next","consumer":"web","pattern":"/web-search"},

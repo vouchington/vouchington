@@ -1,5 +1,5 @@
 import { blockedPeople } from './block-filter.mts'
-import type { CommunityLinksQueryParams } from './community-query.mts'
+import type { CommunityLinksQueryParams } from './query-types.mts'
 import type { BasicUser } from '@services/users/types'
 import sql, { type SQLStatement } from 'sql-template-strings'
 

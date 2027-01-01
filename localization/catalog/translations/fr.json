@@ -8199,6 +8199,7 @@
 {"id":"copy.shared.webSearch.sort.trusted","value":"Les plus fiables"},
 {"id":"copy.shared.webSearch.sort.vouched","value":"Les plus recommandés"},
 {"id":"copy.shared.webSearch.surprise.action","value":"Surprenez-moi"},
+{"id":"copy.shared.webSearch.surprise.description","value":"Un lien au hasard recommandé par d'autres personnes."},
 {"id":"copy.shared.webSearch.surprise.empty","value":"Aucun autre lien à afficher."},
 {"id":"copy.shared.webSearch.surprise.error","value":"Impossible de charger un lien."},
 {"id":"copy.shared.webSearch.surprise.next","value":"Un autre lien"},

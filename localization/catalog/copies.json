@@ -8205,6 +8205,7 @@
 {"descriptor":null,"id":"copy.shared.webSearch.sort.trusted"},
 {"descriptor":null,"id":"copy.shared.webSearch.sort.vouched"},
 {"descriptor":null,"id":"copy.shared.webSearch.surprise.action"},
+{"descriptor":null,"id":"copy.shared.webSearch.surprise.description"},
 {"descriptor":null,"id":"copy.shared.webSearch.surprise.empty"},
 {"descriptor":null,"id":"copy.shared.webSearch.surprise.error"},
 {"descriptor":null,"id":"copy.shared.webSearch.surprise.next"},

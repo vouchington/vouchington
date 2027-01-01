@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button'
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
@@ -57,9 +58,10 @@ export function SurpriseLink({ scope, query, returnHref }: Props) {
           {t('shared.webSearch.surprise.action')}
         </Button>
       </DialogTrigger>
-      <DialogContent aria-describedby={undefined}>
+      <DialogContent>
         <DialogHeader>
           <DialogTitle>{t('shared.webSearch.surprise.action')}</DialogTitle>
+          <DialogDescription>{t('shared.webSearch.surprise.description')}</DialogDescription>
         </DialogHeader>
         <div
           className='min-w-0'

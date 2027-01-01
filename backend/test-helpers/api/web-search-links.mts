@@ -6,7 +6,7 @@ import {
   insertTestUrl,
   insertTestUrlHostname,
 } from '@voucha/test-helpers'
-import type { PrivateUser } from '@services/users/types'
+import type { PrivateUser } from '../../services/users/types.mts'
 type Result = {
   url: { id: string }
   title: string | null

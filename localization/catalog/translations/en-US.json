@@ -8205,6 +8205,7 @@
 {"id":"copy.shared.webSearch.sort.trusted","value":"Most trusted"},
 {"id":"copy.shared.webSearch.sort.vouched","value":"Most vouched"},
 {"id":"copy.shared.webSearch.surprise.action","value":"Surprise me"},
+{"id":"copy.shared.webSearch.surprise.description","value":"A random link that people vouched for."},
 {"id":"copy.shared.webSearch.surprise.empty","value":"No links left to show."},
 {"id":"copy.shared.webSearch.surprise.error","value":"Could not load a link."},
 {"id":"copy.shared.webSearch.surprise.next","value":"Another one"},

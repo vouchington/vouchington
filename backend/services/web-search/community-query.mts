@@ -8,26 +8,8 @@ import sql, { type SQLStatement } from 'sql-template-strings'
 import { getSearchSetting } from './config.mts'
 import { communitySignals } from './community-signals.mts'
 import { followingSignals } from './following-signals.mts'
+import type { CommunityLinksQueryParams } from './query-types.mts'
 import { siteFilterSql } from './site-filter.mts'
-
-export type CommunityLinksQueryParams = {
-  /** `following` names who endorsed each link; `community` counts everyone and names nobody. */
-  scope: 'community' | 'following'
-  random?: { previous: string | null }
-  mostVouched: boolean
-  cursorCount: number | null
-  text: string
-  likeQuery: string
-  /** `reversed_hostname` of the site filter. */
-  reversedSite: string | null
-  /** Oldest activity read, as a date and as the UUIDv7 lower bound for the same moment. */
-  cutoff: Date
-  cutoffId: string
-  fetchLimit: number
-  /** Resume after this link: microseconds of its newest activity, then its URL id. */
-  cursorActivity: string | null
-  cursorId: string | null
-}
 
 /**
  * Links members endorsed, one row per canonical URL. The time window bounds

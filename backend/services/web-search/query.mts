@@ -1,27 +1,7 @@
 import sql from 'sql-template-strings'
 import { trustedPage } from './trusted.mts'
+import type { WebSearchQueryParams } from './query-types.mts'
 import { addressFilters, siteFilterSql } from './site-filter.mts'
-
-export type WebSearchQueryParams = {
-  trusted: boolean
-  trust: number | null
-  query: string
-  /** Null lists every URL of the site. */
-  likeQuery: string | null
-  /** `reversed_hostname` of the site filter; null searches every site. */
-  reversedSite: string | null
-  recentCrawlCutoffId: string
-  /** Matching chunks ranked before the best chunk per URL is chosen. */
-  chunkCap: number
-  /** Page size plus the has-more probe row. */
-  fetchLimit: number
-  /** Resume after this content row; null starts at the first content row. */
-  contentScore: number | null
-  contentId: string | null
-  /** A URL-tier cursor skips content, which precedes every URL-only match. */
-  skipContent: boolean
-  urlCursorId: string | null
-}
 
 /**
  * Content matches come from the top `chunkCap` chunks by rank, then the best chunk per URL.

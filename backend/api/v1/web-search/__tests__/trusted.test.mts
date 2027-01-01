@@ -9,7 +9,7 @@ import {
   suspendTestUser,
   updateTestEntityRelationCreatedAt,
 } from '@voucha/test-helpers'
-import { VOUCH, createLink, search } from './link-fixtures.mts'
+import { VOUCH, createLink, search } from '@voucha/test-helpers/api/web-search-links'
 
 describe('Most trusted', () => {
   it('bounds discovery before filtering but scores matches with older vouches too', async () => {

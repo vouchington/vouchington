@@ -1,7 +1,7 @@
 import { createTestPost } from '@voucha/test-helpers'
 import { createRequest } from '@voucha/test-helpers/api/server'
 import { describe, expect, it } from 'vitest'
-import { createLink, createPair, search } from './link-fixtures.mts'
+import { createLink, createPair, search } from '@voucha/test-helpers/api/web-search-links'
 
 describe('Surprise me', () => {
   it.each(['community', 'following'])('omits post-only links in %s', async scope => {

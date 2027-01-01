@@ -2,7 +2,7 @@ import { SurpriseLink } from '../surprise-link'
 import { getRandomLink } from '@/lib/api/client/random-link'
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
-import { link } from './link-fixture'
+import { link } from '@/test-helpers/components/web-search-link'
 vi.mock(
   import('@/lib/auth/context'),
   async importOriginal =>

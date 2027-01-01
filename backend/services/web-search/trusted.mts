@@ -1,6 +1,6 @@
 import sql from 'sql-template-strings'
 import { getSearchSetting } from './config.mts'
-import type { WebSearchQueryParams } from './query.mts'
+import type { WebSearchQueryParams } from './query-types.mts'
 import { addressFilters } from './site-filter.mts'
 
 // Only discovery uses the newest vouches. Score all addresses of each matched page,
