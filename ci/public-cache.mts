@@ -17,7 +17,11 @@ export async function measureCache(target: string, gate: string | undefined, sen
     if (staging && gate)
       headers.set('authorization', `Basic ${Buffer.from(gate).toString('base64')}`)
     try {
-      const response = await send(input, { ...init, headers, redirect: 'error' })
+      const response = await send(input, {
+        ...init,
+        headers,
+        redirect: init?.redirect === 'manual' ? 'manual' : 'error',
+      })
       regions.add(response.headers.get('cf-ray')?.match(/-([A-Z]{3})$/u)?.[1] ?? 'unknown')
       return response
     } catch {

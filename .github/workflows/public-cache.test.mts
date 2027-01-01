@@ -34,7 +34,14 @@ function sample(
           })
         : 'private body'
     return new Response(body, {
+      status:
+        url.pathname === '/unknown/missing-page'
+          ? 404
+          : url.pathname === '/data-points'
+            ? 308
+            : 200,
       headers: {
+        ...(url.pathname === '/data-points' ? { location: '/experiences' } : {}),
         ...(bot ? { 'x-voucha-bot-tier': 'unknown' } : {}),
         'content-type': html ? 'text/html' : 'application/json',
         'cf-ray': mixedRegion ? 'private-SEA' : 'private-LAX',
@@ -60,7 +67,7 @@ describe('public cache schedule', () => {
   it('keeps the other samples and recovers after one dropped body', async () => {
     const send = sample(['DROP'])
     const report = await measureCache('production', undefined, send)
-    expect(send).toHaveBeenCalledTimes(36)
+    expect(send).toHaveBeenCalledTimes(60)
     expect(report.result).toBe('healthy')
     expect(report.samples).toContain('production LAX explore anon ERROR/HIT, explore bot HIT/HIT')
     expect(report.samples).toContain('home anon HIT/HIT, home bot HIT/HIT')
@@ -69,7 +76,7 @@ describe('public cache schedule', () => {
   it('reports failure when the same route drops the second body in every pair', async () => {
     const send = sample([], ['HIT', 'DROP', 'HIT', 'DROP', 'HIT', 'DROP'])
     const report = await measureCache('production', undefined, send)
-    expect(send).toHaveBeenCalledTimes(36)
+    expect(send).toHaveBeenCalledTimes(60)
     expect(report.result).toBe('failed')
     expect(report.samples).toContain('countries anon HIT/ERROR, countries bot HIT/HIT')
   })
@@ -79,8 +86,10 @@ describe('public cache schedule', () => {
     const report = await measureCache('staging', 'fixture:gate', send)
     expect(report.result).toBe('healthy')
     expect(report.samples).toContain('staging LAX explore anon MISS/HIT')
-    expect(report.samples).not.toMatch(/private|fixture|https|gate/u)
-    expect(send).toHaveBeenCalledTimes(49)
+    expect(report.samples).not.toMatch(
+      /private|fixture|https|gate|data-points|experiences|missing-page/u,
+    )
+    expect(send).toHaveBeenCalledTimes(73)
     const paths = send.mock.calls.map(([input]) =>
       input instanceof Request ? input.url : new URL(input).href,
     )
@@ -89,22 +98,25 @@ describe('public cache schedule', () => {
     ).toHaveLength(1)
     expect(paths.filter(path => path.endsWith('/review/private-review'))).toHaveLength(12)
     expect(report.samples).toContain('review anon HIT/HIT, review bot HIT/HIT')
-    for (const [, init] of send.mock.calls) {
+    for (const [input, init] of send.mock.calls) {
       const headers = new Headers(init?.headers)
       expect(headers.has('authorization')).toBe(true)
       expect(headers.has('cookie')).toBe(false)
-      expect(init?.redirect).toBe('error')
+      const path = new URL(input instanceof Request ? input.url : input).pathname
+      expect(init?.redirect).toBe(path === '/data-points' ? 'manual' : 'error')
     }
   })
 
   it('reports missing reviews without passing or failing the fixed samples', async () => {
     const send = sample([], [], false, false)
     const report = await measureCache('staging', 'fixture:gate', send)
-    expect(send).toHaveBeenCalledTimes(37)
+    expect(send).toHaveBeenCalledTimes(61)
     expect(report.result).toBe('inconclusive')
     expect(report.samples).toContain('review SKIPPED')
     expect(report.samples).toContain('home bot HIT/HIT')
-    expect(report.samples).not.toMatch(/private|fixture|https|gate/u)
+    expect(report.samples).not.toMatch(
+      /private|fixture|https|gate|data-points|experiences|missing-page/u,
+    )
   })
 
   it('does not combine failures from different audiences on the same route', async () => {
