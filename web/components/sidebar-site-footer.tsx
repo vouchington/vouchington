@@ -16,7 +16,6 @@ function FooterLinkItem({ link }: { link: FooterLink }) {
     return (
       <ExternalLink
         href={link.href}
-        rel='noopener'
         className={LINK_CLASS_NAME}
         data-pw={link.dataPw}
       >

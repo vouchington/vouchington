@@ -52,6 +52,7 @@ describe('SidebarSiteFooter', () => {
     const link = screen.getByRole('link', { name: 'GitHub', hidden: true })
     expect(link).toHaveAttribute('href', 'https://github.com/vouchington/vouchington')
     expect(link).toHaveAttribute('target', '_blank')
+    expect(link).toHaveAttribute('rel', 'nofollow noopener noreferrer')
   })
 
   it('links support to the public support email address', () => {
