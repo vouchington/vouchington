@@ -1,3 +1,4 @@
+import { lockCopyrightCaseForWrite } from './case-write-lock.mts'
 import { lockRestoreForPreparation } from './action-delivery-restore-locks.mts'
 import { applyPrivateUploadAction } from './action-delivery-upload.mts'
 import { prepareUnavailableCopyrightRestore } from './action-delivery-preparation-unavailable.mts'
@@ -37,6 +38,12 @@ export async function prepareCopyrightAction(intent: CopyrightClaimedActionInten
     if (legal.action === 'restore') {
       legal = await lockRestoreForPreparation(intent, legal, transaction)
       if (!legal) return 'not_claimed'
+    } else if (legal.media_upload_id) {
+      // Restriction writers take the case before the placement. Recheck the lease and
+      // restriction after waiting so a concurrent lift cannot be overwritten.
+      await lockCopyrightCaseForWrite(legal.copyright_notice_id, transaction)
+      legal = await readCopyrightActionPreparation(intent.id, intent.lease_token, transaction)
+      if (!legal) return commitCopyrightPreparationOutcome(transaction, 'not_claimed')
     }
     if (legal.action === 'withhold' && legal.restriction_lifted_at !== null)
       return completeLiftedCopyrightWithhold({
