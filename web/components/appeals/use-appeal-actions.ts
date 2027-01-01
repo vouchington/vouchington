@@ -167,7 +167,7 @@ export function useAppealActions(state: State, dispatch: Dispatch<Action>) {
     const text = state.draftEdits[id]
     const reviewed = text ?? state.appealOverrides[id]?.public_response
     if (!reviewed?.trim()) return
-    if (text !== undefined) {
+    if (text !== undefined && text !== state.appealOverrides[id]?.public_response) {
       try {
         const { appeal } = await runWithLoadingId(id, () =>
           updateAppealDraft(id, { public_response: text }),
