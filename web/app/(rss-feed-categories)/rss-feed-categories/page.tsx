@@ -65,19 +65,19 @@ export default async function RssFeedCategoriesPage({
               <tr>
                 <th
                   scope='col'
-                  className='px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-muted-foreground'
+                  className='px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-muted-foreground'
                 >
                   {t('extracted.rssFeedCategories.page.category_292c06f0')}
                 </th>
                 <th
                   scope='col'
-                  className='px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-muted-foreground'
+                  className='px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-muted-foreground'
                 >
                   {t('extracted.rssFeedCategories.page.items_fb8e7a1a')}
                 </th>
                 <th
                   scope='col'
-                  className='px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-muted-foreground'
+                  className='px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-muted-foreground'
                 >
                   {t('extracted.rssFeedCategories.page.actions_ff8059dc')}
                 </th>
@@ -90,15 +90,15 @@ export default async function RssFeedCategoriesPage({
                   // oxlint-disable-next-line no-mistakes/playwright-literals -- dynamic identifier from row data
                   data-pw={`rss-category-row-${category.category_text}`}
                 >
-                  <td className='px-6 py-4 text-sm font-medium text-foreground'>
+                  <td className='px-4 py-4 text-sm font-medium text-foreground'>
                     <code className='rounded bg-muted px-1.5 py-0.5 text-xs'>
                       {category.category_text}
                     </code>
                   </td>
-                  <td className='whitespace-nowrap px-6 py-4 text-sm tabular-nums text-muted-foreground'>
+                  <td className='whitespace-nowrap px-4 py-4 text-sm tabular-nums text-muted-foreground'>
                     {formatNumber(category.item_count, uiLocale)}
                   </td>
-                  <td className='px-6 py-4'>
+                  <td className='px-4 py-4'>
                     <CategoryRowActions category={category} />
                   </td>
                 </tr>

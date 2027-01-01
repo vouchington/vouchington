@@ -18,7 +18,87 @@ const HEADING = '<h1 style="margin:0">A long breadcrumb or title</h1>'
 const LONG = 'long '.repeat(30)
 const CLIPPED = 'width:40px;overflow:hidden;white-space:nowrap'
 
+// Margins are read inside the content column that the root layout renders.
+const COLUMN = (content: string, style = '') =>
+  `<style>body{margin:0}main{padding:0 16px}</style><div data-pw="content-container" style="${style}">${content}</div>`
+const CARD = (content: string) =>
+  `<div data-pw="card" style="border:1px solid"><div style="padding:16px">${content}</div></div>`
+const WITH_ASIDE = (gap: number) =>
+  COLUMN(
+    `<div data-pw="page-content-wrapper" style="display:flex"><div style="flex:1"><p>a</p></div><aside style="width:100px;margin-left:${gap}px">b</aside></div>`,
+  )
+
 const fixtures = [
+  {
+    defect: 'page is not in the content column of the root layout',
+    broken: '<style>body{margin:0}main{padding:0}</style><p>a</p>',
+    fixed: COLUMN('<p>a</p>'),
+  },
+  {
+    defect: 'page margins differ: 16px left, 24px right',
+    broken: COLUMN('<p>a</p>', 'margin-right:8px'),
+    fixed: COLUMN('<p>a</p>'),
+  },
+  {
+    defect: 'page margins are 24px',
+    broken: COLUMN('<p>a</p>', 'margin:0 8px'),
+    fixed: COLUMN('<p>a</p>'),
+  },
+  {
+    defect: 'padding adds up to 32px left, 32px right: deep',
+    broken: COLUMN(
+      '<p>a</p><div style="padding:0 16px"><div style="padding:0 16px"><p>deep</p></div></div>',
+    ),
+    // A visible box explains the second inset, and a list indents only its marker side.
+    fixed: COLUMN(
+      '<p>a</p><div style="padding:0 16px"><div style="padding:0 16px;background:#eee"><p>deep</p></div><ul style="padding-left:40px"><li>b</li></ul></div>',
+    ),
+  },
+  {
+    defect: 'padding adds up to 24px left, 24px right: no ring',
+    broken: COLUMN(
+      '<p>a</p><p style="padding:0 16px"><span style="padding:0 8px;box-shadow:#0000 0 0 0 0">no ring</span></p>',
+    ),
+    fixed: COLUMN(
+      '<p>a</p><p style="padding:0 16px"><span style="padding:0 8px;box-shadow:#0000 0 0 0 0,inset 0 0 0 1px #888">ring</span></p>',
+    ),
+  },
+  {
+    defect: 'aside gap is 24px',
+    broken: WITH_ASIDE(24),
+    fixed: WITH_ASIDE(16),
+  },
+  {
+    defect: 'aside gap is -24px',
+    broken: WITH_ASIDE(-24),
+    fixed: WITH_ASIDE(16),
+  },
+  {
+    defect: 'page content is inset by 20px left, 20px right',
+    broken: COLUMN('<div style="margin:0 20px"><p>a</p></div>'),
+    // Only the settings shell may center its content.
+    fixed: COLUMN('<div data-pw="my-page-shell" style="margin:0 20px"><p>a</p></div>'),
+  },
+  {
+    defect: 'page content is inset by 16px left, 16px right',
+    broken: COLUMN('<div style="padding:0 16px"><p>a</p></div>'),
+    // Centred text and a padded card are not page margins.
+    fixed: COLUMN(`<p style="text-align:center">a</p>${CARD('<p>b</p>')}`),
+  },
+  {
+    defect: 'page content is inset by 0px left, 16px right',
+    broken: COLUMN('<div style="padding-right:16px"><p>a</p></div>'),
+    // A header that leaves room for the aside toggle, over a centred empty message.
+    fixed: COLUMN(
+      '<div style="padding-right:48px"><p>a</p></div><div style="padding:0 16px;text-align:center"><p>None</p></div>',
+    ),
+  },
+  {
+    // The article dialog had this shape: a second card around all of the first one's content.
+    defect: 'card content is inset by 32px left, 32px right: text',
+    broken: COLUMN(CARD(CARD('<p>text</p>'))),
+    fixed: COLUMN(CARD(`<p>title</p>${CARD('<p>text</p>')}`)),
+  },
   {
     defect: 'page title is not above div',
     broken: `${TABS}${TITLE}`,
@@ -79,10 +159,13 @@ test.describe('Route sweep layout checks', () => {
       test('each defect is reported and its fixed layout is not', async ({ page }) => {
         await page.setViewportSize(viewport)
         for (const { defect, broken, fixed } of fixtures) {
+          const margins = fixed.includes('content-container')
           await page.setContent(`<main>${broken}</main>`)
-          expect(await readLayoutViolations(page.getByRole('main'))).toStrictEqual([defect])
+          expect(await readLayoutViolations(page.getByRole('main'), { margins })).toStrictEqual([
+            defect,
+          ])
           await page.setContent(`<main>${fixed}</main>`)
-          expect(await readLayoutViolations(page.getByRole('main'))).toStrictEqual([])
+          expect(await readLayoutViolations(page.getByRole('main'), { margins })).toStrictEqual([])
         }
       })
     })

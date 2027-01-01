@@ -112,7 +112,7 @@ export function AliasesClient({
     <div className='space-y-8'>
       <section
         ref={listFocus}
-        className='bg-card p-6 shadow-sm dark:shadow-none sm:rounded-lg'
+        className='bg-card p-4 shadow-sm dark:shadow-none sm:rounded-lg'
       >
         <h2
           data-pw='current-aliases-heading'

@@ -1,12 +1,12 @@
 /**
  * Tests that the sidebar toggle button (in the navbar) and the right-aside toggle button
- * are horizontally aligned with the edges of the 1200px max-width content column on wide
+ * are horizontally aligned with the edges of the 1440px max-width content column on wide
  * viewports. Prevents toggles from floating far away from the content they control.
  */
 import { navigateTo } from '../../helpers/hydration.mts'
 import { expect, test } from '../../helpers/test.mts'
 
-// Wide enough that the 1200px max-width column is active and gaps become visible
+// Wide enough that the 1440px max-width column is active and gaps become visible
 const WIDE_VIEWPORT = { width: 1920, height: 1080 }
 const TOLERANCE_PX = 16 // allow small pixel-rounding differences
 
@@ -15,7 +15,7 @@ test.describe('Toggle button alignment on wide desktop', { tag: '@smoke' }, () =
     await page.setViewportSize(WIDE_VIEWPORT)
     await navigateTo(page, '/')
 
-    // The navbar inner container (mx-auto max-w-[1200px]) holds the sidebar trigger
+    // The navbar inner container (mx-auto max-w-[1440px]) holds the sidebar trigger
     const navInner = page.locator('nav[aria-label="Main"] > div').first()
     const navBox = await navInner.boundingBox()
     expect(navBox).not.toBeNull()

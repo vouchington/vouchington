@@ -47,7 +47,7 @@ export default async function OAuthConsentPage({
   return (
     <PageWithAside showFooter={false}>
       <Card
-        className='mx-auto max-w-xl'
+        className='max-w-xl'
         data-pw='oauth-consent-card'
       >
         <CardHeader>

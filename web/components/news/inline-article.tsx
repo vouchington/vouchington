@@ -97,7 +97,6 @@ export function InlineArticle({
           t={t}
           uiLocale={uiLocale}
           deferMedia
-          bare
         />
         {children}
       </CardContent>

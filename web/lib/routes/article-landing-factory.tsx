@@ -52,7 +52,7 @@ export function createArticleLandingPage(landing: ArticleLandingDefinition) {
       <PageWithAside>
         <div className='max-w-4xl space-y-6 pb-10'>
           <Breadcrumbs items={breadcrumbs} />
-          <header className='space-y-5 rounded-xl border border-border bg-muted/30 p-5 sm:p-8'>
+          <header className='space-y-5 rounded-xl border border-border bg-muted/30 p-4'>
             <h1 className='text-balance text-3xl font-semibold tracking-tight sm:text-5xl'>
               {copy.title}
             </h1>
@@ -92,7 +92,7 @@ export function createArticleLandingPage(landing: ArticleLandingDefinition) {
             {copy.sections.map(({ heading, body }) => (
               <section
                 key={heading}
-                className='space-y-3 rounded-xl border border-border p-5'
+                className='space-y-3 rounded-xl border border-border p-4'
               >
                 <h2 className='text-xl font-semibold'>{heading}</h2>
                 <p className='text-muted-foreground'>{body}</p>

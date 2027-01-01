@@ -6,7 +6,7 @@ export async function LandingPageAnalyticsMembershipRequired() {
   const t = await getTranslations()
   return (
     <div
-      className='mx-auto max-w-3xl space-y-4'
+      className='max-w-3xl space-y-4'
       data-pw='landing-page-analytics-membership-required'
     >
       <h1 className='text-2xl font-bold'>

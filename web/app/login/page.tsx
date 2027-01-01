@@ -52,7 +52,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
 
   return (
     <div className='flex min-h-screen items-center justify-center bg-muted/50'>
-      <div className='w-full max-w-md space-y-6 rounded-md border bg-card p-6 shadow-sm dark:shadow-none'>
+      <div className='w-full max-w-md space-y-6 rounded-md border bg-card p-4 shadow-sm dark:shadow-none'>
         <div
           className='text-center'
           data-pw='localization-smoke-login-page'

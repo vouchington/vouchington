@@ -48,10 +48,12 @@ function ScrollArea({
       className={cn('relative overflow-hidden', className)}
       {...props}
     >
+      {/* Radix wraps the children in a display: table box, which grows to its longest line and
+          pushes content past the right edge. This area only scrolls down, so make it a block. */}
       <ScrollAreaPrimitive.Viewport
         ref={viewportRef}
         tabIndex={0}
-        className='h-full w-full rounded-[inherit] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring'
+        className='h-full w-full rounded-[inherit] [&>div]:block! focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring'
       >
         {children}
       </ScrollAreaPrimitive.Viewport>

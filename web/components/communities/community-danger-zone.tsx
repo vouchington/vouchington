@@ -12,7 +12,7 @@ type CommunityDangerZoneProps = Pick<
 export function CommunityDangerZone(props: CommunityDangerZoneProps) {
   const t = useTranslations()
   return (
-    <div className='rounded-md border border-destructive/50 p-6'>
+    <div className='rounded-md border border-destructive/50 p-4'>
       <h2
         className='mb-2 text-lg font-semibold text-destructive'
         data-pw='community-danger-zone-heading'

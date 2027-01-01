@@ -51,7 +51,7 @@ export default async function PlansPage() {
       aside={AboutVouchaAside}
       showFooter={false}
     >
-      <div className='mx-auto max-w-4xl py-6'>
+      <div className='max-w-4xl py-6'>
         <h1
           className='mb-2 text-3xl font-bold'
           data-pw='plans-page-heading'

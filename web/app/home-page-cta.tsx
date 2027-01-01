@@ -6,7 +6,7 @@ type Translate = Awaited<ReturnType<typeof getTranslations>>
 
 export function HomePageCta({ t }: { t: Translate }) {
   return (
-    <div className='space-y-4 rounded-lg border bg-card p-6 text-center'>
+    <div className='space-y-4 rounded-lg border bg-card p-4 text-center'>
       <h2 className='text-2xl font-bold'>
         {t('extracted.app.page.startYourCircleOfTrust_a6db7dc2')}
       </h2>

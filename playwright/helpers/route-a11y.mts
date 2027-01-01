@@ -2,12 +2,14 @@ import { AxeBuilder } from '@axe-core/playwright'
 import { expect, type Page } from '@playwright/test'
 import { DESKTOP_VIEWPORT } from '@vouchington/playwright'
 import { navigateTo } from './hydration.mts'
+import { assertRouteMargins } from './route-sweep/layout-invariants.mts'
 import { assertPhoneSidebarAccessible, assertPopupsAccessible } from './route-a11y-popups.mts'
 import {
   assertBreadcrumbTrail,
   discoverAppRoutePatterns,
   isRoutePath,
   ROUTE_SWEEP_MOBILE_VIEWPORT,
+  ROUTE_SWEEP_WIDE_VIEWPORT,
   routeA11yCoverage,
   type RouteA11yViewer,
 } from './route-sweep/index.mts'
@@ -93,6 +95,14 @@ export async function assertNoA11yViolations(
   await assertPopupsAccessible(page, popupOptions)
   if (includeShell && viewer === 'administrator') {
     await assertPhoneSidebarAccessible(page, popupOptions)
+  }
+  // The route sweep has no administrator, so this is where staff pages have their margins checked.
+  // It runs late because some of them load their tables after opening.
+  if (viewer === 'administrator') {
+    await assertRouteMargins(page, route, '320px')
+    await page.setViewportSize(ROUTE_SWEEP_WIDE_VIEWPORT)
+    await assertRouteMargins(page, route, `${ROUTE_SWEEP_WIDE_VIEWPORT.width}px`)
+    await page.setViewportSize(VIEWPORTS[viewer])
   }
 
   await html.evaluate(element => element.classList.add('dark'))

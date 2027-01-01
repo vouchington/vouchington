@@ -31,7 +31,7 @@ export function ReferralValidationsSettingsView({
       className='space-y-8'
       data-pw='topic-settings-validations'
     >
-      <section className='bg-card p-6 shadow-sm dark:shadow-none sm:rounded-lg'>
+      <section className='bg-card p-4 shadow-sm dark:shadow-none sm:rounded-lg'>
         <div className='mb-4 flex items-center justify-between'>
           <h2
             className='text-xl font-semibold text-foreground'
@@ -53,7 +53,7 @@ export function ReferralValidationsSettingsView({
         </div>
       </section>
 
-      <section className='bg-card p-6 shadow-sm dark:shadow-none sm:rounded-lg'>
+      <section className='bg-card p-4 shadow-sm dark:shadow-none sm:rounded-lg'>
         <h2
           className='mb-4 text-xl font-semibold text-foreground'
           data-pw='linked-validations-heading'

@@ -22,7 +22,7 @@ export default async function TestMarkdownHtmlPage() {
   return (
     <PageWithAside showFooter={false}>
       <div className='space-y-6 py-6'>
-        <Card className='p-6'>
+        <Card className='p-4'>
           <h1
             data-pw='test-markdown-html-page-heading'
             className='text-2xl font-bold'
@@ -55,7 +55,7 @@ export default async function TestMarkdownHtmlPage() {
         </div>
 
         {data.results.length === 0 && (
-          <Card className='p-6'>
+          <Card className='p-4'>
             <p className='text-center text-muted-foreground'>
               {t('extracted.testMarkdownHtml.page.noPostsFound_3d0c20ef')}
             </p>

@@ -12,6 +12,7 @@ export {
   type RouteSweepFixtures,
   type RouteSweepPersona,
 } from './catalog.mts'
+export { ROUTE_SWEEP_WIDE_VIEWPORT } from './margins.mts'
 export {
   buildPersonaSweepPlan,
   chunkItems,
