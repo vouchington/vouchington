@@ -1,12 +1,20 @@
-import { parsePostgresSql, type PostgresSqlQuery, type PostgresSqlQueryRelation } from 'no-mistakes'
 import {
-  executedPublicReads,
-  extractStaticSqlTemplateQuasis,
-} from './post-publication-reader-inventory-source.mts'
+  extractExecutedPostgresSql,
+  parsePostgresSql,
+  type PostgresSqlQuery,
+  type PostgresSqlQueryRelation,
+} from 'no-mistakes'
+import { extractStaticSqlTemplateQuasis } from './post-publication-reader-inventory-source.mts'
 import {
   eligibilityView,
+  landingPageOwnerCall,
   protectedReader,
 } from './post-publication-reader-inventory-eligibility.mts'
+
+import {
+  POST_RELATION_OPTIONS,
+  readerExecutors,
+} from './post-publication-reader-inventory-config.mts'
 
 const missingEligibility = 'must compose view_public_post_eligibility'
 const unreadableSql = 'has SQL that could not be analyzed for public post eligibility'
@@ -23,8 +31,14 @@ export async function publicViewError(
   }
   // Keep the source check for returned and exported templates. It can miss fragments
   // appended through variables, so also check the SQL that reaches the executor.
-  const { calls, ownerCall } = await executedPublicReads(fileName, content)
-  let unfilteredOwner = ownerCall
+  const { statements: calls, sqlOutputs } = await extractExecutedPostgresSql({
+    sources: [{ fileName, source: content }],
+    importSpecifier: POST_RELATION_OPTIONS.importSpecifier,
+    executorNames: readerExecutors,
+    trustedSqlTags: POST_RELATION_OPTIONS.sqlTags,
+    sqlOutputs: {},
+  })
+  let unfilteredOwner = landingPageOwnerCall(fileName, calls, sqlOutputs)
   const sourceCount = inputs.length
   for (const call of calls) {
     if (!call.sqlText || (!call.complete && !call.onlyValuePlaceholders)) return unreadableSql

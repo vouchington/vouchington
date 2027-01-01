@@ -1,4 +1,4 @@
-import { extractExecutedPostgresSql, sqlRelations } from 'no-mistakes'
+import { sqlRelations } from 'no-mistakes'
 
 import type { SharedContext } from 'vouchington-tooling/shared-context'
 import {
@@ -11,7 +11,6 @@ import {
   POST_RELATION_OPTIONS,
   SQL_TEMPLATE_OPTIONS,
   UNREADABLE_REASONS,
-  readerExecutors,
   readerSourceOptions,
 } from './post-publication-reader-inventory-config.mts'
 
@@ -83,36 +82,4 @@ export function extractStaticSqlTemplateQuasis(content: string): string[] {
 
 export function sourceImportsAndComposesAny(content: string, symbols: string[]): boolean {
   return importsAndComposes(content, symbols, readerSourceOptions(symbols))
-}
-
-/** Identify the one execution allowed to read the landing-page owner's private posts. */
-export async function executedPublicReads(fileName: string, content: string) {
-  const { statements: calls, sqlOutputs } = await extractExecutedPostgresSql({
-    sources: [{ fileName, source: content }],
-    importSpecifier: POST_RELATION_OPTIONS.importSpecifier,
-    executorNames: readerExecutors,
-    trustedSqlTags: POST_RELATION_OPTIONS.sqlTags,
-    sqlOutputs: {},
-  })
-  // Only the owner variant of this one lookup may read an unfiltered post.
-  const reviews = calls.filter(call => call.annotation === 'getReviewsByIds')
-  const variants = sqlOutputs.filter(
-    output => output.kind === 'executed' && reviews.some(call => call.sqlText === output.sqlText),
-  )
-  const owner = variants.find(output => output.condition?.value === false)
-  const visible = variants.find(output => output.condition?.value === true)
-  const hasOwnerBranch =
-    fileName === 'backend/services/my/landing-pages/item-lookups.mts' &&
-    reviews.length === 2 &&
-    reviews[0]!.line === reviews[1]!.line &&
-    variants.length === 2 &&
-    owner?.condition?.parameter === 'publicOnly' &&
-    visible?.condition?.parameter === 'publicOnly' &&
-    owner.condition.declarationStart === visible.condition.declarationStart &&
-    owner.start === visible.start &&
-    owner.sqlText !== visible.sqlText
-  const ownerCall = hasOwnerBranch
-    ? reviews.find(call => call.sqlText === owner.sqlText)
-    : undefined
-  return { calls, ownerCall }
 }
