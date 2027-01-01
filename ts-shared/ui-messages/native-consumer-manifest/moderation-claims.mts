@@ -1,6 +1,7 @@
 import type { NativeConsumerManifestEntry } from './types.mts'
 
 export const MODERATION_CLAIMS = [
+  { key: 'shared.moderation.approvalConflict', consumers: ['dotnet', 'swift'], pending: true },
   {
     key: 'extracted.moderation.staffPrivateNote.privateNoteTheAuthorDoesNot_c5d20bca',
     consumers: ['dotnet', 'swift'],

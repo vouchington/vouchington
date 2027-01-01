@@ -7957,6 +7957,7 @@
 {"id":"copy.shared.membershipStripeReview.unavailable","value":"This purchase review is no longer available."},
 {"id":"copy.shared.membershipStripeReview.unknown","value":"Could not confirm the decision. Refresh the review before trying again."},
 {"id":"copy.shared.messagesStart","value":"No older messages"},
+{"id":"copy.shared.moderation.approvalConflict","value":"The response changed or was already approved. Review the current response again."},
 {"id":"copy.shared.moderation.deletedCommunity","value":"Deleted community"},
 {"id":"copy.shared.moderation.deletedContent","value":"Deleted content"},
 {"id":"copy.shared.moderation.privateContent","value":"Private content"},
