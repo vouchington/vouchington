@@ -3702,6 +3702,7 @@
 {"id":"copy.extracted.podcastPlayer.miniPlayer.closePlayer_df6a1523","value":"Close player"},
 {"id":"copy.extracted.podcastPlayer.miniPlayer.goToShowtitle_68e3e0e6","value":"Go to {showTitle}"},
 {"id":"copy.extracted.podcastPlayer.miniPlayer.jumpToChaptertitleAtChaptertime_06b21d77","value":"Jump to {chapterTitle} at {chapterTime}"},
+{"id":"copy.extracted.podcastPlayer.miniPlayer.loadFailed","value":"This episode couldn't be loaded. Try again later."},
 {"id":"copy.extracted.podcastPlayer.miniPlayer.openTitle_7944e5ee","value":"Open {title}"},
 {"id":"copy.extracted.podcastPlayer.miniPlayer.rateX_77f7014e","value":"{rate}x"},
 {"id":"copy.extracted.podcastPlayer.miniPlayer.setPlaybackSpeedToRateX_2fbc576b","value":"Set playback speed to {rate}x"},
