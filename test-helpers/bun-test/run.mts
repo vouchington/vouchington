@@ -172,6 +172,8 @@ const args = [
 const env = {
   ...process.env,
   ...projectTest.env,
+  // Override inherited values, including when a live provider spawns a keyless project.
+  BUN_TEST_PROJECT_NAME: project,
   BUN_TEST_PROJECT_ALIASES: JSON.stringify(projectAliases),
 }
 const options = { cwd: root, stdio: 'inherit', env } as const

@@ -11,10 +11,10 @@ type Suite = {
 }
 
 export const suites: Record<string, Suite> = {
+  'backend-lightpanda': { isolate: false, timeoutMs: 5_000, bail: 3 },
   // A shared Bun preload only drains shared queues on worker exit. Isolate to drain after each file.
   'backend-openai': { isolate: true, timeoutMs: 5_000, bail: 3, credentialedAws: 'emulated' },
   'backend-anthropic': { isolate: true, timeoutMs: 5_000, bail: 3, credentialedAws: 'emulated' },
-  'backend-lightpanda': { isolate: false, timeoutMs: 5_000, bail: 3 },
   'backend-aws': { isolate: true, timeoutMs: 5_000, bail: 3, credentialedAws: 'real' },
   'backend-no-data-mocks': { isolate: true, timeoutMs: 5_000, bail: 3, emulators: 'aws-gcs' },
   'backend-real-glide-mq': { isolate: true, timeoutMs: 5_000, bail: 3, emulators: 'aws' },
