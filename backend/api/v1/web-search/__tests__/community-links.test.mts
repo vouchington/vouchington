@@ -181,6 +181,31 @@ describe('GET /api/v1/web-search?scope=following', () => {
     expect(await following(viewer)).toEqual([])
   })
 
+  it('never names the author of an anonymous post through their own activity on it', async () => {
+    const { viewer, friend } = await createPair()
+    const reader = await createTestUser()
+    await followUser(viewer, reader)
+    const link = await createLink()
+    const post = await createTestPost({
+      user: friend,
+      post_type: 'link',
+      url_id: link.urlId,
+      is_anonymous: true,
+    })
+    // Creating a post adds its author's upvote.
+    await insertTestPostVote(post.id, friend.id, '127.0.0.1', 1)
+    const list = await insertTestList({
+      ownerUserId: friend.id,
+      name: 'Links',
+      visibility: 'public',
+    })
+    await saveTestListPost(list.id, post.id)
+    expect(await following(viewer)).toEqual([])
+
+    await insertTestPostVote(post.id, reader.id, '127.0.0.1', 1)
+    expect(endorsementsOf(await following(viewer), link.urlId)).toEqual([['upvoted', [reader.id]]])
+  })
+
   it('hides a post the viewer cannot read, even when a friend upvoted it', async () => {
     const { viewer, friend } = await createPair()
     const author = await createTestUser()

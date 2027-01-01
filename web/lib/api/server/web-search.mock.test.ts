@@ -39,7 +39,7 @@ describe('getVouchedLinks', () => {
     const page = { results: [], page_info: {} }
     mockGet.mockReset()
     mockGet.mockResolvedValue(page)
-    await expect(getVouchedLinks({ query: 'tea', sort: 'oldest' })).resolves.toBe(page)
+    await expect(getVouchedLinks('tea', 'oldest')).resolves.toBe(page)
     expect(mockGet).toHaveBeenCalledWith('/api/v1/my/url-vouches', {
       searchParams: { query: 'tea', sort: 'oldest' },
     })

@@ -51,7 +51,7 @@ describe('MyVouchedLinksPage', () => {
   ])('reads and shows the links for %o', async (params, expected) => {
     mockRequireCurrentUser.mockResolvedValue({ id: 'user-1' })
     render(await MyVouchedLinksPage({ searchParams: Promise.resolve(params) }))
-    expect(mockGetVouchedLinks).toHaveBeenCalledWith(expected)
+    expect(mockGetVouchedLinks).toHaveBeenCalledWith(expected.query, expected.sort)
     expect(screen.getByText(`query=${expected.query} sort=${expected.sort}`)).toBeVisible()
   })
 })

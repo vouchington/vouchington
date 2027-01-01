@@ -18,7 +18,7 @@ export default async function MyVouchedLinksPage({
   const params = await searchParams
   const query = typeof params.query === 'string' ? params.query.trim() : ''
   const sort = params.sort === 'oldest' ? 'oldest' : 'newest'
-  const initialData = await getVouchedLinks({ query, sort })
+  const initialData = await getVouchedLinks(query, sort)
   return (
     <div
       className='space-y-6'

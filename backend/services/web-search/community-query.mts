@@ -48,6 +48,7 @@ export function buildCommunityLinksQuery(
       JOIN posts post ON post.id = signal.post_id
       JOIN posts root_post ON root_post.id = COALESCE(post.root_post_id, post.id)
       WHERE post.post_type <> 'topic_recommendation' AND `)
+    .append(params.scope === 'following' ? hidesAnonymousAuthorSql() : sql``)
     .append(
       currentUser
         ? buildViewerPostDiscoveryEligibilityFilter('post', 'root_post', {
@@ -93,6 +94,11 @@ export function buildCommunityLinksQuery(
     ORDER BY links.activity DESC, links.url_id DESC
     LIMIT ${params.fetchLimit}`)
   return statement
+}
+
+/** An author's own upvote or list entry would name who wrote their anonymous post. */
+function hidesAnonymousAuthorSql(): SQLStatement {
+  return sql`(NOT post.is_anonymous OR post.created_by_id IS DISTINCT FROM signal.user_id) AND `
 }
 
 /** Matches the address, or the text of a crawled page. */
