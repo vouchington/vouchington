@@ -96,5 +96,5 @@ export const newExpectedParameters = {
   'GET:/api/v1/trending-topics': ['after', 'limit', 'min_score', 'time_range'],
   'GET:/api/v1/url-summaries': ['ids'],
   'GET:/api/v1/urls': ['after', 'contentTypeId', 'hostnameId', 'limit', 'query'],
-  'GET:/api/v1/web-search': ['after', 'limit', 'query'],
+  'GET:/api/v1/web-search': ['after', 'limit', 'query', 'scope'],
 } as const

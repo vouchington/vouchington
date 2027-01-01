@@ -2,6 +2,8 @@
 
 import type { ReactNode } from 'react'
 import type { WebSearchResultItem as WebSearchResult } from '@/types/api-responses'
+import { LinkEndorsements } from './link-endorsements'
+import { LinkVouchButton } from './link-vouch-button'
 import { useTranslations } from '@/lib/i18n/use-translations'
 
 const MARK_OPEN = '⟦MARK⟧'
@@ -34,11 +36,13 @@ function SnippetText({ snippet }: { snippet: string }): ReactNode {
 
 interface Props {
   result: WebSearchResult
+  /** This search's own address, for the way back from signing in. */
+  returnHref: string
 }
 
-export function WebSearchResultItem({ result }: Props) {
+export function WebSearchResultItem({ result, returnHref }: Props) {
   const t = useTranslations()
-  const { url, snippet, match_type } = result
+  const { url, title, snippet, match_type, vouches, endorsements } = result
 
   return (
     <div
@@ -51,10 +55,13 @@ export function WebSearchResultItem({ result }: Props) {
         href={url.url}
         target='_blank'
         rel='nofollow noopener noreferrer'
-        className='line-clamp-1 text-sm font-medium text-primary hover:text-primary/80'
+        className='line-clamp-1 text-sm font-medium wrap-anywhere text-primary hover:text-primary/80'
       >
-        {url.url}
+        {title ?? url.url}
       </a>
+      {title && (
+        <p className='line-clamp-1 text-xs wrap-anywhere text-muted-foreground'>{url.url}</p>
+      )}
       {snippet && (
         <p
           data-pw='web-search-result-snippet'
@@ -68,6 +75,13 @@ export function WebSearchResultItem({ result }: Props) {
           {t('extracted.webSearch.webSearchResultItem.urlMatch_2447c943')}
         </p>
       )}
+      <LinkEndorsements endorsements={endorsements} />
+      <LinkVouchButton
+        urlId={url.id}
+        linkName={title ?? url.url}
+        vouches={vouches}
+        returnHref={returnHref}
+      />
     </div>
   )
 }

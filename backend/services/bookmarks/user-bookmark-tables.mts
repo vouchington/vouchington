@@ -22,6 +22,7 @@ export const USER_BOOKMARK_TABLES = [
   { table: 'relation__user__save__rss_feed_item' },
   { table: 'relation__user__hide__rss_feed_item' },
   { table: 'relation__user__save__url' },
+  { table: 'relation__user__vouch__url' },
   { table: 'relation__user__block__url_hostname' },
   { table: 'relation__user__mute__url_hostname' },
   { table: 'relation__user__save__community' },

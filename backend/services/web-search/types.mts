@@ -1,7 +1,15 @@
 import type { ViewUrl } from '@services/urls/types'
+import type { PublicUser } from '@services/users/types'
 import type { PageInfo } from '@voucha/types/pagination'
 
+export const WEB_SEARCH_SCOPES = ['web', 'community', 'following'] as const
+export type WebSearchScope = (typeof WEB_SEARCH_SCOPES)[number]
+
+export const LINK_SIGNALS = ['vouched', 'posted', 'upvoted', 'shared', 'listed'] as const
+export type LinkSignal = (typeof LINK_SIGNALS)[number]
+
 export type WebSearchOptions = {
+  /** May hold one `site:example.com` term. */
   query: string
   limit?: number
   /** Opaque `page_info.end_cursor` from the previous page of the same query. */
@@ -16,5 +24,36 @@ export type WebSearchResult = {
 
 export type WebSearchResponse = {
   results: WebSearchResult[]
+  page_info: PageInfo
+}
+
+/** People who vouched for the page, and the URL the viewer's own vouch is on. */
+export type UrlVouchSummary = {
+  count: number
+  /** Pass it to remove the vouch. */
+  viewer_vouch_url_id: string | null
+}
+
+export type LinkEndorsement = {
+  signal: LinkSignal
+  /** Followed people only, five at most; empty outside the following scope. */
+  users: PublicUser[]
+}
+
+/** One result in any scope. */
+export type LinkSearchResult = {
+  url: ViewUrl
+  title: string | null
+  /** Set for text matches in the web scope. */
+  snippet: string | null
+  /** Null outside the web scope. */
+  match_type: 'content' | 'url' | null
+  vouches: UrlVouchSummary
+  /** Why the link is listed; empty in the web scope. */
+  endorsements: LinkEndorsement[]
+}
+
+export type LinkSearchResponse = {
+  results: LinkSearchResult[]
   page_info: PageInfo
 }

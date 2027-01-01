@@ -1,4 +1,4 @@
-import { read, write, type TransactionQuery } from '@data-stores/psql'
+import { beginTransaction, read, write, type TransactionQuery } from '@data-stores/psql'
 import type { ContentProvenance } from '@voucha/types/entities/content-provenance'
 import type { List, ListItem } from '@voucha/types/entities/list'
 
@@ -90,6 +90,13 @@ export async function insertTestListPost(
      INSERT INTO user_list_posts (user_list_id, post_id) VALUES ($1, $2)`,
     [listId, postId],
   )
+}
+
+/** Saves a post to a list when the test needs no transaction of its own. */
+export async function saveTestListPost(listId: string, postId: string): Promise<void> {
+  await using query = await beginTransaction()
+  await insertTestListPost(query, listId, postId)
+  await query.commit()
 }
 
 export async function readTestListPostState(listId: string, postId: string) {

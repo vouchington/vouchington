@@ -2,7 +2,10 @@ import sql from 'sql-template-strings'
 
 export type WebSearchQueryParams = {
   query: string
-  likeQuery: string
+  /** Null lists every URL of the site. */
+  likeQuery: string | null
+  /** `reversed_hostname` of the site filter; null searches every site. */
+  reversedSite: string | null
   recentCrawlCutoffId: string
   /** Matching chunks ranked before the best chunk per URL is chosen. */
   chunkCap: number
@@ -40,6 +43,11 @@ export function buildWebSearchQuery(params: WebSearchQueryParams) {
       JOIN url_hostnames ON url_hostnames.id = urls.hostname_id
       WHERE NOT url_hostnames.is_blocked
         AND url_hostnames.is_crawlable
+        AND (
+          ${params.reversedSite}::text IS NULL
+          OR url_hostnames.reversed_hostname = ${params.reversedSite}
+          OR url_hostnames.reversed_hostname LIKE ${params.reversedSite} || '.%'
+        )
         AND crawls.embeddings_generated_at IS NOT NULL
         AND crawls.response_status_code = 200
         AND crawls.completed_at IS NOT NULL
@@ -70,9 +78,14 @@ export function buildWebSearchQuery(params: WebSearchQueryParams) {
       SELECT urls.id AS url_id
       FROM urls
       JOIN url_hostnames ON url_hostnames.id = urls.hostname_id
-      WHERE urls.url ILIKE ${params.likeQuery}
+      WHERE (${params.likeQuery}::text IS NULL OR urls.url ILIKE ${params.likeQuery})
         AND NOT url_hostnames.is_blocked
         AND url_hostnames.is_crawlable
+        AND (
+          ${params.reversedSite}::text IS NULL
+          OR url_hostnames.reversed_hostname = ${params.reversedSite}
+          OR url_hostnames.reversed_hostname LIKE ${params.reversedSite} || '.%'
+        )
         AND (${params.urlCursorId}::uuid IS NULL OR urls.id < ${params.urlCursorId}::uuid)
         AND NOT EXISTS (
           SELECT 1 FROM content WHERE content.url_id = urls.id

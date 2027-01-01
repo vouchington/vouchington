@@ -1,0 +1,106 @@
+import type { BasicUser } from '@services/users/types'
+import sql, { type SQLStatement } from 'sql-template-strings'
+
+/** Follow limits bound the people; each person's rows are read newest first inside the window. */
+export function followingSignals(
+  currentUser: BasicUser,
+  { cutoff, cutoffId }: { cutoff: Date; cutoffId: string },
+): SQLStatement {
+  const viewer = currentUser.id
+  const isAdministrator = currentUser.roles.includes('administrator')
+  return sql`
+    followed AS MATERIALIZED (
+      SELECT follows.object_id AS id, EXISTS (
+        SELECT 1 FROM relation__user__follow__user reverse
+        WHERE reverse.subject_id = follows.object_id
+          AND reverse.object_id = ${viewer}
+          AND reverse.deleted_at IS NULL
+      ) AS is_mutual
+      FROM relation__user__follow__user follows
+      WHERE follows.subject_id = ${viewer} AND follows.deleted_at IS NULL
+    ),
+    people AS MATERIALIZED (
+      SELECT person.id,
+        (${isAdministrator} OR person.likes_visibility IN ('everyone', 'users', 'followers')
+          OR (person.likes_visibility = 'mutual_followers' AND followed.is_mutual)) AS shows_likes,
+        (${isAdministrator} OR person.shares_visibility IN ('everyone', 'users', 'followers')
+          OR (person.shares_visibility = 'mutual_followers' AND followed.is_mutual)) AS shows_shares
+      FROM followed
+      JOIN users person ON person.id = followed.id
+      WHERE person.deleted_at IS NULL
+        AND NOT EXISTS (
+          SELECT 1 FROM user_suspensions
+          WHERE user_id = person.id AND lifted_at IS NULL
+        )
+        AND NOT EXISTS (
+          SELECT 1 FROM relation__user__block__user
+          WHERE deleted_at IS NULL AND (
+            (subject_id = ${viewer} AND object_id = person.id)
+            OR (subject_id = person.id AND object_id = ${viewer})
+          )
+        )
+    ),
+    direct_signals AS (
+      SELECT vouch.object_id AS url_id, people.id AS user_id, 'vouched' AS signal,
+        vouch.created_at AS at
+      FROM people
+      JOIN relation__user__vouch__url vouch ON vouch.subject_id = people.id
+      WHERE people.shows_likes AND vouch.deleted_at IS NULL AND vouch.created_at >= ${cutoff}
+    ),
+    post_signals AS (
+      SELECT post.id AS post_id, people.id AS user_id, 'posted' AS signal, post.created_at AS at
+      FROM people
+      JOIN posts post ON post.created_by_id = people.id
+      WHERE post.id >= ${cutoffId} AND NOT post.is_anonymous
+      UNION ALL
+      SELECT vote.post_id, people.id, 'upvoted', vote.created_at
+      FROM people
+      JOIN post_votes vote ON vote.user_id = people.id
+      WHERE people.shows_likes AND vote.id >= ${cutoffId} AND vote.score > 0
+        AND NOT EXISTS (
+          SELECT 1 FROM post_votes newer
+          WHERE newer.user_id = vote.user_id AND newer.post_id = vote.post_id AND newer.id > vote.id
+        )
+      UNION ALL
+      SELECT share.post_id, people.id, 'shared', share.created_at
+      FROM people
+      JOIN follower_distributions share ON share.sender_user_id = people.id
+      WHERE people.shows_shares AND share.id >= ${cutoffId}
+        AND share.action = 'post_share' AND share.audience = 'all_followers'
+        AND share.deleted_at IS NULL AND share.failed_at IS NULL
+      UNION ALL
+      SELECT entry.post_id, people.id, 'listed', entry.created_at
+      FROM people
+      JOIN user_lists list ON list.owner_user_id = people.id
+      JOIN user_list_posts entry ON entry.user_list_id = list.id
+      WHERE list.visibility = 'public' AND list.removed_at IS NULL
+        AND entry.removed_at IS NULL AND entry.id >= ${cutoffId}
+    ),
+    item_signals AS (
+      SELECT vote.rss_feed_item_id AS item_id, people.id AS user_id, 'upvoted' AS signal,
+        vote.created_at AS at
+      FROM people
+      JOIN rss_feed_item_votes vote ON vote.user_id = people.id
+      WHERE people.shows_likes AND vote.id >= ${cutoffId} AND vote.score > 0
+        AND NOT EXISTS (
+          SELECT 1 FROM rss_feed_item_votes newer
+          WHERE newer.user_id = vote.user_id
+            AND newer.rss_feed_item_id = vote.rss_feed_item_id
+            AND newer.id > vote.id
+        )
+      UNION ALL
+      SELECT share.rss_feed_item_id, people.id, 'shared', share.created_at
+      FROM people
+      JOIN follower_distributions share ON share.sender_user_id = people.id
+      WHERE people.shows_shares AND share.id >= ${cutoffId}
+        AND share.action = 'rss_feed_item_share' AND share.audience = 'all_followers'
+        AND share.deleted_at IS NULL AND share.failed_at IS NULL
+      UNION ALL
+      SELECT entry.rss_feed_item_id, people.id, 'listed', entry.created_at
+      FROM people
+      JOIN user_lists list ON list.owner_user_id = people.id
+      JOIN user_list_rss_feed_items entry ON entry.user_list_id = list.id
+      WHERE list.visibility = 'public' AND list.removed_at IS NULL
+        AND entry.removed_at IS NULL AND entry.id >= ${cutoffId}
+    )`
+}

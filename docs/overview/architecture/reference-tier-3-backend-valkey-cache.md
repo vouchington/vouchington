@@ -93,8 +93,9 @@ could refill one with what was removed. Entries that serve stored content theref
 primary. Entries of IDs and counts fill from the replica, and the reads that turn those IDs into
 content use the primary. RSS post descriptions render only the Markdown in their key.
 
-Two entries serve content and still fill from the replica: `web_search_anon` (page snippets) and
-`topic_ids_anon` (topic ids, names and slugs). That window is accepted because full-text and
+Three entries serve content and still fill from the replica: `web_search_anon` (page snippets),
+`web_search_details_anon` (page titles and vouch counts) and `topic_ids_anon` (topic ids, names and
+slugs). That window is accepted because full-text and
 semantic search are the costly queries. An entry filled from a trailing replica keeps the old value
 for `SEARCH_CACHE_TTL_SECONDS`, and an edge response built from it then lasts for the Worker's
 anonymous or bot TTL. Omnisearch takes only ids and their order from `topic_ids_anon` and reads

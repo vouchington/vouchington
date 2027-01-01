@@ -45,6 +45,10 @@ export const entityRelationPredicates: Record<string, EntityRelationPredicate> =
     description: '<subject> saved <object>',
     is_bookmark: true,
   },
+  vouch: {
+    description: '<subject> vouched for <object>',
+    is_bookmark: true,
+  },
   hide: {
     description: '<subject> hid <object>',
     is_bookmark: true,

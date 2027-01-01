@@ -32,6 +32,9 @@ const contentItem: WebSearchResultItemType = {
   snippet:
     'The ⟦MARK⟧travel⟦/MARK⟧ rewards card comparison for 2026. … Earn 3x points on ⟦MARK⟧travel⟦/MARK⟧ and dining.',
   match_type: 'content',
+  title: null,
+  vouches: { count: 0, viewer_vouch_url_id: null },
+  endorsements: [],
 }
 
 const urlItem: WebSearchResultItemType = {
@@ -51,6 +54,9 @@ const urlItem: WebSearchResultItemType = {
   },
   snippet: null,
   match_type: 'url',
+  title: null,
+  vouches: { count: 0, viewer_vouch_url_id: null },
+  endorsements: [],
 }
 
 const PAGE_INFO = { has_next_page: false, end_cursor: null, start_cursor: null }
@@ -68,7 +74,10 @@ const resultsResponse: WebSearchResponseBody = {
 export const ContentResult: Story = {
   render: () => (
     <EntityStoryFrame title='Web Search — content result'>
-      <WebSearchResultItem result={contentItem} />
+      <WebSearchResultItem
+        result={contentItem}
+        returnHref='/web-search?query=travel'
+      />
     </EntityStoryFrame>
   ),
 }
@@ -76,7 +85,10 @@ export const ContentResult: Story = {
 export const UrlResult: Story = {
   render: () => (
     <EntityStoryFrame title='Web Search — URL result'>
-      <WebSearchResultItem result={urlItem} />
+      <WebSearchResultItem
+        result={urlItem}
+        returnHref='/web-search?query=travel'
+      />
     </EntityStoryFrame>
   ),
 }
@@ -87,6 +99,7 @@ export const ResultsList: Story = {
       <WebSearchListClient
         initialData={resultsResponse}
         query='travel'
+        scope='web'
       />
     </EntityStoryFrame>
   ),
@@ -98,6 +111,7 @@ export const EmptyResults: Story = {
       <WebSearchListClient
         initialData={emptyResponse}
         query='travel'
+        scope='web'
       />
     </EntityStoryFrame>
   ),

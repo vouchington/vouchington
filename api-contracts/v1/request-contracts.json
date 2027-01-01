@@ -44815,6 +44815,20 @@
         "type": "object"
       }
     },
+    "POST:/api/v1/my/url-vouches": {
+      "body": {
+        "additionalProperties": false,
+        "properties": {
+          "url": {
+            "maxLength": 2083,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": ["url"],
+        "type": "object"
+      }
+    },
     "PUT:/api/v1/households/:id/financial-access": {
       "path": {
         "properties": {
@@ -50883,6 +50897,11 @@
             "type": "integer"
           },
           "query": {
+            "type": "string"
+          },
+          "scope": {
+            "default": "web",
+            "enum": ["web", "community", "following"],
             "type": "string"
           }
         },
@@ -59129,6 +59148,39 @@
         }
       },
       "required": ["participant", "participants"],
+      "type": "object"
+    },
+    "POST:/api/v1/my/url-vouches": {
+      "additionalProperties": false,
+      "properties": {
+        "url_id": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "vouches": {
+          "additionalProperties": false,
+          "properties": {
+            "count": {
+              "minimum": 0,
+              "type": "integer"
+            },
+            "viewer_vouch_url_id": {
+              "anyOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "format": "uuid",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "required": ["count", "viewer_vouch_url_id"],
+          "type": "object"
+        }
+      },
+      "required": ["url_id", "vouches"],
       "type": "object"
     },
     "POST:/api/v1/report-integrity/penalties/:id/reviews": {

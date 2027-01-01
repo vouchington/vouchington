@@ -39,6 +39,11 @@ END $$;`)
 CREATE INDEX IF NOT EXISTS idx_post_votes__user_id__id
 ON post_votes (user_id, id DESC) INCLUDE (post_id, score);`)
   }
+  if (config.voteTable === 'rss_feed_item_votes') {
+    parts.push(`-- Newest-first index-only walk of one member's news ballots (links from followed people).
+CREATE INDEX IF NOT EXISTS idx_rss_feed_item_votes__user_id__id
+ON rss_feed_item_votes (user_id, id DESC) INCLUDE (rss_feed_item_id, score);`)
+  }
 
   return parts.join('\n\n')
 }

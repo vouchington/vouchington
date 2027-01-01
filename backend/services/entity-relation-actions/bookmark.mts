@@ -14,6 +14,7 @@ import type { PrivateUser } from '@services/users/types'
 import { visibleBookmarkTargets, type BookmarkActionInput } from './authorization.mts'
 import type { EntityRelationActionAuthority } from './create.mts'
 import { loadPostTargetGuards } from './post-target-access.mts'
+import { admitUrlVouch } from './url-vouch.mts'
 
 /** Resolve and authorize each input independently for callers reporting per-target errors. */
 export async function prepareBookmarkActions(
@@ -56,6 +57,7 @@ export async function upsertPreparedBookmarkActions(
     403,
     'Forbidden',
   )
+  if (prepared.some(item => item.predicate === 'vouch')) await admitUrlVouch(currentUser)
   const groups = new Map<string, AuthorizedBookmarkAction[]>()
   for (const item of prepared) {
     const group = groups.get(item.relation.table_name) ?? []

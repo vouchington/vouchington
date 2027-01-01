@@ -1,13 +1,27 @@
 import { DynamicConfig } from '@data-stores/valkey'
 import { getBoundedPositiveIntegerField } from 'valkyries/dynamic-config'
 
-export const WEB_SEARCH_MAX_VALUES = { chunk_cap: 10_000 }
+export const WEB_SEARCH_MAX_VALUES = {
+  chunk_cap: 10_000,
+  community_window_days: 90,
+  following_window_days: 730,
+}
 const DEFAULT_CHUNK_CAP = 1_000
+const DEFAULT_COMMUNITY_WINDOW_DAYS = 30
+const DEFAULT_FOLLOWING_WINDOW_DAYS = 365
 
 export const webSearchConfig = new DynamicConfig({
   key: 'web-search-config',
-  fieldTypes: { chunk_cap: 'number' },
-  defaultFields: { chunk_cap: DEFAULT_CHUNK_CAP },
+  fieldTypes: {
+    chunk_cap: 'number',
+    community_window_days: 'number',
+    following_window_days: 'number',
+  },
+  defaultFields: {
+    chunk_cap: DEFAULT_CHUNK_CAP,
+    community_window_days: DEFAULT_COMMUNITY_WINDOW_DAYS,
+    following_window_days: DEFAULT_FOLLOWING_WINDOW_DAYS,
+  },
 })
 
 /** Matching crawl chunks ranked before the best chunk per URL is chosen. */
@@ -16,4 +30,17 @@ export function getWebSearchChunkCap(): number {
     defaultValue: DEFAULT_CHUNK_CAP,
     maxValue: WEB_SEARCH_MAX_VALUES.chunk_cap,
   })
+}
+
+/** Days of member activity read for links from everyone, or from people the viewer follows. */
+export function getCommunityLinksWindowDays(scope: 'community' | 'following'): number {
+  return scope === 'following'
+    ? getBoundedPositiveIntegerField(webSearchConfig, 'following_window_days', {
+        defaultValue: DEFAULT_FOLLOWING_WINDOW_DAYS,
+        maxValue: WEB_SEARCH_MAX_VALUES.following_window_days,
+      })
+    : getBoundedPositiveIntegerField(webSearchConfig, 'community_window_days', {
+        defaultValue: DEFAULT_COMMUNITY_WINDOW_DAYS,
+        maxValue: WEB_SEARCH_MAX_VALUES.community_window_days,
+      })
 }
