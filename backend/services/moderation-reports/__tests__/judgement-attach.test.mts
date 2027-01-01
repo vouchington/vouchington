@@ -1,4 +1,7 @@
-import { withPostgresTransactionForTest } from '@voucha/test-helpers/postgres-transaction'
+import {
+  trackTransactionQueriesForTest,
+  withPostgresTransactionForTest,
+} from '@voucha/test-helpers/postgres-transaction'
 import { describe, it, expect, beforeAll } from 'vitest'
 import { createTestUser, insertTestPost, insertTestModerationReport } from '@voucha/test-helpers'
 import type { PrivateUser } from '@services/users/types'
@@ -171,11 +174,17 @@ describe('moderation-reports/judgement-attach', () => {
         entityType: 'post',
         entityId: postId,
         reason: 'spam',
-        createdAt: new Date(Date.UTC(6000, 3, 4)),
       })
-      const { reports } = await withPostgresTransactionForTest(tx =>
-        listModerationReports({ limit: 1000, sort: 'created_at_desc' }, { query: tx }),
-      )
+      const { reports, stats } = await withPostgresTransactionForTest(async tx => {
+        const tracked = trackTransactionQueriesForTest(tx)
+        const result = await listModerationReports(
+          { limit: 1000, sort: 'created_at_desc', reporterUserId: reporter.id },
+          { query: tracked.query },
+        )
+        return { reports: result.reports, stats: tracked.getStats() }
+      })
+      expect(stats.queryCount).toBeGreaterThan(1)
+      expect(stats.maxInFlight).toBe(1)
       const found = reports.find(r => r.entity_id === postId)
       expect(found!.judgement).toBeNull()
     })
