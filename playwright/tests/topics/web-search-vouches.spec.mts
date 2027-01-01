@@ -65,7 +65,7 @@ test.describe('Web search link vouches', () => {
     await expect(page.getByTestId('vouch-link-open')).toBeFocused()
 
     const main = page.getByRole('main')
-    await main.getByTestId('client-search-input').fill(`site:${host}`)
+    await main.getByTestId('client-search-input').pressSequentially(`site:${host}`)
     await main.getByTestId('client-search-submit').click()
     await expect(page).toHaveURL(
       url =>
@@ -81,7 +81,9 @@ test.describe('Web search link vouches', () => {
     const host = `pw-manage-${randomSuffix()}.example.com`
     await withCleanUser(page)
     await navigateTo(page, '/')
-    await page.getByTestId('navbar').getByTestId('intent-switcher-trigger').click()
+    const intents = page.getByTestId('navbar').getByTestId('intent-switcher-trigger')
+    await expect(intents).toBeEnabled()
+    await intents.click()
     await page.getByTestId('intent-switcher-item-web-search').click()
     await expect(page).toHaveURL('/web-search')
     await waitForBelowFoldHydration(page)
@@ -139,7 +141,7 @@ test.describe('Web search link vouches', () => {
     await navigateTo(page, '/web-search')
     const main = page.getByRole('main')
     // The unique site keeps this read clear of results another test cached.
-    await main.getByTestId('client-search-input').fill(`site:${host}`)
+    await main.getByTestId('client-search-input').pressSequentially(`site:${host}`)
     await main.getByTestId('client-search-submit').click()
     const item = page.getByTestId('web-search-result-item')
     await expect(item).toHaveCount(1)
@@ -172,7 +174,9 @@ test.describe('Web search link vouches', () => {
     const latest = await insertVouchedLink()
     await followUser(viewer, latest.voucher)
     await navigateTo(page, '/')
-    await page.getByTestId('navbar').getByTestId('intent-switcher-trigger').click()
+    const intents = page.getByTestId('navbar').getByTestId('intent-switcher-trigger')
+    await expect(intents).toBeEnabled()
+    await intents.click()
     await page.getByTestId('intent-switcher-item-web-search').click()
     await page.getByTestId('web-search-tab-following').click()
     await expect(page.getByTestId('web-search-result-item').first()).toContainText(latest.host)
@@ -183,7 +187,7 @@ test.describe('Web search link vouches', () => {
     await page.getByTestId('web-search-tab-community').click()
     await expect(page).toHaveURL('/web-search?scope=community&sort=most_vouched')
     const main = page.getByRole('main')
-    await main.getByTestId('client-search-input').fill(`site:${popular.host}`)
+    await main.getByTestId('client-search-input').pressSequentially(`site:${popular.host}`)
     await main.getByTestId('client-search-submit').click()
     await expect(page).toHaveURL(
       url =>
@@ -204,7 +208,9 @@ test.describe('Web search link vouches', () => {
     await followUser(viewer, a.voucher)
     await followUser(viewer, b.voucher)
     await navigateTo(page, '/')
-    await page.getByTestId('navbar').getByTestId('intent-switcher-trigger').click()
+    const intents = page.getByTestId('navbar').getByTestId('intent-switcher-trigger')
+    await expect(intents).toBeEnabled()
+    await intents.click()
     await page.getByTestId('intent-switcher-item-web-search').click()
     await page.getByTestId('web-search-tab-following').click()
     await expect(page.getByTestId('web-search-result-item')).toHaveCount(2)

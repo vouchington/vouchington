@@ -19,4 +19,8 @@ describe('Surprise me', () => {
       .expect(200)
     expect(response.body.result).toBeNull()
   })
+
+  it('needs an account to pick from people you follow', async () => {
+    await createRequest().get('/api/v1/web-search/random?scope=following').expect(401)
+  })
 })

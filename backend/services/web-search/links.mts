@@ -39,7 +39,7 @@ export async function randomLink(
   query: string,
   previous: string | null,
 ) {
-  assert(scope === 'community' || currentUser, 401, 'Authentication required')
+  assert(scope === 'community' || currentUser, 401, 'Unauthorized')
   const page = await findCommunityLinks(currentUser, scope, { query, limit: 1 }, { previous })
   return (await withCommunityDetails(currentUser, page)).results[0] ?? null
 }

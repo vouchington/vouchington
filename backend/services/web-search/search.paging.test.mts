@@ -9,6 +9,7 @@ import {
 } from '@voucha/test-helpers'
 import { encodeCursor } from '@modules/pagination'
 import { webSearchConfig } from './config.mts'
+import { getWebSearchCursorScope } from './cursor.mts'
 import { searchWeb } from './search.mts'
 
 describe('searchWeb paging', () => {
@@ -88,7 +89,11 @@ describe('searchWeb paging', () => {
       await seedMatch(other, 1)
       const foreign = await searchWeb({ query: other, limit: 1 })
 
-      const withoutTrust = encodeCursor({ score: 1, id: randomUUID(), scope: 'web' })
+      const withoutTrust = encodeCursor({
+        score: 1,
+        id: randomUUID(),
+        scope: getWebSearchCursorScope(token),
+      })
 
       for (const after of ['not-a-cursor', '', withoutTrust, foreign.page_info.end_cursor!]) {
         await expect(searchWeb({ query: token, limit: 1, after })).rejects.toMatchObject({
