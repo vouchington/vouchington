@@ -29,7 +29,7 @@ COMMENT ON COLUMN media_uploads.next_attempt_at IS 'Earliest sweep retry or expi
 
 -- The private bucket has no public edge projection. Each placement revision is
 -- immediately authoritative for both uploads/<id> and derived/<id>/... .
-CREATE FUNCTION fn_record_private_upload_decision() RETURNS trigger LANGUAGE plpgsql AS $$
+CREATE FUNCTION fn_project_private_upload_decision() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
   INSERT INTO media_delivery_registry_records
     (placement_id, placement_revision, media_upload_id, desired_state, completed_at)
@@ -44,9 +44,9 @@ $$;
 
 CREATE TRIGGER trigger_private_upload_decision
 AFTER INSERT OR UPDATE ON media_placements
-FOR EACH ROW EXECUTE FUNCTION fn_record_private_upload_decision();
+FOR EACH ROW EXECUTE FUNCTION fn_project_private_upload_decision();
 
-CREATE FUNCTION fn_bind_completed_media_upload() RETURNS trigger LANGUAGE plpgsql AS $$
+CREATE FUNCTION fn_register_completed_media_upload() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
   INSERT INTO retained_media_upload_identities(id, created_by_id) VALUES (NEW.id, NEW.user_id);
   INSERT INTO retained_image_placement_bindings(placement_id, media_upload_id, binding_family)
@@ -59,9 +59,9 @@ $$;
 CREATE TRIGGER trigger_bind_completed_media_upload
 AFTER UPDATE OF status ON media_uploads
 FOR EACH ROW WHEN (NEW.status = 'complete' AND OLD.status = 'processing')
-EXECUTE FUNCTION fn_bind_completed_media_upload();
+EXECUTE FUNCTION fn_register_completed_media_upload();
 
-CREATE FUNCTION fn_retire_media_upload() RETURNS trigger LANGUAGE plpgsql AS $$
+CREATE FUNCTION fn_update_retired_media_upload() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
   UPDATE media_placements SET retired_at = CURRENT_TIMESTAMP, retirement_reason = 'asset_deleted',
     revision = revision + 1
@@ -73,4 +73,4 @@ $$;
 CREATE TRIGGER trigger_retire_media_upload
 AFTER UPDATE OF status ON media_uploads
 FOR EACH ROW WHEN (NEW.status = 'deleted' AND OLD.status = 'complete')
-EXECUTE FUNCTION fn_retire_media_upload();
+EXECUTE FUNCTION fn_update_retired_media_upload();

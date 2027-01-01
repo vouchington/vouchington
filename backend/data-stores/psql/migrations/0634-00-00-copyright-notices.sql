@@ -627,6 +627,8 @@ CREATE INDEX idx_copyright_notice_targets__placement ON copyright_notice_targets
 CREATE INDEX idx_copyright_notice_targets__surface_owner_user ON copyright_notice_targets(surface_owner_user_id)
   WHERE surface_owner_user_id IS NOT NULL;
 CREATE INDEX idx_copyright_notice_target_images__image ON copyright_notice_target_images(image_id);
+CREATE INDEX idx_copyright_notice_target_images__upload ON copyright_notice_target_images(media_upload_id, placement_id)
+  WHERE media_upload_id IS NOT NULL;
 CREATE INDEX idx_copyright_notice_target_images__binding ON copyright_notice_target_images(placement_id, image_id, binding_family);
 CREATE INDEX idx_copyright_restrictions__target ON copyright_restrictions(copyright_notice_target_id);
 CREATE INDEX idx_copyright_restrictions__human_reviewer ON copyright_restrictions(human_reviewed_by_id) WHERE human_reviewed_by_id IS NOT NULL;
