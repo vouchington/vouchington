@@ -30,6 +30,8 @@ export function appendFollowWalkStrategy(
   options: FeedPageQueryOptions,
 ): boolean {
   const { itemCutoffId } = options
+  // Direct follow indexes cannot enumerate a community's source and topic lists.
+  if (options.feedType === 'follow_communities') return false
   const canUseFollowLinks =
     options.includeDirectItems && Boolean(options.currentUserId) && !options.communityId
   if (canUseFollowLinks) {
@@ -119,6 +121,13 @@ function appendDirectDeliveries(
     FROM rss_feed_items feed_item
     WHERE ${options.includeDirectItems}`)
   if (canUseFollowLinks) query.append(sql` AND NOT (SELECT use_follow_links FROM follow_walk)`)
+  if (options.feedType === 'follow_communities') {
+    // With no visible list, avoid paging through a week of unrelated publications.
+    query
+      .append(sql` AND (SELECT `)
+      .append(buildRelevantProxyFollow(options.feedType))
+      .append(sql` FROM viewer_scope viewer)`)
+  }
   appendDirectItemBounds(query, options)
   // Keep each input bounded before the ordered merge.
   query

@@ -1,5 +1,5 @@
 import sql, { type SQLStatement } from 'sql-template-strings'
-import { buildActiveCommunityMemberClause } from '@modules/feed-query-builders/active-community-member'
+import { buildNoActiveCommunityBanClause } from '@modules/feed-query-builders/active-community-member'
 import type { RssFeedItemFeedType } from '../../types.mts'
 
 type Target = 'rss_feed' | 'topic'
@@ -8,13 +8,13 @@ type Relation = 'follow' | 'mute'
 function visibleProxyCommunity(): SQLStatement {
   return sql`COALESCE((SELECT TRUE FROM communities community
         WHERE community.id = proxy.object_id AND community.deleted_at IS NULL
+          AND `.append(buildNoActiveCommunityBanClause(sql`community.id`, sql`viewer.user_id`))
+    .append(sql`
           AND (community.visibility = 'public' OR EXISTS (
             SELECT 1 FROM community_members member
             WHERE member.community_id = community.id
               AND member.user_id = viewer.user_id
-              AND `
-    .append(buildActiveCommunityMemberClause())
-    .append(sql`))), FALSE)`)
+              AND member.removed_at IS NULL))), FALSE)`)
 }
 
 /** Direct links are complete unless a visible proxy lists something this mode follows. */
@@ -43,6 +43,7 @@ export function buildViewerMembership(
   objectId: SQLStatement,
   relation: Relation,
   target: Target,
+  proxyOnly = false,
 ): SQLStatement {
   const directTable =
     relation === 'follow'
@@ -96,6 +97,10 @@ export function buildViewerMembership(
       AND `)
     .append(visibleProxyCommunity()).append(sql`
     LIMIT 1), FALSE) ELSE FALSE END`)
+  if (proxyOnly)
+    return sql`COALESCE((SELECT `
+      .append(proxyMembership)
+      .append(sql` FROM viewer_scope viewer), FALSE)`)
   const userMembership = sql`(viewer.user_id IS NOT NULL`
     .append(relation === 'follow' ? sql` AND viewer.community_id IS NULL` : sql``)
     .append(sql` AND (`)
@@ -110,21 +115,21 @@ export function buildViewerMembership(
     .append(sql`)), FALSE)`)
 }
 
-export function buildActiveFollowedTopic(topicId: SQLStatement): SQLStatement {
+export function buildActiveFollowedTopic(topicId: SQLStatement, proxyOnly: boolean): SQLStatement {
   return sql`(CASE WHEN `
-    .append(buildViewerMembership(topicId, 'follow', 'topic'))
+    .append(buildViewerMembership(topicId, 'follow', 'topic', proxyOnly))
     .append(sql` THEN COALESCE((SELECT TRUE FROM topics active_topic WHERE active_topic.id = `)
     .append(topicId).append(sql`
       AND active_topic.deleted_at IS NULL
       AND active_topic.merged_into_topic_id IS NULL), FALSE) ELSE FALSE END)`)
 }
 
-export function buildActiveFollowedRssFeed(feedId: SQLStatement): SQLStatement {
+export function buildActiveFollowedRssFeed(feedId: SQLStatement, proxyOnly: boolean): SQLStatement {
   return sql`(COALESCE((SELECT TRUE FROM rss_feeds active_feed
     WHERE active_feed.id = `
     .append(feedId)
     .append(sql`
       AND active_feed.is_enabled = TRUE AND active_feed.deleted_at IS NULL), FALSE) AND `)
-    .append(buildViewerMembership(feedId, 'follow', 'rss_feed'))
+    .append(buildViewerMembership(feedId, 'follow', 'rss_feed', proxyOnly))
     .append(sql`)`)
 }

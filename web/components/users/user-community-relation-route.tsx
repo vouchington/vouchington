@@ -21,19 +21,32 @@ export async function UserCommunityRelationRoute({
   if (!communitiesData) notFound()
 
   const ownerRelationAction = await getOwnerRelationAction(idOrUsername, relationAction)
+  const saved = listType === 'saved'
 
   return (
     <PaginatedUserCommunityList
       initialData={communitiesData}
       endpoint={`/api/v1/users/${encodeURIComponent(idOrUsername)}/communities/${listType}`}
       relationAction={ownerRelationAction}
-      emptyTitle={t('extracted.users.userCommunityRelationRoute.noListtypeCommunities_0ef91248', {
-        listType: listType.replace('-', ' '),
-      })}
-      emptyDescription={t(
-        'extracted.users.userCommunityRelationRoute.thereAreNoListtypeCommunitiesTo_fb837841',
-        { listType: listType.replace('-', ' ') },
-      )}
+      emptyTitle={
+        saved
+          ? t('extracted.users.userCommunityRelationRoute.noListtypeCommunities_0ef91248', {
+              listType,
+            })
+          : t('extracted.home.topCommunities.noCommunitiesYet_c35deb19')
+      }
+      emptyDescription={
+        saved
+          ? t(
+              'extracted.users.userCommunityRelationRoute.thereAreNoListtypeCommunitiesTo_fb837841',
+              { listType },
+            )
+          : t(
+              listType === 'proxy-following'
+                ? 'shared.feedEmpty.communityFollows'
+                : 'shared.feedEmpty.communityMutes',
+            )
+      }
     />
   )
 }

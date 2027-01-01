@@ -25,6 +25,7 @@ describe('feed capability catalogs', () => {
       'follow_users',
       'follow_rss_feeds',
       'follow_topics',
+      'follow_communities',
       'any',
       'all',
     ])

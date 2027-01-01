@@ -79,6 +79,18 @@ const EMPTY_STATES: Partial<Record<FeedType, Partial<Record<Category, EmptyState
       ],
     },
   },
+  follow_communities: {
+    news: {
+      title: 'shared.communityNews.empty',
+      description: 'shared.feedEmpty.followCommunities',
+      actions: [
+        {
+          label: 'extracted.feed.feedPostListPage.browseCommunities_4f63de11',
+          href: '/communities',
+        },
+      ],
+    },
+  },
   follow_topics: {
     podcasts: {
       title: 'shared.feedEmpty.noEpisodes',

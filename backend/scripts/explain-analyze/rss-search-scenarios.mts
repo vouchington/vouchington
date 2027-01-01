@@ -22,6 +22,7 @@ export const RSS_FEED_WEEKLY_SCENARIO_IDS = [
   'rss-feed-item-feed-story-expansion',
   'rss-feed-item-feed-story-expansion-siblings',
   'rss-feed-item-feed-proxy-community-list-workload',
+  'rss-feed-item-feed-follow-communities',
   'rss-feed-item-feed-hashtag-topic-filter',
   'rss-feed-item-feed-hashtag-topic-filter-after',
   'rss-feed-item-feed-1m',

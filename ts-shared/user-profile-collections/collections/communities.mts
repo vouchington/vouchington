@@ -34,7 +34,7 @@ export const COMMUNITY_COLLECTIONS = [
     serviceListType: 'proxy_following',
     access: 'owner',
     metricKey: 'communities_proxy_following',
-    tabLabel: 'Proxy Following',
+    tabLabel: 'Community News I Follow',
     action: action(
       'community',
       'proxyFollowing',
@@ -60,7 +60,7 @@ export const COMMUNITY_COLLECTIONS = [
     serviceListType: 'proxy_muted',
     access: 'owner',
     metricKey: 'communities_proxy_muted',
-    tabLabel: 'Proxy Muted',
+    tabLabel: 'Community News I Mute',
     action: action(
       'community',
       'proxyMuted',

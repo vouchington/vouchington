@@ -72,6 +72,7 @@ import { generateMetadata as rewardsStatuses } from '@/app/(topics)/rewards-prog
 import { generateMetadata as spendingCategories } from '@/app/(topics)/spending-categories/page'
 import { generateMetadata as topics } from '@/app/(topics)/topics/(list)/page'
 import { generateMetadata as feedNews } from '@/app/feed/news/page'
+import { generateMetadata as feedNewsCommunities } from '@/app/feed/news/communities/page'
 import { generateMetadata as feedNewsFriends } from '@/app/feed/news/friends/page'
 import { generateMetadata as feedNewsSources } from '@/app/feed/news/sources/page'
 import { generateMetadata as feedNewsTopics } from '@/app/feed/news/topics/page'
@@ -117,6 +118,7 @@ const generators = [
   spendingCategories,
   topics,
   feedNews,
+  feedNewsCommunities,
   feedNewsFriends,
   feedNewsSources,
   feedNewsTopics,
