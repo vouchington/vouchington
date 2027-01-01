@@ -83,10 +83,9 @@ The cast deliberately does **not** consume the shared daily contribution quota
 (posts, votes), and folding an incidental follow side-effect into that shared counter would starve
 an active follower's unrelated contributions for the rest of the day.
 
-The `bookmarks` PUT route has no per-route rate limiting (unlike the explicit vouch-vote route), so
-the cast is throttled per follower on its own budget. Sharing the explicit vouch-vote limiter would
-let a burst of follows exhaust the budget a user needs to cast an explicit disavow. When the limit
-is hit, the cast is skipped and the follow still succeeds.
+The cast is throttled per follower on its own budget, separate from the route limits. Sharing the
+explicit vouch-vote limiter would let a burst of follows exhaust the budget a user needs to cast an
+explicit disavow. When the limit is hit, the cast is skipped and the follow still succeeds.
 
 ## Bloom Filter Optimization
 
