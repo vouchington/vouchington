@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { commitS3TableUpdate, IcebergCommitConflictError } from './s3tables-iceberg.mts'
 
 const input = {
-  tableBucketARN: 'arn:aws:s3tables:us-west-2:000000000000:bucket/analytics-test',
+  tableBucketARN: 'arn:aws:s3tables:us-west-2:test-account:bucket/analytics-test',
   namespace: 'analytics',
   name: 'web_click',
   commit: {
@@ -51,7 +51,7 @@ describe('commitS3TableUpdate', () => {
     expect(requests).toEqual([
       expect.objectContaining({
         method: 'POST',
-        url: '/iceberg/v1/arn%3Aaws%3As3tables%3Aus-west-2%3A000000000000%3Abucket%2Fanalytics-test/namespaces/analytics/tables/web_click',
+        url: '/iceberg/v1/arn%3Aaws%3As3tables%3Aus-west-2%3Atest-account%3Abucket%2Fanalytics-test/namespaces/analytics/tables/web_click',
         headers: expect.objectContaining({
           authorization: expect.stringMatching(
             /^AWS4-HMAC-SHA256 Credential=\S+\/us-west-2\/s3tables\/aws4_request, SignedHeaders=content-type;host;/,

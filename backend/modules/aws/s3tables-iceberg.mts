@@ -1,8 +1,9 @@
 import { SignatureV4 } from '@smithy/signature-v4'
+import type { Readable } from 'node:stream'
+import { text } from 'node:stream/consumers'
 import { AWS_REGION } from './config.mts'
 import { S3TablesCatalogClient } from './s3tables.mts'
 
-const REQUEST_TIMEOUT_MS = 30_000
 const MAX_ERROR_BODY_CHARS = 500
 
 /** An Iceberg REST `CommitTableRequest`: applied only if every requirement still holds. */
@@ -34,28 +35,27 @@ export async function commitS3TableUpdate(
     `/iceberg/v1/${encodeURIComponent(tableBucketARN)}/namespaces/${namespace}/tables/${name}`,
     endpoint,
   )
-  const body = JSON.stringify(commit)
-  const { credentials, sha256 } = S3TablesCatalogClient.config
+  const { statusCode, body } = await postSigned(url, JSON.stringify(commit))
+  if (statusCode >= 200 && statusCode < 300) return
+  const message = `S3 Tables commit to ${namespace}.${name} failed with ${statusCode}: ${body.slice(0, MAX_ERROR_BODY_CHARS)}`
+  if (statusCode === 409) throw new IcebergCommitConflictError(message)
+  throw new Error(message)
+}
+
+/** Sends through the catalog client's own request handler, so its AWS timeouts apply. */
+async function postSigned(url: URL, body: string): Promise<{ statusCode: number; body: string }> {
+  const { credentials, sha256, requestHandler } = S3TablesCatalogClient.config
   const signer = new SignatureV4({ service: 's3tables', region: AWS_REGION, credentials, sha256 })
-  const { headers } = await signer.sign({
+  const request = await signer.sign({
     method: 'POST',
     protocol: url.protocol,
     hostname: url.hostname,
+    port: url.port ? Number(url.port) : undefined,
     path: url.pathname,
     query: {},
     headers: { host: url.host, 'content-type': 'application/json' },
     body,
   })
-
-  const response = await fetch(url, {
-    method: 'POST',
-    headers,
-    body,
-    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-  })
-  const text = await response.text()
-  if (response.ok) return
-  const message = `S3 Tables commit to ${namespace}.${name} failed with ${response.status}: ${text.slice(0, MAX_ERROR_BODY_CHARS)}`
-  if (response.status === 409) throw new IcebergCommitConflictError(message)
-  throw new Error(message)
+  const { response } = await requestHandler.handle(request)
+  return { statusCode: response.statusCode, body: await text(response.body as Readable) }
 }
