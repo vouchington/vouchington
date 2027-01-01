@@ -43,6 +43,20 @@ describe('CachedOrigin cache TTL', () => {
     },
   )
 
+  it('never serves an expired RSS feed while it fetches a new one', async () => {
+    globalThis.fetch = vi.fn<VitestLooseMock>(() =>
+      Promise.resolve(new Response('<rss/>', { headers: { 'cache-control': 'public' } })),
+    ) as unknown as typeof fetch
+    const origin = buildOrigin(
+      { audience: 'static', isRsc: false },
+      { BACKEND_ORIGIN: 'https://backend.example.com' },
+    )
+    const response = await origin.fetch(new Request('https://voucha.ai/rss/posts'))
+    expect(response.headers.get('cache-control')).toBe(
+      'public, max-age=300, stale-while-revalidate=0, stale-if-error=86400',
+    )
+  })
+
   it('keeps the anonymous fill probe inside the cache RPC', async () => {
     const spy = vi.spyOn(globalThis, 'fetch').mockImplementation(async request => {
       expect(new Request(request).headers.has('x-voucha-internal-fill-probe')).toBe(false)

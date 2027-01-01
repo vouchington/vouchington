@@ -18,9 +18,11 @@
   "scripts": {},
   "dependencies": {
     "@data-stores/valkey-glide-mq": "workspace:^",
+    "@modules/queue-errors": "workspace:^",
     "@queues/background": "workspace:^",
     "@queues/rss-feeds": "workspace:^",
     "@services/crawlers": "workspace:^",
-    "@services/rss-feeds": "workspace:^"
+    "@services/rss-feeds": "workspace:^",
+    "@services/rss-xml": "workspace:^"
   }
 }

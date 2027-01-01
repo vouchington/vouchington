@@ -1,5 +1,6 @@
 import { generateRssFeed } from 'feedsmith'
 import onError from '@modules/on-error'
+import type { WebsubLinks } from './websub/feed-links.mts'
 
 export interface RssChannel {
   title: string
@@ -8,6 +9,7 @@ export interface RssChannel {
   language?: string
   lastBuildDate?: Date
   nextLink?: string
+  websub?: WebsubLinks
 }
 
 export interface RssItem {
@@ -51,11 +53,7 @@ function buildRssXmlImpl(channel: RssChannel, items: RssItem[]): string {
     description: channel.description,
     language: channel.language ?? 'en',
     lastBuildDate: channel.lastBuildDate ? new Date(channel.lastBuildDate) : undefined,
-    atom: channel.nextLink
-      ? {
-          links: [{ href: channel.nextLink, rel: 'next', type: 'application/rss+xml' }],
-        }
-      : undefined,
+    atom: buildAtomLinks(channel),
     items: items.map(item => ({
       title: item.title,
       link: item.link,
@@ -72,4 +70,18 @@ function buildRssXmlImpl(channel: RssChannel, items: RssItem[]): string {
       return `${openTag}${cleanedContent}${closeTag}`
     },
   )
+}
+
+function buildAtomLinks({ nextLink, websub }: RssChannel) {
+  const type = 'application/rss+xml'
+  const links = [
+    ...(websub
+      ? [
+          { href: websub.hubUrl, rel: 'hub' },
+          { href: websub.selfUrl, rel: 'self', type },
+        ]
+      : []),
+    ...(nextLink ? [{ href: nextLink, rel: 'next', type }] : []),
+  ]
+  return links.length > 0 ? { links } : undefined
 }

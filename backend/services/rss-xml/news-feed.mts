@@ -3,6 +3,7 @@ import { getRssFeedItemByIdCachedBatch, getTopicByAnyCachedBatch } from '@servic
 import { searchPrimaryEnabledRssFeedIdsByTopicIdsCached } from '@services/rss-feeds/search-by-topic-ids'
 import { SITEMAP_CONFIG } from '@voucha/config/sitemaps'
 import { buildRssXml, type RssChannel, type RssItem } from './xml-builder.mts'
+import { getNewsWebsubLinks, type FeedFilters } from './websub/feed-links.mts'
 import { escapeHtml } from '@ts-shared/utils/html'
 import { validateTopicSearchTerms } from '@services/search-params'
 
@@ -11,6 +12,7 @@ export interface NewsFeedOptions {
   sourceTopicSlugs?: string[]
   categoryTopicSlugs?: string[]
   limit?: number
+  apiKey?: string
 }
 
 function buildChannelTitle(topicNames: string[]): string {
@@ -40,11 +42,13 @@ export async function buildNewsFeed(options: NewsFeedOptions): Promise<string> {
   // Look up topics if topicSlugs provided
   const topicIds: string[] = []
   const topicNames: string[] = []
+  const canonicalSlugs: FeedFilters<'/rss/news'> = {}
   if (topicSlugs && topicSlugs.length > 0) {
     const topicLookups = await getTopicByAnyCachedBatch(topicSlugs)
     for (const topic of topicLookups) {
       if (topic) {
         topicIds.push(topic.id)
+        canonicalSlugs.topics = topic.slug
         topicNames.push(topic.name)
       }
     }
@@ -56,6 +60,7 @@ export async function buildNewsFeed(options: NewsFeedOptions): Promise<string> {
     for (const topic of categoryTopicLookups) {
       if (topic) {
         categoryTopicIds.push(topic.id)
+        canonicalSlugs.category_topic = topic.slug
         topicNames.push(topic.name)
       }
     }
@@ -64,6 +69,7 @@ export async function buildNewsFeed(options: NewsFeedOptions): Promise<string> {
   const rssFeedIds: string[] = []
   if (sourceTopicSlugs && sourceTopicSlugs.length > 0) {
     const sourceTopicLookups = await getTopicByAnyCachedBatch(sourceTopicSlugs)
+    canonicalSlugs.sources = sourceTopicLookups[0]?.slug
     const sourceTopicIds = sourceTopicLookups.flatMap(t => (t ? [t.id] : []))
     if (sourceTopicIds.length > 0) {
       rssFeedIds.push(...(await searchPrimaryEnabledRssFeedIdsByTopicIdsCached(sourceTopicIds)))
@@ -85,12 +91,15 @@ export async function buildNewsFeed(options: NewsFeedOptions): Promise<string> {
         limit,
       })
 
+  const websub = getNewsWebsubLinks(options, canonicalSlugs)
+
   if (results.length === 0) {
     const channel: RssChannel = {
       title: buildChannelTitle(topicNames),
       link: baseUrl,
       description: buildChannelDescription(topicNames),
       lastBuildDate: new Date(),
+      websub,
     }
     return buildRssXml(channel, [])
   }
@@ -118,6 +127,7 @@ export async function buildNewsFeed(options: NewsFeedOptions): Promise<string> {
     link: baseUrl,
     description: buildChannelDescription(topicNames),
     lastBuildDate: new Date(),
+    websub,
   }
 
   return buildRssXml(channel, rssItems)

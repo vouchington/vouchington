@@ -30,6 +30,12 @@ read from the view SQL and the `rss-feed-crawl-config` DynamicConfig key.
   hub cannot add or change items. Polling continues on the same schedule, because hubs lose
   deliveries and end subscriptions without notice. YouTube channel feeds advertise no hub, so
   theirs is built in. `rss-feed-websub-config` holds the switch, which starts off, and the limits.
+- **Our own feeds push through a public hub.** The unfiltered post and news feeds, and the feed of
+  one topic or member with at most a post type, name a WebSub hub. Other filters name none, because
+  each combination would need its own ping. The hub fetches the feed from our edge, so a ping waits
+  until the edge and search caches have expired, and the edge never serves an expired feed. An
+  anonymous post never pings its author's feed, because the hub would learn who wrote it.
+  `rss-websub-publisher-config` holds the switch, which starts off, and the hub.
 - **Oversized item content is not saved on the item.** A body field over the limit in
   `rss-feed-item-ingestion-config` is dropped, and the item keeps its other text, such as its
   description. The field is never cut short, because half an HTML document is not valid HTML.
