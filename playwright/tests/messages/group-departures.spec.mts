@@ -1,11 +1,12 @@
 import {
   createTestGroupConversation,
   createTestUser,
+  softDeleteUser,
 } from '../../../backend/test-helpers/index.mts'
 import { loginAsUser } from '../../helpers/auth.mts'
 import { navigateTo, reloadPage } from '../../helpers/hydration.mts'
 import { apiRequest } from '../../helpers/api-request.mts'
-import { test, expect } from '../../helpers/test.mts'
+import { test, expect, type Page } from '../../helpers/test.mts'
 
 async function group() {
   const owner = await createTestUser()
@@ -106,22 +107,18 @@ test('a pending send prevents leaving until the message arrives', async ({ page 
   await expect(leave).toBeEnabled()
 })
 
-test('an owner keeps the draft but cannot send to an empty group', async ({
-  page,
-  withMonitoredPage,
-}) => {
+async function checkLastRecipientDeparture(
+  page: Page,
+  depart: (memberId: string, path: string) => Promise<void>,
+) {
   const { owner, member, path } = await group()
   await loginAsUser(page, owner.id)
   await navigateTo(page, path)
   const input = page.getByTestId('dm-compose-input')
   const send = page.getByTestId('dm-send-button')
   await input.fill('Still coming?')
-  await withMonitoredPage(async other => {
-    await loginAsUser(other, member.id)
-    await navigateTo(other, path)
-    await other.getByTestId('leave-conversation-button').click()
-    await expect(other).toHaveURL('/messages')
-  })
+  await expect(send).toBeEnabled()
+  await depart(member.id, path)
   const response = page.waitForResponse(
     r => r.request().method() === 'POST' && r.url().endsWith(`${path}/messages`),
   )
@@ -135,8 +132,28 @@ test('an owner keeps the draft but cannot send to an empty group', async ({
   await expect(page.getByTestId('participant-item')).toHaveCount(1)
   await input.clear()
   await reloadPage(page)
+  await expect(page.getByTestId('participant-item')).toHaveCount(1)
   await input.fill('Still coming?')
   await expect(send).toBeDisabled()
+}
+
+test('an owner keeps the draft but cannot send to an empty group', async ({
+  page,
+  withMonitoredPage,
+}) => {
+  await checkLastRecipientDeparture(page, async (memberId, path) => {
+    await withMonitoredPage(async other => {
+      await loginAsUser(other, memberId)
+      await navigateTo(other, path)
+      await other.getByTestId('leave-conversation-button').click()
+      await expect(other).toHaveURL('/messages')
+    })
+  })
+})
+
+test('deleting the last recipient keeps the draft and disables Send', async ({ page }) => {
+  await checkLastRecipientDeparture(page, softDeleteUser)
+  await expect(page.getByTestId('messages-conversation-link')).toHaveText('Direct Message')
 })
 
 test('a complete inbox refresh removes a conversation after losing membership', async ({
