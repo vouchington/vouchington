@@ -14,6 +14,7 @@ import { EntityActionIcons } from './entity-action-icons'
 import { ReportDialog } from './report-dialog'
 import { useAvailableReportReasons } from './report-state'
 import { useDidHydrate } from '@/hooks/use-did-hydrate'
+import { cn } from '@/lib/utils'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import type { ReportedNote } from '@/components/shared/reported-note'
 
@@ -122,6 +123,8 @@ interface KebabProps {
   entityType: ReportableEntityType
   entityId: string
   'data-pw'?: string
+  /** Sizes the trigger to match the buttons beside it; it stays 44px on touch screens by default. */
+  className?: string
 }
 
 export function ReportMenuKebab({
@@ -129,6 +132,7 @@ export function ReportMenuKebab({
   entityType,
   entityId,
   'data-pw': dataPw = 'report-menu-kebab-trigger',
+  className,
 }: KebabProps) {
   /* c8 ignore next -- icon alias is covered by Vitest; selected browser coverage does not visit report kebab */
   const t = useTranslations()
@@ -141,7 +145,7 @@ export function ReportMenuKebab({
           type='button'
           variant='ghost'
           size='sm'
-          className='min-h-11 min-w-11 p-0'
+          className={cn('min-h-11 min-w-11 p-0', className)}
           aria-label={t('extracted.shared.reportMenuItem.reportActions_4cbeddf2')}
           onClick={e => e.stopPropagation()}
           data-pw={dataPw}

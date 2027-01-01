@@ -39,6 +39,8 @@ export function NotificationRow({
         entityType='user'
         entityId={notification.sent_by_id}
         reportedNote={{ deliveryId: notification.id, text: sendNote }}
+        // The delete button beside it is a touchIcon; the same box keeps both on one centre line.
+        className='sm:min-h-8 sm:min-w-8'
       />
     ) : null
 
@@ -87,8 +89,8 @@ export function NotificationRow({
           data-pw='notification-row-delete-compact'
           type='button'
           variant='ghost'
-          size='icon'
-          className='h-8 w-8 shrink-0'
+          size='touchIcon'
+          className='shrink-0'
           aria-label={t('extracted.notifications.notificationRow.deleteNotification_511c8850')}
           onClick={() => onDelete(notification.id)}
         >

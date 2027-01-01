@@ -48,7 +48,8 @@ describe('ReportsClient clustered staff reports', () => {
     renderStaffReports()
 
     expect(screen.getByText('Reported post')).toBeVisible()
-    expect(screen.getAllByText('2 reports').length).toBeGreaterThan(0)
+    // Only the cluster header counts reports; an open report row must not repeat the total.
+    expect(screen.getAllByText('2 reports')).toHaveLength(1)
     expect(screen.getByText('Spam 2')).toBeVisible()
     expect(screen.getAllByText('Content duplicate').length).toBeGreaterThan(0)
     expect(screen.getByText('Copied post')).toBeVisible()

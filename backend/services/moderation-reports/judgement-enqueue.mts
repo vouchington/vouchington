@@ -17,7 +17,6 @@ export function enqueueReportJudgementIfContextChanged(
       const { enqueueReportJudgement } = await import('@queues/ai-agents/enqueues/report-judgement')
       await enqueueReportJudgement(entityType, entityId, reportId, null, context.contextHash)
     })
-    /* v8 ignore start -- fire-and-forget error handler; covered by process-level onError integration */
     .catch((err: unknown) =>
       onError(
         decorateModerationEnqueueError(
@@ -31,5 +30,4 @@ export function enqueueReportJudgementIfContextChanged(
         ),
       ),
     )
-  /* v8 ignore stop */
 }

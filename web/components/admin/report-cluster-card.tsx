@@ -181,7 +181,6 @@ export function ReportClusterCard({
                 <ReportDetail
                   key={report.id}
                   report={report}
-                  reportCountCapped={report.report_count_capped}
                   uiLocale={uiLocale}
                   disabled={disabled || entityRerunPending}
                   rerunning={rerunningReportId === report.id}
