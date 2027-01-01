@@ -1,5 +1,4 @@
-import { SurpriseLink } from '../surprise-link'
-import { getRandomLink } from '@/lib/api/client/random-link'
+import { link } from './link-fixture'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { bookmarkEntity, unbookmarkEntity } from '@/lib/api/client/bookmarks'
@@ -23,31 +22,6 @@ vi.mock(
 )
 
 const openRecovery = vi.fn<() => void>()
-
-function link(
-  id: string,
-  viewerVouchUrlId: string | null,
-  count: number,
-  canonicalUrlId: string | null = null,
-): WebSearchResultItem {
-  return {
-    url: {
-      __entity_type: 'url',
-      id,
-      url: `https://example.com/${id}`,
-      pathname: `/${id}`,
-      search_params: {},
-      canonical_url_id: canonicalUrlId,
-      hostname: null,
-    },
-    title: id,
-    description: null,
-    snippet: null,
-    match_type: 'url',
-    vouches: { count, viewer_vouch_url_id: viewerVouchUrlId },
-    endorsements: [],
-  }
-}
 
 function list(...results: WebSearchResultItem[]) {
   const initialData: WebSearchResponseBody = {
@@ -157,49 +131,5 @@ describe('LinkVouchButton in the results list', () => {
     await waitFor(() => expect(fast).toHaveAttribute('aria-pressed', 'true'))
     expect(fast).toBeEnabled()
     expect(slow).toBeDisabled()
-  })
-})
-
-vi.mock(import('@/lib/api/client/random-link'), () => ({
-  getRandomLink: vi.fn<typeof getRandomLink>(),
-}))
-
-describe('Surprise me', () => {
-  it('requests another link with the previous pick, and offers to vouch when empty', async () => {
-    vi.mocked(getRandomLink)
-      .mockResolvedValueOnce({ result: link('tea', null, 1) })
-      .mockResolvedValueOnce({ result: null })
-    render(
-      <SurpriseLink
-        scope='community'
-        query='tea'
-        returnHref='/web-search?scope=community&query=tea'
-      />,
-    )
-    fireEvent.click(screen.getByRole('button', { name: 'Surprise me' }))
-    expect(await screen.findByRole('link', { name: 'Open link' })).toHaveAttribute(
-      'href',
-      'https://example.com/tea',
-    )
-    fireEvent.click(screen.getByRole('button', { name: 'Another one' }))
-    expect(await screen.findByText('No links left to show.')).toBeVisible()
-    expect(screen.getByRole('button', { name: 'Vouch for a link' })).toBeVisible()
-    expect(getRandomLink).toHaveBeenLastCalledWith('community', 'tea', 'tea')
-  })
-  it('offers another pick after a failed read', async () => {
-    vi.mocked(getRandomLink)
-      .mockRejectedValueOnce(new Error('offline'))
-      .mockResolvedValueOnce({ result: link('tea', null, 1) })
-    render(
-      <SurpriseLink
-        scope='following'
-        query=''
-        returnHref='/web-search?scope=following'
-      />,
-    )
-    fireEvent.click(screen.getByRole('button', { name: 'Surprise me' }))
-    expect(await screen.findByRole('alert')).toHaveTextContent('Could not load a link.')
-    fireEvent.click(screen.getByRole('button', { name: 'Another one' }))
-    expect(await screen.findByRole('link', { name: 'Open link' })).toBeVisible()
   })
 })

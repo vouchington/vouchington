@@ -57,7 +57,7 @@ export function WebSearchTabs({ scope, query, sort, needsSignIn }: WebSearchTabs
           ),
         }))}
       />
-      {(scope !== 'web' || query) && (
+      {(scope !== 'web' || query.length >= 3) && (
         <ListFiltersSortSelect
           value={sort ?? (scope === 'web' ? 'relevance' : 'recent')}
           options={

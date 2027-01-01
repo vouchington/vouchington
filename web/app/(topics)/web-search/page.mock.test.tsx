@@ -151,6 +151,11 @@ describe('WebSearchPage', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Web Search' })).toBeVisible()
   })
 
+  it.each(['a', 'ab'])('hides sorting when %s is too short to search', async query => {
+    render(await WebSearchPage({ searchParams: Promise.resolve({ query }) }))
+    expect(mockGetWebSearch).not.toHaveBeenCalled()
+    expect(screen.queryByRole('combobox')).toBeNull()
+  })
   it('shows empty state when no query is given', async () => {
     const ui = await WebSearchPage({ searchParams: Promise.resolve({}) })
     render(ui)

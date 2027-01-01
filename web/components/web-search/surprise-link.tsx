@@ -77,35 +77,44 @@ export function SurpriseLink({ scope, query, returnHref }: Props) {
             />
           ) : (
             <div className='space-y-3'>
-              <p>{t('shared.webSearch.surprise.empty')}</p>
+              <p
+                tabIndex={-1}
+                ref={message => message?.focus()}
+              >
+                {t('shared.webSearch.surprise.empty')}
+              </p>
               <VouchLinkButton loginReturnHref={signedIn ? undefined : returnHref} />
             </div>
           )}
         </div>
-        <div className='flex flex-wrap gap-2'>
-          {status === 'ready' && result && (
-            <Button asChild>
-              <a
-                data-pw='web-search-open-link'
-                href={result.url.url}
-                target='_blank'
-                rel='nofollow noopener noreferrer'
-              >
-                {t('shared.webSearch.surprise.open')}
-              </a>
+        {(status !== 'ready' || result) && (
+          <div className='flex flex-wrap gap-2'>
+            {status === 'ready' && result && (
+              <Button asChild>
+                <a
+                  data-pw='web-search-open-link'
+                  href={result.url.url}
+                  target='_blank'
+                  rel='nofollow noopener noreferrer'
+                >
+                  {t('shared.webSearch.surprise.open')}
+                </a>
+              </Button>
+            )}
+            <Button
+              variant='outline'
+              data-pw='web-search-another'
+              aria-disabled={status === 'loading'}
+              onClick={() => {
+                if (status !== 'loading') void pick()
+              }}
+            >
+              {status === 'error'
+                ? t('extracted.app.error.tryAgain_d8b8392e')
+                : t('shared.webSearch.surprise.next')}
             </Button>
-          )}
-          <Button
-            variant='outline'
-            data-pw='web-search-another'
-            aria-disabled={status === 'loading'}
-            onClick={() => {
-              if (status !== 'loading') void pick()
-            }}
-          >
-            {t('shared.webSearch.surprise.next')}
-          </Button>
-        </div>
+          </div>
+        )}
       </DialogContent>
     </Dialog>
   )
