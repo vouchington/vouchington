@@ -94360,6 +94360,8 @@
 {"alias":"shared.rateLimit.retryAfter","consumer":"web","pattern":"web.chrome"},
 {"alias":"shared.rateLimit.retryLater","consumer":"web","pattern":"web.chrome"},
 {"alias":"shared.rateLimit.wait","consumer":"web","pattern":"web.chrome"},
+{"alias":"shared.reportedNote.label","consumer":"web","pattern":"web.chrome"},
+{"alias":"shared.reportedNote.sentWithReport","consumer":"web","pattern":"web.chrome"},
 {"alias":"shared.requestError.postWriteConflict","consumer":"web","pattern":"web.chrome"},
 {"alias":"shared.searchWordLimit","consumer":"web","pattern":"web.chrome"},
 {"alias":"shared.signedOut.tryAgain","consumer":"web","pattern":"web.chrome"},

@@ -43,6 +43,8 @@ export async function submitReport(input: {
   entityId: string
   reason: ReportReason
   note?: string
+  /** Reports the sender note on this notification or feed entry. */
+  deliveryId?: string
   cf_turnstile_response?: string
 }): Promise<SubmitReportResponse> {
   return clientApi.post('/api/v1/reports', input)

@@ -17,6 +17,7 @@ import { NewsItemCardHeader } from './news-item-card-header'
 import { NewsItemCardMedia } from './news-item-card-media'
 import { MarkUnreadButton } from '@/components/shared/read-bookmark'
 import { useReadBookmark } from '@/components/shared/use-read-bookmark'
+import type { ReportedNote } from '@/components/shared/reported-note'
 
 export interface NewsItemCardProps {
   item: Pick<
@@ -37,7 +38,7 @@ export interface NewsItemCardProps {
   embed?: UrlEmbed
   sharedByUser?: Pick<PublicUser, 'id' | 'username' | 'account_type'>
   sharedAt?: string
-  shareNote?: string
+  shareNote?: ReportedNote
   /** Optional content at the bottom of the card. Accepts a ReactNode or a render-prop
    *  receiving `modalHref` and the Mark unread control, which the caller places in its action row.
    *  Without a render-prop the card shows Mark unread on its own row. */

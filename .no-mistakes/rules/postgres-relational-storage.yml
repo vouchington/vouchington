@@ -422,6 +422,8 @@
         reason: Community scope stamped at write time; aggregate history survives the community.
       - object: column:moderation_reports.moderation_transparency_community_id
         reason: Community scope stamped at write time; aggregate history survives the community.
+      - object: column:moderation_reports.follower_distribution_id
+        reason: Reported note's share or send; retention deletes the distribution while the report stays.
       - object: column:moderator_actions.moderation_transparency_community_id
         reason: Community scope stamped at write time; aggregate history survives the community.
       - object: column:post_clearance_changes.moderation_transparency_community_id

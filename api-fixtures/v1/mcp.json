@@ -11897,7 +11897,7 @@
           "tool": {
             "name": "create_content_report",
             "title": "Report Content",
-            "description": "Report a post, comment, user, hostname or RSS item to moderators. Copyright claims use the copyright process. An open report on the same entity is updated (is_duplicate true). The optional note is at most 1000 characters. vote_manipulation applies only to posts.",
+            "description": "Report a post, comment, user, hostname or RSS item to moderators. Copyright claims use the copyright process. An open report on the same target is updated (is_duplicate true). With delivery_id, a user report covers that one sender note. The note is at most 1000 characters. vote_manipulation applies only to posts.",
             "inputSchema": {
               "type": "object",
               "properties": {
@@ -11928,6 +11928,11 @@
                 "note": {
                   "type": "string",
                   "description": "Optional context for the moderators."
+                },
+                "delivery_id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "description": "Your notification or feed entry id with the sender note"
                 }
               },
               "required": ["idempotency_key", "entity_type", "entity_id", "reason"],
@@ -20406,6 +20411,9 @@
                           "note": {
                             "$ref": "#/$defs/S3"
                           },
+                          "reported_note": {
+                            "type": ["string", "null"]
+                          },
                           "reason": {
                             "$ref": "#/$defs/S3"
                           },
@@ -22889,6 +22897,9 @@
                         },
                         "note": {
                           "$ref": "#/$defs/S3"
+                        },
+                        "reported_note": {
+                          "type": ["string", "null"]
                         },
                         "reason": {
                           "$ref": "#/$defs/S3"
@@ -27195,6 +27206,9 @@
                                               }
                                             ]
                                           },
+                                          "reported_note": {
+                                            "type": ["string", "null"]
+                                          },
                                           "reason": {
                                             "anyOf": [
                                               {
@@ -28126,6 +28140,9 @@
                                           "type": "null"
                                         }
                                       ]
+                                    },
+                                    "reported_note": {
+                                      "type": ["string", "null"]
                                     },
                                     "reason": {
                                       "anyOf": [
@@ -29250,6 +29267,9 @@
                                   }
                                 ]
                               },
+                              "reported_note": {
+                                "type": ["string", "null"]
+                              },
                               "reason": {
                                 "anyOf": [
                                   {
@@ -29610,6 +29630,9 @@
                     "reporter_user_id": {
                       "type": "string"
                     },
+                    "reported_note": {
+                      "type": ["string", "null"]
+                    },
                     "reason": {
                       "$ref": "#/$defs/S1"
                     },
@@ -29761,6 +29784,9 @@
                     },
                     "note": {
                       "$ref": "#/$defs/S2"
+                    },
+                    "reported_note": {
+                      "type": ["string", "null"]
                     },
                     "reason": {
                       "$ref": "#/$defs/S2"

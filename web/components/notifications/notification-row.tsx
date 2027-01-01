@@ -38,7 +38,7 @@ export function NotificationRow({
       <ReportMenuKebab
         entityType='user'
         entityId={notification.sent_by_id}
-        initialNote={sendNote}
+        reportedNote={{ deliveryId: notification.id, text: sendNote }}
       />
     ) : null
 
@@ -52,23 +52,32 @@ export function NotificationRow({
           className='h-auto min-w-0 flex-1 flex-col items-start justify-start gap-0 px-0 py-0 text-left hover:bg-transparent'
           onClick={() => onOpen(notification)}
         >
-          <span className='flex items-center gap-1.5'>
+          <span className='flex min-w-0 items-center gap-1.5 self-stretch'>
             <NotificationIcon
               entityType={notification.entity_type}
               size='sm'
             />
-            <span className='block truncate text-sm font-medium'>{title}</span>
+            <span className='line-clamp-2 min-w-0 text-sm font-medium whitespace-normal wrap-anywhere'>
+              {title}
+            </span>
           </span>
-          {note || body ? (
-            <span className='mt-1 block line-clamp-2 text-xs text-muted-foreground'>
-              {note ? (
-                <span
-                  lang=''
-                  dir='auto'
-                >
-                  {note}
-                </span>
-              ) : null}{' '}
+          {note ? (
+            <span
+              className='mt-1 line-clamp-2 self-stretch text-start text-xs whitespace-normal wrap-anywhere text-muted-foreground'
+              lang=''
+              dir='auto'
+              data-pw='notification-row-note'
+            >
+              {note}
+            </span>
+          ) : null}
+          {body ? (
+            <span
+              className={cn(
+                'line-clamp-2 self-stretch text-xs whitespace-normal wrap-anywhere text-muted-foreground',
+                !note && 'mt-1',
+              )}
+            >
               {body}
             </span>
           ) : null}
@@ -102,10 +111,10 @@ export function NotificationRow({
         className='h-auto min-w-0 flex-1 flex-col items-start justify-start gap-0 px-0 py-0 text-left hover:bg-transparent'
         onClick={() => onOpen(notification)}
       >
-        <span className='flex items-center gap-2'>
+        <span className='flex min-w-0 items-center gap-2 self-stretch'>
           <NotificationIcon entityType={notification.entity_type} />
           <span
-            className='block text-sm font-medium'
+            className='block min-w-0 text-sm font-medium whitespace-normal wrap-anywhere'
             data-pw='notification-item-title'
           >
             {title}

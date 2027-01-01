@@ -19,6 +19,7 @@ import {
 import { useStartStoryDiscussionAction } from './use-start-story-discussion-action'
 import { useAuth } from '@/lib/auth/context'
 import { useTranslations } from '@/lib/i18n/use-translations'
+import type { ReportedNote } from '@/components/shared/reported-note'
 
 interface NewsItemStoryCardProps {
   story?: Story
@@ -34,7 +35,7 @@ interface NewsItemStoryCardProps {
   view: FeedStyle
   sharedByUser?: PublicUser
   sharedAt?: string
-  shareNote?: string
+  shareNote?: ReportedNote
   isExpanded: boolean
   setExpanded: (expanded: boolean) => void
   storyItemsId: string

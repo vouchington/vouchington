@@ -11,8 +11,11 @@ function getReportStorageKey(
   entityType: ReportableEntityType,
   entityId: string,
   proof: boolean,
+  deliveryId?: string,
 ) {
-  const key = `report:${viewerId}:${entityType}:${entityId}`
+  const target = `report:${viewerId}:${entityType}:${entityId}`
+  // Each reported note is its own report, apart from a report on the sender's account.
+  const key = deliveryId ? `${target}:note:${deliveryId}` : target
   return proof ? `${key}:proof` : key
 }
 
@@ -28,8 +31,9 @@ export function markReportSubmitted(
   entityType: ReportableEntityType,
   entityId: string,
   proof: boolean,
+  deliveryId?: string,
 ) {
-  const key = getReportStorageKey(viewerId, entityType, entityId, proof)
+  const key = getReportStorageKey(viewerId, entityType, entityId, proof, deliveryId)
   try {
     sessionStorage.setItem(key, 'submitted')
   } catch {
@@ -58,14 +62,18 @@ function useReportSubmitted(key: string) {
   )
 }
 
-export function useAvailableReportReasons(entityType: ReportableEntityType, entityId: string) {
+export function useAvailableReportReasons(
+  entityType: ReportableEntityType,
+  entityId: string,
+  deliveryId?: string,
+) {
   const user = useOptionalAuth()?.currentUser
   const viewerId = user?.id ?? 'guest'
   const ordinarySubmitted = useReportSubmitted(
-    getReportStorageKey(viewerId, entityType, entityId, false),
+    getReportStorageKey(viewerId, entityType, entityId, false, deliveryId),
   )
   const proofSubmitted = useReportSubmitted(
-    getReportStorageKey(viewerId, entityType, entityId, true),
+    getReportStorageKey(viewerId, entityType, entityId, true, deliveryId),
   )
   return {
     viewerId,

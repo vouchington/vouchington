@@ -1,5 +1,6 @@
 'use client'
 
+import { ReportedNoteQuote } from '@/components/moderation/reported-note-quote'
 import { codeLabel } from '@/lib/i18n/code-label'
 import Link from 'next/link'
 import { useMemo } from 'react'
@@ -102,6 +103,7 @@ export function ReportDetail({
             disabled={disabled}
           />
         )}
+        {report.reported_note ? <ReportedNoteQuote note={report.reported_note} /> : null}
         {report.note ? <p className='whitespace-pre-wrap break-words'>{report.note}</p> : null}
         {report.judgement ? (
           <div className='space-y-1'>

@@ -15,16 +15,21 @@ import { ReportDialog } from './report-dialog'
 import { useAvailableReportReasons } from './report-state'
 import { useDidHydrate } from '@/hooks/use-did-hydrate'
 import { useTranslations } from '@/lib/i18n/use-translations'
+import type { ReportedNote } from '@/components/shared/reported-note'
 
 interface ItemProps {
-  initialNote?: string
+  reportedNote?: ReportedNote
   entityType: ReportableEntityType
   entityId: string
 }
 
-export function ReportMenuItem({ entityType, entityId, initialNote }: ItemProps) {
+export function ReportMenuItem({ entityType, entityId, reportedNote }: ItemProps) {
   const t = useTranslations()
-  const { canFlagForProof, canReportOrdinary } = useAvailableReportReasons(entityType, entityId)
+  const { canFlagForProof, canReportOrdinary } = useAvailableReportReasons(
+    entityType,
+    entityId,
+    reportedNote?.deliveryId,
+  )
   const reported = !canFlagForProof && !canReportOrdinary
   /* c8 ignore next -- icon alias is covered by Vitest; selected browser coverage does not visit report menu */
   const ReportIcon = EntityActionIcons.report
@@ -35,7 +40,7 @@ export function ReportMenuItem({ entityType, entityId, initialNote }: ItemProps)
       onSelect={() =>
         menu.open(
           <ReportDialog
-            initialNote={initialNote}
+            reportedNote={reportedNote}
             entityType={entityType}
             entityId={entityId}
             open
@@ -113,14 +118,14 @@ function ReportInlineButtonContent({
 }
 
 interface KebabProps {
-  initialNote?: string
+  reportedNote?: ReportedNote
   entityType: ReportableEntityType
   entityId: string
   'data-pw'?: string
 }
 
 export function ReportMenuKebab({
-  initialNote,
+  reportedNote,
   entityType,
   entityId,
   'data-pw': dataPw = 'report-menu-kebab-trigger',
@@ -146,7 +151,7 @@ export function ReportMenuKebab({
       </DropdownMenuTrigger>
       <DropdownMenuContent align='end'>
         <ReportMenuItem
-          initialNote={initialNote}
+          reportedNote={reportedNote}
           entityType={entityType}
           entityId={entityId}
         />

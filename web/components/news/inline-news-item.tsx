@@ -5,6 +5,7 @@ import type { NewsCommunityDiscussionTarget } from './community-discussion-types
 import { InlineArticle } from './inline-article'
 import { NewsItemActions } from './news-item-actions'
 import { InlineStorySources } from './inline-story-sources'
+import { reportedNoteOf } from '@/components/shared/reported-note'
 
 export function InlineNewsItem({
   hiddenItemIds,
@@ -40,7 +41,7 @@ export function InlineNewsItem({
       embed={page.rss_feed_item_embeds?.[id]}
       sharedByUser={result.shared_by_id ? page.users?.[result.shared_by_id] : undefined}
       sharedAt={result.shared_at}
-      shareNote={result.note}
+      shareNote={reportedNoteOf(result)}
       actions={readAction => (
         <NewsItemActions
           item={item}
