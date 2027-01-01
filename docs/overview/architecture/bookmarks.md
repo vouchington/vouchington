@@ -94,6 +94,11 @@ bookmark with no disavow and no election, so a link shows how many people vouche
 else. A vouch for a new address is stored on its canonical URL, and the count covers every variant
 of that URL. Removing a vouch removes the member's vouches on all of those variants.
 
+The Vouched links page reads `GET /api/v1/my/url-vouches`. The session identifies the owner.
+The query groups by canonical URL and pages by latest active vouch time and URL ID, newest
+or oldest first. It filters by title, address and `site:` before applying the limit. Removing a
+page clears every variant. Undo adds a vouch to the canonical address through the usual gate.
+
 Adding a vouch passes the contribution gate and uses the daily vote quota, unlike other bookmarks,
 because it can list a link publicly in Community. The gate runs before a new address is stored,
 since storing one pays for a safety check. Removing a vouch skips the quota. `likes_visibility`

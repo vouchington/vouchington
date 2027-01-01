@@ -75,6 +75,7 @@ export const newExpectedParameters = {
   'GET:/api/v1/lists/contains': ['entity_id', 'item_type'],
   'GET:/api/v1/localization': ['consumer', 'locales', 'selectors'],
   'GET:/api/v1/my/conversations': ['after', 'limit'],
+  'GET:/api/v1/my/url-vouches': ['after', 'limit', 'query', 'sort'],
   'GET:/api/v1/recommended-topics': [
     'after',
     'limit',
