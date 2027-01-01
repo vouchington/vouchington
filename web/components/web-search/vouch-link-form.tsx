@@ -79,9 +79,12 @@ export function VouchLinkForm({ onChange }: { onChange?: (urlId: string) => void
         <output
           ref={focusIfLost}
           tabIndex={-1}
-          className='wrap-anywhere'
+          className='block space-y-1 rounded-sm'
         >
-          {t('shared.webSearch.vouch.saved')} {saved.title ?? address.trim()}
+          <span className='block'>{t('shared.webSearch.vouch.saved')}</span>
+          <span className='line-clamp-2 wrap-anywhere font-medium'>
+            {saved.title ?? address.trim()}
+          </span>
         </output>
         <div className='flex flex-wrap items-center gap-2'>
           <Button

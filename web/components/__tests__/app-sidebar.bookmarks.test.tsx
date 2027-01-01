@@ -55,6 +55,10 @@ describe('AppSidebar Bookmarks', () => {
       expect(screen.getByRole('link', { name: /^Saved Links$/i }).getAttribute('href')).toBe(
         '/my/urls/saved',
       )
+      expect(screen.getByRole('link', { name: 'Vouched Links' })).toHaveAttribute(
+        'href',
+        '/my/urls/vouched',
+      )
     })
   })
 

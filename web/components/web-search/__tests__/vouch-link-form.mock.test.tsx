@@ -29,8 +29,10 @@ vi.mock(
 
 function submit(address: string) {
   fireEvent.click(screen.getByRole('button', { name: 'Vouch for a link' }))
-  expect(screen.getByRole('dialog')).toBeVisible()
-  const field = screen.getByRole('textbox')
+  expect(screen.getByRole('dialog')).toHaveAccessibleDescription(
+    'Anyone can see the link in Community. Your followers can see you vouched for it if your likes visibility allows it.',
+  )
+  const field = screen.getByRole('textbox', { name: 'Web address' })
   fireEvent.change(field, { target: { value: address } })
   fireEvent.click(screen.getByRole('button', { name: 'Vouch' }))
   return field
@@ -55,37 +57,80 @@ describe('VouchLinkButton', () => {
     ).toBe('/web-search?scope=community&query=test')
   })
 
-  it('removes a vouch, focuses the next row and restores the link', async () => {
-    const results = ['first', 'second'].map(id => ({
-      id,
-      url: `https://example.com/${id}`,
-      hostname: 'example.com',
-      title: id,
-      description: null,
-      created_at: '2026-06-01T00:00:00Z',
-    }))
+  it('offers the dialog in the title row, with a private subtitle and a site tip after search', async () => {
     render(
       <VouchedLinks
         query=''
         sort='newest'
         initialData={{
-          results,
+          results: [],
           page_info: { has_next_page: false, start_cursor: null, end_cursor: null },
         }}
       />,
     )
-    const button = screen.getAllByRole('button', { name: 'Remove' })[0]!
-    button.focus()
-    fireEvent.click(button)
-    await waitFor(() =>
-      expect(screen.getByText('second').closest('[data-focus-row]')).toHaveFocus(),
+    const title = screen.getByRole('heading', { level: 1, name: 'Vouched Links' })
+    expect(title.parentElement).toContainElement(
+      screen.getByRole('button', { name: 'Vouch for a link' }),
     )
-    expect(screen.queryByRole('link', { name: 'first' })).toBeNull()
-    expect(unbookmarkEntity).toHaveBeenCalledWith('url', 'first', 'vouch')
-    fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
-    expect(await screen.findByRole('link', { name: 'first' })).toBeVisible()
-    expect(bookmarkEntity).toHaveBeenCalledWith('url', 'first', 'vouch')
+    expect(screen.getByText('Links you vouched for. Only you can see this list.')).toBeVisible()
+    const hint = screen.getByText('Add site:example.com to search one site.')
+    expect(
+      screen.getByPlaceholderText('Search by address or title').compareDocumentPosition(hint) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
+    submit('example.com')
+    fireEvent.click(await screen.findByRole('button', { name: 'Undo' }))
+    await waitFor(() => expect(mockRefresh).toHaveBeenCalledTimes(2))
   })
+
+  it.each([true, false])(
+    'focuses the next row and then the restored row or list (on page: %s)',
+    async onPage => {
+      const results = ['first', 'second'].map(id => ({
+        id,
+        url: `https://example.com/${id}`,
+        hostname: 'example.com',
+        title: id,
+        description: null,
+        created_at: '2026-06-01T00:00:00Z',
+      }))
+      const page = (items: typeof results) => (
+        <VouchedLinks
+          query=''
+          sort='newest'
+          initialData={{
+            results: items,
+            page_info: { has_next_page: false, start_cursor: null, end_cursor: null },
+          }}
+        />
+      )
+      const { rerender } = render(page(results))
+      const button = screen.getAllByRole('button', { name: 'Remove' })[0]!
+      button.focus()
+      fireEvent.click(button)
+      await waitFor(() =>
+        expect(screen.getByText('second').closest('[data-focus-row]')).toHaveFocus(),
+      )
+      expect(screen.queryByRole('link', { name: 'first' })).toBeNull()
+      expect(unbookmarkEntity).toHaveBeenCalledWith('url', 'first', 'vouch')
+      rerender(page(results.slice(1)))
+      const undo = screen.getByRole('button', { name: 'Undo' })
+      undo.focus()
+      mockRefresh.mockImplementationOnce(() => {
+        expect(screen.queryByRole('link', { name: 'first' })).toBeNull()
+        rerender(page(onPage ? results : results.slice(1)))
+      })
+      fireEvent.click(undo)
+      await waitFor(() =>
+        expect(
+          onPage
+            ? screen.getByText('first').closest('[data-focus-row]')
+            : document.querySelector('[data-pw="vouched-links-list"]'),
+        ).toHaveFocus(),
+      )
+      expect(bookmarkEntity).toHaveBeenCalledWith('url', 'first', 'vouch')
+    },
+  )
 
   it.each([
     ['https://example.com/a', 'https://example.com/a'],
@@ -95,8 +140,10 @@ describe('VouchLinkButton', () => {
     submit(typed)
     await waitFor(() => expect(mockRefresh).toHaveBeenCalledOnce())
     expect(vouchForLink).toHaveBeenCalledWith(sent)
-    expect(screen.getByRole('status')).toHaveTextContent('Example')
-    expect(screen.getByRole('link', { name: 'Vouched links' })).toHaveAttribute(
+    const status = screen.getByRole('status')
+    expect(status).toContainElement(screen.getByText('You vouched for this link.'))
+    expect(status).toContainElement(screen.getByText('Example'))
+    expect(screen.getByRole('link', { name: 'Vouched Links' })).toHaveAttribute(
       'href',
       '/my/urls/vouched',
     )

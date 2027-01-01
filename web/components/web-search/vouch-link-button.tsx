@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
@@ -52,12 +53,10 @@ export function VouchLinkButton({
           {label}
         </Button>
       </DialogTrigger>
-      <DialogContent
-        aria-describedby={undefined}
-        className='sm:max-w-md'
-      >
+      <DialogContent className='sm:max-w-md'>
         <DialogHeader>
           <DialogTitle>{label}</DialogTitle>
+          <DialogDescription>{t('shared.webSearch.vouch.visibility')}</DialogDescription>
         </DialogHeader>
         <VouchLinkForm onChange={onChange} />
       </DialogContent>

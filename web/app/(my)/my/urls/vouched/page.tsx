@@ -1,7 +1,6 @@
 import { requireCurrentUser } from '@/lib/auth/require-current-user'
 import { bookmarkRouteConfigData } from '@/lib/bookmark-route-config-data'
 import { translatedNoIndexMetadata } from '@/lib/seo/translated-metadata'
-import { BookmarkPageHeader } from '@/components/my/bookmark-page-header'
 import { VouchedLinks } from '@/components/web-search/vouched-links'
 import { getVouchedLinks } from '@/lib/api/server/web-search'
 
@@ -25,7 +24,6 @@ export default async function MyVouchedLinksPage({
       className='space-y-6'
       data-pw='my-urls-vouched-page'
     >
-      <BookmarkPageHeader routeKey='urls/vouched' />
       <VouchedLinks
         key={JSON.stringify([query, sort])}
         initialData={initialData}
