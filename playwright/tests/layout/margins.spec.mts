@@ -86,29 +86,54 @@ test.describe('Margins', () => {
   test('article text in the news dialog lines up with its title and is not cut off', async ({
     page,
   }) => {
+    for (const width of [390, 1280]) {
+      await page.setViewportSize({ width, height: 900 })
+      await navigateTo(page, '/news')
+      await page.getByTestId('news-item-show-more-link').first().click()
+
+      const dialog = page.getByTestId('rss-feed-item-modal')
+      const body = dialog.getByTestId('rss-article-content')
+      await expect(body).toBeVisible()
+      // The dialog zooms in, which scales every box until the animation ends.
+      await dialog.evaluate(element =>
+        Promise.all(element.getAnimations().map(animation => animation.finished)),
+      )
+
+      const outer = await edges(dialog)
+      const title = await edges(dialog.getByTestId('rss-feed-item-modal-title'))
+      // A line that cannot wrap scrolls in its own box. It used to widen all of the text instead.
+      await body.evaluate(element => {
+        const line = document.createElement('pre')
+        line.style.overflowX = 'auto'
+        line.textContent = 'x'.repeat(600)
+        element.append(line)
+      })
+      const text = await edges(body)
+      expect(text.left).toBeCloseTo(title.left, 0)
+      // The dialog has a 1px border.
+      expect(Math.abs(text.left - outer.left - MARGIN_PX)).toBeLessThanOrEqual(1)
+      expect(text.left - outer.left).toBeCloseTo(outer.right - text.right, 0)
+    }
+  })
+
+  test('the sidebar footer text and divider line up with the navigation', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 900 })
     await navigateTo(page, '/news')
-    await page.getByTestId('news-item-show-more-link').first().click()
+    await page.getByTestId('sidebar-footer-more-toggle').click()
 
-    const dialog = page.getByTestId('rss-feed-item-modal')
-    const body = dialog.getByTestId('rss-article-content')
-    await expect(body).toBeVisible()
-    // The dialog zooms in, which scales every box until the animation ends.
-    await dialog.evaluate(element =>
-      Promise.all(element.getAnimations().map(animation => animation.finished)),
-    )
-
-    const outer = await edges(dialog)
-    const title = await edges(dialog.getByTestId('rss-feed-item-modal-title'))
-    // A line that cannot wrap scrolls in its own box. It used to widen all of the text instead.
-    await body.evaluate(element => {
-      const line = document.createElement('pre')
-      line.style.overflowX = 'auto'
-      line.textContent = 'x'.repeat(600)
-      element.append(line)
-    })
-    const text = await edges(body)
-    expect(text.left).toBeCloseTo(title.left, 0)
-    expect(text.left - outer.left).toBeCloseTo(outer.right - text.right, 0)
+    const footer = page.getByTestId('sidebar-site-footer')
+    const outer = await edges(footer)
+    const divider = await edges(footer.getByRole('separator'))
+    expect(divider.left - outer.left).toBeCloseTo(MARGIN_PX, 0)
+    expect(outer.right - divider.right).toBeCloseTo(MARGIN_PX, 0)
+    const textLeft = await footer
+      .getByRole('link')
+      .first()
+      .evaluate(link => {
+        const range = document.createRange()
+        range.selectNodeContents(link)
+        return range.getBoundingClientRect().left
+      })
+    expect(textLeft).toBeCloseTo(divider.left, 0)
   })
 })

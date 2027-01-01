@@ -1,6 +1,6 @@
 import { navigateTo, reloadPage } from '../../helpers/hydration.mts'
 import { test, expect, type Page } from '../../helpers/test.mts'
-import { randomSuffix } from '@vouchington/playwright'
+import { randomSuffix, requireTestValue } from '@vouchington/playwright'
 import { AUTH_STATE } from '../../helpers/auth-state.mts'
 import { searchNews } from '../../helpers/search-news.mts'
 import {
@@ -67,6 +67,15 @@ test.describe('News full-story discussion CTA', () => {
       .first()
     const discussStoryBtn = cluster.getByTestId('news-item-cluster-discuss-story')
     await expect(discussStoryBtn).toBeVisible()
+    // The button has no border, so its icon starts where text does: 16px inside the card's 1px border.
+    const card = requireTestValue(await cluster.boundingBox(), 'Expected the story card')
+    for (const button of [
+      discussStoryBtn,
+      cluster.getByTestId('news-item-cluster-related-toggle'),
+    ]) {
+      const icon = requireTestValue(await button.locator('svg').boundingBox(), 'Expected an icon')
+      expect(icon.x - card.x).toBeCloseTo(17, 0)
+    }
 
     // @story-teller system user is seeded by 0010-00-01-seed-agents.mts;
     // POST /api/v1/posts returns 201 and navigates to /story/<slug>.

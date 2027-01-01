@@ -110,7 +110,7 @@ export function NewsItemStoryCard({
               variant='ghost'
               size='sm'
               data-pw='news-item-cluster-discuss-story'
-              className='h-auto w-fit px-2 py-1 text-xs text-muted-foreground hover:text-foreground'
+              className='-ml-2 h-auto w-fit px-2 py-1 text-xs text-muted-foreground hover:text-foreground'
               disabled={storyDiscussionAction.isCreating}
               onClick={() => {
                 void storyDiscussionAction.handleStartStoryDiscussion()
