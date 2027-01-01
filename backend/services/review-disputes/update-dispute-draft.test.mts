@@ -64,7 +64,7 @@ describe('updateReviewDisputeDraft', () => {
     const { dispute } = await makeDisputeFixture(staff.id)
     const publicResponse = '😀'.repeat(2000)
     await updateReviewDisputeDraft(staff.id, dispute.id, { publicResponse })
-    const approved = await approveReviewDispute(staff.id, dispute.id)
+    const approved = await approveReviewDispute(staff.id, dispute.id, publicResponse)
     expect(approved.approved_at).not.toBeNull()
     const updated = await updateReviewDisputeDraft(staff.id, dispute.id, {
       internalNotes: 'Private',
@@ -96,7 +96,9 @@ describe('updateReviewDisputeDraft', () => {
         aiInternalResponse: 'Private',
         model: 'test-model',
       })
-      await expect(approveReviewDispute(staff.id, dispute.id)).rejects.toMatchObject({
+      await expect(
+        approveReviewDispute(staff.id, dispute.id, aiPublicResponse),
+      ).rejects.toMatchObject({
         status: 422,
       })
       const edited = await updateReviewDisputeDraft(staff.id, dispute.id, {

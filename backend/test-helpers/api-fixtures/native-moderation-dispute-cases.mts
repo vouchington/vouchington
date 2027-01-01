@@ -83,6 +83,7 @@ export const nativeModerationDisputeApiFixtureCases = [
     backendResponseContractKey: 'POST:/api/v1/disputes/:id/approval#staff',
     method: 'POST',
     path: `/api/v1/disputes/${disputeId}/approval`,
+    requestBody: { public_response: draft.public_response },
     route: {
       routeTemplate: '/api/v1/disputes/:id/approval',
       pathParams: { id: disputeId },

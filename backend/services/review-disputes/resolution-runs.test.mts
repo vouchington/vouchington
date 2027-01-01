@@ -95,7 +95,7 @@ describe('review dispute resolution runs', () => {
     const { dispute, staff } = await makeDispute()
     const { runId } = await admitReviewDisputeResolutionRun(dispute.id)
     await createReviewDisputeDraft(draft(dispute.id, runId))
-    await approveReviewDispute(staff.id, dispute.id)
+    await approveReviewDispute(staff.id, dispute.id, 'Public.')
     await expect(admitReviewDisputeResolutionRun(dispute.id)).rejects.toMatchObject({
       status: 409,
     })
@@ -145,7 +145,7 @@ describe('review dispute resolution runs', () => {
     const first = await admitReviewDisputeResolutionRun(dispute.id)
     await createReviewDisputeDraft(draft(dispute.id, first.runId))
     const { runId } = await admitReviewDisputeResolutionRun(dispute.id)
-    await approveReviewDispute(staff.id, dispute.id)
+    await approveReviewDispute(staff.id, dispute.id, 'Public.')
 
     await processDisputeResolution({
       data: { dispute_id: dispute.id, run_id: runId, rerun_by_id: staff.id },

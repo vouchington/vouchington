@@ -12,6 +12,7 @@ const h = vi.hoisted(() => ({
   mockRerunDisputeAI: vi.fn<VitestLooseMock>(),
   mockReconcileDisputeAIDraft: vi.fn<VitestLooseMock>(),
   mockUpdateDisputeDraft: vi.fn<VitestLooseMock>(),
+  mockGetAuthoritativeReviewDispute: vi.fn<VitestLooseMock>(),
   mockGetReviewDispute: vi.fn<VitestLooseMock>(),
   mockListReviewDisputesClient: vi.fn<VitestLooseMock>(),
   mockOnError: vi.fn<VitestLooseMock>(),
@@ -26,6 +27,7 @@ vi.mock(import('@/lib/api/client/disputes'), () => ({
   rerunDisputeAI: h.mockRerunDisputeAI,
   reconcileDisputeAIDraft: h.mockReconcileDisputeAIDraft,
   updateDisputeDraft: h.mockUpdateDisputeDraft,
+  getAuthoritativeReviewDisputeClient: h.mockGetAuthoritativeReviewDispute,
   getReviewDisputeClient: h.mockGetReviewDispute,
   listReviewDisputesClient: h.mockListReviewDisputesClient,
 }))

@@ -28,7 +28,8 @@ export async function createReviewDisputeDraft(
   const { rows } = await write<{ id: string }>(sql`/* createReviewDisputeDraft */
     WITH updated AS (
       UPDATE review_disputes
-      SET recommended_action = ${input.recommendedAction},
+      SET lifecycle_revision_token = uuidv7(),
+          recommended_action = ${input.recommendedAction},
           ai_public_response = ${input.aiPublicResponse},
           ai_internal_response = ${input.aiInternalResponse},
           model = ${input.model},
@@ -47,17 +48,17 @@ export async function createReviewDisputeDraft(
           -- lock-reason: prevents: saving a draft for a run that failed or expired during admission; writer: markReviewDisputeResolutionRunsFailed and markReviewDisputeResolutionRunsExpired
           FOR UPDATE
         )
-      RETURNING id
+      RETURNING id, lifecycle_revision_token
     ),
     inserted_change AS (
       INSERT INTO review_dispute_lifecycle_changes (
-        review_dispute_id,
+        id, review_dispute_id,
         change_type,
         changed_by_id,
         metadata
       )
       SELECT
-        updated.id,
+        updated.lifecycle_revision_token, updated.id,
         'ai_draft',
         NULL,
         ${aiDraftLifecycleMetadata(input)}::jsonb

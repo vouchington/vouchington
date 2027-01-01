@@ -21,6 +21,7 @@ export type DisputesClientAction =
   | { type: 'update_dispute'; dispute: ReviewDispute }
   | { type: 'open_dispute'; dispute: ReviewDispute }
   | { type: 'close_dispute' }
+  | { type: 'approval_conflict'; id: string; current?: ReviewDispute }
   | { type: 'edit_draft'; id: string; text: string }
 
 export const initialDisputesClientState: DisputesClientState = {
@@ -49,6 +50,17 @@ export function disputesClientReducer(
         ...state,
         openId: action.dispute.id,
         disputeOverrides: { ...state.disputeOverrides, [action.dispute.id]: action.dispute },
+      }
+    }
+    case 'approval_conflict': {
+      const { [action.id]: _obsolete, ...draftEdits } = state.draftEdits
+      return {
+        ...state,
+        draftEdits,
+        openId: !action.current && state.openId === action.id ? null : state.openId,
+        disputeOverrides: action.current
+          ? { ...state.disputeOverrides, [action.id]: action.current }
+          : state.disputeOverrides,
       }
     }
     case 'close_dispute': {

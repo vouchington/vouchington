@@ -31,7 +31,7 @@ export async function insertTestReviewDispute(input: {
     ),
     inserted_dispute AS (
       INSERT INTO review_disputes (
-        id, post_id, topic_id, disputed_rating, disputant_user_id, reason, claim_text
+        id, post_id, topic_id, disputed_rating, disputant_user_id, reason, claim_text, lifecycle_revision_token
       )
       SELECT
         ids.dispute_id,
@@ -40,25 +40,26 @@ export async function insertTestReviewDispute(input: {
         rating.rating,
         ${input.disputantUserId},
         ${reason},
-        ${claimText}
+        ${claimText},
+        CASE WHEN ${input.recordLifecycle ?? true} THEN COALESCE(${eventId}::uuid, uuidv7()) END
       FROM ids
       JOIN post_review_topic_ratings rating
         ON rating.post_id = ${input.postId}
         AND rating.topic_id = ${input.topicId}
-      RETURNING id
+      RETURNING id, lifecycle_revision_token
     ),
     inserted_change AS (
       INSERT INTO review_dispute_lifecycle_changes (
         id, review_dispute_id, change_type, changed_by_id, metadata
       )
       SELECT
-        COALESCE(${eventId}::uuid, uuidv7()),
+        inserted_dispute.lifecycle_revision_token,
         inserted_dispute.id,
         'create',
         ${input.disputantUserId},
         '{}'::jsonb
       FROM inserted_dispute
-      WHERE ${input.recordLifecycle ?? true}
+      WHERE inserted_dispute.lifecycle_revision_token IS NOT NULL
     )
     SELECT id FROM inserted_dispute
   `)

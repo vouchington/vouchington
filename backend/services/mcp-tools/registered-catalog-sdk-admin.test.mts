@@ -203,17 +203,13 @@ describe('registered catalog SDK', () => {
           id,
           public_response: 'Reviewed through the SDK',
           internal_notes: 'Acceptance fixture',
-        })) as { appeal?: { latest_lifecycle_change_id: string } }
-        expect(draft).toBeDefined()
+        })) as Record<string, { latest_lifecycle_change_id: string }>
+        expect(draft[kind]).toBeDefined()
         expect(
-          await callAndValidate(
-            catalog,
-            'approve_review_response',
-            kind,
-            kind === 'appeal'
-              ? { id, latest_lifecycle_change_id: draft.appeal?.latest_lifecycle_change_id }
-              : { id },
-          ),
+          await callAndValidate(catalog, 'approve_review_response', kind, {
+            id,
+            latest_lifecycle_change_id: draft[kind]!.latest_lifecycle_change_id,
+          }),
         ).toBeDefined()
         expect(
           await callAndValidate(catalog, 'deliver_review_response', kind, { id }),

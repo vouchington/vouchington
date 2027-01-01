@@ -540,6 +540,8 @@
         reason:
           Opaque revision of the draft saved by this exact run, retained with the outcome independently of audit
           history.
+      - object: column:review_disputes.lifecycle_revision_token
+        reason: Opaque revision for dispute approval that survives retirement of the matching audit event.
       - object: column:moderation_appeals.lifecycle_revision_token
         reason:
           Opaque current lifecycle revision exposed to staff clients; its value survives retirement of the

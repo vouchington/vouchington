@@ -149,7 +149,9 @@ describe('DisputesClient — rendering and staff actions', () => {
     h.mockUpdateDisputeDraft.mockResolvedValueOnce({ dispute: makeDispute() })
     await renderStaff()
     fireEvent.click(screen.getByRole('button', { name: /approve/i }))
-    await waitFor(() => expect(h.mockApproveDispute).toHaveBeenCalledWith('dispute-1'))
+    await waitFor(() =>
+      expect(h.mockApproveDispute).toHaveBeenCalledWith('dispute-1', 'Some response'),
+    )
   })
 
   it('calls sendDisputeResolution when Send is clicked', async () => {

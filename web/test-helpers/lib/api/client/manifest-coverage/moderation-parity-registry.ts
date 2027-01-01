@@ -113,6 +113,7 @@ export const moderationParityEndpointRegistry: Record<string, ManifestEndpoint> 
   'native.moderation.disputes.approval.default': {
     method: 'POST',
     path: `${disputePath}/approval`,
+    requestBody: { public_response: 'We reviewed your dispute.' },
   },
   'native.moderation.disputes.delivery.default': {
     method: 'POST',

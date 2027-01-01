@@ -62,7 +62,7 @@ describe('runDisputeResolutionAgent terminal lifecycle', () => {
     await updateReviewDisputeDraft(staff.id, dispute.id, {
       publicResponse: 'Approved human response.',
     })
-    await approveReviewDispute(staff.id, dispute.id)
+    await approveReviewDispute(staff.id, dispute.id, 'Approved human response.')
     const callModel = vi.fn<AgentModelCaller<never>>()
 
     await runDisputeResolutionAgent(

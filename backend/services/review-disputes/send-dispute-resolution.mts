@@ -18,23 +18,24 @@ export async function sendApprovedReviewDisputeResolution(
   }>(sql`/* sendApprovedReviewDisputeResolution */
     WITH updated AS (
       UPDATE review_disputes
-      SET sent_at = ${now}
+      SET lifecycle_revision_token = uuidv7(),
+          sent_at = ${now}
       WHERE id = ${disputeId}
         AND approved_at IS NOT NULL
         AND sent_at IS NULL
         AND public_response IS NOT NULL
         AND public_response <> ''
-      RETURNING id, disputant_user_id
+      RETURNING id, lifecycle_revision_token, disputant_user_id
     ),
     inserted_change AS (
       INSERT INTO review_dispute_lifecycle_changes (
-        review_dispute_id,
+        id, review_dispute_id,
         change_type,
         changed_by_id,
         metadata
       )
       SELECT
-        updated.id,
+        updated.lifecycle_revision_token, updated.id,
         'send',
         ${staffUserId},
         '{}'::jsonb

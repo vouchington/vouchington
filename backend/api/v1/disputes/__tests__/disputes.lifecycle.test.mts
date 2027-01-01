@@ -239,6 +239,7 @@ describe('POST /api/v1/disputes/:id/approval and /delivery', () => {
 
     const approveResponse = await staffRequest
       .post(`/api/v1/disputes/${disputeId}/approval`)
+      .send({ public_response: 'Approved response text' })
       .expect(200)
     expect(approveResponse.body.dispute.approved_at).not.toBeNull()
     expectEnrichedStaffContext(approveResponse.body.dispute)

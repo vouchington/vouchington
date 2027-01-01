@@ -1,7 +1,7 @@
 import type { ReviewDisputeStatus } from '@services/review-disputes/config'
 import { filterReviewDisputePostContentForViewer } from '@services/posts/filter-review-dispute-post-content'
 import assert from 'http-assert'
-import { getReviewDisputeById, REVIEW_DISPUTE_STATUSES } from '@services/review-disputes'
+import { getReviewDisputeByIdFromPrimary, REVIEW_DISPUTE_STATUSES } from '@services/review-disputes'
 import { listReviewDisputePage } from '@services/review-disputes/list-page'
 import { createAdminTool, adminInput, PAGE_INPUT, UUID_INPUT } from './create-admin-tool.mts'
 import { adminRouteOutputSchema } from './output-schema.mts'
@@ -36,7 +36,7 @@ export const adminDisputesReadTools = [
     outputSchema: adminRouteOutputSchema({ method: 'GET', path: '/api/v1/disputes/:id' }, 'staff'),
     annotations: readAnnotations,
     run: async (user, { id }) => {
-      const dispute = await getReviewDisputeById(id, user)
+      const dispute = await getReviewDisputeByIdFromPrimary(id, { viewer: user })
       assert(dispute, 404, 'Dispute not found')
       const [visible] = await filterReviewDisputePostContentForViewer(user, [dispute])
       return { dispute: visible! }
