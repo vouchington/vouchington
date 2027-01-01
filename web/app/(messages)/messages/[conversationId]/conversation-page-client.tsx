@@ -1,5 +1,6 @@
 'use client'
 
+import { useOptionalMessagesSidebar } from '@/lib/messages-sidebar-context'
 import { useState } from 'react'
 import { PageWithAside } from '@/components/page-with-aside'
 import { Breadcrumbs } from '@/components/ui/breadcrumb'
@@ -39,6 +40,18 @@ export function DirectMessagePageClient({
   const t = useTranslations()
   const [liveParticipants, setLiveParticipants] =
     useState<DirectMessageParticipant[]>(initialParticipants)
+  const sidebar = useOptionalMessagesSidebar()
+  const [sending, setSending] = useState(false)
+  const [leaving, setLeaving] = useState(false)
+  function updateParticipants(roster: DirectMessageParticipant[]) {
+    setLiveParticipants(roster)
+    sidebar?.updateParticipants(
+      conversationId,
+      roster.flatMap(p =>
+        p.user_id && p.user_id !== currentUserId && p.username ? [p.username] : [],
+      ),
+    )
+  }
   const others = liveParticipants.filter(participant => participant.user_id !== currentUserId)
   const conversationName = getGroupConversationLabel(others, t)
 
@@ -75,9 +88,11 @@ export function DirectMessagePageClient({
       conversationId={conversationId}
       currentUserId={currentUserId}
       isOwner={isOwner}
+      sending={sending}
+      onLeavingChange={setLeaving}
       initialParticipants={liveParticipants}
       initialParticipantAddPolicy={initialParticipantAddPolicy}
-      onParticipantsChange={setLiveParticipants}
+      onParticipantsChange={updateParticipants}
     />
   )
 
@@ -111,12 +126,14 @@ export function DirectMessagePageClient({
           retry={refreshLatest}
         />
         <DirectMessageComposeForm
+          onSendingChange={setSending}
+          leaving={leaving}
           onSent={refreshLatest}
           conversationId={conversationId}
           currentUserId={currentUserId}
           setMessages={setMessages}
           recipientIds={others.flatMap(p => (p.user_id ? [p.user_id] : []))}
-          onParticipantsChange={setLiveParticipants}
+          onParticipantsChange={updateParticipants}
         />
       </div>
     </PageWithAside>

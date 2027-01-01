@@ -13,6 +13,8 @@ import type { DirectMessage, DirectMessageParticipant } from '@/types/messages'
 import { useTranslations } from '@/lib/i18n/use-translations'
 
 export function DirectMessageComposeForm({
+  leaving,
+  onSendingChange,
   onSent,
   conversationId,
   currentUserId,
@@ -20,6 +22,8 @@ export function DirectMessageComposeForm({
   recipientIds,
   onParticipantsChange,
 }: {
+  leaving?: boolean
+  onSendingChange?: (sending: boolean) => void
   onSent: () => Promise<void>
   conversationId: string
   currentUserId: string
@@ -38,12 +42,23 @@ export function DirectMessageComposeForm({
 
   async function reviewRecipients(conflict: ApiError) {
     try {
-      onParticipantsChange(await getActiveParticipants(conversationId))
+      const roster = await getActiveParticipants(conversationId)
+      // Empty groups reject sends before comparing the expected recipient list.
+      if (conflict.status === 403 && roster.some(p => p.user_id && p.user_id !== currentUserId)) {
+        reportSendError(conflict)
+        return
+      }
+      onParticipantsChange(roster)
+      if (conflict.status === 403) return
       onError(conflict, {
         fallback: t('shared.requestError.participantChanged'),
         useServerMessage: false,
       })
     } catch (err) {
+      if (conflict.status === 403) {
+        reportSendError(conflict)
+        return
+      }
       onError(err, {
         fallback: t('shared.requestError.participantRefresh'),
         useServerMessage: isSignedOutError(err),
@@ -51,9 +66,15 @@ export function DirectMessageComposeForm({
     }
   }
 
+  function reportSendError(err: unknown) {
+    onError(err, {
+      fallback: t('extracted.conversationid.conversationPageClient.failedToSendMessage_66b8e077'),
+    })
+  }
+
   async function handleSend() {
     const trimmed = text.trim()
-    if (!trimmed || sending) return
+    if (!trimmed || sending || leaving || !recipientIds.length) return
 
     const optimistic: DirectMessage = {
       id: `optimistic-${Date.now()}`,
@@ -65,6 +86,7 @@ export function DirectMessageComposeForm({
 
     setMessages(prev => [...prev, optimistic])
     setText('')
+    onSendingChange?.(true)
     setPhase('sending')
     // An empty form disables the Send button, which would drop the keyboard focus.
     inputRef.current?.focus()
@@ -88,14 +110,13 @@ export function DirectMessageComposeForm({
     } catch (err) {
       setMessages(prev => prev.filter(message => message.id !== optimistic.id))
       setText(text)
-      if (err instanceof ApiError && err.status === 412) {
+      if (err instanceof ApiError && (err.status === 412 || err.status === 403)) {
         await reviewRecipients(err)
         return
       }
-      onError(err, {
-        fallback: t('extracted.conversationid.conversationPageClient.failedToSendMessage_66b8e077'),
-      })
+      reportSendError(err)
     } finally {
+      onSendingChange?.(false)
       setPhase('idle')
     }
   }
@@ -114,13 +135,15 @@ export function DirectMessageComposeForm({
         placeholder={t('extracted.conversationid.conversationPageClient.writeAMessage_dc9f3f9f')}
         value={text}
         onChange={event => setText(event.target.value)}
-        readOnly={sending}
+        readOnly={sending || leaving}
         data-pw='dm-compose-input'
       />
       <UnsavedChangesGuard dirty={phase === 'sending' || text.trim() !== ''} />
+      {recipientIds.length === 0 && <output>{t('shared.requestError.participantEmpty')}</output>}
       <Button
         type='submit'
-        disabled={sending || !text.trim()}
+        loading={sending}
+        disabled={leaving || !text.trim() || !recipientIds.length}
         data-pw='dm-send-button'
       >
         {t('extracted.conversationid.conversationPageClient.send_f6f4688f')}

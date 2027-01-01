@@ -6,6 +6,8 @@ import { setupInfiniteScrollObserverHarness } from '@/test-helpers/infinite-scro
 const mockUseAuth = vi.hoisted(() => vi.fn<VitestLooseMock>())
 vi.mock(import('@/lib/auth/context'), () => ({ useAuth: mockUseAuth }))
 
+import { useOptionalMessagesSidebar } from '@/lib/messages-sidebar-context'
+import type { DirectConversationsResponse } from '@/types/messages'
 import { SignedInMessagesSidebarProvider } from '@/lib/messages-sidebar-provider'
 
 let mockPathname = '/messages'
@@ -72,6 +74,21 @@ const makeConversation = (id: string, title = 'Conversation') => ({
 import '@/test-helpers/components/messages/messages-sidebar-group.mock-support'
 import { MessagesSidebarGroup } from '../messages-sidebar-group'
 
+function ChangeMembership() {
+  const sidebar = useOptionalMessagesSidebar()
+  return (
+    <button
+      type='button'
+      onClick={() => {
+        sidebar?.removeConversation('left')
+        sidebar?.updateParticipants('changed', ['Sam'])
+      }}
+    >
+      Change membership
+    </button>
+  )
+}
+
 describe('MessagesSidebarGroup', () => {
   const { rafCallbacks, flushRaf, triggerIntersection, triggerScroll } =
     setupInfiniteScrollObserverHarness()
@@ -114,6 +131,39 @@ describe('MessagesSidebarGroup', () => {
       expect(mockGetMyMessages).toHaveBeenCalledWith()
     })
   })
+
+  for (const page of ['first', 'next']) {
+    it(`keeps membership changes made while loading the ${page} page`, async () => {
+      const pending = Promise.withResolvers<DirectConversationsResponse>()
+      if (page === 'next') {
+        mockGetMyMessages.mockResolvedValueOnce({
+          results: [makeConversation('existing', 'Existing chat')],
+          page_info: makePageInfo(true, 'older'),
+        })
+      }
+      mockGetMyMessages.mockReturnValueOnce(pending.promise)
+      const { findByText, getByText, queryByText } = render(
+        <SignedInMessagesSidebarProvider>
+          <MessagesSidebarGroup />
+          <ChangeMembership />
+        </SignedInMessagesSidebarProvider>,
+      )
+      if (page === 'next') fireEvent.click(await findByText('Load more'))
+      expect(mockGetMyMessages).toHaveBeenCalledTimes(page === 'first' ? 1 : 2)
+      fireEvent.click(getByText('Change membership'))
+      pending.resolve({
+        results: [
+          makeConversation('left', 'Left chat'),
+          { ...makeConversation('changed', ''), participant_usernames: ['Sam', 'Alex'] },
+          makeConversation('untouched', 'Unrelated chat'),
+        ],
+        page_info: makePageInfo(),
+      })
+      expect(await findByText('Unrelated chat')).toBeInTheDocument()
+      expect(queryByText('Left chat')).not.toBeInTheDocument()
+      expect(getByText('Sam')).toBeInTheDocument()
+    })
+  }
 
   it('retries the initial fetch after a failure', async () => {
     vi.useFakeTimers()

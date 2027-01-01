@@ -75,6 +75,7 @@ test('a member reviews a changed audience before confirming their draft', async 
   ).toBeVisible()
   await expect(page.getByTestId('group-thread-header')).toContainText(username)
   await expect(page.getByTestId('participant-item')).toHaveCount(4)
+  await expect(page.getByTestId('messages-conversation-link')).toContainText(username)
   await expect(input).toHaveValue(draft)
   const messages = page.getByTestId('dm-thread-messages').getByText(draft, { exact: true })
   await expect(messages).toHaveCount(0)
