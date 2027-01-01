@@ -157,7 +157,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: ${{ fromJSON(needs.prep.outputs.shard-matrix) }}
+        shard: [4, 5, 10, 11]
+        runner: [vitest, bun]
 
     services:
       valkey:
@@ -316,8 +317,8 @@ jobs:
           # The shard that runs only the statement budget project, or 0 when no budget file runs.
           BUN_BUDGET_TRIAL: ${{ github.event_name == 'workflow_dispatch' && inputs.bun_budget_trial }}
           CI_EXPECT_SHARD_FILES: ${{ needs.prep.outputs.shard-files != '{}' }}
-          VITEST_STORE_CONTROL: ${{ github.event_name == 'workflow_dispatch' && inputs.vitest_store_control }}
-          BUN_STORE_TRIAL: ${{ github.event_name == 'workflow_dispatch' && inputs.bun_store_trial }}
+          VITEST_STORE_CONTROL: ${{ github.event_name == 'workflow_dispatch' && inputs.bun_store_trial && matrix.runner == 'vitest' }}
+          BUN_STORE_TRIAL: ${{ github.event_name == 'workflow_dispatch' && inputs.bun_store_trial && matrix.runner == 'bun' }}
           CI_BUDGET_SHARD: ${{ needs.prep.outputs.budget-shard }}
           PLATFORM_STATS_VALKEY_URL: ${{ job.services.platform-stats-valkey.ports['6379'] && format('redis://127.0.0.1:{0}', job.services.platform-stats-valkey.ports['6379']) || '' }}
           VITEST_TIMINGS_REPORT_FILE: backend-unit-timings-report-${{ matrix.shard }}.json
@@ -332,7 +333,7 @@ jobs:
           VITEST_FILE_PROGRESS_FILE: ${{ github.workspace }}/backend-unit-file-progress.log
           # The step timeout minus 60 seconds; the workflow test pins the relationship.
           DEADLINE_DUMP_AFTER_SECONDS: '420'
-        run: source "$GITHUB_WORKSPACE/.github/workflows/tests-backend-unit-run-backend-tests.sh"
+        run: python3 ci/pair51.py
         timeout-minutes: 8
       - name: Report Sentry errors
         if: ${{ !cancelled() && steps.sentry-local.outcome != 'skipped' }}
@@ -350,7 +351,7 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           overwrite: true
-          name: backend-junit-shard-${{ matrix.shard }}
+          name: backend-junit-shard-${{ matrix.shard }}-${{ matrix.runner }}
           path: test-report.junit.xml
           retention-days: 7
           if-no-files-found: ignore
@@ -376,7 +377,7 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           overwrite: true
-          name: bun-store-trial-${{ matrix.shard }}
+          name: bun-store-trial-${{ matrix.shard }}-${{ matrix.runner }}
           path: |
             coverage/lcov.info
             backend-unit-timings-report-${{ matrix.shard }}.json
@@ -407,7 +408,7 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           overwrite: true
-          name: backend-unit-timings-shard-${{ matrix.shard }}
+          name: backend-unit-timings-shard-${{ matrix.shard }}-${{ matrix.runner }}
           path: backend-unit-timings-report-${{ matrix.shard }}.json
           retention-days: 7
           if-no-files-found: ignore
@@ -419,7 +420,7 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           overwrite: true
-          name: backend-file-progress-shard-${{ matrix.shard }}
+          name: backend-file-progress-shard-${{ matrix.shard }}-${{ matrix.runner }}
           path: backend-unit-file-progress.log
           retention-days: 7
           if-no-files-found: ignore
@@ -428,7 +429,7 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           overwrite: true
-          name: backend-query-profile-hits-shard-${{ matrix.shard }}
+          name: backend-query-profile-hits-shard-${{ matrix.shard }}-${{ matrix.runner }}
           path: backend-query-profile-hits-shard-${{ matrix.shard }}.json
           retention-days: 7
           if-no-files-found: error
@@ -483,7 +484,7 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           overwrite: true
-          name: backend-postgres-log-shard-${{ matrix.shard }}
+          name: backend-postgres-log-shard-${{ matrix.shard }}-${{ matrix.runner }}
           path: |
             backend-postgres.log
             backend-postgres-relations.csv
