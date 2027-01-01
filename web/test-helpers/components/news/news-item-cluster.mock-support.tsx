@@ -1,4 +1,5 @@
 /* oxlint-disable no-mistakes/playwright-literals -- moved test support preserves existing Testing Library selectors */
+import '@/test-helpers/components/shared/markdown-highlighter.mock-support'
 
 import { createNextLinkMock } from '@/test-helpers/components/topics/next-link-dynamic-mocks'
 import { configure } from '@testing-library/react'

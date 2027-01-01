@@ -1,4 +1,5 @@
 /* oxlint-disable no-mistakes/playwright-literals -- moved test support preserves existing Testing Library selectors */
+import '@/test-helpers/components/shared/markdown-highlighter.mock-support'
 
 import type { ReactNode } from 'react'
 import { configure, render } from '@testing-library/react'
