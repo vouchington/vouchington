@@ -1,7 +1,7 @@
 import type { JsonBatchResult } from '@modules/model-providers'
 import type { EvalJudgeVote, PendingJudgeAttempt } from '@services/evals/judge-types'
 import type { Attempt } from '@services/evals/run-types'
-import type { reportFailure } from './failures.mts'
+import type { reportFailure } from './report-failure.mts'
 import {
   buildStoryPostGraderDetail,
   decideStoryPostJudgeVotes,

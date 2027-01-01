@@ -6,6 +6,7 @@ import { TopicAutocomplete } from '../posts/topic-autocomplete'
 import { TagAutocomplete } from '../tags/tag-autocomplete'
 import { UserAutocomplete } from '../users/user-autocomplete'
 import { CommunityListAutocomplete } from '../communities/community-list-autocomplete'
+import { navMockModule, createNavMock } from '@/test-helpers/next-navigation-mock'
 import { FeedViewToggle } from '../feed/feed-view-toggle'
 import { ActivityVisibilitySection, MessagingSection } from '../my/privacy-form/visibility-sections'
 import { PostDefaultsSection } from '../my/privacy-form/post-defaults-section'
@@ -115,6 +116,9 @@ vi.mock(import('@/components/my/privacy-form/post-default-select'), () => ({
   ),
 }))
 
+vi.mock(import('next/navigation'), () => navMockModule)
+createNavMock()
+
 vi.mock(import('@/lib/preferences/use-feed-style'), () => ({
   useFeedStyle: () => ({ feedStyle: 'summary', setFeedStyle: vi.fn<VitestLooseMock>() }),
 }))
@@ -144,6 +148,7 @@ const baseVisibilitySettings = {
   community_memberships_visibility: 'everyone',
   followers_visibility: 'everyone',
   likes_visibility: 'everyone',
+  shares_visibility: 'everyone',
   direct_messages_audience: 'everyone',
   cards_visibility: 'everyone',
   rewards_program_statuses_visibility: 'everyone',

@@ -85,6 +85,70 @@ test.describe('News page RSS feed bookmark batching', () => {
     await expect(page.getByTestId('rss-feed-item-modal')).toContainText(articleTitle)
   })
 
+  test('marks an opened article read and omits it from the unread view', async ({ page }) => {
+    await withCleanUser(page)
+    await navigateTo(page, '/news')
+    await searchNews(page, articleTitle)
+
+    const card = page.getByTestId('news-item-card').filter({ hasText: articleTitle })
+    await expect(card).toBeVisible()
+    await expect(card).not.toHaveAttribute('data-read', 'true')
+
+    const markedRead = page.waitForResponse(
+      response =>
+        response.request().method() === 'PUT' &&
+        new URL(response.url()).pathname === `/api/v1/bookmarks/rss_feed_item/${rssItemId}/read` &&
+        response.ok(),
+    )
+    await card.getByTestId('news-item-show-more-link').click()
+    const dialog = page.getByTestId('rss-feed-item-modal')
+    await expect(dialog).toContainText(articleTitle)
+    await markedRead
+    await expect(dialog.getByTestId('mark-unread')).toHaveText('Mark unread')
+
+    await page.keyboard.press('Escape')
+    await expect(dialog).toHaveCount(0)
+    await expect(card).toHaveAttribute('data-read', 'true')
+    const unreadFilter = page.getByTestId('unread-filter')
+    await expect(unreadFilter).toHaveAccessibleName('Unread only')
+    await unreadFilter.click()
+    await expect(page).toHaveURL(url => url.searchParams.get('unread') === '1')
+    await expect(card).toHaveCount(0)
+  })
+
+  test('keeps full articles after reload and remembers the items scrolled past', async ({
+    page,
+  }) => {
+    await withCleanUser(page)
+    await navigateTo(page, '/news')
+    const trigger = page.getByTestId('feed-view-toggle-trigger')
+    await trigger.click()
+    await page.getByTestId('feed-view-toggle-inline').click()
+    await expect(page).toHaveURL(url => url.searchParams.get('reading') === 'inline')
+    const first = page.getByTestId('inline-news-item').first()
+    await expect(first).toBeVisible()
+    await expect(first).not.toHaveAttribute('data-read', 'true')
+    const firstId = await first.getAttribute('data-rss-item-id')
+    await page.getByTestId('unread-filter').click()
+    await expect(page).toHaveURL(url => url.searchParams.get('unread') === '1')
+    const item = page
+      .getByTestId('inline-news-item')
+      .and(page.locator(`[data-rss-item-id="${firstId}"]`))
+    await expect(item).toBeVisible()
+    await expect
+      .poll(async () => {
+        await page.mouse.wheel(0, 180)
+        return item.getAttribute('data-read')
+      })
+      .toBe('true')
+    // The current unread page keeps the item after the bookmark succeeds.
+    await expect(item).toHaveCount(1)
+    await page.getByTestId('unread-filter').click()
+    await expect(page).toHaveURL(url => !url.searchParams.has('unread'))
+    await reloadPage(page)
+    await expect(item).toHaveAttribute('data-read', 'true')
+  })
+
   test('batches feed bookmarks on /news and persists saving and unsaving an article', async ({
     page,
   }) => {

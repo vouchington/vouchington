@@ -25,6 +25,7 @@
     "@modules/on-error": "workspace:^",
     "@services/entity-cache": "workspace:^",
     "@services/entity-fetch": "workspace:^",
+    "@services/follower-distributions": "workspace:^",
     "@services/markdown": "workspace:^",
     "@services/posts": "workspace:^",
     "@services/rss-feeds": "workspace:^",

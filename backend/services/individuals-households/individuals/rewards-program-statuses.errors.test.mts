@@ -11,6 +11,22 @@ import {
 } from './rewards-program-statuses.mts'
 
 describe('rewards program status database failures', () => {
+  it('identifies a conflicting date pair on a full edit and a stale partial edit', async () => {
+    const user = await createTestUser()
+    const statusId = await insertTestRewardsProgramStatus({ createdById: user.id })
+    const row = await createIndividualRewardsProgramStatus(user, user, statusId)
+    const start = { started_on: '2026-09-01' }
+    const end = { expires_on: '2026-07-02' }
+    const invalid = { status: 422, code: 'REWARDS_STATUS_DATE_ORDER_INVALID' }
+    await expect(
+      updateIndividualRewardsProgramStatusById(user, user, row.id, { ...start, ...end }),
+    ).rejects.toMatchObject(invalid)
+    await updateIndividualRewardsProgramStatusById(user, user, row.id, start)
+    await expect(
+      updateIndividualRewardsProgramStatusById(user, user, row.id, end),
+    ).rejects.toMatchObject(invalid)
+  })
+
   it('returns not found when a status topic is deleted during the insert FK check', async () => {
     const user = await createTestUser()
     const statusId = await insertTestRewardsProgramStatus({ createdById: user.id })

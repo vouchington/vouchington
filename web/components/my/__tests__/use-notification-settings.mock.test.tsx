@@ -1,3 +1,4 @@
+import { preferences } from '@/test-helpers/notification-settings-hook-setup'
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { useNotificationSettings } from '../use-notification-settings'
@@ -7,30 +8,10 @@ import {
   type EmailPreferences,
 } from '@/lib/api/client/email-preferences'
 
-const preferences: EmailPreferences = {
-  is_engagement_emails_enabled: true,
-  news_digest_frequency: 'weekly',
-  is_moderation_emails_enabled: true,
-  community_digest_frequency: 'weekly',
-  moderation_email_cadence: 'daily',
-  moderation_email_days_of_week: [1, 2, 3, 4, 5],
-  moderation_email_time_of_day: '09:00',
-  moderation_email_timezone: null,
-}
-
-const { mockOnError, mockOnSuccess } = vi.hoisted(() => ({
-  mockOnError: vi.fn<VitestLooseMock>(),
-  mockOnSuccess: vi.fn<VitestLooseMock>(),
-}))
 vi.mock(import('@/lib/api/client/email-preferences'), () => ({
   getMyEmailPreferences: vi.fn<VitestLooseMock>(),
   updateMyEmailPreferences: vi.fn<VitestLooseMock>(),
 }))
-vi.mock(import('@/lib/on-error'), () => ({ default: mockOnError, onSuccess: mockOnSuccess }))
-vi.mock(import('@/lib/i18n/use-translations'), () => ({
-  useTranslations: () => (key: string) => key,
-}))
-
 function deferred<T>() {
   let resolve!: (value: T) => void
   const promise = new Promise<T>(resolvePromise => {
@@ -122,6 +103,7 @@ describe('useNotificationSettings', () => {
     act(() => result.current.handleDayToggle(3, true))
     await waitFor(() => expect(result.current.pending.size).toBe(0))
     expect(updateMyEmailPreferences).toHaveBeenNthCalledWith(1, {
+      expected_moderation_email_days_of_week: [1, 5],
       moderation_email_days_of_week: [1, 3, 5],
     })
     expect(result.current.settings.moderation_email_days_of_week).toEqual([1, 3, 5])
@@ -132,12 +114,14 @@ describe('useNotificationSettings', () => {
     act(() => result.current.handleDayToggle(1, false))
     await waitFor(() => expect(result.current.pending.size).toBe(0))
     expect(updateMyEmailPreferences).toHaveBeenNthCalledWith(2, {
+      expected_moderation_email_days_of_week: [1, 3, 5],
       moderation_email_days_of_week: [3, 5],
     })
 
     act(() => result.current.handleDayToggle(5, false))
     await waitFor(() => expect(result.current.pending.size).toBe(0))
     expect(updateMyEmailPreferences).toHaveBeenNthCalledWith(3, {
+      expected_moderation_email_days_of_week: [3, 5],
       moderation_email_days_of_week: [3],
     })
 

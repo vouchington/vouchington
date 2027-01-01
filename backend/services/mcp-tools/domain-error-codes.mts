@@ -1,4 +1,5 @@
 import {
+  IMAGE_NOT_READY,
   IMAGE_PLACEMENT_LIMIT_REACHED,
   POST_IMAGE_LIMIT_REACHED,
   POST_MARKDOWN_TOO_LONG,
@@ -40,6 +41,7 @@ import {
 
 // Coded domain outcomes that MCP tool errors surface instead of the generic status code.
 export const MCP_DOMAIN_ERROR_CODES: ReadonlySet<string> = new Set([
+  IMAGE_NOT_READY,
   IMAGE_PLACEMENT_LIMIT_REACHED,
   POST_IMAGE_LIMIT_REACHED,
   POST_MARKDOWN_TOO_LONG,

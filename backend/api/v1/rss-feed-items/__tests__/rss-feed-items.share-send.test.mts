@@ -11,6 +11,14 @@ import {
 } from '@voucha/test-helpers'
 
 describe('RSS feed item follower distribution routes', () => {
+  it('rejects blank share notes without creating a distribution', async () => {
+    const [{ itemId }, sender] = await Promise.all([createRssFeedItemFixture(), createTestUser()])
+    const request = createRequest()
+    await request.authenticateAs(sender)
+    await request.post(`/api/v1/rss-feed-items/${itemId}/shares`).send({ note: '   ' }).expect(400)
+    await expect(countFollowerDistributionsForSenderForTest(sender.id)).resolves.toBe(0)
+  })
+
   it('accepts a bodyless RSS feed item share request', async () => {
     const { itemId } = await createRssFeedItemFixture()
     const sender = await createTestUser()

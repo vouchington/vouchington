@@ -15,7 +15,7 @@ import { checkpointEvalJob, type EvalJob } from '@services/evals/job-store'
 import { prepareEvalDecision, runEvalDecision } from './decisions.mts'
 import { saveRunnerAttempt, type UsageWriter } from './usage.mts'
 import { checkpointImmediateStep } from './history.mts'
-import { reportFailure } from './failures.mts'
+import { reportFailure } from './report-failure.mts'
 import { armProgress, countGrade, decided, type planRequests } from './rounds.mts'
 
 export type DecisionDependencies = PlatformDecisionDependencies & {

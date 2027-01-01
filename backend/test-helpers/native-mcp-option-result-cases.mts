@@ -77,6 +77,7 @@ export const optionMcpResultCases: readonly McpResultFixtureCase[] = [
         community_memberships_visibility: 'nobody',
         followers_visibility: 'users',
         likes_visibility: 'nobody',
+        shares_visibility: 'nobody',
         direct_messages_audience: 'mutual_followers',
         default_post_broadcast: 'followers',
         default_post_privacy: 'private',

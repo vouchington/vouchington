@@ -82,7 +82,7 @@ export function CommunityMemberRow(props: CommunityMemberRowProps) {
         )}
         {canBanTarget && (
           <BanDialog
-            banLoading={isLoading(props.state.loading, props.member.user_id, 'ban')}
+            banLoading={props.state.loading.get(props.member.user_id) === 'ban'}
             community={props.community}
             member={props.member}
             state={props.state}
@@ -114,8 +114,9 @@ function CommunityMemberOwnerActions({
   username?: string | null
 }) {
   const t = useTranslations()
-  const roleLoading = isLoading(state.loading, member.user_id, 'role')
-  const removeLoading = isLoading(state.loading, member.user_id, 'remove')
+  const action = state.loading.get(member.user_id)
+  const roleLoading = action === 'role'
+  const removeLoading = action === 'remove'
   return (
     <>
       {member.role === 'moderator' && (
@@ -124,7 +125,7 @@ function CommunityMemberOwnerActions({
           size='sm'
           variant='outline'
           loading={roleLoading}
-          disabled={roleLoading}
+          disabled={action !== undefined}
           onClick={() => state.handleRemoveModerator(member.user_id)}
         >
           {roleLoading
@@ -138,7 +139,7 @@ function CommunityMemberOwnerActions({
           size='sm'
           variant='outline'
           loading={roleLoading}
-          disabled={roleLoading}
+          disabled={action !== undefined}
           onClick={() => state.handleMakeModerator(member.user_id)}
         >
           {roleLoading
@@ -159,7 +160,7 @@ function CommunityMemberOwnerActions({
         size='sm'
         variant='destructive'
         loading={removeLoading}
-        disabled={removeLoading}
+        disabled={action !== undefined}
         onClick={() => state.handleRemove(member.user_id)}
       >
         {removeLoading
@@ -168,12 +169,4 @@ function CommunityMemberOwnerActions({
       </Button>
     </>
   )
-}
-
-function isLoading(
-  loading: CommunityMembersManagerState['loading'],
-  userId: string,
-  action: NonNullable<CommunityMembersManagerState['loading']>['action'],
-) {
-  return loading?.userId === userId && loading.action === action
 }

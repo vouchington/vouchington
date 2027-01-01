@@ -134,10 +134,12 @@ type RssFeedItemSearchResult = PaginatedResult<'rss_feed_item'> & {
   entity_id?: string
   delivery_type?: 'direct' | 'share'
   shared_by_id?: string
+  note?: string
   shared_at?: string
 }
 
 export type RssFeedItemsFeedResponseBody = PaginatedResponse<RssFeedItemSearchResult> & {
+  bookmark_batch_limit?: number
   rss_feed_items: Record<string, RssFeedItem>
   // Election summaries are sidecars, not fields on rss_feed_items.
   rss_feed_item_elections: Record<string, RssFeedItemElection>

@@ -19,9 +19,15 @@ export async function deleteRetentionCandidates(
   const deliveries = await query(
     `/* deleteExpiredFollowerDeliveries */
      WITH page AS (
-       SELECT ctid AS row_id FROM follower_distribution_deliveries
+       SELECT ctid AS row_id, recipient_user_id, delivery_id FROM follower_distribution_deliveries
        WHERE distribution_id = ANY($1::uuid[])
        ORDER BY distribution_id, recipient_user_id LIMIT $2
+     ), removed_posts AS (
+       DELETE FROM post_feed_shares AS share USING page
+       WHERE share.recipient_user_id = page.recipient_user_id AND share.id = page.delivery_id
+     ), removed_items AS (
+       DELETE FROM rss_feed_item_feed_shares AS share USING page
+       WHERE share.recipient_user_id = page.recipient_user_id AND share.id = page.delivery_id
      )
      DELETE FROM follower_distribution_deliveries
      WHERE ctid = ANY (ARRAY(SELECT row_id FROM page))`,

@@ -86,6 +86,21 @@ export async function ensureDeliveryRows(
     )
     SELECT ${distributionId}, recipients.user_id
     FROM unnest(${recipientIds}::uuid[]) AS recipients(user_id)
+    JOIN follower_distributions distribution ON distribution.id = ${distributionId}
+    JOIN users sender ON sender.id = distribution.sender_user_id
+    WHERE sender.deleted_at IS NULL
+      AND NOT EXISTS (SELECT 1 FROM user_suspensions WHERE user_id = sender.id AND lifted_at IS NULL)
+      AND NOT EXISTS (
+        SELECT 1 FROM relation__user__block__user
+        WHERE deleted_at IS NULL AND (
+          (subject_id = sender.id AND object_id = recipients.user_id)
+          OR (subject_id = recipients.user_id AND object_id = sender.id)
+        )
+      )
+      AND NOT EXISTS (
+        SELECT 1 FROM relation__user__mute__user
+        WHERE deleted_at IS NULL AND subject_id = recipients.user_id AND object_id = sender.id
+      )
     ORDER BY recipients.user_id
     ON CONFLICT (distribution_id, recipient_user_id) DO NOTHING
   `)

@@ -1,6 +1,7 @@
 'use client'
 
 import onError, { onSuccess } from '@/lib/on-error'
+import { requestNavigation } from '@/hooks/use-unsaved-changes'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
@@ -54,7 +55,7 @@ export function useCommunitySettingsForm(
 ) {
   const t = useTranslations()
   const router = useRouter()
-  const [loading, setLoading] = useState(false)
+  const [pendingAction, setPendingAction] = useState<'save' | 'archive' | null>(null)
   const [isNavigating, startNavigation] = useTransition()
   // ast-grep-ignore: web-row-swap-needs-focus -- CommunityDangerZone keeps the same button for both presses
   const [confirmArchive, setConfirmArchive] = useState(false)
@@ -88,8 +89,9 @@ export function useCommunitySettingsForm(
     member_invites_allowed_at: allowMemberInvites,
   }
   const changed = getChangedSettings(values, saved)
-  const isBusy = loading || isNavigating
-  const isArchived = !!community.archived_at
+  const isBusy = pendingAction !== null || isNavigating
+  const [restoredArchive, setRestoredArchive] = useState<Community['archived_at']>(null)
+  const isArchived = !!community.archived_at && community.archived_at !== restoredArchive
   const dirty = Object.keys(changed).length > 0
 
   // Another tab may have changed settings this save did not send, so show what is stored now.
@@ -110,25 +112,21 @@ export function useCommunitySettingsForm(
     if (isBusy) return
 
     setError(null)
-    setLoading(true)
+    setPendingAction('save')
     try {
-      const response = await updateCommunity(community.slug, changed)
+      const response = await updateCommunity(community.id, changed)
       const stored = getSettings(response.community)
       showStored(stored)
       onSuccess(t('extracted.communities.communitySettingsForm.settingsSavedSuccessfully_2bbea710'))
       if (stored.slug !== community.slug) {
-        startNavigation(() => {
-          router.push(createCommunityPathname(stored.slug, '/settings'))
-        })
+        startNavigation(() => router.push(createCommunityPathname(stored.slug, '/settings')))
       } else {
-        startNavigation(() => {
-          router.refresh()
-        })
-        setLoading(false)
+        startNavigation(() => router.refresh())
+        setPendingAction(null)
       }
     } catch (err) {
       onError(err, { fallback: t('shared.requestError.communityUpdate') })
-      setLoading(false)
+      setPendingAction(null)
     }
   }
 
@@ -139,19 +137,20 @@ export function useCommunitySettingsForm(
     }
     if (isBusy) return
 
-    setLoading(true)
+    setPendingAction('archive')
     try {
-      if (isArchived) {
-        await unarchiveCommunity(community.slug)
-      } else {
-        await archiveCommunity(community.slug)
-      }
+      const { community: stored } = isArchived
+        ? await unarchiveCommunity(community.id)
+        : await archiveCommunity(community.id)
       startNavigation(() => {
         if (isArchived) {
           onRestored?.()
-          router.refresh()
-          setLoading(false)
+          setPendingAction(null)
           setConfirmArchive(false)
+          if (stored.slug === community.slug) return router.refresh()
+          // Keep editing must leave the form usable without asking the owner to restore twice.
+          setRestoredArchive(community.archived_at)
+          requestNavigation(createCommunityPathname(stored.slug, '/settings'), router.push)
         } else {
           onArchived?.()
           router.push('/communities')
@@ -162,7 +161,7 @@ export function useCommunitySettingsForm(
       setError(
         onError(err, { display: 'inline', fallback: t('shared.requestError.archiveUpdate') }),
       )
-      setLoading(false)
+      setPendingAction(null)
     }
   }
 
@@ -176,7 +175,8 @@ export function useCommunitySettingsForm(
     isArchived,
     isBusy,
     listType,
-    loading,
+    saving: pendingAction === 'save',
+    archiving: pendingAction === 'archive',
     markdown,
     memberRosterVisibility,
     name,

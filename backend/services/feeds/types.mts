@@ -35,6 +35,7 @@ export type PostFeedOptions = {
 }
 
 export type RssFeedItemFeedOptions = {
+  read?: boolean
   feed_type?: RssFeedItemFeedType
   community_id?: string
   min_score_follow_rss_feeds?: number // default: -5
@@ -57,6 +58,7 @@ type PostFeedResult = PaginatedResult<'post'> & {
   post_type: string
   delivery_type: 'direct' | 'share'
   shared_by_id?: string
+  note?: string
   shared_at?: Date
 }
 
@@ -64,6 +66,7 @@ type RssFeedItemFeedResult = RssFeedItemsResult & {
   entity_id: string
   delivery_type: 'direct' | 'share'
   shared_by_id?: string
+  note?: string
   shared_at?: Date
 }
 

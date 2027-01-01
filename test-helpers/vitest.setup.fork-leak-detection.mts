@@ -18,9 +18,13 @@ import {
 } from '@vouchington/vitest/diagnostics'
 import { createBunForkLeakDetector } from './bun-test/fork-leak-history.mts'
 import { readBunForkResources } from './bun-test/fork-leak.mts'
+import { excludeIdlePoolSockets } from './bun-test/idle-pool-sockets.mts'
 import { trackBunSocketOwnership } from './bun-test/socket-history.mts'
 import { settleSharedBackgroundJobs } from './shared-background-job-settlement.mts'
-import { settleBunPoolCloses } from '../backend/test-helpers/bun-pool-sockets.mts'
+import {
+  idleBunPoolSockets,
+  settleBunPoolCloses,
+} from '../backend/test-helpers/bun-pool-sockets.mts'
 import { registerCurrentPsqlPoolMetrics } from '../backend/test-helpers/psql-pool-metrics.mts'
 
 // Escape hatch for a run where the heuristic misfires — see docs/development/ci.md.
@@ -126,8 +130,11 @@ afterEach(async ({ task }) => {
   // The detector's evidence windows are test checkpoints. Handshake turns are
   // diagnostic history within this test and must not advance those windows.
   const checkpoint = settlement.coalesced ? settlement.snapshot : settlement.detectorSnapshot
+  const resourceCounts = countResourcesByType(checkpoint.resources)
+  const counts = socketHistory
+    ? excludeIdlePoolSockets(resourceCounts, idleBunPoolSockets(checkpoint.tcpSocketHandles))
+    : resourceCounts
   socketHistory?.checkpoint(checkpoint.tcpSockets, checkpoint.poolMetrics)
-  const counts = countResourcesByType(checkpoint.resources)
   const findings = detector.record(counts, task.file.filepath).map(verdict => ({
     verdict,
     counts,

@@ -123,9 +123,10 @@ If checkout leaves no script, the step tries to read just the reporter at the ru
 through the GitHub API. If that fails too, the original checkout failure stands.
 
 Workflows that run checkout here set both low-speed variables, including both checkouts in Lint Links.
-Gitleaks and pnpm Dedupe still run checkout in reusable workflows that do not inherit
-these limits from the caller. Update `.github/tooling.yml` and both Lint Links refs
-alongside the tooling action and workflow pins when adopting a release.
+Gitleaks and pnpm Dedupe run checkout in reusable workflows that do not inherit
+limits from the caller, so those workflows set the same limits themselves. Update
+`.github/tooling.yml` and both Lint Links refs alongside the tooling action and workflow
+pins when adopting a release.
 The range fetches in `main-tests-compute-plans.sh` and
 `test-plan-prepare-range.sh` inherit the same limits without checkout's retry. If a slow
 fetch repeatedly fails, check for long pack preparation. Even five-byte keepalives every
@@ -247,7 +248,12 @@ Routes: `main-backend.yml`, `main-web.yml`, `main-cloudflare-worker.yml`, `main-
 3. **Paths.** The area's paths must have changed between the last deployed commit and the tested
    commit (`dorny/paths-filter` with an explicit base and ref). Backend and web use the
    `runtime-build-*` filters of `ci-path-filters.yml`; the other routes use
-   [`main-deploy-path-filters.yml`](../../.github/main-deploy-path-filters.yml).
+   [`main-deploy-path-filters.yml`](../../.github/main-deploy-path-filters.yml). Those filters list
+   only what changes the deployed artifact, never test files or test workflows: every deploy starts
+   with an empty edge cache, so an unnecessary Worker deploy sends crawler traffic to the origin.
+   When `pnpm-lock.yaml` is the only match, `deploy-gate/area-dependencies.mts` compares the packages
+   the area resolves at both commits, build tools included, and the area deploys only when they
+   differ. If that comparison fails, the area deploys. `sync-articles` has no dependencies to compare.
 4. **Build** at the tested SHA (`github.event.workflow_run.head_sha`, never the default branch
    tip). Backend and web never build: infra verifies each image's attestation against the tested
    commit, and only a merge group's image is signed for that commit. These two routes resolve the

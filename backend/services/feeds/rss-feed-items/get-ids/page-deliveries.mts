@@ -1,4 +1,5 @@
 import { getRssFeedItemsWorkLimit } from '@services/rss-feed-items/work-limits'
+import { activeShare } from '../../active-share.mts'
 import sql, { type SQLStatement } from 'sql-template-strings'
 import type { RssFeedItemFeedOptions, RssFeedItemFeedType } from '../../types.mts'
 import { buildRelevantProxyFollow } from './viewer-membership.mts'
@@ -87,11 +88,13 @@ export function appendDeliveryWalk(
     query.append(sql` UNION ALL `)
     appendFollowedDirectDeliveries(query, options, cap)
   }
-  query.append(sql` UNION ALL
+  query
+    .append(sql` UNION ALL
     (SELECT share.id AS result_id, share.rss_feed_item_id AS entity_id,
       share.sort_at, 'share'::text AS delivery_type, share.shared_by_id, share.created_at AS shared_at
     FROM rss_feed_item_feed_shares share
-    WHERE ${options.includeSharedItems}
+    WHERE ${options.includeSharedItems}`)
+    .append(activeShare('share')).append(sql`
       AND share.recipient_user_id = ${options.currentUserId ?? '00000000-0000-0000-0000-000000000000'}
       AND share.sort_at >= ${cutoffDate}`)
   if (cursorSortAt && cursorId)

@@ -14,8 +14,33 @@ in private `vouchington-infra` operator runbooks.
   challenge.
 - Every staging control header is stripped before origin, cache, or service-binding forwarding, so
   credentials and fault controls cannot reach application logs or affect cache keys.
+- A browser page navigation that logs in with ordinary Basic credentials also receives a login
+  cookie, so a browser restart or a background request does not ask again. Clients that send Basic
+  credentials on every request keep working and need no cookie.
 - Method-scoped exemptions are `BASIC_AUTH_EXEMPT_METHODS_BY_PATH` in
   [`basic-auth.mts`](../../cloudflare-worker/src/basic-auth.mts); a wrong-method request is not exempt.
+
+## Login cookie
+
+[`staging-login-cookie.mts`](../../cloudflare-worker/src/staging-login-cookie.mts) owns the cookie
+and `checkStagingAccess` in
+[`basic-auth.mts`](../../cloudflare-worker/src/basic-auth.mts) owns when it counts.
+
+- `__Host-vouchington-staging-login` is `Secure`, `HttpOnly`, `SameSite=Lax`, `Path=/` and lasts 30
+  days, without sliding renewal. The value is a version, an expiry and an HMAC-SHA256 over both, so
+  it holds no username or password. The Worker checks the signed expiry itself.
+- It is set only after a valid ordinary Basic login on a page navigation
+  (`Sec-Fetch-Mode: navigate`) that brought no valid cookie. A secondary-header login, a script
+  request and an exempt path never receive it.
+- It is accepted only when the request has neither an `Authorization` header nor the secondary
+  staging-auth header. Wrong explicit credentials still receive `401`, and a malformed credential
+  list rejects cookies too.
+- The Worker removes it from every request before WebSocket forwarding, session handling, cache
+  decisions, origins and service bindings. A response that sets it is `no-store`.
+- The signing key is the `user:password` entry that logged in. Removing or changing that entry ends
+  its cookies, and there is no other way to revoke a single cookie. A stolen cookie also lets its
+  holder test password guesses offline, so staging passwords must be long and random.
+- With the gate off (production and local), the cookie is never set and grants nothing.
 
 ## Operator contract
 
@@ -27,6 +52,8 @@ in private `vouchington-infra` operator runbooks.
   Never include them in source, tickets, logs, or public documentation.
 - Rotation is a two-deployment operation: add the replacement credential, validate it, then remove
   the retired credential. Follow the private runbook for provider-specific commands.
+- Retiring a credential also signs out every browser whose login cookie came from it. Those
+  browsers log in again with the replacement. To end all cookies at once, replace every entry.
 
 ## Verify
 
@@ -40,7 +67,10 @@ After an authorized staging change, observe all of the following without recordi
    not receive that secondary header.
 4. Representative method-scoped machine and discovery exemptions reach their own authentication or
    route boundary; the same paths with a wrong method remain gated.
-5. The protected edge-cache canary exercises a cache miss/hit and each supported fault kind without
+5. A browser page load after one login receives the login cookie, page loads and API requests then
+   succeed without a new prompt, including after a browser restart. A request with the cookie and
+   wrong explicit credentials receives `401`, and a cookie from a retired credential does too.
+6. The protected edge-cache canary exercises a cache miss/hit and each supported fault kind without
    exposing control headers or changing the cache key.
 
 Record authorization, scope, environment, validation result, and expiry in the private operator

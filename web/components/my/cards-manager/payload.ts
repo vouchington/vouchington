@@ -47,11 +47,9 @@ export function buildCardUpdatePayload(
   original: IndividualCard | undefined,
   editForm: CardEditForm,
   locale: string,
+  retry?: ReadonlySet<string>,
 ): UpdateMyCardBody | null | 'invalid-credit-limit' {
   const payload: UpdateMyCardBody = {}
-  const opened_on = editForm.opened_on || null
-  const closed_on = editForm.closed_on || null
-  const received_sign_up_bonus_on = editForm.received_sign_up_bonus_on || null
   const creditLimitDraft = editForm.credit_limit.trim()
   let credit_limit: ReturnType<typeof parseMajorUnitsToMoney> | null
   try {
@@ -66,25 +64,30 @@ export function buildCardUpdatePayload(
     return 'invalid-credit-limit'
   }
   const authorized_user_of_card_id = editForm.authorized_user_of_card_id || null
-  const note = editForm.note || null
-  if (!original || opened_on !== original.opened_on) payload.opened_on = opened_on
-  if (!original || closed_on !== original.closed_on) payload.closed_on = closed_on
-  if (!original || received_sign_up_bonus_on !== original.received_sign_up_bonus_on) {
-    payload.received_sign_up_bonus_on = received_sign_up_bonus_on
+  for (const field of ['opened_on', 'closed_on', 'received_sign_up_bonus_on', 'note'] as const) {
+    const value = editForm[field] || null
+    if (!original || retry?.has(field) || value !== original[field]) payload[field] = value
   }
-  if (!original || !sameMoney(credit_limit, original.credit_limit)) {
+  if (!original || retry?.has('credit_limit') || !sameMoney(credit_limit, original.credit_limit)) {
     payload.credit_limit = credit_limit
   }
-  if (!original || editForm.is_authorized_user !== original.is_authorized_user) {
+  if (
+    !original ||
+    retry?.has('is_authorized_user') ||
+    editForm.is_authorized_user !== original.is_authorized_user
+  ) {
     payload.is_authorized_user = editForm.is_authorized_user
     if (!editForm.is_authorized_user && original?.authorized_user_of_card_id) {
       payload.authorized_user_of_card_id = null
     }
   }
-  if (!original || authorized_user_of_card_id !== original.authorized_user_of_card_id) {
+  if (
+    !original ||
+    retry?.has('authorized_user_of_card_id') ||
+    authorized_user_of_card_id !== original.authorized_user_of_card_id
+  ) {
     payload.authorized_user_of_card_id = authorized_user_of_card_id
   }
-  if (!original || note !== original.note) payload.note = note
   return Object.keys(payload).length === 0 ? null : payload
 }
 

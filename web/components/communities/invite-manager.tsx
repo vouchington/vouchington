@@ -1,5 +1,8 @@
 'use client'
 
+import { ApiError } from '@vouchington/api-client'
+import { useActionFocus } from '@vouchington/react-focus'
+import { useLoadingIds } from '@/hooks/use-loading-ids'
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { EmptyState } from '@/components/shared/empty-state'
@@ -9,7 +12,7 @@ import { InviteItem } from './invite-item'
 import { InviteCodeNotice } from './invite-code-notice'
 import { InviteRecipientFields } from './invite-recipient-fields'
 import { usePaginatedList } from '@/hooks/use-paginated-list'
-import { sendInvite, revokeInvite } from '@/lib/api/client'
+import { getPaginatedPage, sendInvite, revokeInvite } from '@/lib/api/client'
 import onError from '@/lib/on-error'
 import { mergePageResultsById, mergeRecords } from '@ts-shared/utils/collections'
 import type { CommunityInvite } from '@/types/api-responses'
@@ -26,28 +29,28 @@ export function InviteManager({ data, communitySlug, onInviteCreated }: InviteMa
   const t = useTranslations()
   const { refresh } = useRouter()
   const endpoint = `/api/v1/communities/${encodeURIComponent(communitySlug)}/invites`
-  const { pages, hasNextPage, endCursor, loadMore, loadingMore, fetchError, clearError, resetKey } =
-    usePaginatedList(data, endpoint, {})
+  const pagination = usePaginatedList(data, endpoint, {})
+  const { pages, refreshLoadedPages, loadMore: handleLoadMore } = pagination
   const results = mergePageResultsById(pages)
   const users = mergeRecords(pages, page => page.users)
   const communityInvites = mergeRecords(pages, page => page.community_invites)
-  const [loading, setLoading] = useState<string | null>(null)
+  const { loadingIds, addLoadingId, removeLoadingId } = useLoadingIds()
+  const { listFocus, runAction } = useActionFocus()
   const [error, setError] = useState<string | null>(null)
-  const [email, setEmail] = useState('')
-  const [username, setUsername] = useState('')
+  const [recipient, setRecipient] = useState({ email: '', username: '' })
+  const { email, username } = recipient
   const [sendLoading, setSendLoading] = useState(false)
-  const [createdInvite, setCreatedInvite] = useState<string | null>(null)
-  const [revokedInviteIds, setRevokedInviteIds] = useState<ReadonlySet<string>>(() => new Set())
+  const [createdInvite, setCreatedInvite] = useState<{ id: string; code: string } | null>(null)
+  const [decisions, setDecisions] = useState<Record<string, 'revoked' | 'unavailable'>>({})
 
   const invites = results.flatMap(result => {
     const invite = communityInvites[result.id]
-    return invite && !revokedInviteIds.has(invite.id) ? [invite] : []
+    return invite ? [invite] : []
   })
 
   async function handleSendInvite(e: React.SubmitEvent<HTMLFormElement>) {
     e.preventDefault()
     setError(null)
-    setCreatedInvite(null)
     setSendLoading(true)
     try {
       const created = await sendInvite(communitySlug, {
@@ -55,12 +58,12 @@ export function InviteManager({ data, communitySlug, onInviteCreated }: InviteMa
         username: username || undefined,
       })
       const { code, ...invite } = created.community_invite
-      setCreatedInvite(
-        username ? new URL(`/communities/invite/${code}`, window.location.origin).href : code,
-      )
+      setCreatedInvite({
+        id: invite.id,
+        code: username ? new URL(`/communities/invite/${code}`, window.location.origin).href : code,
+      })
       onInviteCreated?.(invite)
-      setEmail('')
-      setUsername('')
+      setRecipient({ email: '', username: '' })
       refresh()
     } catch (err) {
       setError(
@@ -76,20 +79,31 @@ export function InviteManager({ data, communitySlug, onInviteCreated }: InviteMa
 
   async function handleRevoke(inviteId: string) {
     setError(null)
-    setLoading(inviteId)
+    addLoadingId(inviteId)
     try {
       await revokeInvite(communitySlug, inviteId)
-      setRevokedInviteIds(current => new Set(current).add(inviteId))
-      refresh()
+      setDecisions(current => ({ ...current, [inviteId]: 'revoked' }))
     } catch (err) {
+      // This DELETE returns 422 when the invitation has already been used or revoked.
+      const decided = err instanceof ApiError && err.status === 422
       setError(
         onError(err, {
-          fallback: t('extracted.communities.inviteManager.failedToRevokeInvite_ac674f0b'),
+          fallback: decided
+            ? t('shared.membership.invitationUnavailable')
+            : t('extracted.communities.inviteManager.failedToRevokeInvite_ac674f0b'),
+          useServerMessage: !decided,
           display: 'inline',
         }),
       )
+      if (!decided) return
+      setDecisions(current => ({ ...current, [inviteId]: 'unavailable' }))
     } finally {
-      setLoading(null)
+      removeLoadingId(inviteId)
+    }
+    setCreatedInvite(current => (current?.id === inviteId ? null : current))
+    refresh()
+    if (pages.length > 1) {
+      await refreshLoadedPages(() => getPaginatedPage<CommunityInvitesResponseBody>(endpoint, {}))
     }
   }
 
@@ -109,7 +123,7 @@ export function InviteManager({ data, communitySlug, onInviteCreated }: InviteMa
         )}
         {createdInvite && (
           <InviteCodeNotice
-            code={createdInvite}
+            code={createdInvite.code}
             onDismiss={() => setCreatedInvite(null)}
           />
         )}
@@ -121,10 +135,7 @@ export function InviteManager({ data, communitySlug, onInviteCreated }: InviteMa
             email={email}
             username={username}
             disabled={sendLoading}
-            onChange={recipient => {
-              setEmail(recipient.email)
-              setUsername(recipient.username)
-            }}
+            onChange={setRecipient}
           />
           <Button
             type='submit'
@@ -144,13 +155,13 @@ export function InviteManager({ data, communitySlug, onInviteCreated }: InviteMa
           {t('extracted.communities.inviteManager.existingInvites_cd3b70b6')}
         </h2>
         <InfiniteScroll
-          hasNextPage={hasNextPage}
-          endCursor={endCursor}
-          onLoadMore={loadMore}
-          loadingMore={loadingMore}
-          fetchError={fetchError}
-          clearError={clearError}
-          resetKey={resetKey}
+          hasNextPage={pagination.hasNextPage}
+          endCursor={pagination.endCursor}
+          onLoadMore={handleLoadMore}
+          loadingMore={pagination.loadingMore}
+          fetchError={pagination.fetchError}
+          clearError={pagination.clearError}
+          resetKey={pagination.resetKey}
           itemCount={invites.length}
           emptyState={
             <EmptyState
@@ -163,14 +174,20 @@ export function InviteManager({ data, communitySlug, onInviteCreated }: InviteMa
             />
           }
         >
-          <div className='space-y-3'>
+          <div
+            ref={listFocus}
+            className='space-y-3'
+          >
             {invites.map(invite => (
               <InviteItem
                 key={invite.id}
                 invite={invite}
                 recipient={invite.invited_user_id ? users[invite.invited_user_id] : undefined}
-                loading={loading === invite.id}
-                onRevoke={handleRevoke}
+                loading={loadingIds.has(invite.id)}
+                decision={decisions[invite.id]}
+                onRevoke={id => {
+                  void runAction(id, 'revoke', () => handleRevoke(id))
+                }}
               />
             ))}
           </div>

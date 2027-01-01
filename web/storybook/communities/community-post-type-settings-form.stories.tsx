@@ -19,6 +19,7 @@ type Story = StoryObj<typeof meta>
 export const AllPostTypes: Story = {
   args: {
     community: {
+      id: communities[0]!.id,
       slug: communities[0]!.slug,
       should_allow_review_posts: true,
       should_allow_experience_posts: true,
@@ -29,6 +30,7 @@ export const AllPostTypes: Story = {
 export const DiscussionsOnly: Story = {
   args: {
     community: {
+      id: communities[0]!.id,
       slug: communities[0]!.slug,
       should_allow_review_posts: false,
       should_allow_experience_posts: false,

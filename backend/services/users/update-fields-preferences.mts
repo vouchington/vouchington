@@ -104,6 +104,7 @@ export function hasUserFieldUpdates(options: UpdateUserOptions): boolean {
     options.community_memberships_visibility,
     options.followers_visibility,
     options.likes_visibility,
+    options.shares_visibility,
     options.direct_messages_audience,
     options.default_post_broadcast,
     options.default_post_privacy,

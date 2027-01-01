@@ -46,7 +46,7 @@ async function parseCachePurgeTags(request: Request): Promise<string[] | null> {
 
 /**
  * Handles `POST /infra/cache-purge`. Exempted from staging Basic Auth in basic-auth.mts
- * (its own secret header is the auth mechanism) and intercepted in request-handler.mts
+ * (its own secret header is the auth mechanism) and intercepted in admitted-request.mts
  * before generic `/infra/*` routing, since — unlike other `/infra/*` paths — this one is
  * handled entirely in-worker rather than proxied to the backend origin.
  */

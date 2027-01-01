@@ -25,7 +25,7 @@ function makeState(
     transferDialogUserId: member.user_id,
     setTransferDialogUserId: vi.fn<(id: string | null) => void>(),
     handleTransferOwnership: vi.fn<(userId: string) => Promise<void>>(() => Promise.resolve()),
-    loading: null,
+    loading: new Map(),
     ...overrides,
   } as unknown as CommunityMembersManagerState
 }

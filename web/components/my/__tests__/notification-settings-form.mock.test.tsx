@@ -98,7 +98,10 @@ describe('NotificationSettingsForm', () => {
         await waitFor(() => expect(updateMyEmailPreferences).toHaveBeenCalledTimes(1))
         fireEvent.click(screen.getByLabelText('Mon'))
       },
-      { moderation_email_days_of_week: [2, 3, 4, 5] },
+      {
+        moderation_email_days_of_week: [2, 3, 4, 5],
+        expected_moderation_email_days_of_week: [1, 2, 3, 4, 5],
+      },
     ],
     [
       'time',

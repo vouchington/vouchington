@@ -1,3 +1,6 @@
+import { insertTestProfileLink, setTestProfileLinkImage } from './profile-links.mts'
+import { admitImagePlacements } from '../../services/media-delivery-safety/placement-capacity.mts'
+import { withCommittedPostgresTransactionForTest } from '../postgres-transaction.mts'
 import { invalidateTestTopics } from './topics/invalidate.mts'
 import { beginTransaction } from '@data-stores/psql'
 import sql from 'sql-template-strings'
@@ -97,4 +100,19 @@ export async function setTestUserProfileImage(
     UPDATE users SET profile_image_id = ${imageId} WHERE id = ${userId}
   `)
   await query.commit()
+}
+
+export async function insertTestProfileLinkWithImage(userId: string, imageId: string) {
+  const linkId = await insertTestProfileLink(userId, { name: 'pictured' })
+  await withCommittedPostgresTransactionForTest(async transaction => {
+    await admitImagePlacements(transaction, [{ imageId }])
+    await syncImageSurfacePlacement(
+      { surfaceKind: 'user-profile-link-image', userProfileLinkId: linkId },
+      imageId,
+      userId,
+      transaction,
+    )
+    await setTestProfileLinkImage(linkId, imageId, transaction)
+  })
+  return linkId
 }

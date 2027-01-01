@@ -78,10 +78,24 @@ export function setupInfiniteScrollObserverHarness() {
     for (const cb of cbs) cb(0)
   }
 
-  function triggerIntersection(isIntersecting: boolean, target?: Element) {
+  function triggerIntersection(
+    isIntersecting: boolean,
+    target?: Element,
+    measurement?: { bottom: number; time: number },
+  ) {
     const callback = target ? callbacks.get(target) : intersectionCallback
     if (!callback) throw new Error('Target was never observed')
-    callback([{ isIntersecting, target } as IntersectionObserverEntry], {} as IntersectionObserver)
+    callback(
+      [
+        {
+          isIntersecting,
+          target,
+          time: measurement?.time,
+          boundingClientRect: measurement && { bottom: measurement.bottom },
+        } as IntersectionObserverEntry,
+      ],
+      {} as IntersectionObserver,
+    )
   }
 
   /** Deliver several queued measurements in one callback, oldest first, as a busy page does. */

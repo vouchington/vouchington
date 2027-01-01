@@ -15,18 +15,6 @@ const cases = [
   ['vote', 'set_rss_feed_item', { id, choice: 'like' }, ['votes:write']],
   ['vote', 'clear_rss_feed_item', { id }, ['votes:write']],
   [
-    'set_rss_feed_item_read',
-    'read',
-    { rss_feed_item_id: id },
-    ['rss-feed-items:read', 'rss-feed-items:write'],
-  ],
-  [
-    'set_rss_feed_item_read',
-    'unread',
-    { rss_feed_item_id: id },
-    ['rss-feed-items:read', 'rss-feed-items:write'],
-  ],
-  [
     'share_rss_feed_item',
     'share',
     { rss_feed_item_id: id },
@@ -73,7 +61,6 @@ describe('participation writes: merged option authorization', () => {
 
   it.each([
     ['vote', 'clear_topic', { id }, { choice: 'like' }],
-    ['set_rss_feed_item_read', 'read', { rss_feed_item_id: id }, { choice: 'like' }],
     ['share_rss_feed_item', 'share', { rss_feed_item_id: id }, { audience: 'all_followers' }],
     ['submit_rss_feed', 'submit', { rss_feed_url: 'https://example.com/feed.xml' }, { id }],
   ] as const)(

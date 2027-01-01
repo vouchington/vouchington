@@ -22,6 +22,7 @@ export interface MediaItemListingViewProps {
   itemListSchema: StructuredDataValue | null
   breadcrumbItems: BreadcrumbNavItem[]
   routeKey: MediaItemListingRouteKey
+  inline?: boolean
   headerActions: ReactNode
   feed: ReactNode
   aside: ElementType
@@ -34,6 +35,7 @@ export function MediaItemListingView({
   itemListSchema,
   breadcrumbItems,
   routeKey,
+  inline,
   headerActions,
   feed,
   aside,
@@ -52,7 +54,7 @@ export function MediaItemListingView({
         />
         {headerActions}
       </div>
-      <FilterBar viewToggle={<FeedViewToggle />}>
+      <FilterBar viewToggle={<FeedViewToggle inline={inline} />}>
         <NewsFilters
           searchKind={routeKey}
           showHackerNewsFilter

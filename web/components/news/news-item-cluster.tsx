@@ -12,10 +12,8 @@ import { getPostPath } from '@/lib/post-helpers'
 import { getPostSlugFromType } from '@/lib/route-configs'
 import { NewsItemStoryCard } from './news-item-cluster-story-card'
 import type { NewsItemActionContext, RenderActionsParams } from './news-item-cluster-related-items'
-import type {
-  NewsCommunityDiscussionTarget,
-  NewsCommunityDiscussionUrl,
-} from './community-discussion-types'
+import type { NewsCommunityDiscussionTarget } from './community-discussion-types'
+import { getRelatedUrls } from './related-urls'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import type { UrlEmbed } from '@/types/api-responses/posts-topics-and-feeds'
 
@@ -42,6 +40,7 @@ interface NewsItemClusterProps {
   storyItemActionContexts?: Record<string, NewsItemActionContext>
   sharedByUser?: PublicUser
   sharedAt?: string
+  shareNote?: string
 }
 
 const EMPTY_STORY_ITEM_ACTION_CONTEXTS: NonNullable<
@@ -72,6 +71,7 @@ export function NewsItemCluster({
   storyItemActionContexts = EMPTY_STORY_ITEM_ACTION_CONTEXTS,
   sharedByUser,
   sharedAt,
+  shareNote,
 }: NewsItemClusterProps) {
   const t = useTranslations()
   const [localExpanded, setLocalExpanded] = useState(false)
@@ -132,19 +132,15 @@ export function NewsItemCluster({
     />
   )
 
-  const renderPrimaryActions = (modalHref: string) => (
-    <NewsItemActions
-      item={primary}
-      election={primaryElection}
-      electionVote={primaryElectionVote}
-      relatedPosts={filteredRelatedPosts}
-      communityDiscussionTarget={communityDiscussionTarget}
-      communityDiscussionUrls={allStoryRelatedUrls}
-      viewerBookmarks={viewerBookmarks}
-      leadingHref={modalHref}
-      hasStoryPost={!!storyPost}
-    />
-  )
+  const renderPrimaryActions = (modalHref: string) =>
+    renderActions({
+      item: primary,
+      election: primaryElection,
+      electionVote: primaryElectionVote,
+      itemRelatedPosts: filteredRelatedPosts,
+      itemViewerBookmarks: viewerBookmarks,
+      modalHref,
+    })
 
   const storyPostHref = storyPost
     ? getPostPath(getPostSlugFromType(storyPost.post_type), storyPost)
@@ -154,6 +150,7 @@ export function NewsItemCluster({
   if (storyItems.length === 0 && !hasStoryHeader && !hasMoreStoryItems) {
     return (
       <NewsItemCard
+        initialRead={viewerBookmarks?.read === true}
         item={primary}
         view={view}
         badge={story ? renderOfficialBadge(primary) : null}
@@ -161,6 +158,7 @@ export function NewsItemCluster({
         embed={embeds?.[primary.id]}
         sharedByUser={sharedByUser}
         sharedAt={sharedAt}
+        shareNote={shareNote}
         footer={renderPrimaryActions}
       />
     )
@@ -168,6 +166,7 @@ export function NewsItemCluster({
 
   return (
     <NewsItemStoryCard
+      initialRead={viewerBookmarks?.read === true}
       filteredStoryItemActionContexts={filteredStoryItemActionContexts}
       isExpanded={isExpanded}
       primary={primary}
@@ -176,6 +175,7 @@ export function NewsItemCluster({
       renderPrimaryActions={renderPrimaryActions}
       setExpanded={setExpanded}
       sharedAt={sharedAt}
+      shareNote={shareNote}
       sharedByUser={sharedByUser}
       story={story}
       storyItems={storyItems}
@@ -190,11 +190,4 @@ export function NewsItemCluster({
       embeds={embeds}
     />
   )
-}
-function getRelatedUrls(items: RssFeedItem[], urlIds: string[]): NewsCommunityDiscussionUrl[] {
-  const urlsById = new Map(items.map(item => [item.url.id, item.url.url]))
-  return urlIds.flatMap(id => {
-    const url = urlsById.get(id)
-    return url ? [{ id, url }] : []
-  })
 }

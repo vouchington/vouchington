@@ -30,9 +30,11 @@ interface NewsItemStoryCardProps {
   storyLoadError?: boolean
   onLoadStoryMore?: () => void | Promise<void>
   primary: RssFeedItem
+  initialRead?: boolean
   view: FeedStyle
   sharedByUser?: PublicUser
   sharedAt?: string
+  shareNote?: string
   isExpanded: boolean
   setExpanded: (expanded: boolean) => void
   storyItemsId: string
@@ -54,9 +56,11 @@ export function NewsItemStoryCard({
   storyLoadError = false,
   onLoadStoryMore,
   primary,
+  initialRead,
   view,
   sharedByUser,
   sharedAt,
+  shareNote,
   isExpanded,
   setExpanded,
   storyItemsId,
@@ -124,11 +128,13 @@ export function NewsItemStoryCard({
         <div className='border-t border-border/50'>
           <NewsItemCard
             item={primary}
+            initialRead={initialRead}
             view={view}
             bare
             badge={renderOfficialBadge(primary)}
             sharedByUser={sharedByUser}
             sharedAt={sharedAt}
+            shareNote={shareNote}
             thumbnailUrl={thumbnailUrls?.[primary.id]}
             embed={embeds?.[primary.id]}
             footer={renderPrimaryActions}

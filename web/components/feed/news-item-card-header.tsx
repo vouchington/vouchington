@@ -31,9 +31,11 @@ export function NewsItemCardHeader({
   badge,
   sharedByUser,
   sharedAt,
+  shareNote,
   isAuthenticated,
   outboundUrl,
   authoredTitle,
+  onOpen,
 }: {
   item: Pick<
     RssFeedItem,
@@ -42,9 +44,11 @@ export function NewsItemCardHeader({
   badge?: ReactNode
   sharedByUser?: Pick<PublicUser, 'id' | 'username' | 'account_type'>
   sharedAt?: string
+  shareNote?: string
   isAuthenticated: boolean
   outboundUrl: string
   authoredTitle: string | null
+  onOpen?: () => void
 }) {
   const t = useTranslations()
   return (
@@ -53,11 +57,13 @@ export function NewsItemCardHeader({
         <SharedByline
           sharedByUser={sharedByUser}
           sharedAt={sharedAt}
+          shareNote={shareNote}
         />
         {badge}
         <Link
           href={outboundUrl}
           {...articleLink(item.id)}
+          onClick={onOpen}
           target='_blank'
           rel='nofollow noopener noreferrer'
           prefetch={false}

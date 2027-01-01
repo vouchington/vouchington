@@ -20,6 +20,7 @@ export function streamProfile(userId: string) {
       community_memberships_visibility,
       followers_visibility,
       likes_visibility,
+      shares_visibility,
       direct_messages_audience,
       default_post_broadcast,
       default_post_privacy,
@@ -32,6 +33,15 @@ export function streamProfile(userId: string) {
     FROM users
     WHERE id = ${userId}
     LIMIT 1
+  `)
+}
+
+export function streamFollowerNotes(userId: string) {
+  return createAsyncGeneratorFromCursor(sql`/* streamFollowerNotes */
+    SELECT id, action, audience, post_id, rss_feed_item_id, note, created_at
+    FROM follower_distributions
+    WHERE sender_user_id = ${userId} AND note IS NOT NULL
+    ORDER BY id
   `)
 }
 

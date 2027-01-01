@@ -5,6 +5,7 @@ import { useTranslations } from '@/lib/i18n/use-translations'
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
+import { useLoadingIds } from '@/hooks/use-loading-ids'
 import { markPostForReview, updateAdminReviewQueuePost } from '@/lib/api/client'
 import { ExposureCooldownGate } from '@/components/moderation/exposure-cooldown-gate'
 import { useExposureCooldown } from '@/components/moderation/use-exposure-cooldown'
@@ -25,7 +26,7 @@ export function AdminReviewQueueClient({
   const [isPending, startTransition] = useTransition()
   const cooldown = useExposureCooldown()
   const [posts, setPosts] = useState(initialData.results)
-  const [actionPostId, setActionPostId] = useState<string | null>(null)
+  const { loadingIds: updatingPostIds, runWithLoadingId } = useLoadingIds()
   const [syncedResults, setSyncedResults] = useState(initialData.results)
   if (syncedResults !== initialData.results) {
     setSyncedResults(initialData.results)
@@ -49,7 +50,6 @@ export function AdminReviewQueueClient({
     post: AdminReviewQueuePost,
     status: 'approved' | 'rejected' | 'in_review',
   ) {
-    setActionPostId(post.id)
     try {
       if (status === 'in_review') {
         const response = await markPostForReview(post.id)
@@ -78,8 +78,6 @@ export function AdminReviewQueueClient({
       }
     } catch (err) {
       onError(err, { fallback: t('shared.requestError.postUpdate') })
-    } finally {
-      setActionPostId(null)
     }
   }
 
@@ -101,8 +99,10 @@ export function AdminReviewQueueClient({
         <ReviewQueueTable
           posts={posts}
           pageOnly={isContinuation || has_next_page}
-          actionPostId={actionPostId}
-          onUpdate={updatePost}
+          updatingPostIds={updatingPostIds}
+          onUpdate={(post, status) => {
+            void runWithLoadingId(post.id, () => updatePost(post, status))
+          }}
           onReveal={postId => cooldown.recordReveal({ postId, surface: 'review_queue' })}
           revealDisabled={cooldown.revealBlocked}
         />

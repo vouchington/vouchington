@@ -20,10 +20,35 @@ count, and redacted event class. Do not print or persist payloads, receipt
 handles, tokens, account identifiers, or resource names. Never acknowledge,
 delete, redrive, or purge queue messages during diagnosis.
 
+Deployed services write redacted errors to the console even when Sentry is enabled.
+For platform eval rejections, correlate the job and provider request IDs with the bounded provider explanation when available.
+
 Error monitoring is optional. Missing or invalid monitoring configuration
 disables telemetry without blocking the application; investigate through the
 remaining approved signals. Stop on denied access, an environment mismatch, or
 an action that would mutate data or infrastructure.
+
+## Slow API requests
+
+The API writes one stdout line for each request that took one second or more, measured until the
+response closed
+([`slow-request-log.mts`](../../backend/api/context/slow-request-log.mts)). Event streams are not logged.
+
+```text
+[slow-request] GET /api/v1/feeds/rss_feed_items/:feed_type status=200 total_ms=2140 first_byte_ms=310 queries=41 summed_query_ms=3900 slowest_queries=getRssFeedItemFeedIds:1x:1200ms,getRssFeedItemsByIdBatch:2x:640ms
+```
+
+| Field             | Meaning                                                                          |
+| ----------------- | -------------------------------------------------------------------------------- |
+| route             | Registered pattern, or `unmatched`; never the path or query string               |
+| `status`          | Response status, or `-` when no headers were sent                                |
+| `client_aborted`  | Present only when the response closed before it was fully written                |
+| `first_byte_ms`   | Time until the response headers were written                                     |
+| `summed_query_ms` | Queries overlap, so this is not wall time and can exceed `total_ms`              |
+| `slowest_queries` | Up to five query annotations as `name:<count>x:<summed>ms`, largest summed first |
+
+A query's duration includes the wait for a pool connection, except on a borrowed client such as a
+transaction's. A cursor's duration lasts until it closes.
 
 ## Escalation
 

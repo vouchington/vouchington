@@ -43,7 +43,9 @@
   },
   "devDependencies": {
     "@agents/post-classifier": "workspace:^",
+    "@anthropic-ai/sdk": "^1.25.0",
     "@voucha/test-helpers": "workspace:^",
+    "openai": "^7.82.1",
     "vitest": "^5.1.2"
   }
 }

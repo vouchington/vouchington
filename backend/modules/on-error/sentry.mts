@@ -12,9 +12,7 @@ const sentryInitOptions = createVouchaSentryInitOptions({
   filter: { isExpected: isExpectedCrawlerOperationalError },
 })
 
-export const sentryEnabled = sentryInitOptions.enabled
-
-if (sentryEnabled) {
+if (sentryInitOptions.enabled) {
   // Vitest can reload this module in a fork while the SDK client and its hooks stay active.
   const alreadyCapturingInCi =
     sentryInitOptions.environment === 'ci' &&

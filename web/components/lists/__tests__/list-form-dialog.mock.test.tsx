@@ -1,5 +1,6 @@
 import '@/test-helpers/next-navigation.mock-support'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { ApiError } from '@vouchington/api-client'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { List } from '@/types/api-responses'
 
@@ -163,6 +164,22 @@ describe('ListFormDialog', () => {
     expect(field).toBeInvalid()
     expect(field).toHaveAccessibleDescription(expect.stringContaining('characters or fewer'))
     expect(save).toBeDisabled()
+  })
+
+  it('offers to recover a draft if another session deleted the list', async () => {
+    const error = new ApiError('List not found', 404)
+    updateList.mockRejectedValueOnce(error)
+    void renderDialog(list)
+    fireEvent.change(nameField(), { target: { value: 'New draft' } })
+    const save = screen.getByRole('button', { name: 'Save changes' })
+    fireEvent.click(save)
+    await waitFor(() => expect(save).toBeEnabled())
+    expect(onError).toHaveBeenCalledExactlyOnceWith(error, {
+      fallback: 'This entry is no longer available. Copy your changes before reloading.',
+      useServerMessage: false,
+    })
+    expect(nameField()).toHaveValue('New draft')
+    expect(nameField()).not.toHaveAttribute('readonly')
   })
 
   it('keeps the form and its text when the save fails', async () => {

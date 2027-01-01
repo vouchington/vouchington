@@ -2,7 +2,7 @@ import { navigateTo } from '../../helpers/hydration.mts'
 import { test, expect } from '../../helpers/test.mts'
 import { AUTH_STATE } from '../../helpers/auth-state.mts'
 import { MOBILE_VIEWPORTS, randomSuffix, requireTestValue } from '@vouchington/playwright'
-import { withCleanUser } from '../../helpers/auth.mts'
+import { loginAsUser, withCleanUser } from '../../helpers/auth.mts'
 import { SHORT_WAIT_TIMEOUT_MS } from '../../helpers/timeouts.mts'
 
 test.describe('My Profile', () => {
@@ -34,6 +34,41 @@ test.describe('My Profile', () => {
 
     await expect(page.locator('[data-sonner-toast][data-type="error"]')).toBeVisible({
       timeout: SHORT_WAIT_TIMEOUT_MS,
+    })
+  })
+
+  test('an unchanged older tab cannot restore an earlier biography', async ({
+    page,
+    withMonitoredPage,
+  }) => {
+    const user = await withCleanUser(page)
+    await navigateTo(page, '/my/profile')
+    const bio = page.locator('textarea#markdown')
+    const save = page.getByTestId('profile-save-button')
+    await expect(bio).toBeEnabled()
+    await bio.pressSequentially('Old biography')
+    await save.click()
+    await expect(page.getByText('Profile updated', { exact: true })).toBeVisible()
+
+    await withMonitoredPage(async older => {
+      await loginAsUser(older, user.id)
+      await navigateTo(older, '/my/profile')
+      const oldBio = older.locator('textarea#markdown')
+      await expect(oldBio).toHaveValue('Old biography')
+      await bio.clear()
+      await bio.pressSequentially('Revised biography')
+      await bio.press('Tab')
+      await expect(save).toBeFocused()
+      await save.press('Enter')
+      await expect(bio).toBeEnabled()
+      await expect(save).toBeFocused()
+      await expect(save).toBeDisabled()
+      await expect(older.getByTestId('profile-save-button')).toBeDisabled()
+      await oldBio.press('Control+Enter')
+    })
+    await withMonitoredPage(async visitor => {
+      await navigateTo(visitor, `/user/${user.username}`)
+      await expect(visitor.getByText('Revised biography', { exact: true }).first()).toBeVisible()
     })
   })
 

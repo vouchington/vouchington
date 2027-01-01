@@ -2,9 +2,10 @@
 // Run one registered suite under bun test. The CI planner's file selection can only narrow
 // the project's include and exclude globs from vitest.config.mts.
 import { spawnSync } from 'node:child_process'
-import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync } from 'node:fs'
 import { relative, resolve } from 'node:path'
 import { isDeepStrictEqual, parseArgs } from 'node:util'
+import { keepRepositoryCoverage } from './repository-coverage.mts'
 import { checkBunSkips } from './junit.mts'
 import { nodeSetup, suites } from './suites.mts'
 
@@ -180,12 +181,7 @@ if (setup) {
 } else {
   run = spawnSync(process.execPath, args, options)
 }
-// Bun reports every file a test loads, even a temporary one outside the repository. The coverage
-// check rejects a whole report that names a path outside its root, so drop those records.
 const lcovFile = coverageDir ? resolve(root, coverageDir, 'lcov.info') : undefined
-if (lcovFile && existsSync(lcovFile)) {
-  const records = readFileSync(lcovFile, 'utf8').split(/(?<=^end_of_record\n)/m)
-  writeFileSync(lcovFile, records.filter(record => !/^SF:(?:\.\.\/|\/)/m.test(record)).join(''))
-}
+if (lcovFile && existsSync(lcovFile)) keepRepositoryCoverage(lcovFile)
 if (run.status === 0 && junit) checkBunSkips(resolve(root, junit))
 process.exit(run.status ?? 1)

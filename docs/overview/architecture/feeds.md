@@ -2,6 +2,12 @@
 
 Personalized post and RSS feed item feeds for logged-in users. Feeds are filtered by the user's follow graph, mute/block lists, and vote scores. Posts support both chronological (`sort=new`) and trending (`sort=hot`) ordering.
 
+## News reading views
+
+The [compact view](news-compact.png) opens articles in a modal. The [inline view](news-inline.png) requests article bodies with each page and links to other sources in the same story. The browser remembers the selected view.
+
+Only inline reading saves read marks as the reader scrolls past article ends. Mark unread stops tracking that article until the reader opens it again. Pending marks are sent when leaving the view, with the original viewer ID checked against the authenticated session.
+
 ## Query Pipeline
 
 The item publication window and one shared inspection cap bound the RSS page query. Longer requested ranges use the personal feed's maximum horizon. Narrower ranges remain narrower. Direct items use their publication tuple, while shares retain their independent delivery tuple and metadata. Both the target item and the share delivery must fit the requested horizon. Live item, follow or score changes can change results between requests.

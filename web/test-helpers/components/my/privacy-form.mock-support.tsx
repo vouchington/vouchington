@@ -75,6 +75,7 @@ function makeSettings(overrides?: Partial<Record<string, string>>) {
     community_memberships_visibility: 'everyone' as UserPrivacyAudience,
     followers_visibility: 'everyone' as UserPrivacyAudience,
     likes_visibility: 'everyone' as UserPrivacyAudience,
+    shares_visibility: 'everyone' as UserPrivacyAudience,
     direct_messages_audience: 'everyone' as UserPrivacyAudience,
     default_post_broadcast: 'everyone',
     default_post_privacy: 'public',

@@ -109,7 +109,6 @@
 {"key":"2bfc953906bd0207639fa1578ff0a795#1","file":"backend/services/data-retention/cleanup-moderation-candidates.mts","category":"for-update"}
 {"key":"2c82e84a9db621552f0ae53b9de3f716#1","file":"backend/services/copyright-notices/retention-caseless-history.mts","category":"for-share"}
 {"file":"backend/services/eval-runner/usage.mts","key":"2dcfbc3cdc4cb6c5156980500b35f3d1#1","reason":"executor SQL could not be resolved","count":1}
-{"file":"backend/services/rss-feed-items/search.mts","key":"2e0ec64a5fe336335d85d8d884246644#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/urls-hostnames/update.mts","key":"2e55d2165f0c43e7b305e196aa5f1885#1","reason":"executor SQL could not be resolved","count":1}
 {"key":"2ed770ff0f0139db40bf9c53184068be#1","file":"backend/services/data-retention/cleanup-unlinked-friend-edges.mts","category":"for-update"}
 {"key":"2ed9e79a8ba473b588d5d2b5e0e4bb28#1","file":"backend/services/classifiers/change-classifier-candidate-threshold.mts","category":"for-update"}
@@ -201,7 +200,6 @@
 {"key":"53ef6fb09087b20585b2de824a268200#1","file":"backend/services/bluesky-accounts/native-callback-failure.mts","category":"for-update"}
 {"file":"backend/services/copyright-notices/dsa-statement-submission-sweep.mts","key":"5478f371e5eddb5b101034ed7853e1e9#1","reason":"executor SQL could not be resolved","count":1}
 {"key":"565fc2be620a34bbaf0c4f2a39afa07c#1","file":"backend/services/copyright-notices/appeal-recommendations.mts","category":"for-share"}
-{"file":"backend/services/posts/search/get-posts-by-url-ids.mts","key":"56e85073193da377acbbe722b5708183#1","reason":"executor SQL could not be resolved","count":1}
 {"key":"570d9ce8c3f29207db15601f86d4ab5a#1","file":"backend/services/data-retention/cleanup-unlinked-friend-edges.mts","category":"skip-locked"}
 {"file":"backend/services/oauth-accounts/sign-in-methods.mts","key":"57ae762b3b59856defcfe1c95a2ad270#1","reason":"executor SQL could not be resolved","count":1}
 {"key":"580b16d5b256ffb44b86da70f9e19b35#1","file":"backend/services/review-disputes/create-dispute-draft.mts","category":"for-update"}
@@ -209,7 +207,6 @@
 {"file":"backend/services/fediverse-instances/integration-status.mts","key":"58574a7dc6c90e9e13371494384477f4#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/entity-relations/mentioned.mts","key":"58ce8dd2394e0fc12102f83318685bf7#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/communities/publications/pinned.mts","key":"58ff617537e295ba8530afc30bf2ad85#1","reason":"executor SQL could not be resolved","count":1}
-{"file":"backend/services/communities/publications/pinned.mts","key":"58ff617537e295ba8530afc30bf2ad85#2","reason":"executor SQL could not be resolved","count":1}
 {"key":"58ff732d573c7a63c1d1fad9535c3e41#1","file":"backend/services/data-retention/cleanup-import-batches.mts","category":"for-update"}
 {"file":"backend/services/comments/ancestors.mts","key":"59123c0fd20343aeadead454d68287b7#1","reason":"executor SQL could not be resolved","count":1}
 {"key":"5996df7be93b55b1e7e02b015988b916#1","file":"backend/services/data-retention/cleanup-auth-session-candidates.mts","category":"for-update"}
@@ -411,7 +408,6 @@
 {"file":"backend/services/individuals-households/household-invitations/invitations.mts","key":"9c1064fc7b816bfda71ddc662f51e081#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/reporting-daily-rollups/read-growth.mts","key":"9cae97528a0752e95002b0e115f0e2cb#1","reason":"executor SQL could not be resolved","count":1}
 {"key":"9cc127098f2badfef0c2285ea5653006#1","file":"backend/services/memberships/provider-source.mts","category":"for-update"}
-{"file":"backend/services/stories/get-post-stories.mts","key":"9cf97e38eb9a67ea7efcf9d17a050a25#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/copyright-notices/ai-run-retention.mts","key":"9d7f78cc90b2978c7fbc3b5d0f4e2161#1","reason":"executor SQL alternatives are incomplete","count":1}
 {"file":"backend/services/posts/check-privacy-access-batch.mts","key":"9da7b9503f844333d5398b3a5ede0b26#1","reason":"executor SQL could not be resolved","count":1}
 {"key":"9daac1fc5cf83cf5bc068d35539474f8#1","file":"backend/services/data-retention/cleanup-oauth-friend-edges.mts","category":"skip-locked"}
@@ -440,6 +436,7 @@
 {"file":"backend/services/data-retention/cleanup-payment-cursor-page.mts","key":"a3b37ddcc170eed688381da93ed1e69e#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/hostname-blocking/cleanup-operation.mts","key":"a3fd4ff203e1b1e9cdcf982a7f4e1ce5#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/rss-feeds/update.mts","key":"a4032e1a7040914f7a1e1ecfcd494696#1","reason":"executor SQL could not be resolved","count":1}
+{"file":"backend/services/rss-feed-items/search.mts","key":"a437d7728c5f3fe2f0113ef8e3ffab17#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/crawl-chunks/create.mts","key":"a45892ffdd288aa2909489eb13c3df8c#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/classifier-runs/run-reservation.mts","key":"a515cdefa98bed8ff1f892d7c50ec6e2#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/moderation-appeals/get.mts","key":"a56af7515ed44f29c0b4204e8cecdad6#1","reason":"executor SQL could not be resolved","count":1}
@@ -692,6 +689,7 @@
 {"file":"backend/services/jwt-session/device-authority-rotation.mts","key":"f9c07d85fd981fa153ce701a827c6067#1","reason":"executor SQL could not be resolved","count":1}
 {"key":"fa16aecffdb62cd3add229e3e64ad694#1","file":"backend/services/data-retention/cleanup-operational-tombstone-candidates.mts","category":"skip-locked"}
 {"file":"backend/services/data-retention/cleanup-payment-cursor-page.mts","key":"fa7e84a129ff8d0793da5fa3546e8533#1","reason":"executor SQL could not be resolved","count":1}
+{"file":"backend/services/copyright-notices/staydown-matches.mts","key":"fac4850ee0f75ef2d5ea40269200f69f#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/communities/archive.mts","key":"fb83da716b64d2edaf7867468323426d#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/communities/archive.mts","key":"fb83da716b64d2edaf7867468323426d#2","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/data-retention/cleanup-payment-cursor-page.mts","key":"fbc4fc3db83a6713699ea206dd007615#1","reason":"executor SQL could not be resolved","count":1}

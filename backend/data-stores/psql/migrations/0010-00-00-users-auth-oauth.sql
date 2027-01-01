@@ -160,6 +160,7 @@ CREATE TABLE IF NOT EXISTS users (
   community_memberships_visibility user_privacy_audiences NOT NULL DEFAULT 'everyone',
   followers_visibility user_privacy_audiences NOT NULL DEFAULT 'everyone',
   likes_visibility user_privacy_audiences NOT NULL DEFAULT 'everyone',
+  shares_visibility user_privacy_audiences NOT NULL DEFAULT 'everyone',
   default_post_broadcast broadcast_types NOT NULL DEFAULT 'everyone',
   default_post_privacy privacy_types NOT NULL DEFAULT 'public',
   direct_messages_audience user_privacy_audiences NOT NULL DEFAULT 'everyone',
@@ -302,6 +303,7 @@ COMMENT ON COLUMN users.topic_follows_visibility IS 'Privacy: who can see this u
 COMMENT ON COLUMN users.rss_feed_follows_visibility IS 'Privacy: who can see this user''s RSS feed follows.';
 COMMENT ON COLUMN users.community_memberships_visibility IS 'Privacy: who can see this user''s community memberships.';
 COMMENT ON COLUMN users.followers_visibility IS 'Privacy: who can see this user''s followers.';
+COMMENT ON COLUMN users.shares_visibility IS 'Privacy: who can see this user''s shares.';
 COMMENT ON COLUMN users.likes_visibility IS 'Privacy: who can see this user''s likes.';
 COMMENT ON COLUMN users.direct_messages_audience IS 'Privacy: who can send this user direct messages.';
 COMMENT ON COLUMN users.default_post_broadcast IS 'Default audience setting for new posts.';

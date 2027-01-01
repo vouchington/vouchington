@@ -1,6 +1,6 @@
 import { write } from '@data-stores/psql'
 import { enqueueStaydownHash } from '@queues/content-analysis/enqueues/image-jobs'
-import sql from 'sql-template-strings'
+import sql, { type SQLStatement } from 'sql-template-strings'
 import { drainBatchedWrite } from './bounded-reads.mts'
 import { isCopyrightStaydownMatchingEnabled } from './config.mts'
 import { staydownExactMatchCandidateEligibleSql } from './staydown-exact-match-sql.mts'
@@ -90,6 +90,17 @@ export async function recordCopyrightStaydownExactMatchesForSurfaceOwner(input: 
     input.surface === 'user'
       ? sql`surface.user_id = ${input.ownerId}::uuid`
       : sql`surface.topic_id = ${input.ownerId}::uuid`
+  return recordSurfaceMatches(ownerFilter)
+}
+
+/** Check both community slots and pictured links in one write per reconciliation page. */
+export async function recordReconciledSurfaceMatches(communityIds: string[], linkIds: string[]) {
+  if (!communityIds.length && !linkIds.length) return 0
+  return recordSurfaceMatches(sql`(surface.community_id = ANY(${communityIds}::uuid[])
+    OR surface.user_profile_link_id = ANY(${linkIds}::uuid[]))`)
+}
+
+async function recordSurfaceMatches(ownerFilter: SQLStatement) {
   const query = sql`/* recordCopyrightStaydownExactMatchesForSurfaceOwner */
     INSERT INTO copyright_staydown_matches (
       copyright_staydown_entry_id, image_id, uploaded_by_id, match_kind, hamming_distance
@@ -113,6 +124,9 @@ export async function recordCopyrightStaydownExactMatchesForSurfaceOwner(input: 
       SET match_kind = 'exact', hamming_distance = 0
       WHERE copyright_staydown_matches.match_kind = 'perceptual'
   `)
+  // `.no-mistakes/postgres-locks.json` lists this call as unresolved because the caller supplies
+  // `ownerFilter`. That is safe: every filter in this file is a plain comparison of owner ids, and
+  // the statement has no FOR UPDATE, FOR SHARE, LOCK TABLE or advisory lock.
   const { rowCount } = await write(query)
   return rowCount ?? 0
 }

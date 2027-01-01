@@ -19,6 +19,7 @@ function everyList(visible: boolean) {
     topics_following: visible,
     rss_feeds_following: visible,
     communities_member: visible,
+    shares: visible,
   }
 }
 
@@ -137,6 +138,7 @@ describe('metrics', () => {
         topic_follows_visibility: 'nobody',
         rss_feed_follows_visibility: 'nobody',
         community_memberships_visibility: 'nobody',
+        shares_visibility: 'nobody',
       })
 
       const anonymousMetrics = await getUserMetricsByAnyCached(fixture.owner.id)
@@ -171,6 +173,7 @@ describe('metrics', () => {
         topic_follows_visibility: 'followers',
         rss_feed_follows_visibility: 'followers',
         community_memberships_visibility: 'followers',
+        shares_visibility: 'followers',
       })
 
       const ownerMetrics = await getOwnerProfileMetricsCached(fixture.owner)

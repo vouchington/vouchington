@@ -16,7 +16,11 @@ describe('individual card storage errors', () => {
     const card = await createIndividualCard(user, user, topic.id)
     const update = (dates: { opened_on?: string | null; closed_on?: string | null }) =>
       updateIndividualCardById(user, user, card.id, dates)
-    const invalid = { status: 422, message: 'The closing date cannot be before the opening date.' }
+    const invalid = {
+      status: 422,
+      code: 'CARD_DATE_ORDER_INVALID',
+      message: 'The closing date cannot be before the opening date.',
+    }
     const day = '2025-03-01'
 
     await expect(update({ opened_on: day, closed_on: '2024-03-01' })).rejects.toMatchObject(invalid)

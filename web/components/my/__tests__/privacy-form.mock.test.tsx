@@ -67,6 +67,13 @@ vi.mock(
           >
             Change follows visibility
           </button>
+          <button
+            type='button'
+            disabled={pending.has('shares_visibility')}
+            onClick={() => onChange('shares_visibility', 'everyone')}
+          >
+            Make shares public
+          </button>
         </div>
       ),
       ProfileVisibilitySection: () => <section>Profile visibility</section>,
@@ -155,6 +162,28 @@ describe('PrivacyForm', () => {
     )
     fireEvent.click(retry)
     expect(refresh).toHaveBeenCalledOnce()
+  })
+
+  it('refreshes this tab’s share audience only once the privacy update succeeds', async () => {
+    const patch = Promise.withResolvers<Awaited<ReturnType<typeof updateMyUser>>>()
+    vi.mocked(updateMyUser).mockReturnValueOnce(patch.promise)
+    const user = { ...defaultUser, shares_visibility: 'followers' as const }
+    render(<PrivacyForm initialUser={user} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Make shares public' }))
+    expect(updateMyUser).toHaveBeenCalledWith(user.id, { shares_visibility: 'everyone' })
+    expect(refresh).not.toHaveBeenCalled()
+    await act(async () => {
+      patch.resolve({ user: { account_type: null, id: user.id, roles: [] } })
+    })
+    expect(refresh).toHaveBeenCalledOnce()
+  })
+
+  it('keeps the previous share audience after a failed privacy update', async () => {
+    vi.mocked(updateMyUser).mockRejectedValueOnce(new Error('offline'))
+    render(<PrivacyForm initialUser={{ ...defaultUser, shares_visibility: 'followers' }} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Make shares public' }))
+    await waitFor(() => expect(mockOnError).toHaveBeenCalledOnce())
+    expect(refresh).not.toHaveBeenCalled()
   })
 
   it('updates string privacy settings for the current user', async () => {

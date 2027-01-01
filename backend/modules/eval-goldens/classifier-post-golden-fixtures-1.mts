@@ -26,12 +26,12 @@ export const classifierPostGoldenFixtures1: readonly ClassifierGoldenFixture[] =
     state:
       'I built a travel-planning service for award flights. Use my referral link to subscribe and follow my channel for weekly tips.',
     rationale:
-      'An author promoting their own service and channel should be tagged as self-promotion.',
+      'The author offers a travel-planning service to subscribers and promotes it and their channel.',
     expected: expectations(
       postClassifierKeys,
-      ['self-promotion'],
+      ['selling', 'for-hire', 'self-promotion'],
       'The text does not meet this candidate definition.',
-      'The author explicitly promotes their own service and channel.',
+      'The author offers to plan award travel for subscribers and promotes the service with a referral link.',
     ),
   },
   {

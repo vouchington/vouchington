@@ -1,6 +1,6 @@
 import { navigateTo, reloadPage } from '../../helpers/hydration.mts'
 import { expect, test } from '../../helpers/test.mts'
-import { withCleanUser } from '../../helpers/auth.mts'
+import { loginAsUser, withCleanUser } from '../../helpers/auth.mts'
 import { updateEmailPreferences } from '../../../backend/services/users/email-preferences.mts'
 
 const DAYS_OF_WEEK = [1, 2, 3, 4, 5, 6, 7] as const
@@ -138,5 +138,58 @@ test.describe('My Notification Settings', () => {
       await expect(page.getByTestId('engagement-emails-toggle')).toBeVisible()
       await expect(retryButton).toHaveCount(0)
     })
+  })
+})
+
+test.describe('Changing moderation weekdays in two sessions', () => {
+  test.use({ allowErrorToasts: 'The stale selection must be rejected' })
+
+  test('adding Friday cannot silently restore Monday', async ({ page, withMonitoredPage }) => {
+    const user = await withCleanUser(page)
+    await updateEmailPreferences(user.id, {
+      is_moderation_emails_enabled: true,
+      moderation_email_timezone: 'UTC',
+      moderation_email_cadence: 'selected_days',
+      moderation_email_days_of_week: [1, 2, 3],
+    })
+    await navigateTo(page, '/my/notification-settings')
+    const monday = page.getByTestId('moderation-email-day-1')
+    await expect(monday).toBeChecked()
+    await withMonitoredPage(async older => {
+      await loginAsUser(older, user.id)
+      await navigateTo(older, '/my/notification-settings')
+      const friday = older.getByTestId('moderation-email-day-5')
+      await expect(older.getByTestId('moderation-email-day-1')).toBeChecked()
+      await monday.click()
+      await expect(page.getByText('Notification setting updated')).toBeVisible()
+      const release = Promise.withResolvers<void>()
+      const endpoint = '**/api/v1/my/email-preferences'
+      await older.route(endpoint, async route => {
+        if (route.request().method() === 'GET') await release.promise
+        await route.continue()
+      })
+      try {
+        const refreshing = older.waitForRequest(
+          request =>
+            request.method() === 'GET' && request.url().endsWith('/api/v1/my/email-preferences'),
+        )
+        await friday.click()
+        await refreshing
+        await expect(
+          older.getByText('Your email days changed elsewhere. Review the selection and try again.'),
+        ).toBeVisible()
+        await expect(friday).not.toBeChecked()
+        await expect(friday).toBeDisabled()
+        await expect(older.getByTestId('engagement-emails-toggle')).toBeEnabled()
+      } finally {
+        release.resolve()
+      }
+      await expect(older.getByTestId('moderation-email-day-1')).not.toBeChecked()
+      await friday.click()
+      await expect(older.getByText('Notification setting updated')).toBeVisible()
+    })
+    await reloadPage(page)
+    await expect(monday).not.toBeChecked()
+    await expect(page.getByTestId('moderation-email-day-5')).toBeChecked()
   })
 })

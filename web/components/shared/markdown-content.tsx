@@ -3,7 +3,7 @@ import {
   sanitizeHtmlFragmentDemotingHeadings,
 } from '@vouchington/html-sanitizer'
 import { getContentLanguageDir } from '@ts-shared/languages/content-languages'
-import { renderHtmlFragment } from './html-fragment'
+import { addLazyLoadingToImages, renderHtmlFragment } from './html-fragment'
 import { MarkdownContentEnhancer } from './markdown-content-enhancer'
 import type { MarkdownContentFeatures } from './markdown-content-features'
 
@@ -12,6 +12,7 @@ interface MarkdownContentProps {
   markdown?: string | null
   className?: string
   preview?: boolean
+  lazyImages?: boolean
   /**
    * ISO 639-1 language of this content. Required so a call site chooses a
    * language explicitly. Null or undefined means the language is not known yet:
@@ -33,13 +34,15 @@ export function MarkdownContent({
   features,
   lang,
   preview = false,
+  lazyImages = false,
 }: MarkdownContentProps) {
   const htmlLang = lang ?? ''
-  const contentHtml = preview
+  const safeHtml = preview
     ? sanitizeHtmlFragmentDemotingHeadings(html)
     : html
       ? sanitizeHtmlFragment(html)
       : undefined
+  const contentHtml = safeHtml && lazyImages ? addLazyLoadingToImages(safeHtml) : safeHtml
 
   if (contentHtml) {
     const htmlClassName = className ? `markdown-content ${className}` : 'markdown-content'

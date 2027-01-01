@@ -6,6 +6,7 @@ import type { UserMetrics } from '@/types/user-metrics'
 export type TopLevelTabName =
   | 'about'
   | 'posts'
+  | 'shared'
   | 'topics'
   | 'friends'
   | 'sources'
@@ -38,6 +39,12 @@ const TOP_LEVEL_TABS: TopLevelTabConfig[] = [
     targets: [{ suffix: '/posts' }],
     routePrefixes: id =>
       ['/posts', '/discussions', '/reviews', '/comments'].map(s => createUserPathname(id, s)),
+  },
+  {
+    name: 'shared',
+    label: 'shared.profile.shares',
+    targets: [{ suffix: '/shared', list: 'shares' }],
+    routePrefixes: id => [createUserPathname(id, '/shared')],
   },
   {
     name: 'topics',

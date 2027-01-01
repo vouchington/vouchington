@@ -1,3 +1,4 @@
+import { FOLLOWER_SCENARIO_IDS } from './follower-scenario-ids.mts'
 import { RSS_SEARCH_SCENARIOS } from './rss-search-scenarios.mts'
 import { RELATION_SCENARIOS } from './relation-scenarios.mts'
 import { SIGNED_OUT_SEARCH_ENTITY_IDS } from './signed-out-search-scenario-ids.mts'
@@ -187,13 +188,7 @@ export const SEARCH_ENTITIES_SCENARIO_IDS: readonly string[] = [
   'vote-aggregation-post',
   'vote-aggregation-topic',
   'vote-weight-factors',
-  'follower-distribution-rate-limit-post_share',
-  'follower-distribution-rate-limit-post_send',
-  'follower-distribution-rate-limit-rss_feed_item_share',
-  'follower-distribution-rate-limit-rss_feed_item_send',
-  'follower-distribution-selected-recipients',
-  'follower-retention-deliveries',
-  'follower-retention-selected',
+  ...FOLLOWER_SCENARIO_IDS,
   'community-moderation-run-recovery',
   'spam-content-hash-duplicate',
   'spam-embeddings-similarity',

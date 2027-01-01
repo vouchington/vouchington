@@ -8,6 +8,7 @@ import {
 } from '@/test-helpers/components/news/news-item-cluster-list.mock-support'
 import { getPaginatedPage } from '@/lib/api/client'
 import { setupInfiniteScrollObserverHarness } from '@/test-helpers/infinite-scroll-observer-harness'
+import { MAX_CONSECUTIVE_EMPTY_PAGES } from '@/components/shared/use-consecutive-empty-pages'
 import type { RssFeedItemsFeedResponseBody } from '@/types/rss-feed-items'
 
 const endpoint = '/api/v1/feeds/rss_feed_items/any'
@@ -35,6 +36,37 @@ describe('NewsItemClusterList empty page with a next page', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     localStorage.clear()
+  })
+
+  it('pauses unread scans at the bound and keeps the filter on manual continuation', async () => {
+    const fetchPage = vi.mocked(getPaginatedPage)
+    fetchPage.mockImplementation(async (_endpoint, params) => {
+      const page = Number(String(params?.after).split('-')[1]) + 1
+      if (page > MAX_CONSECUTIVE_EMPTY_PAGES) return storyPage(page)
+      return {
+        ...emptyPageWithMore,
+        page_info: { ...emptyPageWithMore.page_info, end_cursor: `cursor-${page}` },
+      }
+    })
+    renderClusterList(emptyPageWithMore, {
+      nextPageEndpoint: endpoint,
+      nextPageParams: { read: false },
+    })
+    for (let attempt = 0; attempt < MAX_CONSECUTIVE_EMPTY_PAGES; attempt += 1) {
+      flushRaf()
+      await act(async () => triggerIntersection(true))
+      expect(screen.queryByText('No news found')).toBeNull()
+    }
+    expect(fetchPage).toHaveBeenCalledTimes(MAX_CONSECUTIVE_EMPTY_PAGES - 1)
+    fireEvent.click(screen.getByRole('button', { name: 'Load more' }))
+    expect(
+      await screen.findByText(`Story article ${MAX_CONSECUTIVE_EMPTY_PAGES + 1}`),
+    ).toBeVisible()
+    expect(fetchPage).toHaveBeenLastCalledWith(endpoint, {
+      read: false,
+      after: `cursor-${MAX_CONSECUTIVE_EMPTY_PAGES}`,
+    })
+    fetchPage.mockReset()
   })
 
   it('hides the empty state and requests the next page', async () => {

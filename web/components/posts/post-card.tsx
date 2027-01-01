@@ -2,13 +2,12 @@
 
 import dynamic from 'next/dynamic'
 import { HoverableCard } from '@/components/shared/hoverable-card'
-import { SharedByline } from '@/components/shared/shared-byline'
+import { SharedByline, type ShareAttribution } from '@/components/shared/shared-byline'
 import { getEffectiveContentLanguage } from '@ts-shared/languages/content-languages'
 import { postRouteConfigs } from '@/lib/route-configs'
 import { useAuth } from '@/lib/auth/context'
 import { isModerationStaff } from '@/lib/auth/account-type'
 import type { AgentModeration, AgentModerationElection } from '@/types/agents'
-import type { PublicUser } from '@/types/user'
 import type { ElectionVote, Post, PostCommunity, PostElection, PostMetrics } from '@/types/posts'
 import type { UrlEmbed } from '@/types/api-responses'
 import { LinkPostMedia } from './link-post-media'
@@ -22,13 +21,14 @@ import { HackerNewsReferenceLabel } from '@/components/hacker-news/hacker-news-r
 import { PostCardTitle } from './post-card/post-card-title'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { cn } from '@/lib/utils'
+import { useReadBookmark } from '@/components/shared/use-read-bookmark'
 
 // ast-grep-ignore: no-dynamic-server-components -- target component has 'use client'
 const FollowerShareActions = dynamic(() =>
   import('@/components/shared/follower-share-actions').then(mod => mod.FollowerShareActions),
 )
 
-interface PostCardProps {
+interface PostCardProps extends ShareAttribution {
   post: Post
   metrics?: PostMetrics
   election?: PostElection
@@ -39,12 +39,11 @@ interface PostCardProps {
   electionVote?: ElectionVote
   view?: 'card' | 'compact'
   filterReviewTopicIds?: string[]
-  sharedByUser?: PublicUser
-  sharedAt?: string
   priority?: boolean
   hideDownCount?: boolean
   initialSaved?: boolean
   initialHidden?: boolean
+  initialRead?: boolean
   onHide?: (postId: string) => void
   community?: PostCommunity | null
   hideBookmarkActions?: boolean
@@ -64,10 +63,12 @@ export function PostCard({
   filterReviewTopicIds,
   sharedByUser,
   sharedAt,
+  shareNote,
   priority,
   hideDownCount = false,
   initialSaved = false,
   initialHidden = false,
+  initialRead = false,
   onHide,
   community,
   hideBookmarkActions,
@@ -75,6 +76,7 @@ export function PostCard({
 }: PostCardProps) {
   const t = useTranslations()
   const { currentUser } = useAuth()
+  const { read } = useReadBookmark('post', post.id, initialRead)
   const currentUserId = currentUser?.id ?? null
   const isStaff = isModerationStaff(currentUser)
   const config = Object.values(postRouteConfigs).find(c => c.postTypes?.includes(post.post_type))
@@ -100,7 +102,7 @@ export function PostCard({
   return (
     <HoverableCard
       className={cn(
-        'relative overflow-hidden p-0 [content-visibility:auto]',
+        'relative overflow-hidden p-0 [content-visibility:auto] data-[read=true]:bg-muted/30',
         // Mean content heights for mixed text and image posts at 390px. Auto remembers each measured card.
         view === 'compact'
           ? '[contain-intrinsic-size:auto_299px]'
@@ -108,6 +110,7 @@ export function PostCard({
       )}
       data-pw='post-card-root'
       data-post-slug={post.slug ?? undefined}
+      data-read={read}
     >
       {view === 'card' && shareActions ? (
         <div className='absolute right-2 top-2 z-20'>{shareActions}</div>
@@ -118,6 +121,7 @@ export function PostCard({
             <SharedByline
               sharedByUser={sharedByUser}
               sharedAt={sharedAt}
+              shareNote={shareNote}
               className={view === 'card' && shareable ? 'pr-14' : undefined}
             />
           ) : null}

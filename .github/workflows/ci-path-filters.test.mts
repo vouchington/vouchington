@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest'
 
 import { assertNoWorkflowViolations } from '../test-helpers/workflow-fixtures.mts'
 import {
+  deploysOnChange,
   primaryPathFilters,
   runtimePathFilters,
 } from '../test-helpers/path-filter-test-fixtures.mts'
@@ -21,10 +22,6 @@ function loadDetectChangesFilters(): PathFilters {
 
 function loadRuntimeFilters(): PathFilters {
   return runtimePathFilters
-}
-
-function loadDeployPathFilters(): PathFilters {
-  return load(readFileSync('.github/main-deploy-path-filters.yml', 'utf8')) as PathFilters
 }
 
 function filterMatches(globs: string[] | undefined, path: string, every = false): boolean {
@@ -88,18 +85,54 @@ describe('detect-changes path filters', () => {
     }
   })
 
-  it('keeps shared build infrastructure scripts in every original main push route', () => {
-    const scripts = [
-      'validate-shared-build-cache-mode.sh',
-      'validate-restored-web-targets.sh',
-      'build-web-targets.sh',
-    ].map(name => `ci/build-infra/${name}`)
-    // main-backend.yml and main-web.yml deploy on the runtime-build-* filters instead.
-    for (const area of ['docs', 'cloudflare-worker', 'lambdas', 'storybook']) {
-      for (const script of scripts) {
-        expect(filterMatches(loadDeployPathFilters()[area], script)).toBe(true)
-      }
-    }
+  it.each([
+    // Bundled or executed by the build, so a change alters the artifact.
+    ['cloudflare-worker', 'cloudflare-worker/src/index.mts', true],
+    ['cloudflare-worker', 'backend/config/sitemap-types.mts', true],
+    ['cloudflare-worker', 'ts-shared/cache/rss-feed-params.mts', true],
+    ['cloudflare-worker', 'ts-shared/user-profile-collections/catalog.mts', true],
+    ['cloudflare-worker', 'pnpm-lock.yaml', true],
+    ['lambdas', 'lambdas/image-resize/index.mts', true],
+    ['lambdas', 'lambdas/shared/sentry.mts', true],
+    ['lambdas', 'ts-shared/deploy-environment/index.mts', true],
+    ['storybook', 'web/storybook/copyright-notice-detail.stories.tsx', true],
+    ['storybook', 'localization/catalog/routes.json', true],
+    ['docs', 'api-fixtures/v1/mcp.json', true],
+    ['articles', 'articles/example.md', true],
+    ['articles', 'backend/services/articles/parse.mts', true],
+    // Tests, docs, CI and packages that never reach the artifact.
+    ['cloudflare-worker', 'cloudflare-worker/src/bot-tier.test.mts', false],
+    ['cloudflare-worker', 'cloudflare-worker/src/__tests__/index.response.test.mts', false],
+    ['cloudflare-worker', 'cloudflare-worker/README.md', false],
+    ['cloudflare-worker', 'backend/config/github.mts', false],
+    ['cloudflare-worker', 'ts-shared/ui-messages/index.mts', false],
+    ['cloudflare-worker', '.github/workflows/checks-static.yml', false],
+    ['cloudflare-worker', '.github/workflows/tests-cloudflare-worker.yml', false],
+    ['cloudflare-worker', 'package.json', false],
+    ['lambdas', 'lambdas/image-resize/scripts/tests/smoke-test-deployment-package.mts', false],
+    ['lambdas', '.github/workflows/tests-lambdas.yml', false],
+    ['storybook', 'web/README.md', false],
+    ['storybook', 'web/app/page.test.tsx', false],
+    ['storybook', 'test-helpers/vitest-config/web-projects.mts', false],
+    ['docs', 'package.json', false],
+    ['articles', 'articles/README.md', false],
+    ['articles', 'backend/services/articles/parse.test.mts', false],
+  ])('deploys %s for %s: %s', (area, path, expected) => {
+    expect(deploysOnChange(area, path)).toBe(expected)
+  })
+
+  it.each([
+    'main-cloudflare-worker',
+    'main-lambdas',
+    'main-storybook',
+    'docs-publish',
+    'sync-articles',
+  ])('applies the exclusions of the deploy filters in %s', file => {
+    // Without `every`, a `!` pattern matches almost any file and the area always deploys.
+    const source = readFileSync(`.github/workflows/${file}.yml`, 'utf8')
+    expect(source).toContain(
+      'predicate-quantifier: every\n          filters: .github/main-deploy-path-filters.yml',
+    )
   })
 
   it('builds a merge-group web image for a Playwright-only change, because Playwright gates web deploys', () => {
@@ -123,48 +156,11 @@ describe('detect-changes path filters', () => {
     expect(filterMatches(backend, 'backend/scripts/unrelated-operation.mts')).toBe(false)
   })
 
-  it('routes the Storybook browser project through every Storybook trigger surface', () => {
+  it('routes the Storybook browser project through every Storybook test trigger', () => {
     const projectPath = 'test-helpers/vitest-config/storybook-browser-project.mts'
-    const mainStorybookPaths = loadDeployPathFilters()['storybook']
 
     expect(filterMatches(loadDetectChangesFilters().storybook, projectPath)).toBe(true)
     expect(filterMatches(loadRuntimeFilters().storybook, projectPath, true)).toBe(true)
-    // Storybook builds its route selectors from this file.
-    expect(filterMatches(mainStorybookPaths, 'localization/catalog/routes.json')).toBe(true)
-    expect(filterMatches(mainStorybookPaths, projectPath)).toBe(true)
-    for (const script of ['preserve-node-lcov', 'preserve-browser-lcov']) {
-      expect(filterMatches(mainStorybookPaths, `.github/workflows/storybook/${script}.sh`)).toBe(
-        true,
-      )
-    }
-  })
-
-  it('routes extracted checks scripts through their main deployment workflows', () => {
-    const staticScripts = [
-      '.github/workflows/checks-static-api-snapshot-git-state.sh',
-      '.github/workflows/checks-static-backend-contracts.sh',
-      '.github/workflows/checks-static-no-next-pages-router.sh',
-    ]
-    const backendSmokeScripts = [
-      '.github/workflows/checks-backend-smoke-allocate-port.sh',
-      '.github/workflows/checks-backend-smoke-compile-bun.sh',
-      '.github/workflows/checks-backend-smoke-mcp-catalog.sh',
-    ]
-    const pathsByWorkflow: Record<string, string[] | undefined> = {}
-    for (const area of ['cloudflare-worker', 'lambdas']) {
-      pathsByWorkflow[area] = loadDeployPathFilters()[area]
-    }
-
-    for (const script of staticScripts) {
-      for (const paths of Object.values(pathsByWorkflow)) {
-        expect(filterMatches(paths, script)).toBe(true)
-      }
-    }
-    for (const script of backendSmokeScripts) {
-      for (const name of ['cloudflare-worker', 'lambdas']) {
-        expect(filterMatches(pathsByWorkflow[name], script)).toBe(false)
-      }
-    }
   })
 
   it('routes main publication script changes to their owning workflows', () => {
@@ -175,7 +171,7 @@ describe('detect-changes path filters', () => {
     ] as const
 
     for (const [area, scriptPath] of publicationScripts) {
-      expect(filterMatches(loadDeployPathFilters()[area], scriptPath)).toBe(true)
+      expect(deploysOnChange(area, scriptPath)).toBe(true)
     }
   })
 

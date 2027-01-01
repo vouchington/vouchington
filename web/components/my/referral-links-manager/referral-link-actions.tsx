@@ -7,14 +7,15 @@ import { useTranslations } from '@/lib/i18n/use-translations'
 import type { MessageKey } from '@ts-shared/ui-messages'
 
 interface ReferralLinkActionsProps {
-  confirmingDeleteId: string | null
+  confirmingDelete: boolean
   hasPlusTier: boolean
   link: UserReferralLinkWithDetails
   loadingIds: Set<string>
   onDelete: (id: string) => void
   onToggleActive: (link: UserReferralLinkWithDetails) => void
   onUnfurl: (link: UserReferralLinkWithDetails) => void
-  setConfirmingDeleteId: (id: string | null) => void
+  onRequestDelete: () => void
+  onCancelDelete: () => void
   onStartEdit: (link: UserReferralLinkWithDetails) => void
 }
 
@@ -54,17 +55,19 @@ export function ReferralLinkStatus({ link }: { link: UserReferralLinkWithDetails
 }
 
 export function ReferralLinkActions({
-  confirmingDeleteId,
+  confirmingDelete,
   hasPlusTier,
   link,
   loadingIds,
   onDelete,
   onToggleActive,
   onUnfurl,
-  setConfirmingDeleteId,
+  onRequestDelete,
+  onCancelDelete,
   onStartEdit,
 }: ReferralLinkActionsProps) {
   const t = useTranslations()
+  const deleting = loadingIds.has(`delete-${link.id}`)
   const unfurlStatus = getUnfurlStatus(link)
   const unfurlPending = unfurlStatus === 'pending' || loadingIds.has(`unfurl-${link.id}`)
   return (
@@ -109,7 +112,7 @@ export function ReferralLinkActions({
           </Button>
         </span>
       )}
-      {confirmingDeleteId === link.id ? (
+      {confirmingDelete ? (
         <>
           <span className='self-center text-sm text-destructive'>
             {t('extracted.referralLinksManager.referralLinkActions.remove_9fe2f243')}
@@ -120,7 +123,8 @@ export function ReferralLinkActions({
             size='sm'
             variant='destructive'
             onClick={() => onDelete(link.id)}
-            disabled={loadingIds.has(`delete-${link.id}`)}
+            loading={deleting}
+            onFocus={onRequestDelete}
           >
             {t('extracted.referralLinksManager.referralLinkActions.confirm_eebdd24a')}
           </Button>
@@ -128,7 +132,10 @@ export function ReferralLinkActions({
             data-pw='referral-link-actions-cancel'
             size='sm'
             variant='outline'
-            onClick={() => setConfirmingDeleteId(null)}
+            data-focus-return
+            disabled={deleting}
+            onFocus={onRequestDelete}
+            onClick={onCancelDelete}
           >
             {t('extracted.referralLinksManager.referralLinkActions.cancel_19766ed6')}
           </Button>
@@ -138,7 +145,7 @@ export function ReferralLinkActions({
           data-pw='referral-link-actions-delete'
           size='sm'
           variant='outline'
-          onClick={() => setConfirmingDeleteId(link.id)}
+          onClick={onRequestDelete}
         >
           {t('extracted.referralLinksManager.referralLinkActions.delete_e2d0a549')}
         </Button>

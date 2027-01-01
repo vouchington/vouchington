@@ -62,6 +62,24 @@ describe('useTopicImageActions error handling', () => {
     expect(toastMock.error).toHaveBeenCalledWith('Failed to update image')
   })
 
+  it('explains to wait when the image is still being processed', async () => {
+    const notReadyError = Object.assign(new Error('Image is not ready for a public surface'), {
+      code: 'IMAGE_NOT_READY',
+    })
+    mockUpdateTopic.mockRejectedValueOnce(notReadyError)
+    const dispatch = vi.fn<VitestLooseMock>()
+
+    const { result } = renderHook(() => useTopicImageActions({ dispatch, id: 'topic-1' }))
+
+    await act(async () => {
+      await result.current.handleHeroUploaded('img-1')
+    })
+
+    expect(toastMock.error).toHaveBeenCalledWith(
+      'This image is still being processed. Wait a moment and try again.',
+    )
+  })
+
   it('explains how to recover when an image placement limit is reached', async () => {
     const limitError = Object.assign(new Error('Image placement limit reached'), {
       code: 'IMAGE_PLACEMENT_LIMIT_REACHED',

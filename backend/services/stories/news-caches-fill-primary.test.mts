@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { fillPools } from '@voucha/test-helpers/cache-fill-pools'
-import { getNewsMedia, getStoriesCached } from './news-caches.mts'
+import { getNewsListingSidecars, getStoriesCached } from './news-caches.mts'
 
 // A legal removal retires these entries, so a lagging replica must never refill the new ones.
 describe('anonymous news caches that serve content fill from the primary', () => {
@@ -11,7 +11,8 @@ describe('anonymous news caches that serve content fill from the primary', () =>
       'news_embeds',
       'getRssFeedItemEmbedsByItems',
       async id =>
-        getNewsMedia(null, Promise.resolve([{ id, url: { id } }]), true).rss_feed_item_embeds,
+        getNewsListingSidecars(null, Promise.resolve([{ id, url: { id } }]), true)
+          .rss_feed_item_embeds,
     ],
   ])('%s: a miss', async (_entry, marker, fill) => {
     expect(await fillPools(marker, () => fill(crypto.randomUUID()))).toEqual(['write'])

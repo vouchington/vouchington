@@ -181,6 +181,39 @@ describe('ValidationRulesTable', () => {
     expect(screen.getByRole('button', { name: 'Save amex.com' })).toBeInTheDocument()
   })
 
+  it('keeps each rule locked until its own delete finishes', async () => {
+    const fail = new Map<string, () => void>()
+    mockDelete.mockImplementation(
+      (_validationId: string, id: string) =>
+        new Promise((_resolve, reject) => {
+          fail.set(id, () => reject(new Error('Delete failed')))
+        }),
+    )
+    const { container } = render(
+      <ValidationRulesTable
+        validationId='val-1'
+        initialRules={[rule, { ...rule, id: 'rule-2', hostname: 'amex.com' }]}
+      />,
+    )
+    const button = (id: string) => container.querySelector(`[data-pw="rule-delete-${id}"]`)!
+    function confirmDelete(id: string) {
+      fireEvent.click(button(id))
+      fireEvent.click(document.querySelector('[data-pw="validation-rules-table-delete"]')!)
+    }
+
+    confirmDelete('rule-1')
+    confirmDelete('rule-2')
+    expect(button('rule-1')).toBeDisabled()
+    expect(button('rule-2')).toBeDisabled()
+
+    await act(async () => fail.get('rule-2')!())
+    expect(button('rule-2')).toBeEnabled()
+    expect(button('rule-1')).toBeDisabled()
+
+    await act(async () => fail.get('rule-1')!())
+    expect(button('rule-1')).toBeEnabled()
+  })
+
   it('keeps the keyboard focus through an edit and a delete', async () => {
     mockDelete.mockResolvedValue(undefined as never)
     render(

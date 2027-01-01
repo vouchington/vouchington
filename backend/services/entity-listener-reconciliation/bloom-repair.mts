@@ -33,6 +33,7 @@ export async function repairReconciledBloomKeys(
       return repairEmbedding(candidate.entityId)
     case 'url_hostname':
       return repairHostname(candidate.entityId)
+    case 'profile_link':
     case 'image':
     case 'post_created':
     case 'post_deleted':
