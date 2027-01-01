@@ -25,109 +25,141 @@ async function openUnreadFollow(page: Page) {
   const viewer = await withCleanUser(page)
   await addFollow(viewer.id)
   await navigateTo(page, '/my/notifications')
-  await expect(page.getByTestId('notification-unread-indicator')).toBeVisible()
-  await expect(page.getByTestId('inbox-open-button')).toHaveAccessibleName('Open inbox, 1 unread')
+  await page.getByRole('button', { name: 'Open inbox, 1 unread', exact: true }).waitFor()
   return viewer.id
 }
 
-async function markAllWithArrival(page: Page, surface: 'page' | 'inbox') {
-  const viewerId = await openUnreadFollow(page)
-  if (surface === 'inbox') {
-    await page.getByTestId('inbox-open-button').click()
-    await expect(page.getByTestId('notification-row-open-compact')).toBeVisible()
-  }
-  const control = page.getByTestId(
-    surface === 'inbox' ? 'inbox-button-mark-all-as-read' : 'notifications-header-mark-all-as-read',
-  )
-  const readAllCommitTimeoutMs = 5000
-  const committed = Promise.withResolvers<boolean>()
-  const release = Promise.withResolvers<void>()
-  let requests = 0
-  await page.route('**/api/v1/my/notifications/read-all', async route => {
-    if (route.request().method() !== 'POST') return route.continue()
-    requests++
-    const response = await route.fetch()
-    committed.resolve(response.ok())
-    await release.promise
-    await route.fulfill({ response })
-  })
-
-  let follower: string
-  try {
-    await control.click()
-
-    await test.step(
-      'POST /api/v1/my/notifications/read-all commits before the next follow',
-      async () => expect(await committed.promise).toBe(true),
-      { timeout: readAllCommitTimeoutMs },
-    )
-
-    follower = await addFollow(viewerId)
-    await expect(control).toBeDisabled()
-    await expect(control).toHaveAttribute('aria-busy', 'true')
-    // Deliver a second pointer press even though the native button is disabled.
-    await control.hover()
-    await page.mouse.down()
-    await page.mouse.up()
-  } finally {
-    release.resolve()
-  }
-
-  await expect(page.getByTestId('notification-unread-indicator')).toHaveCount(0)
-  await reloadPage(page)
-  const follows = page.getByTestId('notification-item-follow')
-  await expect(follows).toHaveCount(2)
-  await expect(page.getByTestId('notification-unread-indicator')).toHaveCount(1)
-  await expect(
-    follows.filter({ hasText: `@${follower}` }).getByTestId('notification-unread-indicator'),
-  ).toBeVisible()
-  return requests
-}
-
-async function deleteWhilePending(page: Page, surface: 'page' | 'inbox') {
-  await openUnreadFollow(page)
-  if (surface === 'inbox') await page.getByTestId('inbox-open-button').click()
-  const control = page.getByTestId(
-    surface === 'inbox' ? 'notification-row-delete-compact' : 'notification-row-delete-full',
-  )
-  const release = Promise.withResolvers<void>()
-  let requests = 0
-  await page.route('**/api/v1/my/notifications/*', async route => {
-    if (route.request().method() !== 'DELETE') return route.continue()
-    requests++
-    await release.promise
-    await route.continue()
-  })
-  try {
-    await control.click()
-    await expect(control).toBeDisabled()
-    await expect(control).toHaveAttribute('aria-busy', 'true')
-    await page.keyboard.press('Enter')
-  } finally {
-    release.resolve()
-  }
-  await expect(page.getByTestId('notification-unread-indicator')).toHaveCount(0)
-  await expect(page.getByTestId('notification-item-follow')).toHaveCount(0)
-  return requests
+async function openInbox(page: Page) {
+  const viewer = await openUnreadFollow(page)
+  await page.getByTestId('inbox-open-button').click()
+  await page.getByTestId('notification-row-open-compact').waitFor()
+  return viewer
 }
 
 test.describe('/my/notifications page', () => {
-  test('a follow arriving after Mark all as read commits stays unread on repeat activation', async ({
-    page,
-  }) => {
-    expect(await markAllWithArrival(page, 'page')).toBe(1)
-  })
+  for (const { readTitle, deleteTitle, open, readButton, deleteButton } of [
+    {
+      readTitle:
+        'a follow arriving after Mark all as read commits stays unread on repeat activation',
+      deleteTitle: 'locks Delete while the notification write is pending',
+      open: openUnreadFollow,
+      readButton: 'notifications-header-mark-all-as-read',
+      deleteButton: 'notification-row-delete-full',
+    },
+    {
+      readTitle: 'a follow arriving during a pending inbox read stays unread',
+      deleteTitle: 'locks Delete in the inbox while the write is pending',
+      open: openInbox,
+      readButton: 'inbox-button-mark-all-as-read',
+      deleteButton: 'notification-row-delete-compact',
+    },
+  ]) {
+    test(readTitle, async ({ page }) => {
+      const viewerId = await open(page)
+      const control = page.getByTestId(readButton)
+      const readAllCommitTimeoutMs = 5000
+      const committed = Promise.withResolvers<boolean>()
+      const release = Promise.withResolvers<void>()
+      let requests = 0
+      await page.route('**/api/v1/my/notifications/read-all', async route => {
+        if (route.request().method() !== 'POST') return route.continue()
+        requests++
+        const response = await route.fetch()
+        committed.resolve(response.ok())
+        await release.promise
+        await route.fulfill({ response })
+      })
 
-  test('a follow arriving during a pending inbox read stays unread', async ({ page }) => {
-    expect(await markAllWithArrival(page, 'inbox')).toBe(1)
-  })
+      let follower: string
+      try {
+        await control.click()
 
-  test('locks Delete while the notification write is pending', async ({ page }) => {
-    expect(await deleteWhilePending(page, 'page')).toBe(1)
-  })
+        await test.step(
+          'POST /api/v1/my/notifications/read-all commits before the next follow',
+          async () => expect(await committed.promise).toBe(true),
+          { timeout: readAllCommitTimeoutMs },
+        )
 
-  test('locks Delete in the inbox while the write is pending', async ({ page }) => {
-    expect(await deleteWhilePending(page, 'inbox')).toBe(1)
+        follower = await addFollow(viewerId)
+        await expect(control).toBeDisabled()
+        await expect(control).toHaveAttribute('aria-busy', 'true')
+        // Deliver a second pointer press even though the native button is disabled.
+        await control.hover()
+        await page.mouse.down()
+        await page.mouse.up()
+      } finally {
+        release.resolve()
+      }
+
+      await expect(page.getByTestId('notification-unread-indicator')).toHaveCount(0)
+      await reloadPage(page)
+      const follows = page.getByTestId('notification-item-follow')
+      await expect(follows).toHaveCount(2)
+      await expect(page.getByTestId('notification-unread-indicator')).toHaveCount(1)
+      await expect(
+        follows.filter({ hasText: `@${follower}` }).getByTestId('notification-unread-indicator'),
+      ).toBeVisible()
+      expect(requests).toBe(1)
+    })
+
+    test(deleteTitle, async ({ page }) => {
+      await open(page)
+      const control = page.getByTestId(deleteButton)
+      const release = Promise.withResolvers<void>()
+      let requests = 0
+      await page.route('**/api/v1/my/notifications/*', async route => {
+        if (route.request().method() !== 'DELETE') return route.continue()
+        requests++
+        await release.promise
+        await route.continue()
+      })
+      try {
+        await control.click()
+        await expect(control).toBeDisabled()
+        await expect(control).toHaveAttribute('aria-busy', 'true')
+        await page.keyboard.press('Enter')
+      } finally {
+        release.resolve()
+      }
+      await expect(page.getByTestId('notification-unread-indicator')).toHaveCount(0)
+      await expect(page.getByTestId('notification-item-follow')).toHaveCount(0)
+      expect(requests).toBe(1)
+    })
+  }
+
+  test('finishing the second inbox delete keeps the first busy', async ({ page }) => {
+    const viewer = await withCleanUser(page)
+    await addFollow(viewer.id)
+    await addFollow(viewer.id)
+    await navigateTo(page, '/my/notifications')
+    await page.getByTestId('inbox-open-button').click()
+    const buttons = page.getByTestId('notification-row-delete-compact')
+    await expect(buttons).toHaveCount(2)
+    const first = Promise.withResolvers<void>()
+    const second = Promise.withResolvers<void>()
+    let requests = 0
+    await page.route('**/api/v1/my/notifications/*', async route => {
+      if (route.request().method() !== 'DELETE') return route.continue()
+      requests++
+      await (requests === 1 ? first : second).promise
+      await route.continue()
+    })
+    try {
+      await buttons.first().click()
+      await expect.poll(() => requests).toBe(1)
+      await buttons.last().click()
+      await expect(buttons.last()).toBeDisabled()
+      await expect(buttons.first()).toBeDisabled()
+      second.resolve()
+      await expect(buttons).toHaveCount(1)
+      await expect(buttons).toBeDisabled()
+      await expect(buttons).toHaveAttribute('aria-busy', 'true')
+    } finally {
+      second.resolve()
+      first.resolve()
+    }
+    await expect(buttons).toHaveCount(0)
+    expect(requests).toBe(2)
   })
 
   test('marking everything read in the inbox clears the dot on the open page', async ({ page }) => {
@@ -153,6 +185,8 @@ test.describe('/my/notifications page', () => {
 
   test('deleting the only unread row on the page clears the inbox badge', async ({ page }) => {
     await openUnreadFollow(page)
+    await expect(page.getByTestId('notification-unread-indicator')).toBeVisible()
+    await expect(page.getByTestId('inbox-open-button')).toHaveAccessibleName('Open inbox, 1 unread')
     await page.getByTestId('notification-row-delete-full').click()
     await expect(page.getByTestId('notification-item-follow')).toHaveCount(0)
     await expect(page.getByTestId('inbox-open-button')).toHaveAccessibleName('Open inbox')

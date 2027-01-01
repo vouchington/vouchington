@@ -95,7 +95,7 @@ export function NotificationRow({
           aria-label={t('extracted.notifications.notificationRow.deleteNotification_511c8850')}
           onClick={() => onDelete(notification.id)}
         >
-          <DismissNotificationIcon className='h-4 w-4' />
+          {!deleting && <DismissNotificationIcon />}
         </Button>
       </div>
     )
