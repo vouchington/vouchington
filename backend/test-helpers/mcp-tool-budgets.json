@@ -707,7 +707,7 @@
     "community_moderation": {
       "read_community_moderation": {
         "measured": {
-          "list": 46128,
+          "list": 46123,
           "core": 6225
         },
         "max": {
@@ -727,7 +727,7 @@
       },
       "update_community_moderation": {
         "measured": {
-          "list": 14165,
+          "list": 14160,
           "core": 5768
         },
         "max": {
@@ -911,7 +911,7 @@
       },
       "list_moderation_reports": {
         "measured": {
-          "list": 26733,
+          "list": 26790,
           "core": 529
         },
         "max": {
@@ -921,7 +921,7 @@
       },
       "read_moderation_report": {
         "measured": {
-          "list": 1721,
+          "list": 1716,
           "core": 242
         },
         "max": {
@@ -931,7 +931,7 @@
       },
       "resolve_moderation_report": {
         "measured": {
-          "list": 1963,
+          "list": 1958,
           "core": 335
         },
         "max": {

@@ -1,11 +1,16 @@
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import * as provider from '@modules/openai-utils/moderate'
 import { createRequest } from '@voucha/test-helpers/api/server'
+import { setFollowerDistributionNoteForTest } from '@voucha/test-helpers/sql-follower-distribution'
+import { createModerationReport } from '@services/moderation-reports/create'
+import { parseCreateModerationReportInput } from '@services/moderation-reports/parse'
 import {
+  beginTransaction,
   createOpenAIModerationResponse,
   createTestPost,
   createTestUser,
   followUser,
+  WEB_PROVENANCE,
 } from '@voucha/test-helpers'
 import { deleteShare, processFollowerDistributionChunk } from '@services/follower-distributions'
 
@@ -44,7 +49,7 @@ async function seedNotes() {
     return { distributionId, deliveryId: entry!.id }
   }
 
-  return { sender, readerRequest, share }
+  return { sender, reader, readerRequest, share }
 }
 
 async function readAsStaff(reportId: string) {
@@ -101,6 +106,28 @@ describe('POST /api/v1/reports for a sender note', () => {
 
     await expect(readAsStaff(body.report.id)).resolves.toMatchObject({
       reported_note: 'regrettable note',
+    })
+  })
+
+  it('reads the note on the transaction the caller holds', async () => {
+    const { sender, reader, share } = await seedNotes()
+    const { distributionId, deliveryId } = await share('committed note')
+    const input = parseCreateModerationReportInput({
+      entityType: 'user',
+      entityId: sender.id,
+      reason: 'spam',
+      note: null,
+      deliveryId,
+    })
+
+    await using query = await beginTransaction()
+    // Only the caller's connection can see this text, so another pool connection cannot supply it.
+    await setFollowerDistributionNoteForTest(distributionId, 'uncommitted note', { query })
+    const { report } = await createModerationReport(reader, WEB_PROVENANCE, input, { query })
+    await query.commit()
+
+    await expect(readAsStaff(report.id)).resolves.toMatchObject({
+      reported_note: 'uncommitted note',
     })
   })
 

@@ -89,3 +89,16 @@ export async function markUserFollowDeletedBeforeNowForTest(params: {
       AND object_id = ${params.followingId}
   `)
 }
+
+export async function setFollowerDistributionNoteForTest(
+  distributionId: string,
+  note: string,
+  options: QueryOptions = {},
+): Promise<void> {
+  await write(
+    sql`/* setFollowerDistributionNoteForTest */
+    UPDATE follower_distributions SET note = ${note} WHERE id = ${distributionId}
+  `,
+    options,
+  )
+}

@@ -57,7 +57,7 @@ export async function createModerationReport(
   const currentUserId = currentUser.id
   await assertReportableEntity(currentUser, input)
   const reportedNote = input.deliveryId
-    ? await getReceivedNote(currentUserId, input.entityId, input.deliveryId)
+    ? await getReceivedNote(currentUserId, input.entityId, input.deliveryId, options)
     : null
   assert(reportedNote !== undefined, 404, 'Reportable entity not found')
 

@@ -20412,7 +20412,7 @@
                             "$ref": "#/$defs/S3"
                           },
                           "reported_note": {
-                            "type": ["string", "null"]
+                            "$ref": "#/$defs/S3"
                           },
                           "reason": {
                             "$ref": "#/$defs/S3"
@@ -22899,7 +22899,7 @@
                           "$ref": "#/$defs/S3"
                         },
                         "reported_note": {
-                          "type": ["string", "null"]
+                          "$ref": "#/$defs/S3"
                         },
                         "reason": {
                           "$ref": "#/$defs/S3"
@@ -27207,7 +27207,14 @@
                                             ]
                                           },
                                           "reported_note": {
-                                            "type": ["string", "null"]
+                                            "anyOf": [
+                                              {
+                                                "type": "string"
+                                              },
+                                              {
+                                                "type": "null"
+                                              }
+                                            ]
                                           },
                                           "reason": {
                                             "anyOf": [
@@ -28142,7 +28149,14 @@
                                       ]
                                     },
                                     "reported_note": {
-                                      "type": ["string", "null"]
+                                      "anyOf": [
+                                        {
+                                          "type": "string"
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
                                     },
                                     "reason": {
                                       "anyOf": [
@@ -29268,7 +29282,14 @@
                                 ]
                               },
                               "reported_note": {
-                                "type": ["string", "null"]
+                                "anyOf": [
+                                  {
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
                               },
                               "reason": {
                                 "anyOf": [
@@ -29631,7 +29652,7 @@
                       "type": "string"
                     },
                     "reported_note": {
-                      "type": ["string", "null"]
+                      "$ref": "#/$defs/S1"
                     },
                     "reason": {
                       "$ref": "#/$defs/S1"
@@ -29786,7 +29807,7 @@
                       "$ref": "#/$defs/S2"
                     },
                     "reported_note": {
-                      "type": ["string", "null"]
+                      "$ref": "#/$defs/S2"
                     },
                     "reason": {
                       "$ref": "#/$defs/S2"
