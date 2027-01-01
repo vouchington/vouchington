@@ -31,22 +31,22 @@ export function communitySignals({
         AND community.visibility = 'public'
         AND community.deleted_at IS NULL AND community.archived_at IS NULL
     ),
-    linking_posts AS (
-      -- Most posts hold no link, so the walk starts from the ones that do.
-      SELECT link_post.id
-      FROM posts link_post
-      WHERE link_post.id >= ${cutoffId} AND link_post.post_type = 'link'
-        AND link_post.deleted_at IS NULL
-      UNION
-      SELECT related.subject_id
-      FROM relation__post__related__url related
-      WHERE related.subject_id >= ${cutoffId}
-        AND related.deleted_at IS NULL AND related.votes_score_net > 0
-    ),
-    post_signals AS (
-      SELECT post.id AS post_id, NULL::uuid AS user_id, reason.signal, post.created_at AS at
-      FROM linking_posts linking
-      JOIN posts post ON post.id = linking.id
+    post_links AS (
+      SELECT post.id AS post_id, NULL::uuid AS user_id, reason.signal, post.created_at AS at,
+        link.url_id
+      FROM (
+        -- Most posts hold no link, so the walk starts from the ones that do.
+        SELECT link_post.id, link_post.url_id
+        FROM posts link_post
+        WHERE link_post.id >= ${cutoffId} AND link_post.post_type = 'link'
+          AND link_post.url_id IS NOT NULL AND link_post.deleted_at IS NULL
+        UNION
+        SELECT related.subject_id, related.object_id
+        FROM relation__post__related__url related
+        WHERE related.subject_id >= ${cutoffId}
+          AND related.deleted_at IS NULL AND related.votes_score_net > 0
+      ) link(post_id, url_id)
+      JOIN posts post ON post.id = link.post_id
       CROSS JOIN LATERAL (
         SELECT 'posted' AS signal
         UNION ALL

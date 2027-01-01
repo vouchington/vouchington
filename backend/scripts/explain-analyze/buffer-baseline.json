@@ -1598,5 +1598,17 @@
   "web-search-common-term|0|searchWeb:force_generic_plan|force_generic_plan": {
     "measured": 752,
     "reason": "A common term yields many matches whose search ranks must be compared before selecting the result page."
+  },
+  "web-search-community-text|0|searchCommunityLinks:force_generic_plan|force_generic_plan": {
+    "measured": 1138,
+    "reason": "Without the search text, the generic plan checks the crawled pages of each endorsed link whose address does not match. The custom plan reads the matching pages once."
+  },
+  "web-search-following|0|searchCommunityLinks:force_custom_plan|force_custom_plan": {
+    "measured": 1670,
+    "reason": "The viewer follows 1,000 people. Each person's visibility and activity in the window must be read before the newest links can be picked, so the page bears every followed person's lookups."
+  },
+  "web-search-following|0|searchCommunityLinks:force_generic_plan|force_generic_plan": {
+    "measured": 3041,
+    "reason": "The viewer follows 1,000 people. Each person's visibility and activity in the window must be read before the newest links can be picked, so the page bears every followed person's lookups."
   }
 }
