@@ -57,15 +57,22 @@ The [web proxy](../../../web/proxy.ts) sets `Cache-Control: public` for credenti
 on that path. Requests with a token query parameter keep Next.js's private default because
 the email unsubscribe form can include the token. RSC requests bypass shared storage.
 
-The Worker accepts public 200 HTML with a configured placeholder, supported Vary dimensions
-and no Set-Cookie. Visitor HTML stays fresh for 30 seconds with no stale serving.
-Crawler HTML stays fresh for one day and keeps the existing stale windows of two days
-during revalidation and one day on error. Browser HTML remains no-store.
+On eligible shared requests, HTML requires explicit `Cache-Control: public`, a valid
+placeholder nonce, supported Vary dimensions and no Set-Cookie. The Worker rewrites the
+placeholder with a fresh nonce on every serve. Browser HTML remains no-store.
+
+For 200 HTML, visitors get no stale responses. Crawlers get a longer lifetime and can
+receive stale pages during revalidation or on error.
 The server resolves signed-out sections
 before sending the page. If an optional read fails, the page can omit that section and
-still be cached. These windows also apply to review HTML. A linked experience made
+still be cached. This policy also applies to 200 review HTML. A linked experience made
 private can remain visible on a cached review even though the detail API stays private.
-The Worker makes its decision from headers and status alone.
+
+For 404, 410, 301, 302, 307 and 308, the Worker requires explicit `Cache-Control: public`
+and the usual storage checks, including the nonce requirement for HTML. Visitors and
+crawlers get the same [short edge lifetime](../infrastructure/cloudflare-worker/reference-caching.md#origin-eligibility-for-missing-pages-and-redirects)
+with no stale reuse during revalidation or on error. Other 4xx and all 5xx stay excluded.
+Actual edge reuse of 302, 307 and 308 remains unconfirmed.
 
 The [standalone smoke test](../../../cloudflare-worker/scripts/check-html-cache-fill.mts)
 checks origin headers, Worker policy, tags and nonce on real pages, including Plans with
