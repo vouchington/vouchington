@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
+import { expect, userEvent, within } from 'storybook/test'
 import { CommunityAgentPromptItem } from '@/components/communities/community-agent-prompt-item'
 import {
   clearStoryMutationFixture,
@@ -85,4 +86,21 @@ export const Unallocated: Story = {
       initialPrompt={{ ...allocatedPrompt, is_slot_allocated: false, activated_at: null }}
     />
   ),
+}
+
+export const EditingOnAPhone: Story = {
+  ...Allocated,
+  parameters: {
+    viewport: {
+      options: { phone: { name: 'Phone', styles: { width: '390px', height: '844px' } } },
+    },
+  },
+  globals: { viewport: { value: 'phone', isRotated: false } },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await userEvent.click(canvas.getByRole('button', { name: 'Edit' }))
+    await expect(canvas.getByRole('button', { name: 'Delete' })).toBeVisible()
+    await expect(window.innerWidth).toBe(390)
+    await expect(canvasElement.scrollWidth).toBe(canvasElement.clientWidth)
+  },
 }
