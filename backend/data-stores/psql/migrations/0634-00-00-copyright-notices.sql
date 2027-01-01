@@ -97,10 +97,15 @@ CREATE TABLE copyright_notice_targets (
 CREATE TABLE copyright_notice_target_images (
   copyright_notice_target_id uuid PRIMARY KEY REFERENCES copyright_notice_targets(id) ON DELETE RESTRICT,
   placement_id uuid NOT NULL,
-  image_id uuid NOT NULL REFERENCES retained_image_identities(id) ON DELETE RESTRICT,
-  binding_family image_binding_families NOT NULL CHECK (binding_family IN ('post', 'surface')),
+  image_id uuid REFERENCES retained_image_identities(id) ON DELETE RESTRICT,
+  media_upload_id uuid REFERENCES retained_media_upload_identities(id) ON DELETE RESTRICT,
+  CHECK (num_nonnulls(image_id, media_upload_id) = 1),
+  CHECK ((binding_family = 'upload') = (media_upload_id IS NOT NULL)),
+  binding_family image_binding_families NOT NULL CHECK (binding_family IN ('post', 'surface', 'upload')),
   created_at timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
+  FOREIGN KEY (media_upload_id, placement_id)
+    REFERENCES retained_image_placement_bindings(media_upload_id, placement_id) ON DELETE RESTRICT,
   CONSTRAINT fk_copyright_notice_target_images__target__placement FOREIGN KEY (copyright_notice_target_id, placement_id)
     REFERENCES copyright_notice_targets(id, placement_id) ON DELETE RESTRICT,
   CONSTRAINT fk_copyr_notice_target_images__placement__image__binding_family FOREIGN KEY (placement_id, image_id, binding_family)
@@ -1223,7 +1228,8 @@ COMMENT ON COLUMN copyright_notice_targets.surface_activation_revision IS 'Captu
 COMMENT ON COLUMN copyright_notice_targets.surface_owner_user_id IS 'Retained profile account identity captured at filing for legal holds after account or link erasure; never grants live response authority.';
 COMMENT ON COLUMN copyright_notice_targets.hosted_use_url IS 'Immutable URL snapshot supplied or resolved for the identified hosted use.';
 
-COMMENT ON TABLE copyright_notice_target_images IS 'Typed image subtype for a copyright target; future video support adds a sibling typed relation without a polymorphic foreign key.';
+COMMENT ON TABLE copyright_notice_target_images IS 'Exact retained asset for a copyright target.';
+COMMENT ON COLUMN copyright_notice_target_images.media_upload_id IS 'Original upload covering all derived files.';
 COMMENT ON COLUMN copyright_notice_target_images.copyright_notice_target_id IS 'Copyright target whose hosted media is the referenced image.';
 COMMENT ON COLUMN copyright_notice_target_images.placement_id IS 'Retained placement identity shared with the parent target so the image binding matches that exact hosted use.';
 COMMENT ON COLUMN copyright_notice_target_images.image_id IS 'Image asset captured for the exact hosted placement revision.';

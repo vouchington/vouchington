@@ -58,10 +58,27 @@ BEFORE UPDATE OF id, created_by_id ON retained_image_identities
 FOR EACH ROW
   WHEN (ROW(OLD.id, OLD.created_by_id) IS DISTINCT FROM ROW(NEW.id, NEW.created_by_id)) EXECUTE FUNCTION fn_reject_mutation();
 
+CREATE TABLE retained_media_upload_identities (
+  id uuid PRIMARY KEY,
+  created_by_id uuid NOT NULL REFERENCES retained_user_identities(id) ON DELETE RESTRICT,
+  UNIQUE (id, created_by_id)
+);
+CREATE INDEX idx_retained_media_upload_identities__created_by_id
+  ON retained_media_upload_identities(created_by_id);
+CREATE TRIGGER trigger_guard_media_upload_identity BEFORE UPDATE ON retained_media_upload_identities
+  FOR EACH ROW EXECUTE FUNCTION fn_reject_mutation();
+COMMENT ON TABLE retained_media_upload_identities IS 'Original uploader provenance for validated private media, independent of live account ownership.';
+COMMENT ON COLUMN retained_media_upload_identities.created_by_id IS 'Original retained uploader identity.';
+
 CREATE TABLE IF NOT EXISTS retained_image_placement_bindings (
   placement_id UUID PRIMARY KEY,
-  image_id UUID NOT NULL REFERENCES retained_image_identities (id) ON DELETE RESTRICT,
-  binding_family image_binding_families NOT NULL CHECK (binding_family IN ('post', 'surface')),
+  image_id UUID REFERENCES retained_image_identities (id) ON DELETE RESTRICT,
+  binding_family image_binding_families NOT NULL CHECK (binding_family IN ('post', 'surface', 'upload')),
+  media_upload_id uuid REFERENCES retained_media_upload_identities(id) ON DELETE RESTRICT,
+  CHECK (num_nonnulls(image_id, media_upload_id) = 1),
+  CHECK ((binding_family = 'upload') = (media_upload_id IS NOT NULL)),
+  CHECK (media_upload_id IS NULL OR media_upload_id = placement_id),
+  UNIQUE (media_upload_id, placement_id),
   UNIQUE (placement_id, image_id),
   CONSTRAINT uq_reta_imag_plac_bindi__placement_id__image_id__binding_family UNIQUE (placement_id, image_id, binding_family)
 ) PARTITION BY RANGE (placement_id);
@@ -76,10 +93,12 @@ CREATE TABLE IF NOT EXISTS retained_image_placement_bindings_default
 CREATE INDEX IF NOT EXISTS idx_retained_image_placement_bindings__image_id
 ON retained_image_placement_bindings (image_id);
 
+COMMENT ON COLUMN retained_image_placement_bindings.media_upload_id IS 'Validated audio or video identity covering the original and all derivatives.';
+
 CREATE TRIGGER trigger_guard_retained_image_placement_binding
-BEFORE UPDATE OF placement_id, image_id, binding_family ON retained_image_placement_bindings
+BEFORE UPDATE OF placement_id, image_id, media_upload_id, binding_family ON retained_image_placement_bindings
 FOR EACH ROW
-  WHEN (ROW(OLD.placement_id, OLD.image_id, OLD.binding_family) IS DISTINCT FROM ROW(NEW.placement_id, NEW.image_id, NEW.binding_family)) EXECUTE FUNCTION fn_reject_mutation();
+  WHEN (ROW(OLD.placement_id, OLD.image_id, OLD.media_upload_id, OLD.binding_family) IS DISTINCT FROM ROW(NEW.placement_id, NEW.image_id, NEW.media_upload_id, NEW.binding_family)) EXECUTE FUNCTION fn_reject_mutation();
 
 CREATE TYPE retained_identity_families AS ENUM ('user', 'api_key', 'topic', 'post', 'rss_feed_item', 'membership');
 COMMENT ON TYPE retained_identity_families IS 'Concrete identity owners supported by the shared ownership fence; image identity requires its uploader and uses a separate creator.';

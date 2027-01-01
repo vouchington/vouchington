@@ -24,7 +24,7 @@ export const GENERAL_FINITE_VALUES = {
   community_post_review_platform_override_actions: ['approve', 'reject', 'unpublish', 'restore'],
   classifier_scope_categories: ['global', 'community_ai'],
   email_security_verdicts: ['pass', 'fail', 'gray', 'processing_failed', 'unknown'],
-  image_binding_families: ['post', 'surface'],
+  image_binding_families: ['post', 'surface', 'upload'],
   image_surface_placement_surface_kinds: [
     'user-profile-image',
     'topic-logo-image',

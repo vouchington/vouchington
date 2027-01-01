@@ -1,3 +1,5 @@
+import { canDeliverMediaObject } from '@services/images/media-delivery'
+import { write } from '@data-stores/psql'
 import { deleteUserForTest } from '@voucha/test-helpers/services/users/delete-test-support'
 import { processUserDeletionPhaseBatch } from '@services/users/delete-phases'
 import { streamMediaUploads } from '@services/account-data-requests/stream'
@@ -77,6 +79,27 @@ describe('private uploads', () => {
       await processMediaUpload(id)
       const { body } = await request.get(path).expect(200)
       expect(body).toEqual({ upload: { id, status: 'complete' } })
+      const original = `uploads/${id}`
+      const poster = `derived/${id}/poster.jpg`
+      expect(await canDeliverMediaObject(id, original)).toBe(true)
+      expect(await canDeliverMediaObject(id, poster)).toBe(true)
+      expect(await canDeliverMediaObject(id, `derived/${id}0/poster.jpg`)).toBe(false)
+      await write(
+        `/* withholdTestUpload */ UPDATE media_placements
+         SET copyright_withheld_at = now(), revision = revision + 1 WHERE id = $1`,
+        [id],
+      )
+      expect(await canDeliverMediaObject(id, original)).toBe(false)
+      expect(await canDeliverMediaObject(id, poster)).toBe(false)
+      expect(await canDeliverMediaObject(id, `derived/${id}/later/audio.mp4`)).toBe(false)
+      await write(
+        `/* restoreTestUpload */ UPDATE media_placements
+         SET copyright_withheld_at = NULL, revision = revision + 1 WHERE id = $1`,
+        [id],
+      )
+      expect(await canDeliverMediaObject(id, poster)).toBe(true)
+      await request.delete(path).expect(204)
+      expect(await canDeliverMediaObject(id, poster)).toBe(false)
     },
   )
   it('hides uploads from other people', async () => {

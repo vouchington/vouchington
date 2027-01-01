@@ -14,7 +14,12 @@ CREATE TABLE media_delivery_registry_records (
   id uuid PRIMARY KEY DEFAULT uuidv7(),
   placement_id uuid NOT NULL REFERENCES media_placements(id) ON DELETE RESTRICT,
   placement_revision integer NOT NULL CHECK (placement_revision >= 0),
-  image_id uuid NOT NULL,
+  image_id uuid,
+  media_upload_id uuid,
+  CHECK (num_nonnulls(image_id, media_upload_id) = 1),
+  FOREIGN KEY (media_upload_id, placement_id)
+    REFERENCES retained_image_placement_bindings(media_upload_id, placement_id) ON DELETE RESTRICT,
+  UNIQUE (media_upload_id, placement_id, placement_revision),
   desired_state media_delivery_desired_states NOT NULL CHECK (desired_state IN ('allow', 'withheld')),
   generation bigint NOT NULL DEFAULT 0 CHECK (generation >= 0),
   delivery_attempt_count integer NOT NULL DEFAULT 0 CHECK (delivery_attempt_count BETWEEN 0 AND 5),
@@ -190,7 +195,9 @@ FOR EACH ROW EXECUTE FUNCTION fn_project_media_delivery_projection();
 
 CREATE VIEW view_media_delivery_registry_current_records AS
 SELECT record.id AS media_delivery_registry_record_id,
-  concat('image-placement:', record.placement_id, ':', record.placement_revision, ':', record.image_id) AS delivery_key, record.placement_id, record.placement_revision, record.image_id,
+  CASE WHEN record.media_upload_id IS NOT NULL THEN concat('media-upload:', record.media_upload_id)
+    ELSE concat('image-placement:', record.placement_id, ':', record.placement_revision, ':', record.image_id) END AS delivery_key,
+  record.placement_id, record.placement_revision, record.image_id, record.media_upload_id,
   image.s3_key,
   record.desired_state, record.generation, record.created_at, record.updated_at,
   record.state::text AS state, record.delivery_attempt_count, record.claimed_at, record.projected_at,
@@ -259,6 +266,7 @@ COMMENT ON TABLE media_delivery_registry_records IS 'Durable exact image-placeme
 COMMENT ON COLUMN media_delivery_registry_records.id IS 'Stable retained delivery authority identity for an exact placement revision and image binding.';
 COMMENT ON COLUMN media_delivery_registry_records.placement_id IS 'Typed placement authority; never inferred from image existence.';
 COMMENT ON COLUMN media_delivery_registry_records.placement_revision IS 'Exact placement revision required by a placement route; stale revisions are independently withheld.';
+COMMENT ON COLUMN media_delivery_registry_records.media_upload_id IS 'Private upload whose original and derived prefix share a single decision.';
 COMMENT ON COLUMN media_delivery_registry_records.image_id IS 'Immutable image bound to the exact public-use placement.';
 COMMENT ON COLUMN media_delivery_registry_records.desired_state IS 'Desired edge state for the current generation, captured in each immutable delivery transition.';
 COMMENT ON COLUMN media_delivery_registry_records.state IS 'Delivery state derived from the current generation timestamps.';
@@ -273,6 +281,8 @@ COMMENT ON COLUMN media_delivery_registry_records.next_attempt_at IS 'Earliest r
 
 CREATE FUNCTION fn_create_media_delivery_generation_change() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
+  -- Private uploads are read directly from the primary and never go to the image edge.
+  IF NEW.media_upload_id IS NOT NULL THEN RETURN NEW; END IF;
   IF TG_OP = 'INSERT' OR NEW.generation IS DISTINCT FROM OLD.generation THEN
     INSERT INTO media_delivery_registry_changes(media_delivery_registry_record_id, generation, change_type)
       VALUES (NEW.id, NEW.generation, 'pending');
