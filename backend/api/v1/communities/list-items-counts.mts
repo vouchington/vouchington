@@ -1,8 +1,9 @@
+import { loadCommunityForRead } from './community-read-helpers.mts'
 import { setAnonymousPublicCacheHeaders } from '../../cache-headers.mts'
 import app from '../../app.mts'
 import type { Context } from '@jongleberry/api-server'
 import { getOptionalAuthAndRateLimit, validateRequestContract } from '../../response-helpers.mts'
-import { loadCommunityForViewer, getCommunityListItemCountsCached } from '@services/communities'
+import { getCommunityListItemCountsCached } from '@services/communities'
 
 app.route('/api/v1/communities/:idOrSlug/list-items/counts').get(async (ctx: Context) => {
   const currentUser = await getOptionalAuthAndRateLimit(
@@ -14,7 +15,7 @@ app.route('/api/v1/communities/:idOrSlug/list-items/counts').get(async (ctx: Con
     path: ctx.params,
   })
   const { idOrSlug } = ctx.params as { idOrSlug: string }
-  const { community } = await loadCommunityForViewer(currentUser, idOrSlug)
+  const { community } = await loadCommunityForRead(ctx, currentUser, idOrSlug)
 
   const publicListCounts = await getCommunityListItemCountsCached(community.id)
 

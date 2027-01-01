@@ -1,3 +1,4 @@
+import { loadCommunityForRead } from './community-read-helpers.mts'
 import { setAnonymousPublicCacheHeaders } from '../../cache-headers.mts'
 import app from '../../app.mts'
 import { apiQuery } from '../../api-query-contract.mts'
@@ -10,7 +11,6 @@ import {
 } from '../../response-helpers.mts'
 import {
   getCommunityOrThrow,
-  loadCommunityForViewer,
   loadCommunityWithViewer,
   searchCommunityMembers,
   joinCommunity,
@@ -34,7 +34,7 @@ app
     )
     const { idOrSlug } = ctx.params as { idOrSlug: string }
 
-    const { community, membership } = await loadCommunityForViewer(currentUser, idOrSlug)
+    const { community, membership } = await loadCommunityForRead(ctx, currentUser, idOrSlug)
     validateRequestContract(ctx, 'GET:/api/v1/communities/:idOrSlug/members', {
       path: ctx.params,
     })

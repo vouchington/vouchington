@@ -1,3 +1,4 @@
+import { loadCommunityForRead } from './community-read-helpers.mts'
 import { isUniqueViolation } from '@vouchington/postgres'
 import { topicListData } from '../../topic-list-response.mts'
 import { setAnonymousPublicCacheHeaders } from '../../cache-headers.mts'
@@ -16,7 +17,6 @@ import {
 import {
   addCommunityListItem,
   currentUserCanManageCommunityList,
-  loadCommunityForViewer,
   loadCommunityWithViewer,
   removeCommunityListItem,
   searchCommunityListItems,
@@ -33,7 +33,7 @@ app
     )
 
     const { idOrSlug } = ctx.params as { idOrSlug: string }
-    const { community } = await loadCommunityForViewer(currentUser, idOrSlug)
+    const { community } = await loadCommunityForRead(ctx, currentUser, idOrSlug)
     validateRequestContract(ctx, 'GET:/api/v1/communities/:idOrSlug/list-items/topics', {
       path: ctx.params,
     })
