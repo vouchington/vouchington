@@ -127000,7 +127000,7 @@
       "migratedFrom": ["web/lib/api/server/lists.ts"],
       "path": "/api/v1/lists/feed",
       "responseSchema": {
-        "hash": "99c631979dc7212754a2f8a4504fd49546a77e5f2daaa2970f1d432b97551b8a",
+        "hash": "9fc72b91b23922cc5657f473b498254990763fc2b49a21699d05ccdf84d786f5",
         "key": "native.followed-list-feed.default"
       },
       "route": {
