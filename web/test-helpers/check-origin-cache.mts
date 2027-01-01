@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { randomBytes } from 'node:crypto'
 
-import { fetchOriginFill } from '../lib/api/origin-smoke.mts'
+import { fetchOriginFill } from '../lib/api/__tests__/origin-smoke.mts'
 const port = Number(process.argv[2])
 const nonce = randomBytes(32).toString('hex')
 const cases = [

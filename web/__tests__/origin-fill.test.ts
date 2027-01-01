@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import unmatched from '../app/[...unmatched]/page'
-import { fetchOriginFill } from '../lib/api/origin-smoke.mts'
+import { fetchOriginFill } from '../lib/api/__tests__/origin-smoke.mts'
 
 describe('origin cache fills', () => {
   it('sends unmatched URLs to the Next.js 404 boundary', () => {
