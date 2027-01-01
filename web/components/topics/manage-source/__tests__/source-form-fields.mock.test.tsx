@@ -225,3 +225,50 @@ describe('the source form URL', () => {
     expect(urlField()).toHaveValue(typed)
   })
 })
+
+describe('retrying a source update', () => {
+  beforeEach(() => {
+    mockUpdate.mockReset()
+  })
+
+  it('restores the original title alongside a new URL after a lost reply', async () => {
+    render(<SourceForm />)
+    type(titleField(), 'Temporary title')
+    mockUpdate.mockRejectedValueOnce(new Error('Connection closed'))
+    await click('Update Source')
+
+    type(titleField(), 'Topic name')
+    type(urlField(), 'https://example.com/new')
+    serverAnswers('Topic name', 'https://example.com/new')
+    await click('Update Source')
+    expect(mockUpdate).toHaveBeenLastCalledWith('feed-1', {
+      topic_id: 'topic-1',
+      title: 'Topic name',
+      rss_feed_url: 'https://example.com/new',
+    })
+  })
+
+  it('retries only the uncertain URL and stops after confirmation', async () => {
+    render(<SourceForm />)
+    type(urlField(), 'https://example.com/new')
+    mockUpdate.mockRejectedValueOnce(new Error('Connection closed'))
+    await click('Update Source')
+
+    type(urlField(), rssFeed.rss_feed_url.url)
+    serverAnswers('Newer title')
+    await click('Update Source')
+    expect(mockUpdate).toHaveBeenLastCalledWith('feed-1', {
+      topic_id: 'topic-1',
+      rss_feed_url: rssFeed.rss_feed_url.url,
+    })
+    expect(titleField()).toHaveValue('Newer title')
+
+    type(titleField(), 'Final title')
+    serverAnswers('Final title')
+    await click('Update Source')
+    expect(mockUpdate).toHaveBeenLastCalledWith('feed-1', {
+      topic_id: 'topic-1',
+      title: 'Final title',
+    })
+  })
+})

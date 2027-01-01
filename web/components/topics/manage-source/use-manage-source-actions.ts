@@ -1,3 +1,5 @@
+import { useRef } from 'react'
+import { ApiError } from '@vouchington/api-client'
 import onError, { onSuccess } from '@/lib/on-error'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { deleteRssFeed, getRssFeedCrawls, refreshRssFeed, updateRssFeed } from '@/lib/api/client'
@@ -17,33 +19,55 @@ export function sourceBusy(state: ManageSourceState) {
   )
 }
 
+type SourceEdits = { title?: string | null; rss_feed_url?: string }
+
+function sourceEdits(
+  form: HTMLFormElement,
+  feed: ManageSourceRssFeed,
+  retry?: SourceEdits,
+): SourceEdits {
+  const data = new FormData(form)
+  const titleRaw = data.get('title')
+  const title = typeof titleRaw === 'string' ? titleRaw.trim() || null : null
+  const urlRaw = data.get('rss_feed_url')
+  const url = typeof urlRaw === 'string' ? urlRaw.trim() : ''
+  // Leave untouched fields alone, including titles supplied by the server as a fallback.
+  const edits: SourceEdits = {}
+  if (title !== feed.title || retry?.title !== undefined) edits.title = title
+  if (url !== feed.rss_feed_url.url || retry?.rss_feed_url !== undefined) edits.rss_feed_url = url
+  return edits
+}
+
 export function useSourceActions(
   id: string,
   state: ManageSourceState,
   dispatch: (action: Action) => void,
 ) {
   const t = useTranslations()
+  // A lost reply can leave this snapshot behind the server. A fresh feed supersedes it.
+  const uncertain = useRef<{ feed: ManageSourceRssFeed; edits: SourceEdits } | null>(null)
   const handleSubmit = async (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault()
     if (!state.rssFeed || sourceBusy(state)) return false
+    const feed = state.rssFeed
+    const retry = uncertain.current?.feed === feed ? uncertain.current.edits : undefined
+    const edits = sourceEdits(e.currentTarget, feed, retry)
     dispatch({ saving: true })
     try {
-      const formData = new FormData(e.currentTarget)
-      const titleRaw = formData.get('title')
-      const title = typeof titleRaw === 'string' ? titleRaw.trim() || null : null
-      const urlRaw = formData.get('rss_feed_url')
-      const rss_feed_url = typeof urlRaw === 'string' ? urlRaw.trim() : ''
-      const result = await updateRssFeed(state.rssFeed.id, {
-        // Unedited fields are left out, so they never overwrite a newer value. For the title this also
-        // keeps a server-filled one from being saved as the feed's own.
-        ...(title === state.rssFeed.title ? {} : { title }),
-        ...(rss_feed_url === state.rssFeed.rss_feed_url.url ? {} : { rss_feed_url }),
-        topic_id: id,
-      })
+      const result = await updateRssFeed(feed.id, { ...edits, topic_id: id })
+      uncertain.current = null
       dispatch({ rssFeed: result.rss_feed as ManageSourceRssFeed })
       onSuccess(t('settings.topics.sourceActions.updated'))
       return true
     } catch (err) {
+      if (
+        !(err instanceof ApiError) ||
+        err.status === 0 ||
+        err.status === 408 ||
+        err.status >= 500
+      ) {
+        uncertain.current = { feed, edits }
+      }
       onError(err, {
         fallback: t('settings.topics.sourceActions.saveFailed'),
         tags: { form: 'admin-topic-source' },
