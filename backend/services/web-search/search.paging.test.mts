@@ -7,6 +7,7 @@ import {
   insertTestCrawl,
   insertTestCrawlChunksBulk,
 } from '@voucha/test-helpers'
+import { encodeCursor } from '@modules/pagination'
 import { webSearchConfig } from './config.mts'
 import { searchWeb } from './search.mts'
 
@@ -87,7 +88,9 @@ describe('searchWeb paging', () => {
       await seedMatch(other, 1)
       const foreign = await searchWeb({ query: other, limit: 1 })
 
-      for (const after of ['not-a-cursor', '', foreign.page_info.end_cursor!]) {
+      const withoutTrust = encodeCursor({ score: 1, id: randomUUID(), scope: 'web' })
+
+      for (const after of ['not-a-cursor', '', withoutTrust, foreign.page_info.end_cursor!]) {
         await expect(searchWeb({ query: token, limit: 1, after })).rejects.toMatchObject({
           status: 400,
         })

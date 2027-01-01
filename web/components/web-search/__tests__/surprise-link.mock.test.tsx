@@ -1,6 +1,6 @@
 import { SurpriseLink } from '../surprise-link'
 import { getRandomLink } from '@/lib/api/client/random-link'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { link } from './link-fixture'
 vi.mock(
@@ -68,5 +68,26 @@ describe('Surprise me', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Could not load a link.')
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
     expect(await screen.findByRole('link', { name: 'Open link' })).toBeVisible()
+  })
+
+  it('does not count a pick that arrives after closing as the previous link', async () => {
+    const late = Promise.withResolvers<Awaited<ReturnType<typeof getRandomLink>>>()
+    vi.mocked(getRandomLink)
+      .mockReturnValueOnce(late.promise)
+      .mockResolvedValueOnce({ result: link('tea', null, 1) })
+    render(
+      <SurpriseLink
+        scope='community'
+        query=''
+        returnHref='/web-search?scope=community'
+      />,
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Surprise me' }))
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
+    expect(screen.queryByRole('dialog')).toBeNull()
+    await act(async () => late.resolve({ result: link('coffee', null, 1) }))
+    fireEvent.click(screen.getByRole('button', { name: 'Surprise me' }))
+    expect(await screen.findByRole('link', { name: 'Open link' })).toBeVisible()
+    expect(getRandomLink).toHaveBeenLastCalledWith('community', '', undefined)
   })
 })
