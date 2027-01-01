@@ -1,4 +1,5 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, onTestFinished } from 'vitest'
+import { bookmarksWorkMaxValues } from '@services/bookmarks/work-limits'
 import { routeRateLimitConfig } from '@services/route-rate-limits/config'
 import { rateLimitConfig } from '@services/user-rate-limits/config'
 import {
@@ -57,5 +58,53 @@ describe('bookmark rate limits', () => {
     const batch = { entity_type: 'rss_feed_item', predicate: 'read', entity_ids: [itemId] }
     await request.put('/api/v1/bookmarks/batch').send(batch).expect(200)
     await request.put('/api/v1/bookmarks/batch').send(batch).expect(200)
+  })
+
+  it('refuses a batch once its articles pass the account limit, and charges nothing for it', async () => {
+    onTestFinished(overrideDynamicConfigFieldsForTest(rateLimitConfig, tiers('read', 4)))
+    const [reader, topic] = await Promise.all([createTestUser(), createTestTopic()])
+    const feedId = await insertTestRssFeed({
+      topicId: topic.id,
+      title: `Article limit feed ${crypto.randomUUID().slice(0, 8)}`,
+    })
+    const { id: itemId } = await createTestRssFeedItemWithUrl(feedId)
+    const request = createRequest()
+    await request.authenticateAs(reader)
+    const putBatch = (entityIds: string[]) =>
+      request
+        .put('/api/v1/bookmarks/batch')
+        .send({ entity_type: 'rss_feed_item', predicate: 'read', entity_ids: entityIds })
+    const unavailable = (count: number) => Array.from({ length: count }, () => crypto.randomUUID())
+
+    const admitted = await putBatch(unavailable(12)).expect(200)
+    expect(admitted.headers['x-ratelimit-limit']).toBe('4')
+
+    const refused = await putBatch([itemId, ...unavailable(11)]).expect(429)
+    expect(refused.headers['x-ratelimit-limit']).toBe('20')
+    expect(Number(refused.headers['retry-after'])).toBeGreaterThan(0)
+    const bookmarks = `/api/v1/bookmarks/rss_feed_item/${itemId}`
+    const lookup = await request.get(bookmarks).expect(200)
+    expect(lookup.body.bookmarks.read).toBeFalsy()
+
+    await putBatch([itemId, ...unavailable(6)]).expect(200, { entity_ids: [itemId] })
+  })
+
+  it('admits the largest batch for a new account at the default limits', async () => {
+    const { read_tier0: threshold } = rateLimitConfig.defaultFields
+    onTestFinished(
+      overrideDynamicConfigFieldsForTest(rateLimitConfig, tiers('read', Number(threshold))),
+    )
+    const request = createRequest()
+    await request.authenticateAs(await createTestUser())
+    await request
+      .put('/api/v1/bookmarks/batch')
+      .send({
+        entity_type: 'rss_feed_item',
+        predicate: 'read',
+        entity_ids: Array.from({ length: bookmarksWorkMaxValues.set_bookmark_max_targets }, () =>
+          crypto.randomUUID(),
+        ),
+      })
+      .expect(200, { entity_ids: [] })
   })
 })

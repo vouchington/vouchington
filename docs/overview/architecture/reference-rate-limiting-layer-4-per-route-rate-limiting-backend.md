@@ -26,6 +26,11 @@ Marking content read or unread is a write that uses the `read` category in its o
 a reader opens or scrolls past articles as fast as they read them. Other bookmark actions, such as
 follows and saves, keep the `write` threshold.
 
+The read batch route also charges each account one unit per article, at five times its `read`
+threshold (900 a minute for a new account), so a large batch cannot write more than reading needs.
+A refused batch marks nothing and uses none of that article allowance. Keep the article threshold above the
+batch cap (`bookmarks-work-config.set_bookmark_max_targets`), or a full batch is never admitted.
+
 The OAuth authorization completion POST is an explicit `read` exception. While an exchange is
 pending, clients follow its `Retry-After` response for the whole authorization lifecycle; the credential-bound, idempotent route therefore receives the anonymous read quota. Authorization creation and other auth mutations remain `sensitive`. The provider broker
 callback instead uses a dedicated, dynamically configurable source-IP quota,

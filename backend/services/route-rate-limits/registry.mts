@@ -134,6 +134,9 @@ export const ROUTE_REGISTRY: Record<string, RouteRateLimitEntry> = {
   // Marking content read — follows reading, so it gets the read threshold. Follows and vouches on the
   // same bookmark route keep the write threshold.
   'PUT:/api/v1/bookmarks/batch': { category: 'read' },
+  // Charged one unit per article. Keep a new account's limit above the largest batch (500), or a full
+  // batch is never admitted.
+  'PUT:/api/v1/bookmarks/batch/articles': { category: 'read', multiplier: 5 },
   'PUT:/api/v1/bookmarks/:entityType/:entityId/read': { category: 'read' },
   'DELETE:/api/v1/bookmarks/:entityType/:entityId/read': { category: 'read' },
 
