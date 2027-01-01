@@ -104,7 +104,7 @@ describe('GET /api/v1/lists/feed', () => {
     expect(hiddenTool.posts).toEqual({})
   })
 
-  it('attributes the most recent addition and skips older copies across pages', async () => {
+  it('attributes posts and RSS items to the newest followed list and skips older copies across pages', async () => {
     const [owner, viewer] = await Promise.all([createTestUser(), createTestUser()])
     const [first, second] = await Promise.all(
       ['First', 'Second'].map(name =>
@@ -155,6 +155,22 @@ describe('GET /api/v1/lists/feed', () => {
       }),
     ])
     expect(next.body.page_info.has_next_page).toBe(false)
+    const topic = await createTestTopic()
+    const feed = await createTestRssFeedWithTiming(topic.id)
+    const item = await createTestRssFeedItemWithUrl(feed)
+    const addNews = (listId: string) =>
+      writer
+        .post(`/api/v1/lists/${listId}/items/rss-feed-items`)
+        .send({ rss_feed_item_id: item.id })
+        .expect(201)
+    await addNews(first!.id)
+    await addNews(second!.id)
+    const combined = await reader.get('/api/v1/lists/feed').expect(200)
+    expect(Object.values(combined.body.list_items)).toEqual([
+      expect.objectContaining({ entity_id: item.id, list_name: 'Second' }),
+      expect.objectContaining({ entity_id: older, list_name: 'Second' }),
+      expect.objectContaining({ entity_id: newer, list_name: 'First' }),
+    ])
     onTestFinished(overrideDynamicConfigFieldsForTest(listFeedConfig, { max_feed_candidates: 1 }))
     const gap = await reader
       .get('/api/v1/lists/feed')

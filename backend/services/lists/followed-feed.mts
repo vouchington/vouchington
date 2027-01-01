@@ -55,13 +55,16 @@ function followedFeedQuery(
       ) li
       ORDER BY li.id DESC LIMIT ${candidates + 1}
     ), newest AS MATERIALIZED (
-      SELECT r.* FROM recent r WHERE NOT EXISTS (
-        SELECT 1 FROM followed f JOIN user_list_posts p ON p.user_list_id = f.object_id
-        WHERE r.item_type = 'post' AND p.post_id = r.entity_id AND p.removed_at IS NULL AND p.id > r.id
-        UNION ALL
-        SELECT 1 FROM followed f JOIN user_list_rss_feed_items i ON i.user_list_id = f.object_id
-        WHERE r.item_type = 'rss_feed_item' AND i.rss_feed_item_id = r.entity_id AND i.removed_at IS NULL AND i.id > r.id
-      )
+      SELECT r.* FROM recent r WHERE CASE r.item_type
+        WHEN 'post' THEN NOT EXISTS (
+          SELECT 1 FROM followed f JOIN user_list_posts p ON p.user_list_id = f.object_id
+          WHERE p.post_id = r.entity_id AND p.removed_at IS NULL AND p.id > r.id
+        )
+        WHEN 'rss_feed_item' THEN NOT EXISTS (
+          SELECT 1 FROM followed f JOIN user_list_rss_feed_items i ON i.user_list_id = f.object_id
+          WHERE i.rss_feed_item_id = r.entity_id AND i.removed_at IS NULL AND i.id > r.id
+        )
+      END
     ), visible AS (
       SELECT n.*, candidate_post.post_type::text AS post_type, NULL::text AS media_type,
         root_post.id AS root_id, root_post.post_type::text AS root_type, `)
