@@ -11,7 +11,6 @@ export const INTENTS_MEDIA_CLAIMS = [
     consumers: ['dotnet'],
   },
   { key: 'extracted.intents.productMediaNews.mutedNewsSources_ca1e1481', consumers: ['dotnet'] },
-  { key: 'extracted.intents.productMediaNews.myNewsFeed_45cd71ae', consumers: ['dotnet'] },
   { key: 'extracted.intents.productMediaNews.newsBookmarks_911304a2', consumers: ['dotnet'] },
   { key: 'extracted.intents.productMediaNews.news_69752f23', consumers: ['dotnet'] },
   {
@@ -41,10 +40,6 @@ export const INTENTS_MEDIA_CLAIMS = [
     consumers: ['dotnet'],
   },
   { key: 'extracted.intents.productMediaPodcasts.mutedPodcasts_131446ce', consumers: ['dotnet'] },
-  {
-    key: 'extracted.intents.productMediaPodcasts.myPodcastEpisodesFeed_a0c523e2',
-    consumers: ['dotnet'],
-  },
   { key: 'extracted.intents.productMediaPodcasts.podcasts_6ac749b3', consumers: ['dotnet'] },
   {
     key: 'extracted.intents.productMediaPodcasts.recentlyViewedEpisodes_7bdbff30',
@@ -66,7 +61,6 @@ export const INTENTS_MEDIA_CLAIMS = [
     consumers: ['dotnet'],
   },
   { key: 'extracted.intents.productMediaVideos.mutedChannels_7a774310', consumers: ['dotnet'] },
-  { key: 'extracted.intents.productMediaVideos.myVideoFeed_d4cade0f', consumers: ['dotnet'] },
   {
     key: 'extracted.intents.productMediaVideos.recentlyViewedChannels_8b96ec27',
     consumers: ['dotnet'],
@@ -79,4 +73,19 @@ export const INTENTS_MEDIA_CLAIMS = [
   { key: 'extracted.intents.productMediaVideos.sourceBookmarks_47e1b795', consumers: ['dotnet'] },
   { key: 'extracted.intents.productMediaVideos.videoBookmarks_2fe25b69', consumers: ['dotnet'] },
   { key: 'extracted.intents.productMediaVideos.videos_c9a96394', consumers: ['dotnet'] },
+  {
+    key: 'extracted.lib.feedRouteConfigData.newsFeed_adca3118',
+    consumers: ['dotnet'],
+    pending: true,
+  },
+  {
+    key: 'extracted.lib.feedRouteConfigData.podcastEpisodesFeed_a0e2cc3f',
+    consumers: ['dotnet'],
+    pending: true,
+  },
+  {
+    key: 'extracted.lib.feedRouteConfigData.videoFeed_9d4b38d8',
+    consumers: ['dotnet'],
+    pending: true,
+  },
 ] as const satisfies readonly NativeConsumerManifestEntry[]

@@ -1,3 +1,4 @@
+import '@/test-helpers/components/path-breadcrumbs.mock-support'
 import { createTranslator } from '@ts-shared/ui-messages'
 import { esMessages } from '@ts-shared/test-helpers/locale-catalogs.mts'
 import { render, screen } from '@testing-library/react'

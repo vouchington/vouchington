@@ -7,6 +7,7 @@ import { CopyrightNoticeStatements } from './copyright-notice-statements'
 import { TextLink } from '@/components/ui/text-link'
 import { copyrightCaseLabel } from './copyright-case-label'
 import { copyrightRestrictionStatusLabel } from './copyright-timeline-event-label'
+import { CopyrightBreadcrumbs } from './copyright-breadcrumbs'
 
 export function CopyrightEuNoticeDetail({
   notice,
@@ -23,6 +24,7 @@ export function CopyrightEuNoticeDetail({
       className='space-y-5'
       data-pw='copyright-eu-notice-detail'
     >
+      <CopyrightBreadcrumbs title={t('shared.pages.titles.copyrightEuNotice')} />
       <div>
         <p className='text-sm text-muted-foreground'>{copyrightCaseLabel(notice, t)}</p>
         <h1 className='text-3xl font-bold'>EU copyright notice</h1>

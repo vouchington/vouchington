@@ -8,6 +8,7 @@ import { getCurrentUser } from '@/lib/auth/get-current-user'
 import { getModmailThreadServer, getModmailThreadMessagesServer } from '@/lib/api/server/modmail'
 import { ModmailThreadClient } from '@/app/(communities)/communities/[slug]/settings/moderation/modmail/[threadId]/modmail-thread-client'
 import type { Metadata } from 'next'
+import { PathBreadcrumbs } from '@/components/shared/path-breadcrumbs'
 
 interface PageProps {
   params: Promise<{ communitySlug: string; threadId: string }>
@@ -48,6 +49,7 @@ export default async function MemberModmailThreadPage({ params }: PageProps) {
 
   return (
     <div className='space-y-4'>
+      <PathBreadcrumbs title={t('extracted.threadid.page.modmailThread_a7191508')} />
       <PageHeader title={t('extracted.threadid.page.modmailThread_a7191508')} />
       <ModmailThreadClient
         communitySlug={communitySlug}

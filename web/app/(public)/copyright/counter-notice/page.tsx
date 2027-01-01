@@ -3,6 +3,7 @@ import { createPageMetadata } from '@/lib/seo/metadata'
 import { getTranslations } from '@/lib/i18n/get-translations'
 import Link from 'next/link'
 import { AdminPageHeader } from '@/components/admin/admin-page-header'
+import { CopyrightBreadcrumbs } from '@/components/copyright/copyright-breadcrumbs'
 export const dynamic = 'force-dynamic'
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations()
@@ -11,9 +12,11 @@ export async function generateMetadata(): Promise<Metadata> {
     path: '/copyright/counter-notice',
   })
 }
-export default function CounterNoticePage() {
+export default async function CounterNoticePage() {
+  const t = await getTranslations()
   return (
     <div className='max-w-3xl space-y-4'>
+      <CopyrightBreadcrumbs title={t('copyright.pageTitle.counterNoticePolicy')} />
       <AdminPageHeader title='Counter-notice and restoration' />
       <p>
         If your hosted material was removed by mistake or misidentification, you may submit a

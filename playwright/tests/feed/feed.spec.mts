@@ -19,7 +19,7 @@ test.describe('Feed Routes', () => {
 
   test('/feed/posts renders with visible filters', async ({ page }) => {
     await navigateTo(page, '/feed/posts')
-    await expect(page.getByRole('heading', { level: 1 })).toContainText('My Posts Feed')
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('Posts Feed')
     await expect(page.getByTestId('feed-title-dropdown-trigger')).toBeVisible()
     await expect(page.getByTestId('feed-sub-filter-tab')).toHaveText([
       'Following',
@@ -35,13 +35,13 @@ test.describe('Feed Routes', () => {
 
   test('/feed/posts/friends renders with correct active tab', async ({ page }) => {
     await navigateTo(page, '/feed/posts/friends')
-    await expect(page.getByRole('heading', { level: 1 })).toContainText('My Posts Feed')
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('Posts Feed')
     await expectActiveFeedSubFilter(page, 'People')
   })
 
   test('/feed/posts/topics renders with correct active tab', async ({ page }) => {
     await navigateTo(page, '/feed/posts/topics')
-    await expect(page.getByRole('heading', { level: 1 })).toContainText('My Posts Feed')
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('Posts Feed')
     await expectActiveFeedSubFilter(page, 'Topics')
   })
 
@@ -68,15 +68,15 @@ test.describe('Feed Routes', () => {
       page.getByTestId('feed-post-list-page-follow-communities-browse-communities'),
     ).toHaveAttribute('href', '/communities')
 
-    await selectFeedCategory(page, 'My Podcast Episodes Feed')
+    await selectFeedCategory(page, 'Podcast Episodes Feed')
     await expect(page).toHaveURL('/feed/podcasts')
-    await expect(page.getByRole('heading', { level: 1 })).toContainText('My Podcast Episodes Feed')
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('Podcast Episodes Feed')
     await expect(page.getByTestId('feed-media-empty-states-action').first()).toBeVisible()
   })
 
   test('/feed/news renders with visible filters', async ({ page }) => {
     await navigateTo(page, '/feed/news')
-    await expect(page.getByRole('heading', { level: 1 })).toContainText('My News Feed')
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('News Feed')
     await expect(page.getByTestId('feed-title-dropdown-trigger')).toBeVisible()
     await expectActiveFeedSubFilter(page, 'Following')
     await expect(page.getByTestId('feed-view-toggle-trigger')).toBeVisible()
@@ -89,9 +89,9 @@ test.describe('Feed Routes', () => {
     await navigateTo(page, '/feed/posts')
     await assertNoHorizontalScroll(page)
 
-    await selectFeedCategory(page, 'My News Feed')
+    await selectFeedCategory(page, 'News Feed')
     await expect(page).toHaveURL('/feed/news')
-    await expect(page.getByRole('heading', { level: 1 })).toContainText('My News Feed')
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('News Feed')
     await expect(page.getByRole('menu')).toBeHidden()
     await assertNoHorizontalScroll(page)
   })
@@ -109,20 +109,20 @@ test.describe('Feed Routes', () => {
 
   test('/feed/news/sources renders with correct active tab', async ({ page }) => {
     await navigateTo(page, '/feed/news/sources')
-    await expect(page.getByRole('heading', { level: 1 })).toContainText('My News Feed')
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('News Feed')
     await expectActiveFeedSubFilter(page, 'Sources')
   })
 
   test('/feed/news/friends renders with correct active tab', async ({ page }) => {
     await navigateTo(page, '/feed/news/friends')
     await expect(page).toHaveURL('/feed/news/friends')
-    await expect(page.getByRole('heading', { level: 1 })).toContainText('My News Feed')
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('News Feed')
     await expectActiveFeedSubFilter(page, 'People')
   })
 
   test('/feed/news/topics renders with correct active tab', async ({ page }) => {
     await navigateTo(page, '/feed/news/topics')
-    await expect(page.getByRole('heading', { level: 1 })).toContainText('My News Feed')
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('News Feed')
     await expectActiveFeedSubFilter(page, 'Topics')
   })
 
@@ -148,14 +148,14 @@ test.describe('Feed Routes', () => {
     await expect(sidebar).toBeVisible()
     await expect(sidebar.getByTestId('sidebar-nav-your-posts')).toBeVisible()
 
-    await selectFeedCategory(page, 'My News Feed')
+    await selectFeedCategory(page, 'News Feed')
     await expect(page).toHaveURL('/feed/news')
-    await expect(page.getByRole('heading', { level: 1 })).toContainText('My News Feed')
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('News Feed')
     await ensureSidebarOpen(page)
     await expect(sidebar.getByTestId('sidebar-nav-your-news')).toBeVisible()
   })
 
-  test('sidebar My Posts Feed link navigates to /feed/posts without a 404', async ({ page }) => {
+  test('sidebar Posts Feed link navigates to /feed/posts without a 404', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 720 })
     await navigateTo(page, '/posts')
 
@@ -176,7 +176,7 @@ test.describe('Feed Routes', () => {
     expect(feedResponse.status()).not.toBe(404)
     expect(feedResponse.status()).toBeLessThan(400)
     await expect(page).toHaveURL(/\/feed\/posts(?:\?|$)/)
-    await expect(page.getByRole('heading', { level: 1 })).toContainText('My Posts Feed')
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('Posts Feed')
   })
 
   test('feed news item links open the modal and arrow keys navigate within the current list', async ({

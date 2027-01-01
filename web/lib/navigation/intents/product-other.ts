@@ -130,7 +130,7 @@ export const PRODUCT_OTHER_INTENTS: readonly NavIntent[] = [
         dataPw: 'sidebar-group-browse',
         items: [
           {
-            label: 'extracted.intents.productOther.myReferralLinkFeed_d8f7c5a4',
+            label: 'extracted.lib.feedRouteConfigData.referralLinksFeed_77c0e8f1',
             href: '/feed/referral-links',
             dataPw: 'sidebar-nav-my-referral-link-feed',
             requiresAuth: true,

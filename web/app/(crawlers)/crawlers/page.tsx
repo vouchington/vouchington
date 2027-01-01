@@ -11,6 +11,7 @@ import { getTranslations } from '@/lib/i18n/get-translations'
 import { CRAWLER_TYPE_LABEL_KEYS } from '@/lib/i18n/code-labels/crawler-type'
 import { createCrawlerPathname } from '@/lib/links/entity-href'
 import { createNoIndexMetadata } from '@/lib/seo/metadata'
+import { PathBreadcrumbs } from '@/components/shared/path-breadcrumbs'
 
 export const dynamic = 'force-dynamic'
 
@@ -36,6 +37,7 @@ export default async function CrawlersListPage() {
   return (
     <PageWithAside showFooter={false}>
       <div className='space-y-4'>
+        <PathBreadcrumbs title={title} />
         <AdminPageHeader
           dataPw='crawlers-list-heading'
           description={t('extracted.crawlers.page.perHostnameCrawlConfigurations_6e0e4c28')}

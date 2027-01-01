@@ -4,13 +4,13 @@ import { createNavMock, navMockModule } from '@/test-helpers/next-navigation-moc
 import type { NavIntentId } from '@/lib/navigation/intents/types'
 
 const mockUseResolvedIntent = vi.hoisted(() => vi.fn<(pathname: string) => NavIntentId | null>())
-const mockUseAuth = vi.hoisted(() => vi.fn<VitestLooseMock>())
+const mockUseOptionalAuth = vi.hoisted(() => vi.fn<VitestLooseMock>())
 
 vi.mock<typeof import('next/navigation')>(import('next/navigation'), () => navMockModule)
 vi.mock(import('@/lib/navigation/intents/nav-intent-context'), () => ({
   useResolvedIntent: mockUseResolvedIntent,
 }))
-vi.mock(import('@/lib/auth/context'), () => ({ useAuth: mockUseAuth }))
+vi.mock(import('@/lib/auth/context'), () => ({ useOptionalAuth: mockUseOptionalAuth }))
 
 import { useResolvedBreadcrumbs } from '@/lib/navigation/use-resolved-breadcrumbs'
 
@@ -20,7 +20,7 @@ describe('useResolvedBreadcrumbs', () => {
   beforeEach(() => {
     nav.reset()
     mockUseResolvedIntent.mockReset()
-    mockUseAuth.mockReset()
+    mockUseOptionalAuth.mockReset()
   })
 
   it('uses the resolved intent landing and keeps the supplied tail', () => {
@@ -28,7 +28,10 @@ describe('useResolvedBreadcrumbs', () => {
     mockUseResolvedIntent.mockImplementation(pathname =>
       pathname === '/posts/123' ? 'posts' : null,
     )
-    mockUseAuth.mockReturnValue({ currentUser: { id: 'user-1', roles: [] }, isAuthenticated: true })
+    mockUseOptionalAuth.mockReturnValue({
+      currentUser: { id: 'user-1', roles: [] },
+      isAuthenticated: true,
+    })
 
     const { result } = renderHook(() =>
       useResolvedBreadcrumbs({ tail: [{ name: 'A post', path: '/posts/123' }] }),
@@ -43,7 +46,7 @@ describe('useResolvedBreadcrumbs', () => {
   it('uses Home and the tail when there is no resolved intent for an anonymous user', () => {
     nav.setPathname('/utility')
     mockUseResolvedIntent.mockReturnValue(null)
-    mockUseAuth.mockReturnValue({ currentUser: null, isAuthenticated: false })
+    mockUseOptionalAuth.mockReturnValue({ currentUser: null, isAuthenticated: false })
 
     const { result } = renderHook(() =>
       useResolvedBreadcrumbs({ tail: [{ name: 'Utility', path: '/utility' }] }),
@@ -58,7 +61,7 @@ describe('useResolvedBreadcrumbs', () => {
   it('uses the public moderation landing when currentUser roles are absent', () => {
     nav.setPathname('/appeals')
     mockUseResolvedIntent.mockReturnValue('moderation')
-    mockUseAuth.mockReturnValue({ currentUser: { id: 'user-1' }, isAuthenticated: true })
+    mockUseOptionalAuth.mockReturnValue({ currentUser: { id: 'user-1' }, isAuthenticated: true })
 
     const { result } = renderHook(() =>
       useResolvedBreadcrumbs({ tail: [{ name: 'Appeals', path: '/appeals' }] }),
@@ -73,7 +76,7 @@ describe('useResolvedBreadcrumbs', () => {
   it('uses the administrator moderation landing when the user has that role', () => {
     nav.setPathname('/reports/review-queue')
     mockUseResolvedIntent.mockReturnValue('moderation')
-    mockUseAuth.mockReturnValue({
+    mockUseOptionalAuth.mockReturnValue({
       currentUser: { id: 'user-1', roles: ['administrator'] },
       isAuthenticated: true,
     })
@@ -91,7 +94,10 @@ describe('useResolvedBreadcrumbs', () => {
   it('uses an explicit intent crumb override as the authenticated root', () => {
     nav.setPathname('/community/posts/123')
     mockUseResolvedIntent.mockReturnValue(null)
-    mockUseAuth.mockReturnValue({ currentUser: { id: 'user-1', roles: [] }, isAuthenticated: true })
+    mockUseOptionalAuth.mockReturnValue({
+      currentUser: { id: 'user-1', roles: [] },
+      isAuthenticated: true,
+    })
 
     const { result } = renderHook(() =>
       useResolvedBreadcrumbs({

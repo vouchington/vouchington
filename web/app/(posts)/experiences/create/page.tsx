@@ -20,6 +20,7 @@ import { toExperienceTopic } from '@/components/posts/post-form/initial-state'
 import { getEligibleCommunityPostOptions } from '@/components/posts/post-form/community-options'
 import { isPlatformAccount } from '@/lib/auth/account-type'
 import { getTranslations } from '@/lib/i18n/get-translations'
+import { PathBreadcrumbs } from '@/components/shared/path-breadcrumbs'
 
 export const dynamic = 'force-dynamic'
 export const generateMetadata = translatedNoIndexMetadata(
@@ -76,19 +77,22 @@ export default async function CreateExperiencePage({ searchParams }: CreateExper
 
   const initialExperienceTopic = topicData ? toExperienceTopic(topicData.topic) : undefined
 
+  const title = followUp
+    ? t('shared.experienceSeries.addFollowUp')
+    : t('extracted.create.page.newExperience_e87814dd')
+
   return (
     <PageWithAside
       aside={<PostsDiscoveryAside showContributionWaits />}
       showFooter={false}
     >
       <div className='max-w-2xl space-y-4'>
+        <PathBreadcrumbs title={title} />
         <h1
           className='text-2xl font-bold'
           data-pw='new-experience-heading'
         >
-          {followUp
-            ? t('shared.experienceSeries.addFollowUp')
-            : t('extracted.create.page.newExperience_e87814dd')}
+          {title}
         </h1>
         {isOfficial ? (
           <p

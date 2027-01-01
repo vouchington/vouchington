@@ -15,6 +15,8 @@ import { PageWithAside } from '@/components/page-with-aside'
 import { adminLandingPageAnalyticsHref, landingPageNamedHref } from '@/lib/links/entity-href'
 import { createNoIndexMetadata } from '@/lib/seo/metadata'
 import { isUUID } from '@ts-shared/utils/validation-core'
+import { getTranslations } from '@/lib/i18n/get-translations'
+import { PathBreadcrumbs } from '@/components/shared/path-breadcrumbs'
 
 interface PageProps {
   params: Promise<{ idOrUsername: string; slug: string }>
@@ -61,9 +63,15 @@ export default async function AdminLandingPageAnalyticsPage({ params }: PageProp
     permanentRedirect(adminLandingPageAnalyticsHref(username, pageSlug))
   }
 
+  const t = await getTranslations()
+
   return (
     <PageWithAside showFooter={false}>
       <div className='space-y-6'>
+        <PathBreadcrumbs
+          title={t('extracted.my.landingPageAnalyticsDashboard.analytics_94c116ee')}
+          parents={[{ name: username, path: landingPageNamedHref(username, pageSlug) }]}
+        />
         <Link
           href={landingPageNamedHref(username, pageSlug)}
           prefetch={false}
