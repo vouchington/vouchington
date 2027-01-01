@@ -16090,8 +16090,8 @@ importers:
         specifier: workspace:^
         version: link:../backend/config
       '@vouchington/edge':
-        specifier: ^0.13.0
-        version: 0.13.0
+        specifier: ^0.14.0
+        version: 0.14.0
       '@vouchington/rate-limit':
         specifier: ^0.9.0
         version: 0.9.0(@jongleberry/api-server@3.1.2)(valkyries@1.0.1)
@@ -21656,8 +21656,8 @@ packages:
     peerDependencies:
       valkyries: ^1.0.0
 
-  '@vouchington/edge@0.13.0':
-    resolution: {integrity: sha512-pV6zMmcWDR9uiNt9CrSjFm+n9OpRc1sFc//MyDjF+sC6DbaV/y8ulvIoFGmUi8xP9Chdm9Ll5ts693asrTKvbA==}
+  '@vouchington/edge@0.14.0':
+    resolution: {integrity: sha512-P3LhIceSh50P49yhrMNMs711aHXH3EdKRWt0OxU4TeGXhz65CIJseORx8o13bkh7sFvl6RAAFrE0qBIHD5hdBw==}
     engines: {node: '>=24.0.0'}
 
   '@vouchington/email@0.2.1':
@@ -29871,7 +29871,7 @@ snapshots:
     dependencies:
       valkyries: 1.0.1
 
-  '@vouchington/edge@0.13.0':
+  '@vouchington/edge@0.14.0':
     dependencies:
       '@vouchington/utils': 0.17.1
 

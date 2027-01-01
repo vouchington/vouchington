@@ -92,8 +92,15 @@ disappears before rendering, while an allowed name can vary the cache even on un
 
 ## Origin eligibility for missing pages and redirects
 
-A public label is permission to share a response. It does not set a lifetime or guarantee
-storage. The current edge finalizer still rejects non-2xx responses.
+On requests already dispatched to the shared cache, explicitly public 404, 410, 301, 302,
+307 and 308 responses get 30 seconds for every audience, including crawlers. Both stale
+windows are zero. After 30 seconds the cache may no longer serve a missing page, even if
+the next origin request fails. Successful responses keep their existing audience and route policy.
+
+Set-Cookie, private, no-store, no-cache and unsafe Vary values still prevent storage.
+Redirects reach the client with the original status and Location. After deployment, verify
+302, 307 and 308 reuse on staging. Local tests verify the response offered to Workers Cache,
+but cannot establish that Cloudflare stores those statuses.
 
 - Next.js replaces the proxy's cache policy on its unmatched-route fallback. The web catch-all
   calls `notFound()` instead, so eligible signed-out fills keep `Cache-Control: public` and the
