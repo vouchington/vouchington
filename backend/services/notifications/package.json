@@ -36,7 +36,7 @@
     "@services/users": "workspace:^",
     "@ts-shared/utils": "workspace:^",
     "@voucha/types": "workspace:^",
-    "@vouchington/localization-compiler": "^0.3.1",
+    "@vouchington/localization-compiler": "^0.4.0",
     "@vouchington/postgres": "^0.14.0",
     "@vouchington/sentry": "^0.11.0",
     "sql-template-strings": "^2.2.2",

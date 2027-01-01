@@ -1,4 +1,4 @@
-import { DEFAULT_LOCALIZATION_BOUNDS } from '@vouchington/localization'
+import { CHROME_SELECTOR_ID, DEFAULT_LOCALIZATION_BOUNDS } from '@vouchington/localization'
 import { routeSelectorsFrom, type RouteMembershipRow } from '../../web/route-selectors.mts'
 
 interface RouteAliasEntry {
@@ -32,10 +32,11 @@ export function routeMembershipRows(
   chrome: readonly string[],
   routes: readonly Pick<RouteAliasEntry, 'pattern' | 'aliases'>[],
 ): RouteMembershipRow[] {
-  return [{ pattern: 'web.chrome', aliases: chrome }, ...routes].flatMap(({ pattern, aliases }) =>
-    aliases.length === 0
-      ? [{ consumer: 'web', pattern }]
-      : aliases.map(alias => ({ consumer: 'web', pattern, alias })),
+  return [{ pattern: CHROME_SELECTOR_ID, aliases: chrome }, ...routes].flatMap(
+    ({ pattern, aliases }) =>
+      aliases.length === 0
+        ? [{ consumer: 'web', pattern }]
+        : aliases.map(alias => ({ consumer: 'web', pattern, alias })),
   )
 }
 

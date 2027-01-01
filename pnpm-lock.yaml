@@ -65,11 +65,11 @@ importers:
         specifier: ^0.3.1
         version: 0.3.1(react@19.3.1)
       '@vouchington/localization':
-        specifier: ^0.3.1
-        version: 0.3.1(react@19.3.1)
+        specifier: ^0.4.0
+        version: 0.4.0(react@19.3.1)
       '@vouchington/localization-compiler':
-        specifier: ^0.3.1
-        version: 0.3.1(react@19.3.1)
+        specifier: ^0.4.0
+        version: 0.4.0(react@19.3.1)
       '@vouchington/postgres':
         specifier: ^0.14.0
         version: 0.14.0
@@ -1253,8 +1253,8 @@ importers:
         specifier: workspace:^
         version: link:../types
       '@vouchington/localization':
-        specifier: ^0.3.1
-        version: 0.3.1(react@19.3.1)
+        specifier: ^0.4.0
+        version: 0.4.0(react@19.3.1)
       '@vouchington/mcp-server':
         specifier: ^0.4.0
         version: 0.4.0(@modelcontextprotocol/sdk@1.32.3(supports-color@10.2.2)(zod@4.6.7))
@@ -8486,11 +8486,11 @@ importers:
   backend/services/localization:
     dependencies:
       '@vouchington/localization':
-        specifier: ^0.3.1
-        version: 0.3.1(react@19.3.1)
+        specifier: ^0.4.0
+        version: 0.4.0(react@19.3.1)
       '@vouchington/localization-compiler':
-        specifier: ^0.3.1
-        version: 0.3.1(react@19.3.1)
+        specifier: ^0.4.0
+        version: 0.4.0(react@19.3.1)
 
   backend/services/markdown:
     dependencies:
@@ -9545,8 +9545,8 @@ importers:
         specifier: workspace:^
         version: link:../../types
       '@vouchington/localization-compiler':
-        specifier: ^0.3.1
-        version: 0.3.1(react@19.3.1)
+        specifier: ^0.4.0
+        version: 0.4.0(react@19.3.1)
       '@vouchington/postgres':
         specifier: ^0.14.0
         version: 0.14.0
@@ -13734,11 +13734,11 @@ importers:
         specifier: ^0.2.2
         version: 0.2.2
       '@vouchington/localization':
-        specifier: ^0.3.1
-        version: 0.3.1(react@19.3.1)
+        specifier: ^0.4.0
+        version: 0.4.0(react@19.3.1)
       '@vouchington/localization-compiler':
-        specifier: ^0.3.1
-        version: 0.3.1(react@19.3.1)
+        specifier: ^0.4.0
+        version: 0.4.0(react@19.3.1)
       '@vouchington/mcp-server':
         specifier: ^0.4.0
         version: 0.4.0(@modelcontextprotocol/sdk@1.32.3(supports-color@10.2.2)(zod@4.6.7))
@@ -16026,11 +16026,11 @@ importers:
         specifier: workspace:^
         version: link:../ts-shared/utils
       '@vouchington/localization':
-        specifier: ^0.3.1
-        version: 0.3.1(react@19.3.1)
+        specifier: ^0.4.0
+        version: 0.4.0(react@19.3.1)
       '@vouchington/localization-compiler':
-        specifier: ^0.3.1
-        version: 0.3.1(react@19.3.1)
+        specifier: ^0.4.0
+        version: 0.4.0(react@19.3.1)
       '@vouchington/postgres':
         specifier: ^0.14.0
         version: 0.14.0
@@ -16157,11 +16157,11 @@ importers:
         specifier: workspace:^
         version: link:../ts-shared/money
       '@vouchington/localization':
-        specifier: ^0.3.1
-        version: 0.3.1(react@19.3.1)
+        specifier: ^0.4.0
+        version: 0.4.0(react@19.3.1)
       '@vouchington/localization-compiler':
-        specifier: ^0.3.1
-        version: 0.3.1(react@19.3.1)
+        specifier: ^0.4.0
+        version: 0.4.0(react@19.3.1)
     devDependencies:
       '@react-email/render':
         specifier: ^2.3.2
@@ -16317,11 +16317,11 @@ importers:
         specifier: ^0.2.0
         version: 0.2.0
       '@vouchington/localization':
-        specifier: ^0.3.1
-        version: 0.3.1(react@19.3.1)
+        specifier: ^0.4.0
+        version: 0.4.0(react@19.3.1)
       '@vouchington/localization-compiler':
-        specifier: ^0.3.1
-        version: 0.3.1(react@19.3.1)
+        specifier: ^0.4.0
+        version: 0.4.0(react@19.3.1)
       '@vouchington/postgres':
         specifier: ^0.14.0
         version: 0.14.0
@@ -16430,11 +16430,11 @@ importers:
         specifier: workspace:^
         version: link:../utils
       '@vouchington/localization':
-        specifier: ^0.3.1
-        version: 0.3.1(react@19.3.1)
+        specifier: ^0.4.0
+        version: 0.4.0(react@19.3.1)
       '@vouchington/localization-compiler':
-        specifier: ^0.3.1
-        version: 0.3.1(react@19.3.1)
+        specifier: ^0.4.0
+        version: 0.4.0(react@19.3.1)
       '@vouchington/utils':
         specifier: ^0.17.1
         version: 0.17.1
@@ -16601,8 +16601,8 @@ importers:
         specifier: ^0.1.0
         version: 0.1.0
       '@vouchington/localization':
-        specifier: ^0.3.1
-        version: 0.3.1(react@19.3.1)
+        specifier: ^0.4.0
+        version: 0.4.0(react@19.3.1)
       '@vouchington/react-focus':
         specifier: ^0.1.1
         version: 0.1.1(react@19.3.1)
@@ -21717,13 +21717,22 @@ packages:
     resolution: {integrity: sha512-akO1l2wuHAPkQ3KnbJ9x2b9g1XzVUeGCY0HfkLeDxjp1zjunFsphBWEVvOvNBmddTS8XRcnh7sxq5CT0lGWWJg==}
     engines: {node: '>=24.0.0'}
 
-  '@vouchington/localization-compiler@0.3.1':
-    resolution: {integrity: sha512-M/uTJfeHmGSCfeeEoSkyCaUw1o+BPFyfGdqIcHnOFvdYv8x+ujQOMT5sOKJc6VfFA6pY7lnZ+/923s/Nzbycyg==}
+  '@vouchington/localization-compiler@0.4.0':
+    resolution: {integrity: sha512-6NBIhgRdqAe9DvGj4eygnxuK0LIzCNAGyFP99xwPMGZlvQZOwtFfnHFEbu5/pz9YotlrN5EcK48Da35bSOJXtg==}
     engines: {node: '>=24.0.0'}
     hasBin: true
 
   '@vouchington/localization@0.3.1':
     resolution: {integrity: sha512-DeUX/k2u3DhxuZCQuT6C+1qNIbYE7suQ9vxjN3hXSnd23rdtz2f6HenzKEgJcs+fUvU1z2DW+t94JL753iGoRg==}
+    engines: {node: '>=24.0.0'}
+    peerDependencies:
+      react: ^19.0.0
+    peerDependenciesMeta:
+      react:
+        optional: true
+
+  '@vouchington/localization@0.4.0':
+    resolution: {integrity: sha512-k+g8MOvWSSVreSuO6/0+oZ4DM3QKTHEH0kOBLBoF5WPRIlxqD6o3+kR6y4d1yjbHbwgySoPc3mqvkUfZmyXI5g==}
     engines: {node: '>=24.0.0'}
     peerDependencies:
       react: ^19.0.0
@@ -29942,14 +29951,18 @@ snapshots:
     transitivePeerDependencies:
       - '@types/node'
 
-  '@vouchington/localization-compiler@0.3.1(react@19.3.1)':
+  '@vouchington/localization-compiler@0.4.0(react@19.3.1)':
     dependencies:
       '@vouchington/csv': 0.0.1
-      '@vouchington/localization': 0.3.1(react@19.3.1)
+      '@vouchington/localization': 0.4.0(react@19.3.1)
     transitivePeerDependencies:
       - react
 
   '@vouchington/localization@0.3.1(react@19.3.1)':
+    optionalDependencies:
+      react: 19.3.1
+
+  '@vouchington/localization@0.4.0(react@19.3.1)':
     optionalDependencies:
       react: 19.3.1
 

@@ -67,7 +67,7 @@
     "@voucha/types": "workspace:^",
     "@vouchington/api-client": "^0.3.1",
     "@vouchington/html-sanitizer": "^0.1.0",
-    "@vouchington/localization": "^0.3.1",
+    "@vouchington/localization": "^0.4.0",
     "@vouchington/react-focus": "^0.1.1",
     "@vouchington/react-unsaved-changes": "^0.0.0",
     "@vouchington/script-loader": "^0.4.0",

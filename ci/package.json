@@ -9,8 +9,8 @@
   "scripts": {},
   "dependencies": {
     "@ts-shared/utils": "workspace:^",
-    "@vouchington/localization": "^0.3.1",
-    "@vouchington/localization-compiler": "^0.3.1",
+    "@vouchington/localization": "^0.4.0",
+    "@vouchington/localization-compiler": "^0.4.0",
     "@vouchington/postgres": "^0.14.0",
     "@vouchington/vitest": "^0.1.0",
     "jsonc-parser": "^3.3.1",
