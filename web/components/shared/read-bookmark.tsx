@@ -63,6 +63,10 @@ export function MarkUnreadButton({
               setClearing(true)
               try {
                 await onClear()
+              } catch (err) {
+                onError(err, {
+                  fallback: t('extracted.api.errorHelpers.anErrorOccurredPleaseTryAgain_9c170dda'),
+                })
               } finally {
                 setClearing(false)
               }
