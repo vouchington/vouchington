@@ -1,4 +1,30 @@
 import { vi } from 'vitest'
+import { gracefulShutdownPeriodSeconds } from '@voucha/config'
+
+/**
+ * Capture only the force-exit timer instead of installing process-wide fake timers: the fork's
+ * live GlideMQ worker schedules its wakes with `setTimeout`, and faking or clearing them strands
+ * an in-flight background job. Every other timer still reaches the real `setTimeout`.
+ */
+export function captureForceExitTimer() {
+  const realSetTimeout = globalThis.setTimeout
+  const unref = vi.fn<() => void>()
+  let fire: () => void = () => {
+    throw new Error('The force-exit timer was never scheduled')
+  }
+  vi.spyOn(globalThis, 'setTimeout').mockImplementation(((
+    callback: () => void,
+    delay?: number,
+    ...args: unknown[]
+  ) => {
+    if (delay !== gracefulShutdownPeriodSeconds * 1000) {
+      return Reflect.apply(realSetTimeout, globalThis, [callback, delay, ...args])
+    }
+    fire = callback
+    return { unref }
+  }) as unknown as typeof setTimeout)
+  return { unref, fire: () => fire() }
+}
 
 export function createDeferred<T>() {
   let resolve!: (value: T) => void

@@ -6,35 +6,11 @@ import {
 } from '../../test-helpers/vitest.setup.sentry-mock.mts'
 import {
   SIGNAL_LISTENERS_REGISTERED,
+  captureForceExitTimer,
   loadSubject,
   restoreSignalListeners,
   snapshotSignalListeners,
 } from '@voucha/test-helpers/data-stores/graceful-shutdown/index.fixtures'
-
-/**
- * Capture only the force-exit timer instead of installing process-wide fake timers: the fork's
- * live GlideMQ worker schedules its wakes with `setTimeout`, and faking or clearing them strands
- * an in-flight background job. Every other timer still reaches the real `setTimeout`.
- */
-function captureForceExitTimer() {
-  const realSetTimeout = globalThis.setTimeout
-  const unref = vi.fn<() => void>()
-  let fire: () => void = () => {
-    throw new Error('The force-exit timer was never scheduled')
-  }
-  vi.spyOn(globalThis, 'setTimeout').mockImplementation(((
-    callback: () => void,
-    delay?: number,
-    ...args: unknown[]
-  ) => {
-    if (delay !== gracefulShutdownPeriodSeconds * 1000) {
-      return Reflect.apply(realSetTimeout, globalThis, [callback, delay, ...args])
-    }
-    fire = callback
-    return { unref }
-  }) as unknown as typeof setTimeout)
-  return { unref, fire: () => fire() }
-}
 
 describe('graceful shutdown wiring', () => {
   beforeEach(() => {
