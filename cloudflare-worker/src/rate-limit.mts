@@ -1,6 +1,6 @@
 import { getRateLimitIp } from '@ts-shared/utils/rate-limit-ip'
 import { API_ROUTE_RE } from './routing.mts'
-import { isActivityPubInboxDeliveryRequest } from './activitypub-inbox-rate-limit.mts'
+import { isOriginRateLimitedIngress } from './external-server-ingress.mts'
 import { buildEdgeRateLimitKey, checkEdgeBuckets } from '@vouchington/rate-limit/edge'
 import type { Env } from './types.mts'
 
@@ -29,7 +29,7 @@ const buildRateLimitKey = (
 // Shares the generic bindings with other traffic; the `bot` key prefix keeps its buckets separate.
 // Called only on cache MISS (and for non-cacheable requests) so cached responses are free.
 export const checkBotRateLimit = async (input: BotRateLimitInput): Promise<boolean> => {
-  if (isActivityPubInboxDeliveryRequest(input.method, input.pathname)) {
+  if (isOriginRateLimitedIngress(input.method, input.pathname)) {
     return true
   }
 

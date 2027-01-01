@@ -20,6 +20,7 @@ import {
 import { persistFeedMetadataAndReconcileLanguage } from './reconcile-item-language.mts'
 import { buildRssFetchOptions } from './fetch-options.mts'
 import { buildTrackedRssFeedItemsFromFeed } from './fetch-items.mts'
+import { syncWebsubFromFetchedFeed } from './websub/sync-fetched-feed.mts'
 const MAX_REDIRECT_HOPS = 5
 type FetchRssFeedDependencies = {
   checkRssFeedCrawlable: typeof checkRssFeedCrawlable
@@ -148,6 +149,8 @@ export async function fetchRssFeed(
       return []
     }
     const { parsedFeed, contentSha256, feedUnchanged } = resolved
+    // Push is an addition to polling, so a failure here never fails the fetch.
+    await syncWebsubFromFetchedFeed({ rssFeedId, feedUrl, data, feed: parsedFeed }).catch(onError)
     const persistedFeedData =
       data.responseCode !== 304 ? { feedData: parsedFeed, feedDataSha256: contentSha256 } : {}
     const languageChanged = await persistFeedMetadataAndReconcileLanguage(

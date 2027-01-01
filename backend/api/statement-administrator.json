@@ -1587,6 +1587,10 @@
     "warm": 1,
     "isolation": { "global": "Search token derived from the fixture author UUID" }
   },
+  "GET /api/v1/websub/subscriptions/:id": {
+    "exempt": "A hub verification answers a subscription request we sent, and it updates the row",
+    "isolation": { "global": "No request is made for this exempt route" }
+  },
   "GET /authorize": {
     "exempt": "Requires an active OAuth exchange",
     "isolation": { "global": "No request is made for this exempt route" }

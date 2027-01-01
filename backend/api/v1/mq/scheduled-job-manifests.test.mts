@@ -132,6 +132,7 @@ const EXPECTED_SCHEDULED_JOBS = [
   'psql/refresh-trending-communities',
   'psql/refresh-trending-topics',
   'background/dispatchRssFeeds',
+  'background/dispatchRssFeedWebsubRequests',
   'rss-feed-maintenance/reconcileRssFeedItemCategorySnapshots',
   'rss-feed-maintenance/reconcileTopicAliasCategoryMappings',
   'rss-feed-maintenance/recoverRssFeedHardDeletes',

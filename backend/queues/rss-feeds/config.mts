@@ -13,4 +13,5 @@ export const TIER_PRIORITY: Record<number, number> = {
 // of five fetches.
 export const RSS_FEEDS_ORDERING = {
   dispatcher: { key: entityOrderingKey('rss-feeds', 'dispatcher') },
+  websub: { key: entityOrderingKey('rss-feeds', 'websub') },
 } as const

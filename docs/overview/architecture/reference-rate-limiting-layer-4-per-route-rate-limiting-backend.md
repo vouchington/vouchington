@@ -49,6 +49,10 @@ exemption: the classifier requires the exact method and path, and the backend ch
 source-IP attempt bucket before expensive work, then charges the hostname delivery bucket only
 after signature verification succeeds.
 
+WebSub hub callbacks (`GET` and `POST /api/v1/websub/subscriptions/<id>`) skip the edge buckets for
+the same reason: one hub sends for many feeds from few addresses. The route charges its own
+source-IP bucket, set in `rss-feed-websub-config`, before it reads the row or the body.
+
 The public federation reads (WebFinger, actor documents and NodeInfo 2.0) have no session, so they
 charge the anonymous read quota by source IP alone. A remote server that resolves many handles
 shares one bucket per route.

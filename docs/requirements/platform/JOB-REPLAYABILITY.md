@@ -22,6 +22,10 @@ images and community profile and banner images. Placing an existing image leaves
 unchanged, so each page checks live, unwithheld placements on recently updated links and
 communities. Replaying a match preserves its review.
 
+WebSub subscription requests need no backfill: each row holds its next due time, and the sweep every
+five minutes queues whatever is due. A conditional update claims the row before the request, so a
+repeated job sends nothing. A lost delivery job is covered by polling.
+
 ## Rules for new jobs
 
 - Side-effecting external sends (email, push, SMS, third-party webhooks) are excluded from replay,

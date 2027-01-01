@@ -122,7 +122,7 @@ describe('fetch.dns-failure', () => {
         responseCode: 302,
         feed: null,
         contentSha256: null,
-        headers: { etag: null, lastModified: null },
+        headers: { etag: null, lastModified: null, link: null },
         redirect: { location: targetUrl, isPermanent: false },
       })
       .mockRejectedValueOnce(makeTlsHostnameError(targetHostname))
@@ -148,14 +148,14 @@ describe('fetch.dns-failure', () => {
         responseCode: 302,
         feed: null,
         contentSha256: null,
-        headers: { etag: null, lastModified: null },
+        headers: { etag: null, lastModified: null, link: null },
         redirect: { location: targetUrl, isPermanent: false },
       })
       .mockResolvedValueOnce({
         responseCode: 304,
         feed: null,
         contentSha256: null,
-        headers: { etag: null, lastModified: null },
+        headers: { etag: null, lastModified: null, link: null },
       })
 
     await expect(fetchRssFeedForTest(feedId)).resolves.toEqual([])

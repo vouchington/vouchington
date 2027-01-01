@@ -37,7 +37,7 @@ function redirectResult(responseCode: number, location: string, isPermanent: boo
     responseCode,
     feed: null,
     contentSha256: null,
-    headers: { etag: null, lastModified: null },
+    headers: { etag: null, lastModified: null, link: null },
     redirect: { location, isPermanent },
   }
 }
@@ -47,7 +47,7 @@ function okFeedResult() {
     responseCode: 200,
     feed: mockFeed,
     contentSha256: mockContentSha256,
-    headers: { etag: null, lastModified: null },
+    headers: { etag: null, lastModified: null, link: null },
   }
 }
 

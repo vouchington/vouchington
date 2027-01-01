@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { isExternalServerToServerIngress } from './external-server-ingress.mts'
+import {
+  isExternalServerToServerIngress,
+  isOriginRateLimitedIngress,
+} from './external-server-ingress.mts'
 
 describe('external server-to-server ingress routing', () => {
   it('matches Apple App Store notifications only at their POST endpoint', () => {
@@ -29,6 +32,18 @@ describe('external server-to-server ingress routing', () => {
     expect(
       isExternalServerToServerIngress('GET', '/ap/users/01234567-89ab-cdef-0123-456789abcdef'),
     ).toBe(true)
+  })
+
+  it('matches WebSub hub callbacks only for a subscription id', () => {
+    const path = '/api/v1/websub/subscriptions/01234567-89ab-7def-8123-456789abcdef'
+    for (const method of ['GET', 'POST']) {
+      expect(isExternalServerToServerIngress(method, path)).toBe(true)
+      expect(isOriginRateLimitedIngress(method, path)).toBe(true)
+      expect(isExternalServerToServerIngress(method, '/api/v1/websub/subscriptions')).toBe(false)
+      expect(isOriginRateLimitedIngress(method, `${path}/extra`)).toBe(false)
+    }
+    expect(isExternalServerToServerIngress('DELETE', path)).toBe(false)
+    expect(isOriginRateLimitedIngress('DELETE', path)).toBe(false)
   })
 
   it('classifies only the machine-facing OAuth POST endpoints as external ingress', () => {

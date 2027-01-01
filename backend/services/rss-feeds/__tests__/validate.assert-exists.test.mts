@@ -35,7 +35,7 @@ describe('assertRssFeedUrlExists', () => {
           responseCode: 200,
           feed: null,
           contentSha256: null,
-          headers: { etag: null, lastModified: null },
+          headers: { etag: null, lastModified: null, link: null },
         }),
       }),
     ).rejects.toMatchObject({
@@ -53,7 +53,7 @@ describe('assertRssFeedUrlExists', () => {
           responseCode: 200,
           feed: null,
           contentSha256: null,
-          headers: { etag: null, lastModified: null },
+          headers: { etag: null, lastModified: null, link: null },
         }),
       }),
     ).rejects.toMatchObject({

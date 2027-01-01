@@ -4,6 +4,8 @@ import { describe, expect, it } from 'vitest'
 import {
   RSS_FEEDS_DISPATCH_JOB,
   RSS_FEEDS_FETCH_JOB,
+  RSS_FEEDS_JOBS,
+  RSS_FEEDS_WEBSUB_REQUEST_JOB,
 } from '@queues/background/enqueues/rss-feeds-jobs'
 import { rssFeedsHandlers } from './workers.mts'
 
@@ -15,10 +17,17 @@ function handlerFor(name: string) {
 
 describe('rssFeedsHandlers', () => {
   it('registers one handler for every rss-feeds job', () => {
-    expect(rssFeedsHandlers.map(handler => handler.job.name).toSorted()).toEqual([
-      RSS_FEEDS_DISPATCH_JOB.name,
-      RSS_FEEDS_FETCH_JOB.name,
-    ])
+    expect(rssFeedsHandlers.map(handler => handler.job.name).toSorted()).toEqual(
+      RSS_FEEDS_JOBS.map(job => job.name).toSorted(),
+    )
+  })
+
+  it('skips a WebSub request for a subscription that no longer exists', async () => {
+    await expect(
+      handlerFor(RSS_FEEDS_WEBSUB_REQUEST_JOB.name).handle({
+        data: { subscriptionId: randomUUID() },
+      } as Job<never>),
+    ).resolves.toEqual({ outcome: 'skipped' })
   })
 
   it('rejects a dispatch job with an invalid remainingRawBudget', async () => {

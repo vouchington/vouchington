@@ -218,7 +218,7 @@ describe('RSS fetch worker rate-limit and final-attempt outcomes', () => {
         ],
       },
       contentSha256: Buffer.alloc(32, 7),
-      headers: { etag: null, lastModified: null },
+      headers: { etag: null, lastModified: null, link: null },
     })
     const mockUpsert = vi
       .fn<VitestLooseMock>()
