@@ -204,6 +204,7 @@
 {"id":"copy.common.loading","value":"Cargando…"},
 {"id":"copy.common.save","value":"Guardar"},
 {"id":"copy.common.support","value":"Soporte"},
+{"id":"copy.communities.ruleText.readLiterally","value":"Las reglas se interpretan literalmente, así que menciona todo lo que cuenta. Por ejemplo, una regla contra los enlaces de referido puede pasar por alto una publicación que solo remite a un enlace en un perfil."},
 {"id":"copy.community-bans.confirmLiftAll","value":"¿Levantar todos los baneos activos?"},
 {"id":"copy.community-bans.confirmLiftAllDescription","value":"Esto levantará todos los baneos activos de {userLabel} en esta comunidad."},
 {"id":"copy.community-bans.detailLoadFailed","value":"No se pudieron cargar los detalles del baneo"},

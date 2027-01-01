@@ -26,6 +26,7 @@ vi.mock(import('@/lib/on-error'), () => ({
 
 const COMMUNITY_SLUG = 'credit-cards'
 const VALIDATION_ERROR_ID = 'community-agent-prompt-validation-error'
+const TIP_ID = 'community-agent-prompt-tip'
 const mockNav = createNavMock()
 
 function expectValidationAlert(message: string) {
@@ -36,7 +37,7 @@ function expectValidationAlert(message: string) {
   const textarea = document.querySelector('textarea')
   expect(textarea).not.toBeNull()
   expect(textarea!.getAttribute('aria-invalid')).toBe('true')
-  expect(textarea!.getAttribute('aria-describedby')).toBe(VALIDATION_ERROR_ID)
+  expect(textarea!.getAttribute('aria-describedby')).toBe(`${TIP_ID} ${VALIDATION_ERROR_ID}`)
 }
 
 describe('CommunityAgentPromptForm', () => {
@@ -50,9 +51,14 @@ describe('CommunityAgentPromptForm', () => {
     expect(document.querySelector('[data-pw="community-agent-prompt-form"]')).not.toBeNull()
     expect(document.querySelector('textarea[aria-label="New agent prompt"]')).not.toBeNull()
     expect(document.querySelector('textarea')!.hasAttribute('aria-invalid')).toBe(false)
-    expect(document.querySelector('textarea')!.hasAttribute('aria-describedby')).toBe(false)
     expect(document.querySelector('[role="alert"]')).toBeNull()
     expect(document.querySelector('button[type="submit"]')).not.toBeNull()
+  })
+
+  it('tells the moderator that rules are read literally', () => {
+    render(<CommunityAgentPromptForm communitySlug={COMMUNITY_SLUG} />)
+    expect(document.querySelector('textarea')!.getAttribute('aria-describedby')).toBe(TIP_ID)
+    expect(document.getElementById(TIP_ID)!.textContent).toContain('Rules are read literally')
   })
 
   it('shows a validation error when submitting an empty prompt', async () => {

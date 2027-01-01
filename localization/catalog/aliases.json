@@ -5102,6 +5102,7 @@
 {"alias":"common.currency","consumer":"web","copyId":"copy.common.currency"},
 {"alias":"common.loading","consumer":"web","copyId":"copy.common.loading"},
 {"alias":"common.save","consumer":"web","copyId":"copy.common.save"},
+{"alias":"communities.ruleText.readLiterally","consumer":"web","copyId":"copy.communities.ruleText.readLiterally"},
 {"alias":"copyright.caseLabel.claimantUnavailable","consumer":"web","copyId":"copy.copyright.caseLabel.claimantUnavailable"},
 {"alias":"copyright.claimantMisuse.newestNoticeReceived","consumer":"web","copyId":"copy.copyright.claimantMisuse.newestNoticeReceived"},
 {"alias":"copyright.claimantMisuse.noticesInspected","consumer":"web","copyId":"copy.copyright.claimantMisuse.noticesInspected"},

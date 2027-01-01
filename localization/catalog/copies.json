@@ -204,6 +204,7 @@
 {"descriptor":null,"id":"copy.common.loading"},
 {"descriptor":null,"id":"copy.common.save"},
 {"descriptor":null,"id":"copy.common.support"},
+{"descriptor":null,"id":"copy.communities.ruleText.readLiterally"},
 {"descriptor":null,"id":"copy.community-bans.confirmLiftAll"},
 {"descriptor":null,"id":"copy.community-bans.confirmLiftAllDescription"},
 {"descriptor":null,"id":"copy.community-bans.detailLoadFailed"},

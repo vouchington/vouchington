@@ -204,6 +204,7 @@
 {"id":"copy.common.loading","value":"Carregando…"},
 {"id":"copy.common.save","value":"Salvar"},
 {"id":"copy.common.support","value":"Suporte"},
+{"id":"copy.communities.ruleText.readLiterally","value":"As regras são interpretadas literalmente, então mencione tudo o que conta. Por exemplo, uma regra contra links de indicação pode deixar passar uma publicação que apenas aponta para um link em um perfil."},
 {"id":"copy.community-bans.confirmLiftAll","value":"Remover todos os banimentos ativos?"},
 {"id":"copy.community-bans.confirmLiftAllDescription","value":"Isso removerá todos os banimentos ativos de {userLabel} nesta comunidade."},
 {"id":"copy.community-bans.detailLoadFailed","value":"Não foi possível carregar os detalhes do banimento"},

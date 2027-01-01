@@ -204,6 +204,7 @@
 {"id":"copy.common.loading","value":"Chargement…"},
 {"id":"copy.common.save","value":"Enregistrer"},
 {"id":"copy.common.support","value":"Assistance"},
+{"id":"copy.communities.ruleText.readLiterally","value":"Les règles sont interprétées littéralement : précisez donc tout ce qui compte. Par exemple, une règle contre les liens de parrainage peut laisser passer une publication qui renvoie seulement à un lien dans un profil."},
 {"id":"copy.community-bans.confirmLiftAll","value":"Lever tous les bannissements actifs ?"},
 {"id":"copy.community-bans.confirmLiftAllDescription","value":"Cette action lèvera tous les bannissements actifs de {userLabel} dans cette communauté."},
 {"id":"copy.community-bans.detailLoadFailed","value":"Impossible de charger les détails du bannissement"},
