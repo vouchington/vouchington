@@ -1,12 +1,7 @@
 import { readSession, renewSession } from '@/lib/auth/proxy-session'
 import { NextResponse, type NextRequest, after } from 'next/server'
 import { isbot } from 'isbot'
-import {
-  isBackendPath,
-  shouldBypassProxyPath,
-  hasPrivateDestination,
-  experienceRedirect,
-} from '@/lib/utils/routes'
+import { isBackendPath, shouldBypassProxyPath, experienceRedirect } from '@/lib/utils/routes'
 import { safeFeatureFlagCookiePart } from '@/lib/feature-flags/shared'
 import { recordProxyReferralAttribution, getProxyClientHeaders } from '@/lib/api/server/proxy'
 import { tagCacheFill } from '@/lib/api/server/cache-fill-tags'
@@ -158,10 +153,7 @@ async function proxy(request: NextRequest) {
         headers: { 'Cache-Control': 'public' },
       })
     }
-    response.headers.set(
-      'Cache-Control',
-      hasPrivateDestination(request.nextUrl.pathname) ? 'private, no-store' : 'public',
-    )
+    response.headers.set('Cache-Control', 'public')
   }
 
   return response

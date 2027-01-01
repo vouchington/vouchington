@@ -84,7 +84,9 @@ storage. The current edge finalizer still rejects non-2xx responses.
   Other lookup failures still set `Vary: *`.
 - The web proxy owns the old data-point URL moves because Next.js config redirects discard
   custom headers. Canonical topic, comparison and other URL-only page redirects inherit the
-  page's policy. Session renewal, notification destinations and access checks stay private.
+  page's policy. A cookie-free notification redirect always falls back to `/`. Login redirects
+  depend only on the requested URL for signed-out fills. Session renewal and authenticated
+  destinations stay outside shared fills. Search discovery rules do not determine eligibility.
   Attribution records a referral and handle routes rewrite internally. Neither chooses a
   redirect target. The Worker bypasses RSC requests before dispatch.
 - Public API reads opt in before checking for a missing entity. The error handler omits the

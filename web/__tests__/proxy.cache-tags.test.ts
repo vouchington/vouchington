@@ -39,24 +39,13 @@ describe('shared HTML cache tags', () => {
     expect(response.headers.get('cache-control')).toBe('public')
   })
 
-  it.each(['/', '/posts'])('labels a signed-out fill for %s public', async path => {
-    const response = await proxy(cacheFill(path))
-    expect(response.headers.get('cache-control')).toBe('public')
-  })
-
-  it.each([
-    '/notification-redirect',
-    '/messages',
-    '/oauth/consent',
-    '/discussions/create',
-    '/communities/example/apply',
-    '/my/membership',
-    '/url/example',
-    '/admin',
-  ])('keeps viewer-dependent destinations private for %s', async path => {
-    const response = await proxy(cacheFill(path))
-    expect(response.headers.get('cache-control')).toBe('private, no-store')
-  })
+  it.each(['/', '/posts', '/url/example', '/copyright/notices/example'])(
+    'labels a signed-out fill for %s public',
+    async path => {
+      const response = await proxy(cacheFill(path))
+      expect(response.headers.get('cache-control')).toBe('public')
+    },
+  )
 
   it('keeps unsubscribe tokens out of shared HTML', async () => {
     const request = cacheFill('/email/unsubscribe')

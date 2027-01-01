@@ -1,5 +1,3 @@
-import { isPrivateDiscoveryPath } from '@ts-shared/route-classification'
-
 // Paths that the Next.js proxy should skip entirely (Next.js internals, static assets).
 const PROXY_BYPASS_EXACT_PATHS = ['/favicon.ico', '/storybook'] as const
 
@@ -53,23 +51,6 @@ export function shouldBypassProxyPath(pathname: string): boolean {
   }
 
   return STATIC_ASSET_PATH_PATTERN.test(pathname)
-}
-
-// These destinations depend on identity, access or a notification lookup.
-export function hasPrivateDestination(pathname: string): boolean {
-  return (
-    isPrivateDiscoveryPath(pathname) ||
-    [
-      '/notification-redirect',
-      '/oauth/consent',
-      '/crawlers',
-      '/topic-claims',
-      '/copyright/notices',
-      '/copyright/email-review',
-      '/copyright/review-queue',
-    ].some(path => pathname === path || pathname.startsWith(`${path}/`)) ||
-    /^\/landing\/[^/]+\/[^/]+\/analytics$/.test(pathname)
-  )
 }
 
 // Next config redirects discard custom headers before the proxy runs.

@@ -13,7 +13,13 @@ const cases = [
   ['/topic/missing-topic/posts', 404, 'public'],
   ['/topic/former-topic/posts', 308, 'public', '/topic/current-topic/posts'],
   ['/communities?sort=invalid', 307, 'public', '/communities'],
-  ['/notification-redirect', 307, 'private, no-store', '/'],
+  ['/notification-redirect', 307, 'public', '/'],
+  [
+    '/notification-redirect?notification_id=019c64e6-3000-7000-8000-000000000001',
+    307,
+    'public',
+    '/',
+  ],
 ] as const
 
 await Promise.all(
