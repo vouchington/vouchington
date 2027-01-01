@@ -23,7 +23,7 @@ export async function getModerationSummaryRecipients(
       u.username, u.ui_locale, u.moderation_email_cadence,
       u.moderation_email_days_of_week, u.moderation_email_time_of_day,
       COALESCE(u.moderation_email_timezone, 'America/Los_Angeles') AS moderation_email_timezone,
-      COALESCE((u.deleted_at IS NULL AND u.is_moderation_emails_enabled
+      COALESCE((u.deleted_at IS NULL AND u.processing_restricted_at IS NULL AND u.is_moderation_emails_enabled
        AND (SELECT TRUE FROM user_email_addresses email WHERE email.user_id = u.id AND email.is_primary LIMIT 1) IS TRUE
        AND (SELECT TRUE FROM user_suspensions suspension WHERE suspension.user_id = u.id AND suspension.lifted_at IS NULL LIMIT 1) IS NOT TRUE
 ), FALSE) AS is_eligible
