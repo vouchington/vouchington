@@ -76,6 +76,22 @@ export function followingSignals(
       WHERE list.visibility = 'public' AND list.removed_at IS NULL
         AND entry.removed_at IS NULL AND entry.id >= ${cutoffId}
     ),
+    -- Few posts hold a link, so the links are found before the visibility checks below.
+    post_links AS MATERIALIZED (
+      SELECT signal.post_id, signal.user_id, signal.signal, signal.at, link.url_id
+      FROM post_signals signal
+      CROSS JOIN LATERAL (
+        SELECT link_post.url_id FROM posts link_post
+        WHERE link_post.id = signal.post_id AND link_post.post_type = 'link'
+          AND link_post.url_id IS NOT NULL
+        UNION
+        SELECT related.object_id
+        FROM relation__post__related__url related
+        WHERE related.subject_id = signal.post_id
+          AND related.deleted_at IS NULL
+          AND related.votes_score_net > 0
+      ) link(url_id)
+    ),
     item_signals AS (
       SELECT vote.rss_feed_item_id AS item_id, people.id AS user_id, 'upvoted' AS signal,
         vote.created_at AS at
