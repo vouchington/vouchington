@@ -17,7 +17,7 @@ import { getPrivateUserByAny } from '../services/users/get.mts'
 import {
   generateTestTotpCode,
   generateTestTotpSecret,
-  insertTestTotpAuthenticator,
+  insertTestSessionTotpAuthenticator,
 } from './entities/totp.mts'
 
 /** Ordinary authenticated fixtures have no MFA assurance. */
@@ -40,7 +40,7 @@ export async function createVerifiedMfaTestSession(userId: string, deviceContext
   // A unique secret prevents parallel fixtures for one seeded user from consuming each other's
   // TOTP time step. Keep the enrolled factor: completion checks that it is still owned.
   const secret = generateTestTotpSecret()
-  await insertTestTotpAuthenticator(userId, `mfa-session-${v7()}`, undefined, secret)
+  await insertTestSessionTotpAuthenticator(userId, secret)
   const attemptId = await createLoginAttempt({
     userId,
     firstFactor: { type: 'email', emailAddress: user.email_address },

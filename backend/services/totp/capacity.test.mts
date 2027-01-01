@@ -2,10 +2,10 @@ import { Secret } from 'otpauth'
 import { describe, expect, it, onTestFinished } from 'vitest'
 import {
   createTestUserDirect,
-  generateTestTotpSecret,
   getTotpAuthenticatorVerifiedAt,
   insertTestTotpAuthenticator,
 } from '@voucha/test-helpers'
+import { createVerifiedMfaTestSession } from '@voucha/test-helpers/authenticated-session'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import {
   USER_TOTP_AUTHENTICATORS_MAX,
@@ -64,14 +64,18 @@ describe('authenticator capacity', () => {
 
   it('accepts every authenticator at the hard maximum after the cap is lowered', async () => {
     const user = await createTestUserDirect()
-    const secrets = Array.from({ length: USER_TOTP_AUTHENTICATORS_MAX }, generateTestTotpSecret)
+    // Fixed secrets and time: random ones can share a six-digit code.
+    const now = 1_800_000_000_000
+    const secrets = Array.from(
+      { length: USER_TOTP_AUTHENTICATORS_MAX },
+      (_, index) => new Secret({ buffer: new Uint8Array(20).fill(index + 1).buffer }).base32,
+    )
     const stored = await Promise.all(
       secrets.map((secret, index) =>
         insertTestTotpAuthenticator(user.id, String(index), undefined, secret),
       ),
     )
     capAt(1)
-    const now = Date.now()
 
     for (const [index, secret] of secrets.entries()) {
       expect(await verifyTotpCode(user.id, codeFor(secret, now), { now })).toEqual({
@@ -82,5 +86,15 @@ describe('authenticator capacity', () => {
       limit: USER_TOTP_AUTHENTICATORS_MAX,
     })
     expect(results).toHaveLength(USER_TOTP_AUTHENTICATORS_MAX)
+  })
+
+  it('keeps test sign-ins of a shared user below the hard maximum', async () => {
+    const user = await createTestUserDirect({ withEmail: true })
+    for (let signIn = 0; signIn <= USER_TOTP_AUTHENTICATORS_MAX; signIn++) {
+      await createVerifiedMfaTestSession(user.id)
+    }
+
+    const { results } = await getTotpAuthenticatorsByUserId(user.id)
+    expect(results.length).toBeLessThan(USER_TOTP_AUTHENTICATORS_MAX)
   })
 })
