@@ -163,7 +163,7 @@ jobs:
         with:
           overwrite: true
           name: forward-clock-junit-${{ matrix.name }}
-          path: ${{ matrix.job == 'test-backend-modules' && format('{0}.junit', matrix.name) || format('{0}.junit.xml', matrix.name) }}
+          path: ${{ matrix.job == 'test-backend-modules' && format('{0}.junit', matrix.name) || format('{0}.junit.xml*', matrix.name) }}
           retention-days: 7
           if-no-files-found: ignore
       - if: failure()

@@ -43,11 +43,15 @@ if [ "$CI_SHARD" = budget ]; then
   node test-helpers/bun-test/platform-stats.mts --batch "coverage-bun/$project" --workers 1 || status=$?
   export VITEST_TIMINGS_REPORT_FILE="coverage-bun/$project/timings.json"
   export VITEST_COVERAGE_ENABLED=false
-  python3 "$GITHUB_WORKSPACE/.github/workflows/backend-unit/merge.py" 0 "$project" "${budget_files[@]}"
+  python3 "$GITHUB_WORKSPACE/.github/workflows/backend-unit/merge.py" 0 "$project" "${budget_files[@]}" || status=$?
+  # A partial merge can contain only passing cases. Keep it visible alongside other failures.
+  if [ "$status" != 0 ] && [ -f "$VITEST_JUNIT_OUTPUT_FILE" ]; then
+    touch "$VITEST_JUNIT_OUTPUT_FILE.failed"
+  fi
   exit "$status"
 fi
 
-read -r -a project_args <<<"$(node ci/forward-clock.mts project-args "$JOB" "$CI_SHARD")"
+read -r -a project_args <<<"$(node ci/forward-clock.mts project-args "$JOB")"
 shard_args=()
 case "$CI_SHARD" in
   1/1) ;;
