@@ -54,24 +54,36 @@ describe('IdentityVerificationContent', () => {
     })
 
     it('calls updateMyIdentityVerificationDisplayPreferences on save', async () => {
-      mockUpdatePrefs.mockResolvedValue(undefined as never)
+      mockUpdatePrefs.mockResolvedValue({
+        verification_status: 'verified',
+        verification_provider: null,
+        verification_completed_at: null,
+        is_verified_badge_visible: false,
+        public_verified_name_display: 'hidden',
+      })
       render(
         <IdentityVerificationContent
           {...defaultProps}
           verificationStatus='verified'
         />,
       )
+      fireEvent.click(screen.getByRole('switch'))
       fireEvent.click(screen.getByRole('button', { name: /save preferences/i }))
       await waitFor(() => {
         expect(mockUpdatePrefs).toHaveBeenCalledWith({
-          is_verified_badge_visible: true,
-          public_verified_name_display: 'hidden',
+          is_verified_badge_visible: false,
         })
       })
     })
 
     it('shows success message after saving', async () => {
-      mockUpdatePrefs.mockResolvedValue(undefined as never)
+      mockUpdatePrefs.mockResolvedValue({
+        verification_status: 'verified',
+        verification_provider: null,
+        verification_completed_at: null,
+        is_verified_badge_visible: false,
+        public_verified_name_display: 'hidden',
+      })
       render(
         <IdentityVerificationContent
           {...defaultProps}
@@ -79,11 +91,40 @@ describe('IdentityVerificationContent', () => {
         />,
       )
       expect(screen.queryByText('Display preferences saved.')).toBeNull()
+      fireEvent.click(screen.getByRole('switch'))
       fireEvent.click(screen.getByRole('button', { name: /save preferences/i }))
       expect(await screen.findByText('Display preferences saved.')).toBeInTheDocument()
       // The toast announces it, so the inline copy is no live region.
       expect(screen.queryByRole('status')).toBeNull()
       expect(mockOnSuccess).toHaveBeenCalledWith('Display preferences saved.')
+    })
+
+    it('can restore Hidden after a lost reply without changing the badge', async () => {
+      mockOnError.mockReturnValue('Timeout')
+      mockUpdatePrefs.mockRejectedValueOnce(new ApiError('Timeout', 504)).mockResolvedValueOnce({
+        verification_status: 'verified',
+        verification_provider: null,
+        verification_completed_at: null,
+        is_verified_badge_visible: true,
+        public_verified_name_display: 'hidden',
+      })
+      render(
+        <IdentityVerificationContent
+          {...defaultProps}
+          verificationStatus='verified'
+        />,
+      )
+      const select = screen.getByRole('combobox')
+      const save = screen.getByRole('button', { name: /save preferences/i })
+      fireEvent.change(select, { target: { value: 'full_name' } })
+      fireEvent.click(save)
+      await screen.findByText('Timeout')
+      fireEvent.change(select, { target: { value: 'hidden' } })
+      expect(save).toBeEnabled()
+      fireEvent.click(save)
+      await screen.findByText('Display preferences saved.')
+      expect(mockUpdatePrefs).toHaveBeenLastCalledWith({ public_verified_name_display: 'hidden' })
+      expect(save).toBeDisabled()
     })
 
     it('shows ApiError message on save failure', async () => {
@@ -97,6 +138,7 @@ describe('IdentityVerificationContent', () => {
           verificationStatus='verified'
         />,
       )
+      fireEvent.click(screen.getByRole('switch'))
       fireEvent.click(screen.getByRole('button', { name: /save preferences/i }))
       expect(await screen.findByText('Forbidden')).toBeInTheDocument()
       expect(screen.queryByRole('alert')).toBeNull()

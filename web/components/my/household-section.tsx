@@ -14,8 +14,8 @@ interface Props {
   onConfirmRemove: (section: HouseholdSection, membership: HouseholdMembership) => void
   onRequestRemove: (requestKey: string) => void
   /** The member's own latest choice for this owner; it replaces the loaded state. */
-  financialAccess?: boolean
-  onFinancialAccessChange: (granted: boolean) => void
+  financialAccess?: boolean | null
+  onFinancialAccessChange: (granted: boolean | null) => void
   /** This section replaced the button the person has just used, so its heading takes the focus. */
   isArrival?: boolean
   onRetry: () => void
@@ -138,7 +138,11 @@ export function HouseholdSectionView({
                       <HouseholdFinancialAccess
                         householdId={section.household.id}
                         isOwner={section.isOwner}
-                        granted={financialAccess ?? membership.financial_access_granted}
+                        granted={
+                          financialAccess === undefined
+                            ? membership.financial_access_granted
+                            : financialAccess
+                        }
                         onChange={onFinancialAccessChange}
                       />
                     )}

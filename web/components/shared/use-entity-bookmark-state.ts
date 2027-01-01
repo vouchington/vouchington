@@ -1,7 +1,8 @@
 'use client'
+import { saveEntityBookmark } from './save-entity-bookmark'
 import { useEffect, useId, useState } from 'react'
 import * as Sentry from '@sentry/nextjs'
-import { bookmarkEntity, getEntityBookmarks, unbookmarkEntity } from '@/lib/api/client/bookmarks'
+import { getEntityBookmarks } from '@/lib/api/client/bookmarks'
 import { emitBookmarkChange, onBookmarkChange } from '@/hooks/use-bookmark-invalidation'
 import { useDidHydrate } from '@/hooks/use-did-hydrate'
 import { isRateLimitError } from '@vouchington/api-client'
@@ -114,11 +115,7 @@ export function useEntityBookmarkState({
       state.key === bookmarkKey ? { ...state, isActive: next, isPending: true } : state,
     )
     try {
-      if (next) {
-        await bookmarkEntity(entityType, entityId, resolvedPredicate)
-      } else {
-        await unbookmarkEntity(entityType, entityId, resolvedPredicate)
-      }
+      await saveEntityBookmark(entityType, entityId, resolvedPredicate, next)
       emitBookmarkChange(entityType, entityId, resolvedPredicate, instanceId)
       if (next) {
         const implicitUnfollow = IMPLICIT_UNFOLLOW[`${entityType}:${resolvedPredicate}`]
