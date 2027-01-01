@@ -10,7 +10,7 @@ export interface Draft {
   quote: string
 }
 
-export const Drafts = createContext<Map<string, Draft> | null>(null)
+export const CommentDraftContext = createContext<Map<string, Draft> | null>(null)
 
 export function useCommentDraft(
   key: string,
@@ -18,7 +18,7 @@ export function useCommentDraft(
   onCancel?: () => void,
   session?: symbol,
 ) {
-  const drafts = use(Drafts)
+  const drafts = use(CommentDraftContext)
   const quote = key.startsWith('reply:') ? initial : ''
   const [markdown, setMarkdown] = useState(() => {
     const held = drafts?.get(key)
