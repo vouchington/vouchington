@@ -77,7 +77,7 @@ async function assertSingleRoute(
   await assertRouteLayout(page, persona, route, 'desktop')
 
   await page.setViewportSize(ROUTE_SWEEP_WIDE_VIEWPORT)
-  await assertRouteLayout(page, persona, route, '1512px')
+  await assertRouteLayout(page, persona, route, `${ROUTE_SWEEP_WIDE_VIEWPORT.width}px`)
 
   await page.setViewportSize(ROUTE_SWEEP_MOBILE_VIEWPORT)
   await expect(

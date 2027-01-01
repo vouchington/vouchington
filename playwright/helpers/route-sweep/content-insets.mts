@@ -5,7 +5,7 @@
  * - Page content starts and ends at the column's edges, with no extra inset on one or both sides.
  * - Content in a card starts at most 16px from the card's border, counting nested boxes.
  *
- * Insets are added up from padding, border and margin instead of measured from text, so
+ * Insets are added up from padding and margin instead of measured from text, so
  * centred or short text does not look like a wide margin.
  */
 export function readContentInsets(main: Element): string[] {
@@ -41,8 +41,10 @@ export function readContentInsets(main: Element): string[] {
         const style = getComputedStyle(child)
         // Content taken out of the flow does not set the margin.
         if (style.position === 'absolute' || style.position === 'fixed') continue
-        const childLeft = outerLeft + px(style.marginLeft)
-        const childRight = outerRight + px(style.marginRight)
+        // Settings pages are centred by design, and only this shell may do it.
+        const centredShell = child.matches('[data-pw="my-page-shell"]')
+        const childLeft = outerLeft + (centredShell ? 0 : px(style.marginLeft))
+        const childRight = outerRight + (centredShell ? 0 : px(style.marginRight))
         const bordered = px(style.borderLeftWidth) > 0 && px(style.borderRightWidth) > 0
         // A table's cells pad its columns, not the page.
         const isBox = bordered || hasBackground(style) || child.matches('table')

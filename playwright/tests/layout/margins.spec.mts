@@ -84,10 +84,11 @@ test.describe('Margins', () => {
 
     const outer = await edges(dialog)
     const title = await edges(dialog.getByTestId('rss-feed-item-modal-title'))
-    // A line longer than the dialog, which used to widen the text instead of wrapping.
+    // A line that cannot wrap scrolls in its own box. It used to widen all of the text instead.
     await body.evaluate(element => {
-      const line = document.createElement('p')
-      line.textContent = 'long words '.repeat(60)
+      const line = document.createElement('pre')
+      line.style.overflowX = 'auto'
+      line.textContent = 'x'.repeat(600)
       element.append(line)
     })
     const text = await edges(body)

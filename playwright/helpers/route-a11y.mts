@@ -101,7 +101,7 @@ export async function assertNoA11yViolations(
   if (viewer === 'administrator') {
     await assertRouteMargins(page, route, '320px')
     await page.setViewportSize(ROUTE_SWEEP_WIDE_VIEWPORT)
-    await assertRouteMargins(page, route, '1512px')
+    await assertRouteMargins(page, route, `${ROUTE_SWEEP_WIDE_VIEWPORT.width}px`)
     await page.setViewportSize(VIEWPORTS[viewer])
   }
 

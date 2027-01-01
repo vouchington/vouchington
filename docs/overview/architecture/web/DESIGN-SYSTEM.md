@@ -34,7 +34,7 @@ Every left and right margin is 16px (`4` on the Tailwind scale), so edges line u
 Three checks keep this true:
 
 - The `web-box-padding` lint rule rejects side padding above 16px in `web/`.
-- `readMarginViolations` measures the rendered page edges, the aside gap and the padding that nested boxes add up to. The route sweep runs it on every page it opens, at 320px, 1280px and 1512px, and the accessibility suite runs it on the pages an administrator opens. Lint cannot see doubled padding, and the 1512px window shows a column that stops growing too early.
+- `readMarginViolations` measures the rendered page edges, the aside gap and the padding that nested boxes add up to. The route sweep runs it on every page it opens, at 320px, 1280px and 1760px, and the accessibility suite runs it on the pages an administrator opens. Lint cannot see doubled padding, and the 1760px window shows a column that stops growing too early or a narrower block centered inside it.
 - `playwright/tests/layout/margins.spec.mts` measures more window widths on `/news`, and the article dialog. Other dialogs are checked by lint only.
 
 ## What NOT to Do

@@ -41,7 +41,7 @@ export function readPageEdges(main: Element): string[] {
     const asideBox = aside.getBoundingClientRect()
     const contentBox = content.getBoundingClientRect()
     // Below the desktop breakpoint the aside stacks under the content.
-    if (asideBox.top < contentBox.bottom && asideBox.left >= contentBox.right - 1) {
+    if (asideBox.top < contentBox.bottom) {
       const gap = asideBox.left - contentBox.right
       if (differs(gap, GUTTER)) violations.push(`aside gap is ${Math.round(gap)}px`)
       if (differs(asideBox.right, columnBox.right)) {

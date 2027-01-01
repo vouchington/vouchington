@@ -60,6 +60,17 @@ const fixtures = [
     fixed: WITH_ASIDE(16),
   },
   {
+    defect: 'aside gap is -24px',
+    broken: WITH_ASIDE(-24),
+    fixed: WITH_ASIDE(16),
+  },
+  {
+    defect: 'page content is inset by 20px left, 20px right',
+    broken: COLUMN('<div style="margin:0 20px"><p>a</p></div>'),
+    // Only the settings shell may center its content.
+    fixed: COLUMN('<div data-pw="my-page-shell" style="margin:0 20px"><p>a</p></div>'),
+  },
+  {
     defect: 'page content is inset by 16px left, 16px right',
     broken: COLUMN('<div style="padding:0 16px"><p>a</p></div>'),
     // Centred text and a padded card are not page margins.
