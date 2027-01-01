@@ -94,6 +94,18 @@ describe('changed message recipients', () => {
     expect(send).toHaveBeenCalledTimes(1)
   })
 
+  it('does not assume an empty group if the roster request also fails', async () => {
+    const refusal = new ApiError('Access denied', 403)
+    send.mockRejectedValueOnce(refusal)
+    getRoster.mockRejectedValueOnce(new Error('Offline'))
+    const { input, onParticipantsChange } = sendDraft()
+    await waitFor(() =>
+      expect(mockOnError).toHaveBeenCalledWith(refusal, { fallback: 'Failed to send message' }),
+    )
+    expect(input).toHaveValue('My draft')
+    expect(onParticipantsChange).not.toHaveBeenCalled()
+  })
+
   function useRoster() {
     return useParticipantRoster({
       conversationId: 'group',

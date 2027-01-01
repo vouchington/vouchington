@@ -90,6 +90,28 @@ describe('SignedInMessagesSidebarProvider state', () => {
     expect(result.current?.conversations.filter(c => c.id === 'dup1').length).toBe(1)
   })
 
+  it('keeps unrelated labels and pagination when membership changes', () => {
+    const { result } = renderHook(() => useOptionalMessagesSidebar(), { wrapper })
+    const first = makeConversation({ participant_usernames: ['alice', 'sam'] })
+    const second = makeConversation({ id: 'c2', participant_usernames: ['sam'] })
+    const info = makePageInfo(true, 'older')
+    act(() => {
+      result.current?.replaceFirstPage([first, second], info)
+    })
+    act(() => {
+      result.current?.updateParticipants(first.id, ['alice'])
+    })
+    expect(result.current?.conversations).toEqual([
+      { ...first, participant_usernames: ['alice'] },
+      second,
+    ])
+    act(() => {
+      result.current?.removeConversation(first.id)
+    })
+    expect(result.current?.conversations).toEqual([second])
+    expect(result.current?.pageInfo).toEqual(info)
+  })
+
   it('appendPage appends conversations and dedupes', () => {
     const { result } = renderHook(() => useOptionalMessagesSidebar(), { wrapper })
     const c1 = makeConversation({ id: 'c1' })
