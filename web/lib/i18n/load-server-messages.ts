@@ -52,7 +52,9 @@ function resolvedCatalog(batch: LocalizationBatch): ResolvedCatalog {
 /** Every page shares menu copy, so a batch without any message is a fault, never a real catalog. */
 function reportEmptyBatch(batch: LocalizationBatch, locale: string, pathname: string): boolean {
   if (Object.keys(batch.messages).length > 0) return false
-  console.error('localization_batch_empty', { locale, pathname, revision: batch.revision })
+  // Log the route's selectors, not its path: a path can hold an invite code or a username.
+  const selectors = webSelectorsForPath(pathname)
+  console.error('localization_batch_empty', { locale, selectors, revision: batch.revision })
   return true
 }
 

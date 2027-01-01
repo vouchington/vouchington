@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { loadServerMessages } from '../load-server-messages'
+import { webSelectorsForPath } from '../localization-selectors'
 
 const { mockGetBatch, mockHeadersGet } = vi.hoisted(() => ({
   mockGetBatch: vi.fn<VitestLooseMock>(),
@@ -41,9 +42,9 @@ describe('loadServerMessages with a batch that has no messages', () => {
     vi.useRealTimers()
   })
 
-  it('logs an empty first batch and asks again on the next render', async () => {
+  it('logs an empty first batch without its path and asks again on the next render', async () => {
     const logError = vi.spyOn(console, 'error').mockReturnValue(undefined)
-    mockHeadersGet.mockReturnValue('/plans')
+    mockHeadersGet.mockReturnValue('/communities/invite/secret-code')
     mockGetBatch
       .mockResolvedValueOnce({ ...localizationBatch('old'), messages: {} })
       .mockResolvedValueOnce(localizationBatch('Plans'))
@@ -52,9 +53,10 @@ describe('loadServerMessages with a batch that has no messages', () => {
     expect(mockGetBatch).toHaveBeenCalledTimes(1)
     expect(logError).toHaveBeenCalledExactlyOnceWith('localization_batch_empty', {
       locale: 'fr',
-      pathname: '/plans',
+      selectors: webSelectorsForPath('/communities/invite/another-code'),
       revision: 'revision-old',
     })
+    expect(JSON.stringify(logError.mock.calls)).not.toContain('secret-code')
     await expect(loadServerMessages('fr')).resolves.toEqual({ nav: { home: 'Plans' } })
   })
 
