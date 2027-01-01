@@ -5,6 +5,7 @@ import type { WebSearchResultItem as WebSearchResult } from '@/types/api-respons
 import { LinkEndorsements } from './link-endorsements'
 import { LinkVouchButton } from './link-vouch-button'
 import { useTranslations } from '@/lib/i18n/use-translations'
+import { cn } from '@/lib/utils'
 
 const MARK_OPEN = '⟦MARK⟧'
 const MARK_CLOSE = '⟦/MARK⟧'
@@ -55,13 +56,15 @@ export function WebSearchResultItem({ result, returnHref }: Props) {
         href={url.url}
         target='_blank'
         rel='nofollow noopener noreferrer'
-        className='line-clamp-1 text-sm font-medium wrap-anywhere text-primary hover:text-primary/80'
+        // A URL fills the line: wrapping at its first hyphen would hide the rest behind the clamp.
+        className={cn(
+          'line-clamp-1 text-sm font-medium text-primary hover:text-primary/80',
+          title ? 'wrap-anywhere' : 'break-all',
+        )}
       >
         {title ?? url.url}
       </a>
-      {title && (
-        <p className='line-clamp-1 text-xs wrap-anywhere text-muted-foreground'>{url.url}</p>
-      )}
+      {title && <p className='line-clamp-1 text-xs break-all text-muted-foreground'>{url.url}</p>}
       {snippet && (
         <p
           data-pw='web-search-result-snippet'
