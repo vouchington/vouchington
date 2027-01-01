@@ -99,6 +99,34 @@ describe('IdentityVerificationContent', () => {
       expect(mockOnSuccess).toHaveBeenCalledWith('Display preferences saved.')
     })
 
+    it('can restore Hidden after a lost reply without changing the badge', async () => {
+      mockOnError.mockReturnValue('Timeout')
+      mockUpdatePrefs.mockRejectedValueOnce(new ApiError('Timeout', 504)).mockResolvedValueOnce({
+        verification_status: 'verified',
+        verification_provider: null,
+        verification_completed_at: null,
+        is_verified_badge_visible: true,
+        public_verified_name_display: 'hidden',
+      })
+      render(
+        <IdentityVerificationContent
+          {...defaultProps}
+          verificationStatus='verified'
+        />,
+      )
+      const select = screen.getByRole('combobox')
+      const save = screen.getByRole('button', { name: /save preferences/i })
+      fireEvent.change(select, { target: { value: 'full_name' } })
+      fireEvent.click(save)
+      await screen.findByText('Timeout')
+      fireEvent.change(select, { target: { value: 'hidden' } })
+      expect(save).toBeEnabled()
+      fireEvent.click(save)
+      await screen.findByText('Display preferences saved.')
+      expect(mockUpdatePrefs).toHaveBeenLastCalledWith({ public_verified_name_display: 'hidden' })
+      expect(save).toBeDisabled()
+    })
+
     it('shows ApiError message on save failure', async () => {
       mockOnError.mockReturnValue('Forbidden')
       mockUpdatePrefs.mockRejectedValue(
