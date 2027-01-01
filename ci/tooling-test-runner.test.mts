@@ -20,6 +20,16 @@ import {
 } from './tooling-test-runner.mts'
 
 describe('tooling test runner', () => {
+  it('uses the local Bun project group for ordinary tooling commands', () => {
+    expect(buildToolingTestArgs(['--', '--coverage'], {})).toEqual([
+      'bun',
+      '--no-env-file',
+      'ci/bun-project-group.mts',
+      'tooling',
+      '--coverage',
+    ])
+  })
+
   it('builds one Vitest invocation from the central project registry', () => {
     expect(buildToolingTestArgs(['--', '--bail=3', '--coverage'])).toEqual([
       'vitest',

@@ -2,6 +2,19 @@
 
 [Back to Tests and Checks](tests.md#vitest-projects)
 
+## Local project groups
+
+The root `pnpm run test:*` project groups use Bun for whole suites and exact paths. For example,
+`pnpm run test:web -- web/.storybook/post-detail-aside-aliases.test.ts` runs one file. The launcher
+uses Vitest project ownership, so an exact path outside the selected group cannot start an
+unrelated project. It runs projects in sequence and stops on failure. The backend groups retain
+the same credential requirements. Use `test:backend:default` to exclude the live providers.
+
+Use `--coverage` for Bun LCOV at `coverage/lcov.info`. This combines records across the selected
+projects and batches. Storybook, directory and substring filters, Vitest-specific switches such
+as `-t`, and combined JUnit or timing reports still use Vitest. Coverage of individual statement
+budget files also uses Vitest because the Bun launcher collects coverage only for the full batch.
+
 ## AWS Emulator on macOS
 
 Local macOS tests reuse the pinned public runtime image. If it is missing, setup pulls it anonymously with a temporary Docker config on the active Docker endpoint (`DOCKER_HOST` takes precedence). This avoids login keychain errors in SSH and background sessions.

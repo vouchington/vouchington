@@ -3,12 +3,12 @@
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 
-import {
-  toolingTestProjectNames,
-  toolingWorkflowProjectNames,
-} from '../test-helpers/vitest-config/tooling-project-registry.mts'
+import { toolingWorkflowProjectNames } from '../test-helpers/vitest-config/tooling-project-registry.mts'
 import { formatDeadlineReport } from './backend-unit-unfinished-files.mts'
-import { propagateVitestChildCompletion } from './run-vitest-project-group.mts'
+import {
+  propagateVitestChildCompletion,
+  vitestProjectGroupCommand,
+} from './run-vitest-project-group.mts'
 import { runForkLeakPreflight } from './vitest-fork-leak-preflight.mts'
 import {
   startToolingHangWatchdog,
@@ -38,7 +38,10 @@ export type ToolingWatchedRunDeps = Pick<
   stdout: Pick<NodeJS.WriteStream, 'write'>
 }
 
-export function buildToolingTestArgs(args: string[]): string[] {
+export function buildToolingTestArgs(
+  args: string[],
+  env: NodeJS.ProcessEnv = process.env,
+): string[] {
   const forwardedArgs = args[0] === '--' ? args.slice(1) : args
   if (forwardedArgs.some(arg => arg === '--project' || arg.startsWith('--project='))) {
     throw new Error('test:tooling owns project selection through the central registry')
@@ -57,12 +60,8 @@ export function buildToolingTestArgs(args: string[]): string[] {
     return bunArgs
   }
 
-  return [
-    'vitest',
-    'run',
-    ...toolingTestProjectNames.flatMap(project => ['--project', project]),
-    ...forwardedArgs,
-  ]
+  const local = vitestProjectGroupCommand('tooling', args, env)
+  return local.command === 'bun' ? ['bun', ...local.args] : local.args
 }
 
 /** Names the files the progress reporter saw start but not finish, plus the largest processes. */
@@ -115,7 +114,7 @@ export function toolingTestCommand(
 ): { command: string; args: string[]; env: NodeJS.ProcessEnv } {
   return {
     command: process.platform === 'win32' ? 'pnpm.cmd' : 'pnpm',
-    args: ['exec', './ci/with-node-test-options', ...buildToolingTestArgs(args)],
+    args: ['exec', './ci/with-node-test-options', ...buildToolingTestArgs(args, baseEnv)],
     env: {
       ...baseEnv,
       VITEST_COVERAGE_SCOPE: 'tooling',
