@@ -2,7 +2,7 @@
 
 import { recordFilter, recordSearch } from '@/lib/api/client/reader-interaction'
 import { useRouter } from 'next/navigation'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import {
   Select,
   SelectContent,
@@ -31,6 +31,7 @@ export function DomainsSearchForm({
 }: Props) {
   const t = useTranslations()
   const router = useRouter()
+  const queryRef = useRef<HTMLInputElement>(null)
   const [query, setQuery] = useState(defaultQuery ?? '')
   const [blocked, setBlocked] = useState(defaultBlocked ?? 'all')
   const [crawlable, setCrawlable] = useState(defaultCrawlable ?? 'all')
@@ -72,10 +73,16 @@ export function DomainsSearchForm({
       className='flex flex-wrap gap-2'
     >
       <SearchInput
+        ref={queryRef}
         aria-label={t('extracted.domains.domainsSearchForm.searchDomains_df3b2794')}
         data-pw='domains-search-input'
         value={query}
         onChange={event => setQuery(event.target.value)}
+        onClearValue={() => {
+          setQuery('')
+          // The clear button disappears with the text, so the focus goes back to the field.
+          queryRef.current?.focus()
+        }}
         placeholder={t('extracted.domains.domainsSearchForm.searchDomains_df3b2794')}
         className='min-w-40 flex-1'
       />
