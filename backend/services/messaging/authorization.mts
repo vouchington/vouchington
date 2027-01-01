@@ -21,7 +21,7 @@
  *   backend/api/v1/my/__tests__/messages-participants.test.mts
  *   backend/services/messaging/participants.test.mts
  */
-import { read } from '@data-stores/psql'
+import { read, write } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import {
   isAnyUserBlockedOrMuted,
@@ -49,7 +49,8 @@ export async function currentUserCanSendMessage(
   currentUserId: string,
   conversationId: string,
 ): Promise<boolean> {
-  const { rows } = await read(sql`/* currentUserCanSendMessage */
+  // A lagging replica can still authorize a send after the last recipient deletes their account.
+  const { rows } = await write(sql`/* currentUserCanSendMessage */
     SELECT cp.user_id
     FROM conversation_participants cp
     JOIN conversations c ON c.id = cp.conversation_id

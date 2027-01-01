@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { createTestUser, insertTestBlock, softDeleteUser } from '@voucha/test-helpers'
+import { observeTestPostgresQueryPools } from '@voucha/test-helpers/postgres-query-pool-observer'
 import { currentUserCanViewConversation, currentUserCanSendMessage } from '../authorization.mts'
 import { findOrCreateDirectConversation, createGroupConversation } from '../create.mts'
 
@@ -78,7 +79,11 @@ describe('currentUserCanSendMessage', () => {
 
     await softDeleteUser(recipient.id)
 
-    // No active recipients remain — block the send for consistency with the create-DM gate
-    expect(await currentUserCanSendMessage(sender.id, conversation.id)).toBe(false)
+    const { result, pools } = await observeTestPostgresQueryPools(
+      '/* currentUserCanSendMessage */',
+      () => currentUserCanSendMessage(sender.id, conversation.id),
+    )
+    expect(result).toBe(false)
+    expect(pools).toEqual(['write'])
   })
 })
