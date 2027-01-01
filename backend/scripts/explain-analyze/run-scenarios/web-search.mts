@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { registerScenarioContract } from '../plan-expectations.mts'
 import { heavyFollowUser, runAndCapture, seedUser } from '../run-support.mts'
-import { listVouchedLinks, randomLink, searchLinks, searchWeb } from '../run-services.mts'
+import { findCommunityLinks, listVouchedLinks, searchLinks, searchWeb } from '../run-services.mts'
 
 const PAGE_LIMIT = 25
 
@@ -41,7 +41,14 @@ export async function runWebSearchScenarios(): Promise<void> {
       crossPartition: CRAWL_PARTITIONS,
     })
     await runAndCapture(id, async () => {
-      await randomLink(heavyFollowUser, scope, '', null)
+      // Only the pick: the page it lands on may have no title, and the scenarios below read titles.
+      const page = await findCommunityLinks(
+        heavyFollowUser,
+        scope,
+        { query: '', limit: 1 },
+        { previous: null },
+      )
+      assert.equal(page.rows.length, 1)
     })
   }
   const scenarios = [
