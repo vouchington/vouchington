@@ -10,6 +10,7 @@ import {
   suspendTestUser,
 } from '@voucha/test-helpers'
 import type { PrivateUser } from '@services/users/types'
+import { getUrlVouchSummaries } from '@services/web-search'
 
 async function signIn(user: PrivateUser) {
   const request = createRequest()
@@ -17,11 +18,11 @@ async function signIn(user: PrivateUser) {
   return request
 }
 
-async function createLink(isBlocked = false) {
+async function createLink(isBlocked = false, canonicalUrlId?: string) {
   const hostname = `vouch-${randomUUID()}.com`
   const hostnameId = await insertTestUrlHostname({ hostname, is_blocked: isBlocked })
   const url = `https://${hostname}/page`
-  return { url, hostname, urlId: await insertTestUrl({ url, hostnameId }) }
+  return { url, hostname, urlId: await insertTestUrl({ url, hostnameId, canonicalUrlId }) }
 }
 
 describe('POST /api/v1/my/url-vouches', () => {
@@ -41,6 +42,24 @@ describe('POST /api/v1/my/url-vouches', () => {
     await request.delete(`/api/v1/bookmarks/url/${urlId}/vouch`).expect(204)
     const { body } = await request.get(`/api/v1/bookmarks/url/${urlId}`).expect(200)
     expect(body.bookmarks.vouch).toBeFalsy()
+  })
+
+  it('removes the vouches on every address of the page, and only the caller’s', async () => {
+    const [user, other, page] = await Promise.all([
+      createTestUser(),
+      createTestUser(),
+      createLink(),
+    ])
+    const variant = await createLink(false, page.urlId)
+    for (const { urlId } of [page, variant])
+      await insertEntityRelation('relation__user__vouch__url', user.id, urlId)
+    await insertEntityRelation('relation__user__vouch__url', other.id, page.urlId)
+    const request = await signIn(user)
+
+    await request.delete(`/api/v1/bookmarks/url/${variant.urlId}/vouch`).expect(204)
+
+    const summaries = await getUrlVouchSummaries(user.id, [page.urlId])
+    expect(summaries.get(page.urlId)).toEqual({ count: 1, viewer_vouch_url_id: null })
   })
 
   it.each(['not a link', 'ftp://example.com/file', 'http://localhost/x'])(

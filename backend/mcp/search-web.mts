@@ -129,7 +129,7 @@ const tool: Tool<ToolArgs, ToolResult> = {
                   : null,
               },
               snippet: await wrapExternalText(result.snippet, 'web_search', 'web_search_snippet'),
-              title: result.title === null ? null : await sanitizeTitle(result.title),
+              title: await wrapExternalText(result.title, 'web_search', 'web_search_title'),
               match_type: result.match_type,
               vouch_count: result.vouches.count,
               signals: result.endorsements.map(endorsement => endorsement.signal),
