@@ -1,7 +1,8 @@
-import { describe, expect, it } from 'vitest'
+import { beforeAll, describe, expect, it } from 'vitest'
 import { v7 } from 'uuid'
 import { createRequest } from '@voucha/test-helpers/api/server'
 import { expectSessionCookieExpiry } from '@voucha/test-helpers/api/session-cookie'
+import { ensureTestUnknownUserAgentString } from '@voucha/test-helpers/entities/user-sessions'
 import { createTestUserDirect } from '@voucha/test-helpers/entities/users'
 import {
   createDeviceAndSessionTokens,
@@ -15,6 +16,8 @@ import { createEmailAddressLoginToken } from '@services/users/authentication'
 const userAgent = 'Synthetic browser/1.0'
 
 describe('web session request boundary', () => {
+  beforeAll(ensureTestUnknownUserAgentString)
+
   it('rejects a changed user agent on mutations even when the copied web token claims a native client', async () => {
     const user = await createTestUserDirect()
     const tokens = await createDeviceAndSessionTokens({
