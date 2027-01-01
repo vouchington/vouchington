@@ -24,8 +24,11 @@ export function readContentInsets(main: Element): string[] {
     )
   }
   const px = (value: string) => Number.parseFloat(value) || 0
-  const hasBackground = (style: CSSStyleDeclaration) =>
-    style.backgroundImage !== 'none' || !/^(?:transparent|.*[,/] ?0\))$/.test(style.backgroundColor)
+  // A Tailwind ring is a box shadow. Its unused layers have only zero lengths.
+  const hasFill = (style: CSSStyleDeclaration) =>
+    style.backgroundImage !== 'none' ||
+    !/^(?:transparent|.*[,/] ?0\))$/.test(style.backgroundColor) ||
+    /\s-?(?:0\.)?[1-9][\d.]*px/.test(style.boxShadow)
   const isLeaf = (element: Element) =>
     element.matches('img, svg, input, textarea, select, button, video, canvas, iframe, hr') ||
     [...element.childNodes].some(
@@ -47,7 +50,7 @@ export function readContentInsets(main: Element): string[] {
         const childRight = outerRight + (centredShell ? 0 : px(style.marginRight))
         const bordered = px(style.borderLeftWidth) > 0 && px(style.borderRightWidth) > 0
         // A table's cells pad its columns, not the page.
-        const isBox = bordered || hasBackground(style) || child.matches('table')
+        const isBox = bordered || hasFill(style) || child.matches('table')
         if (isLeaf(child) || (stopAtCards && isBox)) {
           // A control's or a card's own padding is inside its edge.
           const edge = isBox || child.matches('button, input, textarea, select')

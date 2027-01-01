@@ -1,6 +1,6 @@
 /**
- * Padding of nested boxes does not add up to more than 16px on both sides unless a border or
- * background shows the reader a box. A link or button is its own box: its padding is the area
+ * Padding of nested boxes does not add up to more than 16px on both sides unless a border, ring
+ * or background shows the reader a box. A link or button is its own box: its padding is the area
  * to click. A negative margin takes padding back. Runs in the browser, so it is self-contained.
  */
 export function readStackedPadding(main: Element): string[] {
@@ -19,8 +19,11 @@ export function readStackedPadding(main: Element): string[] {
     )
   }
   const px = (value: string) => Number.parseFloat(value) || 0
-  const hasBackground = (style: CSSStyleDeclaration) =>
-    style.backgroundImage !== 'none' || !/^(?:transparent|.*[,/] ?0\))$/.test(style.backgroundColor)
+  // A Tailwind ring is a box shadow. Its unused layers have only zero lengths.
+  const hasFill = (style: CSSStyleDeclaration) =>
+    style.backgroundImage !== 'none' ||
+    !/^(?:transparent|.*[,/] ?0\))$/.test(style.backgroundColor) ||
+    /\s-?(?:0\.)?[1-9][\d.]*px/.test(style.boxShadow)
   const isLeaf = (element: Element) =>
     element.matches('img, svg, input, textarea, select, button, video, canvas, iframe, hr') ||
     [...element.childNodes].some(
@@ -32,7 +35,7 @@ export function readStackedPadding(main: Element): string[] {
       const style = getComputedStyle(child)
       const boxed =
         px(style.borderLeftWidth) > 0 ||
-        hasBackground(style) ||
+        hasFill(style) ||
         style.position === 'absolute' ||
         style.position === 'fixed' ||
         child.matches('a, button, [role="button"], input, textarea, select')

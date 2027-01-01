@@ -55,6 +55,15 @@ const fixtures = [
     ),
   },
   {
+    defect: 'padding adds up to 24px left, 24px right: no ring',
+    broken: COLUMN(
+      '<p>a</p><p style="padding:0 16px"><span style="padding:0 8px;box-shadow:#0000 0 0 0 0">no ring</span></p>',
+    ),
+    fixed: COLUMN(
+      '<p>a</p><p style="padding:0 16px"><span style="padding:0 8px;box-shadow:#0000 0 0 0 0,inset 0 0 0 1px #888">ring</span></p>',
+    ),
+  },
+  {
     defect: 'aside gap is 24px',
     broken: WITH_ASIDE(24),
     fixed: WITH_ASIDE(16),
