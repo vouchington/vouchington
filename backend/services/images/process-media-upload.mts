@@ -86,11 +86,23 @@ export async function processMediaUpload(id: string) {
     else {
       if (!(await isFeatureFlagEnabled('privateMediaUploads'))) return
       await retainMediaObject(id)
+      // lock-reason: prevents: claiming a stale allow decision. Writer: copyright withholding or placement retirement.
+      // Release before contacting MediaConvert.
       const claimed = await write(
         `/* claimMediaConversion */ UPDATE media_uploads
        SET submitted_at=date_trunc('milliseconds',now()),sha256=$2,next_attempt_at=now()+interval '10 minutes'
        WHERE id=$1 AND status='processing' AND submitted_at IS NULL AND EXISTS
-       (SELECT 1 FROM users WHERE id=media_uploads.user_id AND deleted_at IS NULL)`,
+       (SELECT 1 FROM users WHERE id=media_uploads.user_id AND deleted_at IS NULL)
+       AND EXISTS (
+         SELECT 1 FROM media_placements placement
+         JOIN media_delivery_registry_records decision
+           ON decision.placement_id=placement.id AND decision.placement_revision=placement.revision
+          AND decision.media_upload_id=media_uploads.id
+         WHERE placement.id=media_uploads.id AND placement.copyright_withheld_at IS NULL
+           AND placement.retired_at IS NULL AND decision.desired_state='allow'
+           AND decision.completed_at IS NOT NULL
+         FOR SHARE OF placement
+       )`,
         [id, verified.digest],
       )
       if (!claimed.rowCount) return

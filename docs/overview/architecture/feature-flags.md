@@ -74,6 +74,11 @@ a 15 second deadline, 64 MiB JS heap, 128 MiB WASM memory and 4 KiB output limit
 Set media_duration_seconds in images-work-config (default 600, maximum 3600).
 Disabling the flag stops new submissions. Existing jobs still reconcile.
 
+Entering processing binds the private placement. The submission claim requires its
+current, completed allow decision and an active owner. A late success preserves the
+placement revision, so withholding still covers the original and every output.
+Deletion retires the placement and purges the upload prefix after the job stops.
+
 The worker claims submission once per upload. MediaConvert writes AAC audio,
 single-pass H.264 video at 1280 and 640 pixel long-edge limits and a poster under
 `derived/<id>/` as applicable. MEDIA_CONVERT_ROLE grants the service access.

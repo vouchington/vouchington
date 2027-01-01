@@ -53,12 +53,27 @@ CREATE TRIGGER trigger_private_upload_decision
 AFTER INSERT OR UPDATE ON media_placements
 FOR EACH ROW EXECUTE FUNCTION fn_project_private_upload_decision();
 
-CREATE FUNCTION fn_register_completed_media_upload() RETURNS trigger LANGUAGE plpgsql AS $$
+-- Bind before the worker can claim a conversion. Delivery still requires
+-- a complete upload and the current placement decision.
+CREATE FUNCTION fn_register_processing_media_upload() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
+  IF TG_OP = 'UPDATE' AND OLD.status = 'processing' THEN RETURN NEW; END IF;
   INSERT INTO retained_media_upload_identities(id, created_by_id) VALUES (NEW.id, NEW.user_id);
   INSERT INTO retained_image_placement_bindings(placement_id, media_upload_id, binding_family)
     VALUES (NEW.id, NEW.id, 'upload');
   INSERT INTO media_placements(id) VALUES (NEW.id);
+  RETURN NEW;
+END;
+$$;
+
+CREATE TRIGGER trigger_bind_processing_media_upload
+AFTER INSERT OR UPDATE OF status ON media_uploads
+FOR EACH ROW WHEN (NEW.status = 'processing')
+EXECUTE FUNCTION fn_register_processing_media_upload();
+
+-- Never re-create the placement or reset its decision on a late completion.
+CREATE FUNCTION fn_register_completed_media_upload() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
   INSERT INTO copyright_staydown_matches
     (copyright_staydown_entry_id, media_upload_id, uploaded_by_id, match_kind, hamming_distance)
   SELECT entry.id, NEW.id, NEW.user_id, 'exact', 0
@@ -70,7 +85,7 @@ BEGIN
 END;
 $$;
 
-CREATE TRIGGER trigger_bind_completed_media_upload
+CREATE TRIGGER trigger_match_completed_media_upload
 AFTER UPDATE OF status ON media_uploads
 FOR EACH ROW WHEN (NEW.status = 'complete' AND OLD.status = 'processing')
 EXECUTE FUNCTION fn_register_completed_media_upload();
@@ -86,7 +101,7 @@ $$;
 
 CREATE TRIGGER trigger_retire_media_upload
 AFTER UPDATE OF status ON media_uploads
-FOR EACH ROW WHEN (NEW.status = 'deleted' AND OLD.status = 'complete')
+FOR EACH ROW WHEN (NEW.status IN ('failed', 'deleted') AND OLD.status IN ('processing', 'complete'))
 EXECUTE FUNCTION fn_update_retired_media_upload();
 COMMENT ON COLUMN media_uploads.failure_reason IS 'Bounded internal validation or conversion failure code.';
 COMMENT ON COLUMN media_uploads.submitted_at IS 'One durable submission claim per upload, including uncertain provider responses.';
