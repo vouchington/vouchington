@@ -32,7 +32,7 @@ describe('Worker cache reads', () => {
     )
     vi.stubGlobal('fetch', origin)
     for (const suffix of ['&referrer=alice&referrer=bob', '']) {
-      const request = new Request(`https://voucha.ai/explore?page=2${suffix}`, {
+      const request = new Request(`https://voucha.ai/explore?q=cards${suffix}`, {
         headers: { 'user-agent': 'Googlebot/2.1' },
       })
       if (tier === 'known')
@@ -49,7 +49,7 @@ describe('Worker cache reads', () => {
     expect(referral.url).toBe(clean.url)
     expect(init.props).toEqual(cleanInit.props)
     expect(init.props.audience).toBe('bot')
-    expect(new URL(requiredMockCall(origin.mock.calls, 0)[0].url).search).toBe('?page=2')
+    expect(new URL(requiredMockCall(origin.mock.calls, 0)[0].url).search).toBe('?q=cards')
   })
 
   it.each(['GET', 'HEAD'])('keeps a human referral on the direct %s request', async method => {

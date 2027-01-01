@@ -195,12 +195,16 @@ describe('dispatchToCachedOrigin HTML content-type gating', () => {
 
   it('cancels HEAD HTML after dropping validators for the placeholder bytes', async () => {
     const cancel = vi.fn<() => void>()
+    const pending: Promise<unknown>[] = []
     const context = buildContext(
       async () =>
         new Response(new ReadableStream({ cancel }), {
           headers: { 'content-type': 'text/html', 'content-length': '123', etag: '"placeholder"' },
         }),
     )
+    context.waitUntil = promise => {
+      pending.push(promise)
+    }
     const response = await dispatchToCachedOrigin(
       baseInput({
         method: 'HEAD',
@@ -215,6 +219,7 @@ describe('dispatchToCachedOrigin HTML content-type gating', () => {
     expect(response.headers.has('content-length')).toBe(false)
     expect(response.headers.has('etag')).toBe(false)
     expect(response.headers.get('cache-control')).toContain('no-store')
-    await vi.waitFor(() => expect(cancel).toHaveBeenCalledOnce())
+    await Promise.all(pending)
+    expect(cancel).toHaveBeenCalledOnce()
   })
 })
