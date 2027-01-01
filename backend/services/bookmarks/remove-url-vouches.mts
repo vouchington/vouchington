@@ -2,8 +2,7 @@ import { write } from '@data-stores/psql'
 import { softDeleteEntityRelation } from '@services/entity-relations/delete'
 import { getEntityRelationMetadataOrThrow } from '@services/entity-relations/metadata'
 import type { PrivateUser } from '@voucha/types/entities/user'
-
-const BATCH_SIZE = 100
+import { getBookmarksWorkLimit } from './work-limits.mts'
 
 /**
  * Removes the member's vouches on every address of the page, since the page shows them as one.
@@ -15,6 +14,7 @@ export async function removeUrlVouches(currentUser: PrivateUser, urlId: string):
     objectType: 'url',
     predicate: 'vouch',
   })
+  const batchSize = getBookmarksWorkLimit('url_vouch_removal_batch_size')
   /* oxlint-disable no-await-in-loop -- Each batch reads what the previous batch left. */
   while (true) {
     const { rows } = await write<{ id: string }>(
@@ -28,10 +28,10 @@ export async function removeUrlVouches(currentUser: PrivateUser, urlId: string):
       WHERE requested.id = $1
         AND vouch.subject_id = $2 AND vouch.deleted_at IS NULL
       LIMIT $3`,
-      [urlId, currentUser.id, BATCH_SIZE],
+      [urlId, currentUser.id, batchSize],
     )
     await softDeleteEntityRelation(currentUser, relation, currentUser, rows)
-    if (rows.length < BATCH_SIZE) return
+    if (rows.length < batchSize) return
   }
   /* oxlint-enable no-await-in-loop */
 }
