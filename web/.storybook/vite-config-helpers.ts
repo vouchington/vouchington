@@ -1,3 +1,4 @@
+import '../generate-error-page-messages.mts'
 import { fileURLToPath } from 'node:url'
 import { postDetailAlias, postDetailAsideAliases } from './post-detail-aside-aliases'
 import { transformWithOxc, type Alias, type Plugin } from 'vite'
@@ -68,17 +69,12 @@ export function buildStorybookAliases(workspaceAliases: Alias[]): Alias[] {
       [
         ['@/components/asides/contribute-cta-aside', 'contribute-cta-aside.tsx'],
         ['@/components/asides/upgrade-membership-aside', 'upgrade-membership-aside.tsx'],
+        ['@/components/communities/communities-sidebar-group', 'communities-sidebar-group.tsx'],
       ] as const
     ).map(([find, file]) => ({
       find,
       replacement: fileURLToPath(new URL(`../storybook/mocks/${file}`, import.meta.url)),
     })),
-    {
-      find: '@/components/communities/communities-sidebar-group',
-      replacement: fileURLToPath(
-        new URL('../storybook/mocks/communities-sidebar-group.tsx', import.meta.url),
-      ),
-    },
     {
       // InboxButton opens live client state and notifications APIs; keep browser stories inert.
       find: '@/components/notifications/inbox-button',
