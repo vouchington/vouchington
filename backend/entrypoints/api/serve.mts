@@ -15,7 +15,9 @@ import { apiEgressProxyTransport } from '@modules/api-egress-proxy'
 import { isApiEgressProxyEnabled } from '@services/api-egress-proxy'
 import { createWorkerSecretValidator, isAdminDashboardRequest } from './dashboard-auth.mts'
 import { createOriginGuardedListener } from '@voucha/api/app'
-import { registerProductionApiShutdownCallbacks } from './shutdown.mts'
+import { setGracefulShutdownTrafficDrain } from '@data-stores/graceful-shutdown'
+import { isDeployedEnvironment } from '@ts-shared/deploy-environment'
+import { drainApiTraffic, registerProductionApiShutdownCallbacks } from './shutdown.mts'
 import { exitAfterErrorReporting, startApiServer } from './startup.mts'
 
 function exitWithFailure() {
@@ -102,6 +104,12 @@ const server = http.createServer(
 )
 
 registerProductionApiShutdownCallbacks(server, { log: message => console.log(message) })
+// Only a deployed task has a replacement for its clients to move to.
+if (isDeployedEnvironment()) {
+  setGracefulShutdownTrafficDrain(() =>
+    drainApiTraffic(server, { log: message => console.log(message) }),
+  )
+}
 
 // Catch errors that escape route/middleware handlers so they still reach Sentry
 // (e.g. errors thrown in unawaited async work or timer callbacks).

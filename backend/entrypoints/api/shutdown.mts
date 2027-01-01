@@ -11,10 +11,16 @@ import {
   waitForNativeAddonWorkToDrain as defaultWaitForNativeAddonWorkToDrain,
 } from '@jongleberry/vurst-runtime'
 import type http from 'node:http'
+import { setTimeout as delay } from 'node:timers/promises'
 
-// Matches http-terminator's own default grace window for draining in-flight HTTP
-// connections before forcing them closed.
-const GRACEFUL_TERMINATION_TIMEOUT_MS = 1_000
+// How long requests already in flight may run once the server stops accepting connections. It must
+// leave time for the drain and close phases inside the graceful shutdown period.
+const GRACEFUL_TERMINATION_TIMEOUT_MS = 5_000
+
+// How long to keep serving after SIGTERM. The web service's proxy still routes to this task for a
+// few seconds after the signal. This plus the graceful shutdown period must stay inside the 30 s
+// ECS stop timeout.
+const TRAFFIC_DRAIN_MS = 15_000
 
 type ApiShutdownDeps = {
   addShutdownCallback: typeof addGracefulShutdownCallback
@@ -47,6 +53,24 @@ function registerApiShutdownCallbacks({
     await waitForNativeDrain()
     log('API Server: native addon work drained.')
   })
+}
+
+/**
+ * Keeps answering requests while clients move to the replacement task, and closes each connection
+ * after its response so that a pooled connection does not stay on this task.
+ */
+export async function drainApiTraffic(
+  server: http.Server,
+  {
+    durationMs = TRAFFIC_DRAIN_MS,
+    log = () => {},
+  }: { durationMs?: number; log?: (message: string) => void } = {},
+): Promise<void> {
+  log('API Server: draining traffic...')
+  server.prependListener('request', (_req, res) => {
+    res.setHeader('Connection', 'close')
+  })
+  await delay(durationMs)
 }
 
 /**

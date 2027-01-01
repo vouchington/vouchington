@@ -19,6 +19,9 @@ sequenceDiagram
   participant P as PostgreSQL
 
   OS->>O: SIGTERM / SIGINT
+  opt Phase 1: traffic drain (deployed API only)
+    O->>API: Keep serving, close each connection after its response
+  end
   O->>O: Start force-exit timer (unref'd)
   par Phase 2: shutdown callbacks
     O->>API: Stop accepting requests, drain in-flight HTTP
@@ -39,6 +42,15 @@ sequenceDiagram
   end
   O-->>O: Exit naturally, or force-exit timer fires
 ```
+
+The web service reaches the API through the ECS Service Connect proxy, not the load balancer. The
+load balancer's drain finishes before `SIGTERM`, but the proxy can still route to the stopping task
+for a few seconds after it. Closing the port at once resets those requests, and one failed call can
+fail a whole page. So the API first keeps serving with every resource still open. The force-exit
+timer starts after that drain: the drain plus the graceful shutdown period must stay inside the ECS
+stop timeout. A second signal skips the drain.
+
+A schema reset stops the API before its replacement starts, so the drain cannot cover it.
 
 PostgreSQL closes its lazily populated pools. Their combined maxima describe a worst-case
 per-process connection budget, not connections reserved at process start. The force-exit timer
