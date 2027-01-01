@@ -27,10 +27,10 @@ app
       path: ctx.params,
     })
     const topic = await getTopicByAnyCached(ctx.params.idOrSlug!)
+    setPublicCacheHeaders(ctx)
     if (!topic) ctx.throw(404, 'Topic not found')
     const attributes = await getRewardsProgramAttributesCached(topic)
     if (!attributes) ctx.throw(404, 'Rewards program attributes not found')
-    setPublicCacheHeaders(ctx)
     ctx.json({ rewards_program_attributes: attributes })
   })
   .patch(async (ctx: Context) => {
@@ -68,10 +68,10 @@ app
       path: ctx.params,
     })
     const topic = await getTopicByAnyCached(ctx.params.idOrSlug!)
+    setPublicCacheHeaders(ctx)
     if (!topic) ctx.throw(404, 'Topic not found')
     const attributes = await getRewardsProgramStatusAttributesCached(topic)
     if (!attributes) ctx.throw(404, 'Rewards program status attributes not found')
-    setPublicCacheHeaders(ctx)
     ctx.json({ rewards_program_status_attributes: attributes })
   })
   .patch(async (ctx: Context) => {
@@ -134,12 +134,12 @@ app.route('/api/v1/topics/:idOrSlug/referral-program/validation-info').get(async
     path: ctx.params,
   })
   const topic = await getTopicByAnyCached(ctx.params.idOrSlug!)
+  setPublicCacheHeaders(ctx)
   if (!topic) ctx.throw(404, 'Topic not found')
   const referralProgramId =
     topic.topic_type === 'referral_program' ? topic.id : topic.referral_program_id
   if (!referralProgramId) ctx.throw(404, 'Topic is not linked to a referral program')
   const info = await getReferralProgramValidationInfoCached(referralProgramId)
   if (!info) ctx.throw(404, 'No validation info found')
-  setPublicCacheHeaders(ctx)
   ctx.json({ validation_info: info })
 })

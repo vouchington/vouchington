@@ -75,6 +75,7 @@ app.route('/api/v1/hostnames/:id').get(async ctx => {
   validateRequestContract(ctx, 'GET:/api/v1/hostnames/:id', { path: ctx.params })
   const canSeeModeration = currentUserCanFilterHostnameModeration(currentUser)
 
+  setAnonymousPublicCacheHeaders(ctx, currentUser)
   const hostname = await getUrlHostnameByAnyCached(ctx.params.id!)
   if (
     !hostname ||
@@ -83,8 +84,6 @@ app.route('/api/v1/hostnames/:id').get(async ctx => {
     ctx.setStatus(404)
     return ctx.json({ error: 'Hostname not found' })
   }
-
-  setAnonymousPublicCacheHeaders(ctx, currentUser)
 
   const cachedTopicPromise = Promise.resolve(
     hostname.topic_id ? getTopicByAnyCached(hostname.topic_id) : null,

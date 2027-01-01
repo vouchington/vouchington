@@ -132,6 +132,7 @@ describe('proxy.session', () => {
         expect(mockCookiesSet).not.toHaveBeenCalled()
         expect(mockNextResponseRedirect).toHaveBeenCalledWith(
           new URL('http://localhost/session-renewal?next=%2F'),
+          { headers: { 'Cache-Control': 'private, no-store' } },
         )
       })
 
@@ -194,6 +195,7 @@ describe('proxy.session', () => {
         expect(fetchMock).not.toHaveBeenCalled()
         expect(mockNextResponseRedirect).toHaveBeenCalledWith(
           new URL('http://localhost/session-renewal?next=%2Fnews%3Ftopic%3Downed'),
+          { headers: { 'Cache-Control': 'private, no-store' } },
         )
       })
 

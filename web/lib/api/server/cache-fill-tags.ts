@@ -28,7 +28,7 @@ export async function tagCacheFill(
   request: NextRequest,
   backendUrl: string,
   forwardedIpHeaders: Record<string, string>,
-): Promise<void> {
+): Promise<'missing-post' | undefined> {
   if (request.method !== 'GET' || request.headers.get('x-voucha-request-kind') !== 'cache-fill') {
     return
   }
@@ -44,9 +44,12 @@ export async function tagCacheFill(
   const dependency = await getPostAuthorCacheTag(backendUrl, segments[1]!, forwardedIpHeaders)
   if (dependency.ok) {
     if (dependency.tag) response.headers.set('Cache-Tag', dependency.tag)
+  } else if (dependency.missing && segments[0] !== 'topic-recommendations') {
+    return 'missing-post'
   } else {
     // The Worker rejects unknown Vary tokens, so a failed dependency lookup cannot
     // leave an untagged HTML page in its shared cache while the page still renders.
     response.headers.set('Vary', '*')
   }
+  return undefined
 }

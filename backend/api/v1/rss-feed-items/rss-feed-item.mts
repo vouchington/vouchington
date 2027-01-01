@@ -1,6 +1,6 @@
 import { parseRuntimePagination } from '@voucha/api/runtime-pagination'
 import app from '../../app.mts'
-import { setPublicCacheHeaders } from '../../cache-headers.mts'
+import { setAnonymousPublicCacheHeaders } from '../../cache-headers.mts'
 import type { Context } from '@jongleberry/api-server'
 import { getBookmarksForEntities } from '@services/bookmarks/get'
 import {
@@ -42,6 +42,7 @@ app.route('/api/v1/rss-feed-items/:id').get(async (ctx: Context) => {
   validateRequestContract(ctx, 'GET:/api/v1/rss-feed-items/:id', { path: ctx.params })
   ctx.assert(isUUID(ctx.params.id!), 422, 'Invalid RSS feed item ID')
   const [item] = await getRssFeedItemByIdCachedBatch([ctx.params.id!])
+  setAnonymousPublicCacheHeaders(ctx, currentUser)
   ctx.assert(item, 404, 'RSS feed item not found')
 
   const output: Record<string, unknown> = {
@@ -73,8 +74,6 @@ app.route('/api/v1/rss-feed-items/:id').get(async (ctx: Context) => {
   const fields = await Promise.all(
     Object.entries(output).map(async ([key, value]) => [key, await value] as const),
   )
-  ctx.set('Cache-Control', 'private, no-store')
-  if (!currentUser) setPublicCacheHeaders(ctx)
   ctx.json(Object.fromEntries(fields))
 })
 

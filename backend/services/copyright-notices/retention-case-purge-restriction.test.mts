@@ -14,7 +14,7 @@ import { lockCopyrightCaseForWrite } from './case-write-lock.mts'
 import { cutCopyrightCasePointerPage } from './retention-case-purge-pointers.mts'
 import { readTestOwnedCopyrightSweepIds } from '@voucha/test-helpers/services/copyright-notices/sweep-ids'
 import { recordEuCopyrightStatementOfReasons } from './eu-reasons.mts'
-import { getEuParticipantNoticeDetail } from './read-models-territorial.mts'
+import { getCopyrightParticipantNoticeDetail } from './read-models-participant.mts'
 import { acceptCopyrightNoticeAndImposeRestriction } from './restrictions.mts'
 import { searchPendingCopyrightEnforcementAssessmentIds } from './enforcement-pending.mts'
 
@@ -45,7 +45,7 @@ describe('copyright case purge during restriction enforcement', () => {
       rationale: 'The evidence supports the decision.',
     })
     const readComplaint = async () =>
-      (await getEuParticipantNoticeDetail(noticeId, claimant, 'claimant', null))?.eu?.complaint
+      (await getCopyrightParticipantNoticeDetail(noticeId, claimant))?.eu?.complaint
     expect(await readComplaint()).toMatchObject({ decision: { staff_disposition: 'maintain' } })
 
     await expect(

@@ -1,3 +1,4 @@
+import { hasReferralAttributionSignal } from './cache-route-policy.mts'
 import { verifyBackendSessionTokens } from './auth/jwt.mts'
 import { ensureSession } from './auth/session-mint.mts'
 import type { BotTier } from './bot-tier.mts'
@@ -107,10 +108,16 @@ export async function routeAdmittedRequest({
     })
 
   const isServerAction = target === 'web' && method === 'POST' && request.headers.has('next-action')
+  // Keep the existing exemption limited to fully cached GETs without attribution signals.
+  const exempt =
+    method === 'GET' &&
+    cachePolicy.fullyCachedRoute &&
+    canDispatchToCache &&
+    !hasReferralAttributionSignal(url)
   const rateLimitRejection =
     gateConsumedRateLimit && isServerAction
       ? await getServerActionRateLimitRejection(env, method, pathname, ip)
-      : await getRejection(cachePolicy.fullyCachedRoute && canDispatchToCache, isServerAction)
+      : await getRejection(exempt, isServerAction)
   if (rateLimitRejection) return rateLimitRejection
 
   const edgeSession =
@@ -119,8 +126,12 @@ export async function routeAdmittedRequest({
       : await ensureSession(cookies, sessionCachePayload, devicePayload, sessionPayload, env)
   const isProduction = isProductionMode(env)
 
+  const stripReferral = botTier !== null && url.searchParams.has('referrer')
+  const originUrl = canonicalSitemapUrl ?? (stripReferral ? new URL(url) : url)
+  if (stripReferral) originUrl.searchParams.delete('referrer')
+
   if (canDispatchToCache && cachePolicy.audience) {
-    const dispatchUrl = getCacheDispatchUrl(canonicalSitemapUrl ?? url)
+    const dispatchUrl = getCacheDispatchUrl(originUrl)
     const dispatchedResponse = await dispatchToCachedOrigin({
       audience: cachePolicy.audience,
       botTier,
@@ -156,7 +167,7 @@ export async function routeAdmittedRequest({
     ip,
     isEffectivelyFullyCachedRoute,
     isProduction,
-    request,
+    request: stripReferral ? new Request(originUrl, request) : request,
     requestId,
     target,
     url,

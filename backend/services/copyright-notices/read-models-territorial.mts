@@ -1,171 +1,149 @@
-import { beginTransaction } from '@data-stores/psql'
+import type { TransactionQuery } from '@data-stores/psql/types'
 import { decryptSecret } from '@modules/token-secrets'
-import type { PrivateUser } from '@services/users/types'
-import sql from 'sql-template-strings'
-import {
-  selectParticipantNoticeSubmissions,
-  selectParticipantRespondableTargetIds,
-} from './bounded-reads.mts'
-import { selectCopyrightParticipantStatements } from './participant-statements.mts'
-import type {
-  CopyrightParticipantNoticeDetail,
-  CopyrightPublicNoticeDetail,
-} from './read-models-notice-types.mts'
+import { selectParticipantNoticeSubmissions } from './bounded-reads.mts'
 import { isCopyrightEuRedressEnabled } from './config.mts'
-import { getTerritorialInformedWindow } from './territorial-informed-at.mts'
-import { selectEuParticipantSettlements } from './read-models-eu-settlements.mts'
+import {
+  selectCopyrightParticipantStatements,
+  type CopyrightParticipantStatement,
+} from './participant-statements.mts'
+import {
+  selectEuParticipantSettlements,
+  type EuParticipantSettlement,
+} from './read-models-eu-settlements.mts'
+import type { CopyrightEuParticipantCase } from './read-models-notice-types.mts'
+import {
+  getTerritorialInformedWindow,
+  type TerritorialInformedWindow,
+} from './territorial-informed-at.mts'
 import { territorialLabels } from './territorial-labels.mts'
+import type { PageInfo } from '@voucha/types/pagination'
 
-/** EU participants can read a received case before staff accepts or declines it. */
-export async function getEuParticipantNoticeDetail(
-  noticeId: string,
-  currentUser: PrivateUser,
-  viewerRole: 'claimant' | 'poster' | 'staff',
-  acceptedDetail: CopyrightPublicNoticeDetail | null,
-): Promise<CopyrightParticipantNoticeDetail | null> {
-  await using transaction = await beginTransaction()
-  const { rows: notices } = await transaction<{
-    id: string
-    received_at: Date
-    claimant_user_id: string | null
-    accepted_at: Date | null
-    provisional_withholding_at: Date | null
-  }>(sql`/* getEuParticipantNoticeDetail:notice */
-    SELECT id, received_at, claimant_user_id, accepted_at, provisional_withholding_at
-    FROM copyright_notices WHERE id = ${noticeId} AND jurisdiction = 'eu_dsa'
-  `)
-  const notice = notices[0]
-  if (!notice) return null
-  const { rows: decisions } = await transaction<{
-    id: string
-    outcome: 'restrict' | 'no_action'
-    decided_at: Date
-    reopened_at: Date | null
-  }>(sql`/* getEuParticipantNoticeDetail:decision */
-    SELECT notice.current_territorial_decision_identity_id AS id,
-      notice.territorial_decision_outcome AS outcome,
-      notice.territorial_decided_at AS decided_at,
-      (SELECT MIN(request.decided_at)
-       FROM copyright_territorial_redress_requests request
-       WHERE request.copyright_territorial_decision_id = notice.current_territorial_decision_identity_id
-         AND request.staff_disposition = 'revoke'
-         AND notice.territorial_decision_outcome = 'no_action') AS reopened_at
-    FROM copyright_notices notice
-    WHERE notice.id = ${noticeId} AND notice.jurisdiction = 'eu_dsa'
-      AND notice.current_territorial_decision_identity_id IS NOT NULL`)
-  const decision = decisions[0]
-  const respondableTargetIds = await selectParticipantRespondableTargetIds(
-    noticeId,
-    currentUser.id,
-    transaction,
-  )
-  const notifier = notice.claimant_user_id === currentUser.id
-  const poster = respondableTargetIds.length > 0
+export type EuParticipantNoticeHead = {
+  id: string
+  claimant_user_id: string | null
+  viewer_role: 'claimant' | 'poster' | 'staff'
+  is_poster: boolean
+  decision_id: string | null
+  decision_outcome: 'restrict' | 'no_action' | null
+  decision_decided_at: Date | null
+  decision_reopened_at: Date | null
+  own_request_id: string | null
+  own_request_idempotency_key: string | null
+  own_request_filed_by: 'notifier' | 'poster' | 'reviewer' | null
+  own_request_received_at: Date | null
+  own_request_explanation_ciphertext: string | null
+  own_request_staff_disposition: 'maintain' | 'revoke' | null
+  own_request_rationale_ciphertext: string | null
+  own_request_decided_at: Date | null
+}
+
+export type EuParticipantCaseTransactionData = {
+  informed: TerritorialInformedWindow
+  settlements: { results: EuParticipantSettlement[]; page_info: PageInfo }
+  submissions: Awaited<ReturnType<typeof selectParticipantNoticeSubmissions>>
+  statements: CopyrightParticipantStatement[]
+}
+
+/** Runs all EU-specific participant reads sequentially inside the caller's transaction. */
+export async function readEuParticipantCaseData(
+  head: EuParticipantNoticeHead,
+  currentUserId: string,
+  transaction: TransactionQuery,
+): Promise<EuParticipantCaseTransactionData> {
+  const notifier = head.claimant_user_id === currentUserId
   const informed =
-    decision && (notifier || poster)
+    head.decision_id && head.decision_decided_at && (notifier || head.is_poster)
       ? await getTerritorialInformedWindow(
           {
-            noticeId,
-            decidedAt: decision.decided_at,
+            noticeId: head.id,
+            decidedAt: head.decision_decided_at,
             notifier,
-            posterUserId: poster ? currentUser.id : undefined,
+            posterUserId: head.is_poster ? currentUserId : undefined,
           },
           transaction,
         )
       : { informed_at: null, window_ends_at: null }
-  const { rows: requests } = decision
-    ? await transaction<{
-        id: string
-        idempotency_key: string
-        filed_by: 'notifier' | 'poster' | 'reviewer'
-        received_at: Date
-        explanation_ciphertext: string
-        staff_disposition: 'maintain' | 'revoke' | null
-        rationale_ciphertext: string | null
-        redress_decided_at: Date | null
-      }>(sql`/* getEuParticipantNoticeDetail:ownComplaint */
-        SELECT request.id, request.idempotency_key, request.filed_by, request.received_at,
-          request.explanation_ciphertext, request.staff_disposition,
-          request.rationale_ciphertext, request.decided_at AS redress_decided_at
-        FROM copyright_territorial_redress_requests request
-        WHERE request.copyright_territorial_decision_id = ${decision.id}
-          AND request.submitted_by_id = ${currentUser.id}
-        ORDER BY request.id DESC LIMIT 1
-      `)
-    : { rows: [] }
-  const own = requests[0]
+  // oxlint-disable react-doctor/async-parallel -- all reads share one transaction client, which must not run Promise.all
+  // ast-grep-ignore: no-three-sequential-awaits -- all reads share one transaction client, which must not run Promise.all
+  const settlements = await selectEuParticipantSettlements(
+    head.id,
+    currentUserId,
+    head.viewer_role === 'staff',
+    transaction,
+  )
+  const submissions = await selectParticipantNoticeSubmissions(
+    head.id,
+    currentUserId,
+    head.viewer_role === 'staff',
+    transaction,
+  )
+  const statements = await selectCopyrightParticipantStatements(
+    head.id,
+    currentUserId,
+    head.viewer_role,
+    transaction,
+  )
+  // oxlint-enable react-doctor/async-parallel
+  return { informed, settlements, submissions, statements }
+}
+
+/** Builds the EU participant section after the transaction has committed. */
+export async function buildEuParticipantCase(
+  head: EuParticipantNoticeHead,
+  data: EuParticipantCaseTransactionData,
+): Promise<CopyrightEuParticipantCase> {
+  const hasOpenComplaintWindow =
+    head.decision_id !== null && head.decision_reopened_at === null && head.own_request_id === null
+  const euRedressEnabled = hasOpenComplaintWindow ? await isCopyrightEuRedressEnabled() : false
   const labels = territorialLabels('eu_dsa')
   const complaint = {
     can_submit:
-      (await isCopyrightEuRedressEnabled()) &&
-      !!decision &&
-      !decision.reopened_at &&
-      !own &&
-      (viewerRole === 'staff' || !informed.window_ends_at || new Date() <= informed.window_ends_at),
-    window_ends_at: informed.window_ends_at,
-    request: own
-      ? {
-          id: own.id,
-          received_at: own.received_at,
-          filed_by: own.filed_by,
-          explanation: decryptSecret(
-            own.explanation_ciphertext,
-            `${labels.redressPurpose}:${own.idempotency_key}`,
-          ),
-        }
-      : null,
-    decision:
-      own?.staff_disposition && own.rationale_ciphertext && own.redress_decided_at
+      euRedressEnabled &&
+      head.decision_id !== null &&
+      !head.decision_reopened_at &&
+      !head.own_request_id &&
+      (head.viewer_role === 'staff' ||
+        !data.informed.window_ends_at ||
+        new Date() <= data.informed.window_ends_at),
+    window_ends_at: data.informed.window_ends_at,
+    request:
+      head.own_request_id &&
+      head.own_request_idempotency_key &&
+      head.own_request_filed_by &&
+      head.own_request_received_at &&
+      head.own_request_explanation_ciphertext
         ? {
-            staff_disposition: own.staff_disposition,
-            rationale: decryptSecret(
-              own.rationale_ciphertext,
-              `${labels.redressDecisionPurpose}:${own.id}`,
+            id: head.own_request_id,
+            received_at: head.own_request_received_at,
+            filed_by: head.own_request_filed_by,
+            explanation: decryptSecret(
+              head.own_request_explanation_ciphertext,
+              `${labels.redressPurpose}:${head.own_request_idempotency_key}`,
             ),
-            decided_at: own.redress_decided_at,
+          }
+        : null,
+    decision:
+      head.own_request_id &&
+      head.own_request_staff_disposition &&
+      head.own_request_rationale_ciphertext &&
+      head.own_request_decided_at
+        ? {
+            staff_disposition: head.own_request_staff_disposition,
+            rationale: decryptSecret(
+              head.own_request_rationale_ciphertext,
+              `${labels.redressDecisionPurpose}:${head.own_request_id}`,
+            ),
+            decided_at: head.own_request_decided_at,
           }
         : null,
   }
-  const settlements = await selectEuParticipantSettlements(
-    noticeId,
-    currentUser.id,
-    viewerRole === 'staff',
-    transaction,
-  )
-  const [submissions, statements] = await Promise.all([
-    selectParticipantNoticeSubmissions(
-      noticeId,
-      currentUser.id,
-      viewerRole === 'staff',
-      transaction,
-    ),
-    selectCopyrightParticipantStatements(noticeId, currentUser.id, viewerRole, transaction),
-  ])
-  await transaction.commit()
   return {
-    ...(acceptedDetail ?? {
-      id: notice.id,
-      jurisdiction: 'eu_dsa' as const,
-      received_at: notice.received_at,
-      accepted_at: notice.accepted_at,
-      provisional_withholding_at: notice.provisional_withholding_at,
-      target_count: 0,
-      claimant: null,
-      targets: [],
-      timeline: [],
-    }),
-    viewer_role: viewerRole,
-    respondable_target_ids: [],
-    submissions,
-    statements,
-    eu: {
-      outcome: decision?.outcome ?? null,
-      decided_at: decision?.decided_at ?? null,
-      informed_at: informed.informed_at,
-      reopened_at: decision?.reopened_at ?? null,
-      complaint,
-      dispute_settlements: settlements.results,
-      dispute_settlements_page_info: settlements.page_info,
-    },
+    outcome: head.decision_outcome,
+    decided_at: head.decision_decided_at,
+    informed_at: data.informed.informed_at,
+    reopened_at: head.decision_reopened_at,
+    complaint,
+    dispute_settlements: data.settlements.results,
+    dispute_settlements_page_info: data.settlements.page_info,
   }
 }

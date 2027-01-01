@@ -51,10 +51,9 @@ app
       query: ctx.query,
     })
     const topicResult = await getTopicByAnyWithRedirectCached(ctx.params.idOrSlug!)
+    setAnonymousPublicCacheHeaders(ctx, currentUser)
     if (!topicResult) ctx.throw(404, 'Topic not found')
     const { topic, topic_redirect } = topicResult
-
-    setAnonymousPublicCacheHeaders(ctx, currentUser)
 
     const limit = currentUser
       ? getPaginationLimits().default

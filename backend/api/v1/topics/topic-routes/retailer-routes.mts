@@ -33,11 +33,11 @@ app
     await ctx.applyRouteRateLimit('GET:/api/v1/topics/:idOrSlug/retailer')
     validateRequestContract(ctx, 'GET:/api/v1/topics/:idOrSlug/retailer', { path: ctx.params })
     const topic = await getTopicByAnyCached(ctx.params.idOrSlug!)
+    setPublicCacheHeaders(ctx)
     if (!topic) ctx.throw(404, 'Topic not found')
 
     const attributes = await getRetailerAttributesCached(topic)
     if (!attributes) ctx.throw(404, 'Retailer attributes not found')
-    setPublicCacheHeaders(ctx)
     ctx.json({ retailer_attributes: attributes })
   })
   .patch(async (ctx: Context) => {
@@ -64,11 +64,11 @@ app
       path: ctx.params,
     })
     const topic = await getTopicByAnyCached(ctx.params.idOrSlug!)
+    setPublicCacheHeaders(ctx)
     if (!topic) ctx.throw(404, 'Topic not found')
 
     const countries = await getRetailerCountriesCached(topic)
     if (!countries) ctx.throw(404, 'Retailer attributes not found')
-    setPublicCacheHeaders(ctx)
     ctx.json({ results: countries })
   })
   .put(async (ctx: Context) => {

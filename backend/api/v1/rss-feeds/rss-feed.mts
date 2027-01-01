@@ -49,13 +49,13 @@ app
     validateRequestContract(ctx, 'GET:/api/v1/rss-feeds/:id', { path: ctx.params })
     const id = validateUUIDParam(ctx, 'id')
     const rawFeed = await getRssFeedByIdCached(id)
+    setAnonymousPublicCacheHeaders(ctx, currentUser)
     ctx.assert(rawFeed, 404, 'RSS feed not found')
     const [rssFeed] = await attachRssFeedProvenance(
       [proxyRssFeedCoverArt(rawFeed as ViewRssFeed)],
       currentUser,
     )
     ctx.assert(rssFeed, 404, 'RSS feed not found')
-    setAnonymousPublicCacheHeaders(ctx, currentUser)
 
     const membership =
       currentUser && !currentUserCanRefreshRssFeed(currentUser)

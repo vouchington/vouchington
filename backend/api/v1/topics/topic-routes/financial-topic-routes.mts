@@ -25,11 +25,11 @@ app
     await ctx.applyRouteRateLimit('GET:/api/v1/topics/:idOrSlug/card')
     validateRequestContract(ctx, 'GET:/api/v1/topics/:idOrSlug/card', { path: ctx.params })
     const topic = await getTopicByAnyCached(ctx.params.idOrSlug!)
+    setPublicCacheHeaders(ctx)
     if (!topic) ctx.throw(404, 'Topic not found')
 
     const cardAttributes = await getCardAttributesCached(topic)
     if (!cardAttributes) ctx.throw(404, 'Card attributes not found')
-    setPublicCacheHeaders(ctx)
     ctx.json({ card_attributes: cardAttributes })
   })
   .patch(async (ctx: Context) => {
@@ -60,11 +60,11 @@ app
       path: ctx.params,
     })
     const topic = await getTopicByAnyCached(ctx.params.idOrSlug!)
+    setPublicCacheHeaders(ctx)
     if (!topic) ctx.throw(404, 'Topic not found')
 
     const attributes = await getSpendingCategoryAttributesCached(topic)
     if (!attributes) ctx.throw(404, 'Spending category attributes not found')
-    setPublicCacheHeaders(ctx)
     ctx.json({ spending_category_attributes: attributes })
   })
   .patch(async (ctx: Context) => {

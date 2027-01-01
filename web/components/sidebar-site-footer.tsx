@@ -1,26 +1,97 @@
 /* oxlint-disable no-mistakes/playwright-literals -- Footer IDs come from static link data; ast-grep still bans inline calls in data-pw. */
 'use client'
 
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import Link from 'next/link'
-import { getFooterContentLinks, getFooterSiteLinks, type FooterLink } from './footer-links'
+import { ChevronUp } from 'lucide-react'
+import { ExternalLink } from '@/components/ui/external-link'
+import { getFooterLinkGroups, getFooterPrimaryLinks, type FooterLink } from './footer-links'
 import { useTranslations } from '@/lib/i18n/use-translations'
 
-function FooterLinks({ links }: { links: readonly FooterLink[] }) {
+const LINK_CLASS_NAME =
+  'inline-flex min-h-6 items-center px-1 hover:text-foreground max-md:min-h-11'
+
+function FooterLinkItem({ link }: { link: FooterLink }) {
+  if (link.href.startsWith('https://')) {
+    return (
+      <ExternalLink
+        href={link.href}
+        className={LINK_CLASS_NAME}
+        data-pw={link.dataPw}
+      >
+        {link.label}
+      </ExternalLink>
+    )
+  }
   return (
-    <>
+    <Link
+      href={link.href}
+      prefetch={false}
+      className={LINK_CLASS_NAME}
+      data-pw={link.dataPw}
+    >
+      {link.label}
+    </Link>
+  )
+}
+
+function FooterLinkList({
+  links,
+  labelledBy,
+}: {
+  links: readonly FooterLink[]
+  labelledBy?: string
+}) {
+  return (
+    <ul
+      aria-labelledby={labelledBy}
+      className='flex flex-wrap gap-x-3'
+    >
       {links.map(link => (
-        <Link
-          key={link.href}
-          href={link.href}
-          prefetch={false}
-          className='inline-flex min-h-6 items-center px-1 hover:text-foreground max-md:min-h-11'
-          data-pw={link.dataPw}
-        >
-          {link.label}
-        </Link>
+        <li key={link.href}>
+          <FooterLinkItem link={link} />
+        </li>
       ))}
-    </>
+    </ul>
+  )
+}
+
+// A native <details> keeps the collapsed links in the server HTML for crawlers and works before
+// hydration. Its summary is pinned to the copyright row, so the groups open upward while the
+// toggle stays under the pointer.
+function FooterMore() {
+  const t = useTranslations()
+  const id = useId()
+  return (
+    <details className='group'>
+      <summary
+        data-pw='sidebar-footer-more-toggle'
+        className='absolute right-2 bottom-1 flex min-h-6 cursor-pointer list-none items-center gap-1 rounded-sm px-1 hover:text-foreground max-md:min-h-11 [&::-webkit-details-marker]:hidden'
+      >
+        <span className='group-open:hidden'>{t('shared.footer.more')}</span>
+        <span className='hidden group-open:inline'>{t('shared.footer.less')}</span>
+        <ChevronUp
+          aria-hidden='true'
+          className='size-3.5 group-open:rotate-180'
+        />
+      </summary>
+      <div className='flex flex-col gap-2 border-b pb-2'>
+        {getFooterLinkGroups(t).map(group => (
+          <div key={group.id}>
+            <p
+              id={`${id}-${group.id}`}
+              className='px-1 font-medium text-foreground'
+            >
+              {group.label}
+            </p>
+            <FooterLinkList
+              links={group.links}
+              labelledBy={`${id}-${group.id}`}
+            />
+          </div>
+        ))}
+      </div>
+    </details>
   )
 }
 
@@ -39,21 +110,16 @@ export function SidebarSiteFooter() {
   return (
     <footer
       data-pw='sidebar-site-footer'
-      className='flex flex-col gap-1 px-2 py-1 text-xs text-muted-foreground [&:not(:has(>[data-slot=copyright]:not(:empty)))]:hidden'
+      className='relative flex flex-col gap-1 px-2 py-1 text-xs text-muted-foreground [&:not(:has(>[data-slot=copyright]:not(:empty)))]:hidden'
     >
-      <div className='flex flex-wrap gap-x-3 gap-y-1'>
-        <FooterLinks links={getFooterSiteLinks(t)} />
-      </div>
-      <div className='flex flex-wrap gap-x-3 gap-y-1'>
-        <FooterLinks links={getFooterContentLinks(t)} />
-      </div>
+      <FooterMore />
+      <FooterLinkList links={getFooterPrimaryLinks(t)} />
       <div
         data-slot='copyright'
         suppressHydrationWarning
+        className='flex min-h-6 items-center px-1 pr-16 max-md:min-h-11'
       >
-        {t('extracted.components.sidebarSiteFooter.yearVouchaAllRightsReserved_6dbfae4a', {
-          year,
-        })}
+        {t('shared.footer.copyrightLine', { year })}
       </div>
     </footer>
   )

@@ -33,9 +33,8 @@ app
     const listId = validateUUIDParam(ctx, 'id')
     const list = await getListForWrite(listId)
     const currentUserId = currentUser?.id ?? null
-    ctx.assert(list && currentUserCanViewList(currentUserId, list), 404, 'List not found')
-
     setAnonymousPublicCacheHeaders(ctx, currentUser)
+    ctx.assert(list && currentUserCanViewList(currentUserId, list), 404, 'List not found')
 
     const [labelled] = await attachListProvenance([list], currentUser)
 

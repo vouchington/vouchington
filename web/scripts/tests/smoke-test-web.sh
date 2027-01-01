@@ -158,6 +158,7 @@ rm -f "$TMPFILE"
 echo "✓ Homepage working correctly"
 
 # Use the real standalone response, including any headers added by the Next runtime.
+node "$WEB_DIR/test-helpers/check-origin-cache.mts" "$WEB_PORT"
 node "$REPO_ROOT/cloudflare-worker/scripts/check-html-cache-fill.mts" "$WEB_PORT"
 echo "Verified public signed-out HTML, including Plans without its catalog, and private unsubscribe HTML."
 

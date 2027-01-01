@@ -19,7 +19,7 @@ import {
 import type { CommunityMemberRole } from '@services/communities/types'
 import app from '../../../app.mts'
 import { prepareCommentPage } from '../comment-permissions.mts'
-import { setPublicCacheHeaders } from '../../../cache-headers.mts'
+import { setAnonymousPublicCacheHeaders } from '../../../cache-headers.mts'
 import { getOptionalAuthAndRateLimit, validateRequestContract } from '../../../response-helpers.mts'
 import { getRouteAccessPost } from '@services/posts/route-access'
 import {
@@ -47,6 +47,7 @@ app.route('/api/v1/posts/:idOrSlug/ancestors').get(async (ctx: Context) => {
   })
 
   const target = await getCommentAncestorTargetByAny(ctx.params.idOrSlug!)
+  setAnonymousPublicCacheHeaders(ctx, currentUser)
   ctx.assert(target, 404, 'Post not found')
   const { ancestors, targetId, pageInfo } = await resolveCommentAncestorPage({
     after:
@@ -108,9 +109,6 @@ app.route('/api/v1/posts/:idOrSlug/ancestors').get(async (ctx: Context) => {
     404,
     'Post not found',
   )
-
-  ctx.set('Cache-Control', 'private, no-store')
-  if (!currentUser) setPublicCacheHeaders(ctx)
 
   let communityMemberRole: CommunityMemberRole | null = null
   if (currentUser && rootPost.community_id) {

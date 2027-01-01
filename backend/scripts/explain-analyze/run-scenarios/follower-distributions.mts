@@ -9,6 +9,7 @@ import { runAndCapture, seedPostId, seedUser } from '../run-support.mts'
 import { deleteRetentionCandidates } from '@services/data-retention/cleanup-federation-delete'
 import { listRetentionCandidates } from '@services/data-retention/cleanup-federation-candidates'
 import { postSeedTimestampMs, seedUuidAtTimestamp, seedUuid } from '../seed-data/common.mts'
+import { HELD_PRUNED_SEND_COUNT, heldPrunedSendId } from '../seed-data/follower-distributions.mts'
 
 export async function runFollowerDistributionScenarios(): Promise<void> {
   const { rows } = await read<{ id: string }>(
@@ -80,16 +81,28 @@ async function runProfileSharesReadScenarios(): Promise<void> {
   })
 }
 
-// Retained profile shares are older than every eligible row here, so the page walks past all of
-// them before it fills: the bound is the 1,000 seeded shares plus one page.
+// Retained profile shares and sends held for a pruned notification sit ahead of most eligible
+// rows, so the page walks past them before it fills: the bound is the 1,000 seeded shares, the
+// held sends and one page, and one ledger, notification and recipient lookup per held send.
 async function runRetentionCandidatesScenario(): Promise<void> {
   registerScenarioContract('follower-retention-candidates', {
-    expectations: [{ kind: 'maxProcessedRows', relation: 'follower_distributions', max: 1_600 }],
+    expectations: [
+      { kind: 'maxProcessedRows', relation: 'follower_distributions', max: 1_700 },
+      { kind: 'maxProcessedRows', relation: 'notifications', max: HELD_PRUNED_SEND_COUNT },
+      {
+        kind: 'maxProcessedRows',
+        relation: 'follower_distribution_deliveries',
+        max: HELD_PRUNED_SEND_COUNT,
+      },
+      { kind: 'maxProcessedRows', relation: 'users', max: HELD_PRUNED_SEND_COUNT },
+    ],
   })
   await runAndCapture('follower-retention-candidates', async () => {
     await using query = await beginTransaction()
     const cutoff = new Date(postSeedTimestampMs(0) + 1)
-    assert.equal((await listRetentionCandidates(query, cutoff, new Date(0), 501)).length, 501)
+    const page = await listRetentionCandidates(query, cutoff, new Date(0), 501, new Date(0))
+    assert.equal(page.length, 501)
+    assert.ok(!page.some(row => row.id === heldPrunedSendId(0)), 'A held send must be skipped')
   })
 }
 

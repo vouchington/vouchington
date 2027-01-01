@@ -64,10 +64,24 @@ export function conditionalLocalizationResponse(
   const etag = response.headers.get('etag')?.replace(/^W\//, '')
   if (!etag || !ifNoneMatch.split(',').some(tag => tag.trim().replace(/^W\//, '') === etag))
     return response
-  // The body is intentionally unused. A closed stream needs no further cleanup.
-  if (response.body) context.waitUntil(response.body.cancel().catch(() => undefined))
+  discardBody(response, context)
   const headers = new Headers(response.headers)
   headers.delete('content-length')
   headers.delete('content-encoding')
   return new Response(null, { status: 304, headers })
+}
+
+// Release the unused stream without holding up the client or waiting on another reader.
+export function discardBody(response: Response, context: EdgeExecutionContext) {
+  if (response.body) context.waitUntil(response.body.cancel().catch(() => undefined))
+}
+
+export function forClientMethod(
+  response: Response,
+  { method, context }: { method: string; context: EdgeExecutionContext },
+): Response {
+  if (method !== 'HEAD') return response
+  discardBody(response, context)
+  const { status, statusText, headers } = response
+  return new Response(null, { status, statusText, headers })
 }

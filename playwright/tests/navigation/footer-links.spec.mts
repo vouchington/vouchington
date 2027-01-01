@@ -38,6 +38,8 @@ test.describe('Footer links', () => {
     }
 
     const copyrightLink = page.getByTestId('footer-site-link-copyright')
+    await expect(copyrightLink).toBeHidden()
+    await page.getByTestId('sidebar-footer-more-toggle').click()
     await expect(copyrightLink).toBeEnabled()
     await copyrightLink.click()
     await expect(page).toHaveURL(/\/copyright$/)
@@ -55,6 +57,8 @@ test.describe('Footer links', () => {
     await sidebarTrigger.click()
 
     const copyrightLink = page.getByTestId('footer-site-link-copyright')
+    await expect(copyrightLink).toBeHidden()
+    await page.getByTestId('sidebar-footer-more-toggle').click()
     await expect(copyrightLink).toBeEnabled()
     await copyrightLink.click()
     await expect(page).toHaveURL(/\/copyright$/)
