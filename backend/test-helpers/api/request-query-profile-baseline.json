@@ -515,6 +515,18 @@
     "routes": ["POST /api/v1/communities/:idOrSlug/warnings"]
   },
   {
+    "annotation": "getRssFeedItemsByIdBatch",
+    "maxCount": 2,
+    "reason": "A news page loads its own articles as soon as their IDs are known, while the extra article IDs come from the story preview and expansion queries, so one batch would make every article wait for them. This is a latency choice, not a loop: the second batch excludes the first, is conditional (only when a story adds items the page does not list, reaching PostgreSQL only for their Valkey misses) and is expected to be rare.",
+    "permanent": true,
+    "code": "backend/api/news-item-hydration.mts:hydrateNewsItems",
+    "routes": [
+      "GET /api/v1/communities/:idOrSlug/news",
+      "GET /api/v1/feeds/rss_feed_items/:feed_type",
+      "GET /api/v1/rss-feed-items"
+    ]
+  },
+  {
     "annotation": "maybeResolveCases",
     "maxCount": null,
     "reason": "Issuing a warning commits the warning in its own transaction before the report resolution runs its own, so a failed resolution leaves a retryable pending report (backend/services/user-warnings/issue-warning.mts:26-34)",

@@ -4,6 +4,7 @@ import { searchFollowedFeed } from '@services/lists'
 import { isAdminUser } from '@services/users'
 import { defineQueryContract, queryInteger, queryString } from '@vouchington/pagination'
 import { newsFeedResponse } from '../../news-feed-response.mts'
+import { hydrateNewsItems } from '../../news-item-hydration.mts'
 import { feedBookmarks } from '../../feed-bookmarks-response.mts'
 import { postFeedResponse } from '../../post-feed-response.mts'
 import { setPrivateNoStoreCacheHeaders } from '../../cache-headers.mts'
@@ -32,7 +33,7 @@ app.route('/api/v1/lists/feed').get(async (ctx: Context) => {
     item.item_type === 'rss_feed_item' ? [item.entity_id] : [],
   )
   const posts = postFeedResponse(currentUser, postIds)
-  const news = newsFeedResponse(currentUser, newsIds)
+  const news = newsFeedResponse(currentUser, hydrateNewsItems(newsIds))
   ctx.setType('json')
   await ctx.pipeline(
     streamJsonObject<Record<string, unknown>>({

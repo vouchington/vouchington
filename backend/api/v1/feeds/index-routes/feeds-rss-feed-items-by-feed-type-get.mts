@@ -15,7 +15,7 @@ import {
 import { parseBooleanish, parseNumberParams } from '@ts-shared/utils/query'
 import app from '../../../app.mts'
 import { requireAuth } from '../../../response-helpers.mts'
-import { collectNonPrimaryStoryItemIds } from './story-member-item-ids.mts'
+import { hydrateNewsItems } from '../../../news-item-hydration.mts'
 import { apiQuery } from '../../../api-query-contract.mts'
 import { parseAndValidatePaginatedRequest } from '../../../validate-paginated-query.mts'
 
@@ -74,30 +74,22 @@ app.route('/api/v1/feeds/rss_feed_items/:feed_type').get(async (ctx: Context) =>
   const storyIds = [
     ...new Set(result.results.flatMap(r => (r.story_id !== null ? [r.story_id] : []))),
   ]
-  const [storiesArr, storyMemberPages, storyExpansions, storyPostIds] = await Promise.all([
-    getStoriesByIdBatch(storyIds),
-    getStoryPreviews(currentUser, result.results),
-    getFeedStoryExpansions(currentUser, result.results, options),
-    getVisiblePostStoryIdsByStoryIds(currentUser, storyIds),
-  ])
-
-  const memberItemIds = collectNonPrimaryStoryItemIds(
-    rssFeedItemIds,
-    storyMemberPages,
-    storyExpansions,
-  )
-  const allItemIds = [...rssFeedItemIds, ...memberItemIds]
+  // Nothing below awaits: each lookup streams as it settles, and only its dependents wait for it.
+  const storyMemberPages = getStoryPreviews(currentUser, result.results)
+  const storyExpansions = getFeedStoryExpansions(currentUser, result.results, options)
+  const storyPostIds = getVisiblePostStoryIdsByStoryIds(currentUser, storyIds)
+  const newsItems = hydrateNewsItems(rssFeedItemIds, storyMemberPages, storyExpansions)
   const sharedByUserIds = [
     ...new Set(result.results.flatMap(r => (r.shared_by_id ? [r.shared_by_id] : []))),
   ]
 
-  const news = newsFeedResponse(currentUser, allItemIds, storyPostIds)
+  const news = newsFeedResponse(currentUser, newsItems, storyPostIds)
   const output: Record<string, unknown> = {
     ...news,
     ...feedBookmarks(currentUser, { rss_feed_items: news.rss_feed_items }),
     results: result.results,
     page_info: result.page_info,
-    stories: indexById(storiesArr),
+    stories: getStoriesByIdBatch(storyIds).then(indexById),
     story_member_pages: storyMemberPages,
     story_expansions: storyExpansions,
     story_post_ids: storyPostIds,

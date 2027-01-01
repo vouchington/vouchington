@@ -17,7 +17,6 @@ import { searchRssFeedItemsCached } from '@services/entity-fetch/search-caches'
 import {
   getPostByAnyCachedBatch,
   getPostMetricsByAnyCachedBatch,
-  getRssFeedItemByIdCachedBatch,
   getRssFeedItemElectionByIdCachedBatch,
 } from '@services/entity-fetch'
 import { getBookmarkMapsForEntityGroups } from '@services/bookmarks/get'
@@ -39,6 +38,7 @@ import {
   getVisiblePostStoryIdsByStoryIds,
 } from '@services/stories'
 import { apiQuery } from '../../api-query-contract.mts'
+import { hydrateNewsItems } from '../../news-item-hydration.mts'
 
 app.route('/api/v1/rss-feed-items').get(async (ctx: Context) => {
   ctx.set('Cache-Control', 'private, no-store')
@@ -93,21 +93,21 @@ app.route('/api/v1/rss-feed-items').get(async (ctx: Context) => {
   const storyIds = [
     ...new Set(searchResult.results.flatMap(r => (r.story_id ? [r.story_id as string] : []))),
   ]
-  const [storyMemberPagesMap, storyPostIdsMap] =
-    storyIds.length > 0
-      ? await Promise.all([
-          !currentUser
-            ? getStoryPreviewsCached(searchResult.results)
-            : getStoryPreviews(currentUser, searchResult.results),
-          getVisiblePostStoryIdsByStoryIds(currentUser, storyIds),
-        ])
-      : [{}, {}]
-  const storyMemberItemIds = Object.values(storyMemberPagesMap).flatMap(page => page.item_ids)
-  const allItemIds = [...new Set([...itemIds, ...storyMemberItemIds])]
-
-  // Use streaming pattern: pass promises directly to allow independent streaming
-  const itemsPromise = getRssFeedItemByIdCachedBatch(allItemIds)
-  const electionsPromise = getRssFeedItemElectionByIdCachedBatch(allItemIds).then(indexById)
+  // Nothing below awaits: each lookup streams as it settles, and only its dependents wait for it.
+  const storyMemberPagesPromise =
+    storyIds.length === 0
+      ? Promise.resolve({})
+      : !currentUser
+        ? getStoryPreviewsCached(searchResult.results)
+        : getStoryPreviews(currentUser, searchResult.results)
+  const storyPostIdsPromise = getVisiblePostStoryIdsByStoryIds(currentUser, storyIds)
+  const { items: itemsPromise, itemIds: itemIdsPromise } = hydrateNewsItems(
+    itemIds,
+    storyMemberPagesPromise,
+  )
+  const electionsPromise = itemIdsPromise
+    .then(ids => getRssFeedItemElectionByIdCachedBatch(ids))
+    .then(indexById)
 
   const output: Record<string, unknown> = {
     results: searchResult.results,
@@ -131,8 +131,8 @@ app.route('/api/v1/rss-feed-items').get(async (ctx: Context) => {
             indexById,
           )
         : {},
-    story_member_pages: storyMemberPagesMap,
-    story_post_ids: storyPostIdsMap,
+    story_member_pages: storyMemberPagesPromise,
+    story_post_ids: storyPostIdsPromise,
   }
 
   if (currentUser) {
@@ -150,27 +150,28 @@ app.route('/api/v1/rss-feed-items').get(async (ctx: Context) => {
     })
 
     // Look up related discussion posts by URL IDs from RSS feed items
-    const relatedPostsPromise = itemsPromise.then(async items => {
-      const urlIds = [...new Set(items.flatMap(item => (item?.url?.id ? [item.url.id] : [])))]
-      const storyPostIdValues = Object.values(storyPostIdsMap)
-      if (urlIds.length === 0) return { related_posts_by_url_id: {}, postIds: storyPostIdValues }
-      const related_posts_by_url_id = await getPostIdsByUrlIds(currentUser, urlIds)
-      const postIds = [
-        ...new Set([...Object.values(related_posts_by_url_id).flat(), ...storyPostIdValues]),
-      ]
-      return { related_posts_by_url_id, postIds }
-    })
+    const relatedByUrlIdPromise = itemsPromise.then(
+      async (items): Promise<Record<string, string[]>> => {
+        const urlIds = [...new Set(items.flatMap(item => (item?.url?.id ? [item.url.id] : [])))]
+        return urlIds.length === 0 ? {} : getPostIdsByUrlIds(currentUser, urlIds)
+      },
+    )
+    const postIdsPromise = Promise.all([relatedByUrlIdPromise, storyPostIdsPromise]).then(
+      ([relatedByUrlId, storyPostIds]) => [
+        ...new Set([...Object.values(relatedByUrlId).flat(), ...Object.values(storyPostIds)]),
+      ],
+    )
 
-    output.related_posts_by_url_id = relatedPostsPromise.then(r => r.related_posts_by_url_id)
-    output.posts = relatedPostsPromise.then(r =>
-      r.postIds.length > 0
-        ? getPostByAnyCachedBatch(r.postIds)
+    output.related_posts_by_url_id = relatedByUrlIdPromise
+    output.posts = postIdsPromise.then(postIds =>
+      postIds.length > 0
+        ? getPostByAnyCachedBatch(postIds)
             .then(posts => labelAndMaskPosts(posts, currentUser))
             .then(indexById)
         : {},
     )
-    output.posts_metrics = relatedPostsPromise.then(r =>
-      r.postIds.length > 0 ? getPostMetricsByAnyCachedBatch(r.postIds).then(indexById) : {},
+    output.posts_metrics = postIdsPromise.then(postIds =>
+      postIds.length > 0 ? getPostMetricsByAnyCachedBatch(postIds).then(indexById) : {},
     )
 
     output.bookmarks = bookmarkGroupsPromise.then(
