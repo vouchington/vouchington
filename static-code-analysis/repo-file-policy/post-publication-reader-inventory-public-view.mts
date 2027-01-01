@@ -1,14 +1,8 @@
+import { parsePostgresSql, type PostgresSqlQuery, type PostgresSqlQueryRelation } from 'no-mistakes'
 import {
-  extractExecutedPostgresSql,
-  parsePostgresSql,
-  type PostgresSqlQuery,
-  type PostgresSqlQueryRelation,
-} from 'no-mistakes'
-import {
-  POST_RELATION_OPTIONS,
-  readerExecutors,
-} from './post-publication-reader-inventory-config.mts'
-import { extractStaticSqlTemplateQuasis } from './post-publication-reader-inventory-source.mts'
+  executedPublicReads,
+  extractStaticSqlTemplateQuasis,
+} from './post-publication-reader-inventory-source.mts'
 import {
   eligibilityView,
   protectedReader,
@@ -29,35 +23,13 @@ export async function publicViewError(
   }
   // Keep the source check for returned and exported templates. It can miss fragments
   // appended through variables, so also check the SQL that reaches the executor.
-  const { statements: calls, sqlOutputs } = await extractExecutedPostgresSql({
-    sources: [{ fileName, source: content }],
-    importSpecifier: POST_RELATION_OPTIONS.importSpecifier,
-    executorNames: readerExecutors,
-    trustedSqlTags: POST_RELATION_OPTIONS.sqlTags,
-    sqlOutputs: {},
-  })
+  const { calls, ownerCall } = await executedPublicReads(fileName, content)
+  let unfilteredOwner = ownerCall
   const sourceCount = inputs.length
   for (const call of calls) {
     if (!call.sqlText || (!call.complete && !call.onlyValuePlaceholders)) return unreadableSql
     inputs.push({ sql: call.sqlText })
   }
-  // Only the owner variant of this one lookup may read an unfiltered post.
-  const reviews = calls.filter(call => call.annotation === 'getReviewsByIds')
-  const variants = sqlOutputs.filter(
-    output => output.kind === 'executed' && reviews.some(call => call.sqlText === output.sqlText),
-  )
-  const owner = variants.find(output => output.condition?.value === false)
-  const visible = variants.find(output => output.condition?.value === true)
-  let unfilteredReadAvailable =
-    fileName === 'backend/services/my/landing-pages/item-lookups.mts' &&
-    reviews.length === 2 &&
-    reviews[0]!.line === reviews[1]!.line &&
-    variants.length === 2 &&
-    owner?.condition?.parameter === 'publicOnly' &&
-    visible?.condition?.parameter === 'publicOnly' &&
-    owner.condition.declarationStart === visible.condition.declarationStart &&
-    owner.start === visible.start &&
-    owner.sqlText !== visible.sqlText
   if (!inputs.length) return missingEligibility
 
   const reports = await parsePostgresSql(inputs)
@@ -78,15 +50,13 @@ export async function publicViewError(
         if (name === eligibilityView) found = true
         if (name !== 'posts' && name !== 'view_posts') continue
         if (!protectedReader(query, relation, sql)) {
-          const call = calls[index - sourceCount]
           if (
-            !unfilteredReadAvailable ||
+            !unfilteredOwner ||
             name !== 'posts' ||
-            call?.annotation !== 'getReviewsByIds' ||
-            call.sqlText !== owner?.sqlText
+            calls[index - sourceCount] !== unfilteredOwner
           )
             return missingEligibility
-          unfilteredReadAvailable = false
+          unfilteredOwner = undefined
           continue
         }
         found = true
