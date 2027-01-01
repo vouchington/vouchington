@@ -59,6 +59,7 @@ test.describe('My Membership', () => {
     await expect(page).toHaveURL(/\/plans$/)
     await expect(page.getByTestId('plans-page-heading')).toBeVisible()
     await expect(page.getByTestId('free-plan-card-current-plan')).toBeVisible()
+    await expect(page.getByTestId('plans-retry-membership')).toHaveCount(0)
   })
 
   test('shows cancel-at-period-end state after billing portal cancellation and persists across reload', async ({

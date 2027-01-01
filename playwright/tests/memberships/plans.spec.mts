@@ -189,7 +189,6 @@ test.describe('Plans Page', () => {
     await navigateTo(page, '/plans')
     await expect(page.getByTestId('free-plan-card-current-plan')).toBeVisible()
     await expect(page.getByTestId('free-plan-card-current-plan')).toBeDisabled()
-    await expect(page.getByTestId('plans-retry-membership')).toHaveCount(0)
     await expect(page.getByTestId('plan-feature-label-trigger').first()).toBeAttached()
 
     await page.getByTestId('plan-billing-yearly-button').click()
