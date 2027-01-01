@@ -55,7 +55,7 @@ export async function getPostIds(
       options.semanticSearchEmbedding ??
       (await getCachedSearchEmbedding(options.semantic_search_query!))
   }
-  const hasSemanticSearch = hasSemanticSearchFn(options) && semanticSearchEmbedding !== undefined
+  const hasSemanticSearch = semanticSearchEmbedding !== undefined
   const hasRankingScore =
     buildPostRankingScoreExpression({ hasTextSearch, hasSemanticSearch }) !== null
   // An omitted range has no age filter. An explicit finite code keeps the first page's bound.
