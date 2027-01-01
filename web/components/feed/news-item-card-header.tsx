@@ -6,6 +6,7 @@ import Link from 'next/link'
 import dynamic from 'next/dynamic'
 import { ExternalLinkIcon } from 'lucide-react'
 import { CardHeader } from '@/components/ui/card'
+import { AddToListMenuItem } from '@/components/lists/add-to-list-menu-item'
 import { SharedByline } from '@/components/shared/shared-byline'
 import { NewsItemHeader } from '@/components/news/news-item-header'
 import { HackerNewsReferenceLabel } from '@/components/hacker-news/hacker-news-reference-label'
@@ -13,18 +14,12 @@ import { RssFeedItemTitle } from '@/components/rss-feed-items/rss-feed-item-titl
 import type { RssFeedItem } from '@/types/rss-feed-items'
 import type { PublicUser } from '@/types/user'
 import type { ReportMenuItem as ReportMenuItemComponent } from '@/components/shared/report-menu-item'
-import type { AddToListMenuItem as AddToListMenuItemComponent } from '@/components/lists/add-to-list-menu-item'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { ManageCategoriesMenuItem } from './manage-categories-menu-item'
 
 // ast-grep-ignore: no-dynamic-server-components -- target component has 'use client'
 const FollowerShareActions = dynamic(() =>
   import('@/components/shared/follower-share-actions').then(mod => mod.FollowerShareActions),
-)
-
-const AddToListMenuItem = dynamic<Parameters<typeof AddToListMenuItemComponent>[0]>(
-  () => import('@/components/lists/add-to-list-menu-item').then(mod => mod.AddToListMenuItem),
-  { ssr: false },
 )
 
 const ReportMenuItem = dynamic<Parameters<typeof ReportMenuItemComponent>[0]>(

@@ -7,6 +7,7 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { Search } from 'lucide-react'
 import { TooltipButton } from '@/components/ui/_button-tooltip'
 import { Label } from '@/components/ui/label'
+import { cn } from '@/lib/utils'
 import { HashtagSearchInput } from '@/components/shared/hashtag-search-input'
 import { FILTER_CONTROL_HEIGHT } from './filter-control-height'
 import { getSearchDefaultSortValidationError } from './list-filters-validation'
@@ -135,7 +136,14 @@ export function ListFilters<T extends string = string, U extends string = T>({
   // then squeeze and move those before it. The row stays invisible until the marker after its last
   // control is there.
   return (
-    <div className='flex flex-1 flex-wrap items-center gap-2 not-has-[[data-list-filters-end]]:invisible'>
+    // With its own row for the other controls, the search box and button keep 14.25rem between
+    // them, or the whole column when it is narrower, and wrap below a neighbour that leaves less.
+    <div
+      className={cn(
+        'flex flex-1 flex-wrap items-center gap-2 not-has-[[data-list-filters-end]]:invisible',
+        childrenBelow && 'min-w-[min(100%,14.25rem)]',
+      )}
+    >
       <form
         id={formId}
         className='contents'

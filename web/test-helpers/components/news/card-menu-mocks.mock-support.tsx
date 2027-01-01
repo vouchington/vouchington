@@ -1,6 +1,6 @@
 import { vi } from 'vitest'
 
-// The card header and its menu load these lazily. Tests that render it for something else
+// The card header and its menu render these. Tests that render it for something else
 // replace them.
 vi.mock(import('@/components/shared/follower-share-actions'), () => ({
   FollowerShareActions: () => <span hidden />,
