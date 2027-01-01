@@ -1,6 +1,11 @@
+import { readFileSync } from 'node:fs'
 import { read, write, type QueryOptions } from '@data-stores/psql'
 import { encryptSecret } from '@modules/token-secrets'
 import { getOAuthTokenPurpose } from '@services/oauth-accounts/upsert'
+
+const syncAccountSql = readFileSync(new URL('./sync-account.sql', import.meta.url), 'utf8')
+const updateTokensSql = readFileSync(new URL('./update-tokens.sql', import.meta.url), 'utf8')
+const syncStartTimeSql = readFileSync(new URL('./sync-start-time.sql', import.meta.url), 'utf8')
 
 export type XSyncAccount = {
   id: string
@@ -18,18 +23,7 @@ export type XCredentialGeneration = {
 }
 
 export async function getXSyncAccount(xUserId: string): Promise<XSyncAccount | undefined> {
-  const { rows } = await read<XSyncAccount>(
-    `/* getXSyncAccount */ SELECT
-       id,
-       user_id AS "userId",
-       access_token_ciphertext AS "accessTokenCiphertext",
-       refresh_token_ciphertext AS "refreshTokenCiphertext",
-       access_token_expires_at AS "accessTokenExpiresAt",
-       access_token_expires_at::text AS "accessTokenExpiresAtText"
-     FROM x_accounts
-     WHERE x_user_id = $1 AND access_token_ciphertext IS NOT NULL`,
-    [xUserId],
-  )
+  const { rows } = await read<XSyncAccount>(syncAccountSql, [xUserId])
   return rows[0]
 }
 
@@ -41,13 +35,7 @@ export async function persistXRefreshedTokens(
   options?: QueryOptions,
 ): Promise<boolean> {
   const { rowCount } = await write(
-    `/* updateXTokens */ UPDATE x_accounts
-     SET access_token_ciphertext = $1, refresh_token_ciphertext = $2, access_token_expires_at = $3
-     WHERE x_user_id = $4 AND user_id = $5
-       AND EXISTS (SELECT 1 FROM users WHERE id = $5::uuid AND deleted_at IS NULL)
-       AND access_token_ciphertext IS NOT DISTINCT FROM $6::text
-       AND refresh_token_ciphertext IS NOT DISTINCT FROM $7::text
-       AND access_token_expires_at::text IS NOT DISTINCT FROM $8::text`,
+    updateTokensSql,
     [
       encryptSecret(
         refreshedTokens.accessToken,
@@ -74,6 +62,6 @@ export async function persistXRefreshedTokens(
 export async function getXFriendSyncStartTime(): Promise<string> {
   const {
     rows: [{ now }],
-  } = await read(`/* getXFriendSyncStartTime */ SELECT CURRENT_TIMESTAMP::text AS now`, [])
+  } = await read(syncStartTimeSql, [])
   return now as string
 }

@@ -35,70 +35,70 @@
       - {
           file: backend/services/oauth-facebook/friends-persistence.mts,
           callee: 'persistFacebookFriendBatch',
-          line: 16,
+          line: 31,
         }
       # The first empty stale page ends finalization with one completion write, within
       # max_finalize_batches_per_run (max 100).
       - {
           file: backend/services/oauth-facebook/friends-persistence.mts,
           callee: 'markFacebookFriendSyncComplete',
-          line: 55,
+          line: 70,
         }
       # Delete at most 256 stale IDs per cursor page, up to max_finalize_batches_per_run (max 100)
       # before continuation.
       - {
           file: backend/services/oauth-facebook/friends-persistence.mts,
           callee: 'deleteFacebookFriendBatch',
-          line: 59,
+          line: 74,
         }
       # Persist each checked page (up to 200 IDs) before advancing, up to max_provider_pages_per_run
       # (max 100).
       - {
           file: backend/services/oauth-facebook/friends.mts,
           callee: 'persistFacebookFriendPage',
-          line: 99,
+          line: 100,
         }
       # One sorted, deduplicated provider page (at most 100 IDs) commits in
       # friend_mutation_batch_size chunks (max 256).
       - {
           file: backend/services/oauth-github/friends-persistence.mts,
           callee: 'persistGithubFriendBatch',
-          line: 16,
+          line: 31,
         }
       # The first empty stale page ends finalization with one completion write, within
       # max_finalize_batches_per_run (max 100).
       - {
           file: backend/services/oauth-github/friends-persistence.mts,
           callee: 'markGithubFriendSyncComplete',
-          line: 59,
+          line: 74,
         }
       # Delete at most 256 stale IDs per cursor page, up to max_finalize_batches_per_run (max 100)
       # before continuation.
       - {
           file: backend/services/oauth-github/friends-persistence.mts,
           callee: 'deleteGithubFriendBatch',
-          line: 63,
+          line: 78,
         }
       # Persist each checked page (up to 100 IDs) before advancing, up to max_provider_pages_per_run
       # (max 100).
       - {
           file: backend/services/oauth-github/friends.mts,
           callee: 'persistGithubFriendPage',
-          line: 94,
+          line: 95,
         }
       # One sorted, deduplicated provider page (at most 1000 IDs) commits in
       # friend_mutation_batch_size chunks (max 256).
-      - { file: backend/services/oauth-x/friend-pages.mts, callee: 'persistXFriendBatch', line: 16 }
+      - { file: backend/services/oauth-x/friend-pages.mts, callee: 'persistXFriendBatch', line: 32 }
       # The first empty stale page ends finalization with one completion write, within
       # max_finalize_batches_per_run (max 100).
       - {
           file: backend/services/oauth-x/friend-pages.mts,
           callee: 'markXFriendSyncComplete',
-          line: 49,
+          line: 65,
         }
       # Delete at most 256 stale IDs per cursor page, up to max_finalize_batches_per_run (max 100)
       # before continuation.
-      - { file: backend/services/oauth-x/friend-pages.mts, callee: 'deleteXFriendBatch', line: 53 }
+      - { file: backend/services/oauth-x/friend-pages.mts, callee: 'deleteXFriendBatch', line: 69 }
       # Persist each checked page (up to 1000 IDs) before advancing, up to max_provider_pages_per_run
       # (max 100).
       - { file: backend/services/oauth-x/friends.mts, callee: 'persistXFriendPage', line: 155 }
