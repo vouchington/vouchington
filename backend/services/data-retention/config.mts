@@ -21,6 +21,7 @@ export type DataRetentionLimits = {
 const DATA_RETENTION_CONFIG_KEY = 'data-retention-config'
 
 const NUMERIC_DEFAULTS = {
+  follower_delivery_retention_days: 7,
   profile_share_retention_days: 365,
   pruned_send_note_retention_days: 90,
   batch_size: 500,
@@ -56,8 +57,11 @@ const NUMERIC_DEFAULTS = {
 export type DataRetentionConfig = Record<keyof typeof NUMERIC_DEFAULTS, number>
 
 export const DATA_RETENTION_MAX_VALUES: DataRetentionConfig = {
+  // Also floors the pruned note window, so it shares that window's maximum.
+  follower_delivery_retention_days: 90,
   profile_share_retention_days: 730,
-  pruned_send_note_retention_days: 365,
+  // The privacy policy promises at most 90 days for a hidden notification's note.
+  pruned_send_note_retention_days: 90,
   batch_size: 5_000,
   ai_usage_raw_retention_days: AI_USAGE_RAW_RETENTION.maximum,
   ai_rerun_retention_days: 365,

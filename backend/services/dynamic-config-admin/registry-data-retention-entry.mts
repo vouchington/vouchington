@@ -1,6 +1,6 @@
 import { MCP_CALL_AUDIT_RETENTION } from '@services/data-retention/operational-history-retention-windows'
 import { DATA_RETENTION_MAX_VALUES, dataRetentionConfig } from '@services/data-retention/config'
-import { FOLLOWER_DELIVERY_RETENTION_DAYS } from '@services/data-retention/follower-retention-windows'
+import { FOLLOWER_DELIVERY_RETENTION_MIN_DAYS } from '@services/data-retention/follower-retention-windows'
 import { defineDynamicConfigNamespace } from 'valkyries/dynamic-config'
 import { dataRetentionCopyrightFields } from './registry-data-retention-copyright-fields.mts'
 
@@ -11,17 +11,24 @@ export const dataRetentionRegistryEntry = defineDynamicConfigNamespace({
   config: dataRetentionConfig,
   access: { update_roles: ['developer'] },
   fields: {
+    follower_delivery_retention_days: {
+      description:
+        'Days to keep something sent to followers, its note and delivery records, once no notification holds it. The other follower windows are never shorter.',
+      minValue: FOLLOWER_DELIVERY_RETENTION_MIN_DAYS,
+      maxValue: DATA_RETENTION_MAX_VALUES.follower_delivery_retention_days,
+      integer: true,
+    },
     profile_share_retention_days: {
       description:
         'Days to keep published shares for the Shared profile tab and public RSS feed before cleanup.',
-      minValue: FOLLOWER_DELIVERY_RETENTION_DAYS,
+      minValue: FOLLOWER_DELIVERY_RETENTION_MIN_DAYS,
       maxValue: DATA_RETENTION_MAX_VALUES.profile_share_retention_days,
       integer: true,
     },
     pruned_send_note_retention_days: {
       description:
         'Days a sent note is kept after the system hides its notification, so a restored notification still has it.',
-      minValue: FOLLOWER_DELIVERY_RETENTION_DAYS,
+      minValue: FOLLOWER_DELIVERY_RETENTION_MIN_DAYS,
       maxValue: DATA_RETENTION_MAX_VALUES.pruned_send_note_retention_days,
       integer: true,
     },

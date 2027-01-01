@@ -10,6 +10,7 @@ import { useInlineStoryBodies } from './use-inline-story-bodies'
 export function InlineReadingProvider({
   viewerId,
   batchLimit,
+  batchDelayMs,
   clusters,
   expandedStoryIds,
   contentHtml,
@@ -17,12 +18,13 @@ export function InlineReadingProvider({
 }: {
   viewerId?: string
   batchLimit?: number
+  batchDelayMs?: number
   clusters: NewsItemClusterData[]
   expandedStoryIds: ReadonlySet<string>
   contentHtml: Record<string, string>
   children: ReactNode
 }) {
-  const { marked, enqueue } = useInlineReadBatches(viewerId, batchLimit)
+  const { marked, enqueue } = useInlineReadBatches(viewerId, batchLimit, batchDelayMs)
   const observeEnd = useInlineReadTracking(!!viewerId, enqueue)
   const bodies = useInlineStoryBodies(clusters, expandedStoryIds, contentHtml)
   const { contentHtml: allContentHtml, pendingIds } = bodies

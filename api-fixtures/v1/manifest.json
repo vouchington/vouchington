@@ -15890,7 +15890,7 @@
     },
     "GET:/api/v1/communities/:communitySlug/news": {
       "bodyKind": "content",
-      "hash": "7659ca32dc1dc6fc893dafc488f641783f5ff79e3886dc474d81c0e86bd53dd2",
+      "hash": "2791279b6d48db89fe5500c422d4c2a2ae3dff7b59bf79644058b0f82c2bb0f1",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "GET",
@@ -15948,6 +15948,12 @@
         "root": {
           "additionalProperties": false,
           "properties": {
+            "bookmark_batch_delay_ms": {
+              "required": false,
+              "schema": {
+                "type": "number"
+              }
+            },
             "bookmark_batch_limit": {
               "required": false,
               "schema": {
@@ -30863,7 +30869,7 @@
     },
     "GET:/api/v1/feeds/rss_feed_items/:feed_type": {
       "bodyKind": "content",
-      "hash": "5c4adb4bd5742ecb0696068cb54e2e56439f8a25a40d4adc7cb22a97a26a095b",
+      "hash": "917cabe8a0aa42078fd2c5d6b3b9a2d5950bb36e692892a20cc475b1e27d8332",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "GET",
@@ -30921,6 +30927,12 @@
         "root": {
           "additionalProperties": false,
           "properties": {
+            "bookmark_batch_delay_ms": {
+              "required": true,
+              "schema": {
+                "type": "number"
+              }
+            },
             "bookmark_batch_limit": {
               "required": true,
               "schema": {
@@ -62214,7 +62226,7 @@
     },
     "GET:/api/v1/rss-feed-items": {
       "bodyKind": "content",
-      "hash": "f4ae3961b93392d1ca8f8560e2a016cf7464717cac987d60794882a4c9d02422",
+      "hash": "99db152298836e6f5a3eebeee9aea913cedf27ff397f429cf6b563b517092f8a",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "GET",
@@ -62272,6 +62284,12 @@
         "root": {
           "additionalProperties": false,
           "properties": {
+            "bookmark_batch_delay_ms": {
+              "required": false,
+              "schema": {
+                "type": "number"
+              }
+            },
             "bookmark_batch_limit": {
               "required": false,
               "schema": {
@@ -118841,7 +118859,7 @@
         "limit": "20"
       },
       "responseSchema": {
-        "hash": "0958c0d4f9a0fe4dc14d6ad4fbb4d584c54343e707dee7111ada00a552f8f0b2",
+        "hash": "316827bebcb31a1d1572be77ae8a5718744c457e081bce716f56423a1c064c93",
         "key": "native.rss-feed-items.hacker-news.list"
       },
       "route": {
@@ -118868,7 +118886,7 @@
         "media_type": "audio"
       },
       "responseSchema": {
-        "hash": "8c07c6fcb15cbefb117dd5c92cf51e568aa8bed58fcad6962497acc7f1b10dbf",
+        "hash": "3d4f6b304efa836be23dfe6969a2d19b7b7d7fbe0178976449f7a42257e6fc9e",
         "key": "native.podcast-episodes.hacker-news.list"
       },
       "route": {
@@ -119608,7 +119626,7 @@
         "time_range": "1m"
       },
       "responseSchema": {
-        "hash": "d71ae96263c7e423ed48085d962d28ea1d4439b8869d1f31ddf90678506d4f7a",
+        "hash": "fa89d736b9ee068275a1d561009fd9d642da400ec44152aa9aec8d8ebb785725",
         "key": "native.rss-personal.seven-day.1m"
       },
       "route": {
@@ -119639,7 +119657,7 @@
         "time_range": "1y"
       },
       "responseSchema": {
-        "hash": "d71ae96263c7e423ed48085d962d28ea1d4439b8869d1f31ddf90678506d4f7a",
+        "hash": "fa89d736b9ee068275a1d561009fd9d642da400ec44152aa9aec8d8ebb785725",
         "key": "native.rss-personal.seven-day.1y"
       },
       "route": {
@@ -119670,7 +119688,7 @@
         "time_range": "all"
       },
       "responseSchema": {
-        "hash": "d71ae96263c7e423ed48085d962d28ea1d4439b8869d1f31ddf90678506d4f7a",
+        "hash": "fa89d736b9ee068275a1d561009fd9d642da400ec44152aa9aec8d8ebb785725",
         "key": "native.rss-personal.seven-day.all"
       },
       "route": {
@@ -119701,7 +119719,7 @@
         "time_range": "1d"
       },
       "responseSchema": {
-        "hash": "cbdbb87e7108902322e5ccab9eee960733cef7a61f6d3544c6dfeb75af8958a8",
+        "hash": "ed45727e1c7d5cfab3726faaf2ad03d9994f064f9f9d396d685a9ab5d9e4b6a4",
         "key": "native.rss-personal.one-day"
       },
       "route": {
@@ -119732,7 +119750,7 @@
         "time_range": "all"
       },
       "responseSchema": {
-        "hash": "83900e60b0ef0085f64662ae5bdd6f7a38528dc1b87c0207c21644b58b0208d3",
+        "hash": "c1515f36bb00fdbc07f71a5caa4ed28f7290e5243e76380e3ccbc664532261b3",
         "key": "native.rss-personal.union.first-page"
       },
       "route": {
@@ -119764,7 +119782,7 @@
         "time_range": "all"
       },
       "responseSchema": {
-        "hash": "6599786d8243f725b4fda79d40ae8d25501db1cb49a51d2f6af5ee2cad96fa86",
+        "hash": "708b22476fee0b5c4c810ea4b20bafac240844a20a9795c22de8fd34400bccd0",
         "key": "native.rss-personal.union.next-page"
       },
       "route": {
@@ -124974,7 +124992,7 @@
         "limit": "25"
       },
       "responseSchema": {
-        "hash": "61e6575b482007f45ac2cf611123cd160b9ab1a612c176923cd80d7abd0816be",
+        "hash": "4dd7bd44e66e7d6d4e9fabab32fbd6b0d21f3d3925332e2b6c334b3eb5f6cd06",
         "key": "web.communities.news.default"
       },
       "route": {
@@ -126565,7 +126583,7 @@
         "media_type": "article"
       },
       "responseSchema": {
-        "hash": "f7d975338612c07db4407c831a5863b489a9d19b5561b1ef4b613d4f4b82effd",
+        "hash": "17e1e91a4766dc2b6a36e48738b11641fabfeec93bd883096340a02ec6a4f3b0",
         "key": "web.rss-feed-items.feed.default"
       },
       "route": {
@@ -128575,7 +128593,7 @@
         "media_type": "video"
       },
       "responseSchema": {
-        "hash": "44f0dc781e851e3b0e2a6fcf9af82869b8b2a998596d87a183576f6f19a5d9a8",
+        "hash": "882a628ea33cac9bbd7f0c0a113812a8404a90e5c63c4a4e4b0256a57fedef78",
         "key": "swift.rss-feed-items.feed.default"
       },
       "route": {
@@ -128606,7 +128624,7 @@
         "media_type": "video"
       },
       "responseSchema": {
-        "hash": "f7d975338612c07db4407c831a5863b489a9d19b5561b1ef4b613d4f4b82effd",
+        "hash": "17e1e91a4766dc2b6a36e48738b11641fabfeec93bd883096340a02ec6a4f3b0",
         "key": "swift.integration.rss-feed-items.video"
       },
       "route": {
@@ -128637,7 +128655,7 @@
         "media_type": "audio"
       },
       "responseSchema": {
-        "hash": "1332591e5020706b5b8b643e45cea747db083716acc81c51e56eff7f34178408",
+        "hash": "fb26724394a434206333415c51c8b90af967aadeed3d82c5051f2e481da68bbc",
         "key": "swift.integration.rss-feed-items.audio"
       },
       "route": {

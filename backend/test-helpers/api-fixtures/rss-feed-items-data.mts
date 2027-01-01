@@ -44,7 +44,8 @@ export const rssFeedItemDetailBody = {
 }
 
 export const emptyFeedSidecars = {
-  bookmark_batch_limit: 500,
+  bookmark_batch_limit: 25,
+  bookmark_batch_delay_ms: 200,
   stories: {},
   story_expansions: {},
   users: {},

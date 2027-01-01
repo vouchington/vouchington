@@ -1,5 +1,6 @@
 {
-  "bookmark_batch_limit": 500,
+  "bookmark_batch_delay_ms": 200,
+  "bookmark_batch_limit": 25,
   "election_votes": {
     "episode-1": {
       "__entity_type": "election_vote",

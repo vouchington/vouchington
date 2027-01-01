@@ -126,6 +126,21 @@ describe('note retention for a notification the system pruned', () => {
     expect(page.public_texts[notificationId]).toBe('Private words')
   })
 
+  it('keeps every send until a raised delivery window passes', async () => {
+    const { recipient, distributionId } = await sendPrunedNote()
+    // A deleted recipient holds no note, so only the delivery window keeps this send.
+    await deleteOwnAccount(await createTestReAuthenticationClaim(recipient.id))
+    await dataRetentionConfig.waitForInitialization()
+    onTestFinished(
+      overrideDynamicConfigFieldsForTest(dataRetentionConfig, {
+        follower_delivery_retention_days: 30,
+      }),
+    )
+
+    expect(await sweep(distributionId, 29)).toMatchObject({ deleted: 0 })
+    expect(await sweep(distributionId, 31)).toMatchObject({ deleted: 1 })
+  })
+
   it('erases the note once the notification was pruned longer ago than the limit', async () => {
     const { distributionId } = await sendPrunedNote()
     await dataRetentionConfig.waitForInitialization()

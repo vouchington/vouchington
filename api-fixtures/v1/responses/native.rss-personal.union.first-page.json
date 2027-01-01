@@ -1,5 +1,6 @@
 {
-  "bookmark_batch_limit": 500,
+  "bookmark_batch_delay_ms": 200,
+  "bookmark_batch_limit": 25,
   "page_info": {
     "end_cursor": "eyJ0aW1lc3RhbXAiOiIyMDI2LTExLTA1VDEyOjAwOjAwLjAwMDAwMFoiLCJpZCI6IjcwMDAwMDAwLTAwMDAtNzAwMC04MDAwLTAwMDAwMDAwNTQ2MiIsInNjb3BlIjoiMGRkMDM0OTRjZWEwYWViOTI0MDFkMDBmYzMxZGY0MWMxODllYmZiMzlkZmY3NDM4ZDNiYjE3ZWNmZWM5MmJjNSJ9",
     "has_next_page": true,

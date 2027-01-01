@@ -57288,6 +57288,7 @@
       "additionalProperties": false,
       "properties": {
         "bookmark_batch_limit": { "type": "integer", "minimum": 1, "maximum": 500 },
+        "bookmark_batch_delay_ms": { "type": "integer", "minimum": 1, "maximum": 5000 },
         "results": {
           "$ref": "#/components/schemas/RssDeliveryResults"
         },
@@ -57617,6 +57618,7 @@
       "additionalProperties": false,
       "properties": {
         "bookmark_batch_limit": { "type": "integer", "minimum": 1, "maximum": 500 },
+        "bookmark_batch_delay_ms": { "type": "integer", "minimum": 1, "maximum": 5000 },
         "results": {
           "$ref": "#/components/schemas/RssDeliveryResults"
         },
@@ -57705,6 +57707,7 @@
         "posts_metrics",
         "rss_feed_bookmarks",
         "bookmark_batch_limit",
+        "bookmark_batch_delay_ms",
         "story_expansions"
       ],
       "type": "object"
@@ -58108,6 +58111,7 @@
       "additionalProperties": false,
       "properties": {
         "bookmark_batch_limit": { "type": "integer", "minimum": 1, "maximum": 500 },
+        "bookmark_batch_delay_ms": { "type": "integer", "minimum": 1, "maximum": 5000 },
         "results": {
           "items": {
             "additionalProperties": false,
