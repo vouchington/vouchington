@@ -49,6 +49,8 @@ export interface WebSearchResponseBody {
 }
 
 export interface VouchedLink {
+  note: string | null
+  note_id: string | null
   id: string
   url: string
   hostname: string

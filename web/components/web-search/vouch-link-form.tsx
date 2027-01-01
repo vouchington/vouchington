@@ -1,5 +1,6 @@
 'use client'
 
+import { vouchNoteError } from './vouch-note-error'
 import Link from 'next/link'
 import { unbookmarkEntity } from '@/lib/api/client/bookmarks'
 import { focusIfLost } from '@/lib/focus/focus-if-lost'
@@ -25,6 +26,8 @@ export function VouchLinkForm({ onChange }: { onChange?: (urlId: string) => void
   const router = useRouter()
   const emailRecovery = useEmailVerificationRecovery()
   const inputId = useId()
+  const [note, setNote] = useState('')
+  const [error, setError] = useState('')
   const [address, setAddress] = useState('')
   const [isSaving, setIsSaving] = useState(false)
 
@@ -34,10 +37,15 @@ export function VouchLinkForm({ onChange }: { onChange?: (urlId: string) => void
     if (!trimmed || isSaving) return
     setIsSaving(true)
     try {
-      const result = await vouchForLink(trimmed)
+      setError('')
+      const result = note.trim()
+        ? await vouchForLink(trimmed, note.trim())
+        : await vouchForLink(trimmed)
       setSaved(result)
       publish(result)
     } catch (err) {
+      const problem = note.trim() && vouchNoteError(err)
+      if (problem) return setError(t(problem))
       if (isEmailVerificationRequired(err)) emailRecovery?.openEmailVerificationRecovery()
       else onError(err, { fallback: t('shared.webSearch.vouch.failed') })
     } finally {
@@ -102,6 +110,7 @@ export function VouchLinkForm({ onChange }: { onChange?: (urlId: string) => void
             disabled={isSaving}
             onClick={() => {
               setAddress('')
+              setNote('')
               setSaved(null)
             }}
           >
@@ -147,6 +156,15 @@ export function VouchLinkForm({ onChange }: { onChange?: (urlId: string) => void
             {isSaving ? t('shared.webSearch.vouch.saving') : t('shared.webSearch.vouch.action')}
           </Button>
         </div>
+        <Label htmlFor={inputId + '-note'}>{t('shared.webSearch.vouch.note')}</Label>
+        <textarea
+          id={inputId + '-note'}
+          className='w-full rounded-md border p-2'
+          value={note}
+          onChange={event => setNote(event.target.value)}
+          data-pw='vouch-link-note'
+        />
+        {error && <p role='alert'>{error}</p>}
       </fieldset>
     </form>
   )

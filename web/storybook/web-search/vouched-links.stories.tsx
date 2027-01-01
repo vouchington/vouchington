@@ -21,6 +21,8 @@ export const WithLinks: Story = {
           hostname: 'example.com',
           title: 'A guide to native plants',
           description: 'How to choose plants that attract local pollinators.',
+          note: 'The planting calendar is helpful.',
+          note_id: 'note',
           created_at: '2026-06-01T00:00:00Z',
         },
       ],
