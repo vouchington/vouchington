@@ -15,7 +15,6 @@ import { apiEgressProxyTransport } from '@modules/api-egress-proxy'
 import { isApiEgressProxyEnabled } from '@services/api-egress-proxy'
 import { createWorkerSecretValidator, isAdminDashboardRequest } from './dashboard-auth.mts'
 import { createOriginGuardedListener } from '@voucha/api/app'
-import { warmNewsFeedConnections } from '@voucha/api/warm-news-feed-connections'
 import { registerProductionApiShutdownCallbacks } from './shutdown.mts'
 import { exitAfterErrorReporting, startApiServer } from './startup.mts'
 
@@ -120,7 +119,6 @@ process.on('unhandledRejection', reason => {
 await startApiServer(server, PORT, {
   exitWithFailure,
   waitForVisibilityConfig: () => hackerNewsVisibilityConfig.waitForInitialization(),
-  warmDatabaseConnections: () => warmNewsFeedConnections(),
   flushErrorReporting: () => flushSentry(2000),
   logListening: listeningPort =>
     console.log('API Server: serving at http://localhost:%s', listeningPort),
