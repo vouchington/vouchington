@@ -2,9 +2,10 @@ import { createEvent, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { RssItemNavProvider } from '@/lib/rss-item-nav-provider'
 import { rssFeedItem } from '@/test-helpers/rss-feed-item-modal'
+import { preloadArticle } from './preload-article'
 import { RssItemModalLink } from './rss-item-modal-link'
 
-vi.mock(import('./stepped-rss-article'), () => ({ RssArticle: () => <div /> }))
+vi.mock(import('./preload-article'), () => ({ preloadArticle: vi.fn<() => void>() }))
 
 const HREF = '/news?q=banks&rss_item=listed'
 
@@ -12,7 +13,10 @@ describe('RssItemModalLink', () => {
   const originalUrl = window.location.href
   // jsdom cannot navigate, so stop the clicks the link leaves to the browser.
   const stopNavigation = (event: Event) => event.preventDefault()
-  beforeEach(() => window.addEventListener('click', stopNavigation))
+  beforeEach(() => {
+    vi.mocked(preloadArticle).mockClear()
+    window.addEventListener('click', stopNavigation)
+  })
   afterEach(() => {
     window.removeEventListener('click', stopNavigation)
     window.history.replaceState(null, '', originalUrl)
@@ -57,5 +61,19 @@ describe('RssItemModalLink', () => {
   ])('stays a normal link for %s', (_, listedId, init) => {
     click(listedId, init)
     expect(window.location.search).toBe('?q=banks')
+  })
+
+  it('loads the article view before the click', () => {
+    render(
+      <RssItemModalLink
+        itemId='listed'
+        href={HREF}
+      >
+        Open
+      </RssItemModalLink>,
+    )
+    expect(preloadArticle).not.toHaveBeenCalled()
+    fireEvent.pointerEnter(screen.getByRole('link', { name: 'Open' }))
+    expect(preloadArticle).toHaveBeenCalledOnce()
   })
 })

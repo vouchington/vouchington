@@ -103,6 +103,10 @@ vi.mock(import('@/hooks/use-recaptcha-token'), () => ({
   }),
 }))
 
+// Pointing at or focusing an article link loads the article view ahead of the click. Unit tests do
+// not need it, and an import that outlives its test would evaluate after jsdom is gone.
+vi.mock(import('@/components/rss-feed-items/preload-article'), () => ({ preloadArticle: () => {} }))
+
 installJsdomStubs()
 installMemoryLocalStorage()
 

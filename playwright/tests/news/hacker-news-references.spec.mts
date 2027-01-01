@@ -1,4 +1,11 @@
+import { randomInt } from 'node:crypto'
 import { navigateTo } from '../../helpers/hydration.mts'
+import {
+  createTestPost,
+  createTestUrlWithHostname,
+  createTestUser,
+} from '../../../backend/test-helpers/index.mts'
+import { insertHackerNewsRelatedUrlsForTest } from '../../../backend/test-helpers/hacker-news-related-urls.mts'
 import {
   insertHackerNewsReferencesForTest,
   setHackerNewsReferenceFlagsForTest,
@@ -121,6 +128,45 @@ test.describe('Hacker News references', () => {
     ).toHaveAttribute('href', 'https://news.ycombinator.com/item?id=4242')
     await expect(page).not.toHaveURL(/rss_item=/)
   })
+})
+
+test('labels post cards with the counts', async ({ page }) => {
+  const suffix = randomSuffix()
+  const title = `HN references post ${suffix}`
+  const author = await createTestUser()
+  const urlId = await createTestUrlWithHostname()
+  const post = await createTestPost({ user: author, title })
+  await insertHackerNewsRelatedUrlsForTest(post.id, author.id, [{ urlId, up: 5 }])
+  await setHackerNewsReferenceFlagsForTest([post.id], [])
+  const storyId = randomInt(1_000_000_000, 2_000_000_000)
+  await insertHackerNewsReferencesForTest({
+    url_id: urlId,
+    story_count: 1,
+    comment_count: 2,
+    stories: [
+      {
+        hacker_news_item_id: storyId,
+        points: 17,
+        reply_count: 5,
+        posted_at: '2026-01-16T00:00:00.000Z',
+      },
+    ],
+    comments: [
+      {
+        hacker_news_item_id: storyId + 1,
+        parent_story_item_id: storyId,
+        posted_at: '2026-01-17T00:00:00.000Z',
+      },
+    ],
+  })
+
+  await navigateTo(page, `/user/${author.username}/posts`)
+  const label = page
+    .getByTestId('post-card-root')
+    .filter({ hasText: title })
+    .getByTestId('hacker-news-reference-label')
+  await expect(label.getByTestId('hacker-news-story-count')).toHaveText('Seen on Hacker News · 1')
+  await expect(label.getByTestId('hacker-news-comment-count')).toHaveText('Mentioned · 2')
 })
 
 test('bounds the post time range when filtering Hacker News references', async ({ page }) => {

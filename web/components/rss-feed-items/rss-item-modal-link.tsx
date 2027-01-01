@@ -4,10 +4,7 @@ import type { ComponentProps, MouseEvent } from 'react'
 import Link from 'next/link'
 import { isPlainPrimaryClick } from '@/lib/navigation/scroll-preservation'
 import { useRssItemNav } from '@/lib/rss-item-nav-context'
-
-function preloadArticle() {
-  void import('./stepped-rss-article')
-}
+import { preloadArticle } from './preload-article'
 
 /**
  * Opens an article in the modal. When the list holds the article, only the address changes and the
