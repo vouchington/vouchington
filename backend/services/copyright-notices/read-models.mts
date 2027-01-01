@@ -76,7 +76,10 @@ export async function listAcceptedCopyrightNotices(
     runQuery<CopyrightAcceptedNoticeCursorDatabaseRow>(query),
   )
   return {
-    notices: rows.slice(0, options.limit).map(toCopyrightAcceptedNoticeCursorRow),
+    notices: rows.slice(0, options.limit).map(row => ({
+      ...toCopyrightPublicNotice(row),
+      cursor_accepted_at: row.cursor_accepted_at,
+    })),
     hasNextPage: rows.length > options.limit,
   }
 }
@@ -89,7 +92,6 @@ export async function getCopyrightPublicNoticeDetail(
   noticeId: string,
   timelineAudience: CopyrightTimelineAudience = 'member',
 ): Promise<CopyrightPublicNoticeDetail | null> {
-  const timelineEventTypes = copyrightTimelineEventTypesFor(timelineAudience)
   await using transaction = await beginTransaction()
   const { rows: notices } =
     await transaction<CopyrightPublicNoticeRow>(sql`/* getCopyrightPublicNotice */
@@ -111,6 +113,20 @@ export async function getCopyrightPublicNoticeDetail(
     return null
   }
   const notice = toCopyrightPublicNotice(noticeRow)
+  const targets = await selectCopyrightPublicNoticeTargets(noticeId, transaction)
+  const timeline = await selectCopyrightPublicNoticeTimeline(
+    noticeId,
+    timelineAudience,
+    transaction,
+  )
+  await transaction.commit()
+  return { ...notice, targets, timeline }
+}
+
+export async function selectCopyrightPublicNoticeTargets(
+  noticeId: string,
+  transaction: TransactionQuery,
+): Promise<CopyrightPublicNoticeDetail['targets']> {
   const targetsSql = sql`/* getCopyrightPublicNotice:targets */
     SELECT target.id, COALESCE(surface.surface_kind::text, 'post-image') AS surface,
       CASE WHEN `
@@ -134,37 +150,35 @@ export async function getCopyrightPublicNoticeDetail(
     ORDER BY target.id ASC
   `)
   const targets: CopyrightPublicNoticeDetail['targets'] = []
+  const batchSize = getCopyrightSweepLimits().batchSize
   for await (const row of createAsyncGeneratorFromCursor<
     CopyrightPublicNoticeDetail['targets'][number]
-  >(targetsSql, {
-    client: transaction.client,
-    batchSize: getCopyrightSweepLimits().batchSize,
-  })) {
+  >(targetsSql, { client: transaction.client, batchSize }))
     targets.push(row)
-  }
+  return targets
+}
+
+export async function selectCopyrightPublicNoticeTimeline(
+  noticeId: string,
+  timelineAudience: CopyrightTimelineAudience,
+  transaction: TransactionQuery,
+): Promise<CopyrightPublicNoticeDetail['timeline']> {
+  const timelineEventTypes = copyrightTimelineEventTypesFor(timelineAudience)
   const timeline: CopyrightPublicNoticeDetail['timeline'] = []
+  const batchSize = getCopyrightSweepLimits().batchSize
   for await (const row of createAsyncGeneratorFromCursor<
     CopyrightPublicNoticeDetail['timeline'][number]
   >(
     sql`/* getCopyrightPublicNotice:timeline */
-        SELECT id, change_type AS event_type, created_at
-        FROM copyright_notice_lifecycle_changes
-        WHERE copyright_notice_id = ${noticeId}
-          AND (${timelineEventTypes}::text[] IS NULL OR change_type = ANY(${timelineEventTypes}::copyright_notice_lifecycle_change_types[]))
-        ORDER BY id ASC
-      `,
-    { client: transaction.client, batchSize: getCopyrightSweepLimits().batchSize },
-  )) {
+      SELECT id, change_type AS event_type, created_at
+      FROM copyright_notice_lifecycle_changes
+      WHERE copyright_notice_id = ${noticeId}
+        AND (${timelineEventTypes}::text[] IS NULL OR change_type = ANY(${timelineEventTypes}::copyright_notice_lifecycle_change_types[]))
+      ORDER BY id ASC`,
+    { client: transaction.client, batchSize },
+  ))
     timeline.push(row)
-  }
-  await transaction.commit()
-  return { ...notice, targets, timeline }
-}
-
-function toCopyrightAcceptedNoticeCursorRow(
-  row: CopyrightAcceptedNoticeCursorDatabaseRow,
-): CopyrightAcceptedNoticeCursorRow {
-  return { ...toCopyrightPublicNotice(row), cursor_accepted_at: row.cursor_accepted_at }
+  return timeline
 }
 
 function toCopyrightPublicNotice(row: CopyrightPublicNoticeRow): CopyrightPublicNotice {
