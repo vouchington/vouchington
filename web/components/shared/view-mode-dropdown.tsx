@@ -52,7 +52,7 @@ export function ViewModeDropdown<T extends string>({
           type='button'
           variant='outline'
           size='touchSm'
-          className={cn('w-auto whitespace-nowrap', FILTER_CONTROL_HEIGHT)}
+          className={cn('w-auto min-w-11 whitespace-nowrap', FILTER_CONTROL_HEIGHT)}
           aria-label={t('extracted.shared.viewModeDropdown.viewLabel_fa86d6b1', {
             label: active.label,
           })}
@@ -60,7 +60,8 @@ export function ViewModeDropdown<T extends string>({
         >
           <ActiveIcon className='h-4 w-4' />
           <span className='sr-only'>{active.label}</span>
-          <ChevronDown className='h-4 w-4' />
+          {/* On a phone the search field needs the room. */}
+          <ChevronDown className='hidden h-4 w-4 sm:block' />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent

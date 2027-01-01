@@ -57,18 +57,17 @@ export function FilterControls({
           <Button
             type='button'
             variant='outline'
-            aria-label={activeCount > 0 ? `${label} (${activeCount})` : label}
             className={cn(
-              'min-w-11 shrink-0 gap-2 px-3 font-normal',
+              'relative min-w-11 shrink-0 gap-2 px-3 font-normal',
               single && 'sm:hidden',
               FILTER_CONTROL_HEIGHT,
             )}
             data-pw='filter-menu-trigger'
           >
             <ListFilterIcon className='h-4 w-4' />
-            <span className='hidden sm:inline'>{label}</span>
+            <span className='sr-only sm:not-sr-only'>{label}</span>{' '}
             {activeCount > 0 ? (
-              <span className='rounded-full bg-primary px-1.5 text-xs font-semibold text-primary-foreground'>
+              <span className='absolute -right-1.5 -top-1.5 rounded-full bg-primary px-1.5 text-xs font-semibold text-primary-foreground sm:static'>
                 {activeCount}
               </span>
             ) : null}
@@ -76,6 +75,7 @@ export function FilterControls({
         </PopoverTrigger>
         <PopoverContent
           align='end'
+          collisionPadding={16}
           aria-label={label}
           className='grid w-80 max-w-[calc(100vw-2rem)] gap-3'
           data-pw='filter-menu'

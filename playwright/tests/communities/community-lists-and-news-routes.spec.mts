@@ -2,6 +2,7 @@ import { test, expect } from '../../helpers/test.mts'
 import { withCleanUser } from '../../helpers/auth.mts'
 import { insertTestTopic } from '../../helpers/insert-test-topic.mts'
 import { insertTestRssFeed } from '../../helpers/insert-test-rss-feed.mts'
+import { applyFilterMenu, openFilterMenu } from '../../helpers/list-filters.mts'
 import { randomSuffix } from '@vouchington/playwright'
 import { navigateTo, reloadPage } from '../../helpers/hydration.mts'
 import {
@@ -114,11 +115,12 @@ test('displays seeded feed items on /communities/[slug]/news, filters by Sources
   await expect(newsCard).toBeVisible()
   await expect(categoryCard).toBeVisible()
 
+  await openFilterMenu(page)
   const filterTrigger = page.getByTestId('list-filters-path-trigger')
   await expect(filterTrigger).toBeEnabled()
   await filterTrigger.press(' ')
   await page.getByTestId('list-filters-path-option').filter({ hasText: 'Sources' }).click()
-  await page.getByTestId('list-filters-search-submit').click()
+  await applyFilterMenu(page)
 
   await expect(page).toHaveURL(`/communities/${community.slug}/news/sources`)
   await expect(newsCard).toBeVisible()

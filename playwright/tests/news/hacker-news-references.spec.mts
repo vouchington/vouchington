@@ -93,8 +93,9 @@ test.describe('Hacker News references', () => {
 
   test('links the stored threads in the RSS item modal', async ({ page }) => {
     await navigateTo(page, '/news')
+    await openFilterMenu(page)
     await page.getByTestId('hacker-news-filter').click()
-    await page.getByTestId('list-filters-search-submit').click()
+    await applyFilterMenu(page)
     await expect(page).toHaveURL(/hacker_news=1/)
 
     const card = page.getByTestId('news-item-card').filter({ hasText: feedTitle }).first()
@@ -119,10 +120,11 @@ test.describe('Hacker News references', () => {
 
   test('opens the stored threads from a list card and keeps the filter on', async ({ page }) => {
     await navigateTo(page, '/news')
+    await openFilterMenu(page)
     await page.getByTestId('hacker-news-filter').click()
-    await page.getByTestId('list-filters-search-submit').click()
+    await applyFilterMenu(page)
     await expect(page).toHaveURL(/hacker_news=1/)
-    await expect(page.getByTestId('hacker-news-filter')).toBeChecked()
+    await expect(page.getByTestId('filter-menu-trigger')).toHaveAccessibleName('Filters 1')
 
     const card = page.getByTestId('news-item-card').filter({ hasText: feedTitle }).first()
     await card.getByTestId('hacker-news-references-menu-trigger').click()

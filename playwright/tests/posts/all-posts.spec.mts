@@ -35,7 +35,7 @@ test.describe('All Posts Page', () => {
     await expect(page).not.toHaveURL(/time_range=/)
     await applyFilterMenu(page)
     await expect(page).toHaveURL(/time_range=all/)
-    await expect(page.getByTestId('filter-menu-trigger')).toHaveAccessibleName('Filters (1)')
+    await expect(page.getByTestId('filter-menu-trigger')).toHaveAccessibleName('Filters 1')
 
     await reloadPage(page)
     await openFilterMenu(page)

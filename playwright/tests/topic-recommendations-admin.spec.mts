@@ -70,6 +70,7 @@ test.describe('Topic Recommendations — Admin', () => {
       const rejectedOption = adminPage.getByRole('option', { name: 'Rejected' })
       await expect(rejectedOption).toBeAttached()
       await rejectedOption.click()
+      await adminPage.getByTestId('list-filters-search-submit').click()
       await expect(adminPage).toHaveURL(
         url =>
           url.searchParams.get('status') === 'rejected' && url.searchParams.get('q') === topicTitle,

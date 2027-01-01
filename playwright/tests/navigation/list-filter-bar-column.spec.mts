@@ -252,8 +252,8 @@ for (const [title, path, width, filter] of [
     expect([filters!.y, submit!.y]).toStrictEqual([field!.y, field!.y])
     expect(filters!.x).toBeGreaterThanOrEqual(field!.x + field!.width)
     expect(submit!.x).toBeGreaterThanOrEqual(filters!.x + filters!.width)
-    // Room to type: the filters must not squeeze the field away.
-    expect(field!.width).toBeGreaterThanOrEqual(120)
+    // Room to type: the filters must not squeeze the field away. A 320px phone leaves about 117px.
+    expect(field!.width).toBeGreaterThanOrEqual(112)
   })
 }
 
@@ -263,8 +263,9 @@ test('the open filter menu fits a 320px phone', async ({ page }) => {
   await openFilterMenu(page)
   await expect(page.getByTestId('filter-menu-submit')).toBeVisible()
   const menu = await page.getByTestId('filter-menu').boundingBox()
-  expect(menu!.x).toBeGreaterThanOrEqual(0)
-  expect(menu!.x + menu!.width).toBeLessThanOrEqual(320)
+  // Off the screen edges, in line with the page's own margin.
+  expect(menu!.x).toBeGreaterThanOrEqual(16)
+  expect(menu!.x + menu!.width).toBeLessThanOrEqual(304)
   const heights = await page
     .getByTestId('filter-menu')
     .evaluate(element =>

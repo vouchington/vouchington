@@ -5,7 +5,7 @@ import { loginAsUser } from '../../helpers/auth.mts'
 import {
   applyFilterMenu,
   openFilterMenu,
-  selectListFilter,
+  selectInstantFilter,
   selectNewSort,
 } from '../../helpers/list-filters.mts'
 import {
@@ -150,7 +150,7 @@ test.describe('Reviews Page', () => {
       // must exercise the scroll-gated path, not the escape hatch.
       await forceMainScrollableBeforeHydration(page)
       await navigateTo(page, `/user/${scrollAuthorId}/reviews`)
-      await selectListFilter(page, {
+      await selectInstantFilter(page, {
         combobox: 'Time range',
         option: 'Last 30 days',
         param: 'time_range',
@@ -180,7 +180,7 @@ test.describe('Reviews Page', () => {
     test('should keep existing posts visible after scrolling to bottom', async ({ page }) => {
       await forceMainScrollableBeforeHydration(page)
       await navigateTo(page, `/user/${scrollAuthorId}/reviews`)
-      await selectListFilter(page, {
+      await selectInstantFilter(page, {
         combobox: 'Time range',
         option: 'Last 30 days',
         param: 'time_range',

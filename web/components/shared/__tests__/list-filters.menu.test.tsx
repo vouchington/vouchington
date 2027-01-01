@@ -37,7 +37,7 @@ describe('ListFilters menu', () => {
     fireEvent.change(screen.getByLabelText('Sort list'), { target: { value: 'best' } })
     fireEvent.click(screen.getByRole('checkbox', { name: 'Hacker News' }))
 
-    expect(controls[1]).toHaveAccessibleName('Filters (2)')
+    expect(controls[1]).toHaveAccessibleName('Filters 2')
     expect(listFiltersNav.push).not.toHaveBeenCalled()
 
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Search' }))
