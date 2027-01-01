@@ -86,6 +86,8 @@ describe('environment contract', () => {
         'SES_BOUNCE_SQS_QUEUE_URL',
         'SES_INBOUND_SQS_QUEUE_URL',
         'STRIPE_EVENTS_SQS_QUEUE_URL',
+        'MEDIA_EVENTS_SQS_QUEUE_URL',
+        'MEDIA_CONVERT_ROLE',
       ]),
     )
     expect(envNamesForSurface('ecs-backend-rollout-secret')).toEqual([
