@@ -56,7 +56,7 @@ describe('backend-unit console filter', () => {
       '| console_filter || vitest_status=$?'.length,
   )
   const script = `set -e -o pipefail
-node() { printf '3\\n'; }
+bun() { printf '3\\n'; }
 pnpm() { printf '%s\\n' '${profileLine}' '${failure}' '${workerLine}'; return 3; }
 ${pipeline}\nexit "$vitest_status"`
 

@@ -80,7 +80,7 @@ function literalProjectsInvokedBy(workflowFileName: string): Set<string> {
   const projects = new Set<string>()
   for (const script of workflowRunScripts(workflowFileName)) {
     for (const line of shellLogicalLines(script)) {
-      if (line.trim() === `files=$(node ${budgetRunner} --list) || exit 1`) continue
+      if (line.trim() === `files=$(bun --no-env-file ${budgetRunner} --list) || exit 1`) continue
       if (line.includes(bunRunner) || line.includes(budgetRunner)) {
         const project = bunCommands.get(line.trim())
         if (!project) throw new Error(`${workflowFileName}: unexpected Bun command: ${line}`)
