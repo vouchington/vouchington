@@ -56,7 +56,9 @@ describe('review disputes: author of an anonymous review', () => {
     return { postId, disputeId: dispute.id }
   }
 
-  async function readAuthors(user: PrivateUser, postId: string, disputeId: string) {
+  async function readAuthors(user: PrivateUser, createdById: string, isAnonymous: boolean) {
+    // Each viewer exercises the first and only approval of a fresh dispute.
+    const { postId, disputeId } = await disputeReview(createdById, isAnonymous)
     const request = createRequest()
     await request.authenticateAs(user)
     const detail = await request.get(`/api/v1/disputes/${disputeId}`).expect(200)
@@ -71,6 +73,7 @@ describe('review disputes: author of an anonymous review', () => {
     const approved = await request
       .patch(`/api/v1/disputes/${disputeId}`)
       .send({ public_response: 'Reviewed' })
+      .expect(200)
       .then(() =>
         request
           .post(`/api/v1/disputes/${disputeId}/approval`)
@@ -89,18 +92,15 @@ describe('review disputes: author of an anonymous review', () => {
   }
 
   it('is hidden from platform moderators and shown to administrators', async () => {
-    const { postId, disputeId } = await disputeReview(author.id, true)
-    expect(await readAuthors(moderator, postId, disputeId)).toEqual(Array(5).fill(null))
-    expect(await readAuthors(admin, postId, disputeId)).toEqual(Array(5).fill(author.id))
+    expect(await readAuthors(moderator, author.id, true)).toEqual(Array(5).fill(null))
+    expect(await readAuthors(admin, author.id, true)).toEqual(Array(5).fill(author.id))
   })
 
   it('leaves a named review unchanged', async () => {
-    const { postId, disputeId } = await disputeReview(author.id, false)
-    expect(await readAuthors(moderator, postId, disputeId)).toEqual(Array(5).fill(author.id))
+    expect(await readAuthors(moderator, author.id, false)).toEqual(Array(5).fill(author.id))
   })
 
   it('is shown to a moderator who wrote the review', async () => {
-    const { postId, disputeId } = await disputeReview(moderator.id, true)
-    expect(await readAuthors(moderator, postId, disputeId)).toEqual(Array(5).fill(moderator.id))
+    expect(await readAuthors(moderator, moderator.id, true)).toEqual(Array(5).fill(moderator.id))
   })
 })

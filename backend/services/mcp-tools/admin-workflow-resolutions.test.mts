@@ -1,3 +1,4 @@
+import { ErrorCode } from '@modelcontextprotocol/sdk/types.js'
 import { updateModerationAppealDraft } from '@services/moderation-appeals'
 import { describe, expect, it } from 'vitest'
 import { createTestUser } from '@voucha/test-helpers'
@@ -175,10 +176,9 @@ describe('dispute approval', () => {
     expect(reviewed.public_response).toContain('The original decision.')
     await draft('The revised decision.')
     const before = await readAdminWorkflowLifecycle('dispute', id)
-    error(
-      await invoke(admin, 'approve_review_response', { option: 'dispute', arguments: { id } }),
-      422,
-    )
+    await expect(
+      invoke(admin, 'approve_review_response', { option: 'dispute', arguments: { id } }),
+    ).rejects.toMatchObject({ code: ErrorCode.InvalidParams })
     error(
       await invoke(admin, 'approve_review_response', {
         option: 'dispute',
