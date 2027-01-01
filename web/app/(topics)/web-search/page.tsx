@@ -7,7 +7,7 @@ import { ClientSearchForm } from '@/components/shared/client-search-form'
 import { EmptyState } from '@/components/shared/empty-state'
 import { ListSearchError } from '@/components/shared/list-search-error'
 import { WebSearchListClient } from '@/components/web-search/web-search-list-client'
-import { VouchLinkForm } from '@/components/web-search/vouch-link-form'
+import { VouchLinkButton } from '@/components/web-search/vouch-link-button'
 import { WebSearchTabs } from '@/components/web-search/web-search-tabs'
 import { parseWebSearchScope, webSearchHref } from '@/components/web-search/web-search-href'
 import { Button } from '@/components/ui/button'
@@ -84,6 +84,11 @@ export default async function WebSearchPage({ searchParams }: PageProps) {
         )}
         <Breadcrumbs items={breadcrumbItems} />
         <PageHeader
+          actions={
+            <VouchLinkButton
+              loginReturnHref={currentUser ? undefined : webSearchHref(scope, query)}
+            />
+          }
           title={t('extracted.webSearch.page.webSearch_d04fc7d7')}
           description={t('shared.webSearch.description')}
         />
@@ -99,7 +104,6 @@ export default async function WebSearchPage({ searchParams }: PageProps) {
           scope={scope}
           query={query}
         />
-        {currentUser && <VouchLinkForm />}
         <div className='space-y-4'>
           {needsSignIn ? (
             <EmptyState

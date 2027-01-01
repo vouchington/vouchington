@@ -33,6 +33,7 @@ const contentItem: WebSearchResultItemType = {
     'The ⟦MARK⟧travel⟦/MARK⟧ rewards card comparison for 2026. … Earn 3x points on ⟦MARK⟧travel⟦/MARK⟧ and dining.',
   match_type: 'content',
   title: null,
+  description: null,
   vouches: { count: 0, viewer_vouch_url_id: null },
   endorsements: [],
 }
@@ -55,6 +56,7 @@ const urlItem: WebSearchResultItemType = {
   snippet: null,
   match_type: 'url',
   title: null,
+  description: null,
   vouches: { count: 0, viewer_vouch_url_id: null },
   endorsements: [],
 }

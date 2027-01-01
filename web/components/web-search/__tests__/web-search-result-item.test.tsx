@@ -20,6 +20,7 @@ function makeItem(overrides: Partial<WebSearchResultItemType> = {}): WebSearchRe
       },
     },
     title: null,
+    description: null,
     snippet: null,
     match_type: 'url',
     vouches: { count: 0, viewer_vouch_url_id: null },
@@ -54,14 +55,15 @@ describe('WebSearchResultItem', () => {
 
   it('renders snippet with highlighted marks', () => {
     const snippet = 'Some text ⟦MARK⟧highlighted⟦/MARK⟧ more text'
-    renderItem(makeItem({ snippet, match_type: 'content' }))
+    renderItem(makeItem({ snippet, description: 'Hidden description', match_type: 'content' }))
     const container = document.querySelector('[data-pw="web-search-result-snippet"]')
     expect(container?.querySelector('mark')?.textContent).toBe('highlighted')
+    expect(screen.queryByText('Hidden description')).toBeNull()
   })
 
   it('renders surrounding text nodes around marks', () => {
     const snippet = 'Before ⟦MARK⟧word⟦/MARK⟧ after'
-    renderItem(makeItem({ snippet, match_type: 'content' }))
+    renderItem(makeItem({ snippet, description: 'Hidden description', match_type: 'content' }))
     const container = document.querySelector('[data-pw="web-search-result-snippet"]')
     expect(container?.textContent).toContain('Before')
     expect(container?.textContent).toContain('word')
@@ -70,7 +72,7 @@ describe('WebSearchResultItem', () => {
 
   it('renders multiple marks in one snippet', () => {
     const snippet = '⟦MARK⟧first⟦/MARK⟧ gap ⟦MARK⟧second⟦/MARK⟧'
-    renderItem(makeItem({ snippet, match_type: 'content' }))
+    renderItem(makeItem({ snippet, description: 'Hidden description', match_type: 'content' }))
     const container = document.querySelector('[data-pw="web-search-result-snippet"]')
     const marks = container?.querySelectorAll('mark') ?? []
     expect(marks).toHaveLength(2)
@@ -90,19 +92,19 @@ describe('WebSearchResultItem', () => {
 
   it('renders remaining text when a MARK_OPEN has no matching MARK_CLOSE', () => {
     const snippet = 'prefix ⟦MARK⟧no close here'
-    renderItem(makeItem({ snippet, match_type: 'content' }))
+    renderItem(makeItem({ snippet, description: 'Hidden description', match_type: 'content' }))
     const container = document.querySelector('[data-pw="web-search-result-snippet"]')
     expect(container?.textContent).toContain('prefix')
     expect(container?.textContent).toContain('no close here')
   })
 
-  it('names the link by its title and keeps the address visible', () => {
-    renderItem(makeItem({ title: 'A good article' }))
+  it('shows the title, site and description when no matching text is available', () => {
+    renderItem(makeItem({ title: 'A good article', description: 'A short introduction' }))
     expect(screen.getByRole('link', { name: 'A good article' })).toHaveAttribute(
       'href',
       'https://example.com/article',
     )
-    expect(screen.getByText('https://example.com/article')).toBeVisible()
+    expect(screen.getByText('A short introduction')).toBeVisible()
   })
 
   it('says members endorsed a link without naming them', () => {

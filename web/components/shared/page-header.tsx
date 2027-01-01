@@ -1,6 +1,7 @@
 import { cn } from '@/lib/utils'
 
 interface PageHeaderProps {
+  actions?: React.ReactNode
   title: string
   description?: string
   dataPw?: string
@@ -23,6 +24,7 @@ function hasBaseTitleSize(titleClassName?: string) {
 
 export function PageHeader({
   title,
+  actions,
   description,
   dataPw = 'page-header-title',
   titleClassName,
@@ -31,12 +33,17 @@ export function PageHeader({
 
   return (
     <div>
-      <h1
-        data-pw={dataPw}
-        className={cn(defaultTitleSize, 'font-bold', titleClassName)}
+      <div
+        className={actions ? 'flex flex-wrap items-center justify-between gap-3 pr-12' : undefined}
       >
-        {title}
-      </h1>
+        <h1
+          data-pw={dataPw}
+          className={cn(defaultTitleSize, 'font-bold', titleClassName)}
+        >
+          {title}
+        </h1>
+        {actions}
+      </div>
       {description && (
         <p
           data-pw='page-header-description'

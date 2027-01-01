@@ -39,6 +39,7 @@ function link(
       hostname: null,
     },
     title: id,
+    description: null,
     snippet: null,
     match_type: 'url',
     vouches: { count, viewer_vouch_url_id: viewerVouchUrlId },

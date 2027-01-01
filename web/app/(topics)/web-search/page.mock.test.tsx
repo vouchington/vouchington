@@ -45,7 +45,12 @@ vi.mock(import('@/components/ui/breadcrumb'), () => ({
 }))
 
 vi.mock(import('@/components/shared/page-header'), () => ({
-  PageHeader: ({ title }: { title: string }) => <h1>{title}</h1>,
+  PageHeader: ({ title, actions }: { title: string; actions?: React.ReactNode }) => (
+    <>
+      <h1>{title}</h1>
+      {actions}
+    </>
+  ),
 }))
 
 vi.mock(import('@/components/shared/client-search-form'), () => ({
@@ -78,8 +83,10 @@ vi.mock(import('@/components/web-search/web-search-list-client'), () => ({
   WebSearchListClient: () => <div>web search results</div>,
 }))
 
-vi.mock(import('@/components/web-search/vouch-link-form'), () => ({
-  VouchLinkForm: () => <div>vouch form</div>,
+vi.mock(import('@/components/web-search/vouch-link-button'), () => ({
+  VouchLinkButton: ({ loginReturnHref }: { loginReturnHref?: string }) => (
+    <div>{loginReturnHref ? 'login to vouch' : 'vouch button'}</div>
+  ),
 }))
 
 vi.mock(import('@/lib/seo/structured-data'), () => ({
@@ -135,7 +142,7 @@ describe('WebSearchPage', () => {
     render(await WebSearchPage({ searchParams: Promise.resolve({ scope: 'community' }) }))
     expect(mockGetWebSearch).toHaveBeenCalledWith({ searchParams: { scope: 'community' } })
     expect(screen.getByText('web search results')).toBeInTheDocument()
-    expect(screen.queryByText('vouch form')).toBeNull()
+    expect(screen.getByText('login to vouch')).toBeVisible()
   })
 
   it('asks a signed-out visitor to sign in for links from people they follow', async () => {
@@ -152,11 +159,11 @@ describe('WebSearchPage', () => {
     ])
   })
 
-  it('offers the vouch form and followed links to a signed-in viewer', async () => {
+  it('offers the vouch button and followed links to a signed-in viewer', async () => {
     mockGetCurrentUser.mockResolvedValue({ id: 'viewer', roles: [] })
     render(await WebSearchPage({ searchParams: Promise.resolve({ scope: 'following' }) }))
     expect(mockGetWebSearch).toHaveBeenCalledWith({ searchParams: { scope: 'following' } })
-    expect(screen.getByText('vouch form')).toBeInTheDocument()
+    expect(screen.getByText('vouch button')).toBeInTheDocument()
   })
 })
 

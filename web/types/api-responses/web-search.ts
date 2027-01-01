@@ -36,6 +36,7 @@ export interface LinkEndorsement {
 export interface WebSearchResultItem {
   url: WebSearchResultUrl
   title: string | null
+  description: string | null
   snippet: string | null
   match_type: 'content' | 'url' | null
   vouches: UrlVouchSummary
@@ -47,7 +48,19 @@ export interface WebSearchResponseBody {
   page_info: PageInfo
 }
 
+export interface VouchedLink {
+  id: string
+  url: string
+  hostname: string
+  title: string | null
+  description: string | null
+  created_at: string
+}
+
+export type VouchedLinksPage = Api.ListResponse<VouchedLink>
+
 export interface UrlVouchResponseBody {
+  title: string | null
   url_id: string
   vouches: UrlVouchSummary
 }

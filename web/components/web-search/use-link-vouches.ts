@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useEffectEvent, useState } from 'react'
 import { useLoadingIds } from '@/hooks/use-loading-ids'
 import { bookmarkEntity, unbookmarkEntity } from '@/lib/api/client/bookmarks'
 import {
@@ -9,7 +9,11 @@ import {
 } from '@/lib/email-verification-recovery-context'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import onError from '@/lib/on-error'
-import type { UrlVouchSummary, WebSearchResultItem } from '@/types/api-responses'
+import type {
+  UrlVouchResponseBody,
+  UrlVouchSummary,
+  WebSearchResultItem,
+} from '@/types/api-responses'
 
 export interface LinkVouchState {
   vouches: UrlVouchSummary
@@ -38,6 +42,16 @@ export function useLinkVouches(
     const key = pageKey(result)
     if (!loaded.has(key)) loaded.set(key, result.vouches)
   }
+
+  const changed = useEffectEvent((event: Event) => {
+    const { url_id, vouches } = (event as CustomEvent<UrlVouchResponseBody>).detail
+    const from = loaded.get(url_id)
+    if (from) setSaved(previous => new Map(previous).set(url_id, { from, current: vouches }))
+  })
+  useEffect(() => {
+    window.addEventListener('url-vouch-changed', changed)
+    return () => window.removeEventListener('url-vouch-changed', changed)
+  }, [])
 
   return result => {
     const key = pageKey(result)

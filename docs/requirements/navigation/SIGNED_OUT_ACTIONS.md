@@ -4,6 +4,10 @@ This document is the authoritative policy for which action buttons are visible t
 
 ## Policy
 
+The Web Search header shows **Vouch for a link** to everyone. Signed-out visitors follow a
+`buildLoginHref` link with the vote intent and return to the same query and scope. Signed-in
+members open a dialog and can undo the vouch or visit Vouched links.
+
 **Vote and follow buttons are always visible** — they serve as signup CTAs. Clicking them when signed out navigates to `/login?next=<current-path>&intent=<action>` via a `<Link>` anchor (not `router.push`, not a modal). This matches the no-auth-context pattern in `web/AGENTS.md` and preserves the user’s return path after login.
 
 **Hide and Save buttons are never rendered for signed-out users** — these are personal feed preferences that are meaningless without an account. Gate at the call site: `{isLoggedIn && <HideButton … />}` and `{isLoggedIn && <SaveButton … />}`.
