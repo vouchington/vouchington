@@ -25,6 +25,17 @@ read from the view SQL and the `rss-feed-crawl-config` DynamicConfig key.
 - **Missing chapter metadata waits for a changed feed.** Existing items missing podcast chapters
   stay that way while the feed is unchanged. Unchanged responses do not re-upsert items; chapter
   metadata is refreshed when the feed changes.
+- **A WebSub push is only a hint to fetch.** When a feed advertises a hub, we subscribe to it. A
+  signed delivery queues the normal fetch of the feed's own URL, and its body is never parsed, so a
+  hub cannot add or change items. Polling continues on the same schedule, because hubs lose
+  deliveries and end subscriptions without notice. YouTube channel feeds advertise no hub, so
+  theirs is built in. `rss-feed-websub-config` holds the switch, which starts off, and the limits.
+- **Our own feeds push through a public hub.** The unfiltered post and news feeds, and the feed of
+  one topic or member with at most a post type, name a WebSub hub. Other filters name none, because
+  each combination would need its own ping. The hub fetches the feed from our edge, so a ping waits
+  until the edge and search caches have expired, and the edge never serves an expired feed. An
+  anonymous post never pings its author's feed, because the hub would learn who wrote it.
+  `rss-websub-publisher-config` holds the switch, which starts off, and the hub.
 - **Oversized item content is not saved on the item.** A body field over the limit in
   `rss-feed-item-ingestion-config` is dropped, and the item keeps its other text, such as its
   description. The field is never cut short, because half an HTML document is not valid HTML.

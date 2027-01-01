@@ -8,6 +8,9 @@ trusted-source-IP attempt limiter, then refuses blocked servers and their subdom
 and applies the separate runtime-configurable authenticated-hostname ActivityPub inbox limiter;
 wrong methods, trailing slashes, and neighboring `/ap/inbox/*` paths remain edge-rate-limited.
 
+WebSub hub callbacks bypass the same limiters: `GET` and `POST` on
+`/api/v1/websub/subscriptions/<uuid>` only. The backend applies its own source-IP limiter first.
+
 ### Pre-cache Browser Limiting
 
 Pre-cache identity rate limiting treats browser traffic as anonymous/generic because the edge cannot

@@ -1,6 +1,9 @@
 'use client'
 
-import { getPaginatedQueryKey } from '@vouchington/api-client/paginated-list'
+import {
+  getPaginatedQueryKey,
+  type PaginatedPageFetcher,
+} from '@vouchington/api-client/paginated-list'
 import { useReaderImpressions, type ReadingList } from '@/lib/api/client/reader-impression'
 
 import type { ReactNode } from 'react'
@@ -12,17 +15,27 @@ import type { MediaListing } from '@/lib/view-models/media-listing'
 import { listedArticle } from '@/lib/view-models/listed-article'
 import { RssItemNavProvider } from '@/lib/rss-item-nav-provider'
 import { NewsItemClusterListRow } from './news-item-cluster-list-row'
-import { useNewsItemClusters } from './use-news-item-clusters'
+import { useNewsItemClusters, type NewsItemClusterData } from './use-news-item-clusters'
+import type { FeedStyle } from '@/lib/preferences/shared'
 import type { NewsCommunityDiscussionTarget } from './community-discussion-types'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { HackerNewsReferencesProvider } from '@/components/hacker-news/hacker-news-references-context'
 import { InlineReadingProvider } from './inline-reading-provider'
 import { useOptionalAuth } from '@/lib/auth/context'
 
-interface NewsItemClusterListProps {
+interface NewsItemClusterListProps<T extends MediaListing> {
   inline?: boolean
   impressions?: ReadingList
-  data: MediaListing
+  data: T
+  fetchPage?: PaginatedPageFetcher<T>
+  manual?: boolean
+  /** Interleave other cards while keeping article navigation and inline tracking in this list. */
+  renderRows?: (
+    pages: T[],
+    clusters: NewsItemClusterData[],
+    renderArticle: (cluster: NewsItemClusterData, attribution?: ReactNode) => ReactNode,
+    view: FeedStyle,
+  ) => ReactNode[]
   nextPageEndpoint?: string
   nextPageParams?: PaginatedListParams
   emptyState?: ReactNode
@@ -33,7 +46,7 @@ interface NewsItemClusterListProps {
 
 const EMPTY_PAGE_PARAMS: PaginatedListParams = {}
 
-export function NewsItemClusterList(props: NewsItemClusterListProps) {
+export function NewsItemClusterList<T extends MediaListing>(props: NewsItemClusterListProps<T>) {
   const viewerId = useOptionalAuth()?.currentUser?.id
   // Inline reading starts over for another viewer, so nothing read carries across accounts.
   return (
@@ -44,7 +57,10 @@ export function NewsItemClusterList(props: NewsItemClusterListProps) {
   )
 }
 
-export function ArticleCardClusters({
+export function ArticleCardClusters<T extends MediaListing>({
+  fetchPage,
+  renderRows,
+  manual,
   inline,
   impressions,
   data,
@@ -54,11 +70,11 @@ export function ArticleCardClusters({
   children,
   modal,
   communityDiscussionTarget,
-}: NewsItemClusterListProps) {
+}: NewsItemClusterListProps<T>) {
   const t = useTranslations()
   const viewerId = useOptionalAuth()?.currentUser?.id
   const { feedStyle } = useFeedStyle()
-  const news = useNewsItemClusters(data, nextPageEndpoint, nextPageParams)
+  const news = useNewsItemClusters(data, nextPageEndpoint, nextPageParams, fetchPage)
   const observeList = useReaderImpressions(
     impressions,
     'rss_feed_item',
@@ -77,32 +93,38 @@ export function ArticleCardClusters({
       emptyState
     )
 
+  const renderArticle = (cluster: NewsItemClusterData, attribution?: ReactNode) => (
+    <NewsItemClusterListRow
+      attribution={attribution}
+      key={cluster.primaryResult.id}
+      allBookmarks={news.allBookmarks}
+      allElectionVotes={news.allElectionVotes}
+      allElections={news.allElections}
+      allPosts={news.allPosts}
+      allRelatedPostsByUrlId={news.allRelatedPostsByUrlId}
+      allStories={news.allStories}
+      allStoryPostIds={news.allStoryPostIds}
+      allThumbnailUrls={news.allThumbnailUrls}
+      allEmbeds={news.allEmbeds}
+      allUsers={news.allUsers}
+      cluster={cluster}
+      communityDiscussionTarget={communityDiscussionTarget}
+      expandedStoryIds={news.expandedStoryIds}
+      feedStyle={feedStyle}
+      onExpandedStoryIdsChange={news.handleExpandedStoryIdsChange}
+      onLoadStoryMore={news.handleLoadStoryMore}
+    />
+  )
+  const cards = renderRows
+    ? renderRows(news.pages, news.visibleClusters, renderArticle, feedStyle)
+    : news.visibleClusters.map(cluster => renderArticle(cluster))
+  const reachedEnd = manual && news.pages.length > 1 && !canLoadMore && !news.fetchError
   const rows = (
     <div
       ref={observeList}
       className='space-y-4'
     >
-      {news.visibleClusters.map(cluster => (
-        <NewsItemClusterListRow
-          key={cluster.primaryResult.id}
-          allBookmarks={news.allBookmarks}
-          allElectionVotes={news.allElectionVotes}
-          allElections={news.allElections}
-          allPosts={news.allPosts}
-          allRelatedPostsByUrlId={news.allRelatedPostsByUrlId}
-          allStories={news.allStories}
-          allStoryPostIds={news.allStoryPostIds}
-          allThumbnailUrls={news.allThumbnailUrls}
-          allEmbeds={news.allEmbeds}
-          allUsers={news.allUsers}
-          cluster={cluster}
-          communityDiscussionTarget={communityDiscussionTarget}
-          expandedStoryIds={news.expandedStoryIds}
-          feedStyle={feedStyle}
-          onExpandedStoryIdsChange={news.handleExpandedStoryIdsChange}
-          onLoadStoryMore={news.handleLoadStoryMore}
-        />
-      ))}
+      {cards}
     </div>
   )
 
@@ -131,6 +153,7 @@ export function ArticleCardClusters({
     >
       <HackerNewsReferencesProvider references={news.allHackerNewsReferences}>
         <InfiniteScroll
+          manual={manual}
           hasNextPage={canLoadMore}
           endCursor={news.endCursor}
           onLoadMore={news.handleLoadMore}
@@ -138,8 +161,8 @@ export function ArticleCardClusters({
           fetchError={news.fetchError}
           clearError={news.clearError}
           resetKey={news.resetKey}
-          itemCount={news.visibleClusters.length}
-          emptyState={emptyContent}
+          itemCount={cards.length}
+          emptyState={reachedEnd ? null : emptyContent}
         >
           {inline ? (
             <InlineReadingProvider
@@ -153,6 +176,9 @@ export function ArticleCardClusters({
             rows
           )}
         </InfiniteScroll>
+        {reachedEnd && (
+          <p className='py-4 text-center text-sm text-muted-foreground'>{t('shared.listEnd')}</p>
+        )}
         {modal === undefined ? children : modal}
       </HackerNewsReferencesProvider>
     </RssItemNavProvider>

@@ -9,6 +9,11 @@ export function validateRequestSigningModeConfig(next: DynamicConfigFields): voi
   throw new DynamicConfigValidationError('request_signing_mode: must be off|observe|enforce')
 }
 
+export function validateRssWebsubPublisherConfig(next: DynamicConfigFields): void {
+  if (URL.parse(String(next.hub_url))?.protocol === 'https:') return
+  throw new DynamicConfigValidationError('hub_url: must be an https URL')
+}
+
 export function validateVoteWeightConfig(next: DynamicConfigFields): void {
   validatePositiveNumberFields(next)
 

@@ -67,6 +67,10 @@
       "classification": "public-sql"
     },
     {
+      "path": "backend/services/rss-xml/websub/publication-targets.mts",
+      "classification": "public-sql"
+    },
+    {
       "path": "backend/services/rss-feed-items/search-filters.mts",
       "classification": "mixed-discovery-sql"
     },

@@ -18,6 +18,24 @@ describe('forward-clock Bun module reports', () => {
     ).toEqual(['a.test.mts > fails', 'b.test.mts > expiry > fails & burns'])
   })
 
+  it('reports a partial budget merge even when another shard has failing tests', () => {
+    using root = mkdtempDisposableSync(join(tmpdir(), 'clock-reports-'))
+    const budget = 'forward-clock-junit-backend-unit-60d-budget'
+    const shard = 'forward-clock-junit-backend-unit-60d-shard-1-of-2'
+    for (const label of [budget, shard]) mkdirSync(join(root.path, label))
+    const file = join(root.path, budget, 'budget.junit.xml')
+    writeFileSync(file, '<testsuites><testcase name="passes"/></testsuites>')
+    writeFileSync(`${file}.failed`, '')
+    writeFileSync(
+      join(root.path, shard, 'unit.junit.xml'),
+      '<testsuites><testcase name="expires" file="a.test.mts"><failure/></testcase></testsuites>',
+    )
+    expect(collectFailures(root.path)).toEqual([
+      { label: budget, tests: [] },
+      { label: shard, tests: ['a.test.mts > expires'] },
+    ])
+  })
+
   it('attributes failures and absent reports within a partially uploaded artifact', () => {
     using root = mkdtempDisposableSync(join(tmpdir(), 'clock-reports-'))
     const name = 'backend-modules-60d-shard-1-of-1'

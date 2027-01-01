@@ -278,6 +278,12 @@
     },
     {
       "target": "read_my_lists",
+      "option": "feed",
+      "args": {},
+      "routes": ["GET:/api/v1/lists/feed"]
+    },
+    {
+      "target": "read_my_lists",
       "option": "get",
       "args": {
         "list_id": "00000000-0000-4000-8000-000000000001"

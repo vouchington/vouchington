@@ -8,7 +8,7 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { useLayoutEffect, useRef } from 'react'
-import { CommentWrites, useCommentWrites } from './use-comment-write'
+import { CommentDrafts } from './comment-drafts'
 import { ActiveReplyEditor, type ReplyEditor } from './use-reply-quote'
 import { CommentReveals } from './comment-fold'
 import { CommentNode } from './comment-node'
@@ -50,7 +50,6 @@ export function CommentTree({
   const isThreadLocked = rootLockedAt != null
   const hydrated = useDidHydrate()
 
-  const writes = useCommentWrites()
   const editor = useRef<ReplyEditor>(null)
   // Collapsing or locking a comment remounts the editor without a new Quote press.
   useLayoutEffect(() => {
@@ -109,19 +108,19 @@ export function CommentTree({
           </Select>
         </div>
 
-        {!isThreadLocked && (
-          <CommentReplyForm
-            key='root-reply'
-            parentId={rootPostId}
-            rootId={rootPostId}
-            onSuccess={(comment, html) => comments.handleCommentAdded(rootPostId, comment, html)}
-            placeholder={t('extracted.comments.commentTree.whatAreYourThoughts_3c9256e9')}
-            initialMarkdown=''
-            dataPw='root-comment-textarea'
-          />
-        )}
+        <CommentDrafts>
+          {!isThreadLocked && (
+            <CommentReplyForm
+              key='root-reply'
+              parentId={rootPostId}
+              rootId={rootPostId}
+              onSuccess={(comment, html) => comments.handleCommentAdded(rootPostId, comment, html)}
+              placeholder={t('extracted.comments.commentTree.whatAreYourThoughts_3c9256e9')}
+              initialMarkdown=''
+              dataPw='root-comment-textarea'
+            />
+          )}
 
-        <CommentWrites value={writes}>
           <ActiveReplyEditor value={editor}>
             <div className='space-y-1'>
               {comments.commentNodes.map(node => (
@@ -153,7 +152,7 @@ export function CommentTree({
               ))}
             </div>
           </ActiveReplyEditor>
-        </CommentWrites>
+        </CommentDrafts>
       </div>
     </CommentReveals>
   )

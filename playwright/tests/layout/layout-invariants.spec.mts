@@ -23,6 +23,11 @@ const COLUMN = (content: string, style = '') =>
   `<style>body{margin:0}main{padding:0 16px}</style><div data-pw="content-container" style="${style}">${content}</div>`
 const CARD = (content: string) =>
   `<div data-pw="card" style="border:1px solid"><div style="padding:16px">${content}</div></div>`
+const SHELL = (margin: string, marker = '') =>
+  `<div data-pw="my-page-shell" ${marker} style="margin:${margin}"><p>a</p></div>`
+/** A page header: the title beside an action. */
+const ROW = (content: string) =>
+  `<div style="display:flex;justify-content:space-between"><div>${content}</div><button>New</button></div>`
 const WITH_ASIDE = (gap: number) =>
   COLUMN(
     `<div data-pw="page-content-wrapper" style="display:flex"><div style="flex:1"><p>a</p></div><aside style="width:100px;margin-left:${gap}px">b</aside></div>`,
@@ -46,21 +51,29 @@ const fixtures = [
   },
   {
     defect: 'padding adds up to 32px left, 32px right: deep',
-    broken: COLUMN(
-      '<p>a</p><div style="padding:0 16px"><div style="padding:0 16px"><p>deep</p></div></div>',
-    ),
+    broken: COLUMN(CARD('<p>a</p><div style="padding:0 16px"><p>deep</p></div>')),
     // A visible box explains the second inset, and a list indents only its marker side.
     fixed: COLUMN(
-      '<p>a</p><div style="padding:0 16px"><div style="padding:0 16px;background:#eee"><p>deep</p></div><ul style="padding-left:40px"><li>b</li></ul></div>',
+      CARD(
+        '<p>a</p><div style="padding:0 16px;background:#eee"><p>deep</p></div><ul style="padding-left:40px"><li>b</li></ul>',
+      ),
     ),
+  },
+  {
+    defect: 'padding adds up to 32px left, 32px right: link',
+    broken: COLUMN(CARD('<p>a</p><div style="padding:0 16px"><a href="/x">link</a></div>')),
+    // A link's own padding is the area to click.
+    fixed: COLUMN(CARD('<p>a</p><a href="/x" style="padding:0 8px">link</a>')),
   },
   {
     defect: 'padding adds up to 24px left, 24px right: no ring',
     broken: COLUMN(
-      '<p>a</p><p style="padding:0 16px"><span style="padding:0 8px;box-shadow:#0000 0 0 0 0">no ring</span></p>',
+      CARD('<p>a</p><p><span style="padding:0 8px;box-shadow:#0000 0 0 0 0">no ring</span></p>'),
     ),
     fixed: COLUMN(
-      '<p>a</p><p style="padding:0 16px"><span style="padding:0 8px;box-shadow:#0000 0 0 0 0,inset 0 0 0 1px #888">ring</span></p>',
+      CARD(
+        '<p>a</p><p><span style="padding:0 8px;box-shadow:#0000 0 0 0 0,inset 0 0 0 1px #888">ring</span></p>',
+      ),
     ),
   },
   {
@@ -77,7 +90,26 @@ const fixtures = [
     defect: 'page content is inset by 20px left, 20px right',
     broken: COLUMN('<div style="margin:0 20px"><p>a</p></div>'),
     // Only the settings shell may center its content.
-    fixed: COLUMN('<div data-pw="my-page-shell" style="margin:0 20px"><p>a</p></div>'),
+    fixed: COLUMN(SHELL('0 20px', 'data-centered')),
+  },
+  {
+    defect: 'page content is inset by 20px left, 40px right',
+    broken: COLUMN(SHELL('0 40px 0 20px', 'data-centered')),
+    fixed: COLUMN(SHELL('0 30px', 'data-centered')),
+  },
+  {
+    // The shell of a page that is not a settings page.
+    defect: 'page content is inset by 24px left, 24px right',
+    broken: COLUMN(SHELL('0 24px')),
+    fixed: COLUMN(SHELL('0')),
+  },
+  {
+    defect: 'block is inset by 20px left, 20px right: body',
+    broken: COLUMN(`${HEADING}<div><div style="margin:0 20px"><p>body</p></div></div>`),
+    // Centred messages and items in a row have spacing of their own.
+    fixed: COLUMN(
+      `${HEADING}<div><p>body</p></div><p style="padding:0 12px;text-align:center">None</p><div style="display:flex;justify-content:center;padding:0 8px">→</div><div style="display:flex"><div style="padding:0 12px">tab</div></div>`,
+    ),
   },
   {
     defect: 'page content is inset by 16px left, 16px right',
@@ -98,6 +130,11 @@ const fixtures = [
     defect: 'card content is inset by 32px left, 32px right: text',
     broken: COLUMN(CARD(CARD('<p>text</p>'))),
     fixed: COLUMN(CARD(`<p>title</p>${CARD('<p>text</p>')}`)),
+  },
+  {
+    defect: 'block is inset by 20px left, 20px right: intro',
+    broken: COLUMN(ROW('<h1>Title</h1><p style="margin:0 20px">intro</p>')),
+    fixed: COLUMN(ROW('<h1>Title</h1><p>intro</p>')),
   },
   {
     defect: 'page title is not above div',

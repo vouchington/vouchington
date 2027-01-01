@@ -96,4 +96,31 @@ describe('CommentTree during a write', () => {
       await waitFor(() => expect(next).toHaveFocus())
     },
   )
+
+  async function reopenDuringFailedEdit() {
+    const save = Promise.withResolvers<never>()
+    vi.mocked(updatePost).mockReturnValueOnce(save.promise)
+    render(tree(served([parent, reply])))
+    await saveReply('Failed edit')
+    const toggle = inReply().getByTestId('comment-collapse-button')
+    fireEvent.click(toggle)
+    fireEvent.click(toggle)
+    return () => act(async () => save.reject(new Error('Server unavailable')))
+  }
+
+  it('preserves a newer edit when the first request fails', async () => {
+    const fail = await reopenDuringFailedEdit()
+    const field = inReply().getByRole('textbox')
+    fireEvent.change(field, { target: { value: 'Newer' } })
+    await fail()
+    expect(field).toHaveValue('Newer')
+  })
+
+  it('honors explicit cancellation even if a previous request fails later', async () => {
+    const fail = await reopenDuringFailedEdit()
+    fireEvent.click(inReply().getByRole('button', { name: 'Cancel' }))
+    await fail()
+    fireEvent.click(inReply().getByRole('button', { name: 'Edit' }))
+    expect(inReply().getByRole('textbox')).toHaveValue('Served text')
+  })
 })

@@ -490,6 +490,8 @@
         reason: Worker lease ownership token, rotated on each claim.
       - object: column:conversation_messages.idempotency_key
         reason: Client-supplied UUID replay identity, unique per conversation and sender.
+      - object: column:conversations.idempotency_key
+        reason: Client-supplied UUID identifying a creation attempt per group conversation creator. It has no parent row.
       - object: column:copyright_dsa_statement_submissions.lease_token
         reason: Worker lease ownership token, rotated on each claim.
       - object: column:copyright_notice_cache_purge_work_items.lease_token
@@ -512,6 +514,8 @@
         reason: Sampling snapshot of a polymorphic source item, retained with the input hash.
       - object: column:copyright_staydown_entries.exact_backfill_image_cursor
         reason: Opaque images.id keyset position committed atomically with exact-copy backfill pages; never joined.
+      - object: column:households.idempotency_key
+        reason: Client-supplied UUID identifying a creation attempt per household owner. It has no parent row.
       - object: column:images.deletion_post_cursor
         reason: Opaque post-id keyset position committed atomically with image deletion post resets; never joined.
       - object: column:individual_cards.idempotency_key
@@ -564,6 +568,8 @@
         reason: Worker lease ownership token, rotated on each claim.
       - object: column:url_hostname_cache_invalidation_work_items.lease_token
         reason: Worker lease ownership token, rotated on each claim.
+      - object: column:user_lists.idempotency_key
+        reason: Client-supplied UUID identifying a creation attempt per list owner. It has no parent row.
       - object: column:user_rss_feed_import_row_discoveries.generation
         reason: Stable pending-crawl fence for this import row and page URL.
       - object: column:user_topic_import_attempts.idempotency_key

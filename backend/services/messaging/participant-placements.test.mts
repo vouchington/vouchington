@@ -54,24 +54,23 @@ describe('conversation participant profile placements', () => {
     const owner = await createTestUser()
     const deleted = await createTestUser()
     const removed = await createTestUser()
+    const unnamed = await createTestUser({ noUsername: true })
     const imageId = await insertTestImage(deleted.id)
     await setTestUserProfileImage(deleted.id, imageId)
     await allowTestUserProfileImageDelivery({ userId: deleted.id, imageId })
     const { id: conversationId } = await createTestGroupConversation({
       createdById: owner.id,
-      memberUserIds: [deleted.id, removed.id],
+      memberUserIds: [deleted.id, removed.id, unnamed.id],
     })
     await softDeleteUser(deleted.id)
     await removeTestConversationParticipant(conversationId, removed.id)
 
     const first = await getConversationParticipants(conversationId, { limit: 1 })
     expect(first).toHaveLength(2) // One result plus the pagination sentinel.
-    expect(first.map(participant => participant.user_id)).not.toContain(removed.id)
-    expect(first.find(participant => participant.user_id === deleted.id)).toMatchObject({
-      username: null,
-      profile_image_id: null,
-      profile_image_placement: null,
-    })
+    expect(new Set(first.map(participant => participant.user_id))).toEqual(
+      new Set([owner.id, unnamed.id]),
+    )
+    expect(first.find(participant => participant.user_id === unnamed.id)?.username).toBeNull()
     const second = await getConversationParticipants(conversationId, {
       after: { id: first[0]!.id },
       limit: 1,

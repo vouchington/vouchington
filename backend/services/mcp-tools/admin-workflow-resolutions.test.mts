@@ -1,3 +1,4 @@
+import { updateModerationAppealDraft } from '@services/moderation-appeals'
 import { describe, expect, it } from 'vitest'
 import { createTestUser } from '@voucha/test-helpers'
 import {
@@ -36,11 +37,13 @@ function error(result: Awaited<ReturnType<typeof invoke>>, status: number) {
 describe.each(['appeal', 'dispute'] as const)('registered %s workflows', kind => {
   const action = kind === 'appeal' ? 'deny' : 'dismiss'
   const call = (args: Record<string, unknown>) => ({ option: kind, arguments: args })
+  const approval = (id: string, revision: unknown = id) =>
+    call(kind === 'appeal' ? { id, latest_lifecycle_change_id: revision } : { id })
 
   it('drafts, approves, delivers and resolves with attributed history and no agent training', async () => {
     const admin = await createTestUser({ administrator: true })
     const { id } = await createStaffResolutionFixture(kind, false)
-    await success(
+    const draft = await success(
       admin,
       'draft_review_response',
       call({
@@ -49,7 +52,14 @@ describe.each(['appeal', 'dispute'] as const)('registered %s workflows', kind =>
         internal_notes: 'Private review',
       }),
     )
-    await success(admin, 'approve_review_response', call({ id }))
+    const reviewed = draft.structuredContent?.['appeal'] as
+      | { latest_lifecycle_change_id: string }
+      | undefined
+    await success(
+      admin,
+      'approve_review_response',
+      approval(id, reviewed?.latest_lifecycle_change_id),
+    )
     await success(admin, 'deliver_review_response', call({ id }))
     const lifecycle = await readAdminWorkflowLifecycle(kind, id)
     for (const change of ['edit', 'approve', 'send']) {
@@ -78,7 +88,7 @@ describe.each(['appeal', 'dispute'] as const)('registered %s workflows', kind =>
     const { id } = await createStaffResolutionFixture(kind, false)
     const state = await readStaffResolutionState(kind, id)
     const lifecycle = await readAdminWorkflowLifecycle(kind, id)
-    error(await invoke(admin, 'approve_review_response', call({ id })), 404)
+    error(await invoke(admin, 'approve_review_response', approval(id)), 404)
     error(await invoke(admin, 'deliver_review_response', call({ id })), 422)
     error(await invoke(admin, 'resolve_review_case', call({ id, action })), 422)
     expect(await readStaffResolutionState(kind, id)).toEqual(state)
@@ -96,7 +106,7 @@ describe.each(['appeal', 'dispute'] as const)('registered %s workflows', kind =>
       await invoke(admin, 'draft_review_response', call({ id, public_response: 'Replacement' })),
       404,
     )
-    error(await invoke(admin, 'approve_review_response', call({ id })), 404)
+    error(await invoke(admin, 'approve_review_response', approval(id)), 404)
     error(await invoke(admin, 'deliver_review_response', call({ id })), 422)
     error(await invoke(admin, 'rerun_review_resolution_draft', call({ id })), 422)
     expect(await readStaffResolutionState(kind, id)).toEqual(state)
@@ -114,5 +124,55 @@ describe.each(['appeal', 'dispute'] as const)('registered %s workflows', kind =>
     expect(await readStaffResolutionState(kind, id)).toEqual(state)
     expect(await readStaffActionHistory(admin.id)).toEqual(history)
     expect(await readAdminWorkflowTraining(admin.id)).toEqual([])
+  })
+})
+
+describe('appeal approval by revision', () => {
+  it('refuses a current revision containing only Unicode whitespace', async () => {
+    const admin = await createTestUser({ administrator: true })
+    const { id } = await createStaffResolutionFixture('appeal', false)
+    const draft = await updateModerationAppealDraft(admin.id, id, {
+      publicResponse: '\u00a0\ufeff\u202f',
+    })
+    const lifecycle = await readAdminWorkflowLifecycle('appeal', id)
+    error(
+      await invoke(admin, 'approve_review_response', {
+        option: 'appeal',
+        arguments: { id, latest_lifecycle_change_id: draft.latest_lifecycle_change_id },
+      }),
+      422,
+    )
+    expect(await readStaffResolutionState('appeal', id)).toMatchObject({
+      approved_at: null,
+      approved_by_id: null,
+    })
+    expect(await readAdminWorkflowLifecycle('appeal', id)).toEqual(lifecycle)
+  })
+
+  it('approves a long fenced response by its reviewed revision and rejects a stale one', async () => {
+    const admin = await createTestUser({ administrator: true })
+    const { id } = await createStaffResolutionFixture('appeal', false)
+    const text = 'The original decision was reviewed. '.repeat(70)
+    const earlier = await updateModerationAppealDraft(admin.id, id, { publicResponse: 'Original' })
+    await updateModerationAppealDraft(admin.id, id, { publicResponse: text })
+    const read = await success(admin, 'read_moderation_appeal', {
+      option: 'get',
+      arguments: { id },
+    })
+    const appeal = read.structuredContent?.['appeal'] as {
+      public_response: string
+      latest_lifecycle_change_id: string
+    }
+    expect(appeal.public_response).toContain('<external-content')
+    expect(appeal.public_response).toContain(text.trim())
+    const approve = (revision: string | null) =>
+      invoke(admin, 'approve_review_response', {
+        option: 'appeal',
+        arguments: { id, latest_lifecycle_change_id: revision },
+      })
+    error(await approve(earlier.latest_lifecycle_change_id), 409)
+    const result = await approve(appeal.latest_lifecycle_change_id)
+    expect(result.isError).not.toBe(true)
+    expect(result.structuredContent).toMatchObject({ appeal: { approved_by_id: admin.id } })
   })
 })

@@ -44,6 +44,7 @@ export const nativeModerationAppealApiFixtureCases = [
     backendResponseContractKey: 'POST:/api/v1/appeals/:id/approval#staff',
     method: 'POST',
     path: `/api/v1/appeals/${appealId}/approval`,
+    requestBody: { public_response: 'We reviewed your appeal and reduced the action.' },
     route: {
       routeTemplate: '/api/v1/appeals/:id/approval',
       pathParams: { id: appealId },

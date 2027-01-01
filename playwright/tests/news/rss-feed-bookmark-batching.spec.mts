@@ -116,6 +116,51 @@ test.describe('News page RSS feed bookmark batching', () => {
     await expect(card).toHaveCount(0)
   })
 
+  test.describe('Mark unread recovery', () => {
+    test.use({ allowErrorToasts: 'The first clear is refused so the reader can try again.' })
+
+    test('locks the action until the clear settles and allows a retry', async ({ page }) => {
+      await withCleanUser(page)
+      await navigateTo(page, '/news')
+      await searchNews(page, articleTitle)
+      const card = page.getByTestId('news-item-card').filter({ hasText: articleTitle })
+      await card.getByTestId('news-item-show-more-link').click()
+      const dialog = page.getByTestId('rss-feed-item-modal')
+      const action = dialog.getByTestId('mark-unread')
+      await expect(action).toBeEnabled()
+      const gate = Promise.withResolvers<void>()
+      const endpoint = `**/api/v1/bookmarks/rss_feed_item/${rssItemId}/read`
+      await page.route(
+        endpoint,
+        async route => {
+          await gate.promise
+          await route.fulfill({ status: 409, json: { error: 'Conflict' } })
+        },
+        { times: 1 },
+      )
+      const rejected = page.waitForResponse(endpoint)
+      try {
+        await action.click()
+        await expect(action).toBeDisabled()
+        await expect(action).toHaveAttribute('aria-busy', 'true')
+      } finally {
+        gate.resolve()
+      }
+      expect((await rejected).status()).toBe(409)
+      await expect(action).toBeEnabled()
+      const cleared = page.waitForResponse(endpoint)
+      await action.click()
+      expect((await cleared).ok()).toBe(true)
+      await expect(action).toHaveCount(0)
+      await page.keyboard.press('Escape')
+      await expect(dialog).toHaveCount(0)
+      await expect(card).not.toHaveAttribute('data-read', 'true')
+      await reloadPage(page)
+      await expect(card).toBeVisible()
+      await expect(card).not.toHaveAttribute('data-read', 'true')
+    })
+  })
+
   test('keeps full articles after reload and remembers the items scrolled past', async ({
     page,
   }) => {

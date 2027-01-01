@@ -1,5 +1,6 @@
 'use client'
 
+import { useAddOnce } from '@/hooks/use-add-once'
 import { watchPressElsewhere } from '@/lib/focus/watch-press-elsewhere'
 import { sharedSections as projectSharedSections } from '@/lib/household-list'
 import { useRef, useState } from 'react'
@@ -46,11 +47,12 @@ export function HouseholdManager({
   sharedLoadError: initialSharedLoadError,
 }: Props) {
   const t = useTranslations()
+  const createHouseholdOnce = useAddOnce(createHousehold)
   const [ownedSection, setOwnedSection] = useState(initialOwnedSection)
   const [sharedPage, setSharedPage] = useState(initialSharedPage)
   const [sharedLoadError, setSharedLoadError] = useState(initialSharedLoadError)
   const [retryingShared, setRetryingShared] = useState(false)
-  const [accessByOwner, setAccessByOwner] = useState<Record<string, boolean>>({})
+  const [accessByOwner, setAccessByOwner] = useState<Record<string, boolean | null>>({})
   const [creating, setCreating] = useState(false)
   // The household that replaced a pressed button and takes its focus, or 'none' when none was found.
   const [arrival, setArrival] = useState<string | null>(null)
@@ -75,7 +77,7 @@ export function HouseholdManager({
     setCreating(true)
     const pressedElsewhere = watchPressElsewhere()
     try {
-      const { household } = await createHousehold({})
+      const { household } = await createHouseholdOnce({})
       setOwnedSection({
         household,
         isOwner: true,

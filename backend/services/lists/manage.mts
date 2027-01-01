@@ -63,6 +63,7 @@ export async function createOwnedList(
   currentUserId: string,
   provenance: ContentProvenance,
   input: CreateOwnedListInput,
+  idempotencyKey: string | null = null,
 ) {
   assertValidListName(input.name)
   assertValidListDescription(input.description)
@@ -70,6 +71,7 @@ export async function createOwnedList(
     name: input.name,
     description: input.description ?? null,
     visibility: input.visibility ?? 'private',
+    idempotencyKey,
   })
 }
 

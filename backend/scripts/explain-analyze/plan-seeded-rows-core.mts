@@ -59,7 +59,7 @@ export const CORE_SEEDED_ROWS_BY_RELATION: Readonly<Record<string, number>> = {
   community_agent_prompts: prompt.COMMUNITY_AGENT_PROMPT_TOTAL_ROWS + 4,
   agent_prompts: prompt.COMMUNITY_AGENT_PROMPT_TOTAL_ROWS + 4,
   user_lists: 3,
-  user_list_posts: 1_080,
+  user_list_posts: 8_580,
   oauth_authorizations: 3,
   communities: 21_261 + 1 + prompt.COMMUNITY_AGENT_PROMPT_NOISE_COMMUNITIES,
   mv_community_search_counts: 21_261,

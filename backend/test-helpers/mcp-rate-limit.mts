@@ -76,4 +76,29 @@ export function registerMcpRateLimitTests({
     ])
     expect(events.at(-1)?.correlation_id).toBe(limited.headers['x-correlation-id'])
   })
+
+  it('returns 429 with Retry-After for unauthenticated requests before returning 401', async () => {
+    overrideDynamicConfigFieldsForTest(routeRateLimitConfig, {
+      enabled: true,
+      anon_write: 1,
+      anon_write_ttl: 45,
+    })
+    const ip = nextTestRequestIp()
+    const postUnauthorized = () =>
+      createRequest()
+        .post(route)
+        .set('Content-Type', 'application/json')
+        .set('Authorization', 'Bearer invalid-token')
+        .set('x-forwarded-for', ip)
+        .send(MCP_LIST_BODY)
+
+    for (let call = 0; call < ALLOWED_CALLS; call++) {
+      const response = await postUnauthorized().expect(401)
+      expect(response.headers['www-authenticate']).toContain('Bearer')
+    }
+
+    const limited = await postUnauthorized().expect(429)
+    expect(limited.headers['retry-after']).toBe('45')
+    expect(limited.headers['www-authenticate']).toBeUndefined()
+  })
 }

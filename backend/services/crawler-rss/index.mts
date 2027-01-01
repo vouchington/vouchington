@@ -48,6 +48,8 @@ export default async function CrawlerRss(
   // responseBodyReader below — FeedTransport.fetch must return a bare Response, so the
   // body-phase signal can't travel through the return value.
   let bodyPhaseSignal: AbortSignal | undefined
+  // The package result keeps only the cache validators.
+  let link: string | null = null
 
   const transport: FeedTransport = {
     fetch: async (requestUrl, requestOptions) => {
@@ -62,6 +64,7 @@ export default async function CrawlerRss(
         startedAt,
       })
       bodyPhaseSignal = responseSignal
+      link = response.headers.get('link')
       return response
     },
   }
@@ -101,6 +104,7 @@ export default async function CrawlerRss(
     trackCrawlerRequest('rss', domain, result.responseCode, duration, true)
     return {
       ...result,
+      headers: { ...result.headers, link },
       contentSha256: result.contentSha256 ? Buffer.from(result.contentSha256) : null,
     }
   } catch (err) {

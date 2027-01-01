@@ -77,7 +77,11 @@ async function runModerationAppealScenario(
     publicResponse: 'A human-reviewed response.',
   })
   if (input.action.type === 'approve') {
-    const updated = await approveModerationAppeal(administrator.id, appeal.id)
+    const updated = await approveModerationAppeal(
+      administrator.id,
+      appeal.id,
+      'A human-reviewed response.',
+    )
     return observeServerBoundary(
       {
         status: updated.status,
@@ -88,7 +92,7 @@ async function runModerationAppealScenario(
       { strategy: 'server-response' },
     )
   }
-  await approveModerationAppeal(administrator.id, appeal.id)
+  await approveModerationAppeal(administrator.id, appeal.id, 'A human-reviewed response.')
   if (input.action.type === 'send') {
     const updated = await sendApprovedModerationAppealResolution(administrator.id, appeal.id)
     return observeServerBoundary(
@@ -134,7 +138,7 @@ async function runModerationAppealScenario(
   await updateModerationAppealDraft(administrator.id, probe.id, {
     publicResponse: 'A human-reviewed response.',
   })
-  await approveModerationAppeal(administrator.id, probe.id)
+  await approveModerationAppeal(administrator.id, probe.id, 'A human-reviewed response.')
   await sendApprovedModerationAppealResolution(administrator.id, probe.id)
   await resolveModerationAppealAccept(administrator, probe.id, 'staff_or_user')
   const resolvedProbe = await getModerationAppealByIdFromPrimary(probe.id)

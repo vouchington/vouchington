@@ -1,9 +1,10 @@
+import { EditRetry } from '@/lib/edit-retry'
 import { uploadPostProof } from '@/lib/api/client/post-proof'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { useUiLocale } from '@/lib/i18n/ui-locale-context'
 import { getContributionLimitDisplayMessages } from '@/lib/api/contribution-limit-message'
 import { getPostMarkdownLimitDisplayMessages } from '@/lib/api/post-markdown-limit-message'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { apiErrorText, isPostWriteConflict } from '@/lib/api/display-message'
 import { ApiError } from '@vouchington/api-client'
 import onError, { onSuccess } from '@/lib/on-error'
@@ -49,6 +50,7 @@ export function usePostFormSubmit({
 }) {
   const t = useTranslations()
   const uiLocale = useUiLocale()
+  const retry = useRef(new EditRetry())
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [isSaved, setIsSaved] = useState(false)
   const [usernameDialogOpen, setUsernameDialogOpen] = useState(false)
@@ -58,7 +60,7 @@ export function usePostFormSubmit({
     setIsSubmitting(true)
     let shouldResetSubmitting = true
     try {
-      const saved = await submitPost(submitInput(), t)
+      const saved = await submitPost(submitInput(), t, retry.current)
       shouldResetSubmitting = false
       let proofUploadFailed = false
       if (!isEdit && proofFile) {

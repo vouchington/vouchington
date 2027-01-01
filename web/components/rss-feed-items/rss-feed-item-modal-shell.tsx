@@ -153,7 +153,7 @@ export function RssFeedItemModalShell({
     >
       <DialogContent
         {...modalInteractions(currentItemId)}
-        className='grid max-h-[85vh] w-[calc(100vw-1rem)] max-w-4xl min-w-0 grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden p-3 sm:w-[calc(100vw-2rem)] sm:p-4'
+        className='grid max-h-[85vh] w-[calc(100vw-1rem)] max-w-4xl min-w-0 grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden px-4 py-3 sm:w-[calc(100vw-2rem)] sm:py-4'
         data-pw='rss-feed-item-modal'
       >
         <DialogDescription className='sr-only'>

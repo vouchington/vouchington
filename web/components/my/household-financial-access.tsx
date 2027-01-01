@@ -1,5 +1,6 @@
 'use client'
 
+import { mayHaveCommitted } from '@/lib/api/write-outcome'
 import { useState } from 'react'
 import { ApiError } from '@vouchington/api-client'
 import { focusIfLost } from '@/lib/focus/focus-if-lost'
@@ -12,9 +13,9 @@ interface Props {
   householdId: string
   /** True on the owner's view of a member; false on the member's view of their own row. */
   isOwner: boolean
-  granted: boolean
+  granted: boolean | null
   /** Consent is to the owner, so the page shows it in every household shared with them. */
-  onChange: (granted: boolean) => void
+  onChange: (granted: boolean | null) => void
 }
 
 export function HouseholdFinancialAccess({ householdId, isOwner, granted, onChange }: Props) {
@@ -67,6 +68,7 @@ export function HouseholdFinancialAccess({ householdId, isOwner, granted, onChan
         })
         return
       }
+      if (mayHaveCommitted(err)) onChange(null)
       onError(err, { fallback: t('settings.householdFinancialAccess.updateFailed') })
     } finally {
       setPending(false)
@@ -79,9 +81,11 @@ export function HouseholdFinancialAccess({ householdId, isOwner, granted, onChan
         className='text-sm text-muted-foreground'
         data-pw='household-financial-access-status'
       >
-        {granted
-          ? t('settings.householdFinancialAccess.youAllowed')
-          : t('settings.householdFinancialAccess.youNotAllowed')}
+        {granted === null
+          ? t('settings.householdFinancialAccess.updateFailed')
+          : granted
+            ? t('settings.householdFinancialAccess.youAllowed')
+            : t('settings.householdFinancialAccess.youNotAllowed')}
       </p>
       <Button
         size='sm'
@@ -89,11 +93,11 @@ export function HouseholdFinancialAccess({ householdId, isOwner, granted, onChan
         loading={pending}
         disabled={pending}
         onClick={() => {
-          void change(!granted)
+          void change(granted === false)
         }}
         data-pw='household-financial-access-toggle'
       >
-        {granted
+        {granted !== false
           ? t('settings.householdFinancialAccess.remove')
           : t('settings.householdFinancialAccess.allow')}
       </Button>

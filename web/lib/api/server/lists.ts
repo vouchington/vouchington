@@ -7,6 +7,7 @@ import type {
   FollowedListsResponseBody,
   ListsSearchResponseBody,
   ListItemsResponseBody,
+  ListsFeedResponseBody,
 } from '@/types/api-responses'
 
 interface GetOptions {
@@ -30,6 +31,12 @@ export const getListItems = cache(
   async (listId: string, options: GetOptions = {}): Promise<ListItemsResponseBody> => {
     return serverApi.get<ListItemsResponseBody>(`/api/v1/lists/${listId}/items`, options)
   },
+)
+
+export const getFollowedFeed = cache(async (after: string | undefined, limit: number) =>
+  serverApi.get<ListsFeedResponseBody>('/api/v1/lists/feed', {
+    searchParams: { after, limit },
+  }),
 )
 
 export const getMyLists = cache(

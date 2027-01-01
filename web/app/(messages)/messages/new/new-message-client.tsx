@@ -46,6 +46,7 @@ export function NewMessageClient({ currentUserId }: Props) {
   const [body, setBody] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [isSent, setIsSent] = useState(false)
+  const createConversationOnce = useAddOnce(createDirectConversation)
   const sendMessageOnce = useAddOnce(
     ({ conversationId, text }: { conversationId: string; text: string }, key) =>
       sendDirectMessage(
@@ -98,14 +99,17 @@ export function NewMessageClient({ currentUserId }: Props) {
     let conversation = created?.recipientIds === recipientIds ? created.conversation : null
     try {
       if (!conversation) {
-        conversation = (await createDirectConversation(userIds)).conversation
+        conversation = (await createConversationOnce(userIds.toSorted())).conversation
         createdRef.current = { recipientIds, conversation }
       }
       const conversationId = conversation.id
       const text = body.trim()
       await sendMessageOnce({ conversationId, text })
       setIsSent(true)
-      sidebar?.prependConversation(conversation)
+      sidebar?.prependConversation({
+        ...conversation,
+        participant_usernames: recipients.flatMap(user => (user.username ? [user.username] : [])),
+      })
       router.push(`/messages/${conversation.id}`)
     } catch (err) {
       if (conversation && err instanceof ApiError && err.status === 412) {

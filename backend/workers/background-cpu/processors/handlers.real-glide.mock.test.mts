@@ -101,6 +101,18 @@ describe('background-cpu production routing through real GlideMQ', () => {
       expect(states.map(state => state.lingua_rs_detected_language)).toEqual(['en', 'en'])
     })
 
+    it('acknowledges replay of a purged private upload', async ({ signal }) => {
+      const { queue, events } = await startWorker(signal)
+      const completed = waitForQueueDomainTestResult(once(events, 'completed', { signal }), signal)
+      const definition = requireBackgroundCpuJob('content-analysis.private-media')
+      const job = await trackMutation(signal, () =>
+        queue.add(definition.name, { id: randomUUID() }, definition.options),
+      )
+      if (!job) throw new Error('Expected private media job')
+      const [event] = await completed
+      expect(event).toMatchObject({ jobId: job.id })
+    })
+
     it('rejects a staydown hash job without its image id', async ({ signal }) => {
       const { queue, events } = await startWorker(signal)
       const failed = waitForQueueDomainTestResult(once(events, 'failed', { signal }), signal)

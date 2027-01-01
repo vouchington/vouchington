@@ -250,7 +250,10 @@ describe('POST /api/v1/appeals/:id/approval and /delivery', () => {
   it('approval succeeds and delivery succeeds after approval', async () => {
     const request = createRequest()
     await request.authenticateAs(staff)
-    const approveResponse = await request.post(`/api/v1/appeals/${appealId}/approval`).expect(200)
+    const approveResponse = await request
+      .post(`/api/v1/appeals/${appealId}/approval`)
+      .send({ public_response: 'Approved appeal response' })
+      .expect(200)
     expect(approveResponse.body.appeal.approved_at).not.toBeNull()
 
     const deliveryResponse = await request.post(`/api/v1/appeals/${appealId}/delivery`).expect(200)

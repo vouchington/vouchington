@@ -11,9 +11,10 @@ const STAGING_WORKER_POOLS = {
   PG_WRITE_POOL_MIN: '2',
   PG_WRITE_POOL_MAX: '4',
 }
-// The API has half a CPU, so one page load must not open many connections at once.
+// The API has half a CPU, so one page load must not open many connections at once. Every read
+// connection stays open: each holds its own prepared statement plans, and a new one plans them again.
 const STAGING_API_POOLS = {
-  PG_READ_POOL_MIN: '2',
+  PG_READ_POOL_MIN: '4',
   PG_READ_POOL_MAX: '4',
   PG_WRITE_POOL_MIN: '1',
   PG_WRITE_POOL_MAX: '3',

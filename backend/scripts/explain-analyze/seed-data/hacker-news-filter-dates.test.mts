@@ -34,4 +34,13 @@ describe('hackerNewsFilterDates', () => {
     const dayBefore = datesAt(new Date('2026-12-31T15:59:59.999Z'))
     expect(dayBefore.decisionInstant.getTime()).toBe(dayBefore.dayAnchorMs)
   })
+
+  it('dates RSS items on the anchor day, whatever the month end does to the posts', () => {
+    const rssDate = (now: string) => datesAt(new Date(now)).rssPublishedAt.toISOString()
+
+    expect(rssDate('2026-12-20T16:30:00.000Z')).toBe('2026-12-20T12:00:00.000Z')
+    expect(rssDate('2026-12-31T16:30:00.000Z')).toBe('2026-12-31T12:00:00.000Z')
+    expect(rssDate('2027-01-01T15:59:59.999Z')).toBe('2026-12-31T12:00:00.000Z')
+    expect(rssDate('2027-01-01T16:30:00.000Z')).toBe('2027-01-01T12:00:00.000Z')
+  })
 })

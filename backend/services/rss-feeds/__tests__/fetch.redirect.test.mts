@@ -74,14 +74,14 @@ describe('fetch.redirect', () => {
         responseCode: 308,
         feed: null,
         contentSha256: null,
-        headers: { etag: null, lastModified: null },
+        headers: { etag: null, lastModified: null, link: null },
         redirect: { location: redirectLocation, isPermanent: true },
       })
       .mockResolvedValueOnce({
         responseCode: 200,
         feed: mockFeed,
         contentSha256: mockContentSha256,
-        headers: { etag: null, lastModified: null },
+        headers: { etag: null, lastModified: null, link: null },
       })
 
     await fetchRssFeedForTest(feed.id, 0)
@@ -101,14 +101,14 @@ describe('fetch.redirect', () => {
         responseCode: 307,
         feed: null,
         contentSha256: null,
-        headers: { etag: null, lastModified: null },
+        headers: { etag: null, lastModified: null, link: null },
         redirect: { location: redirectLocation, isPermanent: false },
       })
       .mockResolvedValueOnce({
         responseCode: 200,
         feed: mockFeed,
         contentSha256: mockContentSha256,
-        headers: { etag: null, lastModified: null },
+        headers: { etag: null, lastModified: null, link: null },
       })
 
     await fetchRssFeedForTest(feed.id, 0)
@@ -126,7 +126,7 @@ describe('fetch.redirect', () => {
       responseCode: 301,
       feed: null,
       contentSha256: null,
-      headers: { etag: null, lastModified: null },
+      headers: { etag: null, lastModified: null, link: null },
       redirect: { location: feed.feedUrl, isPermanent: true },
     })
 
@@ -145,7 +145,7 @@ describe('fetch.redirect', () => {
       responseCode: 302,
       feed: null,
       contentSha256: null,
-      headers: { etag: null, lastModified: null },
+      headers: { etag: null, lastModified: null, link: null },
       redirect: { location: redirectLocation, isPermanent: false },
     })
 
@@ -167,7 +167,7 @@ describe('fetch.redirect', () => {
         responseCode: 302,
         feed: null,
         contentSha256: null,
-        headers: { etag: null, lastModified: null },
+        headers: { etag: null, lastModified: null, link: null },
         redirect: { location: redirectLocation, isPermanent: false },
       })
       .mockRejectedValueOnce(new CrawlerHttpClientError(redirectLocation, 404, 50))
@@ -188,14 +188,14 @@ describe('fetch.redirect', () => {
         responseCode: 308,
         feed: null,
         contentSha256: null,
-        headers: { etag: null, lastModified: null },
+        headers: { etag: null, lastModified: null, link: null },
         redirect: { location: canonicalUrl, isPermanent: true },
       })
       .mockResolvedValueOnce({
         responseCode: 200,
         feed: mockFeed,
         contentSha256: mockContentSha256,
-        headers: { etag: null, lastModified: null },
+        headers: { etag: null, lastModified: null, link: null },
       })
 
     await fetchRssFeedForTest(sourceFeed.id, 0)

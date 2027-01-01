@@ -49,6 +49,10 @@ export const BACKGROUND_ORDERING_CAPS = {
   'follower-distributions': 5,
   'rss-feeds': 5,
   'rss-feeds:dispatcher': 1,
+  // Hub requests and their sweep. Kept apart so a slow hub cannot delay feed fetches.
+  'rss-feeds:websub': 2,
+  // Tells our own hub which of our feeds changed.
+  'rss-feeds:websub-ping': 2,
   'fediverse-instances': 5,
   'urls-domains-blacklist': 5,
   'urls-domains-blacklist:dispatcher': 1,

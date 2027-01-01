@@ -41,9 +41,13 @@ describe('messages client api helpers', () => {
       const conversation = { id: 'conv-1', channel_type: 'direct_message' }
       mockPost.mockResolvedValueOnce({ conversation })
 
-      const result = await createDirectConversation(['user-123'])
+      const result = await createDirectConversation(['user-123'], 'group-key')
 
-      expect(mockPost).toHaveBeenCalledWith('/api/v1/my/messages', { user_ids: ['user-123'] })
+      expect(mockPost).toHaveBeenCalledWith(
+        '/api/v1/my/messages',
+        { user_ids: ['user-123'] },
+        { headers: { 'Idempotency-Key': 'group-key' } },
+      )
       expect(result).toEqual({ conversation })
     })
   })

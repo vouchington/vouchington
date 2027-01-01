@@ -17,6 +17,18 @@ export const writeExclusions: readonly WriteExclusion[] = [
   ...accountExclusions,
   ...exclusions(
     'recorded-no-tool',
+    'Binary uploads require a signed storage PUT. Application clients manage upload state and image attachments.',
+    [
+      'POST /images/upload-url',
+      'POST /images/:id/completions',
+      'PUT /posts/:idOrSlug/images',
+      'POST /media/upload-url',
+      'POST /media/:id/completions',
+      'DELETE /media/:id',
+    ],
+  ),
+  ...exclusions(
+    'recorded-no-tool',
     'Only administrators in the web evaluation workspace can confirm pairs and apply embedding thresholds.',
     [
       'POST /embedding-calibration/samples',

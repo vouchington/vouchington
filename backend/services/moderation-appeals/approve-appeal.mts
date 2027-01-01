@@ -1,10 +1,11 @@
+import { ecmaScriptTrimCharacters } from '@modules/utils/trim-characters'
 import type { ModerationAppealResponse } from './types.mts'
 import { write } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import assert from 'http-assert'
 import type { PrivateUser } from '@services/users/types'
 import type { ModerationAppeal } from './config.mts'
-import { getModerationAppealAfterMutation } from './get.mts'
+import { getModerationAppealAfterMutation, getModerationAppealByIdFromPrimary } from './get.mts'
 
 type ApprovedAppeal = Pick<
   ModerationAppeal,
@@ -20,10 +21,16 @@ type ApprovedAppeal = Pick<
 export async function approveModerationAppeal(
   staffUserId: string,
   appealId: string,
+  reviewed: string | { latestLifecycleChangeId: string },
   viewer?: PrivateUser | null,
 ): Promise<ModerationAppealResponse> {
+  if (typeof reviewed === 'string') assert(reviewed.trim(), 422, 'Appeal response cannot be blank')
+  const match =
+    typeof reviewed === 'string'
+      ? sql`public_response = ${reviewed}`
+      : sql`lifecycle_revision_token = ${reviewed.latestLifecycleChangeId}`
   const now = new Date()
-  const { rows } = await write<ApprovedAppeal>(sql`/* approveModerationAppeal */
+  const statement = sql`/* approveModerationAppeal */
     WITH lifecycle_change_id AS (
       SELECT uuidv7() AS id
     ),
@@ -35,7 +42,9 @@ export async function approveModerationAppeal(
       WHERE id = ${appealId}
         AND sent_at IS NULL
         AND resolved_at IS NULL
-        AND public_response IS NOT NULL
+        AND approved_at IS NULL
+        AND char_length(btrim(public_response, ${ecmaScriptTrimCharacters})) > 0
+        AND `.append(match).append(sql`
       RETURNING
         id, drafted_at, edited_at, approved_at, sent_at, resolved_at, resolution_action
     ),
@@ -58,6 +67,16 @@ export async function approveModerationAppeal(
     )
     SELECT * FROM updated
   `)
-  assert(rows[0], 404, 'Appeal not found, already sent, or has no public response to approve')
+  const { rows } = await write<ApprovedAppeal>(statement)
+  if (!rows[0]) {
+    const appeal = await getModerationAppealByIdFromPrimary(appealId)
+    assert(
+      appeal && !appeal.sent_at && !appeal.resolved_at && appeal.public_response != null,
+      404,
+      'Appeal not found, already sent, or has no public response to approve',
+    )
+    assert(appeal.public_response.trim(), 422, 'Appeal response cannot be blank')
+    assert(false, 409, 'Appeal changed. Review the current response before approving.')
+  }
   return getModerationAppealAfterMutation(appealId, { viewer })
 }

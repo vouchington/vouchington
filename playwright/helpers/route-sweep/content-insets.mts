@@ -44,8 +44,10 @@ export function readContentInsets(main: Element): string[] {
         const style = getComputedStyle(child)
         // Content taken out of the flow does not set the margin.
         if (style.position === 'absolute' || style.position === 'fixed') continue
-        // Settings pages are centred by design, and only this shell may do it.
-        const centredShell = child.matches('[data-pw="my-page-shell"]')
+        // Settings pages are centred by design. Only their shell may do it, and only evenly.
+        const centredShell =
+          child.matches('[data-pw="my-page-shell"][data-centered]') &&
+          Math.abs(px(style.marginLeft) - px(style.marginRight)) <= 1
         const childLeft = outerLeft + (centredShell ? 0 : px(style.marginLeft))
         const childRight = outerRight + (centredShell ? 0 : px(style.marginRight))
         const bordered = px(style.borderLeftWidth) > 0 && px(style.borderRightWidth) > 0

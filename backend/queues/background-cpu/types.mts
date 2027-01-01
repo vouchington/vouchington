@@ -127,6 +127,7 @@ export type BackgroundCpuJobPayloads = {
   'content-analysis.community': { id: string }
   'content-analysis.user': { id: string }
   'content-analysis.topic': { id: string }
+  'content-analysis.private-media': { id: string }
   'content-analysis.staydown-hash': { id: string }
   'content-analysis.backfill_posts': { cursor?: LanguageDetectionBackfillCursor }
   'content-analysis.backfill_rss_feed_items': { cursor?: LanguageDetectionBackfillCursor }

@@ -63,3 +63,11 @@ export function isYouTubeChannelPageUrl(url: string): boolean {
   }
   return false
 }
+
+/** Returns the channel id of a YouTube channel Atom feed URL, or null for any other URL. */
+export function getYouTubeFeedChannelId(feedUrl: string): string | null {
+  const segments = parseYouTubeChannelPathSegments(feedUrl)
+  if (segments?.join('/') !== 'feeds/videos.xml') return null
+  const channelId = new URL(feedUrl).searchParams.get('channel_id')
+  return channelId && YOUTUBE_CHANNEL_ID_PATTERN.test(channelId) ? channelId : null
+}

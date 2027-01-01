@@ -23,6 +23,7 @@ import {
   setTestPurgeCommunityLifecycle,
 } from '@voucha/test-helpers/user-purge-communities'
 import { getCommunity } from '../../communities/get.mts'
+import { settleCacheFills } from '@voucha/test-helpers/settle-cache-fills'
 import { getCommunityMember } from '../../communities/members/get.mts'
 import { listNotifications } from '../../notifications/list.mts'
 import { cleanupSoftDeletedUser } from '../cleanup-soft-deleted-user.mts'
@@ -176,11 +177,17 @@ describe('community preservation during final user purge', () => {
       await expect(getCommunityMember(community.id, selected.user_id)).resolves.toMatchObject({
         role: 'owner',
       })
+      // A reader can fill either key between ownership transfer and final purge.
+      const before = await settleCacheFills(() =>
+        Promise.all([getCommunity(community.id), getCommunity(community.slug)]),
+      )
+      expect(before.map(result => result?.owner?.id)).toEqual([owner.id, owner.id])
       await expect(cleanupSoftDeletedUser(owner.id, window.upperBoundDate)).resolves.toMatchObject({
         deleted: 1,
         hasMore: false,
       })
       await expect(getTestUserRaw(owner.id)).resolves.toBeNull()
+      await expect(getCommunity(community.slug)).resolves.toMatchObject({ owner: null })
       await expect(getCommunity(community.id)).resolves.toMatchObject({
         id: community.id,
         created_by_id: owner.id,

@@ -28,6 +28,7 @@ const AdminModerationButton = dynamic<Parameters<typeof AdminModerationButtonCom
 )
 
 export function PostCardFooter({
+  commentHref,
   post,
   routePath,
   election,
@@ -44,6 +45,7 @@ export function PostCardFooter({
 }: {
   post: Post
   routePath: string
+  commentHref?: string
   election?: PostElection
   electionVote?: ElectionVote
   commentCount: number
@@ -97,7 +99,7 @@ export function PostCardFooter({
       ) : null}
       <Link
         prefetch={false}
-        href={getPostPath(routePath, post)}
+        href={commentHref ?? getPostPath(routePath, post)}
         className='flex items-center gap-1 hover:text-foreground'
       >
         <CommentCountIcon className='h-3 w-3' />

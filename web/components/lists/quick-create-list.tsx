@@ -1,5 +1,6 @@
 'use client'
 
+import { useAddOnce } from '@/hooks/use-add-once'
 import { useId, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { CharacterLimitError } from '@/components/shared/character-limit-error'
@@ -25,6 +26,7 @@ export function QuickCreateList({
   onCreated: (list: List) => void
 }) {
   const t = useTranslations()
+  const createListOnce = useAddOnce(createList)
   const router = useRouter()
   const id = useId()
   const [name, setName] = useState('')
@@ -35,7 +37,7 @@ export function QuickCreateList({
     if (saving || nameTooLong) return
     onSavingChange(true)
     try {
-      const { list } = await createList({ name: name.trim() })
+      const { list } = await createListOnce({ name: name.trim() })
       announceListChange({ type: 'created', list })
       onSuccess(t('extracted.lists.listFormDialog.listCreated_a0ab8685'))
       setName(current => (current === name ? '' : current))

@@ -153,3 +153,23 @@ export async function deleteTestModerationAppeal(appealId: string): Promise<void
     WHERE id = ${appealId}::uuid
   `)
 }
+
+/** Seed an already approved response so delivery validation runs independently of approval. */
+export async function setTestApprovedAppealResponse(
+  appealId: string,
+  staffId: string,
+  response: string,
+) {
+  await write(sql`/* setTestApprovedAppealResponse */
+ UPDATE moderation_appeals SET approved_at = CURRENT_TIMESTAMP, approved_by_id = ${staffId}, public_response = ${response} WHERE id = ${appealId}`)
+}
+
+export async function hasTestAppealNotification(appealId: string) {
+  const { rows } = await write(sql`/* hasTestAppealNotification */
+    SELECT 1 FROM notifications
+    WHERE moderation_appeal_id = ${appealId}
+      AND kind = 'moderation_appeal_resolved'
+    LIMIT 1
+  `)
+  return rows.length > 0
+}

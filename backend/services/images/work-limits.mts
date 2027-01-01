@@ -2,6 +2,9 @@ import { DynamicConfig } from '@data-stores/valkey'
 import { getBoundedPositiveIntegerField } from 'valkyries/dynamic-config'
 
 const defaultFields = {
+  media_audio_bytes: 104857600,
+  media_video_bytes: 524288000,
+  media_daily_cap: 10,
   cleanup_batch_size: 100,
   deletion_page_size: 100,
   recovery_threshold_hours: 1,
@@ -10,6 +13,9 @@ const defaultFields = {
 
 /** Hard ceilings for the current runtime configuration contract. */
 export const imagesWorkMaxValues = {
+  media_audio_bytes: 268435456,
+  media_video_bytes: 1073741824,
+  media_daily_cap: 100,
   cleanup_batch_size: 1000,
   deletion_page_size: 1000,
   recovery_threshold_hours: 72,
@@ -19,6 +25,9 @@ export const imagesWorkMaxValues = {
 export const imagesWorkConfig = new DynamicConfig({
   key: 'images-work-config',
   fieldTypes: {
+    media_audio_bytes: 'number',
+    media_video_bytes: 'number',
+    media_daily_cap: 'number',
     cleanup_batch_size: 'number',
     deletion_page_size: 'number',
     recovery_threshold_hours: 'number',

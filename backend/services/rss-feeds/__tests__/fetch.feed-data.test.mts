@@ -41,7 +41,7 @@ describe('fetch.feed-data', () => {
       responseCode: 200,
       feed: defaultFeed,
       contentSha256: defaultContentSha256,
-      headers: { etag: null, lastModified: null },
+      headers: { etag: null, lastModified: null, link: null },
     })
   })
 
@@ -124,7 +124,7 @@ describe('fetch.feed-data', () => {
         responseCode,
         feed: responseCode === 200 ? parsedFeed : null,
         contentSha256: responseCode === 200 ? fetchContentSha256 : null,
-        headers: { etag: null, lastModified: null },
+        headers: { etag: null, lastModified: null, link: null },
       })
 
       const result = await fetchRssFeedForTest(feed.id, 0)
@@ -143,7 +143,7 @@ describe('fetch.feed-data', () => {
         responseCode: 200,
         feed: parseFeedDocument(changedXml).feed,
         contentSha256: createHash('sha256').update(changedXml).digest(),
-        headers: { etag: null, lastModified: null },
+        headers: { etag: null, lastModified: null, link: null },
       })
       await fetchRssFeedForTest(feed.id, 0)
 
@@ -200,19 +200,19 @@ describe('fetch.feed-data', () => {
         responseCode: 200,
         feed: fixtureFeed,
         contentSha256: fixtureContentSha256,
-        headers: { etag: '"etag-1"', lastModified: 'Wed, 21 Oct 2015 07:28:00 GMT' },
+        headers: { etag: '"etag-1"', lastModified: 'Wed, 21 Oct 2015 07:28:00 GMT', link: null },
       })
       .mockResolvedValueOnce({
         responseCode: 304,
         feed: null,
         contentSha256: null,
-        headers: { etag: null, lastModified: null },
+        headers: { etag: null, lastModified: null, link: null },
       })
       .mockResolvedValueOnce({
         responseCode: 200,
         feed: fixtureFeed,
         contentSha256: fixtureContentSha256,
-        headers: { etag: null, lastModified: null },
+        headers: { etag: null, lastModified: null, link: null },
       })
 
     const firstResult = await fetchRssFeedForTest(feed.id, 0)
@@ -251,7 +251,7 @@ describe('fetch.feed-data', () => {
       responseCode: 304,
       feed: null,
       contentSha256: null,
-      headers: { etag: null, lastModified: null },
+      headers: { etag: null, lastModified: null, link: null },
     })
 
     const result = await fetchRssFeedForTest(feed.id, 0)
@@ -287,7 +287,7 @@ describe('fetch.feed-data', () => {
       responseCode: 304,
       feed: null,
       contentSha256: null,
-      headers: { etag: '"new-etag"', lastModified: 'Mon, 01 Jan 0001 00:00:00 +0000' },
+      headers: { etag: '"new-etag"', lastModified: 'Mon, 01 Jan 0001 00:00:00 +0000', link: null },
     })
 
     const result = await fetchRssFeedForTest(feed.id, 0)

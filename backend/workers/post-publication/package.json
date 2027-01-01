@@ -22,12 +22,15 @@
     "@queues/post-publication": "workspace:^",
     "@queues/psql": "workspace:^",
     "@queues/rss-feed-maintenance": "workspace:^",
+    "@queues/rss-feeds": "workspace:^",
     "@queues/sitemaps": "workspace:^",
     "@queues/vote-aggregation": "workspace:^",
     "@services/activitypub-delivery": "workspace:^",
     "@services/entity-cache": "workspace:^",
     "@services/post-publication": "workspace:^",
     "@services/posts": "workspace:^",
+    "@services/rss-xml": "workspace:^",
+    "@ts-shared/cache": "workspace:^",
     "@voucha/types": "workspace:^"
   },
   "devDependencies": {

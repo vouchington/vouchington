@@ -11,10 +11,15 @@ import type {
 
 export function createDirectConversation(
   userIds: string[],
+  idempotencyKey: string,
 ): Promise<{ conversation: DirectConversation }> {
-  return clientApi.post<{ conversation: DirectConversation }>('/api/v1/my/messages', {
-    user_ids: userIds,
-  })
+  return clientApi.post<{ conversation: DirectConversation }>(
+    '/api/v1/my/messages',
+    {
+      user_ids: userIds,
+    },
+    { headers: { 'Idempotency-Key': idempotencyKey } },
+  )
 }
 
 interface AddParticipantResponse {

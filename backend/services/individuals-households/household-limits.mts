@@ -19,7 +19,8 @@ import type { HouseholdRow } from './types.mts'
 export async function insertOwnedHousehold(
   userId: string,
   options: QueryOptions,
-): Promise<HouseholdRow> {
+  idempotencyKey: string | null = null,
+): Promise<{ household: HouseholdRow; created: boolean }> {
   const { householdsPerUser } = getHouseholdLimits()
   const { rows: ownedRows } = await write<{ count: number }>(
     sql`/* insertOwnedHousehold:count */
@@ -29,19 +30,30 @@ export async function insertOwnedHousehold(
     options,
   )
   const owned = ownedRows[0]?.count ?? 0
-  if (owned >= householdsPerUser) {
-    throw createCodedError(409, 'Household limit reached', HOUSEHOLD_LIMIT_REACHED)
-  }
-  const { rows } = await write<HouseholdRow>(
-    sql`/* insertOwnedHousehold */
-      INSERT INTO households (owner_user_id)
-      VALUES (${userId})
+  if (owned < householdsPerUser) {
+    const { rows } = await write<HouseholdRow>(
+      sql`/* insertOwnedHousehold */
+      INSERT INTO households (owner_user_id, idempotency_key)
+      VALUES (${userId}, ${idempotencyKey})
+      ON CONFLICT (idempotency_key, owner_user_id) WHERE idempotency_key IS NOT NULL DO NOTHING
       RETURNING id, owner_user_id, updated_at`,
-    options,
-  )
-  const household = rows[0]
-  if (!household) throw createCodedError(409, 'Household limit reached', HOUSEHOLD_LIMIT_REACHED)
-  return household
+      options,
+    )
+    const household = rows[0]
+    if (household) return { household, created: true }
+  }
+  // At the cap the last successful create may be the one whose response was lost.
+  // A lagging replica could miss that household and incorrectly refuse the retry.
+  if (idempotencyKey) {
+    const { rows } = await write<HouseholdRow>(
+      sql`/* insertOwnedHousehold:replay */
+        SELECT id, owner_user_id, updated_at FROM households
+        WHERE idempotency_key = ${idempotencyKey} AND owner_user_id = ${userId}`,
+      options,
+    )
+    if (rows[0]) return { household: rows[0], created: false }
+  }
+  throw createCodedError(409, 'Household limit reached', HOUSEHOLD_LIMIT_REACHED)
 }
 
 export type HouseholdMemberInsert = {

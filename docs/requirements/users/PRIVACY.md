@@ -99,8 +99,11 @@ surfaces remain owner/admin-only unless a separate product change adds public pr
   when the audience does not include them or when either side blocks the other; the owner and
   administrators pass the audience check. The RSS feed reads as a signed-out visitor and exists only
   for `everyone`.
-  The history lists shares to all followers, never sends, and leaves out withdrawn or failed shares
-  and items the viewer may not see now. Retention bounds how far back it goes
+  The history lists shares to all followers, never sends, and leaves out withdrawn or failed shares.
+  Each viewer sees only items they can read now. When the sharer loses access, only they see an
+  “Item unavailable” row with their note, the date and a Remove button. The API and MCP return
+  the share ID for withdrawal and omit all source details. RSS and followers’ feeds never include
+  unavailable rows. Retention bounds how far back the history goes
   (`profile_share_retention_days`, a
   [runtime setting](../../overview/architecture/dynamic-config.md)).
 - **Notes on sends**: A note on something sent to followers is kept for at least 7 days, and after

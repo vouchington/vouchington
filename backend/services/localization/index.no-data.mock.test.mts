@@ -20,6 +20,7 @@ describe('localization service', () => {
   afterEach(() => {
     for (const context of contexts.splice(0)) context.close()
     vi.unstubAllEnvs()
+    vi.restoreAllMocks()
   })
 
   it('resolves public batches, headers, and client errors', async () => {
@@ -72,6 +73,30 @@ describe('localization service', () => {
     ).toBe(304)
     expect(() => localizationGetResult({}, undefined)).toThrow(/consumer is required/)
     expect(context.getLocalizationDatabase().revision).toBe(payload.revision)
+  })
+
+  it('sends known copy with a short lifetime and logs when a selector is unknown', async () => {
+    const context = await useSampleCatalog()
+    const warn = vi.spyOn(console, 'warn').mockReturnValue(undefined)
+    const resolve = (selectors: string[]) =>
+      context.resolver.resolvePublicLocalizationBatch({
+        consumer: 'web',
+        locales: ['en'],
+        selectors,
+      })
+
+    const complete = resolve(['nav.home'])
+    expect(warn).not.toHaveBeenCalled()
+
+    const incomplete = resolve(['nav.home', 'web.route.newer'])
+    expect(incomplete.messages).toEqual({ 'nav.home': 'Home' })
+    expect(incomplete.ttlSeconds).toBe(30)
+    expect(incomplete.ttlSeconds).toBeLessThan(complete.ttlSeconds)
+    expect(warn).toHaveBeenCalledExactlyOnceWith('localization_selectors_unknown', {
+      consumer: 'web',
+      revision: context.database.revision,
+      unknownSelectors: ['web.route.newer'],
+    })
   })
 
   it('caches one owned SQLite handle per module instance', async () => {

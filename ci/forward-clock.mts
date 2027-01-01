@@ -17,7 +17,7 @@ export type ForwardClockEntry = {
 }
 
 /** Matrix jobs for forward-clock (see `ci/vitest/project-ownership.mts`). */
-const SUITE_JOBS = ['test-backend-modules', 'test-backend-unit'] as const
+const SUITE_JOBS = ['test-backend-modules', 'test-backend-unit', 'test-web-api'] as const
 
 const BUDGET_PROJECT = 'backend-platform-stats-cache'
 
@@ -65,15 +65,12 @@ export function forwardClockMatrix(
   return { include }
 }
 
-/** Share the shifted database and emulators by sharding web API and backend unit in one Vitest run. */
-export function projectArgsForJob(job: string, shard?: string): string[] {
-  if (shard === BUDGET_ENTRY_SHARD) return ['--project', BUDGET_PROJECT]
+/** The statement budget has its own database and uses the standalone batch runner. */
+export function projectArgsForJob(job: string): string[] {
   const projects: string[] = []
   for (const [project, owner] of Object.entries(projectToJob())) {
     if (project === BUDGET_PROJECT) continue
-    if (owner === job || (job === 'test-backend-unit' && owner === 'test-web-api')) {
-      projects.push(project)
-    }
+    if (owner === job) projects.push(project)
   }
   if (projects.length === 0) throw new Error(`no Vitest projects are owned by ${job}`)
   return projects.toSorted().flatMap(project => ['--project', project])
@@ -133,16 +130,16 @@ function writeOutput(key: string, value: string): void {
 }
 
 if (import.meta.main) {
-  const [command, argument, shard] = process.argv.slice(2)
+  const [command, argument] = process.argv.slice(2)
   if (command === 'matrix' && argument !== undefined) {
     writeOutput('matrix', JSON.stringify(forwardClockMatrix(Number(argument))))
   } else if (command === 'modules' && argument !== undefined) {
     runForwardClockModules(argument)
   } else if (command === 'project-args' && argument !== undefined) {
-    console.log(projectArgsForJob(argument, shard).join(' '))
+    console.log(projectArgsForJob(argument).join(' '))
   } else {
     throw new Error(
-      'usage: node ci/forward-clock.mts matrix <backend-unit-shards> | modules <directory> | project-args <job> [shard]',
+      'usage: node ci/forward-clock.mts matrix <backend-unit-shards> | modules <directory> | project-args <job>',
     )
   }
 }

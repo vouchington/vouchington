@@ -1,5 +1,6 @@
 import './lists.mts'
 import './list-contains.mts'
+import './followed-feed.mts'
 import './list.mts'
 import './list-items.mts'
 import './list-item-rss-feed-items.mts'

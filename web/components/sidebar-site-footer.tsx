@@ -85,7 +85,8 @@ function FooterMore() {
           className='size-3.5 group-open:rotate-180'
         />
       </summary>
-      <div className='flex flex-col gap-2 border-t pt-2'>
+      <div className='flex flex-col gap-2 pt-1'>
+        <hr className='mx-2 border-border' />
         {getFooterLinkGroups(t).map(group => (
           <div key={group.id}>
             <p

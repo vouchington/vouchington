@@ -39,6 +39,7 @@
     "@services/captcha": "workspace:^",
     "@services/evals": "workspace:^",
     "@services/jwt-session": "workspace:^",
+    "@services/localization": "workspace:^",
     "@services/queue-monitoring": "workspace:^",
     "@services/urls": "workspace:^",
     "@services/users": "workspace:^",

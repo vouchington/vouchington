@@ -35,6 +35,32 @@ export async function insertTestTotpAuthenticator(
   return rows[0] as { id: string; name: string; created_at: Date }
 }
 
+const SESSION_TOTP_SUFFIX = 'mfa-session-'
+// More than the sign-ins that can be in progress at once for one user, and far below the hard
+// maximum that `verifyTotpCode` reads.
+const SESSION_TOTP_KEPT = 10
+
+/**
+ * Enroll a factor for one test sign-in. Shared seeded users sign in hundreds of times, so drop their
+ * oldest sign-in factors: a real account cannot hold more than the authenticator maximum.
+ */
+export async function insertTestSessionTotpAuthenticator(userId: string, secret: string) {
+  await write(sql`/* pruneTestSessionTotpAuthenticators */
+    DELETE FROM user_totp_authenticators
+    WHERE id IN (
+      SELECT ranked.id
+      FROM (
+        SELECT id, ROW_NUMBER() OVER (ORDER BY id DESC) AS recency
+        FROM user_totp_authenticators
+        WHERE user_id = ${userId}
+          AND starts_with(name, ${`Test Authenticator ${SESSION_TOTP_SUFFIX}`})
+      ) AS ranked
+      WHERE ranked.recency > ${SESSION_TOTP_KEPT}
+    )
+  `)
+  return insertTestTotpAuthenticator(userId, `${SESSION_TOTP_SUFFIX}${v7()}`, undefined, secret)
+}
+
 export async function getTotpAuthenticatorVerifiedAt(id: string): Promise<Date | null> {
   const { rows } = await read(
     sql`/* getTotpAuthenticatorVerifiedAt */

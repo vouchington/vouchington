@@ -35921,6 +35921,346 @@
       "source": "backend/api/v1/lists/list-contains.mts",
       "statusKnowledge": "default"
     },
+    "GET:/api/v1/lists/feed": {
+      "bodyKind": "content",
+      "hash": "7fdbd8f6fa97ffb24ea10141ce3f3b1248a7a5a86fa370037e60f3ad6e35a95d",
+      "mediaType": "application/json",
+      "mediaTypeKnowledge": "known",
+      "method": "GET",
+      "routeTemplate": "/api/v1/lists/feed",
+      "schema": {
+        "definitions": {
+          "ListItem": {
+            "additionalProperties": false,
+            "properties": {
+              "__entity_type": {
+                "required": true,
+                "schema": {
+                  "type": "literal",
+                  "value": "list_item"
+                }
+              },
+              "created_at": {
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "entity_id": {
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "entity_label": {
+                "required": true,
+                "schema": {
+                  "type": "union",
+                  "variants": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "id": {
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "is_read": {
+                "required": true,
+                "schema": {
+                  "type": "boolean"
+                }
+              },
+              "item_type": {
+                "required": true,
+                "schema": {
+                  "name": "ListItemType",
+                  "type": "ref"
+                }
+              },
+              "list_id": {
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "list_name": {
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "media_type": {
+                "required": true,
+                "schema": {
+                  "type": "union",
+                  "variants": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "order_index": {
+                "required": true,
+                "schema": {
+                  "type": "number"
+                }
+              },
+              "path": {
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "type": "object"
+          },
+          "ListItemType": {
+            "type": "union",
+            "variants": [
+              {
+                "type": "literal",
+                "value": "post"
+              },
+              {
+                "type": "literal",
+                "value": "rss_feed_item"
+              }
+            ]
+          },
+          "PageInfo": {
+            "additionalProperties": false,
+            "properties": {
+              "end_cursor": {
+                "required": true,
+                "schema": {
+                  "type": "union",
+                  "variants": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "has_next_page": {
+                "required": true,
+                "schema": {
+                  "type": "boolean"
+                }
+              },
+              "start_cursor": {
+                "required": true,
+                "schema": {
+                  "type": "union",
+                  "variants": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
+            },
+            "type": "object"
+          },
+          "Record<string,unknown>": {
+            "additionalProperties": {
+              "type": "unknown"
+            },
+            "properties": {},
+            "type": "object"
+          }
+        },
+        "root": {
+          "additionalProperties": false,
+          "properties": {
+            "bookmark_batch_limit": {
+              "required": true,
+              "schema": {
+                "type": "number"
+              }
+            },
+            "bookmarks": {
+              "required": false,
+              "schema": {
+                "name": "Record<string,unknown>",
+                "type": "ref"
+              }
+            },
+            "communities": {
+              "required": true,
+              "schema": {
+                "name": "Record<string,unknown>",
+                "type": "ref"
+              }
+            },
+            "election_votes": {
+              "required": false,
+              "schema": {
+                "name": "Record<string,unknown>",
+                "type": "ref"
+              }
+            },
+            "list_items": {
+              "required": true,
+              "schema": {
+                "additionalProperties": {
+                  "name": "ListItem",
+                  "type": "ref"
+                },
+                "properties": {},
+                "type": "object"
+              }
+            },
+            "page_info": {
+              "required": true,
+              "schema": {
+                "name": "PageInfo",
+                "type": "ref"
+              }
+            },
+            "post_elections": {
+              "required": true,
+              "schema": {
+                "name": "Record<string,unknown>",
+                "type": "ref"
+              }
+            },
+            "post_hacker_news_references": {
+              "required": true,
+              "schema": {
+                "name": "Record<string,unknown>",
+                "type": "ref"
+              }
+            },
+            "post_link_embeds": {
+              "required": false,
+              "schema": {
+                "name": "Record<string,unknown>",
+                "type": "ref"
+              }
+            },
+            "posts": {
+              "required": true,
+              "schema": {
+                "name": "Record<string,unknown>",
+                "type": "ref"
+              }
+            },
+            "posts_metrics": {
+              "required": true,
+              "schema": {
+                "name": "Record<string,unknown>",
+                "type": "ref"
+              }
+            },
+            "related_posts_by_url_id": {
+              "required": true,
+              "schema": {
+                "name": "Record<string,unknown>",
+                "type": "ref"
+              }
+            },
+            "results": {
+              "required": true,
+              "schema": {
+                "items": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "__entity_type": {
+                      "required": true,
+                      "schema": {
+                        "type": "literal",
+                        "value": "list_item"
+                      }
+                    },
+                    "id": {
+                      "required": true,
+                      "schema": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "type": "object"
+                },
+                "type": "array"
+              }
+            },
+            "rss_feed_bookmarks": {
+              "required": true,
+              "schema": {
+                "name": "Record<string,unknown>",
+                "type": "ref"
+              }
+            },
+            "rss_feed_item_content_html": {
+              "required": true,
+              "schema": {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "properties": {},
+                "type": "object"
+              }
+            },
+            "rss_feed_item_elections": {
+              "required": true,
+              "schema": {
+                "name": "Record<string,unknown>",
+                "type": "ref"
+              }
+            },
+            "rss_feed_item_embeds": {
+              "required": true,
+              "schema": {
+                "name": "Record<string,unknown>",
+                "type": "ref"
+              }
+            },
+            "rss_feed_item_hacker_news_references": {
+              "required": true,
+              "schema": {
+                "name": "Record<string,unknown>",
+                "type": "ref"
+              }
+            },
+            "rss_feed_item_thumbnail_url": {
+              "required": true,
+              "schema": {
+                "name": "Record<string,unknown>",
+                "type": "ref"
+              }
+            },
+            "rss_feed_items": {
+              "required": true,
+              "schema": {
+                "name": "Record<string,unknown>",
+                "type": "ref"
+              }
+            }
+          },
+          "type": "object"
+        }
+      },
+      "source": "backend/api/v1/lists/followed-feed.mts",
+      "statusKnowledge": "default"
+    },
     "GET:/api/v1/me/individual": {
       "bodyKind": "content",
       "hash": "e658f9f62efe6ac1beaa504ad79d3b9b3e64b3d04784328681a6a1a4843dbf4c",
@@ -112044,6 +112384,38 @@
       "statusCodes": [202],
       "statusKnowledge": "explicit"
     },
+    "POST:/api/v1/posts/:idOrSlug/shares#moderation-violation": {
+      "bodyKind": "content",
+      "hash": "169d99ed60b0f3baaff5c0a187e0697770a5e6a71253aa2985965f653fc24bac",
+      "mediaType": "application/json",
+      "mediaTypeKnowledge": "known",
+      "method": "POST",
+      "routeTemplate": "/api/v1/posts/:idOrSlug/shares",
+      "schema": {
+        "definitions": {},
+        "root": {
+          "additionalProperties": false,
+          "properties": {
+            "code": {
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            },
+            "message": {
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            }
+          },
+          "type": "object"
+        }
+      },
+      "source": "backend/api/v1/posts/post-share-send.mts",
+      "statusCodes": [400],
+      "statusKnowledge": "explicit"
+    },
     "POST:/api/v1/psql/jobs": {
       "bodyKind": "content",
       "hash": "62b2946c19b0c95fe66dfc3ec6e4efc43021f2dc8d2945a27f6fc7efe4e5251e",
@@ -112718,6 +113090,38 @@
       },
       "source": "backend/api/v1/rss-feed-items/share-send.mts",
       "statusCodes": [202],
+      "statusKnowledge": "explicit"
+    },
+    "POST:/api/v1/rss-feed-items/:rssFeedItemId/sends#moderation-violation": {
+      "bodyKind": "content",
+      "hash": "169d99ed60b0f3baaff5c0a187e0697770a5e6a71253aa2985965f653fc24bac",
+      "mediaType": "application/json",
+      "mediaTypeKnowledge": "known",
+      "method": "POST",
+      "routeTemplate": "/api/v1/rss-feed-items/:rssFeedItemId/sends",
+      "schema": {
+        "definitions": {},
+        "root": {
+          "additionalProperties": false,
+          "properties": {
+            "code": {
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            },
+            "message": {
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            }
+          },
+          "type": "object"
+        }
+      },
+      "source": "backend/api/v1/rss-feed-items/share-send.mts",
+      "statusCodes": [400],
       "statusKnowledge": "explicit"
     },
     "POST:/api/v1/rss-feed-items/:rssFeedItemId/shares": {
@@ -125774,6 +126178,64 @@
     },
     {
       "auth": "fixture-user",
+      "backendResponseContractKey": "POST:/api/v1/posts/:idOrSlug/shares#moderation-violation",
+      "bodyFile": "responses/native.posts.followers.share-moderated.json",
+      "consumers": ["swift-core", "dotnet-core"],
+      "id": "native.posts.followers.share-moderated",
+      "method": "POST",
+      "migratedFrom": ["backend/api/v1/posts/post-share-send.mts"],
+      "path": "/api/v1/posts/post-abc/shares",
+      "pending": true,
+      "requestBody": {
+        "note": "Example note"
+      },
+      "responseSchema": {
+        "hash": "99bf708cb0cedd797029293ae07734fc205fce184be19bae21179cf98d8ece1f",
+        "key": "native.posts.followers.share-moderated"
+      },
+      "route": {
+        "pathParams": {
+          "idOrSlug": "post-abc"
+        },
+        "routeTemplate": "/api/v1/posts/:idOrSlug/shares"
+      },
+      "source": {
+        "caseFile": "backend/test-helpers/api-fixtures/swift-cases.mts"
+      },
+      "status": 400
+    },
+    {
+      "auth": "fixture-user",
+      "backendResponseContractKey": "POST:/api/v1/rss-feed-items/:rssFeedItemId/sends#moderation-violation",
+      "bodyFile": "responses/native.rss-feed-items.followers.send-moderated.json",
+      "consumers": ["swift-core", "dotnet-core"],
+      "id": "native.rss-feed-items.followers.send-moderated",
+      "method": "POST",
+      "migratedFrom": ["backend/api/v1/rss-feed-items/share-send.mts"],
+      "path": "/api/v1/rss-feed-items/01900000-0000-7000-8000-000000000503/sends",
+      "pending": true,
+      "requestBody": {
+        "audience": "selected_followers",
+        "note": "Example note",
+        "recipient_user_ids": ["01900000-0000-7000-8000-000000000502"]
+      },
+      "responseSchema": {
+        "hash": "99bf708cb0cedd797029293ae07734fc205fce184be19bae21179cf98d8ece1f",
+        "key": "native.rss-feed-items.followers.send-moderated"
+      },
+      "route": {
+        "pathParams": {
+          "rssFeedItemId": "01900000-0000-7000-8000-000000000503"
+        },
+        "routeTemplate": "/api/v1/rss-feed-items/:rssFeedItemId/sends"
+      },
+      "source": {
+        "caseFile": "backend/test-helpers/api-fixtures/swift-cases.mts"
+      },
+      "status": 400
+    },
+    {
+      "auth": "fixture-user",
       "backendResponseContractKey": "GET:/api/v1/my/email-addresses",
       "bodyFile": "responses/native.my.email-addresses.empty.json",
       "consumers": ["swift-core", "swift-ui", "dotnet-core"],
@@ -126644,6 +127106,27 @@
       },
       "route": {
         "routeTemplate": "/api/v1/lists"
+      },
+      "source": {
+        "caseFile": "backend/test-helpers/api-fixtures/native-list-cases.mts"
+      },
+      "status": 200
+    },
+    {
+      "auth": "fixture-user",
+      "backendResponseContractKey": "GET:/api/v1/lists/feed",
+      "bodyFile": "responses/native.followed-list-feed.default.json",
+      "consumers": ["swift-core", "swift-ui", "dotnet-core"],
+      "id": "native.followed-list-feed.default",
+      "method": "GET",
+      "migratedFrom": ["web/lib/api/server/lists.ts"],
+      "path": "/api/v1/lists/feed",
+      "responseSchema": {
+        "hash": "9fc72b91b23922cc5657f473b498254990763fc2b49a21699d05ccdf84d786f5",
+        "key": "native.followed-list-feed.default"
+      },
+      "route": {
+        "routeTemplate": "/api/v1/lists/feed"
       },
       "source": {
         "caseFile": "backend/test-helpers/api-fixtures/native-list-cases.mts"
@@ -128625,6 +129108,9 @@
       "migratedFrom": ["backend/api/v1/appeals/appeals.mts"],
       "path": "/api/v1/appeals/00000000-0000-7000-8000-000000000102/approval",
       "pending": true,
+      "requestBody": {
+        "public_response": "We reviewed your appeal and reduced the action."
+      },
       "responseSchema": {
         "hash": "df6e1fa6a6495fb4501716b9954c480b740f051d358a18842a8e13687735040d",
         "key": "native.moderation.appeals.approval.default"

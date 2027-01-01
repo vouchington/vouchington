@@ -4,6 +4,8 @@ import { followerDistributionsWorkConfig } from '@services/follower-distribution
 import { createRequest } from '@voucha/test-helpers/api/server'
 import { createTestUser, createTestPost } from '@voucha/test-helpers'
 import { sharePostWithFollowers } from '@services/follower-distributions'
+import { getPostByAny } from '@services/posts/get'
+import { updatePost } from '@services/posts/update'
 import './index.mts'
 
 describe('profile RSS discovery', () => {
@@ -43,6 +45,11 @@ describe('profile RSS discovery', () => {
     expect(limited.text).not.toContain(share.distribution_id)
     const mine = createRequest()
     await mine.authenticateAs(owner)
+    const persisted = await getPostByAny(second.id)
+    await updatePost(author, persisted!, { broadcast: 'followers', privacy: 'private' })
+    const redacted = await mine.get(path).expect(200)
+    expect(redacted.text).not.toContain(latest.distribution_id)
+    expect(redacted.text).toContain(share.distribution_id)
     await mine
       .patch(`/api/v1/users/${owner.id}`)
       .send({ shares_visibility: 'followers' })

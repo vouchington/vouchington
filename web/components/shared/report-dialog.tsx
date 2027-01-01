@@ -132,9 +132,10 @@ function ViewerReportDialog({
   return (
     <Dialog
       open={open}
-      onOpenChange={dismiss.handleOpenChange}
+      onOpenChange={submitting ? undefined : dismiss.handleOpenChange}
     >
       <DialogContent
+        hideCloseButton={submitting}
         onFocusCapture={dismiss.handleFocusCapture}
         data-pw='report-dialog'
       >

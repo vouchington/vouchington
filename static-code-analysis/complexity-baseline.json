@@ -57,11 +57,6 @@
       "max": 34
     },
     {
-      "file": "backend/services/posts/search/get-ids.mts",
-      "symbol": "getPostIds",
-      "max": 31
-    },
-    {
       "file": "backend/services/sitemaps/generation-page.mts",
       "symbol": "generateSitemapPage",
       "max": 31

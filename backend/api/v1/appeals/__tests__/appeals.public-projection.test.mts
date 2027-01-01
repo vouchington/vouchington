@@ -142,7 +142,7 @@ describe('member appeal response projections', () => {
       publicResponse: 'Human-approved public response',
       internalNotes: 'Private staff notes',
     })
-    await approveModerationAppeal(staff.id, appealId)
+    await approveModerationAppeal(staff.id, appealId, 'Human-approved public response')
     const request = createRequest()
     await request.authenticateAs(member)
     const unsent = await request.get(`/api/v1/appeals/${appealId}`).expect(200)

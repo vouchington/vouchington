@@ -1,12 +1,18 @@
 import type http from 'node:http'
+import { performance } from 'node:perf_hooks'
 import { assertBackendSessionJwtConfiguration } from '@services/jwt-session/configuration'
+import { getLocalizationDatabase } from '@services/localization/database'
 import { assertVertexEnvironment } from '@modules/vertex'
+import onError from '@modules/on-error'
 import { isDeployedEnvironment } from '@ts-shared/deploy-environment'
 import { REQUIRED_DEPLOYED_API_INPUTS } from '@ts-shared/env-contract/backend'
+import { warmNewsFeedConnections } from '@voucha/api/warm-news-feed-connections'
 import { shouldRejectPlaywrightTest } from './boot-guards.mts'
 
 type ApiStartupDeps = {
   waitForVisibilityConfig: () => Promise<void>
+  warmDatabaseConnections?: () => Promise<void>
+  openLocalizationCatalog?: () => void
   exitWithFailure: () => void
   flushErrorReporting: () => Promise<void>
   logListening: (port: number) => void
@@ -31,6 +37,8 @@ export async function startApiServer(
     logListening,
     reportFatalError,
     waitForVisibilityConfig,
+    warmDatabaseConnections = warmNewsFeedConnections,
+    openLocalizationCatalog = getLocalizationDatabase,
   }: ApiStartupDeps,
 ): Promise<void> {
   function handleServerStartupError(error: Error) {
@@ -55,6 +63,14 @@ export async function startApiServer(
     return
   }
 
+  // Neither step is needed to serve: a request that needs one does it then, so a failure does not
+  // stop startup. The catalog opens first because it blocks the process, which would use up the
+  // connection warm-up's time limit.
+  if (isDeployedEnvironment()) {
+    openCatalogBeforeListening(openLocalizationCatalog)
+    await warmDatabaseConnections().catch(onError)
+  }
+
   server.once('error', handleServerStartupError)
   // IPv6-only ECS tasks (#7987) have no IPv4 address on the task ENI. Binding '::' with the
   // default net.ipv6.bindv6only=0 accepts both IPv6 and IPv4-mapped loopback/ALB connections.
@@ -62,4 +78,21 @@ export async function startApiServer(
     server.off('error', handleServerStartupError)
     logListening(port)
   })
+}
+
+/**
+ * Opening the catalog checks the whole file synchronously. Left to the first request that needs
+ * copy, it holds up every other request the process is serving.
+ */
+function openCatalogBeforeListening(openLocalizationCatalog: () => void): void {
+  const startedAt = performance.now()
+  try {
+    openLocalizationCatalog()
+    console.log(
+      'Opened the localization catalog in %d ms',
+      Math.round(performance.now() - startedAt),
+    )
+  } catch (err) {
+    onError(err as Error)
+  }
 }

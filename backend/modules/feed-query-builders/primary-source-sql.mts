@@ -2,7 +2,12 @@
  * The SQL that names the item whose sources are ranked: an outer item column, or the placeholder of a
  * statement's first bind value. Always one of these fixed strings, never input.
  */
-export type RssFeedItemIdSql = 'item.id' | 'rfi.id' | 'i.rss_feed_item_id' | '$1'
+export type RssFeedItemIdSql =
+  | 'item.id'
+  | 'rfi.id'
+  | 'rss_feed_items.id'
+  | 'i.rss_feed_item_id'
+  | '$1'
 
 /**
  * The primary source feed of an item, ranked as `view_rss_feed_items` ranks it. The view ranks every

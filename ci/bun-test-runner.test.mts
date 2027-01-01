@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
-function runProject(name: string, settings: object) {
+function runProject(name: string, settings: object, live?: boolean) {
   const cwd = mkdtempSync(join(tmpdir(), 'bun-test-project-'))
   try {
     const dir = 'test-helpers/bun-test'
@@ -17,8 +17,32 @@ function runProject(name: string, settings: object) {
       join(cwd, 'vitest.config.mts'),
       `export default ${JSON.stringify({ test: { projects: [{ test }] } })}`,
     )
+    if (live !== undefined) {
+      // Exercise the launcher and network policy without stores, credentials or live requests.
+      copyFileSync('test-helpers/vitest-live-provider-projects.ts', join(cwd, 'policy.ts'))
+      copyFileSync(join(dir, 'web-child.mts'), join(cwd, dir, 'web-child.mts'))
+      writeFileSync(join(cwd, dir, 'preload.mts'), '')
+      writeFileSync(
+        join(cwd, dir, 'run-with-stores.mts'),
+        `import { spawnSync } from 'node:child_process'
+         const [bun, ...args] = process.argv.slice(3)
+         process.exit(spawnSync(bun, args, { stdio: 'inherit' }).status ?? 1)`,
+      )
+      mkdirSync(join(cwd, 'backend/test-helpers'), { recursive: true })
+      if ('setupFiles' in test && Array.isArray(test.setupFiles)) {
+        for (const file of test.setupFiles) writeFileSync(join(cwd, file), '')
+        writeFileSync(join(cwd, dir, 'store-cleanup.mts'), '')
+      }
+      writeFileSync(
+        join(cwd, 'identity.test.mts'),
+        `import { expect, test } from 'bun:test'
+         import { isLiveProviderProject } from './policy.ts'
+         test('project identity', () => expect(isLiveProviderProject()).toBe(${live}))`,
+      )
+    }
     return spawnSync('bun', ['--no-env-file', `${dir}/run.mts`, name], {
       cwd,
+      env: { ...process.env, FORCE_COLOR: '0', BUN_TEST_PROJECT_NAME: 'backend-openai' },
       encoding: 'utf8',
     })
   } finally {
@@ -44,6 +68,32 @@ describe('Bun project validation', () => {
     setupFiles: ['./test-helpers/vitest.setup.shared-db-scope-guard.mts', awsPreload],
     globalSetup: ['./test-helpers/vitest.setup.data-stores.mts', awsSetup],
   }
+
+  it.each([
+    'backend-aws',
+    'backend-anthropic',
+    'backend-openai',
+    'backend-lightpanda',
+    'backend-modules',
+  ])('sets the live network exemption from the launched project %s', project => {
+    const realAws = project === 'backend-aws'
+    const settings =
+      project === 'backend-lightpanda' || project === 'backend-modules'
+        ? {}
+        : {
+            runner: guarded.runner,
+            globalSetup: realAws ? guarded.globalSetup[0] : guarded.globalSetup,
+            setupFiles: [
+              './test-helpers/vitest.setup.shared-db-scope-guard.mts',
+              './test-helpers/vitest.setup.glide-mq-workers.mts',
+              ...(realAws ? [] : [awsPreload]),
+              './test-helpers/vitest.setup.fork-leak-detection.mts',
+            ],
+          }
+    const result = runProject(project, settings, project !== 'backend-modules')
+    expect(result.status).toBe(0)
+    expect(result.stderr).toContain('1 pass')
+  })
 
   const migration = './backend/test-helpers/vitest.setup.migration-initializers.mts'
   it.each([
@@ -77,11 +127,30 @@ describe('Bun project validation', () => {
     expect(ok.stdout).toContain('No backend-aws test files selected.')
     expect(run([scope, workers]).stderr).toContain(`missing preload ${leak}`)
     expect(run([workers, leak]).stderr).toContain(`missing preload ${scope}`)
-    expect(run([scope, leak, workers]).stderr).toContain('Expected isolated S3 presigning')
+    expect(run([scope, leak, workers]).stderr).toContain('Expected isolated credentialed tests')
     expect(run([scope, workers, awsPreload, leak]).stderr).toContain(
-      'Expected isolated S3 presigning',
+      'Expected isolated credentialed tests',
     )
   })
+
+  it.each(['backend-anthropic', 'backend-openai'])(
+    'requires the emulator and queue guards for %s before starting services',
+    project => {
+      const workers = './test-helpers/vitest.setup.glide-mq-workers.mts'
+      const leak = './test-helpers/vitest.setup.fork-leak-detection.mts'
+      const setupFiles = [...guarded.setupFiles, workers, leak]
+      const run = (files: string[]) => runProject(project, { ...guarded, setupFiles: files })
+      expect(run(setupFiles).status).toBe(0)
+      for (const file of setupFiles) {
+        expect(run(setupFiles.filter(other => other !== file)).stderr).toContain(
+          `missing preload ${file}`,
+        )
+      }
+      expect(run([...guarded.setupFiles, leak, workers]).stderr).toContain(
+        'Expected isolated credentialed tests',
+      )
+    },
+  )
 
   it('rejects late migration mocks before selecting files', () => {
     const result = runProject('backend-migration-initializers', {

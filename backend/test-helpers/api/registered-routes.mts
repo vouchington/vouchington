@@ -140,6 +140,10 @@ export const PUBLIC_ROUTES: Readonly<Record<string, readonly string[]>> = {
     'POST /api/v1/memberships/apple-app-store/notifications',
     'POST /api/v1/memberships/google-play/notifications',
   ],
+  'WebSub hub callbacks that check a random id and a signature instead of a session': [
+    'GET /api/v1/websub/subscriptions/:id',
+    'POST /api/v1/websub/subscriptions/:id',
+  ],
   'methods a resource answers with 405 before any handler runs': [
     'DELETE /api/v1/topics/:idOrSlug',
     'PATCH /api/v1/copyright-trusted-flaggers/:id',

@@ -749,6 +749,11 @@
     "warm": 1,
     "isolation": { "owned": "Fixture RSS item ID" }
   },
+  "GET /api/v1/lists/feed": {
+    "cold": 10,
+    "warm": 5,
+    "isolation": { "owned": "Fixture reader follows the author's public list" }
+  },
   "GET /api/v1/lists/following": {
     "cold": 3,
     "warm": 1,
@@ -767,6 +772,11 @@
     "cold": 2,
     "warm": 1,
     "isolation": { "owned": "Authenticated fixture user ID" }
+  },
+  "GET /api/v1/media/:id": {
+    "cold": 2,
+    "warm": 1,
+    "isolation": { "owned": "Private upload owned by the authenticated actor" }
   },
   "GET /api/v1/membership-verifications/:verificationId": {
     "exempt": "Requires a purchase verification in progress",
@@ -1523,6 +1533,10 @@
     "cold": 2,
     "warm": 1,
     "isolation": { "global": "Search token derived from the fixture author UUID" }
+  },
+  "GET /api/v1/websub/subscriptions/:id": {
+    "exempt": "A hub verification answers a subscription request we sent, and it updates the row",
+    "isolation": { "global": "No request is made for this exempt route" }
   },
   "GET /authorize": {
     "exempt": "Requires an active OAuth exchange",

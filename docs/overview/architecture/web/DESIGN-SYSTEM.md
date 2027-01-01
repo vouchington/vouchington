@@ -29,13 +29,13 @@ Every left and right margin is 16px (`4` on the Tailwind scale), so edges line u
 - **Forms and long text** may stop at a narrower `max-w-*`, but start at the page's left edge. Settings pages are the exception and are centered.
 - The standalone `@name` landing pages have no app shell and keep their own spacing.
 
-- **Links and buttons** without a border keep their own padding, which is the area to click.
+- **Links and buttons** without a border keep their own padding, which is the area to click. One that stands on its own line takes the same negative margin (`-ml-2 px-2`), so its text lines up.
 
 Three checks keep this true:
 
 - The `web-box-padding` lint rule rejects side padding above 16px in `web/`.
-- `readMarginViolations` measures the rendered page edges, the aside gap and the padding that nested boxes add up to. The route sweep runs it on every page it opens, at 320px, 1280px and 1760px, and the accessibility suite runs it on the pages an administrator opens. Lint cannot see doubled padding, and the 1760px window shows a column that stops growing too early or a narrower block centered inside it.
-- `playwright/tests/layout/margins.spec.mts` measures more window widths on `/news`, and the article dialog. Other dialogs are checked by lint only.
+- `readMarginViolations` measures the rendered page edges, the aside gap, each block stacked down the page and the padding that nested boxes add up to. The route sweep runs it on every page it opens, at 320px, 1280px and 1760px, and the accessibility suite runs it on the pages an administrator opens. Lint cannot see doubled padding, and the 1760px window shows a column that stops growing too early or a narrower block centered inside it.
+- `playwright/tests/layout/margins.spec.mts` measures more window widths on `/news`, the article dialog and the sidebar footer. Other dialogs are checked by lint only.
 
 ## What NOT to Do
 

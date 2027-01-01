@@ -1950,6 +1950,42 @@ exports[`scheduled job manifest catalog > pins every runtime scheduler contract 
     "environment": "all",
     "operatorSurfaces": [
       {
+        "description": "Request and renew WebSub subscriptions for RSS feeds",
+        "id": "dispatchRssFeedWebsubRequests",
+        "kind": "scheduled-jobs",
+        "schedule": "*/5 * * * *",
+        "trigger": "[function]",
+      },
+    ],
+    "queueName": "background",
+    "registration": "parallel",
+    "repeat": {
+      "pattern": "*/5 * * * *",
+    },
+    "schedulerId": "dispatchRssFeedWebsubRequests",
+    "template": {
+      "data": {},
+      "name": "rss-feeds.dispatchRssFeedWebsubRequests",
+      "opts": {
+        "attempts": 3,
+        "backoff": {
+          "delay": 5000,
+          "jitter": 0.5,
+          "type": "exponential",
+        },
+        "ordering": {
+          "key": "rss-feeds:websub",
+        },
+        "priority": 100,
+        "removeOnComplete": 100,
+        "removeOnFail": 100,
+      },
+    },
+  },
+  {
+    "environment": "all",
+    "operatorSurfaces": [
+      {
         "description": "Drain durable hostname-policy cache invalidations",
         "id": "hostnameCacheInvalidationSweep",
         "kind": "scheduled-jobs",
@@ -4746,6 +4782,14 @@ exports[`scheduled job manifest catalog > projects every scheduled API surface 1
     "queue_name": "background",
     "schedule": "* * * * *",
     "triggerName": "enqueueDispatchRssFeeds",
+  },
+  {
+    "description": "Request and renew WebSub subscriptions for RSS feeds",
+    "id": "dispatchRssFeedWebsubRequests",
+    "job_name": "rss-feeds.dispatchRssFeedWebsubRequests",
+    "queue_name": "background",
+    "schedule": "*/5 * * * *",
+    "triggerName": "enqueueDispatchWebsubRequests",
   },
   {
     "description": "Refresh RSS feed crawl-tier materialized view (nightly)",

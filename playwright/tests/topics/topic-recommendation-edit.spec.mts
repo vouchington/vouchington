@@ -2,6 +2,7 @@ import { expect, test, type Page } from '../../helpers/test.mts'
 import { randomSuffix } from '@vouchington/playwright'
 import { navigateTo, reloadPage } from '../../helpers/hydration.mts'
 import { apiRequest } from '../../helpers/api-request.mts'
+import { loseNextReply } from '../../helpers/lose-next-reply.mts'
 import { loginAsUser } from '../../helpers/auth.mts'
 import { createEligibleTestUser } from '../../helpers/contribution-users.mts'
 
@@ -22,7 +23,7 @@ async function seedPendingRecommendation(page: Page) {
   expect(res.ok()).toBe(true)
 
   const { post } = (await res.json()) as { post: { id: string; slug: string } }
-  return { originalTitle, topicSlug, postId: post.id, postSlug: post.slug }
+  return { userId: user.id, originalTitle, topicSlug, postId: post.id, postSlug: post.slug }
 }
 
 test.describe('Topic recommendation edit', () => {
@@ -107,5 +108,45 @@ test.describe('Topic recommendation edit', () => {
         .getByTestId('topic-recommendation-row-title')
         .filter({ hasText: 'Unsaved Title Change' }),
     ).toHaveCount(0)
+  })
+})
+
+test.describe('Topic description recovery', () => {
+  test.use({
+    allowErrorToasts: 'The first reply times out after committing.',
+    expectedServerErrors: [{ pattern: /\/api\/v1\/posts\//, reason: 'Simulated gateway timeout' }],
+  })
+
+  test('clears a description after its save response was lost', async ({
+    page,
+    withMonitoredPage,
+  }) => {
+    const { postId, postSlug, userId } = await seedPendingRecommendation(page)
+    const path = `/topic-recommendations/${postSlug}/edit`
+    const description = 'topic-recommendation-form-topic-markdown'
+    const rationale = 'topic-recommendation-form-markdown'
+    await navigateTo(page, path)
+    const field = page.getByTestId(description)
+    await expect(field).toHaveValue('')
+    await field.fill('Temporary summary')
+    const url = `**/api/v1/posts/${postId}`
+    await loseNextReply(page, 'PATCH', url)
+    const failed = page.waitForResponse(url)
+    const submit = page.getByTestId('topic-recommendation-form-submit')
+    await submit.click()
+    expect((await failed).status()).toBe(504)
+    await expect(submit).toBeEnabled()
+    await withMonitoredPage(async second => {
+      await loginAsUser(second, userId)
+      await navigateTo(second, path)
+      await expect(second.getByTestId(description)).toHaveValue('Temporary summary')
+      await field.clear()
+      await page.getByTestId(rationale).fill('Better rationale')
+      await submit.click()
+      await expect(page).toHaveURL('/topic-recommendations')
+      await reloadPage(second)
+      await expect(second.getByTestId(rationale)).toHaveValue('Better rationale')
+      await expect(second.getByTestId(description)).toHaveValue('')
+    })
   })
 })

@@ -1,3 +1,4 @@
+import { insertGroup } from './insert-group.mts'
 import {
   read,
   beginTransaction,
@@ -106,22 +107,24 @@ async function findDirectConversation(
 export async function createGroupConversation(
   currentUserId: string,
   recipientUserIds: string[],
+  idempotencyKey: string | null = null,
 ): Promise<DirectConversation> {
   if (recipientUserIds.length < 1) {
     throw new Error('createGroupConversation requires at least one recipient')
   }
   await using query = await beginTransaction()
-  const { rows: convRows } = await query<DirectConversation>(sql`/* createGroupConversation */
-      INSERT INTO conversations (channel_type, title, created_by_id)
-      VALUES ('direct_message', '', ${currentUserId})
-      RETURNING id, channel_type, title, created_at, created_by_id, updated_at
-    `)
-  const conversation = convRows[0]
-
-  await admitConversationParticipants(query, conversation.id, [
-    { userId: currentUserId, role: 'owner' },
-    ...recipientUserIds.map(userId => ({ userId, role: 'member' as const })),
-  ])
+  const { conversation, created } = await insertGroup(
+    currentUserId,
+    recipientUserIds,
+    idempotencyKey,
+    query,
+  )
+  if (created) {
+    await admitConversationParticipants(query, conversation.id, [
+      { userId: currentUserId, role: 'owner' },
+      ...recipientUserIds.map(userId => ({ userId, role: 'member' as const })),
+    ])
+  }
   await query.commit()
   return conversation
 }

@@ -7,6 +7,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { Button } from '@/components/ui/button'
 import { toModerationAppealSummary, type ModerationAppeal } from '@/types/appeals'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { AppealContext } from './appeal-context'
@@ -14,6 +15,7 @@ import { AppealDetail, type AppealDetailActions } from './appeal-detail'
 
 interface AppealDetailDialogProps extends AppealDetailActions {
   appeal: ModerationAppeal | null
+  retryRefresh?: () => void
   onClose: () => void
   onCloseAutoFocus?: (event: Event) => void
 }
@@ -22,6 +24,7 @@ interface AppealDetailDialogProps extends AppealDetailActions {
 export function AppealDetailDialog({
   appeal,
   onClose,
+  retryRefresh,
   onCloseAutoFocus,
   ...actions
 }: AppealDetailDialogProps) {
@@ -45,7 +48,18 @@ export function AppealDetailDialog({
             )}
           </DialogDescription>
         </DialogHeader>
-        {appeal ? (
+        {retryRefresh ? (
+          <div role='alert'>
+            <p>{t('extracted.appeals.appealsClient.failedToLoad_9cbf78a2')}</p>
+            <Button
+              loading={actions.disabled}
+              disabled={actions.disabled}
+              onClick={retryRefresh}
+            >
+              {t('extracted.app.error.tryAgain_d8b8392e')}
+            </Button>
+          </div>
+        ) : appeal ? (
           <>
             <AppealContext appeal={toModerationAppealSummary(appeal)} />
             <AppealDetail

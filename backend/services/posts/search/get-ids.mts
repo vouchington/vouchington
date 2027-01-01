@@ -23,10 +23,15 @@ type PostSearchResponse = {
   page_info: ReturnType<typeof buildPostSearchPageInfo>
 }
 
+async function resolveSearchEmbedding(options: PostSearchOptions): Promise<number[] | undefined> {
+  if (!hasSemanticSearchFn(options)) return undefined
+  return options.semanticSearchEmbedding ?? getCachedSearchEmbedding(options.semantic_search_query!)
+}
+
 export async function getPostIds(
   currentUser?: BasicUser,
   options: PostSearchOptions = {},
-  database: Pick<QueryOptions, 'query'> = {},
+  database: Pick<QueryOptions, 'query'> & { firstVectorWindowOnly?: boolean } = {},
 ): Promise<PostSearchResponse> {
   if (options.similar_rss_feed_item_id !== undefined && !isUUID(options.similar_rss_feed_item_id)) {
     throw createHttpError(400, 'similar_rss_feed_item_id must be a valid UUID')
@@ -49,11 +54,8 @@ export async function getPostIds(
   const hasTextSearch = hasTextSearchFn(options)
   // Fetch embedding before cursor decode so hasSemanticSearch and hasRankingScore
   // mirror the builder's SELECT decision (embedding presence required, not just query string).
-  let semanticSearchEmbedding: number[] | undefined
-  if (hasSemanticSearchFn(options)) {
-    semanticSearchEmbedding = await getCachedSearchEmbedding(options.semantic_search_query!)
-  }
-  const hasSemanticSearch = hasSemanticSearchFn(options) && semanticSearchEmbedding !== undefined
+  const semanticSearchEmbedding = await resolveSearchEmbedding(options)
+  const hasSemanticSearch = semanticSearchEmbedding !== undefined
   const hasRankingScore =
     buildPostRankingScoreExpression({ hasTextSearch, hasSemanticSearch }) !== null
   // An omitted range has no age filter. An explicit finite code keeps the first page's bound.

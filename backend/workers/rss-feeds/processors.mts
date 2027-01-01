@@ -1,4 +1,4 @@
-import { enqueueBulkFetchRssFeeds } from '@queues/rss-feeds/enqueues'
+import { enqueueBulkFetchRssFeeds, enqueueBulkWebsubRequests } from '@queues/rss-feeds/enqueues'
 import { TIER_PRIORITY } from '@queues/rss-feeds/config'
 import { getFetchRetryIntervalMs } from '@services/crawlers/fetch-retry-config'
 import {
@@ -9,6 +9,11 @@ import {
   type RssFeedDispatchCursor,
   type RssFeedCrawlTier,
 } from '@services/rss-feeds'
+import {
+  getDueWebsubSubscriptionIds,
+  getWebsubNumber,
+  isWebsubEnabled,
+} from '@services/rss-feeds/websub/index'
 
 export async function processRssFeedsDispatcher(page?: {
   cursor?: RssFeedDispatchCursor
@@ -68,4 +73,15 @@ export async function processFetchRssFeed(
 ): Promise<{ rss_feed_id: string; item_count: number }> {
   const items = await fetchRssFeed(rssFeedId, ttl, null, 0, {}, options)
   return { rss_feed_id: rssFeedId, item_count: items.length }
+}
+
+/**
+ * Queues one page of due subscription requests. Each request moves its own due time, so the next run
+ * reads the rows after these.
+ */
+export async function processWebsubDispatcher(): Promise<{ count: number }> {
+  if (!isWebsubEnabled()) return { count: 0 }
+  const ids = await getDueWebsubSubscriptionIds(getWebsubNumber('sweep_batch_size'))
+  if (ids.length > 0) await enqueueBulkWebsubRequests(ids)
+  return { count: ids.length }
 }

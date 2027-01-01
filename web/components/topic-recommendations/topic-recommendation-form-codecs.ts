@@ -90,8 +90,9 @@ export function buildTopicRecommendationFieldsPayload(input: {
 export function recommendationPatch(
   saved: Partial<TopicRecommendationMutationInput>,
   draft: Partial<TopicRecommendationMutationInput>,
+  unconfirmed?: ReadonlySet<string>,
 ) {
-  const changes = changedFields(saved, draft)
+  const changes = changedFields(saved, draft, unconfirmed)
   for (const key of ['topic_markdown', 'topic_hostname', 'example_referral_link'] as const) {
     if (Object.hasOwn(changes, key) && changes[key] === undefined) changes[key] = ''
   }

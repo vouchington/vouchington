@@ -3,6 +3,8 @@ import {
   type addGracefulShutdownDrainCallback,
   addGracefulShutdownCallback as defaultAddGracefulShutdownCallback,
   addGracefulShutdownDrainCallback as defaultAddGracefulShutdownDrainCallback,
+  setGracefulShutdownTrafficDrain as defaultSetGracefulShutdownTrafficDrain,
+  type setGracefulShutdownTrafficDrain,
 } from '@data-stores/graceful-shutdown'
 import {
   type beginNativeAddonShutdown,
@@ -10,11 +12,19 @@ import {
   beginNativeAddonShutdown as defaultBeginNativeAddonShutdown,
   waitForNativeAddonWorkToDrain as defaultWaitForNativeAddonWorkToDrain,
 } from '@jongleberry/vurst-runtime'
+import { isDeployedEnvironment } from '@ts-shared/deploy-environment'
 import type http from 'node:http'
+import { setTimeout as delay } from 'node:timers/promises'
 
-// Matches http-terminator's own default grace window for draining in-flight HTTP
-// connections before forcing them closed.
-const GRACEFUL_TERMINATION_TIMEOUT_MS = 1_000
+// How long requests already in flight may run once the server stops accepting connections. It must
+// leave time for the drain and close phases inside the graceful shutdown period.
+const GRACEFUL_TERMINATION_TIMEOUT_MS = 5_000
+
+// How long to keep serving after SIGTERM, because the web service's proxy can still route to this
+// task. Staging logs showed failed calls for up to 29 s after the signal, so this may not cover
+// every case: it is the most that fits, with the graceful shutdown period and a margin, inside the
+// 30 s ECS stop timeout.
+const TRAFFIC_DRAIN_MS = 15_000
 
 type ApiShutdownDeps = {
   addShutdownCallback: typeof addGracefulShutdownCallback
@@ -25,7 +35,10 @@ type ApiShutdownDeps = {
   log: (message: string) => void
 }
 
-type ApiShutdownBootstrapDeps = Partial<Omit<ApiShutdownDeps, 'terminate'>>
+type ApiShutdownBootstrapDeps = Partial<Omit<ApiShutdownDeps, 'terminate'>> & {
+  deployed?: boolean
+  setTrafficDrain?: typeof setGracefulShutdownTrafficDrain
+}
 
 function registerApiShutdownCallbacks({
   addShutdownCallback,
@@ -47,6 +60,22 @@ function registerApiShutdownCallbacks({
     await waitForNativeDrain()
     log('API Server: native addon work drained.')
   })
+}
+
+/**
+ * Keeps answering requests while clients move to the replacement task, and closes each connection
+ * after its response so that a pooled connection does not stay on this task. Event streams are the
+ * exception: `startSSE` sets its own `Connection: keep-alive`.
+ */
+export async function drainApiTraffic(
+  server: http.Server,
+  { durationMs = TRAFFIC_DRAIN_MS, log }: { durationMs?: number; log: (message: string) => void },
+): Promise<void> {
+  log('API Server: draining traffic...')
+  server.prependListener('request', (_req, res) => {
+    res.setHeader('Connection', 'close')
+  })
+  await delay(durationMs)
 }
 
 /**
@@ -85,6 +114,8 @@ export function registerProductionApiShutdownCallbacks(
     beginNativeShutdown = defaultBeginNativeAddonShutdown,
     waitForNativeDrain = defaultWaitForNativeAddonWorkToDrain,
     log = () => {},
+    deployed = isDeployedEnvironment(),
+    setTrafficDrain = defaultSetGracefulShutdownTrafficDrain,
   }: ApiShutdownBootstrapDeps = {},
 ): void {
   registerApiShutdownCallbacks({
@@ -95,4 +126,6 @@ export function registerProductionApiShutdownCallbacks(
     waitForNativeDrain,
     log,
   })
+  // Only a deployed task has a replacement for its clients to move to.
+  if (deployed) setTrafficDrain(() => drainApiTraffic(server, { log }))
 }

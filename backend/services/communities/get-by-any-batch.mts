@@ -1,6 +1,7 @@
 import { read } from '@data-stores/psql'
 import type { QueryOptions } from '@data-stores/psql/types'
 import { isUUID } from '@modules/utils'
+import { caches } from '@services/entity-cache/caches'
 import sql from 'sql-template-strings'
 import { selectCommunityWithOwner } from './select-community.mts'
 import {
@@ -39,13 +40,23 @@ export async function getCommunitiesByAnyBatch(
       : ids.length === 0
         ? sql`/* getCommunitiesByAnySlugs */ SELECT `
         : sql`/* getCommunitiesByAnyBatch */ SELECT `
-  const statement = selectCommunityWithOwner(select).append(
+  const statement = selectCommunityWithOwner(select, {
+    columns: sql`, u.deleted_at IS NOT NULL AS owner_deleted`,
+    join: sql``,
+  }).append(
     sql` WHERE c.deleted_at IS NULL AND (c.id = ANY(${ids}::uuid[]) OR c.slug = ANY(${slugs}::text[]))`,
   )
-  const { rows } = await read(statement.text, statement.values, options)
+  const { rows } = await read<CommunityRowWithOwner & { owner_deleted: boolean }>(
+    statement.text,
+    statement.values,
+    options,
+  )
   const byKey = new Map<string, CommunityWithOwner>()
-  for (const row of rows as CommunityRowWithOwner[]) {
+  for (const { owner_deleted, ...row } of rows) {
     const community = mapCommunityWithOwner(row)
+    // Final purge removes the creator without writing the communities they created.
+    // Keep the current projection for this reader, but never cache it across purge.
+    if (!live && owner_deleted) caches.communities.skipBatchFill(community)
     byKey.set(community.id, community)
     byKey.set(community.slug, community)
   }

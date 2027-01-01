@@ -2,8 +2,12 @@ import { createBackgroundBulkEnqueue, createBackgroundEnqueue } from '@queues/ba
 import {
   RSS_FEEDS_DISPATCH_JOB,
   RSS_FEEDS_FETCH_JOB,
+  RSS_FEEDS_WEBSUB_DISPATCH_JOB,
+  RSS_FEEDS_WEBSUB_PING_JOB,
+  RSS_FEEDS_WEBSUB_REQUEST_JOB,
 } from '@queues/background/enqueues/rss-feeds-jobs'
 import type { EnqueueReturnType } from '@voucha/types'
+import type { RssFeedPublicationTarget } from '@voucha/types/rss-feed-publication'
 import { RSS_FEEDS_ORDERING } from './config.mts'
 
 /**
@@ -72,4 +76,56 @@ export const enqueueBulkFetchRssFeeds = (
 
 export function enqueueDispatchRssFeeds(): EnqueueReturnType {
   return enqueueDispatchRssFeedsJob({}, { ordering: RSS_FEEDS_ORDERING.dispatcher })
+}
+
+export const enqueueBulkWebsubRequests = createBackgroundBulkEnqueue(
+  RSS_FEEDS_WEBSUB_REQUEST_JOB,
+  (subscriptionId: string) => ({
+    data: { subscriptionId },
+    opts: {
+      ordering: RSS_FEEDS_ORDERING.websub,
+      deduplication: { id: `rss-feed-websub__${subscriptionId}`, mode: 'simple' as const },
+    },
+  }),
+)
+
+const enqueueDispatchWebsubRequestsJob = createBackgroundEnqueue(RSS_FEEDS_WEBSUB_DISPATCH_JOB)
+
+export function enqueueDispatchWebsubRequests(): EnqueueReturnType {
+  return enqueueDispatchWebsubRequestsJob({}, { ordering: RSS_FEEDS_ORDERING.websub })
+}
+
+const enqueueBulkWebsubPingJobs = createBackgroundBulkEnqueue(
+  RSS_FEEDS_WEBSUB_PING_JOB,
+  ({ target, windowEndsAt, delay }: WebsubPingInput) => ({
+    data: target,
+    opts: {
+      delay,
+      ordering: RSS_FEEDS_ORDERING.websubPing,
+      deduplication: { id: buildWebsubPingId(target, windowEndsAt), mode: 'simple' as const },
+    },
+  }),
+)
+
+type WebsubPingInput = { target: RssFeedPublicationTarget; windowEndsAt: number; delay: number }
+
+function buildWebsubPingId(target: RssFeedPublicationTarget, windowEndsAt: number): string {
+  const entity = 'id' in target ? `__${target.id}` : ''
+  const postType = 'postType' in target ? `__${target.postType}` : ''
+  return `websub-ping__${target.scope}${entity}${postType}__${windowEndsAt}`
+}
+
+/**
+ * Pings once per feed for all changes in one window, `settleMs` after the window ends. The window is
+ * part of the key, so a change made while an earlier ping waits gets a later ping of its own. The
+ * earlier one may run before the caches show that change.
+ */
+export function enqueueBulkWebsubPings(
+  targets: RssFeedPublicationTarget[],
+  { windowMs, settleMs }: { windowMs: number; settleMs: number },
+): EnqueueReturnType {
+  const now = Date.now()
+  const windowEndsAt = (Math.floor(now / windowMs) + 1) * windowMs
+  const delay = windowEndsAt - now + settleMs
+  return enqueueBulkWebsubPingJobs(targets.map(target => ({ target, windowEndsAt, delay })))
 }

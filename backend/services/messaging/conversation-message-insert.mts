@@ -80,8 +80,10 @@ export async function insertConversationMessage(
     const { rows: recipients } = await query<{
       user_id: string
     }>(sql`/* createConversationMessage:recipients */
-      SELECT user_id FROM conversation_participants
-      WHERE conversation_id = ${conversationId} AND removed_at IS NULL AND user_id <> ${currentUserId}
+      SELECT cp.user_id FROM conversation_participants cp
+      JOIN users u ON u.id = cp.user_id AND u.deleted_at IS NULL
+      WHERE cp.conversation_id = ${conversationId}
+        AND cp.removed_at IS NULL AND cp.user_id <> ${currentUserId}
     `)
     const expected = new Set(input.expectedRecipientIds.map(id => id.toLowerCase()))
     if (recipients.length !== expected.size || recipients.some(row => !expected.has(row.user_id))) {

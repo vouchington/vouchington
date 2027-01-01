@@ -8,6 +8,7 @@ import { useConsecutiveEmptyPages } from './use-consecutive-empty-pages'
 import { useInfiniteScrollRequest } from './use-infinite-scroll-request'
 
 interface InfiniteScrollProps {
+  manual?: boolean
   /** Count of visible rows after filtering and deduplication. */
   itemCount: number
   emptyState?: React.ReactNode
@@ -29,6 +30,7 @@ interface InfiniteScrollProps {
 const NOOP_CLEAR_ERROR = () => undefined
 
 export function InfiniteScroll({
+  manual: manualOnly = false,
   hasNextPage,
   endCursor,
   onLoadMore,
@@ -69,7 +71,14 @@ export function InfiniteScroll({
   const hasScrolledRef = useRef(false)
 
   useEffect(() => {
-    if (!canContinue || loadingMore || autoLoadPaused || fetchError || !observerRef.current)
+    if (
+      manualOnly ||
+      !canContinue ||
+      loadingMore ||
+      autoLoadPaused ||
+      fetchError ||
+      !observerRef.current
+    )
       return undefined
 
     const element = observerRef.current
@@ -135,6 +144,7 @@ export function InfiniteScroll({
     }
     // A query reset needs a fresh intersection check even if it reuses the previous cursor.
   }, [
+    manualOnly,
     canContinue,
     endCursor,
     fetchError,

@@ -1,3 +1,4 @@
+import { ecmaScriptTrimCharacters } from '@modules/utils/trim-characters'
 import type { ModerationAppealResponse } from './types.mts'
 import { write } from '@data-stores/psql'
 import sql from 'sql-template-strings'
@@ -38,7 +39,7 @@ export async function sendApprovedModerationAppealResolution(
         AND approved_at IS NOT NULL
         AND sent_at IS NULL
         AND public_response IS NOT NULL
-        AND public_response <> ''
+        AND char_length(btrim(public_response, ${ecmaScriptTrimCharacters})) > 0
       RETURNING
         id, appellant_user_id, public_response, drafted_at, edited_at, approved_at, sent_at, resolved_at, resolution_action
     ),
@@ -81,7 +82,7 @@ async function rejectUnsendableAppeal(appealId: string): Promise<never> {
   // Legally required invariant: approved_at MUST be set before sending
   assert(appeal.approved_at != null, 422, 'Appeal must be approved before sending')
   assert(appeal.sent_at == null, 422, 'Appeal resolution has already been sent')
-  assert(appeal.public_response, 422, 'Appeal has no public response to send')
+  assert(appeal.public_response?.trim(), 422, 'Appeal has no public response to send')
   // A concurrent send won between the update and this read.
   assert(false, 422, 'Appeal resolution has already been sent')
 }

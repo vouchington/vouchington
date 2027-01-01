@@ -1,4 +1,5 @@
 import type { ApiFixtureCase } from './types.mts'
+import { rssFeedItem } from './data.mts'
 
 export const nativeListApiFixtureCases: ApiFixtureCase[] = [
   {
@@ -28,6 +29,58 @@ export const nativeListApiFixtureCases: ApiFixtureCase[] = [
     },
     consumers: ['swift-core', 'swift-ui', 'dotnet-core'],
     migratedFrom: ['web/lib/api/client/lists.ts'],
+  },
+  {
+    id: 'native.followed-list-feed.default',
+    consumers: ['swift-core', 'swift-ui', 'dotnet-core'],
+    migratedFrom: ['web/lib/api/server/lists.ts'],
+    method: 'GET',
+    path: '/api/v1/lists/feed',
+    route: { routeTemplate: '/api/v1/lists/feed' },
+    auth: 'fixture-user',
+    status: 200,
+    body: {
+      results: [{ __entity_type: 'list_item', id: 'list-item-1' }],
+      page_info: { has_next_page: false, end_cursor: null, start_cursor: null },
+      bookmark_batch_limit: 500,
+      bookmarks: { 'item-1': { read: true } },
+      election_votes: {},
+      communities: {},
+      posts: {},
+      posts_metrics: {},
+      post_elections: {},
+      post_hacker_news_references: {},
+      related_posts_by_url_id: {},
+      rss_feed_bookmarks: {},
+      rss_feed_item_content_html: {},
+      rss_feed_item_elections: {},
+      rss_feed_item_embeds: {},
+      rss_feed_item_hacker_news_references: {},
+      rss_feed_item_thumbnail_url: {},
+      rss_feed_items: {
+        'item-1': {
+          ...rssFeedItem,
+          media_type: 'article',
+          data: { ...rssFeedItem.data, title: 'Saved article' },
+        },
+      },
+      list_items: {
+        'list-item-1': {
+          __entity_type: 'list_item',
+          id: 'list-item-1',
+          list_id: 'list-1',
+          list_name: 'Reading',
+          is_read: true,
+          path: '/news?rss_item=item-1',
+          item_type: 'rss_feed_item',
+          entity_id: 'item-1',
+          order_index: 0,
+          created_at: '2026-06-28T10:05:00Z',
+          media_type: 'article',
+          entity_label: 'Saved article',
+        },
+      },
+    },
   },
   {
     id: 'native.list-items.default',

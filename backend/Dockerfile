@@ -108,13 +108,10 @@ COPY backend/ ./backend/
 COPY localization/ ./localization/
 
 # Build runtime artifacts that need source files and builder-only dependencies.
-# Run via node directly to avoid pnpm triggering a root-level install after
-# COPY . . exposes uninstalled workspaces (web, cloudflare-worker, lambdas, etc.).
-# Keep the build script plain ESM so it runs under every Node version used by
-# setup and image build steps.
-RUN node email-templates/build.mjs && \
+# Use the installed compiler runtime directly so pnpm doesn't try to install other workspaces.
+RUN bun --no-env-file email-templates/build.mjs && \
     mkdir -p /app/localization && \
-    node backend/services/localization/compile-cli.mts --source localization/catalog --output /app/localization/catalog.sqlite
+    bun --no-env-file backend/services/localization/compile-cli.mts --source localization/catalog --output /app/localization/catalog.sqlite
 
 # Compile api, worker-io, and worker-cpu into /out with the migration, view, Lua, and schema
 # files they read embedded, plus the shared libraries their native addons load in /out/lib.

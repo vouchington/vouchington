@@ -2,20 +2,20 @@ import { FOLLOWER_SCENARIO_IDS } from './follower-scenario-ids.mts'
 import { RSS_SEARCH_SCENARIOS } from './rss-search-scenarios.mts'
 import { RELATION_SCENARIOS } from './relation-scenarios.mts'
 import { SIGNED_OUT_SEARCH_ENTITY_IDS } from './signed-out-search-scenario-ids.mts'
+import { LIST_SCENARIO_IDS } from './list-scenario-ids.mts'
 
 export const SEARCH_ENTITIES_SCENARIO_IDS: readonly string[] = [
   'active-community-agent-prompts',
   'autotagger-agent-candidate-topics',
   'detect-rss-feed-item-language-batch',
   'engagement-email-eligibility',
-  'import-community-list',
   'identity-verification-attempt-membership-gate',
   'moderation-summary-recipients',
   'recoverable-oauth-authorizations',
   'search-blocked-hostnames',
   'search-community-agent-simulation-posts',
   'search-community-posts-1m',
-  'search-list-items',
+  ...LIST_SCENARIO_IDS,
   'collection-saved-posts-ineligible-page',
   'collection-saved-posts-at-cap',
   'collection-list-posts-ineligible-page',

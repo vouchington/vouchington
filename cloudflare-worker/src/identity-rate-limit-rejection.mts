@@ -1,5 +1,5 @@
 import type { BotTier } from './bot-tier.mts'
-import { isActivityPubInboxDeliveryRequest } from './activitypub-inbox-rate-limit.mts'
+import { isOriginRateLimitedIngress } from './external-server-ingress.mts'
 import { edgeErrorResponse } from '@vouchington/edge'
 import { getEdgeRateLimitRejection, hasAnyRateLimitBinding } from '@vouchington/rate-limit/edge'
 import {
@@ -28,7 +28,7 @@ export async function getIdentityRateLimitRejection(
   botTier: BotTier | null,
   isServerAction: boolean,
 ): Promise<Response | null> {
-  const ownsOriginRateLimit = isActivityPubInboxDeliveryRequest(method, pathname)
+  const ownsOriginRateLimit = isOriginRateLimitedIngress(method, pathname)
   const bypassesIdentityRateLimit = isRateLimitExempt || ownsOriginRateLimit
 
   const buckets = getIdentityRateLimitBuckets({

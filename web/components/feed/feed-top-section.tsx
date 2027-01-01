@@ -36,7 +36,8 @@ export function FeedTopSection({
         category={category}
         activeFilterPath={activeFilterPath}
       />
-      <FilterBar viewToggle={viewToggle}>{filters}</FilterBar>
+      {/* An empty bar would still take a second gap under the tabs. */}
+      {(filters || viewToggle) && <FilterBar viewToggle={viewToggle}>{filters}</FilterBar>}
     </div>
   )
 }

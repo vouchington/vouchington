@@ -4,8 +4,9 @@ import {
   insertTestList,
   insertTestRssFeed,
   insertTestTopic,
+  setTestListVisibility,
 } from '../../../backend/test-helpers/index.mts'
-import { loginAsUser, withCleanUser } from '../../helpers/auth.mts'
+import { withCleanUser } from '../../helpers/auth.mts'
 import { navigateTo, reloadPage } from '../../helpers/hydration.mts'
 import { test, expect } from '../../helpers/test.mts'
 
@@ -101,22 +102,16 @@ test.describe('Managing a list', () => {
     const user = await withCleanUser(page)
     const list = await insertTestList({ ownerUserId: user.id, name: 'Trips', visibility: 'public' })
     const path = `/list/${list.id}`
-    await navigateTo(page, path)
     await withMonitoredPage(async member => {
       await withCleanUser(member)
       // The same shared link must reflect each change for a different member.
-      await navigateTo(member, path)
+      await Promise.all([navigateTo(page, path), navigateTo(member, path)])
       const title = member.getByTestId('list-name')
       const unavailable = member.getByTestId('status-page-title')
-      await withMonitoredPage(async other => {
-        await loginAsUser(other, user.id)
-        await navigateTo(other, path)
-        await expect(title).toHaveText('Trips')
-        await other.getByTestId('list-edit').click()
-        await other.getByRole('radio', { name: 'Only you' }).click()
-        await other.getByTestId('list-form-submit').click()
-        await expect(other.getByTestId('list-form-dialog')).toHaveCount(0)
-      })
+      await expect(title).toHaveText('Trips')
+      // Leave the owner's copy open with its original public visibility.
+      await expect(page.getByTestId('list-name')).toHaveText('Trips')
+      await setTestListVisibility(list.id, 'private')
       await reloadPage(member)
       await expect(unavailable).toContainText('Page not found')
 
@@ -124,10 +119,9 @@ test.describe('Managing a list', () => {
       await page.getByTestId('list-form-name').fill('Train trips')
       await page.getByTestId('list-form-submit').click()
       await expect(page.getByTestId('list-name')).toHaveText('Train trips')
-      await reloadPage(member)
+      await Promise.all([reloadPage(member), reloadPage(page)])
       await expect(unavailable).toContainText('Page not found')
 
-      await reloadPage(page)
       await page.getByTestId('list-edit').click()
       await expect(page.getByRole('radio', { name: 'Only you' })).toBeChecked()
       await page.getByRole('radio', { name: 'Anyone with the link' }).click()

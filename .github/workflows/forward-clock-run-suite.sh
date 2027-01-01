@@ -31,10 +31,41 @@ if [ "$JOB" = test-backend-modules ]; then
   exec node ci/forward-clock.mts modules "${VITEST_JUNIT_OUTPUT_FILE%.xml}"
 fi
 
-read -r -a project_args <<<"$(node ci/forward-clock.mts project-args "$JOB" "$CI_SHARD")"
+if [ "$JOB" = test-web-api ]; then
+  # Keep launcher failures visible even when the tests in the report all passed.
+  status=0
+  bun --no-env-file test-helpers/bun-test/run.mts web-api --forward-clock --junit "$VITEST_JUNIT_OUTPUT_FILE" || status=$?
+  test -s "$VITEST_JUNIT_OUTPUT_FILE"
+  if [ "$status" != 0 ]; then
+    touch "$VITEST_JUNIT_OUTPUT_FILE.failed"
+  fi
+  exit "$status"
+fi
+
+if [ "$CI_SHARD" = budget ]; then
+  # Run every budget file even after a test failure. Publish the completed reports before
+  # propagating either a missing report or a failure during setup or teardown.
+  project=backend-platform-stats-cache
+  files=$(node test-helpers/bun-test/platform-stats.mts --list)
+  test -n "$files"
+  mapfile -t budget_files <<<"$files"
+  mkdir -p coverage-bun
+  status=0
+  node test-helpers/bun-test/platform-stats.mts --batch "coverage-bun/$project" --workers 1 || status=$?
+  export VITEST_TIMINGS_REPORT_FILE="coverage-bun/$project/timings.json"
+  export VITEST_COVERAGE_ENABLED=false
+  python3 "$GITHUB_WORKSPACE/.github/workflows/backend-unit/merge.py" 0 "$project" "${budget_files[@]}" || status=$?
+  # A partial merge can contain only passing cases. Keep it visible alongside other failures.
+  if [ "$status" != 0 ] && [ -f "$VITEST_JUNIT_OUTPUT_FILE" ]; then
+    touch "$VITEST_JUNIT_OUTPUT_FILE.failed"
+  fi
+  exit "$status"
+fi
+
+read -r -a project_args <<<"$(node ci/forward-clock.mts project-args "$JOB")"
 shard_args=()
 case "$CI_SHARD" in
-  1/1 | budget) ;;
+  1/1) ;;
   *) shard_args=(--shard "$CI_SHARD") ;;
 esac
 

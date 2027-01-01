@@ -61,8 +61,8 @@ export function appendListReadState(
   }
 }
 
-function listRowReadFlag(viewer: string) {
-  return sql`CASE item_type
+export function listRowReadFlag(viewer: string) {
+  return sql`CASE candidate_page.item_type
     WHEN 'post' THEN (SELECT EXISTS (
       SELECT 1 FROM relation__user__read__post
       WHERE subject_id = ${viewer}::uuid AND object_id = candidate_page.entity_id

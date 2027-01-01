@@ -46,7 +46,7 @@ describe('runAppealResolutionAgent terminal lifecycle', () => {
       publicResponse: 'Approved human response.',
     })
     const runInput = await appealResolutionRunInputForTest(appeal.id, staff.id)
-    await approveModerationAppeal(staff.id, appeal.id)
+    await approveModerationAppeal(staff.id, appeal.id, 'Approved human response.')
     const callModel = vi.fn<AgentModelCaller<never>>()
 
     await runAppealResolutionAgent(runInput, TEST_MODEL_SELECTION, callModel)

@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import type http from 'node:http'
 import { exitAfterErrorReporting, startApiServer } from './startup.mts'
 import { derivePublicJwk, encodeJwkSet as encodeJwkSetForEnv } from '@vouchington/session-jwt'
@@ -9,6 +9,8 @@ type StartupDeps = Parameters<typeof startApiServer>[2]
 function makeStartupDeps(overrides: Partial<StartupDeps> = {}): StartupDeps {
   return {
     waitForVisibilityConfig: vi.fn<() => Promise<void>>(() => Promise.resolve()),
+    warmDatabaseConnections: vi.fn<() => Promise<void>>(() => Promise.resolve()),
+    openLocalizationCatalog: vi.fn<() => void>(),
     exitWithFailure: vi.fn<() => void>(),
     flushErrorReporting: vi.fn<() => Promise<void>>(() => Promise.resolve()),
     logListening: vi.fn<(port: number) => void>(),
@@ -174,6 +176,71 @@ describe('startApiServer', () => {
       expect(deps.exitWithFailure).toHaveBeenCalledOnce()
     },
   )
+
+  it('warms connections before listening when deployed, and listens if that fails', async () => {
+    configureDeployedEnvironment('staging')
+    const errorLog = vi.spyOn(console, 'error').mockImplementation(() => {})
+    onTestFinished(() => errorLog.mockRestore())
+    const { server } = makeServer()
+    const warmUp = Promise.withResolvers<void>()
+    const started = Promise.withResolvers<void>()
+    const deps = makeStartupDeps({
+      warmDatabaseConnections: () => {
+        started.resolve()
+        return warmUp.promise
+      },
+    })
+
+    const startup = startApiServer(server, 4321, deps)
+    await Promise.race([started.promise, startup])
+    expect(server.listen).not.toHaveBeenCalled()
+    warmUp.reject(new Error('database unavailable'))
+    await startup
+
+    expect(server.listen).toHaveBeenCalledOnce()
+    expect(deps.reportFatalError).not.toHaveBeenCalled()
+  })
+
+  it('opens the localization catalog before listening when deployed', async () => {
+    configureDeployedEnvironment('staging')
+    const { server } = makeServer()
+    const deps = makeStartupDeps()
+
+    await startApiServer(server, 4321, deps)
+
+    expect(deps.openLocalizationCatalog).toHaveBeenCalledOnce()
+    expect(deps.openLocalizationCatalog).toHaveBeenCalledBefore(vi.mocked(server.listen))
+  })
+
+  it('still warms connections and listens when the localization catalog fails to open', async () => {
+    configureDeployedEnvironment('staging')
+    const errorLog = vi.spyOn(console, 'error').mockImplementation(() => {})
+    onTestFinished(() => errorLog.mockRestore())
+    const { server } = makeServer()
+    const deps = makeStartupDeps({
+      openLocalizationCatalog: () => {
+        throw new Error('unable to open database file')
+      },
+    })
+
+    await startApiServer(server, 4321, deps)
+
+    expect(deps.warmDatabaseConnections).toHaveBeenCalledOnce()
+    expect(server.listen).toHaveBeenCalledOnce()
+    expect(deps.reportFatalError).not.toHaveBeenCalled()
+  })
+
+  it('does not warm up outside a deployed environment', async () => {
+    vi.stubEnv('ENVIRONMENT', 'development')
+    const { server } = makeServer()
+    const deps = makeStartupDeps()
+
+    await startApiServer(server, 4321, deps)
+
+    expect(server.listen).toHaveBeenCalledOnce()
+    expect(deps.warmDatabaseConnections).not.toHaveBeenCalled()
+    expect(deps.openLocalizationCatalog).not.toHaveBeenCalled()
+  })
 
   it.each(['resolve', 'reject'] as const)(
     'exits one microtask after error reporting %ss',

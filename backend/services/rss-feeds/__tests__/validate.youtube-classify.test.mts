@@ -12,7 +12,7 @@ const MOCK_FEED_RESPONSE = {
   responseCode: 200,
   feed: SIMPLE_FEED,
   contentSha256: null,
-  headers: { etag: null, lastModified: null },
+  headers: { etag: null, lastModified: null, link: null },
 }
 
 describe('fetchAndClassifyFeed — feed type classification', () => {

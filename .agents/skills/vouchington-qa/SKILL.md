@@ -48,6 +48,14 @@ summary. For that historical message, use the PID from the earlier
 
 Once initialized, suites can run concurrently on their own Worker ports and disposable databases.
 
+If Wrangler exits repeatedly with no error, rerun with `WRANGLER_LOG_LEVEL=error`.
+For “Address already in use”, check the inspector too. After `source .env`, run
+`lsof -nP -iTCP:"$INSPECTOR_PORT" -sTCP:LISTEN`. If another service owns that port,
+leave it running. With the Playwright build and seeds in place, run
+`INSPECTOR_PORT=0 ./ci/with-node-test-options pnpm exec playwright test --project=chromium <specs>`
+to let Wrangler choose an inspector port. The `test:playwright` script sources `.env` again
+and can replace the override.
+
 `.env` sourced and the full stack running.
 
 ```bash
@@ -167,7 +175,9 @@ Verify the stored value in a second session. As in the
 [financial editors](../../../playwright/tests/my/financial-edit-retry.spec.mts), change the
 retained draft back to its initial value and save. Check for a correcting write or an explicit
 conflict, then reload both sessions. A form comparing against the value from before the timeout
-can close without sending the correction.
+can close without sending the correction. Repeat with a second field changed on retry. A 200 can cover
+only the second field. For sharing changes, verify the original link as another member
+after the owner restores the private setting and renames the item.
 
 Before calling a write broken:
 

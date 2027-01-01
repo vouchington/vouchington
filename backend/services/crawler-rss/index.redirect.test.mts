@@ -68,6 +68,7 @@ describe('index.redirect', () => {
           'content-type': 'application/rss+xml',
           etag: '"feed-etag"',
           'last-modified': 'Wed, 01 Jan 2025 00:00:00 GMT',
+          link: '<https://hub.example/>; rel="hub"',
         }),
       ) as never,
     )
@@ -79,6 +80,7 @@ describe('index.redirect', () => {
     expect(result.headers).toEqual({
       etag: '"feed-etag"',
       lastModified: 'Wed, 01 Jan 2025 00:00:00 GMT',
+      link: '<https://hub.example/>; rel="hub"',
     })
     expect(result.contentSha256).toEqual(createHash('sha256').update(xmlBuffer).digest())
     expect(result.feed).toMatchObject({ title: 'Example Feed' })

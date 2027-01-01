@@ -46,6 +46,29 @@ fails only on very large regressions, so read its timings.
 An `options` parameter in the connection URL replaces the pool's startup options, including this
 mode. The Vitest harness adds one, so tests run in `auto` mode unless they remove it.
 
+## Kept and warmed connections
+
+A plan and the catalog cache belong to one connection, so a new connection makes its first readers
+wait for both. The pools close a connection after 30 idle seconds, down to the pool minimum. On
+staging the API's read minimum therefore equals its maximum
+([pool sizes](../../../backend/data-stores/psql/pool-config.mts)): an idle pause discards nothing.
+The connection ceiling does not change, only how many stay open.
+
+Kept connections do not help after a deploy. A deployed API therefore
+[warms](../../../backend/api/warm-news-feed-connections.mts) the connections up to each pool's
+minimum before it listens, by running the signed-in news feed's slowest statements through their
+service functions with ids that match nothing. Copied SQL would not work: statement names hash the
+SQL text, so only identical text reuses a plan. Writer connections plan in `auto` mode, so there the
+warm-up mainly loads the catalog cache, which later custom plans reuse.
+
+The warm-up runs one statement at a time, so the small database stays usable for the task being
+replaced, and it has a time limit well inside the load balancer's health check window. A failure is
+reported and the API starts anyway. A statement that takes another shape for real requests, such as
+one with a new filter, is not warmed until the warm-up passes that filter.
+
+Before the warm-up, the same startup step opens the localization catalog. Opening it checks the whole
+file synchronously, so leaving that to the first request would hold up every other request too.
+
 ## Pipelining
 
 Do not set `pipeline` on the shared pool configuration. pg pipelining is a same-client submit and

@@ -1,14 +1,10 @@
+import { ecmaScriptTrimCharacters } from '@modules/utils/trim-characters'
 import { buildDirectPostEligibilityFilter } from '@modules/feed-query-builders'
 import { itemHasDiscoverableSourceSql } from '@modules/feed-query-builders/discoverability-sql'
 import { rssItemText } from '@modules/utils/rss-text-fields'
 import { write } from '@data-stores/psql'
 import assert from 'http-assert'
 import sql from 'sql-template-strings'
-
-// ECMAScript WhiteSpace and LineTerminator characters used by String.prototype.trim().
-const captionTrimCharacters =
-  '\t\n\v\f\r \u00a0\u1680\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200a' +
-  '\u2028\u2029\u202f\u205f\u3000\ufeff'
 
 export type DirectSource =
   | { kind: 'custom'; title: string; body: string; publishedAt?: string; feedTitle?: string }
@@ -104,7 +100,7 @@ export function caseSource(
         v.experience_outcome_text),'')],NULL) || ARRAY(
           SELECT 'Image ' || n || ' caption: ' || trimmed.caption
           FROM json_array_elements(v.images) WITH ORDINALITY AS images(image,n)
-          CROSS JOIN LATERAL (SELECT btrim(image->>'caption', ${captionTrimCharacters}) AS caption) trimmed
+          CROSS JOIN LATERAL (SELECT btrim(image->>'caption', ${ecmaScriptTrimCharacters}) AS caption) trimmed
           WHERE trimmed.caption <> '' ORDER BY n
         ) AS texts
     ) extra

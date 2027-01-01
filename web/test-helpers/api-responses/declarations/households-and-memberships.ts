@@ -71,7 +71,7 @@ export const HOUSEHOLDS_AND_MEMBERSHIPS_DECLARATIONS = [
   defineWebApiFixture<HouseholdResponseBody>()(
     'native.households.create.default',
     nativeHouseholdsCreateDefault,
-    context => context.client.households.createHousehold({}),
+    context => context.client.households.createHousehold({}, crypto.randomUUID()),
   ),
   defineWebApiFixture<ListResponse<Membership>>()(
     'native.household-memberships.empty',

@@ -7,7 +7,6 @@ import { Separator } from '@/components/ui/separator'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { useId } from 'react'
-import { useRouter } from 'next/navigation'
 import type { Notification } from '@/types/api-responses'
 import type { NotificationListNotification } from './notification-list'
 import { NotificationRow } from './notification-row'
@@ -18,7 +17,6 @@ import { useTranslations } from '@/lib/i18n/use-translations'
 export function InboxButton({ userId }: { userId: string }) {
   const t = useTranslations()
   const didHydrate = useDidHydrate()
-  const { push } = useRouter()
   const titleId = useId()
   const inbox = useInboxButton(userId)
   const { unread_count: count, unread_count_capped: capped } = inbox.summary
@@ -80,6 +78,7 @@ export function InboxButton({ userId }: { userId: string }) {
                 className='h-8 px-2 text-xs'
                 onClick={inbox.handleMarkAllRead}
                 disabled={inbox.summary.unread_count === 0}
+                loading={inbox.markingRead}
               >
                 <CheckCheck className='mr-1 h-3 w-3' />
                 {t('extracted.notifications.inboxButton.markAllAsRead_d7592650')}
@@ -111,6 +110,7 @@ export function InboxButton({ userId }: { userId: string }) {
                         await inbox.handleClickNotification(n as Notification)
                       }}
                       onDelete={inbox.handleDeleteNotification}
+                      deleting={inbox.deletingIds.has(notification.id)}
                       compact
                     />
                   )
@@ -123,10 +123,7 @@ export function InboxButton({ userId }: { userId: string }) {
                 type='button'
                 variant='ghost'
                 className='w-full justify-start'
-                onClick={() => {
-                  inbox.setOpen(false)
-                  push('/my/notifications')
-                }}
+                onClick={inbox.handleViewAll}
                 data-pw='inbox-view-all-button'
               >
                 {t('extracted.notifications.inboxButton.viewAllNotifications_13af64d6')}

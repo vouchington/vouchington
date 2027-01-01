@@ -1,5 +1,6 @@
 'use client'
 
+import { focusIfLost } from '@/lib/focus/focus-if-lost'
 import { codeLabel } from '@/lib/i18n/code-label'
 import { RefreshCw, Send, X, CheckCircle } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -66,16 +67,25 @@ export function AppealDetail({
   const isPending = appeal.status === 'pending'
   const canModerate = viewerRole === 'administrator' || viewerRole === 'moderator'
   const canRerun = canModerate && isPending && !appeal.approved_at && !appeal.sent_at
-  const canApprove = canModerate && appeal.public_response && !appeal.approved_at && !appeal.sent_at
-  const canSend = canModerate && Boolean(appeal.approved_at && !appeal.sent_at)
+  const canApprove =
+    canModerate &&
+    isPending &&
+    appeal.public_response?.trim() &&
+    !appeal.approved_at &&
+    !appeal.sent_at
+  const canSend =
+    canModerate && Boolean(appeal.approved_at && !appeal.sent_at && appeal.public_response?.trim())
   const canAccept = canResolveModerationAppealAction(appeal, 'accept', viewerRole)
   const canReduce = canResolveModerationAppealAction(appeal, 'reduce', viewerRole)
   const canDeny = canResolveModerationAppealAction(appeal, 'deny', viewerRole)
 
   return (
-    <div
+    <section
       className='space-y-4'
       data-pw='appeal-detail'
+      aria-label={t('extracted.appeals.appealRow.review_aff0766a')}
+      tabIndex={-1}
+      ref={focusIfLost}
     >
       <AppealReason appeal={appeal} />
       <div className='space-y-1'>
@@ -163,6 +173,6 @@ export function AppealDetail({
               : '—')}
         </p>
       )}
-    </div>
+    </section>
   )
 }

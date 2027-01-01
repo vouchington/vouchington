@@ -5,6 +5,7 @@ import {
   HACKER_NEWS_POST_TIME_RANGES,
 } from '@services/urls/hacker-news-visibility-config'
 import { listImportRegistryEntry } from './registry-list-import-entry.mts'
+import { listFeedRegistryEntry } from './registry-list-feed-entry.mts'
 import { listRssRegistryEntry } from './registry-list-rss-entry.mts'
 import { moderationAiConfig, moderationAiDispatchConfig } from '@services/moderation-ai-config'
 import {
@@ -26,6 +27,8 @@ import { commentPlaceholderRegistryEntry } from './registry-comment-placeholder-
 import { dataRetentionRegistryEntry } from './registry-data-retention-entry.mts'
 import { postRelatedUrlDisplayRegistryEntries } from './registry-post-related-url-entries.mts'
 import { rssFeedCrawlRegistryEntry } from './registry-rss-feed-crawl-entry.mts'
+import { rssFeedWebsubRegistryEntry } from './registry-rss-feed-websub-entry.mts'
+import { rssWebsubPublisherRegistryEntry } from './registry-rss-websub-publisher-entry.mts'
 import { storyRelatedItemsRegistryEntry } from './registry-story-related-items-entry.mts'
 import { userImportExportRegistryEntry } from './registry-user-import-export-entry.mts'
 import { validateRssFeedDiscoverabilityConfig } from './product-config-validators.mts'
@@ -50,6 +53,7 @@ export const operationalDynamicConfigRegistryEntries = [
     },
   }),
   listImportRegistryEntry,
+  listFeedRegistryEntry,
   listRssRegistryEntry,
   ...postRelatedUrlDisplayRegistryEntries,
   storyRelatedItemsRegistryEntry,
@@ -83,6 +87,8 @@ export const operationalDynamicConfigRegistryEntries = [
     validate: validateRssFeedDiscoverabilityConfig,
   }),
   rssFeedCrawlRegistryEntry,
+  rssFeedWebsubRegistryEntry,
+  rssWebsubPublisherRegistryEntry,
   defineDynamicConfigNamespace({
     namespace: 'fetch-retry-config',
     label: 'Fetch Retry',

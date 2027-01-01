@@ -16,6 +16,7 @@ OpenTofu instructions.
 | Stripe                                    | EventBridge partner event source to SQS (`vouchington-infra/opentofu/stripe-eventbridge.tf`); no public webhook endpoint |
 | ActivityPub inbox                         | Public endpoint behind Cloudflare, self-contained checks, then enqueue                                                   |
 | Google Play RTDN                          | Public endpoint behind Cloudflare, self-contained Pub/Sub OIDC check, then enqueue                                       |
+| WebSub hubs (RSS feeds)                   | Public endpoint behind Cloudflare, self-contained HMAC check, then enqueue of a feed fetch                               |
 
 No source currently needs the enqueue-only Lambda fallback. SQS consumption is a dedicated
 consumer lifecycle in `worker-runtime`, parallel to GlideMQ. We accept that second lifecycle to

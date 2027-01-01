@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import {
   resolveLocalizationBatch,
+  unknownExactSelectors,
   type LocalizationDatabase,
 } from '@vouchington/localization-compiler'
 import type { RouteBoundsEntry } from './route-bounds.mts'
@@ -69,12 +70,14 @@ export function verifyRequiredRouteCopy(
     selectors: [chromeSelector, empty.selectorId],
   })
   assert.deepEqual(knownEmpty.messages, chrome.messages)
-  const unknown = resolveLocalizationBatch(database, {
-    consumer: 'web',
+  const unknownSelector = 'web.route.ffffffffffffffff'
+  const withUnknown = {
+    consumer: 'web' as const,
     locales: ['en'],
-    selectors: [chromeSelector, 'web.route.ffffffffffffffff.ffffffffffffffff'],
-  })
-  assert.deepEqual(unknown.messages, {})
+    selectors: [chromeSelector, empty.selectorId, unknownSelector],
+  }
+  assert.deepEqual(resolveLocalizationBatch(database, withUnknown).messages, chrome.messages)
+  assert.deepEqual(unknownExactSelectors(database, withUnknown), [unknownSelector])
   return [
     'includes plan benefit copy assembled from finite keys',
     'includes OAuth consent copy in the consent route selector',

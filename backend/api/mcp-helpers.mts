@@ -23,17 +23,13 @@ import { chargeMcpToolCalls } from './mcp-route-rate-limit-helpers.mts'
 import { validateRequestContract } from './response-helpers.mts'
 import { startMcpUsageMeter, type McpUsageMeter } from './mcp-usage-helpers.mts'
 
-// Stateless MCP Streamable HTTP for every mounted MCP route. The bearer credential (an OAuth
-// access token or an MCP API key on a key-enabled route) is the identity, so cookies are never read.
-// Each route emits the returned response itself: OpenAPI discovery only attributes an emission to a
-// route when it sits in that route's own handler, not in a helper both routes share.
+// Stateless MCP Streamable HTTP for every mounted MCP route. Auth is a bearer credential (OAuth
+// access token or API key on key-enabled routes); cookies are never read. Each route emits its
+// response itself so OpenAPI discovery attributes it to that route.
 //
-// Each `tools/call` is also charged to the per-route rate-limit bucket of its REST twin, under the
-// identities the transport bucket uses, so a user has one budget per route across REST and MCP. A
-// call refused there is answered in-band and audited as rate limited; it never runs.
-//
-// Every route audits each call of a verified credential before the call runs: each rejection below and each admitted message writes its
-// own row, all sharing one correlation id.
+// Each `tools/call` also charges the per-route bucket of its REST twin so REST and MCP share one
+// budget; refused calls answer in-band and are audited as rate limited without running. Every
+// verified call is audited before running with a shared correlation id.
 export async function dispatchMcpRequest(
   ctx: Context,
   audience: McpServerConfig['audience'],
@@ -43,6 +39,11 @@ export async function dispatchMcpRequest(
   ctx.assert(ctx.request.is('json'), 415, 'Invalid Content-Type')
   const authentication = await authenticateMcpBearer(ctx.req.headers.authorization, config)
   if (authentication.status !== 'authenticated') {
+    const routeLimit = await checkRouteRateLimit(`POST:${config.routePath}`, { ip: ctx.ip }, null)
+    if (routeLimit.limited) {
+      ctx.set('Retry-After', String(routeLimit.retryAfterSeconds))
+      ctx.throw(429, 'Rate limit exceeded')
+    }
     const error = authentication.status === 'missing' ? 'missing_credential' : 'invalid_token'
     ctx.set('WWW-Authenticate', buildMcpBearerChallenge(config, { error }))
     ctx.throw(401, 'Unauthorized')

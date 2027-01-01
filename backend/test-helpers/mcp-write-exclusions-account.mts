@@ -147,6 +147,7 @@ export const accountExclusions = [
     [
       'POST /memberships/apple-app-store/notifications',
       'POST /memberships/google-play/notifications',
+      'POST /websub/subscriptions/:id',
       'POST /mcp',
       'DELETE /mcp',
       'POST /email-unsubscribe',
@@ -187,10 +188,6 @@ export const accountExclusions = [
       'PATCH /my/conversations/:conversationId',
       'DELETE /my/conversations/:conversationId',
     ],
-  ),
-  ...noTool(
-    'Image upload is a binary transfer to a presigned storage URL that MCP clients cannot perform; web and native clients own image attachment',
-    ['POST /images/upload-url', 'POST /images/:id/completions', 'PUT /posts/:idOrSlug/images'],
   ),
   ...noTool(
     'Fediverse instance creation is a niche directory contribution made from the web directory page',
