@@ -61,7 +61,7 @@ export function useCommentDraft(
   function begin() {
     const hasNewDraft = write.begin()
     const submitted = { markdown, anonymous: isAnonymous, quote, pending: true }
-    update(key, submitted)
+    update(key, markdown !== initial || isAnonymous ? submitted : undefined)
     // A later draft or explicit discard wins over either outcome of this request.
     return {
       hasNewDraft,
