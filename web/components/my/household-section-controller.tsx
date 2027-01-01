@@ -11,8 +11,8 @@ import onError, { onSuccess } from '@/lib/on-error'
 import { useTranslations } from '@/lib/i18n/use-translations'
 
 interface Props {
-  financialAccess?: boolean
-  onFinancialAccessChange: (granted: boolean) => void
+  financialAccess?: boolean | null
+  onFinancialAccessChange: (granted: boolean | null) => void
   /** This section replaced the button the person has just used. */
   isArrival?: boolean
   initialSection: HouseholdSection

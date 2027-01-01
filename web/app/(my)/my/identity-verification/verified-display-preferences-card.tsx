@@ -1,5 +1,6 @@
 'use client'
 
+import { mayHaveCommitted } from '@/lib/api/write-outcome'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -34,15 +35,29 @@ export function VerifiedDisplayPreferencesCard({
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const [successMessage, setSuccessMessage] = useState<string | null>(null)
 
+  const [saved, setSaved] = useState({
+    badge: initialBadgeVisible as boolean | undefined,
+    name: initialNameDisplay as PublicVerifiedNameDisplay | undefined,
+  })
+  const busy = loadingIds.has('update-preferences')
+  const badgeChanged = badgeVisible !== saved.badge
+  const nameChanged = nameDisplay !== saved.name
+
   async function handleUpdateDisplayPreferences() {
     setErrorMessage(null)
     setSuccessMessage(null)
     await runWithLoadingId('update-preferences', async () => {
       try {
-        await updateMyIdentityVerificationDisplayPreferences({
-          is_verified_badge_visible: badgeVisible,
-          public_verified_name_display: nameDisplay,
+        const current = await updateMyIdentityVerificationDisplayPreferences({
+          ...(badgeChanged && { is_verified_badge_visible: badgeVisible }),
+          ...(nameChanged && { public_verified_name_display: nameDisplay }),
         })
+        setSaved({
+          badge: current.is_verified_badge_visible,
+          name: current.public_verified_name_display,
+        })
+        setBadgeVisible(current.is_verified_badge_visible)
+        setNameDisplay(current.public_verified_name_display)
         onSuccess(
           t(
             'extracted.identityVerification.verifiedDisplayPreferencesCard.displayPreferencesSaved_1a62a267',
@@ -54,6 +69,11 @@ export function VerifiedDisplayPreferencesCard({
           ),
         )
       } catch (err) {
+        if (mayHaveCommitted(err))
+          setSaved({
+            badge: badgeChanged ? undefined : saved.badge,
+            name: nameChanged ? undefined : saved.name,
+          })
         setErrorMessage(
           onError(err, {
             fallback: t(
@@ -82,7 +102,11 @@ export function VerifiedDisplayPreferencesCard({
         <Switch
           id='badge-visible'
           checked={badgeVisible}
-          onCheckedChange={setBadgeVisible}
+          disabled={busy}
+          onCheckedChange={v => {
+            setSuccessMessage(null)
+            setBadgeVisible(v)
+          }}
           data-pw='badge-visible-toggle'
         />
         <Label htmlFor='badge-visible'>
@@ -99,7 +123,11 @@ export function VerifiedDisplayPreferencesCard({
         </Label>
         <Select
           value={nameDisplay}
-          onValueChange={v => setNameDisplay(v as PublicVerifiedNameDisplay)}
+          disabled={busy}
+          onValueChange={v => {
+            setSuccessMessage(null)
+            setNameDisplay(v as PublicVerifiedNameDisplay)
+          }}
         >
           <SelectTrigger
             id='name-display'
@@ -147,7 +175,7 @@ export function VerifiedDisplayPreferencesCard({
         data-pw='save-preferences-button'
         onClick={handleUpdateDisplayPreferences}
         loading={loadingIds.has('update-preferences')}
-        disabled={loadingIds.has('update-preferences')}
+        disabled={busy || (!badgeChanged && !nameChanged)}
       >
         {loadingIds.has('update-preferences')
           ? t('extracted.identityVerification.verifiedDisplayPreferencesCard.saving_3f4a5b6c')

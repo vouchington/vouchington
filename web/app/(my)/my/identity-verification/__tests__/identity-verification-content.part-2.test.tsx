@@ -54,24 +54,36 @@ describe('IdentityVerificationContent', () => {
     })
 
     it('calls updateMyIdentityVerificationDisplayPreferences on save', async () => {
-      mockUpdatePrefs.mockResolvedValue(undefined as never)
+      mockUpdatePrefs.mockResolvedValue({
+        verification_status: 'verified',
+        verification_provider: null,
+        verification_completed_at: null,
+        is_verified_badge_visible: false,
+        public_verified_name_display: 'hidden',
+      })
       render(
         <IdentityVerificationContent
           {...defaultProps}
           verificationStatus='verified'
         />,
       )
+      fireEvent.click(screen.getByRole('switch'))
       fireEvent.click(screen.getByRole('button', { name: /save preferences/i }))
       await waitFor(() => {
         expect(mockUpdatePrefs).toHaveBeenCalledWith({
-          is_verified_badge_visible: true,
-          public_verified_name_display: 'hidden',
+          is_verified_badge_visible: false,
         })
       })
     })
 
     it('shows success message after saving', async () => {
-      mockUpdatePrefs.mockResolvedValue(undefined as never)
+      mockUpdatePrefs.mockResolvedValue({
+        verification_status: 'verified',
+        verification_provider: null,
+        verification_completed_at: null,
+        is_verified_badge_visible: false,
+        public_verified_name_display: 'hidden',
+      })
       render(
         <IdentityVerificationContent
           {...defaultProps}
@@ -79,6 +91,7 @@ describe('IdentityVerificationContent', () => {
         />,
       )
       expect(screen.queryByText('Display preferences saved.')).toBeNull()
+      fireEvent.click(screen.getByRole('switch'))
       fireEvent.click(screen.getByRole('button', { name: /save preferences/i }))
       expect(await screen.findByText('Display preferences saved.')).toBeInTheDocument()
       // The toast announces it, so the inline copy is no live region.
@@ -97,6 +110,7 @@ describe('IdentityVerificationContent', () => {
           verificationStatus='verified'
         />,
       )
+      fireEvent.click(screen.getByRole('switch'))
       fireEvent.click(screen.getByRole('button', { name: /save preferences/i }))
       expect(await screen.findByText('Forbidden')).toBeInTheDocument()
       expect(screen.queryByRole('alert')).toBeNull()

@@ -1,5 +1,6 @@
 'use client'
 
+import { mayHaveCommitted } from '@/lib/api/write-outcome'
 import { useRouter } from 'next/navigation'
 import { useSettingsEdits } from './use-settings-edits'
 import { updateMyUser } from '@/lib/api/client/users'
@@ -77,6 +78,7 @@ function PrivacyFields({ initialUser }: { initialUser: PrivacyFormInitialUser })
       if (field === 'shares_visibility') router.refresh()
       onSuccess(t('extracted.my.privacyForm.privacySettingUpdated_3c09f089'))
     } catch (err) {
+      if (mayHaveCommitted(err)) router.refresh()
       onError(err, {
         fallback: t('extracted.my.privacyForm.failedToUpdatePrivacySetting_d08bc692'),
         tags: { form: 'my-privacy', field },

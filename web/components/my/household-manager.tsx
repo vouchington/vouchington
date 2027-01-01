@@ -50,7 +50,7 @@ export function HouseholdManager({
   const [sharedPage, setSharedPage] = useState(initialSharedPage)
   const [sharedLoadError, setSharedLoadError] = useState(initialSharedLoadError)
   const [retryingShared, setRetryingShared] = useState(false)
-  const [accessByOwner, setAccessByOwner] = useState<Record<string, boolean>>({})
+  const [accessByOwner, setAccessByOwner] = useState<Record<string, boolean | null>>({})
   const [creating, setCreating] = useState(false)
   // The household that replaced a pressed button and takes its focus, or 'none' when none was found.
   const [arrival, setArrival] = useState<string | null>(null)

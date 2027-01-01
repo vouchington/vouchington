@@ -1,4 +1,5 @@
 'use client'
+import { mayHaveCommitted } from '@/lib/api/write-outcome'
 import { useEffect, useId, useState } from 'react'
 import * as Sentry from '@sentry/nextjs'
 import { bookmarkEntity, getEntityBookmarks, unbookmarkEntity } from '@/lib/api/client/bookmarks'
@@ -119,6 +120,29 @@ export function useEntityBookmarkState({
       } else {
         await unbookmarkEntity(entityType, entityId, resolvedPredicate)
       }
+    } catch (err) {
+      // A committed block also removed the follow. Confirm it before
+      // rolling back either control or leaving the posts visible.
+      if (entityType === 'user' && resolvedPredicate === 'block' && mayHaveCommitted(err)) {
+        const current = await getEntityBookmarks(entityType, entityId).catch((err_: unknown) => {
+          Sentry.captureException(err_)
+          return undefined
+        })
+        if (current && (current.bookmarks.block === true) === next) {
+          publish()
+          return
+        }
+      }
+      rollback(err)
+      return
+    } finally {
+      setStoredBookmarkState(state =>
+        state.key === bookmarkKey ? { ...state, isPending: false } : state,
+      )
+    }
+    publish()
+
+    function publish() {
       emitBookmarkChange(entityType, entityId, resolvedPredicate, instanceId)
       if (next) {
         const implicitUnfollow = IMPLICIT_UNFOLLOW[`${entityType}:${resolvedPredicate}`]
@@ -127,7 +151,8 @@ export function useEntityBookmarkState({
         }
       }
       onChange?.(next)
-    } catch (err) {
+    }
+    function rollback(err: unknown) {
       setStoredBookmarkState(state =>
         state.key === bookmarkKey ? { ...state, isActive: !next } : state,
       )
@@ -139,10 +164,6 @@ export function useEntityBookmarkState({
             : t('extracted.shared.entityBookmarkButton.failedToUpdateLabelPleaseTry_fa7fe6f1', {
                 label: resolvedErrorLabel,
               })),
-      )
-    } finally {
-      setStoredBookmarkState(state =>
-        state.key === bookmarkKey ? { ...state, isPending: false } : state,
       )
     }
   }
