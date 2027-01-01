@@ -75,6 +75,10 @@ describe('SidebarSiteFooter', () => {
     expect(
       [...screen.getByRole('contentinfo').querySelectorAll('a')].map(link => link.textContent),
     ).toEqual([
+      'Acerca de',
+      'Soporte',
+      'Términos',
+      'Privacidad',
       'Planes',
       'Atajos',
       'GitHub',
@@ -90,10 +94,6 @@ describe('SidebarSiteFooter', () => {
       'Política de derechos de autor',
       'Agente designado',
       'Política de infractores reincidentes',
-      'Acerca de',
-      'Soporte',
-      'Términos',
-      'Privacidad',
     ])
   })
 })
