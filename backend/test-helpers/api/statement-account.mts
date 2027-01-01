@@ -1,3 +1,5 @@
+import { insertTestImage } from '../entities/images-insert.mts'
+import { insertTestMediaUpload } from '../entities/media-uploads.mts'
 import { insertTestEvalKeyMetadata } from '../data-stores/psql/eval-keys.mts'
 import type { CreatePostInput } from '../../services/posts/types.mts'
 import { createPost } from '../../services/posts/index.mts'
@@ -85,4 +87,12 @@ export async function seedProfileLists(userId: string, peer: PrivateUser) {
     follow_up_to_post_id: anchor.id,
   })
   await insertEntityRelation('relation__user__follow__experience_series', userId, anchor.id)
+}
+
+export async function uploadPaths(userId: string) {
+  const [image, media] = await Promise.all([insertTestImage(userId), insertTestMediaUpload(userId)])
+  return {
+    '/api/v1/images/:id/upload-state': `/api/v1/images/${image}/upload-state`,
+    '/api/v1/media/:id': `/api/v1/media/${media}`,
+  }
 }

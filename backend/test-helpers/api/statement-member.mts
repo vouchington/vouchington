@@ -1,7 +1,7 @@
 import { createTestUser } from './statement-actor.mts'
 import { encodeCursor } from '@modules/pagination'
 import { topicDiscoveryPaths } from './statement-discovery.mts'
-import { seedAccountCollections } from './statement-account.mts'
+import { seedAccountCollections, uploadPaths } from './statement-account.mts'
 import { insertTestList, insertTestListRssFeedItem } from '@voucha/test-helpers/entities/lists'
 import { createImportBatch } from '../../services/admin-imports/create-batch.mts'
 import { createRssFeedImport } from '../../services/user-import-export/rss-feed-import-records.mts'
@@ -43,7 +43,6 @@ import {
   insertTestHouseholdInvitation,
   insertTestHouseholdMembership,
 } from '@voucha/test-helpers/entities/households'
-import { insertTestImage } from '@voucha/test-helpers/entities/images-insert'
 import { createTestManualPostNotification } from '@voucha/test-helpers/notifications-manual-fixtures'
 
 async function seedFinancialProfile(user: PrivateUser) {
@@ -123,7 +122,7 @@ export async function memberPaths(user: PrivateUser): Promise<Record<string, str
     invitedById: author.id,
     invitedUserId: user.id,
   })
-  const imageId = await insertTestImage(user.id)
+  const uploads = await uploadPaths(user.id)
   const topic = await createTestTopic({ user: author })
   const feedId = await insertTestRssFeed({
     title: `Member podcast ${user.id}`,
@@ -180,7 +179,7 @@ export async function memberPaths(user: PrivateUser): Promise<Record<string, str
     '/api/v1/households/:id': `/api/v1/households/${household.id}`,
     '/api/v1/households/:id/invitations': `/api/v1/households/${household.id}/invitations`,
     '/api/v1/households/:id/memberships': `/api/v1/households/${household.id}/memberships`,
-    '/api/v1/images/:id/upload-state': `/api/v1/images/${imageId}/upload-state`,
+    ...uploads,
     '/api/v1/imports/:batchId': `/api/v1/imports/${batch.id}`,
     '/api/v1/my/import/rss-feeds/:importId': `/api/v1/my/import/rss-feeds/${submitted.import.id}`,
     '/api/v1/podcast-episodes/:id/playback-position': `/api/v1/podcast-episodes/${item.id}/playback-position`,
