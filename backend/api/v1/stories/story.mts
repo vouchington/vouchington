@@ -1,4 +1,5 @@
 import { parseRuntimePagination } from '@voucha/api/runtime-pagination'
+import { clampAnonLimit } from '@services/pagination'
 import app from '../../app.mts'
 import { setAnonymousPublicCacheHeaders } from '../../cache-headers.mts'
 import { streamJsonObject, type Context } from '@jongleberry/api-server'
@@ -47,7 +48,7 @@ app.route('/api/v1/stories/:id').get(async (ctx: Context) => {
   ctx.assert(story, 404, 'Story not found')
   const page = (
     await getStoryMemberPagesBatch(currentUser, [{ story_id: story.id, exclude_item_id, after }], {
-      limit,
+      limit: currentUser ? limit : clampAnonLimit(limit),
     })
   )[story.id]!
   const hydrated = await hydrateStoryMemberPage(currentUser, story.id, page.item_ids)
