@@ -9,9 +9,9 @@ import { FeedStyleProvider } from '@/lib/preferences/feed-style-context'
 import { projectListCards } from '@/lib/view-models/list-cards'
 import { FollowedListsFeed } from './followed-lists-feed'
 
-vi.mock(import('@/components/admin/admin-moderation-button'), () => ({ default: () => null }))
+vi.mock(import('@/components/admin/admin-moderation-button'), () => ({ default: () => <div /> }))
 vi.mock(import('@/components/rss-feed-items/stepped-rss-article'), () => ({
-  RssArticle: () => null,
+  RssArticle: () => <article />,
 }))
 
 function feed(page: ListsFeedResponseBody, inline = false) {
