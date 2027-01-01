@@ -63,6 +63,7 @@ The entrypoint strips it before origin fetch and stamps it on the internal respo
 strips the stamp before delivery. An equal stamp means the entrypoint ran for this request
 (`MISS`). A different stamp means another fill supplied these bytes (`HIT`), which can include a
 stale response during revalidation. A hit does not prove absence of background refresh work.
+The gateway checks the stamp on public 200, 301, 302, 307, 308, 404 and 410 responses.
 The public result header is `x-voucha-cache-result`. The separate `DISPATCHED` value alone says
 nothing about reuse. Local Wrangler always runs the entrypoint.
 

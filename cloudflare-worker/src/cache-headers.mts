@@ -3,6 +3,7 @@ import type { EdgeExecutionContext } from './types.mts'
 
 // A random, gateway-only value. Never use the request ID, a cookie, or a CSP nonce.
 export const INTERNAL_FILL_PROBE = 'x-voucha-internal-fill-probe'
+export const SHORT_PUBLIC_STATUSES = [301, 302, 307, 308, 404, 410]
 export const CACHE_RESULT = 'x-voucha-cache-result'
 
 export const INTERNAL_CACHE_VARY_HEADER = 'x-voucha-cache-vary'
@@ -47,7 +48,10 @@ export function restoreClientVary(response: Response, additions: readonly string
 }
 
 export function cacheResult(response: Response, probe: string) {
-  if (response.status !== 200 || !response.headers.get('cache-control')?.startsWith('public,'))
+  if (
+    (response.status !== 200 && !SHORT_PUBLIC_STATUSES.includes(response.status)) ||
+    !response.headers.get('cache-control')?.startsWith('public,')
+  )
     return 'REJECTED'
   const fill = response.headers.get(INTERNAL_FILL_PROBE)
   if (!fill) return 'UNKNOWN'
