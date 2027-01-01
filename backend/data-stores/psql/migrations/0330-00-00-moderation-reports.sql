@@ -37,6 +37,12 @@ CREATE TABLE IF NOT EXISTS moderation_reports (
   community_id uuid REFERENCES communities (id) ON DELETE SET NULL,
   moderation_transparency_community_id uuid,
   note             text CHECK (note IS NULL OR char_length(note) <= 1000),
+  -- A report on the note that arrived with a share or send. The id names the distribution as it
+  -- was when reported: it is not a foreign key, because retention deletes distributions while the
+  -- report and its server-taken copy of the note stay.
+  -- guardrails-disable-next-line uuid-must-be-key
+  follower_distribution_id uuid,
+  reported_note    text CHECK (reported_note IS NULL OR char_length(reported_note) <= 2000),
   resolution_action moderation_report_resolution_actions,
   resolved_by_id   uuid REFERENCES users(id) ON DELETE SET NULL,
   -- Escalation: a moderator can escalate a pending report for senior-mod review.
@@ -47,6 +53,8 @@ CREATE TABLE IF NOT EXISTS moderation_reports (
   CHECK (num_nonnulls(post_id, reported_user_id, hostname_id, rss_feed_item_id) = 1),
   CHECK ((reviewed_at IS NULL AND resolution_action IS NULL) OR (reviewed_at IS NOT NULL AND resolution_action IS NOT NULL)),
   CHECK (escalated_at IS NOT NULL OR escalated_by_id IS NULL),
+  CHECK (follower_distribution_id IS NULL OR reported_user_id IS NOT NULL),
+  CHECK (reported_note IS NULL OR follower_distribution_id IS NOT NULL),
   CHECK (proof_deadline_at IS NULL OR (post_id IS NOT NULL AND reason = 'proof')),
   CHECK (proof_received_at IS NULL OR (proof_deadline_at IS NOT NULL AND proof_received_at <= proof_deadline_at))
 );
@@ -62,6 +70,7 @@ CREATE INDEX IF NOT EXISTS idx_moderation_reports__escalated_by_id
   ON moderation_reports (escalated_by_id) WHERE escalated_by_id IS NOT NULL;
 
 -- Per-entity dedup: one pending report per reporter per target, plus one pending proof flag.
+-- A user can also have one pending report per reporter for each reported distribution note.
 -- User reports without an operational community stay global. User reports owned by a
 -- community, including ban-evasion system reports, are one pending row per community.
 -- A cleared community_id keeps its transparency snapshot and leaves both unique indexes.
@@ -71,7 +80,8 @@ CREATE UNIQUE INDEX IF NOT EXISTS idx_moderation_reports__active_post_unique
   WHERE reviewed_at IS NULL AND post_id IS NOT NULL;
 
 CREATE UNIQUE INDEX IF NOT EXISTS idx_moderation_reports__active_user_unique
-  ON moderation_reports (reporter_user_id, reported_user_id)
+  ON moderation_reports (reporter_user_id, reported_user_id, follower_distribution_id)
+  NULLS NOT DISTINCT
   WHERE reviewed_at IS NULL
     AND reported_user_id IS NOT NULL
     AND community_id IS NULL
@@ -162,6 +172,8 @@ COMMENT ON COLUMN moderation_reports.reported_user_id IS 'Reported user; set whe
 COMMENT ON COLUMN moderation_reports.hostname_id IS 'Reported URL hostname; set when entity is url_hostname.';
 COMMENT ON COLUMN moderation_reports.rss_feed_item_id IS 'Reported RSS feed item; set when entity is rss_feed_item.';
 COMMENT ON COLUMN moderation_reports.reason IS 'Reporter-selected reason for the report.';
+COMMENT ON COLUMN moderation_reports.follower_distribution_id IS 'Share or send whose note was reported. Deliberately not a foreign key: the report outlives the distribution.';
+COMMENT ON COLUMN moderation_reports.reported_note IS 'Server-taken copy of the reported note; NULL when the note was already withdrawn.';
 COMMENT ON COLUMN moderation_reports.original_reason IS 'Immutable reporter-selected reason when this report row was created.';
 COMMENT ON COLUMN moderation_reports.community_id IS 'Community that owns this report. NULL when the report is not community-scoped. Deleting the community clears this reference and leaves the transparency snapshot intact.';
 COMMENT ON COLUMN moderation_reports.moderation_transparency_community_id IS 'Immutable community scope stamped for global-transparency exclusion. Not a foreign key, so the snapshot survives community deletion.';

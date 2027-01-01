@@ -1,5 +1,6 @@
 'use client'
 
+import { ReportedNoteQuote } from '@/components/moderation/reported-note-quote'
 import { codeLabel } from '@/lib/i18n/code-label'
 import Link from 'next/link'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -130,7 +131,8 @@ export function AdminReportRow({
       </td>
       <AdminReportJudgementCell report={report} />
       <td className='max-w-sm whitespace-pre-wrap break-words px-6 py-4 text-sm'>
-        {report.note ?? '-'}
+        {report.reported_note ? <ReportedNoteQuote note={report.reported_note} /> : null}
+        {report.note ?? (report.reported_note ? null : '-')}
       </td>
       <td className='px-6 py-4 text-sm text-xs'>
         {report.resolved_by_id

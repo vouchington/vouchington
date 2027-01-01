@@ -11,8 +11,9 @@ import type { ContentProvenance } from '@voucha/types/entities/content-provenanc
 import onError from '@modules/on-error'
 import { canFlagPostForProof } from '@ts-shared/utils/moderation-reports'
 import type { ModerationReport } from './config.mts'
-import { decorateModerationEnqueueError } from './enqueue-observability.mts'
+import { enqueueReportJudgementIfContextChanged } from './judgement-enqueue.mts'
 import { enqueueReportIntegrityCheck } from './integrity.mts'
+import { getReceivedNote } from './reported-note.mts'
 import type { CreateModerationReportInput } from './parse.mts'
 import { getRssFeedItemSourceState } from '@services/rss-feed-items/get-source-state'
 import { isAdminUser } from '@services/users'
@@ -55,9 +56,19 @@ export async function createModerationReport(
   }
   const currentUserId = currentUser.id
   await assertReportableEntity(currentUser, input)
+  const reportedNote = input.deliveryId
+    ? await getReceivedNote(currentUserId, input.entityId, input.deliveryId, options)
+    : null
+  assert(reportedNote !== undefined, 404, 'Reportable entity not found')
 
   const run = async (query: TransactionQuery) => {
-    const result = await insertModerationReport(currentUserId, provenance, input, query)
+    const result = await insertModerationReport(
+      currentUserId,
+      provenance,
+      input,
+      reportedNote,
+      query,
+    )
     registerPostCommitAction(query, async () => notify(result.report))
     return result
   }
@@ -162,37 +173,4 @@ async function assertReportablePost(
       'Asking for proof requires a verified account and a paid membership',
     )
   }
-}
-
-function enqueueReportJudgementIfContextChanged(
-  reportId: string,
-  entityType: string,
-  entityId: string,
-): void {
-  // Refresh only when the report context changed enough to affect judgement guidance.
-  import('@services/moderation-reports/judgement-refresh')
-    .then(async ({ shouldRefreshReportJudgementForEntity }) => {
-      const { refresh, context } = await shouldRefreshReportJudgementForEntity(
-        entityType as import('./config.mts').ModerationReportEntityType,
-        entityId,
-      )
-      if (!refresh) return
-      const { enqueueReportJudgement } = await import('@queues/ai-agents/enqueues/report-judgement')
-      await enqueueReportJudgement(entityType, entityId, reportId, null, context.contextHash)
-    })
-    /* v8 ignore start -- fire-and-forget error handler; covered by process-level onError integration */
-    .catch((err: unknown) =>
-      onError(
-        decorateModerationEnqueueError(
-          err instanceof Error ? err : new Error(String(err), { cause: err }),
-          {
-            stage: 'report-judgement',
-            reportId,
-            entityType,
-            entityId,
-          },
-        ),
-      ),
-    )
-  /* v8 ignore stop */
 }

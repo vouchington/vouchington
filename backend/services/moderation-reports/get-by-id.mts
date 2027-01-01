@@ -30,6 +30,7 @@ export async function getModerationReportById(
       r.reporter_user_id,
       r.reason,
       r.note,
+      r.reported_note,
       CASE
         WHEN r.reviewed_at IS NULL THEN 'pending'
         ELSE r.resolution_action::text

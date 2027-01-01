@@ -23,6 +23,7 @@ import { RSS_ITEM_HIDDEN_EVENT } from '@/lib/rss-item-modal'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { HackerNewsReferencesProvider } from '@/components/hacker-news/hacker-news-references-context'
 import { InlineNewsList } from '@/components/news/inline-news-list'
+import { reportedNoteOf } from '@/components/shared/reported-note'
 
 interface NewsItemListProps {
   inline?: boolean
@@ -146,7 +147,7 @@ function NewsItemCards({
                   embed={allEmbeds[item.id]}
                   sharedByUser={result.shared_by_id ? allUsers[result.shared_by_id] : undefined}
                   sharedAt={result.shared_at}
-                  shareNote={result.note}
+                  shareNote={reportedNoteOf(result)}
                   footer={(modalHref, readAction) => (
                     <NewsItemActions
                       item={item}

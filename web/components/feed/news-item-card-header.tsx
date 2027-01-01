@@ -15,6 +15,7 @@ import type { PublicUser } from '@/types/user'
 import type { ReportMenuItem as ReportMenuItemComponent } from '@/components/shared/report-menu-item'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { ManageCategoriesMenuItem } from './manage-categories-menu-item'
+import type { ReportedNote } from '@/components/shared/reported-note'
 
 // ast-grep-ignore: no-dynamic-server-components -- target component has 'use client'
 const FollowerShareActions = dynamic(() =>
@@ -45,7 +46,7 @@ export function NewsItemCardHeader({
   badge?: ReactNode
   sharedByUser?: Pick<PublicUser, 'id' | 'username' | 'account_type'>
   sharedAt?: string
-  shareNote?: string
+  shareNote?: ReportedNote
   isAuthenticated: boolean
   outboundUrl: string
   authoredTitle: string | null

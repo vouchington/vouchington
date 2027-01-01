@@ -19402,6 +19402,10 @@
         "cf_turnstile_response": {
           "type": "string"
         },
+        "deliveryId": {
+          "format": "uuid",
+          "type": "string"
+        },
         "entityId": {
           "format": "uuid",
           "type": "string"
@@ -26434,6 +26438,9 @@
             }
           ]
         },
+        "reported_note": {
+          "type": ["string", "null"]
+        },
         "reason": {
           "enum": [
             "harassment",
@@ -29053,6 +29060,9 @@
               "type": "null"
             }
           ]
+        },
+        "reported_note": {
+          "type": ["string", "null"]
         },
         "reason": {
           "enum": [
@@ -41892,6 +41902,9 @@
               "type": "null"
             }
           ]
+        },
+        "reported_note": {
+          "type": ["string", "null"]
         },
         "reason": {
           "enum": [
@@ -59096,6 +59109,9 @@
             },
             "reporter_user_id": {
               "type": "string"
+            },
+            "reported_note": {
+              "type": ["string", "null"]
             },
             "reason": {
               "type": "string"

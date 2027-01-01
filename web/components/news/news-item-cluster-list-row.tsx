@@ -6,6 +6,7 @@ import type { FeedStyle } from '@/lib/preferences/shared'
 import type { Post } from '@/types/posts'
 import type { RssFeedItemsFeedResponseBody } from '@/types/rss-feed-items'
 import type { NewsCommunityDiscussionTarget } from './community-discussion-types'
+import { reportedNoteOf } from '@/components/shared/reported-note'
 
 interface NewsItemClusterListRowProps {
   attribution?: React.ReactNode
@@ -109,7 +110,7 @@ export function NewsItemClusterListRow({
           : undefined
       }
       sharedAt={cluster.primaryResult.shared_at}
-      shareNote={cluster.primaryResult.note}
+      shareNote={reportedNoteOf(cluster.primaryResult)}
     />
   )
 }

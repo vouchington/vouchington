@@ -8059,6 +8059,8 @@
 {"id":"copy.shared.relationLimit.importSkipped","value":"{count} ignorados porque o limite de itens seguidos foi atingido."},
 {"id":"copy.shared.relationLimit.subscribe","value":"Limite de assinaturas atingido. Cancele outra assinatura deste tipo para continuar."},
 {"id":"copy.shared.repliesStart","value":"Não há respostas anteriores"},
+{"id":"copy.shared.reportedNote.label","value":"Nota denunciada"},
+{"id":"copy.shared.reportedNote.sentWithReport","value":"A nota é enviada com sua denúncia."},
 {"id":"copy.shared.reports.judgementFailed","value":"Não foi possível concluir a avaliação da IA. Você pode executá-la de novo."},
 {"id":"copy.shared.reports.judgementSlow","value":"A avaliação da IA está demorando mais do que o esperado. Atualize esta página para verificar de novo."},
 {"id":"copy.shared.reports.noReasons","value":"Sem motivos"},

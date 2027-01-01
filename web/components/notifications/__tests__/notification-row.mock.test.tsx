@@ -86,6 +86,9 @@ describe('NotificationRow', () => {
 
       expect(screen.getByText('مرحبا')).toHaveAttribute('dir', 'auto')
       expect(screen.getByText('مرحبا')).toHaveAttribute('lang', '')
+      // The note is a block of its own, so its direction never reorders the app's sentence.
+      expect(screen.getByText('مرحبا').textContent).toBe('مرحبا')
+      expect(screen.getByText('مرحبا').parentElement?.tagName).toBe('BUTTON')
     },
   )
 

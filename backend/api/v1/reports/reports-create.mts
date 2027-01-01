@@ -18,6 +18,7 @@ type CreateModerationReportRequest = {
   entityId: ApiUuidContract
   reason: ModerationReportReason
   note?: string | null
+  deliveryId?: ApiUuidContract
   cf_turnstile_response?: string
 }
 
@@ -33,6 +34,7 @@ app.route('/api/v1/reports').post(async (ctx: Context) => {
     entityId: body.entityId,
     reason: body.reason,
     note: body.note,
+    deliveryId: body.deliveryId,
   })
   const { report, isDuplicate } = await createModerationReport(currentUser, provenance, input)
   const { case_id: _caseId, ...reportResponse } = report

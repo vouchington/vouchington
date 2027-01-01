@@ -86,7 +86,8 @@ export function InboxButton({ userId }: { userId: string }) {
               </Button>
             </div>
             <Separator />
-            <ScrollArea className='max-h-[420px]'>
+            {/* Radix wraps the rows in a `display: table` box, which grows to fit long text. */}
+            <ScrollArea className='max-h-[420px] [&_[data-radix-scroll-area-viewport]>div]:!block'>
               {inbox.loading ? (
                 <div className='px-3 py-6 text-sm text-muted-foreground'>
                   {t('extracted.notifications.inboxButton.loadingNotifications_eae12e0d')}

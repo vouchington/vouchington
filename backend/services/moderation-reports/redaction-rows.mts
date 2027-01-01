@@ -23,6 +23,7 @@ export function redactModerationReportRows(
       reporter_display_name: _ud,
       reporter_is_deleted: _uid,
       note: _n,
+      reported_note: _rn,
       resolved_by_id: _rid,
       resolver_username: _ru,
       resolver_display_name: _rd,

@@ -159,6 +159,9 @@ test.describe('Feed Share And Send', () => {
       await sharerPage.getByTestId('post-detail-overflow-trigger').click()
       await sharerPage.getByTestId('post-detail-send-button').click()
       await expect(sharerPage.getByTestId('follower-send-dialog-title')).toBeVisible()
+      const note = sharerPage.getByTestId('follower-note')
+      await expect(note).toBeEnabled()
+      await note.pressSequentially('Start with the second section.')
       await sharerPage.getByTestId('follower-send-dialog-send-button').click()
       await expect(sharerPage.locator('[data-sonner-toast][data-type="success"]')).toContainText(
         'Send queued',
@@ -169,5 +172,25 @@ test.describe('Feed Share And Send', () => {
     await expect
       .poll(() => countManualSendNotifications(followerId, sharerId, sendPostId))
       .toBeGreaterThan(0)
+
+    await withMonitoredPage(async followerPage => {
+      await loginAsUser(followerPage, followerId)
+      await navigateTo(followerPage, '/my/notifications')
+      await followerPage.getByTestId('inbox-open-button').click()
+      await expect(followerPage.getByTestId('notification-row-note').first()).toHaveText(
+        'Start with the second section.',
+      )
+      await followerPage.keyboard.press('Escape')
+
+      // A report on the note quotes it, so the reader sees what moderators will receive.
+      await followerPage.getByTestId('report-menu-kebab-trigger').first().click()
+      await followerPage.getByTestId('report-menu-item').click()
+      await expect(followerPage.getByTestId('reported-note')).toContainText(
+        'Start with the second section.',
+      )
+      await followerPage.getByTestId('report-reason-spam').click()
+      await followerPage.getByTestId('report-submit').click()
+      await expect(followerPage.getByTestId('report-success-message')).toBeVisible()
+    })
   })
 })

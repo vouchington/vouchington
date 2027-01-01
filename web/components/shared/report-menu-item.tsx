@@ -14,17 +14,23 @@ import { EntityActionIcons } from './entity-action-icons'
 import { ReportDialog } from './report-dialog'
 import { useAvailableReportReasons } from './report-state'
 import { useDidHydrate } from '@/hooks/use-did-hydrate'
+import { cn } from '@/lib/utils'
 import { useTranslations } from '@/lib/i18n/use-translations'
+import type { ReportedNote } from '@/components/shared/reported-note'
 
 interface ItemProps {
-  initialNote?: string
+  reportedNote?: ReportedNote
   entityType: ReportableEntityType
   entityId: string
 }
 
-export function ReportMenuItem({ entityType, entityId, initialNote }: ItemProps) {
+export function ReportMenuItem({ entityType, entityId, reportedNote }: ItemProps) {
   const t = useTranslations()
-  const { canFlagForProof, canReportOrdinary } = useAvailableReportReasons(entityType, entityId)
+  const { canFlagForProof, canReportOrdinary } = useAvailableReportReasons(
+    entityType,
+    entityId,
+    reportedNote?.deliveryId,
+  )
   const reported = !canFlagForProof && !canReportOrdinary
   /* c8 ignore next -- icon alias is covered by Vitest; selected browser coverage does not visit report menu */
   const ReportIcon = EntityActionIcons.report
@@ -35,7 +41,7 @@ export function ReportMenuItem({ entityType, entityId, initialNote }: ItemProps)
       onSelect={() =>
         menu.open(
           <ReportDialog
-            initialNote={initialNote}
+            reportedNote={reportedNote}
             entityType={entityType}
             entityId={entityId}
             open
@@ -113,17 +119,20 @@ function ReportInlineButtonContent({
 }
 
 interface KebabProps {
-  initialNote?: string
+  reportedNote?: ReportedNote
   entityType: ReportableEntityType
   entityId: string
   'data-pw'?: string
+  /** Sizes the trigger to match the buttons beside it; it stays 44px on touch screens by default. */
+  className?: string
 }
 
 export function ReportMenuKebab({
-  initialNote,
+  reportedNote,
   entityType,
   entityId,
   'data-pw': dataPw = 'report-menu-kebab-trigger',
+  className,
 }: KebabProps) {
   /* c8 ignore next -- icon alias is covered by Vitest; selected browser coverage does not visit report kebab */
   const t = useTranslations()
@@ -136,7 +145,7 @@ export function ReportMenuKebab({
           type='button'
           variant='ghost'
           size='sm'
-          className='min-h-11 min-w-11 p-0'
+          className={cn('min-h-11 min-w-11 p-0', className)}
           aria-label={t('extracted.shared.reportMenuItem.reportActions_4cbeddf2')}
           onClick={e => e.stopPropagation()}
           data-pw={dataPw}
@@ -146,7 +155,7 @@ export function ReportMenuKebab({
       </DropdownMenuTrigger>
       <DropdownMenuContent align='end'>
         <ReportMenuItem
-          initialNote={initialNote}
+          reportedNote={reportedNote}
           entityType={entityType}
           entityId={entityId}
         />

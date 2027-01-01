@@ -30,13 +30,16 @@ export async function getTestReportJudgementContext(
 ): Promise<TestReportJudgementContext> {
   const target = moderationTarget(entityType, entityId)
   const query = sql`/* getTestReportJudgementContext */
-    SELECT id, reason, note FROM moderation_reports
+    SELECT id, reason, note, reported_note FROM moderation_reports
     WHERE (post_id = ${target.post} OR reported_user_id = ${target.user}
         OR hostname_id = ${target.hostname} OR rss_feed_item_id = ${target.feedItem})
     ORDER BY id DESC LIMIT 1001`
-  const { rows } = await read<{ id: string; reason: ModerationReportReason; note: string | null }>(
-    query,
-  )
+  const { rows } = await read<{
+    id: string
+    reason: ModerationReportReason
+    note: string | null
+    reported_note: string | null
+  }>(query)
   const reportCount = Math.min(rows.length, 1000)
   const reportCountCapped = rows.length > 1000
   const sample = rows.slice(0, MAX_TEST_JUDGEMENT_REPORTS)
@@ -45,12 +48,15 @@ export async function getTestReportJudgementContext(
     id: report.id,
     reason: report.reason,
     note: report.note ?? null,
+    reported_note: report.reported_note ?? null,
   }))
   return {
     contextHash: sha256({ reportCount, reportCountCapped, reports: normalizedReports }),
     reportCount,
     reportCountCapped,
-    noteHash: sha256(normalizedReports.map(report => ({ id: report.id, note: report.note }))),
+    noteHash: sha256(
+      normalizedReports.map(({ id, note, reported_note }) => ({ id, note, reported_note })),
+    ),
     maxReasonRank: normalizedReports.reduce(
       (max, report) => Math.max(max, MODERATION_REPORT_REASON_SEVERITY_RANK[report.reason]),
       0,
