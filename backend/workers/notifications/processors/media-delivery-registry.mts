@@ -89,6 +89,8 @@ export async function processSyncMediaDeliveryRegistryImage(
         scanBefore: staged.scanBefore,
         after: staged.after,
       })
+      // The last staging page starts the one apply walk over this image's records.
+      return { enqueued: 0 }
     }
   }
   const applyScanBefore = await getMediaDeliveryRegistryScanBefore()

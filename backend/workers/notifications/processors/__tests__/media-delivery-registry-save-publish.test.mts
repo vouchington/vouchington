@@ -58,21 +58,33 @@ async function runHandler(jobName: string, data: unknown) {
   await handler.handle({ data } as never)
 }
 
+// The queue keeps jobs this test already ran, so each drain runs only the ones added since.
+const handledJobIds = new Set<string>()
+
 async function drainImageSyncAndApply(imageIds: string[], recordIds: string[]) {
   const syncJobs = (await readAllQueueJobs(background)).filter(
     job =>
-      job.name === SYNC_JOB && imageIds.includes((job.data as { imageId?: string }).imageId ?? ''),
+      !handledJobIds.has(job.id) &&
+      job.name === SYNC_JOB &&
+      imageIds.includes((job.data as { imageId?: string }).imageId ?? ''),
   )
-  for (const job of syncJobs) await runHandler(SYNC_JOB, job.data)
+  for (const job of syncJobs) {
+    handledJobIds.add(job.id)
+    await runHandler(SYNC_JOB, job.data)
+  }
   const applyJobs = (await readAllQueueJobs(background)).filter(
     job =>
+      !handledJobIds.has(job.id) &&
       job.name === APPLY_JOB &&
       recordIds.includes(
         (job.data as { mediaDeliveryRegistryRecordId?: string }).mediaDeliveryRegistryRecordId ??
           '',
       ),
   )
-  for (const job of applyJobs) await runHandler(APPLY_JOB, job.data)
+  for (const job of applyJobs) {
+    handledJobIds.add(job.id)
+    await runHandler(APPLY_JOB, job.data)
+  }
   return { syncJobs, applyJobs }
 }
 

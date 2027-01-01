@@ -53,11 +53,14 @@ describe('per-image media delivery publish paging', () => {
         .filter(id => recordIds.includes(id))
 
     await processSyncMediaDeliveryRegistryImage({ imageId }, 1, 1)
-    const firstPage = await continuations()
-    expect(firstPage).toHaveLength(2)
-    const staging = firstPage.find(data => data.after)
-    const applying = firstPage.find(data => data.afterRecordId)
-    expect(staging?.scanBefore).toEqual(expect.any(String))
+    const [staging, ...others] = await continuations()
+    expect(others).toEqual([])
+    expect(staging).toMatchObject({ scanBefore: expect.any(String), after: expect.any(Object) })
+    // Records are applied only after the last staging page.
+    expect(await appliedIds()).toEqual([])
+
+    await processSyncMediaDeliveryRegistryImage(staging!, 1, 1)
+    const applying = (await continuations()).find(data => data.afterRecordId)
     expect(await appliedIds()).toEqual([applying?.afterRecordId])
 
     await processSyncMediaDeliveryRegistryImage(applying!, 1, 1)
