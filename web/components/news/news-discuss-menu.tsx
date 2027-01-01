@@ -45,6 +45,7 @@ interface NewsDiscussMenuProps {
   communityDiscussionUrls: NewsCommunityDiscussionUrl[]
   itemTitle?: string | null
   startDiscussionAction?: StartDiscussionAction
+  iconOnlyWhenNarrow?: boolean
 }
 
 export function NewsDiscussMenu({
@@ -55,6 +56,7 @@ export function NewsDiscussMenu({
   communityDiscussionUrls,
   itemTitle,
   startDiscussionAction,
+  iconOnlyWhenNarrow = false,
 }: NewsDiscussMenuProps) {
   const t = useTranslations()
   const { isAuthenticated: isLoggedIn } = useAuth()
@@ -78,6 +80,7 @@ export function NewsDiscussMenu({
   } = startDiscussionAction ?? localAction
 
   if (totalActions === 0) return null
+  const labelClassName = iconOnlyWhenNarrow ? 'sr-only @md:not-sr-only' : undefined
 
   const DiscussIcon = EntityActionIcons.startDiscussion
   const DiscussionLinkIcon = EntityActionIcons.discussionLink
@@ -107,9 +110,11 @@ export function NewsDiscussMenu({
           }}
         >
           <DiscussIcon data-icon='inline-start' />
-          {isCreating
-            ? t('extracted.news.newsDiscussMenu.creating_def70944')
-            : t('extracted.news.newsDiscussMenu.discuss_3df75fc7')}
+          <span className={labelClassName}>
+            {isCreating
+              ? t('extracted.news.newsDiscussMenu.creating_def70944')
+              : t('extracted.news.newsDiscussMenu.discuss_3df75fc7')}
+          </span>
         </DiscussionTrigger>
         {usernameDialog}
       </>
@@ -125,10 +130,12 @@ export function NewsDiscussMenu({
           prefetch={false}
         >
           <DiscussionLinkIcon data-icon='inline-start' />
-          <NewsDiscussionTitle
-            post={post}
-            fallback={t('extracted.news.newsDiscussMenu.discuss_3df75fc7')}
-          />
+          <span className={labelClassName}>
+            <NewsDiscussionTitle
+              post={post}
+              fallback={t('extracted.news.newsDiscussMenu.discuss_3df75fc7')}
+            />
+          </span>
         </Link>
       </DiscussionTrigger>
     )
@@ -140,7 +147,7 @@ export function NewsDiscussMenu({
         <DropdownMenuTrigger asChild>
           <DiscussionTrigger disabled={!didHydrate}>
             <TriggerIcon data-icon='inline-start' />
-            {triggerLabel}
+            <span className={labelClassName}>{triggerLabel}</span>
           </DiscussionTrigger>
         </DropdownMenuTrigger>
         <DropdownMenuContent>

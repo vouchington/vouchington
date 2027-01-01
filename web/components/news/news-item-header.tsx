@@ -22,7 +22,7 @@ export function NewsItemHeader({ item, trailing }: NewsItemHeaderProps) {
   return (
     <div
       data-pw='news-item-header'
-      className='flex min-w-0 items-center gap-2 overflow-x-auto scrollbar-hide text-xs text-muted-foreground'
+      className='flex min-w-0 flex-wrap items-center gap-2 text-xs text-muted-foreground'
     >
       <TopicLabel
         topic={sourceTopic}

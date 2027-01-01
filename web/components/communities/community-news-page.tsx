@@ -16,6 +16,7 @@ import { getTranslations } from '@/lib/i18n/get-translations'
 import { createCommunityPathname } from '@/lib/links/entity-href'
 import type { NewsFeedType } from '@/lib/feed-route-configs'
 import { FeedViewToggle } from '@/components/feed/feed-view-toggle'
+import { FilterBar } from '@/components/shared/filter-bar'
 import { isInlineNewsReading } from '@/lib/preferences/news-reading-view'
 import { readerPageSize } from '@/lib/reader-page-size'
 
@@ -101,7 +102,7 @@ export async function CommunityNewsPage({ filter, params, searchParams }: Commun
   return (
     <div className='space-y-4'>
       <RecentlyViewedAside />
-      <div className='flex flex-wrap items-center gap-2'>
+      <FilterBar viewToggle={<FeedViewToggle inline={inline} />}>
         <LinkSelectDropdown
           label={t(filter.label)}
           ariaLabel={t('shared.navigation.communityNewsFilter')}
@@ -116,8 +117,7 @@ export async function CommunityNewsPage({ filter, params, searchParams }: Commun
           })}
         />
         <NewsFilters searchKind='news' />
-        <FeedViewToggle inline={inline} />
-      </div>
+      </FilterBar>
       {await renderStreamedSection(!!currentUser, request, t, newsData =>
         isListSearchErrorResult(newsData) ? (
           <>

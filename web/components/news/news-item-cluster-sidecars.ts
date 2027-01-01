@@ -11,6 +11,11 @@ export function mergeClusterPages(
     allBookmarks: mergeSidecars(feedPages, continuationPages, page => page.bookmarks),
     allElectionVotes: mergeSidecars(feedPages, continuationPages, page => page.election_votes),
     allElections: mergeSidecars(feedPages, continuationPages, page => page.rss_feed_item_elections),
+    allContentHtml: mergeSidecars(
+      feedPages,
+      continuationPages,
+      page => page.rss_feed_item_content_html ?? {},
+    ),
     allItems: mergeSidecars(feedPages, continuationPages, page => page.rss_feed_items),
     allPosts: mergeSidecars(feedPages, continuationPages, page => page.posts),
     allRelatedPostsByUrlId: mergeSidecars(

@@ -104,7 +104,7 @@ test.describe('News page RSS feed bookmark batching', () => {
     const dialog = page.getByTestId('rss-feed-item-modal')
     await expect(dialog).toContainText(articleTitle)
     await markedRead
-    await expect(dialog.getByTestId('mark-unread')).toHaveText('Mark unread')
+    await expect(dialog.getByTestId('mark-unread')).toHaveAccessibleName('Mark unread')
 
     await page.keyboard.press('Escape')
     await expect(dialog).toHaveCount(0)

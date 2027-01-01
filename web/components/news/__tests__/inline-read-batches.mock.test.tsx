@@ -1,4 +1,5 @@
 import '@/test-helpers/i18n/mock-json-messages'
+import '@/test-helpers/components/news/card-menu-mocks.mock-support'
 import { act, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
@@ -23,7 +24,9 @@ vi.mock(import('@/lib/api/client/bookmarks'), async load => ({
   unbookmarkEntity: vi.fn<typeof unbookmarkEntity>(),
 }))
 vi.mock(import('@/lib/on-error'), () => ({ default: vi.fn<typeof onError>() }))
-vi.mock(import('../news-item-actions'), () => ({ NewsItemActions: () => <div /> }))
+vi.mock(import('../news-item-actions'), () => ({
+  NewsItemActions: ({ readAction }) => <div>{readAction}</div>,
+}))
 vi.mock(import('../news-item-header'), () => ({ NewsItemHeader: () => <div /> }))
 vi.mock(import('@/components/rss-feed-items/rss-article-content'), () => ({
   RssArticleContent: () => <div />,

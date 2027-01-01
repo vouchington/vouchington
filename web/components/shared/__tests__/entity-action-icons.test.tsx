@@ -16,6 +16,7 @@ describe('EntityActionIcons', () => {
       join: LucideIcons.UserPlus,
       leave: LucideIcons.UserMinus,
       listen: LucideIcons.Play,
+      markUnread: LucideIcons.Mail,
       more: LucideIcons.MoreHorizontal,
       mute: LucideIcons.EyeOff,
       notificationDismiss: LucideIcons.Trash2,

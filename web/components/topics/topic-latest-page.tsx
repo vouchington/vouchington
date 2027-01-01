@@ -9,6 +9,8 @@ import { RssFeedItemModal } from '@/components/rss-feed-items/rss-feed-item-moda
 import { UnreadFilter } from '@/components/shared/unread-filter'
 import { FeedViewToggle } from '@/components/feed/feed-view-toggle'
 import { FilterBar } from '@/components/shared/filter-bar'
+import { FILTER_CONTROL_HEIGHT } from '@/components/shared/filter-control-height'
+import { cn } from '@/lib/utils'
 import { isInlineNewsReading } from '@/lib/preferences/news-reading-view'
 import { readerPageSize } from '@/lib/reader-page-size'
 
@@ -60,7 +62,9 @@ export async function renderTopicLatestPage({
     <>
       <RecentlyViewedAside />
       <FilterBar viewToggle={<FeedViewToggle inline={inline} />}>
-        <UnreadFilter />
+        <div className={cn('flex items-center', FILTER_CONTROL_HEIGHT)}>
+          <UnreadFilter />
+        </div>
       </FilterBar>
       {list}
     </>
