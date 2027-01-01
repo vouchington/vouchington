@@ -31,6 +31,17 @@ if [ "$JOB" = test-backend-modules ]; then
   exec node ci/forward-clock.mts modules "${VITEST_JUNIT_OUTPUT_FILE%.xml}"
 fi
 
+if [ "$JOB" = test-web-api ]; then
+  # Keep launcher failures visible even when the tests in the report all passed.
+  status=0
+  bun --no-env-file test-helpers/bun-test/run.mts web-api --forward-clock --junit "$VITEST_JUNIT_OUTPUT_FILE" || status=$?
+  test -s "$VITEST_JUNIT_OUTPUT_FILE"
+  if [ "$status" != 0 ]; then
+    touch "$VITEST_JUNIT_OUTPUT_FILE.failed"
+  fi
+  exit "$status"
+fi
+
 if [ "$CI_SHARD" = budget ]; then
   # Run every budget file even after a test failure. Publish the completed reports before
   # propagating either a missing report or a failure during setup or teardown.

@@ -368,8 +368,9 @@ The backend modules job runs each project under Bun at both offsets. It reads th
 forward-clock exclusions as the Vitest unit shards and runs all projects even after a failure.
 Each modules artifact contains a JUnit file per project so the report can identify missing
 results and distinguish tests with the same name. The statement budget job runs the same serial Bun batch as regular CI
-at both offsets. It combines per-file JUnit reports into one artifact per offset. The other
-database-backed unit projects and web API share a Vitest run in each shifted shard.
+at both offsets. It combines per-file JUnit reports into one artifact per offset. Web API runs once
+under Bun at each offset with its own shifted PostgreSQL and Valkey instances. This adds two
+jobs and keeps the serial API suite separate from the remaining Vitest unit shards.
 
 Unit shards analyze the restored baseline and use an eager autoanalyze cadence because tests rapidly
 grow tables that started empty. Autoanalyze refreshes ordinary tables and partition leaves, not
