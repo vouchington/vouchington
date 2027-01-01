@@ -23,8 +23,11 @@ export const setCanonicalRssFeed = async (
     throw new Error('RSS feed cannot be its own canonical')
   }
 
-  // Check for circular reference using recursive CTE
-  const cycleCheck = await read(
+  // Check for circular reference and resolve the final canonical target in one recursive walk
+  const { rows } = await read<{
+    has_cycle: boolean
+    final_canonical_id: string | null
+  }>(
     `/* setCanonicalRssFeed */
     WITH RECURSIVE feed_chain AS (
       SELECT id, canonical_rss_feed_id, 0 AS depth
@@ -39,27 +42,23 @@ export const setCanonicalRssFeed = async (
       WHERE fc.canonical_rss_feed_id IS NOT NULL
         AND fc.depth < $2
     )
-    SELECT id FROM feed_chain WHERE id = $3
+    SELECT
+      EXISTS (SELECT 1 FROM feed_chain WHERE id = $3) AS has_cycle,
+      (
+        SELECT id FROM feed_chain
+        WHERE canonical_rss_feed_id IS NULL
+        ORDER BY depth DESC
+        LIMIT 1
+      ) AS final_canonical_id
   `,
     [canonicalRssFeedId, MAX_CANONICAL_CHAIN_DEPTH, rssFeedId],
   )
 
-  if (cycleCheck.rows.length > 0) {
+  if (rows[0]?.has_cycle) {
     throw new CircularRssFeedCanonicalError(rssFeedId, canonicalRssFeedId)
   }
 
-  // Resolve the final canonical target (in case canonicalRssFeedId itself has a canonical)
-  const resolved = await read(
-    `/* resolveCanonicalRssFeedTarget */ WITH RECURSIVE chain AS (
-      SELECT id, canonical_rss_feed_id, 0 AS depth FROM rss_feeds WHERE id = $1
-      UNION ALL
-      SELECT f.id, f.canonical_rss_feed_id, c.depth + 1
-      FROM rss_feeds f JOIN chain c ON f.id = c.canonical_rss_feed_id
-      WHERE c.canonical_rss_feed_id IS NOT NULL AND c.depth < $2
-    ) SELECT id FROM chain WHERE canonical_rss_feed_id IS NULL ORDER BY depth DESC LIMIT 1`,
-    [canonicalRssFeedId, MAX_CANONICAL_CHAIN_DEPTH],
-  )
-  const finalCanonicalId = resolved.rows[0]?.id ?? canonicalRssFeedId
+  const finalCanonicalId = rows[0]?.final_canonical_id ?? canonicalRssFeedId
 
   // Atomically set canonical_rss_feed_id and flatten any back-references
   await using query = await beginTransaction()

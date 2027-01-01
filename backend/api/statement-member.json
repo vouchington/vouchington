@@ -270,8 +270,8 @@
     "isolation": { "owned": "Fixture idOrSlug path parameter" }
   },
   "GET /api/v1/communities/:idOrSlug/classifier-slot": {
-    "cold": 6,
-    "warm": 4,
+    "cold": 5,
+    "warm": 3,
     "isolation": { "owned": "Fixture idOrSlug path parameter" }
   },
   "GET /api/v1/communities/:idOrSlug/invites": {
@@ -456,8 +456,8 @@
     "isolation": { "global": "No request is made for this exempt route" }
   },
   "GET /api/v1/copyright-notices/:id/participant": {
-    "cold": 16,
-    "warm": 15,
+    "cold": 15,
+    "warm": 14,
     "isolation": { "owned": "Fixture id path parameter" }
   },
   "GET /api/v1/copyright-notices/:id/repeat-infringer-accounts": {
@@ -876,13 +876,13 @@
     "isolation": { "owned": "Authenticated fixture user ID" }
   },
   "GET /api/v1/my/export/rss-feeds": {
-    "cold": 3,
-    "warm": 2,
+    "cold": 2,
+    "warm": 1,
     "isolation": { "owned": "Authenticated fixture user ID" }
   },
   "GET /api/v1/my/export/topics": {
-    "cold": 3,
-    "warm": 2,
+    "cold": 2,
+    "warm": 1,
     "isolation": { "owned": "Authenticated fixture user ID" }
   },
   "GET /api/v1/my/financial-profile": {
@@ -1021,8 +1021,8 @@
     "isolation": { "owned": "Authenticated fixture user ID" }
   },
   "GET /api/v1/my/spending-categories": {
-    "cold": 4,
-    "warm": 3,
+    "cold": 3,
+    "warm": 2,
     "isolation": { "owned": "Authenticated fixture user ID" }
   },
   "GET /api/v1/my/topic-claims": {

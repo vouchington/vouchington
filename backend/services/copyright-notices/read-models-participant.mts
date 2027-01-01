@@ -1,4 +1,4 @@
-import { beginTransaction, read, write, type QueryExecutor } from '@data-stores/psql'
+import { beginTransaction, write, type QueryExecutor } from '@data-stores/psql'
 import { copyrightPlacementPartiesSql } from '@data-stores/psql/copyright-placement-parties'
 import sql from 'sql-template-strings'
 import type { PrivateUser } from '@services/users/types'
@@ -16,14 +16,11 @@ export async function getCopyrightParticipantNoticeDetail(
   noticeId: string,
   currentUser: PrivateUser,
 ): Promise<CopyrightParticipantNoticeDetail | null> {
-  const viewerRole = await getCopyrightNoticeViewerRole(noticeId, currentUser)
+  // Read the primary so a notice or participant role change is visible immediately before access checks.
+  const viewer = await selectCopyrightNoticeViewerRole(noticeId, currentUser, write)
+  const viewerRole = viewer?.role
   if (!viewerRole) return null
-  const { rows: jurisdictions } = await read<{
-    jurisdiction: string
-  }>(sql`/* getCopyrightParticipantNoticeJurisdiction */
-    SELECT jurisdiction FROM copyright_notices WHERE id = ${noticeId}
-  `)
-  if (jurisdictions[0]?.jurisdiction === 'eu_dsa')
+  if (viewer.jurisdiction === 'eu_dsa')
     return getEuParticipantNoticeDetail(
       noticeId,
       currentUser,
@@ -66,13 +63,18 @@ export async function selectCopyrightNoticeViewerRole(
   currentUser: PrivateUser,
   query: QueryExecutor,
   options: { jurisdiction?: 'eu_dsa'; skipRole?: boolean } = {},
-): Promise<{ id: string; role: 'claimant' | 'poster' | 'staff' | null } | null> {
+): Promise<{
+  id: string
+  jurisdiction: string
+  role: 'claimant' | 'poster' | 'staff' | null
+} | null> {
   const canReview = currentUserCanReviewCopyrightNotices(currentUser)
   const jurisdiction = options.jurisdiction ?? null
   const skipRole = options.skipRole ?? false
   const viewerSql = sql`/* getCopyrightNoticeViewerRole */
     SELECT
       notice.id,
+      notice.jurisdiction,
       CASE
         WHEN ${skipRole} THEN NULL
         WHEN ${canReview} THEN 'staff'
@@ -92,16 +94,8 @@ export async function selectCopyrightNoticeViewerRole(
   `)
   const { rows } = await query<{
     id: string
+    jurisdiction: string
     role: 'claimant' | 'poster' | 'staff' | null
   }>(viewerSql)
   return rows[0] ?? null
-}
-
-export async function getCopyrightNoticeViewerRole(
-  noticeId: string,
-  currentUser: PrivateUser,
-): Promise<'claimant' | 'poster' | 'staff' | null> {
-  // Read the primary so a notice or participant role change is visible immediately before access checks.
-  const row = await selectCopyrightNoticeViewerRole(noticeId, currentUser, write)
-  return row?.role ?? null
 }

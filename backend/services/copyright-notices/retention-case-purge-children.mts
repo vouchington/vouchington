@@ -51,30 +51,58 @@ async function runCopyrightCaseChildPage(
       SELECT set_config('app.copyright_case_purge_notice_id', ${noticeId}, true),
         set_config('app.copyright_case_purge_table', ${phase[0]}, true)`)
 
-  while (frames.length < path.length) {
-    const parent = frames.at(-1)!
-    const edge = path[frames.length - 1]!
-    const values = parentValues(edge, parent)
-    const after = afterClause(edge[5], parent.after, values.length + 1)
-    const selected = edge[4].map(identifier).join(', ')
-    const where = equality(edge[1], 1).join(' AND ')
-    const order = edge[5].map(identifier).join(', ')
-    // no-mistakes-disable-next-line query-reached-per-item: each indexed LIMIT 1 lookup supplies the parent key for the next level, up to the schema-defined depth of five.
-    const { rows } = await query<Record<string, string | number>>( // oxlint-disable-line no-await-in-loop -- each indexed ancestor key supplies the next bounded path lookup.
-      `/* selectCopyrightCasePurgeAncestor */ SELECT ${selected} FROM ${identifier(edge[0])} child
-       WHERE ${where}${after.clause} ORDER BY ${order} LIMIT 1`,
-      [...values, ...after.values],
-    )
-    if (!rows[0]) {
-      const finished = ascend(frames, path)
-      return {
-        processed: 0,
-        nextPhaseIndex: phaseIndex + Number(finished),
-        childFrames: finished ? undefined : frames,
-        blocked: false,
+  if (frames.length < path.length) {
+    const remainingEdges = path.slice(frames.length - 1, -1)
+    const rootParent = frames.at(-1)!
+    const rootEdge = remainingEdges[0]!
+    const params: Array<string | number> = parentValues(rootEdge, rootParent)
+    const rootAfter = afterClause(rootEdge[5], rootParent.after, params.length + 1)
+    params.push(...rootAfter.values)
+    const selects = remainingEdges
+      .map((_, index) => `row_to_json(a${index}) AS a${index}`)
+      .join(', ')
+    const joins = remainingEdges.map((edge, index) => {
+      const alias = `a${index}`
+      const selected = edge[4].map(identifier).join(', ')
+      const order = edge[5].map(identifier).join(', ')
+      if (index === 0) {
+        const where = equality(edge[1], 1).join(' AND ')
+        return `LEFT JOIN LATERAL (
+          SELECT ${selected} FROM ${identifier(edge[0])} child
+          WHERE ${where}${rootAfter.clause} ORDER BY ${order} LIMIT 1
+        ) ${alias} ON TRUE`
       }
+      const prevAlias = `a${index - 1}`
+      const fkGuard = `${prevAlias}.${identifier(edge[2][0]!)} IS NOT NULL`
+      const joinWhere = edge[1]
+        .map(
+          (column, colIndex) =>
+            `child.${identifier(column)} = ${prevAlias}.${identifier(edge[2][colIndex]!)}`,
+        )
+        .join(' AND ')
+      return `LEFT JOIN LATERAL (
+        SELECT ${selected} FROM ${identifier(edge[0])} child
+        WHERE ${fkGuard} AND ${joinWhere} ORDER BY ${order} LIMIT 1
+      ) ${alias} ON TRUE`
+    })
+    const { rows } = await query<Record<string, Record<string, string | number> | null>>(
+      `/* selectCopyrightCasePurgeAncestors */ SELECT ${selects} FROM (SELECT 1) AS _root ${joins.join(' ')}`,
+      params,
+    )
+    const row = rows[0]
+    for (let index = 0; index < remainingEdges.length; index++) {
+      const ancestor = row?.[`a${index}`]
+      if (!ancestor) {
+        const finished = ascend(frames, path)
+        return {
+          processed: 0,
+          nextPhaseIndex: phaseIndex + Number(finished),
+          childFrames: finished ? undefined : frames,
+          blocked: false,
+        }
+      }
+      frames.push({ values: ancestor, after: null })
     }
-    frames.push({ values: rows[0], after: null })
   }
 
   const parent = frames.at(-1)!
