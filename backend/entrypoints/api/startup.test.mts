@@ -10,6 +10,7 @@ function makeStartupDeps(overrides: Partial<StartupDeps> = {}): StartupDeps {
   return {
     waitForVisibilityConfig: vi.fn<() => Promise<void>>(() => Promise.resolve()),
     warmDatabaseConnections: vi.fn<() => Promise<void>>(() => Promise.resolve()),
+    openLocalizationCatalog: vi.fn<() => void>(),
     exitWithFailure: vi.fn<() => void>(),
     flushErrorReporting: vi.fn<() => Promise<void>>(() => Promise.resolve()),
     logListening: vi.fn<(port: number) => void>(),
@@ -200,7 +201,38 @@ describe('startApiServer', () => {
     expect(deps.reportFatalError).not.toHaveBeenCalled()
   })
 
-  it('does not warm connections outside a deployed environment', async () => {
+  it('opens the localization catalog before listening when deployed', async () => {
+    configureDeployedEnvironment('staging')
+    const { server } = makeServer()
+    const openLocalizationCatalog = vi.fn<() => void>(() => {
+      expect(server.listen).not.toHaveBeenCalled()
+    })
+
+    await startApiServer(server, 4321, makeStartupDeps({ openLocalizationCatalog }))
+
+    expect(openLocalizationCatalog).toHaveBeenCalledOnce()
+    expect(server.listen).toHaveBeenCalledOnce()
+  })
+
+  it('still warms connections and listens when the localization catalog fails to open', async () => {
+    configureDeployedEnvironment('staging')
+    const errorLog = vi.spyOn(console, 'error').mockImplementation(() => {})
+    onTestFinished(() => errorLog.mockRestore())
+    const { server } = makeServer()
+    const deps = makeStartupDeps({
+      openLocalizationCatalog: () => {
+        throw new Error('unable to open database file')
+      },
+    })
+
+    await startApiServer(server, 4321, deps)
+
+    expect(deps.warmDatabaseConnections).toHaveBeenCalledOnce()
+    expect(server.listen).toHaveBeenCalledOnce()
+    expect(deps.reportFatalError).not.toHaveBeenCalled()
+  })
+
+  it('does not warm up outside a deployed environment', async () => {
     vi.stubEnv('ENVIRONMENT', 'development')
     const { server } = makeServer()
     const deps = makeStartupDeps()
@@ -209,6 +241,7 @@ describe('startApiServer', () => {
 
     expect(server.listen).toHaveBeenCalledOnce()
     expect(deps.warmDatabaseConnections).not.toHaveBeenCalled()
+    expect(deps.openLocalizationCatalog).not.toHaveBeenCalled()
   })
 
   it.each(['resolve', 'reject'] as const)(

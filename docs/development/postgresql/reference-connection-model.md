@@ -66,6 +66,9 @@ replaced, and it has a time limit well inside the load balancer's health check w
 reported and the API starts anyway. A statement that takes another shape for real requests, such as
 one with a new filter, is not warmed until the warm-up passes that filter.
 
+Before the warm-up, the same startup step opens the localization catalog. Opening it checks the whole
+file synchronously, so leaving that to the first request would hold up every other request too.
+
 ## Pipelining
 
 Do not set `pipeline` on the shared pool configuration. pg pipelining is a same-client submit and
