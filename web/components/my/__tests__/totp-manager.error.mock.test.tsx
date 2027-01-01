@@ -107,6 +107,39 @@ describe('TotpManager error handling', () => {
     await assertions.expect(() => expectToast(toastMock, 'error', 'Failed to verify code'))
   })
 
+  it.each(['setup', 'verification'])(
+    'shows how to recover when the authenticator cap rejects %s',
+    async rejectedStep => {
+      const capacity = Object.assign(new Error('capacity'), {
+        code: 'TOTP_AUTHENTICATOR_LIMIT_REACHED',
+      })
+      if (rejectedStep === 'setup') mockSetupTotp.mockRejectedValueOnce(capacity)
+      else {
+        mockSetupTotp.mockResolvedValueOnce({
+          authenticator: makeAuth('totp-new'),
+          secret: 'ABCDEF',
+          uri: 'otpauth://totp/test',
+        } as never)
+        mockVerifyTotpSetup.mockRejectedValueOnce(capacity)
+      }
+      render(
+        <TotpManager
+          initialData={page([])}
+          mfaStatus={mfaManagerStatus}
+        />,
+      )
+      clickSubmit(/add authenticator/i)
+      if (rejectedStep === 'verification') await enterOtp('123456')
+      await assertions.expect(() =>
+        expectToast(
+          toastMock,
+          'error',
+          'You have reached the limit for authenticator apps. Remove one before adding another.',
+        ),
+      )
+    },
+  )
+
   it('keeps the setup code field enabled while a code is checked', async () => {
     mockSetupTotp.mockResolvedValueOnce({
       authenticator: makeAuth('totp-new'),

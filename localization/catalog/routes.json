@@ -42497,6 +42497,7 @@
 {"alias":"settings.activeSessions.toastSessionSignedOut","consumer":"web","pattern":"/my/identity"},
 {"alias":"settings.activeSessions.unattested","consumer":"web","pattern":"/my/identity"},
 {"alias":"settings.activeSessions.unknownDevice","consumer":"web","pattern":"/my/identity"},
+{"alias":"settings.authenticatorLimit","consumer":"web","pattern":"/my/identity"},
 {"alias":"settings.connections.blueskyHandle","consumer":"web","pattern":"/my/identity"},
 {"alias":"settings.connections.connect","consumer":"web","pattern":"/my/identity"},
 {"alias":"settings.connections.connecting","consumer":"web","pattern":"/my/identity"},
