@@ -51,12 +51,14 @@ export async function getVisibleRssFeedItemIds(
     `/* getVisibleRssFeedItemIds */
     SELECT rss_feed_items.id
     FROM rss_feed_items
-    CROSS JOIN LATERAL (${primarySourceSql('rss_feed_items.id')}
-    ) primary_source
     WHERE rss_feed_items.id = ANY($1::uuid[])
       AND rss_feed_items.deleted_at IS NULL
-      AND primary_source.topic_deleted_at IS NULL
-      AND primary_source.merged_into_topic_id IS NULL
+      AND EXISTS (
+        SELECT 1 FROM (${primarySourceSql('rss_feed_items.id')}
+        ) primary_source
+        WHERE primary_source.topic_deleted_at IS NULL
+          AND primary_source.merged_into_topic_id IS NULL
+      )
   `,
     [ids],
     options,
