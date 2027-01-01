@@ -29,24 +29,35 @@ export async function publicViewError(
   }
   // Keep the source check for returned and exported templates. It can miss fragments
   // appended through variables, so also check the SQL that reaches the executor.
-  const calls = await extractExecutedPostgresSql({
+  const { statements: calls, sqlOutputs } = await extractExecutedPostgresSql({
     sources: [{ fileName, source: content }],
     importSpecifier: POST_RELATION_OPTIONS.importSpecifier,
     executorNames: readerExecutors,
     trustedSqlTags: POST_RELATION_OPTIONS.sqlTags,
+    sqlOutputs: {},
   })
   const sourceCount = inputs.length
   for (const call of calls) {
     if (!call.sqlText || (!call.complete && !call.onlyValuePlaceholders)) return unreadableSql
     inputs.push({ sql: call.sqlText })
   }
-  // getReviewsByIds has one owner-only branch and one public branch at the same call.
-  // Allow one unfiltered posts alias across both variants. SQL alone cannot identify the owner branch.
+  // Only the owner variant of this one lookup may read an unfiltered post.
   const reviews = calls.filter(call => call.annotation === 'getReviewsByIds')
+  const variants = sqlOutputs.filter(
+    output => output.kind === 'executed' && reviews.some(call => call.sqlText === output.sqlText),
+  )
+  const owner = variants.find(output => output.condition?.value === false)
+  const visible = variants.find(output => output.condition?.value === true)
   let unfilteredReadAvailable =
     fileName === 'backend/services/my/landing-pages/item-lookups.mts' &&
     reviews.length === 2 &&
-    reviews[0]!.line === reviews[1]!.line
+    reviews[0]!.line === reviews[1]!.line &&
+    variants.length === 2 &&
+    owner?.condition?.parameter === 'publicOnly' &&
+    visible?.condition?.parameter === 'publicOnly' &&
+    owner.condition.declarationStart === visible.condition.declarationStart &&
+    owner.start === visible.start &&
+    owner.sqlText !== visible.sqlText
   if (!inputs.length) return missingEligibility
 
   const reports = await parsePostgresSql(inputs)
@@ -71,7 +82,8 @@ export async function publicViewError(
           if (
             !unfilteredReadAvailable ||
             name !== 'posts' ||
-            call?.annotation !== 'getReviewsByIds'
+            call?.annotation !== 'getReviewsByIds' ||
+            call.sqlText !== owner?.sqlText
           )
             return missingEligibility
           unfilteredReadAvailable = false
