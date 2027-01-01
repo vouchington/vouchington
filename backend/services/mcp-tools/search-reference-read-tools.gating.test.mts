@@ -33,7 +33,8 @@ describe('trending, referral, search and reference-data read tool gating', () =>
     pagedTools: [['discover_communities'], ['search_web'], ['read_reference_data', 'currencies']],
     requiredArguments: [
       ['read_topic', optionArgs('details', { q: 'some' })],
-      ['search_web', {}],
+      // A credential for web pages must not reveal whom the member follows.
+      ['search_web', { scope: 'following' }],
     ],
   })
 })

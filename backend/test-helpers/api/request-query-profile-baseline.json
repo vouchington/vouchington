@@ -185,6 +185,14 @@
     ]
   },
   {
+    "annotation": "getBlocklistedDomainKeys",
+    "maxCount": 2,
+    "reason": "The submitted address is checked before its row is stored; the vouch then checks the hostname of its canonical URL, which is known only after that commit and can be another site.",
+    "permanent": true,
+    "code": "backend/services/entity-relation-actions/url-vouch.mts:36",
+    "routes": ["POST /api/v1/my/url-vouches"]
+  },
+  {
     "annotation": "getLocalHostnamePolicies",
     "maxCount": null,
     "reason": "Provider assessment runs before ownership locks; URL persistence must read local policy again after the lock wait to see blocks committed by the provider or previous holder.",
@@ -193,9 +201,10 @@
     "routes": [
       "PATCH /api/v1/my/profile/links/:id",
       "POST /api/v1/my/profile/links",
+      "POST /api/v1/my/url-vouches",
+      "POST /api/v1/posts/:idOrSlug/approvals",
       "POST /api/v1/referral-links",
       "POST /api/v1/referral-programs/:id/official-referral-links",
-      "POST /api/v1/posts/:idOrSlug/approvals",
       "PUT /api/v1/my/landing-pages/:pageId/items"
     ]
   },
@@ -766,9 +775,10 @@
     "routes": [
       "PATCH /api/v1/my/profile/links/:id",
       "POST /api/v1/my/profile/links",
+      "POST /api/v1/my/url-vouches",
+      "POST /api/v1/posts/:idOrSlug/approvals",
       "POST /api/v1/referral-links",
       "POST /api/v1/referral-programs/:id/official-referral-links",
-      "POST /api/v1/posts/:idOrSlug/approvals",
       "POST /api/v1/topics/:idOrSlug/additional-hostnames",
       "PUT /api/v1/my/landing-pages/:pageId/items"
     ]

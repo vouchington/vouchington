@@ -61,4 +61,9 @@ export const writeExclusions: readonly WriteExclusion[] = [
     'Atomic replacement is used by the web review editor; MCP retains its individual rating operations.',
     ['PUT /posts/:idOrSlug/ratings'],
   ),
+  ...exclusions(
+    'recorded-no-tool',
+    'Vouching for a link is a personal endorsement made on the web. MCP reads vouched links but never vouches.',
+    ['POST /my/url-vouches'],
+  ),
 ]

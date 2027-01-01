@@ -1,5 +1,6 @@
 import type { EntityRelationEntityType } from './entity-relations-config-types.mts'
 import type { EntityRelationPredicateType } from './entity-relations-config-predicates.mts'
+import { NEWEST_URL_VOUCHES_INDEX } from './entity-relations-config-indexes.mts'
 
 export type EntityRelationPrimaryKeyIncludeColumn =
   | 'created_by_id'
@@ -90,6 +91,7 @@ WHERE deleted_at IS NULL;`,
     },
     url: {
       save: {},
+      vouch: { extra_indexes: [NEWEST_URL_VOUCHES_INDEX] },
     },
     url_hostname: {
       block: {},

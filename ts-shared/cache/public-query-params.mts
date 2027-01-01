@@ -58,6 +58,7 @@ export const PUBLIC_QUERY_PARAMS: ReadonlySet<string> = new Set([
   'review_topic',
   'role',
   'rss_feed',
+  'scope',
   'rss_feeds',
   'search',
   'selectors',

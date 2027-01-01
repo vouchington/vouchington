@@ -68,6 +68,28 @@ Post search is always bounded by time, so a request reads a recent window of the
 
 The URL search endpoint (`GET /api/v1/urls?query=`) requires a minimum query length after trimming (`backend/services/urls/search.mts`). Shorter queries return a 400 error. The trimmed query is matched as a literal substring: `%`, `_`, and `\` are escaped before the `ILIKE`, so wildcard-only input such as `%%%` cannot bypass the minimum length or match every URL.
 
+## Web Search Scopes
+
+Web search reads one of three sets of links:
+
+| Scope       | Links                                       | Order           | Who sees it |
+| ----------- | ------------------------------------------- | --------------- | ----------- |
+| `web`       | Crawled pages and known addresses           | Relevance       | Everyone    |
+| `community` | Links any member endorsed publicly          | Newest activity | Everyone    |
+| `following` | Links endorsed by people the viewer follows | Newest activity | The viewer  |
+
+An endorsement is a vouch, a post that holds the link, an upvote, a share with followers, or an
+entry in a public list. Each result says which of these put it there. Saves, reads, hides, private
+sends and clicks are private, so they never count, and an anonymous post never names its author.
+Following applies each person's `likes_visibility` and `shares_visibility`. Community names nobody,
+and its list entries come only from public communities' link lists.
+
+Both endorsement scopes read a time window from `web-search-config`, and accept an empty query.
+`site:example.com` keeps one site and its subdomains in every scope.
+
+The `search_web` MCP tool has no `following` scope: a credential that can search the web must not
+reveal whom its owner follows.
+
 ## Hashtag Filter Dimensions
 
 Post-search hashtag terms are ANDed together. Linked hashtags become topic terms, so aliases

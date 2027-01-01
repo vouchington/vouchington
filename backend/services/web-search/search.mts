@@ -14,12 +14,23 @@ import {
   type WebSearchCursor,
 } from './cursor.mts'
 import { buildWebSearchQuery } from './query.mts'
+import { parseWebSearchQuery, reverseHostnameLabels } from './site-operator.mts'
 import type { WebSearchOptions, WebSearchResponse, WebSearchResult } from './types.mts'
 
 type WebSearchRow = ViewUrl & {
   cursor_score: number | null
   snippet: string | null
   match_type: 'content' | 'url'
+}
+
+/** Text needs 3 characters to search; a site alone lists that site's pages. */
+export function canSearchWeb(query: string): boolean {
+  const { text, site } = parseWebSearchQuery(query)
+  return text.length >= 3 || (text === '' && site !== null)
+}
+
+export function toLikeQuery(text: string): string {
+  return `%${text.replace(/[\\%_]/g, '\\$&')}%`
 }
 
 /**
@@ -30,19 +41,19 @@ type WebSearchRow = ViewUrl & {
  * cap can still appear as a URL match.
  */
 export async function searchWeb(options: WebSearchOptions): Promise<WebSearchResponse> {
-  const query = options.query.trim()
-  assert(query.length >= 3, 400, 'Web search query must be at least 3 characters')
+  const { text, site } = parseWebSearchQuery(options.query)
+  assert(canSearchWeb(options.query), 400, 'Web search query must be at least 3 characters')
 
-  const scope = getWebSearchCursorScope(query)
+  const scope = getWebSearchCursorScope(options.query.trim())
   const cursor = options.after === undefined ? null : decodeWebSearchCursor(options.after, scope)
   const recentCrawlCutoffId = getMinUuidv7ForDate(new Date(Date.now() - 30 * 24 * 60 * 60 * 1000))
-  const escapedQuery = query.replace(/[\\%_]/g, '\\$&')
   const safeLimit = Math.trunc(clampLimit(options.limit, 100))
 
   const { rows } = await read(
     buildWebSearchQuery({
-      query,
-      likeQuery: `%${escapedQuery}%`,
+      query: text,
+      likeQuery: text ? toLikeQuery(text) : null,
+      reversedSite: site && reverseHostnameLabels(site),
       recentCrawlCutoffId,
       chunkCap: getWebSearchChunkCap(),
       fetchLimit: safeLimit + 1,

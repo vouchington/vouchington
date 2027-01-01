@@ -6,6 +6,7 @@ import {
 import { randomBytes, randomUUID } from 'node:crypto'
 import {
   createTestUser,
+  insertEntityRelation,
   insertTestCrawl,
   insertTestCrawlChunksBulk,
   insertTestUrl,
@@ -13,12 +14,16 @@ import {
 } from '@voucha/test-helpers'
 import { createRequest } from '@voucha/test-helpers/api/server'
 import { beforeAll, describe, expect, it } from 'vitest'
+import searchWebTool from '../search-web.mts'
 
 type Body = Record<string, unknown>
 type WebResult = {
   url: { id: string; url: string; hostname: Body | null }
+  title: string | null
   snippet: string | null
-  match_type: 'content' | 'url'
+  match_type: 'content' | 'url' | null
+  vouch_count: number
+  signals: string[]
 }
 type WebPage = {
   success: true
@@ -138,6 +143,27 @@ describe('search_web — real DB', () => {
     expect(second.page_info).toEqual(rest.body.page_info)
     expect(second.results[0]!.url.id).not.toBe(first.results[0]!.url.id)
     expect(await search({ query: token, after: 'not-a-cursor' })).toEqual(INVALID_CURSOR)
+  })
+
+  it('lists community links with their vouch count and reason, and names nobody', async () => {
+    const voucher = await createTestUser()
+    await insertEntityRelation('relation__user__vouch__url', voucher.id, contentUrlId)
+
+    const { results } = await search({ scope: 'community', query: `site:${contentHost}` })
+
+    expect(results).toHaveLength(1)
+    expect(results[0]).toMatchObject({
+      url: { id: contentUrlId },
+      vouch_count: 1,
+      signals: ['vouched'],
+    })
+    expect(JSON.stringify(results)).not.toContain(voucher.id)
+  })
+
+  it('does not offer links from followed people to a search credential', () => {
+    expect(searchWebTool.schema.parameters?.properties).toMatchObject({
+      scope: { enum: ['web', 'community'] },
+    })
   })
 
   it('gives a query under three characters no results, like REST', async () => {

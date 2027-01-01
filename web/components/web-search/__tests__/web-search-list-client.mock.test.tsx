@@ -44,7 +44,16 @@ const mockUrl = {
 }
 
 const DATA_WITH_RESULTS: WebSearchResponseBody = {
-  results: [{ url: mockUrl, snippet: null, match_type: 'content' }],
+  results: [
+    {
+      url: mockUrl,
+      title: null,
+      snippet: null,
+      match_type: 'content',
+      vouches: { count: 0, viewer_vouch_url_id: null },
+      endorsements: [],
+    },
+  ],
   page_info: PAGE_INFO,
 }
 
@@ -66,6 +75,7 @@ describe('WebSearchListClient', () => {
       <WebSearchListClient
         initialData={EMPTY_DATA}
         query='test'
+        scope='web'
       />,
     )
     expect(screen.getByText('No results found')).toBeInTheDocument()
@@ -84,9 +94,32 @@ describe('WebSearchListClient', () => {
       <WebSearchListClient
         initialData={DATA_WITH_RESULTS}
         query='test'
+        scope='web'
       />,
     )
     expect(screen.getAllByTestId('web-search-result-item')).toHaveLength(1)
     expect(screen.getByText('https://example.com/page')).toBeInTheDocument()
+  })
+
+  it('explains an empty list of links from followed people and keeps the scope on later pages', () => {
+    mockUsePaginatedList.mockReturnValue({
+      pages: [EMPTY_DATA],
+      hasNextPage: false,
+      endCursor: null,
+      loadMore: vi.fn<() => void>(),
+      fetchError: null,
+      clearError: vi.fn<() => void>(),
+    })
+    render(
+      <WebSearchListClient
+        initialData={EMPTY_DATA}
+        query=''
+        scope='following'
+      />,
+    )
+    expect(screen.getByText(/people you follow/iu)).toBeInTheDocument()
+    expect(mockUsePaginatedList).toHaveBeenCalledWith(EMPTY_DATA, '/api/v1/web-search', {
+      scope: 'following',
+    })
   })
 })

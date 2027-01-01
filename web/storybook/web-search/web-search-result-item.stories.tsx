@@ -26,8 +26,12 @@ type Story = StoryObj<typeof meta>
 
 export const ContentMatch: Story = {
   args: {
+    returnHref: '/web-search?query=travel',
     result: {
       url: mockUrl,
+      title: null,
+      vouches: { count: 0, viewer_vouch_url_id: null },
+      endorsements: [],
       snippet: 'An article about ⟦MARK⟧travel⟦/MARK⟧ destinations in Europe.',
       match_type: 'content',
     },
@@ -36,10 +40,31 @@ export const ContentMatch: Story = {
 
 export const UrlMatch: Story = {
   args: {
+    returnHref: '/web-search?query=travel',
     result: {
       url: mockUrl,
+      title: null,
+      vouches: { count: 0, viewer_vouch_url_id: null },
+      endorsements: [],
       snippet: null,
       match_type: 'url',
+    },
+  },
+}
+
+export const VouchedByPeopleIFollow: Story = {
+  args: {
+    returnHref: '/web-search?scope=following',
+    result: {
+      url: mockUrl,
+      title: 'Ten quiet places to visit in Europe',
+      snippet: null,
+      match_type: null,
+      vouches: { count: 12, viewer_vouch_url_id: null },
+      endorsements: [
+        { signal: 'vouched', users: [] },
+        { signal: 'posted', users: [] },
+      ],
     },
   },
 }
