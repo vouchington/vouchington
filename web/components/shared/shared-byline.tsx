@@ -27,19 +27,24 @@ export function SharedByline({ sharedByUser, sharedAt, shareNote, className }: S
     <div className={className}>
       {/* The 28px row centres on the 44px card menu, which sits 8px above the card's padding. */}
       <div className='flex min-h-7 items-center gap-1 text-xs text-muted-foreground'>
-        <span data-pw='shared-byline-label'>
-          {t('extracted.shared.sharedByline.sharedBy_09e58975')}
+        <span className='min-w-0 wrap-anywhere'>
+          <span data-pw='shared-byline-label'>
+            {t('extracted.shared.sharedByline.sharedBy_09e58975')}
+          </span>{' '}
+          <Link
+            prefetch={false}
+            href={userHref(sharedByUser)}
+            className='font-medium hover:text-foreground'
+            data-pw='shared-byline-user-link'
+          >
+            @{sharedByUser.username}
+          </Link>
+          <UserAccountBadge
+            accountType={sharedByUser.account_type}
+            className='ms-1'
+          />
+          {sharedAt ? ` · ${formatUtcDate(sharedAt)}` : null}
         </span>
-        <Link
-          prefetch={false}
-          href={userHref(sharedByUser)}
-          className='font-medium hover:text-foreground'
-          data-pw='shared-byline-user-link'
-        >
-          @{sharedByUser.username}
-        </Link>
-        <UserAccountBadge accountType={sharedByUser.account_type} />
-        {sharedAt ? <span>· {formatUtcDate(sharedAt)}</span> : null}
         {shareNote && (
           <span className='-my-2 flex'>
             <ReportMenuKebab
