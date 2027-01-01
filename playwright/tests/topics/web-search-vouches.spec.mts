@@ -56,10 +56,13 @@ test.describe('Web search link vouches', () => {
     await expect(page).toHaveURL('/web-search?scope=community')
     await waitForBelowFoldHydration(page)
 
+    await page.getByTestId('vouch-link-open').click()
     const form = page.getByTestId('vouch-link-form')
     await form.getByTestId('vouch-link-input').fill(`${host}/page`)
     await form.getByTestId('vouch-link-submit').click()
-    await expect(form.getByTestId('vouch-link-input')).toHaveValue('')
+    await expect(page.getByTestId('vouch-link-list')).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(page.getByTestId('vouch-link-open')).toBeFocused()
 
     const main = page.getByRole('main')
     await main.getByTestId('client-search-input').fill(`site:${host}`)
@@ -72,6 +75,29 @@ test.describe('Web search link vouches', () => {
     const items = page.getByTestId('web-search-result-item')
     await expect(items).toHaveCount(1)
     await expect(items.getByTestId('link-vouch-button')).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  test('manages a vouch from the Web Search header', async ({ page }) => {
+    const host = `pw-manage-${randomSuffix()}.example.com`
+    await withCleanUser(page)
+    await navigateTo(page, '/')
+    await page.getByTestId('navbar').getByTestId('intent-switcher-trigger').click()
+    await page.getByTestId('intent-switcher-item-web-search').click()
+    await expect(page).toHaveURL('/web-search')
+    await waitForBelowFoldHydration(page)
+    await page.getByTestId('vouch-link-open').click()
+    await page.getByTestId('vouch-link-input').fill(`${host}/page`)
+    await page.getByTestId('vouch-link-submit').click()
+    await page.getByTestId('vouch-link-list').click()
+    await expect(page).toHaveURL('/my/urls/vouched')
+    await waitForBelowFoldHydration(page)
+    const row = page.getByTestId('relation-row').filter({ hasText: host })
+    await row.getByTestId('vouched-link-remove').click()
+    await expect(row).toHaveCount(0)
+    await page.getByTestId('vouched-link-undo').click()
+    await expect(row).toBeVisible()
+    await reloadPage(page)
+    await expect(row).toBeVisible()
   })
 
   test('sends signed-out visitors to sign in', async ({ page }) => {
