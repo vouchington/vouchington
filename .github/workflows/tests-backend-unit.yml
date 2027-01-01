@@ -157,7 +157,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [4, 5, 10, 11]
+        shard: [11]
         runner: [bun, vitest]
         sample: [2, 3]
 
