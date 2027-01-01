@@ -6,6 +6,10 @@ import { FollowedListsSection } from './followed-lists-section'
 import { AuthContext } from '@/lib/auth/context'
 import FollowedListsPage, { generateMetadata } from './page'
 
+vi.mock(import('@/components/rss-feed-items/rss-feed-item-modal'), () => ({
+  RssFeedItemModal: (() =>
+    null) as unknown as typeof import('@/components/rss-feed-items/rss-feed-item-modal').RssFeedItemModal,
+}))
 vi.mock(import('@/lib/auth/require-current-user'), () => ({
   requireCurrentUser: vi.fn<VitestLooseMock>(),
 }))
@@ -30,7 +34,7 @@ describe('News Lists continuation', () => {
       .mockResolvedValueOnce({ results: [], page_info: { has_next_page: true, end_cursor: 'a' } })
       .mockResolvedValueOnce({ results: [], page_info: { has_next_page: true, end_cursor: 'b' } })
     expect((await generateMetadata()).title).toBeTruthy()
-    const shell = render(await FollowedListsPage())
+    const shell = render(await FollowedListsPage({ searchParams: Promise.resolve({}) }))
     expect(screen.getByRole('banner')).toBeInTheDocument()
     expect(shell.container.querySelector('[aria-hidden]')).toBeInTheDocument()
     expect(get).not.toHaveBeenCalled()
@@ -71,6 +75,31 @@ describe('News Lists continuation', () => {
       'Weekend',
       'Article',
     ])
+  })
+
+  it('opens an article over the Lists tab so closing it returns here', async () => {
+    get.mockResolvedValueOnce({
+      results: [{ id: 'i' }],
+      list_items: {
+        i: {
+          list_id: 'l',
+          list_name: 'Weekend',
+          path: '/news?rss_item=a',
+          item_type: 'rss_feed_item',
+          entity_id: 'a',
+          entity_label: 'Article',
+          created_at: '2026-01-01T00:00:00Z',
+        },
+      },
+      page_info: { has_next_page: false, end_cursor: null },
+    })
+
+    render(await FollowedListsSection())
+
+    expect(screen.getByRole('link', { name: 'Article' })).toHaveAttribute(
+      'href',
+      '/feed/news/lists?rss_item=a',
+    )
   })
 
   it('shows an empty state when the initial feed is finished', async () => {

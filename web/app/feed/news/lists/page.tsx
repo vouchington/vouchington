@@ -1,5 +1,6 @@
 import { FollowedListsSection } from './followed-lists-section'
 import { FeedTopSection } from '@/components/feed/feed-top-section'
+import { RssFeedItemModal } from '@/components/rss-feed-items/rss-feed-item-modal'
 import { requireCurrentUser } from '@/lib/auth/require-current-user'
 import { getTranslations } from '@/lib/i18n/get-translations'
 import { createNoIndexMetadata } from '@/lib/seo/metadata'
@@ -33,7 +34,11 @@ function ListsFeedSkeleton() {
   )
 }
 
-export default async function FollowedListsPage() {
+export default async function FollowedListsPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>
+}) {
   await requireCurrentUser()
   return (
     <div className='space-y-4'>
@@ -46,6 +51,10 @@ export default async function FollowedListsPage() {
       <SessionSuspense fallback={<ListsFeedSkeleton />}>
         <FollowedListsSection />
       </SessionSuspense>
+      <RssFeedItemModal
+        pathname='/feed/news/lists'
+        searchParams={await searchParams}
+      />
     </div>
   )
 }

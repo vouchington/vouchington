@@ -11,9 +11,10 @@ import { useReadBookmark } from '@/components/shared/use-read-bookmark'
 interface ListItemRowProps {
   item: ListItem
   href?: string
+  scroll?: boolean
 }
 
-export function ListItemRow({ item, href }: ListItemRowProps) {
+export function ListItemRow({ item, href, scroll }: ListItemRowProps) {
   const uiLocale = useUiLocale()
   const t = useTranslations()
   const title = item.entity_label ?? t('shared.post.untitled')
@@ -35,6 +36,7 @@ export function ListItemRow({ item, href }: ListItemRowProps) {
           <Link
             className='hover:underline'
             href={href}
+            scroll={scroll}
           >
             {title}
           </Link>

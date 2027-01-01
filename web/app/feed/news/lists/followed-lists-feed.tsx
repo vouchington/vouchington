@@ -9,6 +9,7 @@ import { getPaginatedPage } from '@/lib/api/client'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { listHref } from '@/lib/links/entity-href'
 import onError from '@/lib/on-error'
+import { RSS_ITEM_PARAM } from '@/lib/rss-item-modal'
 import type { ListsFeedResponseBody } from '@/types/api-responses'
 import { loadVisibleFeed } from './load-visible-feed'
 
@@ -86,9 +87,15 @@ export function FollowedListsFeed({
               >
                 {item.list_name}
               </Link>
+              {/* Articles open over this tab, so closing one returns here. */}
               <ListItemRow
                 item={item}
-                href={item.path}
+                href={
+                  item.item_type === 'rss_feed_item'
+                    ? `/feed/news/lists?${RSS_ITEM_PARAM}=${item.entity_id}`
+                    : item.path
+                }
+                scroll={item.item_type !== 'rss_feed_item'}
               />
             </div>
           ))

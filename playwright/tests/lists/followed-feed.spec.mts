@@ -67,6 +67,7 @@ test('a reader sees new items from a followed public list in the news Lists tab'
     const row = page.getByTestId('list-item-row')
     await row.getByRole('link').click()
     await expect(page.getByTestId('rss-feed-item-modal').getByTestId('mark-unread')).toBeVisible()
+    await expect(page).toHaveURL(/\/feed\/news\/lists\?rss_item=/)
     await page.goBack()
     await expect(page).toHaveURL('/feed/news/lists')
     // Request a fresh server page to check persisted state independently of the router cache.
