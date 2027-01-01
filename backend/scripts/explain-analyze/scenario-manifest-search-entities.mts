@@ -160,6 +160,7 @@ export const SEARCH_ENTITIES_SCENARIO_IDS: readonly string[] = [
   'search-experiences-vertical-best',
   'search-experiences-vertical-hot',
   'web-search-common-term',
+  'my-vouched-links',
   'web-search-site-only',
   'web-search-community',
   'web-search-community-text',
