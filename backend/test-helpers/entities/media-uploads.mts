@@ -17,3 +17,12 @@ export async function insertTestMediaUpload(userId: string) {
   )
   return rows[0]!.id
 }
+
+export async function setTestUploadWithheld(id: string, withheld: boolean) {
+  await write(
+    `/* setTestUploadWithheld */ UPDATE media_placements
+     SET copyright_withheld_at = CASE WHEN $2 THEN now() END, revision = revision + 1
+     WHERE id = $1`,
+    [id, withheld],
+  )
+}

@@ -1,3 +1,4 @@
+import { canDeliverMediaObject } from '@services/images/media-delivery'
 import { deleteUserForTest } from '@voucha/test-helpers/services/users/delete-test-support'
 import { processUserDeletionPhaseBatch } from '@services/users/delete-phases'
 import { streamMediaUploads } from '@services/account-data-requests/stream'
@@ -10,7 +11,7 @@ import { suspendUserForTest } from '@voucha/test-helpers/entities/suspend-user-f
 import { imagesWorkConfig } from '@services/images/work-limits'
 import { featureFlagsConfig } from '@services/feature-flags/config'
 import { processMediaUpload, recoverMediaUploads } from '@services/images/process-media-upload'
-import { ageMediaGrant } from '@voucha/test-helpers/entities/media-uploads'
+import { ageMediaGrant, setTestUploadWithheld } from '@voucha/test-helpers/entities/media-uploads'
 import { randomUUID } from 'node:crypto'
 
 import * as mediaStorage from '@services/images/media-storage'
@@ -77,6 +78,21 @@ describe('private uploads', () => {
       await processMediaUpload(id)
       const { body } = await request.get(path).expect(200)
       expect(body).toEqual({ upload: { id, status: 'complete' } })
+      const original = `uploads/${id}`
+      const poster = `derived/${id}/poster.jpg`
+      expect(await canDeliverMediaObject(id, original)).toBe(true)
+      expect(await canDeliverMediaObject(id, poster)).toBe(true)
+      expect(await canDeliverMediaObject(id, `derived/${id}0/poster.jpg`)).toBe(false)
+      await setTestUploadWithheld(id, true)
+      await request.get(path).expect(404)
+      expect(await canDeliverMediaObject(id, original)).toBe(false)
+      expect(await canDeliverMediaObject(id, poster)).toBe(false)
+      expect(await canDeliverMediaObject(id, `derived/${id}/later/audio.mp4`)).toBe(false)
+      await setTestUploadWithheld(id, false)
+      await request.get(path).expect(200)
+      expect(await canDeliverMediaObject(id, poster)).toBe(true)
+      await request.delete(path).expect(204)
+      expect(await canDeliverMediaObject(id, poster)).toBe(false)
     },
   )
   it('hides uploads from other people', async () => {

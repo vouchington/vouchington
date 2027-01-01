@@ -1,3 +1,5 @@
+import { canDeliverMediaObject } from './media-delivery.mts'
+import { isFeatureFlagEnabled } from '@services/feature-flags'
 import { beginTransaction, write } from '@data-stores/psql'
 import { mintUuidv7 } from '@modules/utils/ids'
 import onError from '@modules/on-error'
@@ -59,7 +61,15 @@ export async function getMediaUpload(userId: string, id: string) {
     [id, userId],
   )
   if (!result.rows[0]) throw createHttpError(404, 'Not found')
-  return result.rows[0]
+  const upload = result.rows[0]
+  // Rollback keeps owner status and deletion available. No object can be delivered then.
+  if (
+    upload.status === 'complete' &&
+    (await isFeatureFlagEnabled('privateMediaUploads')) &&
+    !(await canDeliverMediaObject(upload.id, `uploads/${upload.id}`))
+  )
+    throw createHttpError(404, 'Not found')
+  return upload
 }
 
 export async function completeMediaUpload(userId: string, id: string) {

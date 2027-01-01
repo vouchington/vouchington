@@ -26,3 +26,51 @@ COMMENT ON COLUMN media_uploads.content_length IS 'Exact number of bytes permitt
 COMMENT ON COLUMN media_uploads.status IS 'Upload lifecycle including deletion tombstones retained for quota accounting.';
 COMMENT ON COLUMN media_uploads.sha256 IS 'Digest of validated original bytes, cleared at deletion.';
 COMMENT ON COLUMN media_uploads.next_attempt_at IS 'Earliest sweep retry or expiry time, null after work completes.';
+
+-- The private bucket has no public edge projection. Each placement revision is
+-- immediately authoritative for both uploads/<id> and derived/<id>/... .
+CREATE FUNCTION fn_project_private_upload_decision() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  INSERT INTO media_delivery_registry_records
+    (placement_id, placement_revision, media_upload_id, desired_state, completed_at)
+  SELECT NEW.id, NEW.revision, binding.media_upload_id,
+    CASE WHEN NEW.copyright_withheld_at IS NULL AND NEW.retired_at IS NULL
+      THEN 'allow' ELSE 'withheld' END::media_delivery_desired_states, CURRENT_TIMESTAMP
+  FROM retained_image_placement_bindings binding
+  WHERE binding.placement_id = NEW.id AND binding.media_upload_id = NEW.id;
+  RETURN NEW;
+END;
+$$;
+
+CREATE TRIGGER trigger_private_upload_decision
+AFTER INSERT OR UPDATE ON media_placements
+FOR EACH ROW EXECUTE FUNCTION fn_project_private_upload_decision();
+
+CREATE FUNCTION fn_register_completed_media_upload() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  INSERT INTO retained_media_upload_identities(id, created_by_id) VALUES (NEW.id, NEW.user_id);
+  INSERT INTO retained_image_placement_bindings(placement_id, media_upload_id, binding_family)
+    VALUES (NEW.id, NEW.id, 'upload');
+  INSERT INTO media_placements(id) VALUES (NEW.id);
+  RETURN NEW;
+END;
+$$;
+
+CREATE TRIGGER trigger_bind_completed_media_upload
+AFTER UPDATE OF status ON media_uploads
+FOR EACH ROW WHEN (NEW.status = 'complete' AND OLD.status = 'processing')
+EXECUTE FUNCTION fn_register_completed_media_upload();
+
+CREATE FUNCTION fn_update_retired_media_upload() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  UPDATE media_placements SET retired_at = CURRENT_TIMESTAMP, retirement_reason = 'asset_deleted',
+    revision = revision + 1
+  WHERE id = NEW.id AND retired_at IS NULL;
+  RETURN NEW;
+END;
+$$;
+
+CREATE TRIGGER trigger_retire_media_upload
+AFTER UPDATE OF status ON media_uploads
+FOR EACH ROW WHEN (NEW.status = 'deleted' AND OLD.status = 'complete')
+EXECUTE FUNCTION fn_update_retired_media_upload();

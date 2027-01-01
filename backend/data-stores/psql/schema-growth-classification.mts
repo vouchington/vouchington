@@ -9,6 +9,7 @@ const INDEFINITE_ENTITY_AND_CONTENT_TABLES = [
   'conversations',
   'images',
   'media_uploads',
+  'retained_media_upload_identities',
   'user_lists',
   'podcast_shows',
   'rss_category_identities',

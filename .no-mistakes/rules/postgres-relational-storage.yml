@@ -71,6 +71,8 @@
         reason: Reviewed independent identity for a retained root, publication bridge or session.
       - object: column:retained_image_identities.id
         reason: Reviewed independent identity for a retained root, publication bridge or session.
+      - object: column:retained_media_upload_identities.id
+        reason: Shares the validated upload UUID and must survive deletion of its live media_uploads row for retained copyright evidence.
       - object: column:retained_membership_identities.id
         reason: Reviewed independent identity for a retained root, publication bridge or session.
       - object: column:retained_post_identities.id

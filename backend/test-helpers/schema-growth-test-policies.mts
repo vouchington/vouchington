@@ -42,6 +42,7 @@ const RETAINED_ID_POLICIES = [
   ['retained_post_identities', sharedParentUuidv7('posts')],
   ['retained_rss_feed_item_identities', sharedParentUuidv7('rss_feed_items')],
   ['retained_image_identities', sharedParentUuidv7('images')],
+  ['retained_media_upload_identities', sharedParentUuidv7('media_uploads')],
   ...entityRelationMetadatum.flatMap(metadata =>
     metadata.election
       ? ([[`retained_${metadata.table_name}`, sharedParentUuidv7(metadata.table_name)]] as const)
