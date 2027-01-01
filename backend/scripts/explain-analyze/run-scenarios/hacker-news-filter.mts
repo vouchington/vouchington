@@ -104,17 +104,12 @@ export async function runHackerNewsFilterScenarios(): Promise<void> {
             { kind: 'queryBinds', token: 'rss_feed_items.has_hacker_news_references' },
             { kind: 'maxProcessedRows', relation: 'rss_feed_items', max: RSS_COUNT * 3 },
           ],
-          allowEmptyResult: true,
           crossPartition: {
             rss_feed_items: 'Production RSS search orders published dates across item ID ranges.',
           },
         })
-        await runAndCapture(
-          id,
-          () => searchRssFeedItems({ has_hacker_news_references: true, limit: 25 }),
-          undefined,
-          undefined,
-          captureOptions,
+        await runAndCapture(id, () =>
+          searchRssFeedItems({ has_hacker_news_references: true, limit: 25 }),
         )
         for (const timeRange of ['1m', '1y', 'all'] as const) {
           const feedId = `hacker-news-rss-feed-new-${timeRange}-${density}`
@@ -124,23 +119,17 @@ export async function runHackerNewsFilterScenarios(): Promise<void> {
               { kind: 'queryBinds', token: 'rss_feed_items.has_hacker_news_references' },
               { kind: 'maxProcessedRows', relation: 'rss_feed_items', max: RSS_SEED_BOUND * 4 },
             ],
-            allowEmptyResult: true,
             crossPartition: {
               rss_feed_items: 'Personalized RSS windows rank eligible followed-source deliveries.',
             },
           })
-          await runAndCapture(
-            feedId,
-            () =>
-              getRssFeedItemFeedIds(user, {
-                feed_type: 'follow_rss_feeds',
-                has_hacker_news_references: true,
-                time_range: timeRange,
-                limit: 25,
-              }),
-            undefined,
-            undefined,
-            captureOptions,
+          await runAndCapture(feedId, () =>
+            getRssFeedItemFeedIds(user, {
+              feed_type: 'follow_rss_feeds',
+              has_hacker_news_references: true,
+              time_range: timeRange,
+              limit: 25,
+            }),
           )
         }
       }
