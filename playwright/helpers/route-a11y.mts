@@ -86,13 +86,6 @@ export async function assertNoA11yViolations(
   await page.addStyleTag({
     content: '*, ::before, ::after { transition: none !important; animation: none !important; }',
   })
-  // The route sweep has no administrator, so this is where staff pages have their margins checked.
-  if (viewer === 'administrator') {
-    await assertRouteMargins(page, route, '320px')
-    await page.setViewportSize(ROUTE_SWEEP_WIDE_VIEWPORT)
-    await assertRouteMargins(page, route, '1512px')
-    await page.setViewportSize(VIEWPORTS[viewer])
-  }
   const html = page.locator('html')
   await expect(html).not.toHaveClass(/\bdark\b/)
   const light = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze()
@@ -102,6 +95,14 @@ export async function assertNoA11yViolations(
   await assertPopupsAccessible(page, popupOptions)
   if (includeShell && viewer === 'administrator') {
     await assertPhoneSidebarAccessible(page, popupOptions)
+  }
+  // The route sweep has no administrator, so this is where staff pages have their margins checked.
+  // It runs late because some of them load their tables after opening.
+  if (viewer === 'administrator') {
+    await assertRouteMargins(page, route, '320px')
+    await page.setViewportSize(ROUTE_SWEEP_WIDE_VIEWPORT)
+    await assertRouteMargins(page, route, '1512px')
+    await page.setViewportSize(VIEWPORTS[viewer])
   }
 
   await html.evaluate(element => element.classList.add('dark'))
