@@ -17,9 +17,10 @@ import { setTimeout as delay } from 'node:timers/promises'
 // leave time for the drain and close phases inside the graceful shutdown period.
 const GRACEFUL_TERMINATION_TIMEOUT_MS = 5_000
 
-// How long to keep serving after SIGTERM. The web service's proxy still routes to this task for a
-// few seconds after the signal. This plus the graceful shutdown period must stay inside the 30 s
-// ECS stop timeout.
+// How long to keep serving after SIGTERM, because the web service's proxy can still route to this
+// task. Staging logs showed failed calls for up to 29 s after the signal, so this may not cover
+// every case: it is the most that fits, with the graceful shutdown period and a margin, inside the
+// 30 s ECS stop timeout.
 const TRAFFIC_DRAIN_MS = 15_000
 
 type ApiShutdownDeps = {
