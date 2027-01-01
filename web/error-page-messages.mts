@@ -1,6 +1,6 @@
-import { readFileSync } from 'node:fs'
-import { SUPPORTED_UI_LOCALES, type UiLocale } from '@ts-shared/languages/ui-locales'
+import { readdirSync, readFileSync } from 'node:fs'
 
+// vitest.config.mts loads this module in jobs that do not install web's packages, so it imports none.
 const CATALOG = new URL('../localization/catalog/', import.meta.url)
 
 /** Message groups that the root error pages read. */
@@ -21,12 +21,12 @@ interface TranslationRow {
   value: unknown
 }
 
-export type ErrorPageMessages = Record<UiLocale, Record<string, string>>
+export type ErrorPageMessages = Record<string, Record<string, string>>
 
 /** Picks the error pages' text from the catalog and fails the build when any of it is missing. */
 export function errorPageMessagesFrom(
   aliases: readonly AliasRow[],
-  translationsFor: (locale: UiLocale) => readonly TranslationRow[],
+  translations: ReadonlyMap<string, readonly TranslationRow[]>,
 ): ErrorPageMessages {
   const rows = aliases.filter(
     ({ consumer, alias }) =>
@@ -37,8 +37,8 @@ export function errorPageMessagesFrom(
       throw new Error(`The catalog has no ${group}* text for the error pages`)
   }
   return Object.fromEntries(
-    SUPPORTED_UI_LOCALES.map(locale => {
-      const values = new Map(translationsFor(locale).map(({ id, value }) => [id, value]))
+    [...translations].map(([locale, translated]) => {
+      const values = new Map(translated.map(({ id, value }) => [id, value]))
       const messages = rows.map(({ alias, copyId }) => {
         const value = values.get(copyId)
         if (typeof value !== 'string')
@@ -47,7 +47,7 @@ export function errorPageMessagesFrom(
       })
       return [locale, Object.fromEntries(messages)]
     }),
-  ) as ErrorPageMessages
+  )
 }
 
 function readCatalogFile(path: string): unknown {
@@ -55,12 +55,20 @@ function readCatalogFile(path: string): unknown {
 }
 
 export function readErrorPageMessages(): ErrorPageMessages {
+  const files = readdirSync(new URL('translations/', CATALOG)).filter(file =>
+    file.endsWith('.json'),
+  )
   return errorPageMessagesFrom(
     readCatalogFile('aliases.json') as AliasRow[],
-    locale =>
-      readCatalogFile(
-        `translations/${locale === 'en' ? 'en-US' : locale}.json`,
-      ) as TranslationRow[],
+    new Map(
+      files.map(file => {
+        const language = file.slice(0, -'.json'.length)
+        return [
+          language === 'en-US' ? 'en' : language,
+          readCatalogFile(`translations/${file}`) as TranslationRow[],
+        ]
+      }),
+    ),
   )
 }
 
