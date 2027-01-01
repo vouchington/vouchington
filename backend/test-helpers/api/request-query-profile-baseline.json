@@ -567,17 +567,9 @@
     "code": "backend/services/jwt-session/assurance.mts:42"
   },
   {
-    "annotation": "readSlotInventory: assignments",
+    "annotation": "readSlotInventory",
     "maxCount": 2,
-    "reason": "The claim transaction reads slot assignments to choose a position, mutates community_classifier_slots, and commits at READ COMMITTED. The response reads assignments again after commit to return the committed slot list and reflect any concurrent moderator-access change.",
-    "permanent": true,
-    "code": "backend/services/classifiers/community-slots.mts:13-54",
-    "routes": ["PUT /api/v1/communities/:idOrSlug/classifier-slot"]
-  },
-  {
-    "annotation": "readSlotInventory: entitlement",
-    "maxCount": 2,
-    "reason": "The claim transaction reads the current plan to enforce its limit, mutates community_classifier_slots, and commits at READ COMMITTED. The response reads the plan again after commit so the returned view reflects any concurrent membership change.",
+    "reason": "The claim transaction reads the current plan and slot assignments to enforce the limit and choose a position, mutates community_classifier_slots, and commits at READ COMMITTED. The response reads the inventory again after commit so the returned view reflects any concurrent membership or moderator-access change.",
     "permanent": true,
     "code": "backend/services/classifiers/community-slots.mts:13-54",
     "routes": ["PUT /api/v1/communities/:idOrSlug/classifier-slot"]

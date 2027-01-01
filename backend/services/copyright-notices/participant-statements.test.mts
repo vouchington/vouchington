@@ -10,9 +10,10 @@ import {
   observeTestPostgresClientQueries,
   observeTestPostgresQueryPools,
 } from '@voucha/test-helpers/postgres-query-pool-observer'
+import { write } from '@data-stores/psql'
 import {
-  getCopyrightNoticeViewerRole,
   getCopyrightParticipantNoticeDetail,
+  selectCopyrightNoticeViewerRole,
 } from './read-models-participant.mts'
 
 describe('public notice detail', () => {
@@ -105,17 +106,21 @@ describe('private participant statement projection', () => {
     ).toBeNull()
   })
 
-  it('reads viewer role from the primary in one statement without opening a transaction', async () => {
+  it('reads viewer role and jurisdiction from the primary in one statement without opening a transaction', async () => {
     const claimant = await createTestUser()
     const notice = await createSignedInCopyrightForm(1, { claimant })
     const { result, pools } = await observeTestPostgresQueryPools(
       '/* getCopyrightNoticeViewerRole */',
-      () => getCopyrightNoticeViewerRole(notice.intake.copyright_notice_id, claimant),
+      () => selectCopyrightNoticeViewerRole(notice.intake.copyright_notice_id, claimant, write),
     )
-    expect(result).toBe('claimant')
+    expect(result).toEqual({
+      id: notice.intake.copyright_notice_id,
+      jurisdiction: 'us_dmca',
+      role: 'claimant',
+    })
     expect(pools).toEqual(['write'])
     const clientObserved = await observeTestPostgresClientQueries(() =>
-      getCopyrightNoticeViewerRole(notice.intake.copyright_notice_id, claimant),
+      selectCopyrightNoticeViewerRole(notice.intake.copyright_notice_id, claimant, write),
     )
     expect(clientObserved.queries).toEqual([])
   })

@@ -137,8 +137,7 @@ export async function runHotPathLoaderScenarios() {
         ],
         queryContains: 'FROM spending_entries',
       },
-      // One UNNEST ... CROSS JOIN LATERAL arm merges up to (limit + 1) rows per accessible household.
-      { kind: 'maxInputRows', nodeType: 'Function Scan', max: 5 },
+      // Accessible households CTE ... CROSS JOIN LATERAL merges up to (limit + 1) rows per accessible household.
       { kind: 'maxInputRows', nodeType: 'Sort', max: 78 },
       { kind: 'maxProcessedRows', relation: 'spending_entries', max: 104 },
     ],
