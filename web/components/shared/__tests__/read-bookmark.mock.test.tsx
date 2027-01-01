@@ -78,7 +78,7 @@ describe('read bookmarks', () => {
     await waitFor(() =>
       expect(screen.queryAllByRole('button', { name: 'Mark unread' })).toHaveLength(0),
     )
-    expect(container).toHaveFocus()
+    await waitFor(() => expect(container).toHaveFocus())
     expect(mockUnbookmarkEntity).toHaveBeenCalledExactlyOnceWith('rss_feed_item', 'article', 'read')
   })
 

@@ -1,6 +1,7 @@
 'use client'
 
-import { useEffect, useEffectEvent, useState } from 'react'
+import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react'
+import { focusIfLost } from '@/lib/focus/focus-if-lost'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
@@ -37,17 +38,6 @@ export function OpenedReadBookmark({
   )
 }
 
-// Ref cleanup runs before removal. Only the focused copy should move focus, even
-// when clearing the bookmark removes controls in the list and detail view together.
-function restoreReaderFocus(button: HTMLButtonElement | null) {
-  if (!button) return
-  return () => {
-    if (button.ownerDocument.activeElement === button) {
-      button.closest<HTMLElement>('[data-read-focus]')?.focus({ preventScroll: true })
-    }
-  }
-}
-
 export function MarkUnreadButton({
   read,
   onClear,
@@ -57,6 +47,19 @@ export function MarkUnreadButton({
 }) {
   const t = useTranslations()
   const [clearing, setClearing] = useState(false)
+  const focusedAtClear = useRef(false)
+  const restoreReaderFocus = useCallback((button: HTMLButtonElement | null) => {
+    if (!button) return
+    return () => {
+      const container = button.closest<HTMLElement>('[data-read-focus]')
+      if (button.ownerDocument.activeElement === button) {
+        container?.focus({ preventScroll: true })
+      } else if (button.disabled && focusedAtClear.current) {
+        // Loading can blur the activated copy before the read update removes every copy.
+        focusIfLost(container)
+      }
+    }
+  }, [])
   if (!read) return null
   const label = t('shared.readBookmark.markUnread')
   const Icon = EntityActionIcons.markUnread
@@ -71,7 +74,9 @@ export function MarkUnreadButton({
             variant='ghost'
             aria-label={label}
             loading={clearing}
-            onClick={async () => {
+            onClick={async event => {
+              const button = event.currentTarget
+              focusedAtClear.current = button.ownerDocument.activeElement === button
               setClearing(true)
               try {
                 await onClear()

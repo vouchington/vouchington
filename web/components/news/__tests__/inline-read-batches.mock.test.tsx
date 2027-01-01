@@ -162,49 +162,59 @@ describe('inline read delivery', () => {
     expect(result.current.manuallyUnread).toBe(true)
   })
 
-  it('observes only active readers and stops after acknowledgement or Mark unread', async () => {
-    const item = makeRssFeedItem({
-      id: 'article',
-      url: { id: 'url', url: 'https://example.org/article' },
-    })
-    const row = {
-      id: item.id,
-      __entity_type: 'rss_feed_item' as const,
-      published_at: item.published_at,
-      story_id: null,
-    }
-    const page = projectMediaListing({
-      results: [row],
-      rss_feed_items: { [item.id]: item },
-      rss_feed_item_elections: {},
-      page_info: { has_next_page: false, start_cursor: null, end_cursor: null },
-    })
-    const detach = vi.fn<() => void>()
-    const observeEnd = vi.fn<(id: string, target: Element) => () => void>(() => detach)
-    vi.mocked(markRssItemsRead).mockResolvedValueOnce([item.id])
-    vi.mocked(unbookmarkEntity).mockResolvedValueOnce(undefined)
-    const article = (
-      <InlineNewsItem
-        page={page}
-        result={row}
-        marked={false}
-        observeEnd={observeEnd}
-      />
-    )
-    const suspended = { ...viewer, currentUser: { ...viewer.currentUser, isSuspended: true } }
-    const view = render(<AuthContext value={suspended}>{article}</AuthContext>)
-    expect(observeEnd).not.toHaveBeenCalled()
-    view.rerender(<AuthContext value={viewer}>{article}</AuthContext>)
-    expect(observeEnd).toHaveBeenCalledOnce()
-    await act(() => saveInlineReadBatch('alice', [item.id]))
-    expect(detach).toHaveBeenCalledOnce()
-    const button = screen.getByRole('button', { name: 'Mark unread' })
-    button.focus()
-    fireEvent.click(button)
-    await waitFor(() => expect(screen.queryByRole('button', { name: 'Mark unread' })).toBeNull())
-    expect(screen.getByRole('article')).toHaveFocus()
-    expect(observeEnd).toHaveBeenCalledOnce()
-  })
+  it.each([false, true])(
+    'stops observing after acknowledgement and respects focus moved during Mark unread (%s)',
+    async moved => {
+      const item = makeRssFeedItem({
+        id: 'article',
+        url: { id: 'url', url: 'https://example.org/article' },
+      })
+      const row = {
+        id: item.id,
+        __entity_type: 'rss_feed_item' as const,
+        published_at: item.published_at,
+        story_id: null,
+      }
+      const page = projectMediaListing({
+        results: [row],
+        rss_feed_items: { [item.id]: item },
+        rss_feed_item_elections: {},
+        page_info: { has_next_page: false, start_cursor: null, end_cursor: null },
+      })
+      const detach = vi.fn<() => void>()
+      const observeEnd = vi.fn<(id: string, target: Element) => () => void>(() => detach)
+      vi.mocked(markRssItemsRead).mockResolvedValueOnce([item.id])
+      const clear = Promise.withResolvers<void>()
+      vi.mocked(unbookmarkEntity).mockReturnValueOnce(clear.promise)
+      const article = (
+        <InlineNewsItem
+          page={page}
+          result={row}
+          marked={false}
+          observeEnd={observeEnd}
+        />
+      )
+      const suspended = { ...viewer, currentUser: { ...viewer.currentUser, isSuspended: true } }
+      const view = render(<AuthContext value={suspended}>{article}</AuthContext>)
+      expect(observeEnd).not.toHaveBeenCalled()
+      view.rerender(<AuthContext value={viewer}>{article}</AuthContext>)
+      expect(observeEnd).toHaveBeenCalledOnce()
+      await act(() => saveInlineReadBatch('alice', [item.id]))
+      expect(detach).toHaveBeenCalledOnce()
+      const button = screen.getByRole('button', { name: 'Mark unread' })
+      button.focus()
+      fireEvent.click(button)
+      expect(button).toBeDisabled()
+      // Disabling the focused button can move focus to the document before removal.
+      button.blur()
+      const target = moved ? screen.getByRole('link') : screen.getByRole('article')
+      if (moved) target.focus()
+      await act(async () => clear.resolve())
+      await waitFor(() => expect(screen.queryByRole('button', { name: 'Mark unread' })).toBeNull())
+      await waitFor(() => expect(target).toHaveFocus())
+      expect(observeEnd).toHaveBeenCalledOnce()
+    },
+  )
 
   it('updates every copy only for confirmed items when one split request fails', async () => {
     vi.mocked(markRssItemsRead).mockRejectedValueOnce(
