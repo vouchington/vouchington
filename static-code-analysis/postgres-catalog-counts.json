@@ -2425,6 +2425,7 @@
     "follower_distributions.follower_distributions_pkey",
     "follower_distributions.idx_follower_distributions__incomplete",
     "follower_distributions.idx_follower_distributions__post_id",
+    "follower_distributions.idx_follower_distributions__profile_shares",
     "follower_distributions.idx_follower_distributions__retention",
     "follower_distributions.idx_follower_distributions__rss_feed_item_id",
     "follower_distributions.idx_follower_distributions__sender_action_post",

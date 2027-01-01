@@ -1,4 +1,5 @@
 import { getUserShares } from '@services/follower-distributions/user-shares'
+import { runMixedProfileScenario } from './profile-shares-mixed.mts'
 import { currentUserCanViewShares } from '@services/users/visible-sharer'
 import assert from 'node:assert/strict'
 import { beginTransaction, read } from '@data-stores/psql'
@@ -54,6 +55,7 @@ export async function runFollowerDistributionScenarios(): Promise<void> {
     assert.equal(page.page_info.has_next_page, true)
   })
   await runProfileSharesReadScenarios()
+  await runMixedProfileScenario()
   await runSelectedRecipientsScenario()
   await runRetentionScenario('deliveries', 600_000)
   await runRetentionScenario('selected', 600_001)
