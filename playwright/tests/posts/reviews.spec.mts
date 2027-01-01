@@ -2,7 +2,12 @@ import { navigateTo } from '../../helpers/hydration.mts'
 import { test, expect, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
 import { AUTH_STATE } from '../../helpers/auth-state.mts'
 import { loginAsUser } from '../../helpers/auth.mts'
-import { selectListFilter, selectNewSort } from '../../helpers/list-filters.mts'
+import {
+  applyFilterMenu,
+  openFilterMenu,
+  selectInstantFilter,
+  selectNewSort,
+} from '../../helpers/list-filters.mts'
 import {
   forceMainScrollableBeforeHydration,
   openRadixDropdown,
@@ -31,6 +36,7 @@ test.describe('Reviews Page', () => {
 
     await expect(page.getByTestId('list-filters-search-input')).toBeVisible()
 
+    await openFilterMenu(page)
     await page.getByTestId('list-filters-sort-trigger').press(' ')
     await expect(page.getByTestId('list-filters-sort-option-hot')).toBeVisible()
     await expect(page.getByTestId('list-filters-sort-option-new')).toBeVisible()
@@ -39,8 +45,10 @@ test.describe('Reviews Page', () => {
   test('should filter by sort order', async ({ page }) => {
     await navigateTo(page, '/reviews')
 
+    await openFilterMenu(page)
     await page.getByTestId('list-filters-sort-trigger').press(' ')
     await page.getByTestId('list-filters-sort-option-new').click()
+    await applyFilterMenu(page)
 
     await expect(page).toHaveURL(/.*sort=new/)
   })
@@ -49,17 +57,21 @@ test.describe('Reviews Page', () => {
     await navigateTo(page, '/reviews')
     await selectNewSort(page)
 
+    await openFilterMenu(page)
     const timeRangeTrigger = page.getByTestId('post-time-range-trigger')
     await expect(timeRangeTrigger).toBeVisible()
     await openRadixDropdown(timeRangeTrigger)
     await expect(page.getByTestId('post-time-range-option-1m')).toBeAttached()
     await page.getByTestId('post-time-range-option-1m').click()
+    await applyFilterMenu(page)
     await expect(page).toHaveURL(/[?&]time_range=1m(?:&|$)/)
 
+    await openFilterMenu(page)
     await openRadixDropdown(timeRangeTrigger)
     await expect(page.getByTestId('post-time-range-option-default')).toBeAttached()
     await expect(page.getByTestId('post-time-range-option-default')).toContainText('Default')
     await page.getByTestId('post-time-range-option-default').click()
+    await applyFilterMenu(page)
     await expect(page).not.toHaveURL(/[?&]time_range=/)
     await expect(page).toHaveURL(/[?&]sort=new(?:&|$)/)
   })
@@ -138,7 +150,7 @@ test.describe('Reviews Page', () => {
       // must exercise the scroll-gated path, not the escape hatch.
       await forceMainScrollableBeforeHydration(page)
       await navigateTo(page, `/user/${scrollAuthorId}/reviews`)
-      await selectListFilter(page, {
+      await selectInstantFilter(page, {
         combobox: 'Time range',
         option: 'Last 30 days',
         param: 'time_range',
@@ -168,7 +180,7 @@ test.describe('Reviews Page', () => {
     test('should keep existing posts visible after scrolling to bottom', async ({ page }) => {
       await forceMainScrollableBeforeHydration(page)
       await navigateTo(page, `/user/${scrollAuthorId}/reviews`)
-      await selectListFilter(page, {
+      await selectInstantFilter(page, {
         combobox: 'Time range',
         option: 'Last 30 days',
         param: 'time_range',

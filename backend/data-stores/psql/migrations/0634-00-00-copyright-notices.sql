@@ -1232,10 +1232,10 @@ COMMENT ON COLUMN copyright_notice_targets.hosted_use_url IS 'Immutable URL snap
 
 COMMENT ON TABLE copyright_notice_target_images IS 'Exact retained asset for a copyright target.';
 COMMENT ON COLUMN copyright_notice_target_images.media_upload_id IS 'Original upload covering all derived files.';
-COMMENT ON COLUMN copyright_notice_target_images.copyright_notice_target_id IS 'Copyright target whose hosted media is the referenced image.';
-COMMENT ON COLUMN copyright_notice_target_images.placement_id IS 'Retained placement identity shared with the parent target so the image binding matches that exact hosted use.';
-COMMENT ON COLUMN copyright_notice_target_images.image_id IS 'Image asset captured for the exact hosted placement revision.';
-COMMENT ON COLUMN copyright_notice_target_images.binding_family IS 'Retained post or surface placement binding family for this image.';
+COMMENT ON COLUMN copyright_notice_target_images.copyright_notice_target_id IS 'Copyright target bound to the referenced image or private upload.';
+COMMENT ON COLUMN copyright_notice_target_images.placement_id IS 'Retained placement identity shared with the parent target so the asset binding matches that exact hosted use.';
+COMMENT ON COLUMN copyright_notice_target_images.image_id IS 'Image asset captured for the exact hosted placement revision, null for private uploads.';
+COMMENT ON COLUMN copyright_notice_target_images.binding_family IS 'Retained placement family for a post image, surface image or private upload.';
 
 COMMENT ON TABLE copyright_restrictions IS 'Independent, reversible legal restrictions; lifting one restriction never lifts another active restriction.';
 COMMENT ON COLUMN copyright_restrictions.copyright_notice_target_id IS 'Exact allegation target governed by this independent restriction.';

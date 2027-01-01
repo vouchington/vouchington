@@ -70,37 +70,8 @@ vi.mock(import('@/components/news/news-item-cluster-list'), () => ({
   ),
 }))
 
-vi.mock(
-  import('@/components/news/news-filters'),
-  () =>
-    ({
-      NewsFilters: () => null,
-    }) as unknown as typeof import('@/components/news/news-filters'),
-)
-
-vi.mock(
-  import('@/components/shared/link-select-dropdown'),
-  () =>
-    ({
-      LinkSelectDropdown: ({
-        items,
-      }: {
-        items: Array<{ label: string; href: string; active: boolean }>
-      }) => (
-        <nav>
-          {items.map(item => (
-            <a
-              key={item.label}
-              href={item.href}
-              aria-current={item.active ? 'page' : undefined}
-            >
-              {item.label}
-            </a>
-          ))}
-        </nav>
-      ),
-    }) as unknown as typeof import('@/components/shared/link-select-dropdown'),
-)
+const newsFilters = vi.hoisted(() => vi.fn<VitestLooseMock>(() => null))
+vi.mock(import('@/components/news/news-filters'), () => ({ NewsFilters: newsFilters }))
 
 vi.mock(
   import('@/components/rss-feed-items/rss-feed-item-modal'),
@@ -162,15 +133,16 @@ describe('CommunityNewsPage', () => {
     expect(mockGetCommunityNews).toHaveBeenCalledWith('rewards', {
       searchParams: { limit: 25, feed_type: 'follow_rss_feeds', q: 'travel' },
     })
-    expect(screen.getByRole('link', { name: 'All' }).getAttribute('href')).toBe(
-      '/communities/rewards/news?q=travel',
-    )
-    expect(screen.getByRole('link', { name: 'Sources' }).getAttribute('href')).toBe(
-      '/communities/rewards/news/sources?q=travel',
-    )
-    expect(screen.getByRole('link', { name: 'Topics' }).getAttribute('href')).toBe(
-      '/communities/rewards/news/topics?q=travel',
-    )
+    expect(newsFilters.mock.lastCall![0]).toMatchObject({
+      paths: {
+        current: '/communities/rewards/news/sources',
+        options: [
+          { label: 'All', href: '/communities/rewards/news' },
+          { label: 'Sources', href: '/communities/rewards/news/sources' },
+          { label: 'Topics', href: '/communities/rewards/news/topics' },
+        ],
+      },
+    })
   })
 
   it('requests topic-scoped community news on the topics route', async () => {

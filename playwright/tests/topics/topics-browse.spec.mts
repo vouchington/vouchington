@@ -34,6 +34,7 @@ test.describe('Topics Browse Page', () => {
 
     await page.getByTestId('list-filters-sort-trigger').press(' ')
     await page.getByTestId('list-filters-sort-option-new').click()
+    await page.getByTestId('list-filters-search-submit').click()
     await expect(page).toHaveURL(url => url.searchParams.get('sort') === 'new')
 
     await page.getByTestId('search-input-clear').click()

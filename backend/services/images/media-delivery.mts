@@ -10,6 +10,7 @@ export async function canDeliverMediaObject(id: string, key: string): Promise<bo
     if (parts.some(part => !part || part === '.' || part === '..')) return false
   }
   if (!(await isFeatureFlagEnabled('privateMediaUploads'))) return false
+  // Primary read prevents a lagging replica from allowing withheld or deleted objects.
   const result = await write(
     `/* canDeliverMediaObject */
     SELECT 1 FROM media_uploads upload

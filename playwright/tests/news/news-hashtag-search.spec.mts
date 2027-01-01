@@ -86,6 +86,10 @@ test.describe('News Hashtag Search', () => {
     const clearButton = page.getByTestId('search-input-clear')
     await expect(clearButton).toBeVisible()
     await clearButton.click()
+    // Clearing only empties the field; the search applies on submit.
+    await expect(page.getByTestId('list-filters-search-input')).toBeFocused()
+    await expect(page).toHaveURL(url => url.searchParams.has('q'))
+    await page.getByTestId('list-filters-search-submit').click()
 
     await expect(page).toHaveURL(url => !url.searchParams.has('q'))
     await expect(clearButton).toBeHidden()

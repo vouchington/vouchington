@@ -7,6 +7,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import { FILTER_CONTROL_HEIGHT } from '@/components/shared/filter-control-height'
+import { cn } from '@/lib/utils'
 import { useLayoutEffect, useRef } from 'react'
 import { CommentDrafts } from './comment-drafts'
 import { ActiveReplyEditor, type ReplyEditor } from './use-reply-quote'
@@ -86,7 +88,7 @@ export function CommentTree({
           >
             <SelectTrigger
               aria-label={t('extracted.comments.commentTree.sortComments_dc63c010')}
-              className='h-11 w-32 sm:h-9'
+              className={cn('w-32', FILTER_CONTROL_HEIGHT)}
               data-pw='comments-sort-trigger'
             >
               <SelectValue placeholder={t('extracted.comments.commentTree.sort_bec69036')} />

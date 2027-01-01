@@ -1,7 +1,8 @@
-import { navigateTo, waitForBelowFoldHydration, reloadPage } from '../../helpers/hydration.mts'
+import { navigateTo, reloadPage } from '../../helpers/hydration.mts'
 import { test, expect, type Page, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
+import { selectNewSort } from '../../helpers/list-filters.mts'
 import { AUTH_STATE } from '../../helpers/auth-state.mts'
-import { openRadixDropdown, randomSuffix } from '@vouchington/playwright'
+import { randomSuffix } from '@vouchington/playwright'
 import { insertTestPost } from '../../../backend/test-helpers/index.mts'
 import { loginAsTestUser } from '../../helpers/auth.mts'
 
@@ -13,15 +14,7 @@ let feedSlug = ''
 let feedQuery = ''
 
 async function filterDiscussionsByNewAndQuery(page: Page, query: string): Promise<void> {
-  await waitForBelowFoldHydration(page)
-
-  const sortTrigger = page.getByRole('combobox', { name: 'Sort list' })
-  await openRadixDropdown(sortTrigger)
-  const newOption = page.getByRole('option', { name: 'New' })
-  await expect(newOption).toBeAttached()
-  await newOption.click()
-  await expect(page).toHaveURL(/[?&]sort=new(?:&|$)/)
-  await expect(sortTrigger).toContainText('New')
+  await selectNewSort(page)
 
   const searchInput = page.getByLabel('Search list')
   await searchInput.fill(query)

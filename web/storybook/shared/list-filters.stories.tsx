@@ -1,7 +1,9 @@
 import { useState } from 'react'
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
+import { FilterControls } from '@/components/shared/filter-controls'
 import { ListFilters } from '@/components/shared/list-filters'
 import { ListFiltersSortSelect } from '@/components/shared/list-filters-sort-select'
+import { HackerNewsFilterToggle } from '@/components/hacker-news/hacker-news-filter-toggle'
 
 const meta = {
   title: 'Shared/ListFilters',
@@ -34,7 +36,7 @@ export const Default: Story = {
   ),
 }
 
-export const WithChildren: Story = {
+export const WithFilterMenu: Story = {
   render: () => (
     <Frame>
       <ListFilters
@@ -42,16 +44,37 @@ export const WithChildren: Story = {
         placeholder='Search topics...'
         defaultSort='new'
         sortOptions={sortOptions}
-      >
-        <select
-          aria-label='Filter by type'
-          className='h-11 rounded-md border px-3 text-sm sm:h-9'
-        >
-          <option value=''>All types</option>
-          <option value='card'>Card</option>
-          <option value='bank'>Bank</option>
-        </select>
-      </ListFilters>
+        filters={[{ param: 'hacker_news', control: <HackerNewsFilterToggle searchKind='posts' /> }]}
+      />
+    </Frame>
+  ),
+}
+
+export const FilterMenuWithActiveFilter: Story = {
+  render: () => (
+    <Frame>
+      <FilterControls
+        filters={[
+          {
+            key: 'sort',
+            label: 'Sort',
+            active: true,
+            control: (
+              <ListFiltersSortSelect
+                value='best'
+                options={sortOptions}
+                onValueChange={() => {}}
+              />
+            ),
+          },
+          {
+            key: 'hacker_news',
+            active: false,
+            control: <HackerNewsFilterToggle searchKind='posts' />,
+          },
+        ]}
+        onSubmit={() => {}}
+      />
     </Frame>
   ),
 }

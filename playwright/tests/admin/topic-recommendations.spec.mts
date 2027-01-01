@@ -19,6 +19,7 @@ async function selectRecommendationStatus(
   const option = page.getByRole('option', { name: label })
   await expect(option).toBeAttached()
   await option.click()
+  await page.getByTestId('list-filters-search-submit').click()
 }
 
 test.describe('Topic Recommendations page', () => {
@@ -100,6 +101,7 @@ test.describe('Topic Recommendations page', () => {
     const allOption = page.getByTestId('topic-recommendation-status-option-all')
     await expect(allOption).toBeAttached()
     await allOption.click()
+    await page.getByTestId('list-filters-search-submit').click()
 
     // "All" deletes the status param — URL returns to base path
     await expect(page).not.toHaveURL(/[?&]status=/)

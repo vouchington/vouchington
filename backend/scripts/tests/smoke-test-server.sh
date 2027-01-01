@@ -20,7 +20,7 @@ STARTUP_POLL_ATTEMPTS=$((STARTUP_TIMEOUT_SECONDS * 2))
 if [ -n "${API_EXECUTABLE:-}" ]; then
   NODE_ENV=test PORT="$PORT" "$API_EXECUTABLE" serve.mts > "$SERVER_OUTPUT_LOG" 2>&1 &
 else
-  NODE_ENV=test PORT="$PORT" node --import ./test-helpers/s3-test-environment.mts entrypoints/api/serve.mts > "$SERVER_OUTPUT_LOG" 2>&1 &
+  NODE_ENV=test PORT="$PORT" bun --no-env-file --preload ./test-helpers/s3-test-environment.mts entrypoints/api/serve.mts > "$SERVER_OUTPUT_LOG" 2>&1 &
 fi
 SERVER_PID=$!
 

@@ -1,5 +1,6 @@
 import { navigateTo, waitForBelowFoldHydration } from '../../helpers/hydration.mts'
 import { test, expect, type Page, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
+import { applyFilterMenu, openFilterMenu } from '../../helpers/list-filters.mts'
 import { AUTH_STATE } from '../../helpers/auth-state.mts'
 import { randomSuffix } from '@vouchington/playwright'
 import {
@@ -154,10 +155,12 @@ test.describe('Community Posts', () => {
   test('shows Hot and New sort options on the community posts page', async ({ page }) => {
     await navigateTo(page, `/communities/${COMMUNITY_SLUG}`)
 
+    await openFilterMenu(page)
     await page.getByTestId('list-filters-sort-trigger').press(' ')
     await expect(page.getByTestId('list-filters-sort-option-hot')).toBeVisible()
     await expect(page.getByTestId('list-filters-sort-option-new')).toBeVisible()
     await page.getByTestId('list-filters-sort-option-hot').click()
+    await applyFilterMenu(page)
 
     await expect(page).toHaveURL(new RegExp(`/communities/${COMMUNITY_SLUG}\\?sort=hot`))
   })

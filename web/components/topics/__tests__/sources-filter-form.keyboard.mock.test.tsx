@@ -60,11 +60,13 @@ describe('SourcesFilterForm — keyboard submit', () => {
     expect(button).toBeVisible()
   })
 
-  it('publisher type select pushes publisher_type param immediately', () => {
-    render(<SourcesFilterForm defaultPublisherType='' />)
+  it('publisher type select pushes publisher_type with the search button', () => {
+    render(<SourcesFilterForm />)
 
     const select = screen.getByTestId('mock-select')
     fireEvent.change(select, { target: { value: 'blog' } })
+    expect(mockNav.push).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'Search' }))
 
     expect(mockNav.push).toHaveBeenCalledWith('?publisher_type=blog', { scroll: false })
   })

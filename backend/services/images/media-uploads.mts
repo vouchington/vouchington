@@ -55,6 +55,7 @@ export async function createMediaUpload(userId: string, input: MediaInput) {
 }
 
 export async function getMediaUpload(userId: string, id: string) {
+  // Read owner status on the primary so a recent deletion cannot expose the upload.
   const result = await write<State>(
     `/* getMediaUpload */ SELECT m.id,m.status FROM media_uploads m JOIN users u ON u.id=m.user_id
  WHERE m.id=$1 AND m.user_id=$2 AND u.deleted_at IS NULL AND m.status <> 'deleted'`,

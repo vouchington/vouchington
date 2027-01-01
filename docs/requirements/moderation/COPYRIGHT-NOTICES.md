@@ -93,6 +93,9 @@ every key under `derived/<id>/`, including mobile audio, video renditions and po
 after withholding. Delivery reads the current decision from the primary database. It also
 requires an active owner and a completed upload. A restore cannot revive deleted bytes or
 override another active restriction. This check does not grant viewer access.
+With the flag on, a withheld completed upload returns HTTP 404 to its owner on both
+`GET /api/v1/media/:id` and a repeat `POST /api/v1/media/:id/completions`. Both routes
+check the current decision on the primary so replica lag cannot expose a stale allow.
 
 The uploader receives notices and can counter. Case retention and legal holds use the retained
 uploader identity even after account erasure. A moderator-confirmed restriction registers the

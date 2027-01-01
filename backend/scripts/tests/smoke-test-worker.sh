@@ -34,7 +34,7 @@ elif [ "$WORKER" = worker-cpu ]; then
 elif [ -n "${WORKER_IO_EXECUTABLE:-}" ]; then
   NODE_ENV='test' "$WORKER_IO_EXECUTABLE" serve.mts > "$WORKER_OUTPUT_LOG" 2>&1 &
 else
-  NODE_ENV='test' node --import ./test-helpers/s3-test-environment.mts entrypoints/worker-io/serve.mts > "$WORKER_OUTPUT_LOG" 2>&1 &
+  NODE_ENV='test' bun --no-env-file --preload ./test-helpers/s3-test-environment.mts entrypoints/worker-io/serve.mts > "$WORKER_OUTPUT_LOG" 2>&1 &
 fi
 WORKER_PID=$!
 # A failed probe must not leave a worker consuming jobs or holding the port.
@@ -93,7 +93,7 @@ if [ "$WORKER" = worker-io ]; then
   # Enqueue a migration job and verify it completes (migrations already ran, so it's a no-op).
   # Resolve @queues/psql from the worker-io entrypoint's dependency closure — the backend hub
   # no longer declares every workspace package.
-  (cd entrypoints/worker-io && node -e "import('@queues/psql/enqueues').then(m => m.enqueueRunMigrations())") &
+  (cd entrypoints/worker-io && bun --no-env-file -e "import('@queues/psql/enqueues').then(m => m.enqueueRunMigrations())") &
   ENQUEUE_PID=$!
 
   JOB_TIMEOUT=15

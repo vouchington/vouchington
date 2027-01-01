@@ -11368,6 +11368,7 @@
 {"alias":"shared.feedEmpty.topicVideos","consumer":"web","copyId":"copy.shared.feedEmpty.topicVideos"},
 {"alias":"shared.feedEmpty.videos","consumer":"web","copyId":"copy.shared.feedEmpty.videos"},
 {"alias":"shared.feedEmpty.videosHint","consumer":"web","copyId":"copy.shared.feedEmpty.videosHint"},
+{"alias":"shared.filterMenu.filters","consumer":"web","copyId":"copy.native.presentation.filters"},
 {"alias":"shared.follow.errorLabel","consumer":"web","copyId":"copy.shared.follow.errorLabel"},
 {"alias":"shared.footer.browse","consumer":"web","copyId":"copy.extracted.intents.productCommunication.browse_3227aa96"},
 {"alias":"shared.footer.communityGuidelines","consumer":"web","copyId":"copy.native.legal.communityGuidelines"},

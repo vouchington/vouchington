@@ -5,8 +5,7 @@
  * survives reloads and sharing; the default range leaves the param out.
  */
 
-import { recordFilter } from '@/lib/api/client/reader-interaction'
-import { useRouter, useSearchParams } from 'next/navigation'
+import { useFilterForm } from '@/components/shared/filter-form-context'
 import {
   Select,
   SelectContent,
@@ -24,8 +23,8 @@ import {
 } from '@/lib/posts/time-range'
 
 interface PostTimeRangeSelectProps {
-  /** Ranges offered, in display order. Defaults to every range. */
   preserveDefault?: boolean
+  /** Ranges offered, in display order. Defaults to every range. */
   options?: readonly PostTimeRange[]
   /** Overrides the range read from the URL. */
   value?: PostTimeRange
@@ -37,15 +36,14 @@ export function PostTimeRangeSelect({
   value,
 }: PostTimeRangeSelectProps) {
   const t = useTranslations()
-  const { push } = useRouter()
-  const searchParams = useSearchParams()
+  const { params, update } = useFilterForm()
   const labels: Record<PostTimeRange, string> = {
     '1w': t('extracted.posts.postTimeRangeSelect.last7Days'),
     '1m': t('extracted.posts.postTimeRangeSelect.last30Days'),
     '1y': t('extracted.posts.postTimeRangeSelect.lastYear'),
     all: t('extracted.posts.postTimeRangeSelect.allTime'),
   }
-  const requested = value ?? searchParams.get('time_range')
+  const requested = value ?? params.get('time_range')
   const current = isPostTimeRange(requested) && options.includes(requested) ? requested : undefined
   const selected =
     current ??
@@ -56,12 +54,10 @@ export function PostTimeRangeSelect({
       : 'default')
 
   function select(range: PostTimeRange | 'default') {
-    const params = new URLSearchParams(searchParams.toString())
-    if (range === 'default') params.delete('time_range')
-    else params.set('time_range', range)
-    params.delete('after')
-    if (range !== selected) recordFilter('posts', 'time_range', range)
-    push(`?${params.toString()}`, { scroll: false })
+    update(
+      { time_range: range === 'default' ? undefined : range },
+      range === selected ? undefined : ['posts', 'time_range', range],
+    )
   }
 
   return (
@@ -72,7 +68,7 @@ export function PostTimeRangeSelect({
       <SelectTrigger
         aria-label={t('extracted.posts.postTimeRangeSelect.label')}
         data-pw='post-time-range-trigger'
-        className={`w-40 ${FILTER_CONTROL_HEIGHT}`}
+        className={`w-32 sm:w-36 ${FILTER_CONTROL_HEIGHT}`}
       >
         <SelectValue />
       </SelectTrigger>

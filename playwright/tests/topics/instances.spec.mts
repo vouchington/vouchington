@@ -41,6 +41,7 @@ test.describe('Fediverse Instances Page', () => {
 
     await page.getByTestId('list-filters-sort-trigger').press(' ')
     await page.getByTestId('list-filters-sort-option-new').click()
+    await page.getByTestId('list-filters-search-submit').click()
     await expect(page).toHaveURL(/sort=new/)
 
     const item = page.getByTestId('topic-card').filter({ hasText: hostname })

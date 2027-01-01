@@ -95,7 +95,7 @@ test.describe('Mobile aside behavior', () => {
 
       const aside = page.locator('main aside')
       // The aside exists in DOM but is CSS-hidden (hidden lg:block)
-      await expect(page.getByTestId('list-filters-sort-trigger')).toBeVisible()
+      await expect(page.getByTestId('filter-menu-trigger')).toBeVisible()
       await expect(aside).toBeHidden()
     })
   })

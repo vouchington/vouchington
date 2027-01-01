@@ -1,3 +1,4 @@
+import '@/test-helpers/components/shared/list-filters.mock-support'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -141,7 +142,7 @@ describe('TopHashtags request races', () => {
       />,
     )
 
-    fireEvent.change(screen.getByRole('textbox', { name: 'Search hashtags' }), {
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Search hashtags' }), {
       target: { value: 'unsubmitted' },
     })
     fireEvent.click(screen.getByRole('button', { name: 'Load more' }))
@@ -165,9 +166,9 @@ describe('TopHashtags request races', () => {
       />,
     )
 
-    const search = screen.getByRole('textbox', { name: 'Search hashtags' })
+    const search = screen.getByRole('searchbox', { name: 'Search hashtags' })
     fireEvent.change(search, { target: { value: 'failed' } })
-    fireEvent.keyDown(search, { key: 'Enter' })
+    fireEvent.click(screen.getByRole('button', { name: 'Search' }))
     const loadMore = screen.getByRole('button', { name: 'Load more' })
     await waitFor(() => expect(loadMore).toBeEnabled())
     fireEvent.click(loadMore)
@@ -203,10 +204,11 @@ describe('TopHashtags request races', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Choose Banking' }))
       fireEvent.click(screen.getAllByRole('button', { name: 'Link Topic' }).at(-1)!)
     }
-    fireEvent.change(screen.getByRole('textbox', { name: 'Search hashtags' }), {
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Search hashtags' }), {
       target: { value: 'fresh' },
     })
-    fireEvent.click(screen.getByRole('button', { name: 'Linked' }))
+    fireEvent.change(screen.getByLabelText('Sort list'), { target: { value: 'linked' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Search' }))
     await waitFor(() => expect(fetchTopHashtagsMock).toHaveBeenCalledTimes(1))
 
     await act(async () => {

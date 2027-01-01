@@ -105,6 +105,7 @@ test.describe('Topic sort filters', () => {
 
     await page.getByRole('combobox', { name: 'Sort list' }).press(' ')
     await page.getByRole('option', { name: 'Best' }).click()
+    await page.getByTestId('list-filters-search-submit').click()
     await expect(page).toHaveURL(/sort=best/)
 
     const headings = page

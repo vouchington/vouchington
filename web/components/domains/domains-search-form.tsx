@@ -2,9 +2,7 @@
 
 import { recordFilter, recordSearch } from '@/lib/api/client/reader-interaction'
 import { useRouter } from 'next/navigation'
-import { useState } from 'react'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
+import { useRef, useState } from 'react'
 import {
   Select,
   SelectContent,
@@ -12,8 +10,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import { cn } from '@/lib/utils'
+import { FilterControls } from '@/components/shared/filter-controls'
 import { FILTER_CONTROL_HEIGHT } from '@/components/shared/filter-control-height'
+import { SearchInput } from '@/components/shared/search-input'
+import { SearchSubmitButton } from '@/components/shared/search-submit-button'
 import { useTranslations } from '@/lib/i18n/use-translations'
 
 interface Props {
@@ -31,6 +31,7 @@ export function DomainsSearchForm({
 }: Props) {
   const t = useTranslations()
   const router = useRouter()
+  const queryRef = useRef<HTMLInputElement>(null)
   const [query, setQuery] = useState(defaultQuery ?? '')
   const [blocked, setBlocked] = useState(defaultBlocked ?? 'all')
   const [crawlable, setCrawlable] = useState(defaultCrawlable ?? 'all')
@@ -44,101 +45,128 @@ export function DomainsSearchForm({
     setCrawlable(defaultCrawlable ?? 'all')
   }
 
+  function submit() {
+    const params = new URLSearchParams(window.location.search)
+    params.delete('q')
+    if (query) params.set('query', query)
+    else params.delete('query')
+    if (isAdmin) {
+      if (blocked !== 'all') params.set('blocked', blocked)
+      else params.delete('blocked')
+      if (crawlable !== 'all') params.set('crawlable', crawlable)
+      else params.delete('crawlable')
+    } else {
+      params.delete('blocked')
+      params.delete('crawlable')
+    }
+    params.delete('after')
+    recordSearch('domains', query)
+    if (isAdmin && blocked !== (defaultBlocked ?? 'all'))
+      recordFilter('domains', 'blocked', blocked)
+    if (isAdmin && crawlable !== (defaultCrawlable ?? 'all'))
+      recordFilter('domains', 'crawlable', crawlable)
+    router.push(`${window.location.pathname}?${params.toString()}`)
+  }
+
   return (
     <form
       onSubmit={event => {
         event.preventDefault()
-        const params = new URLSearchParams(window.location.search)
-        params.delete('q')
-        if (query) params.set('query', query)
-        else params.delete('query')
-        if (isAdmin) {
-          if (blocked !== 'all') params.set('blocked', blocked)
-          else params.delete('blocked')
-          if (crawlable !== 'all') params.set('crawlable', crawlable)
-          else params.delete('crawlable')
-        } else {
-          params.delete('blocked')
-          params.delete('crawlable')
-        }
-        params.delete('after')
-        recordSearch('domains', query)
-        if (isAdmin && blocked !== (defaultBlocked ?? 'all'))
-          recordFilter('domains', 'blocked', blocked)
-        if (isAdmin && crawlable !== (defaultCrawlable ?? 'all'))
-          recordFilter('domains', 'crawlable', crawlable)
-        router.push(`${window.location.pathname}?${params.toString()}`)
+        submit()
       }}
-      className='flex flex-wrap gap-3'
+      className='flex gap-2'
     >
-      <Input
+      <SearchInput
+        ref={queryRef}
         aria-label={t('extracted.domains.domainsSearchForm.searchDomains_df3b2794')}
         data-pw='domains-search-input'
-        type='search'
         value={query}
         onChange={event => setQuery(event.target.value)}
+        onClearValue={() => {
+          setQuery('')
+          // The clear button disappears with the text, so the focus goes back to the field.
+          queryRef.current?.focus()
+        }}
         placeholder={t('extracted.domains.domainsSearchForm.searchDomains_df3b2794')}
-        className={cn('min-w-40 flex-1', FILTER_CONTROL_HEIGHT)}
+        className='min-w-0 flex-1'
       />
-      {isAdmin && (
-        <>
-          <Select
-            value={blocked}
-            onValueChange={setBlocked}
-          >
-            <SelectTrigger
-              aria-label={t('extracted.domains.domainsSearchForm.blockedFilter_7f66e071')}
-              className={cn('w-40', FILTER_CONTROL_HEIGHT)}
-            >
-              <SelectValue
-                placeholder={t('extracted.domains.domainsSearchForm.allBlocked_8a7b119c')}
-              />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value='all'>
-                {t('extracted.domains.domainsSearchForm.allBlocked_8a7b119c')}
-              </SelectItem>
-              <SelectItem value='true'>
-                {t('extracted.domains.domainsSearchForm.blocked_18f2a094')}
-              </SelectItem>
-              <SelectItem value='false'>
-                {t('extracted.domains.domainsSearchForm.notBlocked_8625218c')}
-              </SelectItem>
-            </SelectContent>
-          </Select>
-          <Select
-            value={crawlable}
-            onValueChange={setCrawlable}
-          >
-            <SelectTrigger
-              aria-label={t('extracted.domains.domainsSearchForm.crawlableFilter_d309fd94')}
-              className={cn('w-44', FILTER_CONTROL_HEIGHT)}
-            >
-              <SelectValue
-                placeholder={t('extracted.domains.domainsSearchForm.allCrawlable_4467c377')}
-              />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value='all'>
-                {t('extracted.domains.domainsSearchForm.allCrawlable_4467c377')}
-              </SelectItem>
-              <SelectItem value='true'>
-                {t('extracted.domains.domainsSearchForm.crawlable_8e55a03f')}
-              </SelectItem>
-              <SelectItem value='false'>
-                {t('extracted.domains.domainsSearchForm.notCrawlable_7171ab3b')}
-              </SelectItem>
-            </SelectContent>
-          </Select>
-        </>
-      )}
-      <Button
-        type='submit'
+      <FilterControls
+        filters={
+          isAdmin
+            ? [
+                {
+                  key: 'blocked',
+                  active: blocked !== 'all',
+                  control: (
+                    <Select
+                      value={blocked}
+                      onValueChange={setBlocked}
+                    >
+                      <SelectTrigger
+                        aria-label={t('extracted.domains.domainsSearchForm.blockedFilter_7f66e071')}
+                        className={FILTER_CONTROL_HEIGHT}
+                      >
+                        <SelectValue
+                          placeholder={t('extracted.domains.domainsSearchForm.allBlocked_8a7b119c')}
+                        />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value='all'>
+                          {t('extracted.domains.domainsSearchForm.allBlocked_8a7b119c')}
+                        </SelectItem>
+                        <SelectItem value='true'>
+                          {t('extracted.domains.domainsSearchForm.blocked_18f2a094')}
+                        </SelectItem>
+                        <SelectItem value='false'>
+                          {t('extracted.domains.domainsSearchForm.notBlocked_8625218c')}
+                        </SelectItem>
+                      </SelectContent>
+                    </Select>
+                  ),
+                },
+                {
+                  key: 'crawlable',
+                  active: crawlable !== 'all',
+                  control: (
+                    <Select
+                      value={crawlable}
+                      onValueChange={setCrawlable}
+                    >
+                      <SelectTrigger
+                        aria-label={t(
+                          'extracted.domains.domainsSearchForm.crawlableFilter_d309fd94',
+                        )}
+                        className={FILTER_CONTROL_HEIGHT}
+                      >
+                        <SelectValue
+                          placeholder={t(
+                            'extracted.domains.domainsSearchForm.allCrawlable_4467c377',
+                          )}
+                        />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value='all'>
+                          {t('extracted.domains.domainsSearchForm.allCrawlable_4467c377')}
+                        </SelectItem>
+                        <SelectItem value='true'>
+                          {t('extracted.domains.domainsSearchForm.crawlable_8e55a03f')}
+                        </SelectItem>
+                        <SelectItem value='false'>
+                          {t('extracted.domains.domainsSearchForm.notCrawlable_7171ab3b')}
+                        </SelectItem>
+                      </SelectContent>
+                    </Select>
+                  ),
+                },
+              ]
+            : []
+        }
+        onSubmit={submit}
+      />
+      <SearchSubmitButton
+        label={t('extracted.domains.domainsSearchForm.search_49c266ba')}
         data-pw='domains-search-submit'
-        className={FILTER_CONTROL_HEIGHT}
-      >
-        {t('extracted.domains.domainsSearchForm.search_49c266ba')}
-      </Button>
+      />
     </form>
   )
 }

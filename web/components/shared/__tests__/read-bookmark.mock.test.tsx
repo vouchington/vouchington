@@ -85,8 +85,8 @@ describe('read bookmarks', () => {
 
   it.each([
     ['q=books&after=old', '?q=books&unread=1'],
-    ['unread=1&after=old', ''],
-  ])('resets the cursor when toggling %s', (query, suffix) => {
+    ['unread=1&after=old', '?'],
+  ])('resets the cursor when toggling %s', (query, href) => {
     nav.setSearchParams(query)
     render(
       <AuthContext value={viewer}>
@@ -94,6 +94,6 @@ describe('read bookmarks', () => {
       </AuthContext>,
     )
     fireEvent.click(screen.getByRole('checkbox'))
-    expect(nav.push).toHaveBeenLastCalledWith(window.location.pathname + suffix, { scroll: false })
+    expect(nav.push).toHaveBeenLastCalledWith(href, { scroll: false })
   })
 })

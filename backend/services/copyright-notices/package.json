@@ -50,7 +50,7 @@
     "@ts-shared/utils": "workspace:^",
     "@voucha/config": "workspace:^",
     "@voucha/types": "workspace:^",
-    "@vouchington/postgres": "^0.14.0",
+    "@vouchington/postgres": "^0.14.1",
     "@vouchington/sentry": "^0.11.0",
     "http-assert": "^1.5.0",
     "http-errors": "^2.0.1",

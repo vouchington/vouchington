@@ -86,7 +86,7 @@ test.describe('Top hashtag controls', () => {
     await search.press('ControlOrMeta+A')
     await search.press('Backspace')
     await search.pressSequentially(linkedHashtag)
-    await search.press('Enter')
+    await page.getByTestId('top-hashtags-search-submit').click()
     const linkedRow = page.locator('li', { hasText: `#${linkedHashtag}` })
     await expect(linkedRow.getByTestId('top-hashtag-row-unlink')).toBeVisible()
   })
