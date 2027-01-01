@@ -93,7 +93,7 @@ app.route('/api/v1/users/:idOrSlug/users/:listType').get(async (ctx: Context) =>
   )
   // A profile page must settle the HTTP status before it streams the first page.
   if (ctx.req.method === 'HEAD') {
-    applyCacheHeaders(ctx, !resolved.privateCollection, resolved.currentUser)
+    applyCacheHeaders(ctx, !resolved.privateCollection, resolved.currentUser, resolved.target.id)
     ctx.response.empty()
     return
   }
@@ -119,7 +119,7 @@ app.route('/api/v1/users/:idOrSlug/users/:listType').get(async (ctx: Context) =>
     ? Object.fromEntries(users.map(u => [u.id, muteBookmarks[u.id]?.mute ?? false]))
     : undefined
 
-  applyCacheHeaders(ctx, !resolved.privateCollection, resolved.currentUser)
+  applyCacheHeaders(ctx, !resolved.privateCollection, resolved.currentUser, resolved.target.id)
   ctx.json({ ...collection, ...(muted ? { muted } : {}) })
 })
 

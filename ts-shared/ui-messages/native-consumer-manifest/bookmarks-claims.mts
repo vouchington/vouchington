@@ -7,6 +7,7 @@ export const BOOKMARKS_CLAIMS = [
     consumers: ['dotnet', 'swift'],
     pending: true,
   },
+  { key: 'extracted.lists.myLists.yourLists', consumers: ['dotnet', 'swift'], pending: true },
   { key: 'native.dotnet.bookmarks.blockedDomains', consumers: ['dotnet', 'swift'] },
   { key: 'native.dotnet.bookmarks.blockedTopics', consumers: ['dotnet', 'swift'] },
   { key: 'native.dotnet.bookmarks.blockedUsers', consumers: ['dotnet', 'swift'] },

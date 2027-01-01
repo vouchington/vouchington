@@ -207,8 +207,9 @@ describe('keyboard focus on app, key and household lists', () => {
     expect(screen.getByRole('button', { name: 'Create API Key' })).toHaveFocus()
   })
 
-  it('stays on the confirm button of an API key that could not be revoked', async () => {
-    vi.mocked(revokeApiKey).mockRejectedValue(new Error('offline'))
+  it('locks Cancel while an API key revoke runs and stays on Confirm when it fails', async () => {
+    const revoke = Promise.withResolvers<never>()
+    vi.mocked(revokeApiKey).mockReturnValueOnce(revoke.promise)
     render(
       <>
         {/* Part of every page; it gives the focus back to a button that a request disabled. */}
@@ -222,7 +223,12 @@ describe('keyboard focus on app, key and household lists', () => {
     press('Revoke')
     press('Confirm')
     expect(document.body).toHaveFocus()
+    expect(screen.getByRole('button', { name: 'Cancel' })).toBeDisabled()
+    revoke.reject(new Error('offline'))
     await waitFor(() => expect(screen.getByRole('button', { name: 'Confirm' })).toHaveFocus())
+    expect(screen.getByRole('button', { name: 'Cancel' })).toBeEnabled()
+    press('Cancel')
+    expect(screen.getByRole('button', { name: 'Revoke' })).toHaveFocus()
   })
 
   it('follows removing household members down to the empty list', () => {

@@ -6,7 +6,7 @@ import type { ContentProvenance } from '@voucha/types/entities/content-provenanc
 import { normalizeKey } from '@ts-shared/utils/strings'
 import onError from '@modules/on-error'
 import { enqueueLanguageDetection } from '@queues/content-analysis/enqueues'
-import { enqueueReconcileMediaDeliveryRegistry } from '@queues/notifications/enqueues'
+import { enqueueSyncMediaDeliveryRegistryImages } from '@queues/notifications/enqueues'
 import { invalidate } from '@services/entity-cache/invalidate'
 import { addEntityBloomKeys } from '@services/entity-cache/bloom-filter-repair'
 import {
@@ -129,7 +129,7 @@ export async function insertCommunity(
   const community = await getCommunity(newCommunity.id, options)
   assert(community, 500, 'Failed to create community')
   registerPostCommitAction(query, async () => {
-    void enqueueReconcileMediaDeliveryRegistry()
+    if (imageIds.length) void enqueueSyncMediaDeliveryRegistryImages(imageIds)
     void addEntityBloomKeys('communities', [
       normalizeKey(community.id),
       normalizeKey(community.slug),

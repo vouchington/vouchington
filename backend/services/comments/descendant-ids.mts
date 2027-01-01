@@ -1,21 +1,33 @@
-import { beginTransaction, readPool } from '@data-stores/psql'
 import { isUUID } from '@modules/utils'
 import { isModerationStaff } from '@services/users'
 import type { PrivateUser } from '@services/users/types'
 import createError from 'http-errors'
-import sql from 'sql-template-strings'
-import { readCommentHeadPreviews } from './descendant-preview.mts'
-import { readCommentHeads } from './descendant-probe.mts'
+import { readCommentDescendantRows, type DescendantRow } from './descendant-ids-query.mts'
 import {
   getCommentDescendantMaxDepth,
   getCommentDescendantReadLimits,
 } from './placeholder-config.mts'
 
+function buildKeptPreviewIds(nodes: readonly DescendantRow[]): string[] {
+  const byId = new Map(nodes.map(node => [node.id, node]))
+  const kept = new Set(
+    nodes.flatMap(node => (node.is_valid || node.boundary_keep ? [node.id] : [])),
+  )
+  for (const id of [...kept]) {
+    let parentId = byId.get(id)?.parent_post_id
+    while (parentId && byId.has(parentId) && !kept.has(parentId)) {
+      kept.add(parentId)
+      parentId = byId.get(parentId)?.parent_post_id
+    }
+  }
+  return [...kept].toSorted()
+}
+
 /**
- * Inspect one bounded page of direct-child heads, then preview their descendants in one query
- * per breadth-first depth. The continuation key belongs to the last inspected head, even when
- * that head was filtered or its preview was shorter than the requested result limit. Opening a
- * returned comment starts the same bounded service from that comment.
+ * Inspect one bounded page of direct-child heads and preview their descendants in a single
+ * recursive read. The continuation key belongs to the last inspected head, even when that head
+ * was filtered or its preview was shorter than the requested result limit. Opening a returned
+ * comment starts the same bounded service from that comment.
  */
 export async function getVisibleCommentDescendantIdsPage(
   currentUser: PrivateUser | null,
@@ -39,39 +51,39 @@ export async function getVisibleCommentDescendantIdsPage(
   const limits = getCommentDescendantReadLimits()
   const maxDepth = getCommentDescendantMaxDepth()
   const headLimit = Math.min(options.limit, limits.maxHeads)
-  await using transaction = await beginTransaction({ client: readPool })
-  // ast-grep-ignore: no-three-sequential-awaits -- the read-only snapshot precedes root and head checks, whose result defines the dependent bounded preview frontier.
-  await transaction(sql`/* getVisibleCommentDescendantIdsPage:transaction */
-    SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY`)
-  const heads = await readCommentHeads(transaction, {
+  const rows = await readCommentDescendantRows({
     rootId,
-    parentId: startId,
-    limit: headLimit + 1,
+    startId,
+    headLimit,
     afterId: options.afterId,
-    currentUserId: currentUser?.id ?? null,
-    eligibility,
-  })
-  const previews = await readCommentHeadPreviews(transaction, {
-    heads: heads.slice(0, headLimit),
-    rootId,
     currentUserId: currentUser?.id ?? null,
     eligibility,
     maxDepth,
     maxChildrenPerHead: limits.maxChildrenPerHead,
     maxRows: limits.maxRows,
   })
+
+  const hasSentinel = rows.some(row => row.is_sentinel)
+  const inspectedRows = rows.filter(row => !row.is_sentinel)
+  const groupsByOrdinal = Map.groupBy(inspectedRows, row => row.head_ordinal)
+  const headGroups = [...groupsByOrdinal.values()].map(nodes => ({
+    headId: nodes.find(node => node.depth === 1)?.id ?? nodes[0]!.id,
+    nodes,
+  }))
+  const totalHeadsCount = headGroups.length + (hasSentinel ? 1 : 0)
   const results: string[] = []
   let inspectedHeads = 0
-  for (const preview of previews) {
+  for (const group of headGroups) {
     inspectedHeads += 1
+    const preview = buildKeptPreviewIds(group.nodes)
     results.push(...preview.slice(0, options.limit - results.length))
     if (results.length >= options.limit) break
   }
-  await transaction.commit()
+
   return {
     results: results.toSorted(),
-    hasNextPage: inspectedHeads < heads.length,
-    firstInspectedHeadId: inspectedHeads > 0 ? heads[0]!.id : null,
-    lastInspectedHeadId: heads[inspectedHeads - 1]?.id ?? null,
+    hasNextPage: inspectedHeads < totalHeadsCount,
+    firstInspectedHeadId: inspectedHeads > 0 ? headGroups[0]!.headId : null,
+    lastInspectedHeadId: inspectedHeads > 0 ? headGroups[inspectedHeads - 1]!.headId : null,
   }
 }

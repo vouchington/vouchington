@@ -40,7 +40,7 @@ export async function checkHtmlCacheFill(port: number, send: typeof fetch = fetc
           : 'public, max-age=30, stale-while-revalidate=0, stale-if-error=0',
         pathname,
       )
-      assert.equal(shared.headers.get('cache-tag'), 'html,legal-removal')
+      assert.equal(shared.headers.get('cache-tag'), 'legal-removal')
       const html = await shared.text()
       assert.ok(html.includes(`nonce="${placeholder}"`), 'Expected placeholder in HTML')
       assert.ok(!html.includes('<!--$?-->'), `Late Suspense boundary on ${pathname}`)

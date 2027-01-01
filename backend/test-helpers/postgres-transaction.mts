@@ -20,6 +20,15 @@ export async function withPostgresTransactionForTest<Result>(
   return await operation(observed)
 }
 
+/** A rolled-back transaction on a pool the test chose, such as one with its own startup options. */
+export async function withPostgresPoolTransactionForTest<Result>(
+  options: Pick<NonNullable<Parameters<typeof beginTransaction>[0]>, 'client' | 'serializable'>,
+  operation: (query: TransactionQuery) => Promise<Result>,
+): Promise<Result> {
+  await using query = await beginTransaction(options)
+  return await operation(query)
+}
+
 /** Commit an owned service transaction after assertions inside its callback. */
 export async function withCommittedPostgresTransactionForTest<Result>(
   operation: (query: TransactionQuery) => Promise<Result>,

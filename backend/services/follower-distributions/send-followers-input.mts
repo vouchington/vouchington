@@ -20,15 +20,12 @@ export function parseShareNote(body: unknown): { note?: string } {
   assertOnlyFields(input, ['note'])
   if (input.note === undefined) return {}
   const limit = getFollowerDistributionNoteMax()
-  if (
-    typeof input.note !== 'string' ||
-    !input.note.trim() ||
-    Array.from(input.note).length > limit ||
-    input.note.includes('\0')
-  ) {
+  // Surrounding whitespace is never stored, so it does not count against the limit either.
+  const note = typeof input.note === 'string' ? input.note.trim() : ''
+  if (!note || Array.from(note).length > limit || note.includes('\0')) {
     throw createError(400, `Enter a note between 1 and ${limit} characters.`)
   }
-  return { note: input.note.trim() }
+  return { note }
 }
 
 export function parseSendFollowersInput(body: unknown): SendFollowersInput {

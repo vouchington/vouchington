@@ -76,7 +76,10 @@ describe('MyLists', () => {
     fireEvent.click(button)
     await waitFor(() => expect(button).not.toBeInTheDocument())
     expect(screen.getByRole('link', { name: 'List visible' })).toBeVisible()
-    expect(screen.getByRole('heading', { name: 'Lists you follow' })).toHaveFocus()
+    // The focus moves in an effect, which can run after the button has gone.
+    await waitFor(() =>
+      expect(screen.getByRole('heading', { name: 'Lists you follow' })).toHaveFocus(),
+    )
   })
 
   it('keeps removals while loading unavailable follows from later pages', async () => {
@@ -119,6 +122,29 @@ describe('MyLists', () => {
       'List c',
     ])
     expect(screen.queryByRole('button', { name: 'Load more' })).toBeNull()
+  })
+
+  it('heads own lists only when followed lists are shown above them', () => {
+    const { unmount } = render(
+      <MyLists
+        initialData={page(['own'], null)}
+        followedData={page(['followed'], null)}
+      />,
+    )
+    expect(screen.getByRole('region', { name: 'Your lists' })).toHaveTextContent('List own')
+    expect(screen.getByRole('region', { name: 'Lists you follow' })).toHaveTextContent(
+      'List followed',
+    )
+    unmount()
+
+    render(
+      <MyLists
+        initialData={page(['own'], null)}
+        followedData={page([], null)}
+      />,
+    )
+    expect(screen.queryByRole('heading')).toBeNull()
+    expect(screen.queryByRole('region')).toBeNull()
   })
 
   it('says so when there are no lists', () => {

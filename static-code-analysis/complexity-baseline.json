@@ -258,10 +258,6 @@
       "max": 62
     },
     {
-      "file": "ci/vitest-project-command-policy.mts",
-      "max": 49
-    },
-    {
       "file": "ci/workflow-cache-pnpm-parsing.mts",
       "max": 65
     },

@@ -2,11 +2,11 @@ import { reconciliationCursorValues, reportingCandidateUnion } from './reporting
 import { read } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import { getMinUuidv7ForDate } from '@modules/utils'
-import type { EntityReconciliationWindow, EntityReconciliationCandidate } from './types.mts'
+import type * as Types from './types.mts'
 
 export async function readEntityReconciliationPage(
-  window: EntityReconciliationWindow,
-  after: EntityReconciliationCandidate | undefined,
+  window: Types.EntityReconciliationWindow,
+  after: Types.EntityReconciliationCandidate | undefined,
   limit: number,
 ) {
   const firstRevisionId = getMinUuidv7ForDate(window.start)
@@ -68,6 +68,16 @@ export async function readEntityReconciliationPage(
         FROM images
         WHERE updated_at >= ${scanStart} AND updated_at <= ${window.end}
           AND deleted_at IS NULL AND upload_completed_at IS NOT NULL
+        ) repair_source(entity_type, entity_id, changed_at_epoch_us, change_id, details, changed_at)
+        WHERE (changed_at, entity_id, entity_type, change_id IS NULL, COALESCE(change_id, '')) > (COALESCE(to_timestamp(floor(${cursor.changedAtEpochUs}::numeric / 1000000)::double precision) + (${cursor.changedAtEpochUs}::numeric % 1000000)::double precision * INTERVAL '1 microsecond', '-infinity'::timestamptz), ${cursor.entityId}::text, ${cursor.entityType}::text, ${cursor.hasNoChangeId}, ${cursor.changeId}::text)
+        ORDER BY changed_at, entity_id, change_id
+        LIMIT ${limit})
+        UNION ALL
+        (SELECT * FROM (
+        SELECT 'profile_link', id::text, floor(extract(epoch FROM updated_at) * 1000000)::text,
+          NULL::text, NULL::jsonb, updated_at
+        FROM user_profile_links
+        WHERE updated_at >= ${scanStart} AND updated_at <= ${window.end} AND image_id IS NOT NULL
         ) repair_source(entity_type, entity_id, changed_at_epoch_us, change_id, details, changed_at)
         WHERE (changed_at, entity_id, entity_type, change_id IS NULL, COALESCE(change_id, '')) > (COALESCE(to_timestamp(floor(${cursor.changedAtEpochUs}::numeric / 1000000)::double precision) + (${cursor.changedAtEpochUs}::numeric % 1000000)::double precision * INTERVAL '1 microsecond', '-infinity'::timestamptz), ${cursor.entityId}::text, ${cursor.entityType}::text, ${cursor.hasNoChangeId}, ${cursor.changeId}::text)
         ORDER BY changed_at, entity_id, change_id
@@ -182,18 +192,8 @@ export async function readEntityReconciliationPage(
         LIMIT ${limit})
     `
   statement.append(reportingCandidateUnion({ start: scanStart, end: window.end }, after, limit))
-  statement.append(sql`
-      ) candidates
-
-      ORDER BY changed_at, entity_id, entity_type, change_id
-      LIMIT ${limit}
-    `)
-  const { rows } = await read<{
-    entity_type: EntityReconciliationCandidate['entityType']
-    entity_id: string
-    changed_at_epoch_us: string
-    change_id: string | null
-    details: Record<string, unknown> | null
-  }>(statement)
-  return rows
+  statement.append(
+    sql`) candidates ORDER BY changed_at, entity_id, entity_type, change_id LIMIT ${limit}`,
+  )
+  return (await read<Types.EntityReconciliationRow>(statement)).rows
 }

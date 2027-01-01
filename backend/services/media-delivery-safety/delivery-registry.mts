@@ -10,6 +10,7 @@ export {
   stageImagePlacementDeliveryRecordPage,
 } from './delivery-registry-reconciliation.mts'
 export {
+  listClaimableMediaDeliveryRegistryRecordsForImage,
   listRecoverableMediaDeliveryRegistryIds,
   getMediaDeliveryRegistryScanBefore,
   failExpiredExhaustedMediaDeliveryRegistryRecords,

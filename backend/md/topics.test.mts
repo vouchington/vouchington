@@ -115,19 +115,6 @@ describe('topics', () => {
       expect(response.text).not.toContain(`https://voucha.ai/rewards-programs/${slug}`)
     })
 
-    it('enforces detail topic type constraints', async () => {
-      const random = Math.random().toString(36).slice(2, 8)
-      const topicId = await insertTestTopic({
-        name: `Typed Constraint MD Topic ${random}`,
-        slug: `typed-constraint-md-topic-${random}`,
-        createdById: user.id,
-        topicType: 'rewards_program',
-      })
-      const request = createRequest()
-      await request.get(`/md/topics/${topicId}?topic_types=card`).expect(404)
-      await request.get(`/md/topics/${topicId}?topic_types=rewards_program`).expect(200)
-    })
-
     it('should return topic by slug', async () => {
       const random = Math.random().toString(36).slice(2, 8)
       const slug = `slug-md-topic-${random}`

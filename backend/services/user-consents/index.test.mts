@@ -45,6 +45,20 @@ describe('user-consents service', () => {
     expect(first.id).not.toBe(second.id)
   })
 
+  it('granting the same version revokes the previous active row and inserts a new one', async () => {
+    const uniqueUser = await createTestUser()
+    const first = await grantConsent(uniqueUser.id, 'privacy_policy', '1.0')
+    const second = await grantConsent(uniqueUser.id, 'privacy_policy', '1.0')
+
+    const active = (await getActiveConsents(uniqueUser.id)).filter(
+      row => row.consent_type === 'privacy_policy',
+    )
+    expect(active).toHaveLength(1)
+    expect(active[0].id).toBe(second.id)
+    expect(active[0].version).toBe('1.0')
+    expect(first.id).not.toBe(second.id)
+  })
+
   it('applies the requested version when a concurrent grant replaces the active consent', async () => {
     const { id } = await createTestUser()
     await grantConsent(id, 'privacy_policy', '1.0')

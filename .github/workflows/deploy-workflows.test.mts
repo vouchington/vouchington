@@ -3,8 +3,21 @@ import { readFileSync } from 'node:fs'
 import { parse as load } from 'yaml'
 import { describe, expect, it } from 'vitest'
 
-type Step = { uses?: string; with?: Record<string, unknown> }
-type Job = { needs?: string | string[]; if?: string; steps?: Step[] }
+type Step = {
+  id?: string
+  uses?: string
+  if?: string
+  run?: string
+  env?: Record<string, string>
+  with?: Record<string, unknown>
+  'continue-on-error'?: boolean
+}
+type Job = {
+  needs?: string | string[]
+  if?: string
+  outputs?: Record<string, string>
+  steps?: Step[]
+}
 type Workflow = {
   name?: string
   'run-name'?: string
@@ -89,6 +102,28 @@ describe('deploy workflows', () => {
       expect(calls.map(step => step.with)).toEqual([{ area, workflow: file }])
     },
   )
+
+  it.each([
+    ['main-cloudflare-worker', 'cloudflare-worker'],
+    ['main-lambdas', 'lambdas'],
+    ['main-storybook', 'storybook'],
+    ['docs-publish', 'docs'],
+  ])('%s compares dependencies only when the lockfile alone changed', (file, area) => {
+    const job = (load(read(file)) as Workflow).jobs?.['detect-changes']
+    const steps = job?.steps ?? []
+    const paths = steps.find(step => step.id === 'paths')
+    const compare = steps.find(step => step.id === 'dependencies')
+    const setup = steps.find(step => step.uses?.includes('/setup-node-pnpm@'))
+    const lockfileOnly = `steps.paths.outputs.${area}_files == '["pnpm-lock.yaml"]'`
+    expect(paths?.with?.['list-files']).toBe('json')
+    // A failed step leaves no output, and the path filter's `true` then deploys the area.
+    for (const step of [setup, compare])
+      expect(step).toMatchObject({ if: lockfileOnly, 'continue-on-error': true })
+    expect(compare?.env?.AREA).toBe(area)
+    expect(job?.outputs?.changed).toBe(
+      `\${{ needs.gate.outputs.base == '' && 'true' || steps.dependencies.outputs.changed || steps.paths.outputs.${area} }}`,
+    )
+  })
 
   it('the deploy-intent action uploads deploy-intent-<area> for 7 days', () => {
     const action = load(readFileSync('.github/actions/deploy-intent/action.yml', 'utf8')) as {

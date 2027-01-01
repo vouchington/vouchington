@@ -1,4 +1,5 @@
 import { beginTransaction, write } from '@data-stores/psql'
+import { listClaimableMediaDeliveryRegistryRecordsForImage } from '@services/media-delivery-safety/delivery-registry-recovery-scan'
 import { stageImagePlacementDeliveryRecordPage } from '@services/media-delivery-safety/delivery-registry-staging-page'
 import { seedUuid } from '../seed-data/common.mts'
 import { registerScenarioContract } from '../plan-expectations.mts'
@@ -109,6 +110,29 @@ export async function runMediaDeliveryPopularImageScenario(): Promise<void> {
   )
   if (!second || second.staged !== 100)
     throw new Error('Popular-image continuation must reach and stage 100 later active placements')
+  registerScenarioContract('media-delivery-claimable-popular-image', {
+    expectations: [
+      { kind: 'usesIndexes', indexes: ['idx_media_delivery_registry_records__image'] },
+      { kind: 'maxProcessedRows', relation: 'media_delivery_registry_records', max: 350 },
+    ],
+    seededRows: { media_delivery_registry_records: 19_000 },
+  })
+  let claimable:
+    | Awaited<ReturnType<typeof listClaimableMediaDeliveryRegistryRecordsForImage>>
+    | undefined
+  await runAndCapture(
+    'media-delivery-claimable-popular-image',
+    async () => {
+      claimable = await listClaimableMediaDeliveryRegistryRecordsForImage({
+        imageId,
+        scanBefore: '2035-01-01T00:00:00.000Z',
+      })
+    },
+    undefined,
+    'listClaimableMediaDeliveryRegistryRecordsForImage',
+  )
+  if (!claimable?.results.length)
+    throw new Error('Popular-image claimable page must return the newly staged placements')
   await runImagePlacementCapacityScenarios()
   await runMediaDeliveryLockPlans()
 }

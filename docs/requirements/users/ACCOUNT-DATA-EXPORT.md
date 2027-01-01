@@ -26,6 +26,8 @@ satisfies GDPR "Right to Data Portability" and CCPA "Right to Know" requirements
 - The download is a ZIP file containing CSV files for each data category:
   - `profile.csv` – username, display preferences, bio, privacy/processing settings, marketing consent, created date
   - `posts.csv` – all non-deleted posts created by the user
+  - `follower-notes.csv` – the notes the user attached to shares and sends to followers that are
+    still retained
   - `votes.csv` – all votes cast by the user
   - `emails.csv` – email addresses
   - `phones.csv` – phone numbers

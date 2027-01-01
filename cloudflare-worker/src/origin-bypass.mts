@@ -33,7 +33,7 @@ type OriginBypassInput = {
 
 /**
  * Branch B: bypass — never reaches CachedOrigin, never touches any cache. Extracted from
- * fetchInner (request-handler.mts, which hit the max-lines cap) — this is every step that runs
+ * routeAdmittedRequest (admitted-request.mts, kept apart for the max-lines cap) — this is every step that runs
  * once canDispatchToCache has resolved false there.
  */
 export async function runOriginBypass(input: OriginBypassInput): Promise<Response> {

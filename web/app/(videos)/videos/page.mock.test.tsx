@@ -1,3 +1,4 @@
+import '@/test-helpers/components/shared/markdown-highlighter.mock-support'
 import { renderToString } from 'react-dom/server'
 import { getEffectiveServerFeatureFlag } from '@/lib/feature-flags/server'
 import { makeAsideUser } from '@/test-helpers/aside-user'

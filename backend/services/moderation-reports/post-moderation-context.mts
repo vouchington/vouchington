@@ -101,11 +101,13 @@ export async function getPostModerationContextBatch(
       AND t.deleted_at IS NULL
   `)
 
-  const [postsResult, agentResult, tagsResult] = await Promise.all([
-    read(postsQuery, options),
-    read(agentQuery, options),
-    read(tagsQuery, options),
-  ])
+  const readPosts = () => read(postsQuery, options)
+  const readAgents = () => read(agentQuery, options)
+  const readTags = () => read(tagsQuery, options)
+  const [postsResult, agentResult, tagsResult] =
+    options.query || options.client
+      ? [await readPosts(), await readAgents(), await readTags()]
+      : await Promise.all([readPosts(), readAgents(), readTags()])
 
   // Build agent_added_tags map
   const tagsByPost = new Map<string, string[]>()
@@ -145,7 +147,7 @@ export async function getPostModerationContextBatch(
         ? {
             is_flagged: row.platform_disposition !== 'pass',
             ...(tier === 'staff'
-              ? { categories: extractFlaggedCategories(row.platform_evidence) }
+              ? { categories: extractStringArrayField(row.platform_evidence, 'flagged_categories') }
               : {}),
           }
         : null
@@ -153,7 +155,7 @@ export async function getPostModerationContextBatch(
     const agent_moderations: AgentModerationContext[] = agentRows.map(a => ({
       slug: a.slug,
       is_flagged: a.is_flagged,
-      ...(tier === 'staff' ? { categories: extractAgentCategories(a.results) } : {}),
+      ...(tier === 'staff' ? { categories: extractStringArrayField(a.results, 'categories') } : {}),
     }))
 
     result.set(row.id, {
@@ -177,19 +179,10 @@ export async function getPostModerationContextBatch(
   return result
 }
 
-function extractFlaggedCategories(evidence: unknown): string[] {
-  if (!evidence || typeof evidence !== 'object' || Array.isArray(evidence)) return []
-  const categories = (evidence as Record<string, unknown>)['flagged_categories']
-  return Array.isArray(categories)
-    ? categories.filter((category): category is string => typeof category === 'string')
+function extractStringArrayField(value: unknown, field: string): string[] {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return []
+  const items = (value as Record<string, unknown>)[field]
+  return Array.isArray(items)
+    ? items.filter((item): item is string => typeof item === 'string')
     : []
-}
-
-function extractAgentCategories(results: unknown): string[] {
-  if (!results || typeof results !== 'object') return []
-  const r = results as Record<string, unknown>
-  if (Array.isArray(r['categories'])) {
-    return (r['categories'] as unknown[]).filter((c): c is string => typeof c === 'string')
-  }
-  return []
 }

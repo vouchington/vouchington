@@ -25,7 +25,7 @@ import {
   hasTopicFieldUpdates,
 } from './update-fields.mts'
 import { createTopicAliases, finalizeClaimedTopicAliases } from './aliases.mts'
-import { enqueueReconcileMediaDeliveryRegistry } from '@queues/notifications/enqueues'
+import { enqueueSyncMediaDeliveryRegistryImages } from '@queues/notifications/enqueues'
 import {
   syncImageSurfacePlacement,
   assertImageDeliveryTransaction,
@@ -44,6 +44,7 @@ export const updateTopic = async (
 ) => {
   assert(currentUserCanUpdateTopic(updater), 403, 'Forbidden')
   let claimedAliases: Awaited<ReturnType<typeof createTopicAliases>> = []
+  let changedImageIds: readonly string[] = []
   async function updateInStore(query: TransactionQuery) {
     const options = { query }
     const hasUpdates = hasTopicFieldUpdates(changes)
@@ -67,13 +68,22 @@ export const updateTopic = async (
       if (logoImageId !== undefined || heroImageId !== undefined) {
         assertImageDeliveryTransaction(query)
         // lock-reason: prevents: concurrent image edits making conflicting placement decisions on the same topic, and placing an image on a topic as it is merged or deleted; writer: updateTopic, processTopicMergeOperationPage, disableAndHideSource
-        const { rows: activeTopics } = await query<{ id: string }>(sql`
+        const { rows: activeTopics } = await query<{
+          id: string
+          logo_image_id: string | null
+          hero_image_id: string | null
+        }>(sql`
           /* updateTopic:lockActiveImageOwner */
-          SELECT id FROM topics
+          SELECT id, logo_image_id, hero_image_id FROM topics
           WHERE id = ${topic.id} AND deleted_at IS NULL AND merged_into_topic_id IS NULL
           FOR UPDATE
         `)
         assert(activeTopics.length === 1, 409, 'Topic was merged or deleted')
+        const activeTopic = activeTopics[0]!
+        changedImageIds = [
+          ...(logoImageId !== undefined ? [activeTopic.logo_image_id, logoImageId] : []),
+          ...(heroImageId !== undefined ? [activeTopic.hero_image_id, heroImageId] : []),
+        ].filter((id): id is string => Boolean(id))
         if (logoImageId !== undefined) {
           await syncImageSurfacePlacement(
             { surfaceKind: 'topic-logo-image', topicId: topic.id },
@@ -132,8 +142,8 @@ export const updateTopic = async (
     await using query = await beginTransaction()
     topic2 = await updateInStore(query)
     await query.commit()
-    if ('logo_image_id' in changes || 'hero_image_id' in changes) {
-      void enqueueReconcileMediaDeliveryRegistry()
+    if (changedImageIds.length > 0) {
+      void enqueueSyncMediaDeliveryRegistryImages(changedImageIds)
     }
   }
   if (skipSideEffects) {

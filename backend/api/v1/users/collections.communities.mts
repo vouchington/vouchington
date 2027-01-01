@@ -59,7 +59,7 @@ app.route('/api/v1/users/:idOrSlug/communities/:listType').get(async (ctx: Conte
           pagination,
         )
 
-  applyCacheHeaders(ctx, !resolved.privateCollection, resolved.currentUser)
+  applyCacheHeaders(ctx, !resolved.privateCollection, resolved.currentUser, resolved.target.id)
   ctx.json({
     ...collection,
     results: await attachCommunityProvenance(collection.results, resolved.currentUser),

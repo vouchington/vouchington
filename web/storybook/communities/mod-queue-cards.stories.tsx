@@ -78,7 +78,7 @@ const reportActions = {
   handleEscalate: idle,
   handleRelease: idle,
   handleSendModmail: idle,
-  sendingModmail: null,
+  modmails: new Map(),
 } as unknown as ModQueueReportActions
 
 const postCardProps = {

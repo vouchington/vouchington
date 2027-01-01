@@ -43,6 +43,7 @@ export {
 } from './processors/copyright-dsa-submission.mts'
 export {
   processApplyMediaDeliveryRegistryRecord,
+  processSyncMediaDeliveryRegistryImage,
   processReplayMediaDeliveryRegistry,
   processReconcileMediaDeliveryRegistry,
 } from './processors/media-delivery-registry.mts'

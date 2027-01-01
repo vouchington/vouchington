@@ -15,6 +15,12 @@ const limits = { batchSize: 20, maxBatches: 1 }
 const blockedPrefix = `explain-retention-blocked-${randomUUID()}`
 const dueAutomaticPrefix = `explain-retention-due-auto-${randomUUID()}`
 const dueReversalPrefix = `explain-retention-due-reversal-${randomUUID()}`
+/**
+ * Rows are dated from the database clock, but the service reads the clock pinned to the seed anchor,
+ * up to 28 hours plus the run behind it. At exactly 8 years, a run early on 1 January dates these
+ * rows in the first fiscal year the pinned clock still keeps, so the extra month is the margin.
+ */
+const dueCompletedAgo = '8 years 1 month'
 
 /** Many old rows that cannot be deleted yet sit ahead of due rows; a run must still read one page. */
 export async function runPaymentLedgerRetentionBacklogScenarios(): Promise<void> {
@@ -141,14 +147,14 @@ async function seedBlockedMembershipOperations(): Promise<void> {
   await seedLedgerOperations({
     kind: 'automatic_refund',
     count: 1,
-    completedAgo: '8 years',
+    completedAgo: dueCompletedAgo,
     prefix: dueAutomaticPrefix,
     withChildren: true,
   })
   await seedLedgerOperations({
     kind: 'ineligible_purchase_reversal',
     count: 1,
-    completedAgo: '8 years',
+    completedAgo: dueCompletedAgo,
     prefix: dueReversalPrefix,
     caseCycle: 'completed',
     withChildren: true,

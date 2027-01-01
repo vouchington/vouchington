@@ -23,9 +23,12 @@ export function NewsFilters({
       sortOptions={newsSortOptions}
       showSort={false}
       enableHashtagSearch
+      childrenBelow
     >
-      <UnreadFilter />
-      {showHackerNewsFilter ? <HackerNewsFilterToggle searchKind={searchKind} /> : null}
+      <div className='flex flex-wrap items-center gap-x-4 gap-y-2'>
+        <UnreadFilter />
+        {showHackerNewsFilter ? <HackerNewsFilterToggle searchKind={searchKind} /> : null}
+      </div>
     </ListFilters>
   )
 }

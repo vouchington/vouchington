@@ -1,5 +1,9 @@
 import { createTestUserDirect } from '@voucha/test-helpers'
 import {
+  observeTestPostgresClientQueries,
+  observeTestPostgresQueryPools,
+} from '@voucha/test-helpers/postgres-query-pool-observer'
+import {
   createTestCopyrightStaff,
   openTestGuestCopyrightNotice,
 } from '@voucha/test-helpers/services/copyright-notices/guest-capability'
@@ -79,5 +83,19 @@ describe('listCopyrightGuestCapabilities', () => {
     await expect(
       listCopyrightGuestCapabilities({ currentUser: outsider, noticeId, limit: 25 }),
     ).rejects.toMatchObject({ status: 403 })
+  })
+
+  it('reads the primary in one statement without opening a transaction', async () => {
+    const noticeId = await openTestGuestCopyrightNotice()
+    const staff = await createTestCopyrightStaff()
+    const { pools } = await observeTestPostgresQueryPools(
+      '/* listCopyrightGuestCapabilities */',
+      () => listCopyrightGuestCapabilities({ currentUser: staff, noticeId, limit: 25 }),
+    )
+    expect(pools).toEqual(['write'])
+    const clientObserved = await observeTestPostgresClientQueries(() =>
+      listCopyrightGuestCapabilities({ currentUser: staff, noticeId, limit: 25 }),
+    )
+    expect(clientObserved.queries).toEqual([])
   })
 })

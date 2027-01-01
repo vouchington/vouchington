@@ -1,6 +1,16 @@
-import { render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
+import { navMockModule } from '@/test-helpers/next-navigation-mock'
 import { ModQueueReportCardActions } from '../mod-queue-report-card-actions'
+import { useModQueueReportActions } from '../use-mod-queue-report-actions'
+
+const openModmailThreadForReport = vi.hoisted(() => vi.fn<VitestLooseMock>())
+
+vi.mock(
+  import('next/navigation'),
+  () => navMockModule as unknown as typeof import('next/navigation'),
+)
+vi.mock(import('@/lib/api/client/modmail'), () => ({ openModmailThreadForReport }))
 
 vi.mock(import('@/lib/feature-flags/use-feature-flags'), () => ({
   useFeatureFlags: () => ({ moderationQueueClaims: false }),
@@ -14,7 +24,7 @@ const actions = {
   claims: new Map(),
   discussions: new Map(),
   escalations: new Map(),
-  sendingModmail: null,
+  modmails: new Map(),
   handleClaim: vi.fn<VitestLooseMock>(),
   handleRelease: vi.fn<VitestLooseMock>(),
   handleDeEscalate: vi.fn<VitestLooseMock>(),
@@ -77,5 +87,53 @@ describe('reported comment removal gating', () => {
       />,
     )
     expect(screen.getByRole('button', { name: 'Remove' })).toBeInTheDocument()
+  })
+})
+
+function TwoReports() {
+  const reportActions = useModQueueReportActions({ communitySlug: 'community' })
+  return ['first', 'second'].map(id => (
+    <section
+      key={id}
+      aria-label={id}
+    >
+      <ModQueueReportCardActions
+        bulkDisabled={false}
+        communitySlug='community'
+        currentUserId='staff'
+        isStaff
+        loading={null}
+        onResolve={vi.fn<VitestLooseMock>()}
+        report={{ id, entity_type: 'user' } as never}
+        reportActions={reportActions}
+      />
+    </section>
+  ))
+}
+
+describe('overlapping modmail requests', () => {
+  it('keeps each button disabled until its own request finishes', async () => {
+    const first = Promise.withResolvers<unknown>()
+    const second = Promise.withResolvers<unknown>()
+    openModmailThreadForReport
+      .mockReturnValueOnce(first.promise)
+      .mockReturnValueOnce(second.promise)
+    const { container } = render(<TwoReports />)
+    const [firstButton, secondButton] = container.querySelectorAll(
+      '[data-pw="send-modmail-button"]',
+    )
+
+    fireEvent.click(firstButton!)
+    fireEvent.click(secondButton!)
+    expect(firstButton).toBeDisabled()
+    expect(secondButton).toBeDisabled()
+
+    await act(async () => second.resolve({ conversation: { id: 'thread-2' } }))
+    expect(firstButton).toBeDisabled()
+    expect(secondButton).toBeEnabled()
+
+    await act(async () => first.resolve({ conversation: { id: 'thread-1' } }))
+    expect(firstButton).toBeEnabled()
+    expect(openModmailThreadForReport).toHaveBeenCalledTimes(2)
   })
 })

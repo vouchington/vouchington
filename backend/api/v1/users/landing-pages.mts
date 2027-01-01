@@ -1,4 +1,5 @@
 import { setPublicCacheHeaders } from '../../cache-headers.mts'
+import { userTag } from '@ts-shared/cache/cache-tags'
 import app from '../../app.mts'
 import type { Context } from '@jongleberry/api-server'
 import renderMarkdown from '@services/markdown'
@@ -13,6 +14,7 @@ async function sendPublicLandingPage(
   const { markdown } = landingPage.user
   const user_bio_html = markdown ? await renderMarkdown(markdown) : null
   setPublicCacheHeaders(ctx)
+  ctx.set('Cache-Tag', userTag(landingPage.user.id))
   ctx.json({ ...landingPage, user_bio_html })
 }
 

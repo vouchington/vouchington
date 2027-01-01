@@ -6,7 +6,7 @@ export function NewsDiscussionTitle({ post, fallback }: { post: Post; fallback: 
   return (
     <PostContentText
       as='span'
-      className='max-w-56 truncate'
+      className='block max-w-56 truncate'
       content={
         post.title?.trim()
           ? {

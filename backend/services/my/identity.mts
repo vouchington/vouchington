@@ -13,7 +13,7 @@ import { commitUserUpdateOperation } from '@services/users/update-username-publi
 import { ensureDefaultLandingPage } from './landing-pages/index.mts'
 import { enqueueOnUserUpdated } from '@queues/entity-listeners/enqueues'
 import { syncImageSurfacePlacement } from '@services/media-delivery-safety'
-import { enqueueReconcileMediaDeliveryRegistry } from '@queues/notifications/enqueues'
+import { enqueueSyncMediaDeliveryRegistryImages } from '@queues/notifications/enqueues'
 
 export async function updateUsername(userId: string, username: string): Promise<void> {
   const validated = validateUsername(username)
@@ -55,13 +55,15 @@ export async function updateProfileImageId(
     profileImageId ? userId : null,
     transaction,
   )
-  const { rowCount } = await transaction(
-    sql`/* updateProfileImageId */ UPDATE users SET profile_image_id = ${profileImageId} WHERE id = ${userId} AND deleted_at IS NULL`,
+  const { rows, rowCount } = await transaction<{ previous_profile_image_id: string | null }>(
+    sql`/* updateProfileImageId */ UPDATE users SET profile_image_id = ${profileImageId} WHERE id = ${userId} AND deleted_at IS NULL RETURNING WITH (OLD AS prior) prior.profile_image_id AS previous_profile_image_id`,
   )
   assert(rowCount === 1, 404, 'User not found')
   await transaction.commit()
   clearRequestCurrentUser(userId)
   await invalidate.users(userId)
-  void enqueueReconcileMediaDeliveryRegistry()
+  void enqueueSyncMediaDeliveryRegistryImages(
+    [rows[0]?.previous_profile_image_id, profileImageId].filter((id): id is string => Boolean(id)),
+  )
   void enqueueOnUserUpdated(userId)
 }

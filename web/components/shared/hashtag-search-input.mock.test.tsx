@@ -36,6 +36,30 @@ describe('HashtagSearchInput', () => {
     expect(onValueChange).toHaveBeenCalledWith('cashback')
   })
 
+  it('closes the suggestions once their text has been searched', async () => {
+    const onValueChange = vi.fn<(value: string) => void>()
+    const { rerender } = render(
+      <HashtagSearchInput
+        value='#cred'
+        appliedValue=''
+        onValueChange={onValueChange}
+        aria-label='Search'
+      />,
+    )
+    await screen.findByRole('option')
+
+    rerender(
+      <HashtagSearchInput
+        value='#cred'
+        appliedValue='#cred'
+        onValueChange={onValueChange}
+        aria-label='Search'
+      />,
+    )
+
+    expect(screen.queryByRole('option')).not.toBeInTheDocument()
+  })
+
   it('appends the active hashtag suggestion when Enter is pressed', async () => {
     const onValueChange = vi.fn<(value: string) => void>()
     render(

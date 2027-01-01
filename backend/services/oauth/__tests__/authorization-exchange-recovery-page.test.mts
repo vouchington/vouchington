@@ -1,5 +1,6 @@
 import { v7 as uuidv7 } from 'uuid'
 import { describe, expect, it, onTestFinished } from 'vitest'
+import { observeTestPostgresClientQueries } from '@voucha/test-helpers/postgres-query-pool-observer'
 import {
   deleteTestOAuthAuthorizationFixtures,
   getTestOAuthAuthorization,
@@ -62,7 +63,13 @@ describe('OAuth authorization exchange bounded recovery', () => {
       await insertOwned()
       const [firstId, secondId] = ids.toSorted()
       if (!firstId || !secondId) throw new Error('Expected two owned recovery candidates')
-      const recovered = await getRecoverableOAuthAuthorizationIds(1, ids)
+      const observed = await observeTestPostgresClientQueries(() =>
+        getRecoverableOAuthAuthorizationIds(1, ids),
+      )
+      expect(
+        observed.queries.some(query => /SET TRANSACTION ISOLATION LEVEL/i.test(query.text)),
+      ).toBe(false)
+      const recovered = observed.result
       expect(recovered.ids).toEqual(exchangeAttempts === 0 ? [firstId] : [])
       expect(recovered.hasMore).toBe(true)
       expect(await getTestOAuthAuthorization(firstId)).toMatchObject({

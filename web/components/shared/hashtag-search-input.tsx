@@ -13,12 +13,15 @@ type HashtagSearchInputProps = Omit<ComponentProps<typeof SearchInput>, 'onChang
   value: string
   onValueChange: (value: string) => void
   enableHashtagSearch?: boolean
+  /** The query the results already show. Suggestions stay closed until the text differs. */
+  appliedValue?: string
 }
 
 export function HashtagSearchInput({
   value,
   onValueChange,
   enableHashtagSearch = true,
+  appliedValue,
   className,
   onKeyDown,
   ...props
@@ -37,7 +40,10 @@ export function HashtagSearchInput({
     () => (enableHashtagSearch ? getActiveHashToken(value) : null),
     [enableHashtagSearch, value],
   )
-  const topics = activeToken && suggestions.query === activeToken.query ? suggestions.topics : []
+  const topics =
+    activeToken && suggestions.query === activeToken.query && value.trim() !== appliedValue
+      ? suggestions.topics
+      : []
   const activeIndex = Math.min(suggestions.activeIndex, Math.max(topics.length - 1, 0))
   const activeOptionId =
     topics.length > 0 && topics[activeIndex]

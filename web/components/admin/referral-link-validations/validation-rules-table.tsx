@@ -17,6 +17,7 @@ import {
   deleteReferralLinkValidationRule,
   type ReferralLinkValidationRule,
 } from '@/lib/api/client/referral-link-validations'
+import { useLoadingIds } from '@/hooks/use-loading-ids'
 import { useRowFocus } from '@vouchington/react-focus'
 import onError, { onSuccess } from '@/lib/on-error'
 import { ValidationRuleForm } from './validation-rule-form'
@@ -42,22 +43,21 @@ export function ValidationRulesTable({ validationId, initialRules }: ValidationR
   const [rules, setRules] = useState(initialRules)
   const [editingId, setEditingId] = useState<string | null>(null)
   const [showAddForm, setShowAddForm] = useState(false)
-  const [deletingId, setDeletingId] = useState<string | null>(null)
+  const { loadingIds: deletingIds, runWithLoadingId } = useLoadingIds()
   const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null)
 
+  // The focus can follow one row, so it follows the delete that started last.
+  const deletingId = [...deletingIds].at(-1)
   const rowFocus = useRowFocus({
     editingId,
     confirmingId: null,
     acting: deletingId ? { rowId: deletingId, selector: 'button:not(:disabled)' } : null,
   })
 
-  async function confirmDelete() {
-    if (!pendingDeleteId) return
-    setPendingDeleteId(null)
-    setDeletingId(pendingDeleteId)
+  async function deleteRule(ruleId: string) {
     try {
-      await deleteReferralLinkValidationRule(validationId, pendingDeleteId)
-      setRules(prev => prev.filter(r => r.id !== pendingDeleteId))
+      await deleteReferralLinkValidationRule(validationId, ruleId)
+      setRules(prev => prev.filter(r => r.id !== ruleId))
       onSuccess(t('extracted.referralLinkValidations.validationRulesTable.ruleDeleted_92e561e3'))
     } catch (err) {
       onError(err, {
@@ -65,9 +65,13 @@ export function ValidationRulesTable({ validationId, initialRules }: ValidationR
           'extracted.referralLinkValidations.validationRulesTable.failedToDeleteRule_eae0494c',
         ),
       })
-    } finally {
-      setDeletingId(null)
     }
+  }
+
+  function confirmDelete() {
+    if (!pendingDeleteId) return
+    setPendingDeleteId(null)
+    void runWithLoadingId(pendingDeleteId, () => deleteRule(pendingDeleteId))
   }
 
   function handleRuleUpdated(updated: ReferralLinkValidationRule) {
@@ -143,7 +147,7 @@ export function ValidationRulesTable({ validationId, initialRules }: ValidationR
                 rule={rule}
                 validationId={validationId}
                 isEditing={editingId === rule.id}
-                isDeleting={deletingId === rule.id}
+                isDeleting={deletingIds.has(rule.id)}
                 onEdit={() => setEditingId(rule.id)}
                 onSaved={handleRuleUpdated}
                 onCancelEdit={() => setEditingId(null)}

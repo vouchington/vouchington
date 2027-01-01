@@ -3,6 +3,7 @@
 import { UnsavedChangesGuard } from '@/components/shared/unsaved-changes-guard'
 import { Button } from '@/components/ui/button'
 import { CommunityRuleAction } from './community-rule-action'
+import { CommunityRuleTextTip } from './community-rule-text-tip'
 import { Textarea } from '@/components/ui/textarea'
 import {
   createCommunityAgentPrompt,
@@ -64,6 +65,7 @@ export function CommunityAgentPromptForm({ communitySlug, onPromptCreated }: Pro
 
   const disabled = isPending || isRefreshing
   const validationErrorId = 'community-agent-prompt-validation-error'
+  const tipId = 'community-agent-prompt-tip'
 
   return (
     <form
@@ -85,8 +87,9 @@ export function CommunityAgentPromptForm({ communitySlug, onPromptCreated }: Pro
         disabled={disabled}
         aria-label={t('extracted.communities.communityAgentPromptForm.newAgentPrompt_88efd7a8')}
         aria-invalid={validationError ? 'true' : undefined}
-        aria-describedby={validationError ? validationErrorId : undefined}
+        aria-describedby={validationError ? `${tipId} ${validationErrorId}` : tipId}
       />
+      <CommunityRuleTextTip id={tipId} />
       <CommunityRuleAction
         value={action}
         onChange={setAction}

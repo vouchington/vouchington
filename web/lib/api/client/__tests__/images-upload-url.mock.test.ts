@@ -44,7 +44,7 @@ describe('uploadImageFile upload URLs', () => {
         id: 'new-id',
         upload_status: 'complete',
         upload_error: null,
-        ready: false,
+        ready: true,
         blocked: false,
       },
     })
@@ -76,7 +76,7 @@ describe('uploadImageFile upload URLs', () => {
         id: 'new-id',
         upload_status: 'complete',
         upload_error: null,
-        ready: false,
+        ready: true,
         blocked: false,
       },
     })

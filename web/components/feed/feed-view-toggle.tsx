@@ -38,7 +38,7 @@ export function FeedViewToggle({ inline }: { inline?: boolean }) {
               {
                 label: t('shared.newsReadingView.inline'),
                 value: 'inline' as const,
-                icon: 'compact' as const,
+                icon: 'inline' as const,
                 dataPw: 'feed-view-toggle-inline',
               },
             ]),

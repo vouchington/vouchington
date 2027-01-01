@@ -11,11 +11,18 @@ vi.mock(
     }) as unknown as typeof import('../instance'),
 )
 
-import { MockEventSource } from '../../../../test-helpers/lib/api/client/images'
+import { flushMicrotasks, MockEventSource } from '../../../../test-helpers/lib/api/client/images'
 import { clientApi } from '../instance'
 import { ImageBlockedError, uploadImageFile } from '../images'
 
-const eventSource = vi.fn<typeof MockEventSource>(MockEventSource)
+const opened = vi.fn<(source: MockEventSource) => void>()
+
+class CapturingEventSource extends MockEventSource {
+  constructor(url: string) {
+    super(url)
+    opened(this)
+  }
+}
 const mockPost = vi.mocked(clientApi.post)
 const mockGet = vi.mocked(clientApi.get)
 
@@ -34,7 +41,8 @@ function makeCompletePost(overrides: { id: string; upload_status: string }) {
 
 describe('uploadImageFile — same-user dedup terminal states from REST probe', () => {
   beforeEach(() => {
-    vi.stubGlobal('EventSource', eventSource.mockClear())
+    vi.useFakeTimers()
+    vi.stubGlobal('EventSource', CapturingEventSource)
     vi.stubGlobal(
       'fetch',
       vi.fn<typeof fetch>().mockResolvedValue(new Response(null, { status: 200 })),
@@ -42,7 +50,8 @@ describe('uploadImageFile — same-user dedup terminal states from REST probe', 
   })
 
   afterEach(() => {
-    vi.clearAllMocks()
+    vi.useRealTimers()
+    vi.resetAllMocks()
     vi.unstubAllGlobals()
   })
 
@@ -64,28 +73,55 @@ describe('uploadImageFile — same-user dedup terminal states from REST probe', 
     const id = await uploadImageFile(file)
 
     expect(id).toBe('existing-id')
-    expect(eventSource.mock.calls.some(([url]) => url.includes('existing-id'))).toBe(false)
+    expect(opened.mock.calls.some(([source]) => source.url.includes('existing-id'))).toBe(false)
   })
 
-  it('returns immediately when the REST probe reports upload complete and moderation pending', async () => {
+  it('waits via pollImageUntilUploaded when the REST probe reports upload complete and moderation pending', async () => {
     mockPost
       .mockResolvedValueOnce(UPLOAD_URL_POST)
       .mockResolvedValueOnce(makeCompletePost({ id: 'existing-id', upload_status: 'complete' }))
-    mockGet.mockResolvedValueOnce({
-      upload_state: {
-        id: 'existing-id',
-        upload_status: 'complete',
-        upload_error: null,
-        ready: false,
-        blocked: false,
-      },
-    })
+    mockGet
+      .mockResolvedValueOnce({
+        upload_state: {
+          id: 'existing-id',
+          upload_status: 'complete',
+          upload_error: null,
+          ready: false,
+          blocked: false,
+        },
+      })
+      .mockResolvedValueOnce({
+        upload_state: {
+          id: 'existing-id',
+          upload_status: 'complete',
+          upload_error: null,
+          ready: false,
+          blocked: false,
+        },
+      })
 
     const file = new File(['x'], 'a.png', { type: 'image/png' })
-    const id = await uploadImageFile(file)
+    let settled = false
+    const promise = uploadImageFile(file).then(id => {
+      settled = true
+      return id
+    })
+    await flushMicrotasks()
+    await vi.advanceTimersByTimeAsync(0)
 
-    expect(id).toBe('existing-id')
-    expect(eventSource.mock.calls.some(([url]) => url.includes('existing-id'))).toBe(false)
+    expect(settled).toBe(false)
+    expect(opened).toHaveBeenCalledTimes(1)
+    expect(opened.mock.calls[0]![0].url).toBe('/api/v1/images/existing-id/state/stream')
+
+    opened.mock.calls[0]![0].emit('state', {
+      id: 'existing-id',
+      upload_status: 'complete',
+      upload_error: null,
+      ready: true,
+      blocked: false,
+    })
+
+    await expect(promise).resolves.toBe('existing-id')
   })
 
   it('throws ImageBlockedError when the REST probe shows the deduped image is blocked', async () => {
@@ -131,7 +167,7 @@ describe('uploadImageFile — same-user dedup terminal states from REST probe', 
 
 describe('uploadImageFile object upload failure', () => {
   afterEach(() => {
-    vi.clearAllMocks()
+    vi.resetAllMocks()
     vi.unstubAllGlobals()
   })
 

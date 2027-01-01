@@ -20,7 +20,7 @@ export function ListItemRow({ item, href }: ListItemRowProps) {
   const { read, setRead } = useReadBookmark(item.item_type, item.entity_id, item.is_read === true)
   return (
     <article
-      className='flex items-center gap-3 rounded-md border px-4 py-3 text-sm data-[read=true]:bg-muted/30'
+      className='flex items-center gap-3 rounded-md border px-4 py-3 text-sm data-[read=true]:bg-muted/30 [&>button]:-my-3'
       data-pw='list-item-row'
       data-read={read || undefined}
     >
@@ -30,7 +30,7 @@ export function ListItemRow({ item, href }: ListItemRowProps) {
       >
         {t(getLabelKey(item))}
       </Badge>
-      <span className='min-w-0 flex-1 truncate text-sm'>
+      <span className='line-clamp-2 min-w-0 flex-1 text-sm sm:line-clamp-1'>
         {href ? (
           <Link
             className='hover:underline'
@@ -42,16 +42,17 @@ export function ListItemRow({ item, href }: ListItemRowProps) {
           title
         )}
       </span>
+      {/* Before the date, so dates line up across read and unread rows. */}
+      <MarkUnreadButton
+        read={read}
+        onClear={() => setRead(false)}
+      />
       <time
         dateTime={item.created_at}
         className='shrink-0 text-xs text-muted-foreground'
       >
         {formatUtcDate(item.created_at, uiLocale)}
       </time>
-      <MarkUnreadButton
-        read={read}
-        onClear={() => setRead(false)}
-      />
     </article>
   )
 }

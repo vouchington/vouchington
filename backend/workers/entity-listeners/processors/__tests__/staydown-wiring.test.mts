@@ -57,6 +57,9 @@ describe('staydown exact-copy processor wiring', () => {
     vi.spyOn(notificationsEnqueues, 'enqueueReconcileMediaDeliveryRegistry').mockResolvedValue(
       undefined as never,
     )
+    vi.spyOn(notificationsEnqueues, 'enqueueSyncMediaDeliveryRegistryImages').mockResolvedValue(
+      undefined as never,
+    )
   })
 
   afterEach(() => {

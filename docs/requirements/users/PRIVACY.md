@@ -63,6 +63,7 @@ The following profile data is always public and cannot be restricted:
 | community_memberships_visibility     | everyone | Who can see your community memberships           |
 | followers_visibility                 | everyone | Who can see your followers list                  |
 | likes_visibility                     | everyone | Who can see your vouches/votes in follow-context |
+| shares_visibility                    | everyone | Who can see what you shared with your followers  |
 | cards_visibility                     | everyone | Who can see your cards                           |
 | rewards_program_statuses_visibility  | everyone | Who can see your reward program statuses         |
 | spending_categories_visibility       | nobody   | Who can see your spending categories             |
@@ -91,6 +92,17 @@ surfaces remain owner/admin-only unless a separate product change adds public pr
   `community_memberships_visibility`. Owners and moderators remain visible to anyone who can view
   the community. Communities can also restrict regular roster rows with
   `member_roster_visibility`: `public`, `users`, `members`, or `moderators`.
+- **Shares**: `shares_visibility` gates the profile's Shared tab and the Shared RSS feed. The history
+  and the feed check the audience on the primary database on every read, and so does a signed-in
+  viewer's tab count. Signed-out visitors get the tab from cached user metrics, which a settings
+  change invalidates. A deleted or suspended account has no history for anyone. A viewer gets 404
+  when the audience does not include them or when either side blocks the other; the owner and
+  administrators pass the audience check. The RSS feed reads as a signed-out visitor and exists only
+  for `everyone`.
+  The history lists shares to all followers, never sends, and leaves out withdrawn or failed shares
+  and items the viewer may not see now. Retention bounds how far back it goes
+  (`profile_share_retention_days`, a
+  [runtime setting](../../overview/architecture/dynamic-config.md)).
 - **Post creation**: New posts default to the user's `default_post_broadcast` and `default_post_privacy` settings
 - **Consent and processing controls**: `should_receive_third_party_marketing` is exported with account data and
   used as the marketing-consent source. `processing_restricted_at` preserves the user row while

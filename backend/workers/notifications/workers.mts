@@ -1,4 +1,5 @@
 import { NOTIFICATIONS_POST_PROOF_EXPIRY_JOB } from '@queues/background/enqueues/post-proof-expiry-job'
+import { NOTIFICATIONS_SYNC_MEDIA_REGISTRY_IMAGE_JOB } from '@queues/background/enqueues/sync-media-registry-image-job'
 import { processPagedDispatcher } from '@data-stores/valkey-glide-mq/paged-dispatcher'
 import { background } from '@queues/background/queues'
 import {
@@ -183,6 +184,10 @@ export const notificationsHandlers = [
   backgroundDataHandler(
     NOTIFICATIONS_APPLY_MEDIA_REGISTRY_RECORD_JOB,
     processors.processApplyMediaDeliveryRegistryRecord,
+  ),
+  backgroundDataHandler(
+    NOTIFICATIONS_SYNC_MEDIA_REGISTRY_IMAGE_JOB,
+    processors.processSyncMediaDeliveryRegistryImage,
   ),
   backgroundDataHandler(
     NOTIFICATIONS_RECONCILE_MEDIA_REGISTRY_JOB,

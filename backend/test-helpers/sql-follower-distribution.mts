@@ -25,6 +25,16 @@ export async function getFollowerDistributionFailureReasonsForTest(
   return rows.map(row => row.failure_reason ?? '')
 }
 
+export async function getFollowerDistributionNoteForTest(
+  distributionId: string,
+): Promise<string | null | undefined> {
+  const { rows } = await write<{ note: string | null }>(sql`
+    /* getFollowerDistributionNoteForTest */ SELECT note
+    FROM follower_distributions WHERE id = ${distributionId}
+  `)
+  return rows[0]?.note
+}
+
 export async function countFollowerDistributionsForSenderForTest(
   senderUserId: string,
 ): Promise<number> {

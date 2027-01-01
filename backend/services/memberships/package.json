@@ -68,7 +68,7 @@
     "@voucha/config": "workspace:^",
     "@voucha/types": "workspace:^",
     "@vouchington/memberships": "^0.2.0",
-    "@vouchington/postgres": "^0.13.0",
+    "@vouchington/postgres": "^0.14.0",
     "@vouchington/sentry": "^0.11.0",
     "@vouchington/stripe": "^0.2.1",
     "@vouchington/utils": "^0.17.1",

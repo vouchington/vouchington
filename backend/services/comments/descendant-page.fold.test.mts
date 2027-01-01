@@ -6,7 +6,7 @@ import { getCommentDescendantsPage } from './descendant-page.mts'
 import { commentPlaceholderConfig } from './placeholder-config.mts'
 
 describe('batched comment descendant previews', () => {
-  it('folds sibling child probes and boundary look-downs into one query per stage', async () => {
+  it('reads heads, descendants, and boundary look-downs in one query', async () => {
     const user = await createTestUser()
     const root = await createTestPost({ user })
     const heads: string[] = []
@@ -42,14 +42,16 @@ describe('batched comment descendant previews', () => {
         getCommentDescendantsPage(null, { id: root.id, root_post_id: null }, { limit: 100 }),
       )
       expect(captured.result.ids).toEqual([...heads, ...boundaries].toSorted())
-      const frontierQueries = captured.queries.filter(query =>
-        query.text.includes('/* bounded-frontier */'),
+      const descendantQueries = captured.queries.filter(query =>
+        query.text.includes('/* getVisibleCommentDescendantIdsPage */'),
       )
-      expect(frontierQueries).toHaveLength(1)
-      expect(frontierQueries[0]?.text).toContain('AND p.id > frontier.parent_id')
+      expect(descendantQueries).toHaveLength(1)
+      expect(
+        captured.queries.filter(query => query.text.includes('/* bounded-frontier */')),
+      ).toHaveLength(0)
       expect(
         captured.queries.filter(query => query.text.includes('/* boundary-lookdown */')),
-      ).toHaveLength(1)
+      ).toHaveLength(0)
     } finally {
       restore()
     }
@@ -136,6 +138,116 @@ describe('batched comment descendant previews', () => {
         { limit: 100 },
       )
       expect(opened.ids).toEqual([grandchildren[1]!.id])
+    } finally {
+      restore()
+    }
+  })
+
+  it('shares the descendant row budget equally across expandable heads', async () => {
+    const user = await createTestUser()
+    const root = await createTestPost({ user })
+    const head0 = await createTestPost({
+      user,
+      post_type: 'comment',
+      parent_post_id: root.id,
+      root_post_id: root.id,
+    })
+    const head1 = await createTestPost({
+      user,
+      post_type: 'comment',
+      parent_post_id: root.id,
+      root_post_id: root.id,
+    })
+    const head2 = await createTestPost({
+      user,
+      post_type: 'comment',
+      parent_post_id: root.id,
+      root_post_id: root.id,
+    })
+    const h0Replies: Awaited<ReturnType<typeof createTestPost>>[] = []
+    for (let index = 0; index < 4; index += 1)
+      h0Replies.push(
+        await createTestPost({
+          user,
+          post_type: 'comment',
+          parent_post_id: head0.id,
+          root_post_id: root.id,
+        }),
+      )
+    const h1Replies: Awaited<ReturnType<typeof createTestPost>>[] = []
+    for (let index = 0; index < 2; index += 1)
+      h1Replies.push(
+        await createTestPost({
+          user,
+          post_type: 'comment',
+          parent_post_id: head1.id,
+          root_post_id: root.id,
+        }),
+      )
+    const h2Reply = await createTestPost({
+      user,
+      post_type: 'comment',
+      parent_post_id: head2.id,
+      root_post_id: root.id,
+    })
+    const restore = overrideDynamicConfigFieldsForTest(commentPlaceholderConfig, {
+      descendant_max_rows: 3,
+      descendant_max_children_per_head: 10,
+    })
+    try {
+      const page = await getCommentDescendantsPage(
+        null,
+        { id: root.id, root_post_id: null },
+        { limit: 100 },
+      )
+      expect(page.ids).toEqual(
+        [head0.id, head1.id, head2.id, h0Replies[0]!.id, h1Replies[0]!.id, h2Reply.id].toSorted(),
+      )
+    } finally {
+      restore()
+    }
+  })
+
+  it('keeps an invalid head whose valid reply falls outside its equal share', async () => {
+    const user = await createTestUser()
+    const root = await createTestPost({ user })
+    const head0 = await createTestPost({
+      user,
+      post_type: 'comment',
+      parent_post_id: root.id,
+      root_post_id: root.id,
+    })
+    const head1 = await createTestPost({
+      user,
+      post_type: 'comment',
+      parent_post_id: root.id,
+      root_post_id: root.id,
+    })
+    const h0Invalid = await createTestPost({
+      user,
+      post_type: 'comment',
+      parent_post_id: head0.id,
+      root_post_id: root.id,
+    })
+    await createTestPost({
+      user,
+      post_type: 'comment',
+      parent_post_id: head0.id,
+      root_post_id: root.id,
+    })
+    await deleteTestPost(head0.id)
+    await deleteTestPost(h0Invalid.id)
+    const restore = overrideDynamicConfigFieldsForTest(commentPlaceholderConfig, {
+      descendant_max_rows: 2,
+      descendant_max_children_per_head: 10,
+    })
+    try {
+      const page = await getCommentDescendantsPage(
+        null,
+        { id: root.id, root_post_id: null },
+        { limit: 100 },
+      )
+      expect(page.ids).toEqual([head0.id, head1.id].toSorted())
     } finally {
       restore()
     }

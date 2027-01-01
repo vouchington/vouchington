@@ -5,6 +5,7 @@ import { TimeAgo } from '@/components/shared/time-ago'
 import { ReportMenuKebab } from '@/components/shared/report-menu-item'
 import { EntityActionIcons } from '@/components/shared/entity-action-icons'
 import { Button } from '@/components/ui/button'
+import { cn } from '@/lib/utils'
 import type { NotificationListNotification } from './notification-list-notification'
 import { NotificationIcon } from './notification-icon'
 import { useTranslations } from '@/lib/i18n/use-translations'
@@ -29,7 +30,7 @@ export function NotificationRow({
   compact,
 }: NotificationRowProps) {
   const t = useTranslations()
-  const { title, body } = renderNotificationText({ t, notification, hydration })
+  const { title, body, note } = renderNotificationText({ t, notification, hydration })
   const DismissNotificationIcon = EntityActionIcons.notificationDismiss
   const sendNote = notification.sent_by_id && hydration.public_texts?.[notification.id]
   const report =
@@ -58,8 +59,18 @@ export function NotificationRow({
             />
             <span className='block truncate text-sm font-medium'>{title}</span>
           </span>
-          {body ? (
-            <span className='mt-1 block line-clamp-2 text-xs text-muted-foreground'>{body}</span>
+          {note || body ? (
+            <span className='mt-1 block line-clamp-2 text-xs text-muted-foreground'>
+              {note ? (
+                <span
+                  lang=''
+                  dir='auto'
+                >
+                  {note}
+                </span>
+              ) : null}{' '}
+              {body}
+            </span>
           ) : null}
         </Button>
         {report}
@@ -106,8 +117,22 @@ export function NotificationRow({
             />
           ) : null}
         </span>
+        {note ? (
+          <span
+            className='mt-1 block self-stretch text-start whitespace-pre-wrap wrap-anywhere text-sm text-muted-foreground'
+            lang=''
+            dir='auto'
+          >
+            {note}
+          </span>
+        ) : null}
         {body ? (
-          <span className='mt-1 block whitespace-pre-wrap wrap-anywhere text-sm text-muted-foreground'>
+          <span
+            className={cn(
+              'block whitespace-pre-wrap wrap-anywhere text-sm text-muted-foreground',
+              !note && 'mt-1',
+            )}
+          >
             {body}
           </span>
         ) : null}

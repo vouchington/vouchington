@@ -34,6 +34,7 @@ explains the page before it asks a visitor to sign in.
 - `robots.txt` must reference the sitemap
 - `robots.txt` should disallow obvious internal route prefixes
 - `/md/` is intentionally crawlable because `/llms.txt` advertises public markdown endpoints for agents; non-public markdown responses must still return 404 from the backend.
+- The Markdown version of a public post, topic, profile or list is at its page URL plus `.md` (`/review/<slug>.md`, `/reviews.md`). The backend owns these URLs: the Worker sends every `.md` path to it unchanged, except under `/domain/` and `/url/`, where the name itself can end in `.md`.
 - AI crawlers named in `robots.txt` and the Worker's known-bot tier share one list, so a crawler we invite is not rate limited as unknown
 - Route-level `noindex` is still required even when `robots.txt` disallows a path
 - A `noindex` page declares no canonical. Without one of its own it inherits the root canonical, which names the home page, so build its metadata with `createNoIndexMetadata` or `createUnlistedPageMetadata`.

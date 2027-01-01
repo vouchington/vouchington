@@ -104,7 +104,7 @@ describe('durable Vitest workflow command policy fixtures', () => {
       'vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@',
       'vouchington/vouchington-tooling/.github/actions/other@',
     )
-    sources['.github/main-deploy-path-filters.yml'] = 'storybook: []\n'
+    sources['.github/ci-path-filters.yml'] = 'web: []\n'
 
     const violations = vitestProjectCommandPolicyViolations(sources, registeredWorkflowProjects)
     expect(violations).toContain('the Vitest project groups must include lambdas-portability')
@@ -115,7 +115,7 @@ describe('durable Vitest workflow command policy fixtures', () => {
       'tests-portability must use the full-workspace setup action exactly once',
     )
     expect(violations).toContain(
-      '.github/main-deploy-path-filters.yml must route web Vitest project config changes',
+      '.github/ci-path-filters.yml must route web Vitest project config changes',
     )
   })
 

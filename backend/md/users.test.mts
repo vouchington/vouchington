@@ -25,6 +25,7 @@ describe('users', () => {
       expect(response.text).toContain('username')
       expect(response.text).toContain('url')
       expect(response.headers['cache-control']).toBe('public')
+      expect(response.headers['cache-tag']).toBe(`user:${user.id}`)
       expect(response.headers['etag']).toMatch(/^"[A-Za-z0-9_-]+"$/)
     })
 

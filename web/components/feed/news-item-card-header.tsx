@@ -6,6 +6,7 @@ import Link from 'next/link'
 import dynamic from 'next/dynamic'
 import { ExternalLinkIcon } from 'lucide-react'
 import { CardHeader } from '@/components/ui/card'
+import { AddToListMenuItem } from '@/components/lists/add-to-list-menu-item'
 import { SharedByline } from '@/components/shared/shared-byline'
 import { NewsItemHeader } from '@/components/news/news-item-header'
 import { HackerNewsReferenceLabel } from '@/components/hacker-news/hacker-news-reference-label'
@@ -36,6 +37,7 @@ export function NewsItemCardHeader({
   outboundUrl,
   authoredTitle,
   onOpen,
+  inline = false,
 }: {
   item: Pick<
     RssFeedItem,
@@ -49,8 +51,11 @@ export function NewsItemCardHeader({
   outboundUrl: string
   authoredTitle: string | null
   onOpen?: () => void
+  /** The inline reading view: a larger heading title. */
+  inline?: boolean
 }) {
   const t = useTranslations()
+  const TitleWrapper = inline ? 'h2' : 'div'
   return (
     <CardHeader className='gap-2 pb-2'>
       <div className={isAuthenticated ? 'space-y-1 pr-12' : 'space-y-1'}>
@@ -60,24 +65,26 @@ export function NewsItemCardHeader({
           shareNote={shareNote}
         />
         {badge}
-        <Link
-          href={outboundUrl}
-          {...articleLink(item.id)}
-          onClick={onOpen}
-          target='_blank'
-          rel='nofollow noopener noreferrer'
-          prefetch={false}
-          className='text-base font-semibold leading-tight hover:underline'
-          data-pw='news-item-title-link'
-          data-shortcut-item=''
-        >
-          <RssFeedItemTitle
-            title={authoredTitle}
-            detectedLanguage={item.lingua_rs_detected_language}
-            fallback={t('shared.sourceKind.untitled')}
-          />{' '}
-          <ExternalLinkIcon className='inline-block h-3 w-3 shrink-0 align-baseline text-muted-foreground' />
-        </Link>
+        <TitleWrapper>
+          <Link
+            href={outboundUrl}
+            {...articleLink(item.id)}
+            onClick={onOpen}
+            target='_blank'
+            rel='nofollow noopener noreferrer'
+            prefetch={false}
+            className={`font-semibold leading-tight hover:underline ${inline ? 'text-xl' : 'text-base'}`}
+            data-pw='news-item-title-link'
+            data-shortcut-item=''
+          >
+            <RssFeedItemTitle
+              title={authoredTitle}
+              detectedLanguage={item.lingua_rs_detected_language}
+              fallback={t('shared.sourceKind.untitled')}
+            />
+            <ExternalLinkIcon className='-mr-4 ml-1 inline-block h-3 w-3 shrink-0 align-baseline text-muted-foreground' />
+          </Link>
+        </TitleWrapper>
       </div>
       <NewsItemHeader item={item} />
       <HackerNewsReferenceLabel entityId={item.id} />
@@ -88,6 +95,12 @@ export function NewsItemCardHeader({
         className='absolute right-2 top-2'
         menuLeadingItems={
           <>
+            {isAuthenticated && (
+              <AddToListMenuItem
+                itemType='rss_feed_item'
+                entityId={item.id}
+              />
+            )}
             {isAuthenticated && <ManageCategoriesMenuItem entityId={item.id} />}
             {isAuthenticated && (
               <ReportMenuItem

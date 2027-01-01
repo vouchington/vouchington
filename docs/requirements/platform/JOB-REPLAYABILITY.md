@@ -17,6 +17,11 @@ lookup rows and enqueues refreshes on `hacker-news`. It skips URLs without a pri
 
 The [psql Athena retention chain](../../../backend/queues/psql/README.md) recovers through the next enabled daily sweep. Each delete covers every expired date, so replay needs no separate backfill.
 
+Scheduled entity reconciliation recovers lost exact-copy copyright checks for profile link
+images and community profile and banner images. Placing an existing image leaves its timestamp
+unchanged, so each page checks live, unwithheld placements on recently updated links and
+communities. Replaying a match preserves its review.
+
 ## Rules for new jobs
 
 - Side-effecting external sends (email, push, SMS, third-party webhooks) are excluded from replay,
@@ -78,6 +83,15 @@ ordered deadline and report ID to its continuation. Expiry rechecks the active r
 and legal hold before removing a post. Removal and report resolution commit together. A later
 scheduled run recovers candidates after lost continuations or exhausted retries.
 The [notifications worker README](../../../backend/workers/notifications/README.md) records which page and request states are replayed.
+
+Save-triggered media delivery publishing (`notifications.processSyncMediaDeliveryRegistryImage`)
+stages and enqueues apply jobs for only the changed image IDs (added and removed/replaced). It
+is not deduplicated, because a save that lands while an earlier job for the same image runs would be
+skipped. Each apply job is keyed by record ID and generation (`mode: 'simple'`), so a rapid save
+followed by a removal publishes both transitions without waiting for the site-wide schedule. Every job re-proves delivery authority under placement locks and uses
+monotonic record generations, so repeat execution is idempotent. If a sync job, continuation, or
+Valkey state is lost, the five-minute scheduled `media-delivery-registry-reconciliation` sweep
+recovers all unstaged and pending records from PostgreSQL.
 
 | Backfill transition                       | Observable state                                      | Recovery                                     | Repeat behavior                                                            |
 | ----------------------------------------- | ----------------------------------------------------- | -------------------------------------------- | -------------------------------------------------------------------------- |

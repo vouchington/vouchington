@@ -1,4 +1,4 @@
-import { beginTransaction, createAsyncGeneratorFromCursor } from '@data-stores/psql'
+import { beginTransaction, createAsyncGeneratorFromCursor, write } from '@data-stores/psql'
 import { decryptSecret } from '@modules/token-secrets'
 import sql from 'sql-template-strings'
 import type { PrivateUser } from '@services/users/types'
@@ -54,8 +54,8 @@ export async function getCopyrightStaffEmailIntake(
     WHERE intake.id = ${intakeId}
       AND intake.raw_storage_object_id IS NOT NULL AND intake.erased_at IS NULL
   `
-  await using transaction = await beginTransaction()
-  const { rows } = await transaction<{
+  // Read the primary so staff sees recent intake state, erasure, or AI run updates immediately.
+  const { rows } = await write<{
     id: string
     amazon_ses_message_id: string
     received_at: Date
@@ -79,7 +79,6 @@ export async function getCopyrightStaffEmailIntake(
     run_status: CopyrightAiRun['status'] | null
     has_reply_reference: boolean
   }>(intakeQuery)
-  await transaction.commit()
   const row = rows[0]
   if (!row) return null
   const purpose = copyrightEmailIntakePurpose(row.amazon_ses_message_id)

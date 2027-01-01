@@ -163,7 +163,7 @@
       - {
           file: backend/services/communities/update-transaction.mts,
           callee: 'syncImageSurfacePlacement',
-          line: 27,
+          line: 32,
         }
       # Promise.all over 1 to 20 hosted-image targets. Both callers parse with parseCopyrightNoticeForm, whose parseCopyrightTargets enforces 1..20 (copyright-notices/http-input.mts:57): REST api/v1/copyright-notices/moderator-routes.mts:353 and MCP mcp/admin/copyright-decisions-approval.mts:146. Each target resolves a different placement.
       - {

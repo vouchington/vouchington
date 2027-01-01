@@ -1,4 +1,5 @@
 import { act, render, screen, within } from '@testing-library/react'
+import '@/test-helpers/components/news/card-menu-mocks.mock-support'
 import { RSS_ITEM_HIDDEN_EVENT } from '@/lib/rss-item-modal'
 import { describe, expect, it, vi } from 'vitest'
 import { makeRssFeedItem } from '@/test-helpers/api-responses'
@@ -53,6 +54,26 @@ describe('inline article list', () => {
     view.unmount()
     render(<InlineNewsList data={projectMediaListing(page)} />)
     expect(screen.getByText('Excerpt')).toBeVisible()
+  })
+
+  it('says why an item matched when it has Hacker News references', () => {
+    const item = makeRssFeedItem({ id: 'referenced' })
+    const data = projectMediaListing({
+      results: [
+        {
+          id: item.id,
+          __entity_type: 'rss_feed_item',
+          published_at: item.published_at,
+          story_id: null,
+        },
+      ],
+      rss_feed_items: { referenced: item },
+      rss_feed_item_elections: {},
+      rss_feed_item_hacker_news_references: { referenced: { story_count: 1, comment_count: 2 } },
+      page_info: { has_next_page: false, start_cursor: null, end_cursor: null },
+    })
+    render(<InlineNewsList data={data} />)
+    expect(screen.getByText(/Seen on Hacker News/)).toBeVisible()
   })
 
   it('opens the story members from the preview and loads continuation members', async () => {
@@ -148,5 +169,35 @@ describe('inline article list', () => {
     expect(screen.getAllByRole('article')).toHaveLength(1)
     expect(screen.queryByText('Member article')).not.toBeInTheDocument()
     expect(screen.getByText('Continued article')).toBeVisible()
+  })
+
+  it('shows the sender’s note and its report control on a shared item', () => {
+    const item = makeRssFeedItem({ id: 'shared' })
+    render(
+      <InlineNewsList
+        data={projectMediaListing({
+          results: [
+            {
+              id: 'delivery',
+              entity_id: item.id,
+              __entity_type: 'rss_feed_item',
+              delivery_type: 'share',
+              published_at: '2025-01-15T10:00:00Z',
+              story_id: null,
+              shared_by_id: 'sender',
+              note: 'Read the second half',
+            },
+          ],
+          rss_feed_items: { shared: item },
+          rss_feed_item_elections: {},
+          users: { sender: { id: 'sender', username: 'sender', account_type: null } },
+          page_info: { has_next_page: false, start_cursor: null, end_cursor: null },
+        })}
+      />,
+    )
+
+    const article = within(screen.getByRole('article'))
+    expect(article.getByText('Read the second half')).toBeVisible()
+    expect(article.getByRole('button', { name: /report/i })).toBeVisible()
   })
 })

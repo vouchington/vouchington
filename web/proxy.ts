@@ -4,7 +4,7 @@ import { isbot } from 'isbot'
 import { isBackendPath, shouldBypassProxyPath } from '@/lib/utils/routes'
 import { safeFeatureFlagCookiePart } from '@/lib/feature-flags/shared'
 import { recordProxyReferralAttribution, getProxyClientHeaders } from '@/lib/api/server/proxy'
-import { tagPostDetailCacheFill } from '@/lib/api/server/post-detail-cache-tags'
+import { tagCacheFill } from '@/lib/api/server/cache-fill-tags'
 import { LANDING_PAGE_HANDLE_RE } from '@/lib/utils/path'
 import { hasGlobalPrivacyControlHeader } from '@/lib/privacy/global-privacy-control'
 import { VOUCHA_BOT_SCORE_HEADER } from '@ts-shared/utils/bot-challenge'
@@ -133,7 +133,7 @@ async function proxy(request: NextRequest) {
     ? NextResponse.rewrite(rewriteUrl, { request: { headers: requestHeaders } })
     : NextResponse.next({ request: { headers: requestHeaders } })
 
-  await tagPostDetailCacheFill(response, request, backendUrl, getProxyClientHeaders(request))
+  await tagCacheFill(response, request, backendUrl, getProxyClientHeaders(request))
 
   if (isPageRequest && isPublicPageFill(request, response)) {
     response.headers.set('Cache-Control', 'public')

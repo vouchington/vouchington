@@ -14,13 +14,11 @@ const actions = {
   claims: new Map(),
   discussions: new Map(),
   escalations: new Map(),
-  sendingModmail: null,
   handleClaim: vi.fn<VitestLooseMock>(),
   handleRelease: vi.fn<VitestLooseMock>(),
   handleDeEscalate: vi.fn<VitestLooseMock>(),
   handleDiscuss: vi.fn<VitestLooseMock>(),
   handleEscalate: vi.fn<VitestLooseMock>(),
-  handleSendModmail: vi.fn<VitestLooseMock>(),
 }
 
 describe('moderation queue claims switched off', () => {

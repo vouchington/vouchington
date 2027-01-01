@@ -1,3 +1,4 @@
+import '@/test-helpers/components/shared/markdown-highlighter.mock-support'
 import { mockLucideReact } from '@/test-helpers/lucide-icons'
 import { render } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
@@ -75,6 +76,10 @@ vi.mock(import('lucide-react'), () =>
 
 vi.mock(import('@/components/shared/follower-share-actions'), () => ({
   FollowerShareActions: () => null,
+}))
+
+vi.mock(import('@/components/lists/add-to-list-menu-item'), () => ({
+  AddToListMenuItem: () => <span hidden />,
 }))
 
 vi.mock(import('@/components/shared/report-menu-item'), () => ({

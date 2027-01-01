@@ -9,15 +9,7 @@ const routeCases = [
     audience: 'anon',
     env: { BACKEND_ORIGIN: 'https://backend.example.com' },
     originHeaders: {},
-    expectedTags: ['post:comment-id', 'legal-removal'],
-  },
-  {
-    name: 'thread ancestors',
-    pathname: '/api/v1/posts/comment-id/ancestors',
-    audience: 'anon',
-    env: { BACKEND_ORIGIN: 'https://backend.example.com' },
-    originHeaders: {},
-    expectedTags: ['post:comment-id', 'legal-removal'],
+    expectedTags: ['legal-removal'],
   },
   {
     name: 'list page',
@@ -28,18 +20,7 @@ const routeCases = [
       CACHE_PLACEHOLDER_NONCE: 'placeholder-secret-at-least-32-chars',
     },
     originHeaders: { 'cache-control': 'public', 'content-type': 'text/html' },
-    expectedTags: ['html', 'legal-removal'],
-  },
-  {
-    name: 'generic HTML page',
-    pathname: '/about',
-    audience: 'anon',
-    env: {
-      WEB_ORIGIN: 'https://web.example.com',
-      CACHE_PLACEHOLDER_NONCE: 'placeholder-secret-at-least-32-chars',
-    },
-    originHeaders: { 'cache-control': 'public', 'content-type': 'text/html' },
-    expectedTags: ['html', 'legal-removal'],
+    expectedTags: ['legal-removal'],
   },
   {
     name: 'RSS response',
@@ -47,7 +28,7 @@ const routeCases = [
     audience: 'anon',
     env: { BACKEND_ORIGIN: 'https://backend.example.com' },
     originHeaders: {},
-    expectedTags: ['rss', 'legal-removal'],
+    expectedTags: ['legal-removal'],
   },
   {
     name: 'sitemap response',
@@ -55,7 +36,7 @@ const routeCases = [
     audience: 'static',
     env: { SITEMAPS_ORIGIN: 'https://sitemaps.example.com' },
     originHeaders: {},
-    expectedTags: ['sitemap', 'legal-removal'],
+    expectedTags: ['legal-removal'],
   },
   {
     name: 'post detail with origin user tag',
@@ -63,7 +44,7 @@ const routeCases = [
     audience: 'anon',
     env: { BACKEND_ORIGIN: 'https://backend.example.com' },
     originHeaders: { 'Cache-Tag': 'user:author-id' },
-    expectedTags: ['post:post-id', 'user:author-id', 'legal-removal'],
+    expectedTags: ['user:author-id', 'legal-removal'],
   },
 ] as const
 

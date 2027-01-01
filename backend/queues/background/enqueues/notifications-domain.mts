@@ -127,6 +127,12 @@ export type ReconcileMediaDeliveryRegistryData =
     }
 export type ReplayMediaDeliveryRegistryData = { actorUserId: string; after?: string }
 export type ApplyMediaDeliveryRegistryRecordData = { mediaDeliveryRegistryRecordId: string }
+export type SyncMediaDeliveryRegistryImageData = {
+  imageId: string
+  scanBefore?: string
+  after?: { placement_id: string; placement_revision: number; image_id: string }
+  afterRecordId?: string
+}
 
 export type CommunityActivityDigestScheduleData = { targetWindowStart?: string }
 

@@ -1,7 +1,7 @@
 /* oxlint-disable no-mistakes/playwright-literals -- View option IDs come from caller-provided option data; ast-grep still bans inline calls in data-pw. */
 'use client'
 
-import { ChevronDown, Check, LayoutGrid, List } from 'lucide-react'
+import { ChevronDown, Check, LayoutGrid, List, ScrollText } from 'lucide-react'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -15,10 +15,12 @@ import { FILTER_CONTROL_HEIGHT } from './filter-control-height'
 import { useDidHydrate } from '@/hooks/use-did-hydrate'
 import { useTranslations } from '@/lib/i18n/use-translations'
 
+const VIEW_MODE_ICONS = { card: LayoutGrid, compact: List, inline: ScrollText }
+
 interface ViewModeDropdownOption<T extends string> {
   label: string
   value: T
-  icon: 'card' | 'compact'
+  icon: keyof typeof VIEW_MODE_ICONS
   dataPw: string
 }
 
@@ -38,7 +40,7 @@ export function ViewModeDropdown<T extends string>({
   const didHydrate = useDidHydrate()
   const t = useTranslations()
   const active = options.find(option => option.value === value) ?? options[0]
-  const ActiveIcon = active.icon === 'card' ? LayoutGrid : List
+  const ActiveIcon = VIEW_MODE_ICONS[active.icon]
 
   return (
     <DropdownMenu>
@@ -69,7 +71,7 @@ export function ViewModeDropdown<T extends string>({
           {t('extracted.shared.viewModeDropdown.view_dcc839a4')}
         </DropdownMenuLabel>
         {options.map(option => {
-          const Icon = option.icon === 'card' ? LayoutGrid : List
+          const Icon = VIEW_MODE_ICONS[option.icon]
           const isActive = option.value === value
 
           return (

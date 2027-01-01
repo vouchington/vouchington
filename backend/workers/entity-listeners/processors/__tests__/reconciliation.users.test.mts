@@ -18,6 +18,7 @@ import {
 import { softDeleteEntityRelation } from '@services/entity-relations/delete'
 import { getEntityRelationMetadataOrThrow } from '@services/entity-relations/metadata'
 import { upsertEntityRelation } from '@services/entity-relations/upsert'
+import { holdBackgroundDomain } from '../../../../../test-helpers/shared-background-worker.mts'
 import { reconcileEntity } from '../reconciliation.mts'
 
 const TEN_MINUTES_MS = 600_000
@@ -84,7 +85,14 @@ async function* streamCompleteWindow(window: EntityReconciliationWindow) {
   }
 }
 
-/** Replays this test's users through the real processors, as the hourly dispatcher does. */
+/**
+ * Replays this test's users through the real processors, as the hourly dispatcher does.
+ *
+ * Vote-weight jobs wait until the replay ends. The fork's shared worker would otherwise run one
+ * mid-replay, and its write bumps users.updated_at. These windows end in the future, so the user
+ * would move onto a later page and replay twice. Production windows end in the past, where the same
+ * write takes the user out of the window.
+ */
 async function reconcileUsers(
   window: EntityReconciliationWindow,
   users: PrivateUser[],
@@ -92,13 +100,19 @@ async function reconcileUsers(
 ): Promise<EntityReconciliationCandidate[]> {
   const owned = new Set(users.map(user => user.id))
   const replayed: EntityReconciliationCandidate[] = []
-  for await (const batch of streamCompleteWindow(window)) {
-    for (const candidate of batch) {
-      if (candidate.entityType !== 'user' || !owned.has(candidate.entityId)) continue
-      await reconcileEntity(candidate)
-      replayed.push(candidate)
+  const releaseVoteWeightJobs = holdBackgroundDomain('vote-aggregation')
+  try {
+    for await (const batch of streamCompleteWindow(window)) {
+      for (const candidate of batch) {
+        if (candidate.entityType !== 'user' || !owned.has(candidate.entityId)) continue
+        await reconcileEntity(candidate)
+        replayed.push(candidate)
+      }
     }
+  } finally {
+    await releaseVoteWeightJobs()
   }
+  // An enqueue in tests resolves once its job has run, so settle only after the release.
   await settle()
   return replayed
 }
