@@ -53,7 +53,13 @@ ElementTree.ElementTree(merged).write(report, encoding="utf-8", xml_declaration=
 # Failed runs still publish JUnit but have no coverage or timing upload.
 if incomplete:
     raise SystemExit(f"Incomplete {label} JUnit reports: " + ", ".join(incomplete))
-if int(merged.get("failures")) or int(merged.get("errors")):
+# Forward-clock continues after failure. Keep cumulative totals in the XML,
+# but validate the current project independently and skip CI timing uploads.
+diagnostic = os.environ.get("FORWARD_CLOCK_DIAGNOSTIC") == "true"
+if diagnostic:
+    if any(int(s.get("failures", "0")) or int(s.get("errors", "0")) for s in native):
+        sys.exit(1)
+elif int(merged.get("failures")) or int(merged.get("errors")):
     sys.exit(1)
 
 # Bun completes files out of order. Match the outer suites only and retain
@@ -68,6 +74,9 @@ if not expected or reported != expected:
     missing = sorted(map(str, (expected - reported).elements()))
     extra = sorted(map(str, (reported - expected).elements()))
     raise SystemExit(f"{project} Bun JUnit mismatch: missing {missing}, extra {extra}")
+
+if diagnostic:
+    sys.exit(0)
 
 # Bun's outer suite measures the file including setup. Nested describe blocks overlap.
 timings = Path(os.environ["VITEST_TIMINGS_REPORT_FILE"])

@@ -26,9 +26,9 @@ export function runClockUnit(
   if (!assignments.length) throw new Error(`Empty forward-clock unit shard: ${shard}`)
   const env = {
     ...process.env,
+    FORWARD_CLOCK_DIAGNOSTIC: 'true',
     VITEST_COVERAGE_ENABLED: 'false',
     VITEST_JUNIT_OUTPUT_FILE: report,
-    VITEST_TIMINGS_REPORT_FILE: 'coverage-bun/timings.json',
   }
   mkdirSync(`${cwd}/coverage-bun`)
   let mixed = '0'

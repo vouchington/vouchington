@@ -54,7 +54,7 @@ type ProjectEntry = {
   test?: ProjectTest
   resolve?: { alias?: Record<string, string> | AliasEntry[] }
 }
-// The scheduled diagnostic uses the same per-project exclusions as its Vitest jobs.
+// The scheduled diagnostic applies the forward-clock exclusions for each project.
 const forwardClock = values['forward-clock']
 const { default: config } = (
   forwardClock

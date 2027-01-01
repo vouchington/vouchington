@@ -33,39 +33,54 @@ describe('forward-clock backend unit shards', () => {
     expect(() => runClockUnit('9/9', 'empty.junit.xml', root.path)).toThrow('Empty forward-clock')
   })
 
-  it('keeps later projects and partial JUnit after a store failure and a missing report', () => {
-    using root = mkdtempDisposableSync(join(tmpdir(), 'clock-unit-'))
-    seed(root.path, [store, mock, glide])
-    const report = 'unit.junit.xml'
-    const run = (command: string, args: string[], env: NodeJS.ProcessEnv) => {
-      expect(env.VITEST_COVERAGE_ENABLED).toBe('false')
-      if (command === 'python3') {
-        return spawnSync(command, [resolve(args[0]!), ...args.slice(1)], {
-          cwd: root.path,
-          env,
-        }).status
+  it.each(['pass', 'mismatch', 'fail'])(
+    'checks a later %s after a store failure and missing report',
+    outcome => {
+      using root = mkdtempDisposableSync(join(tmpdir(), 'clock-unit-'))
+      seed(root.path, [store, mock, glide])
+      const report = 'unit.junit.xml'
+      const run = (command: string, args: string[], env: NodeJS.ProcessEnv) => {
+        expect(env.VITEST_COVERAGE_ENABLED).toBe('false')
+        if (command === 'python3') {
+          return spawnSync(command, [resolve(args[0]!), ...args.slice(1)], {
+            cwd: root.path,
+            env,
+          }).status
+        }
+        expect(args).toContain('--forward-clock')
+        expect(args).not.toContain('--shard')
+        if (args.includes(mock)) return 0
+        const stores = command === 'node'
+        const file = stores ? store : glide
+        expect(args.at(-1)).toBe(file)
+        const xml = stores
+          ? join(root.path, args[args.indexOf('--reports') + 1]!, '1/junit.xml')
+          : join(root.path, args[args.indexOf('--junit') + 1]!)
+        mkdirSync(dirname(xml), { recursive: true })
+        const fails = stores || outcome === 'fail'
+        const reported = !stores && outcome === 'mismatch' ? mock : file
+        writeFileSync(
+          xml,
+          `<testsuites><testsuite file="${reported}" tests="1" failures="${Number(fails)}" skipped="0" time="1"><testcase name="fails" file="${reported}">${fails ? '<failure/>' : ''}</testcase></testsuite></testsuites>`,
+        )
+        return Number(fails)
       }
-      expect(args).toContain('--forward-clock')
-      expect(args).not.toContain('--shard')
-      if (args.includes(mock)) return 0
-      const stores = command === 'node'
-      const file = stores ? store : glide
-      expect(args.at(-1)).toBe(file)
-      const xml = stores
-        ? join(root.path, args[args.indexOf('--reports') + 1]!, '1/junit.xml')
-        : join(root.path, args[args.indexOf('--junit') + 1]!)
-      mkdirSync(dirname(xml), { recursive: true })
-      writeFileSync(
-        xml,
-        `<testsuites><testsuite file="${file}" tests="1" failures="1" skipped="0" time="1"><testcase name="fails" file="${file}"><failure/></testcase></testsuite></testsuites>`,
+      expect(() => runClockUnit('1/1', report, root.path, run)).toThrow('Forward-clock failures')
+      expect(failedTestNames(readFileSync(join(root.path, report), 'utf8'))).toEqual([
+        `${store} > fails`,
+        ...(outcome === 'fail' ? [`${glide} > fails`] : []),
+      ])
+      expect(
+        readFileSync(join(root.path, `${report}.failed`), 'utf8')
+          .split('\n')
+          .toSorted(),
+      ).toEqual(
+        [
+          'backend-data-stores',
+          'backend-mocks',
+          ...(outcome === 'pass' ? [] : ['backend-real-glide-mq']),
+        ].toSorted(),
       )
-      return 1
-    }
-    expect(() => runClockUnit('1/1', report, root.path, run)).toThrow('Forward-clock failures')
-    expect(failedTestNames(readFileSync(join(root.path, report), 'utf8'))).toEqual([
-      `${store} > fails`,
-      `${glide} > fails`,
-    ])
-    expect(readFileSync(join(root.path, `${report}.failed`), 'utf8')).toContain('backend-mocks')
-  })
+    },
+  )
 })
