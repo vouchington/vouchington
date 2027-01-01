@@ -11,6 +11,7 @@ import {
   makeNearbyEmbedding,
 } from '@voucha/test-helpers'
 import { upsertRssFeedItems } from '@services/rss-feed-items/upsert'
+import { fillMatches } from './omnisearch-semantic.mts'
 import { searchOmnisearch } from './omnisearch.mts'
 
 describe('default omnisearch', () => {
@@ -25,6 +26,16 @@ describe('default omnisearch', () => {
 })
 describe('semantic omnisearch', () => {
   useFeatureFlags('semanticOmnisearch')
+
+  it('keeps word matches when a semantic database read fails', async () => {
+    const words = [{ id: crypto.randomUUID() }]
+    const search = vi
+      .fn<(vector: number[]) => Promise<typeof words>>()
+      .mockRejectedValue(new Error('statement timeout'))
+    const vector = makeRandomEmbedding()
+    await expect(fillMatches(words, 3, Promise.resolve(vector), search)).resolves.toEqual(words)
+    expect(search).toHaveBeenCalledWith(vector)
+  })
 
   it('skips anonymous searches', async () => {
     const lookup = vi.fn<(query: string) => Promise<number[]>>(async () => makeRandomEmbedding())

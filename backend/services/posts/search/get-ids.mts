@@ -23,6 +23,11 @@ type PostSearchResponse = {
   page_info: ReturnType<typeof buildPostSearchPageInfo>
 }
 
+async function resolveSearchEmbedding(options: PostSearchOptions): Promise<number[] | undefined> {
+  if (!hasSemanticSearchFn(options)) return undefined
+  return options.semanticSearchEmbedding ?? getCachedSearchEmbedding(options.semantic_search_query!)
+}
+
 export async function getPostIds(
   currentUser?: BasicUser,
   options: PostSearchOptions = {},
@@ -49,12 +54,7 @@ export async function getPostIds(
   const hasTextSearch = hasTextSearchFn(options)
   // Fetch embedding before cursor decode so hasSemanticSearch and hasRankingScore
   // mirror the builder's SELECT decision (embedding presence required, not just query string).
-  let semanticSearchEmbedding: number[] | undefined
-  if (hasSemanticSearchFn(options)) {
-    semanticSearchEmbedding =
-      options.semanticSearchEmbedding ??
-      (await getCachedSearchEmbedding(options.semantic_search_query!))
-  }
+  const semanticSearchEmbedding = await resolveSearchEmbedding(options)
   const hasSemanticSearch = semanticSearchEmbedding !== undefined
   const hasRankingScore =
     buildPostRankingScoreExpression({ hasTextSearch, hasSemanticSearch }) !== null
