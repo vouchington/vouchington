@@ -31,7 +31,7 @@ export async function probeMedia(path: string, type: string, maxSeconds: number)
       },
     })
     await runCommand({
-      command: deployed ? '/app/probe/node' : process.execPath,
+      command: deployed ? '/app/probe/node' : 'node',
       args: [
         '--permission',
         `--allow-fs-read=${dirname(script)}`,
@@ -42,7 +42,7 @@ export async function probeMedia(path: string, type: string, maxSeconds: number)
         script,
         path,
       ],
-      env: {},
+      env: deployed ? {} : { PATH: process.env.PATH },
       timeoutMs: 15000,
       stderrCapBytes: 4096,
       stdout,
