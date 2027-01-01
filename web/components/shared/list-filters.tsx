@@ -136,7 +136,7 @@ export function ListFilters<T extends string = string, U extends string = T>({
       {/* The input and its submit button never wrap apart; the input takes the free width. */}
       <form
         id={formId}
-        className='flex min-w-56 flex-1 items-center gap-2'
+        className='flex min-w-0 grow basis-56 items-center gap-2'
         onSubmit={e => {
           e.preventDefault()
           submitSearch(searchQuery.trim())
@@ -157,7 +157,7 @@ export function ListFilters<T extends string = string, U extends string = T>({
           enableHashtagSearch={enableHashtagSearch}
           // oxlint-disable-next-line no-sequences -- single JSX prop needs one expression; comma avoids block expansion
           onClearValue={() => (setSearchQuery(''), submitSearch(''))}
-          className='flex-1'
+          className='min-w-0 flex-1'
           data-pw='list-filters-search-input'
           data-route-focus-target='primary'
         />

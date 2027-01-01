@@ -16,11 +16,13 @@ export function ClusterArticle(props: ClusterArticleProps) {
   const inline = useContext(InlineReadingContext)
   if (!inline) return <NewsItemCard {...props} />
   const { item, initialRead = false, footer } = props
+  const change = inline.readChanges.get(item.id)
   return (
     <InlineArticle
       {...props}
-      initialRead={initialRead}
-      marked={inline.marked.has(item.id)}
+      initialRead={change ?? initialRead}
+      marked={change === undefined && inline.marked.has(item.id)}
+      keptUnread={change === false}
       observeEnd={inline.observeEnd}
       contentHtml={inline.contentHtml[item.id]}
       contentPending={inline.pendingIds.has(item.id)}

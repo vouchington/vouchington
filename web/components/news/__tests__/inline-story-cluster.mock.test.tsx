@@ -88,6 +88,14 @@ describe('inline reading of a story', () => {
       rss_feed_item_content_html: { peer: 'Related full text' },
     } as unknown as Awaited<ReturnType<typeof getStoryMemberPage>>)
     expect(await within(peer).findByText('Related full text')).toBeVisible()
+
+    // Closing the related articles must not bring back the read state the viewer cleared.
+    const toggle = screen.getByRole('button', { name: /1 related article$/i })
+    fireEvent.click(toggle)
+    fireEvent.click(toggle)
+    const reopened = screen.getByText('Related article').closest('article')!
+    expect(within(reopened).queryByRole('button', { name: /mark unread/i })).not.toBeInTheDocument()
+    expect(isObserved(reopened.lastElementChild!)).toBe(false)
   })
 
   it('tracks a related article once its full text has loaded', async () => {
