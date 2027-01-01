@@ -84,7 +84,7 @@ export async function readLayoutViolations(
   return [
     ...structure,
     ...(await root.evaluate(readToggleOverlaps)),
-    ...(margins ? await root.evaluate(readMarginViolations) : []),
+    ...(margins ? await readMarginViolations(root) : []),
   ]
 }
 
@@ -119,7 +119,7 @@ export async function assertRouteMargins(
 ): Promise<void> {
   if (STANDALONE_PATTERNS.has(route.pattern)) return
   await expect
-    .poll(() => page.locator('main').evaluate(readMarginViolations), {
+    .poll(() => readMarginViolations(page.locator('main')), {
       message: `${route.path} (${width}): margin defect`,
       timeout: SHORT_WAIT_TIMEOUT_MS,
       intervals: [50, 100],
