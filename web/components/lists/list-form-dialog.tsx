@@ -1,6 +1,6 @@
 'use client'
 
-import { useGuardedDismissal } from '@/hooks/use-guarded-dismissal'
+import { useGuardedDismissal } from '@vouchington/react-unsaved-changes'
 import { useId, useState } from 'react'
 import { reportMissingEntry } from '@/components/my/report-missing-entry'
 import { CharacterLimitError } from '@/components/shared/character-limit-error'

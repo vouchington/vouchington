@@ -1,6 +1,6 @@
 'use client'
 
-import { requestNavigation } from '@/hooks/use-unsaved-changes'
+import { requestNavigation } from '@vouchington/react-unsaved-changes'
 import { useEffect, useLayoutEffect, useRef } from 'react'
 import { isSingleKeyPress } from '@/lib/single-key-shortcuts'
 

@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { discardChangesAndGoBack } from '@/hooks/guard-history'
+import { discardChangesAndGoBack } from '@vouchington/react-unsaved-changes'
 import type { ExperienceFieldErrors } from '../experience-validation'
 import type { ReviewLinkedExperience } from '@voucha/types/entities/experience'
 import { useDiscussionCategoryState } from './discussion-category-state'

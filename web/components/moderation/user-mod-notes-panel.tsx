@@ -1,6 +1,6 @@
 'use client'
 
-import type { Dismissal } from '@/hooks/use-guarded-dismissal'
+import type { Dismissal } from '@vouchington/react-unsaved-changes'
 import { useReducer, useEffect, type SubmitEvent } from 'react'
 import { useRemovalFocus } from '@vouchington/react-focus'
 import { ApiError } from '@vouchington/api-client'

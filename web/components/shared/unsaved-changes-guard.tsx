@@ -1,7 +1,8 @@
 'use client'
 
+import { useUnsavedChanges, type Dismissal } from '@vouchington/react-unsaved-changes'
+import { useRouter } from 'next/navigation'
 import { useImperativeHandle, useRef, type RefObject } from 'react'
-import type { Dismissal } from '@/hooks/use-guarded-dismissal'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -12,7 +13,6 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
-import { useUnsavedChanges } from '@/hooks/use-unsaved-changes'
 import { useTranslations } from '@/lib/i18n/use-translations'
 
 /** Asks before a link or shortcut leaves the page while `dirty`; closing the tab asks natively. */
@@ -28,7 +28,8 @@ export function UnsavedChangesGuard({
 
 function Question({ dismissal }: { dismissal?: RefObject<Dismissal | null> }) {
   const t = useTranslations()
-  const guard = useUnsavedChanges(true)
+  const router = useRouter()
+  const guard = useUnsavedChanges(true, router.push)
   const restore = useRef<HTMLElement | null>(null)
   useImperativeHandle(dismissal, () => ({
     ask(leave, field) {
