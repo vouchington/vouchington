@@ -27,16 +27,23 @@ export type ReportJudgementContext = {
   contextHash: string
   reportCount: number
   reportCountCapped: boolean
-  reports: Array<{ id: string; reason: ModerationReportReason; note: string | null }>
+  reports: ReportContextReport[]
   noteHash: string
   maxReasonRank: number
+}
+
+type ReportContextReport = {
+  id: string
+  reason: ModerationReportReason
+  note: string | null
+  reported_note: string | null
 }
 
 type ReportContextRow = {
   fk_column: string
   entity_id: string
   report_count: number
-  reports: Array<{ id: string; reason: ModerationReportReason; note: string | null }>
+  reports: ReportContextReport[]
 }
 
 export async function getReportJudgementContextForEntity(
@@ -117,14 +124,16 @@ async function selectReportContextRows(
     first = false
     query.append(sql`SELECT ${fkColumn}::text AS fk_column, entity.id AS entity_id,
       COUNT(sample.id)::integer AS report_count,
-      COALESCE(jsonb_agg(jsonb_build_object('id', sample.id, 'reason', sample.reason, 'note', sample.note)
+      COALESCE(jsonb_agg(jsonb_build_object('id', sample.id, 'reason', sample.reason, 'note', sample.note, 'reported_note', sample.reported_note)
         ORDER BY sample.id DESC) FILTER (WHERE sample.report_rank <= ${sampleCap}), '[]'::jsonb) AS reports
       FROM unnest(${ids}::uuid[]) entity(id)
       LEFT JOIN LATERAL (SELECT bounded.*, row_number() OVER (ORDER BY bounded.id DESC) AS report_rank FROM (
         SELECT * FROM (`)
     for (const [index, predicate] of Object.values(REPORT_OUTCOME_FILTERS).entries()) {
       if (index > 0) query.append(sql` UNION ALL `)
-      query.append(sql`(SELECT r.id, r.reason, r.note FROM moderation_reports r WHERE r.`)
+      query.append(
+        sql`(SELECT r.id, r.reason, r.note, r.reported_note FROM moderation_reports r WHERE r.`,
+      )
       query.append(fkColumn)
       query.append(sql` = entity.id AND r.reason <> 'proof' AND `)
       query.append(predicate)
@@ -138,7 +147,7 @@ async function selectReportContextRows(
 }
 
 function buildReportJudgementContext(
-  reports: Array<{ id: string; reason: ModerationReportReason; note: string | null }>,
+  reports: ReportContextReport[],
   reportCount: number,
   reportCountCapped: boolean,
 ): ReportJudgementContext {
@@ -146,13 +155,16 @@ function buildReportJudgementContext(
     id: report.id,
     reason: report.reason,
     note: report.note ?? null,
+    reported_note: report.reported_note ?? null,
   }))
   return {
     contextHash: sha256({ reportCount, reportCountCapped, reports: normalizedReports }),
     reportCount,
     reportCountCapped,
     reports: normalizedReports,
-    noteHash: sha256(normalizedReports.map(report => ({ id: report.id, note: report.note }))),
+    noteHash: sha256(
+      normalizedReports.map(({ id, note, reported_note }) => ({ id, note, reported_note })),
+    ),
     maxReasonRank: normalizedReports.reduce(
       (max, report) => Math.max(max, reportReasonSeverityRank(report.reason)),
       0,

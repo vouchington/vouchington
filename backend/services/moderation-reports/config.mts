@@ -73,6 +73,8 @@ export interface ModerationReport {
   entity_id: string
   reason: ModerationReportReason
   note: string | null
+  /** The server's copy of the reported sender note. Only staff see it. */
+  reported_note?: string | null
   status: ModerationReportStatus
   resolved_by_id: string | null
   resolver_username?: string | null

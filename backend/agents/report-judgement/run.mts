@@ -111,13 +111,12 @@ export async function runReportJudgementAgent(
 
   const sanitizedReports = await Promise.all(
     reports.map(async r => {
-      if (!r.note) return `- Reason: ${r.reason}`
-      const sanitizedNote = await sanitizePromptInjection(r.note)
-      const wrappedNote = wrapExternalContent(sanitizedNote, {
-        source: 'user_report',
-        contentType: 'report_note',
-      })
-      return `- Reason: ${r.reason}, Note: ${wrappedNote}`
+      const parts = [`- Reason: ${r.reason}`]
+      if (r.reported_note) {
+        parts.push(`Reported message: ${await wrapReportText(r.reported_note, 'reported_note')}`)
+      }
+      if (r.note) parts.push(`Note: ${await wrapReportText(r.note, 'report_note')}`)
+      return parts.join(', ')
     }),
   )
 
@@ -173,4 +172,11 @@ export async function runReportJudgementAgent(
   })
 
   return { judgement, communityId: entityContent.communityId, authorId: entityContent.authorId }
+}
+
+async function wrapReportText(text: string, contentType: 'report_note' | 'reported_note') {
+  return wrapExternalContent(await sanitizePromptInjection(text), {
+    source: 'user_report',
+    contentType,
+  })
 }

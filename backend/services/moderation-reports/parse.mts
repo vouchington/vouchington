@@ -13,6 +13,8 @@ export interface CreateModerationReportInput {
   entityId: string
   reason: ModerationReportReason
   note: string | null
+  /** The notification or feed entry whose sender note is reported. Only for user reports. */
+  deliveryId?: string
 }
 
 const reportInputParser = createReportInputParser<
@@ -33,6 +35,7 @@ export function parseCreateModerationReportInput(raw: {
   entityId?: unknown
   reason?: unknown
   note?: unknown
+  deliveryId?: unknown
 }): CreateModerationReportInput {
   try {
     // The existing API reports this product-policy error before validating the optional note.
@@ -58,12 +61,20 @@ export function parseCreateModerationReportInput(raw: {
       note: raw.note,
     })
 
-    return {
+    const input = {
       entityType: draft.target.type,
       entityId: draft.target.id,
       reason: draft.reason,
       note: draft.note,
     }
+    if (raw.deliveryId === undefined || raw.deliveryId === null) return input
+    if (
+      input.entityType !== 'user' ||
+      typeof raw.deliveryId !== 'string' ||
+      !isUUID(raw.deliveryId)
+    )
+      throw createHttpError(422, 'Invalid delivery ID')
+    return { ...input, deliveryId: raw.deliveryId }
   } catch (err) {
     if (err instanceof ReportValidationError) {
       throw createHttpError(422, reportValidationMessage(err))

@@ -22,6 +22,7 @@ import { ProfileBlockContext } from '@/components/users/profile-block-context'
 import type { PostsResponseBody } from '@/types/api-responses'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { HackerNewsReferencesProvider } from '@/components/hacker-news/hacker-news-references-context'
+import { reportedNoteOf } from '@/components/shared/reported-note'
 
 const AGENT_EXCLUDED_POST_TYPES = new Set(['article', 'blog_post'])
 
@@ -153,7 +154,7 @@ export function PostList({
                   sharedByUser={result.shared_by_id ? allUsers[result.shared_by_id] : undefined}
                   community={post.community_id ? allCommunities[post.community_id] : undefined}
                   sharedAt={result.shared_at}
-                  shareNote={result.note}
+                  shareNote={reportedNoteOf(result)}
                   linkEmbed={allLinkEmbeds[post.id]}
                   hideDownCount={hideDownCount}
                   initialSaved={allBookmarks[post.id]?.save ?? false}

@@ -16,6 +16,7 @@ import type { NewsCommunityDiscussionTarget } from './community-discussion-types
 import { getRelatedUrls } from './related-urls'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import type { UrlEmbed } from '@/types/api-responses/posts-topics-and-feeds'
+import type { ReportedNote } from '@/components/shared/reported-note'
 
 interface NewsItemClusterProps {
   primary: RssFeedItem
@@ -40,7 +41,7 @@ interface NewsItemClusterProps {
   storyItemActionContexts?: Record<string, NewsItemActionContext>
   sharedByUser?: PublicUser
   sharedAt?: string
-  shareNote?: string
+  shareNote?: ReportedNote
 }
 
 const EMPTY_STORY_ITEM_ACTION_CONTEXTS: NonNullable<

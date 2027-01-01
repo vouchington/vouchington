@@ -13,7 +13,7 @@ import {
 import type { PendingModerationReport } from './pending-moderation-report.mts'
 export type { PendingModerationReport } from './pending-moderation-report.mts'
 
-/** Redacted view: omits reporter identity, note, resolved_by_id, admin path, and the AI
+/** Redacted view: omits reporter identity, notes, resolved_by_id, admin path, and the AI
  * judgement (staff-only, since its public_response is derived from reporter notes). */
 export type RedactedModerationReport = Omit<
   PendingModerationReport,
@@ -22,6 +22,7 @@ export type RedactedModerationReport = Omit<
   | 'reporter_display_name'
   | 'reporter_is_deleted'
   | 'note'
+  | 'reported_note'
   | 'resolved_by_id'
   | 'resolver_username'
   | 'resolver_display_name'

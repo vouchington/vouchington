@@ -30,6 +30,7 @@ const UNTRUSTED_FIELDS = new Set([
   'input_data',
   'error_message',
   'note',
+  'reported_note',
   'reporter_username',
   'username',
   'account_username',
