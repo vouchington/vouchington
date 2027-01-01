@@ -8196,6 +8196,7 @@
 {"id":"copy.shared.webSearch.vouch.action","value":"Recomendar"},
 {"id":"copy.shared.webSearch.vouch.actionFor","value":"Recomendar {link}"},
 {"id":"copy.shared.webSearch.vouch.active","value":"Recomendado"},
+{"id":"copy.shared.webSearch.vouch.activeFor","value":"Recomendado: {link}"},
 {"id":"copy.shared.webSearch.vouch.count","value":{"one":"{count} pessoa recomendou","other":"{count} pessoas recomendaram"}},
 {"id":"copy.shared.webSearch.vouch.failed","value":"Sua alteração não foi salva. Tente de novo."},
 {"id":"copy.shared.webSearch.vouch.formLabel","value":"Recomendar um link"},

@@ -8202,6 +8202,7 @@
 {"id":"copy.shared.webSearch.vouch.action","value":"Vouch"},
 {"id":"copy.shared.webSearch.vouch.actionFor","value":"Vouch for {link}"},
 {"id":"copy.shared.webSearch.vouch.active","value":"Vouched"},
+{"id":"copy.shared.webSearch.vouch.activeFor","value":"Vouched for {link}"},
 {"id":"copy.shared.webSearch.vouch.count","value":{"one":"{count} person vouched","other":"{count} people vouched"}},
 {"id":"copy.shared.webSearch.vouch.failed","value":"Your change was not saved. Try again."},
 {"id":"copy.shared.webSearch.vouch.formLabel","value":"Vouch for a link"},
