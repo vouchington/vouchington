@@ -74,7 +74,7 @@ vi.mock(
   import('@/components/news/news-filters'),
   () =>
     ({
-      NewsFilters: ({ children }: { children?: ReactNode }) => <>{children}</>,
+      NewsFilters: ({ children }: { children?: ReactNode }) => children,
     }) as unknown as typeof import('@/components/news/news-filters'),
 )
 
