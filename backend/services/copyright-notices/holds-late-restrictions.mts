@@ -1,4 +1,5 @@
 import { insertCopyrightActionIntents } from './action-intent-insertion.mts'
+import { lockCopyrightPlacementTransitions } from './action-delivery-placement-locking.mts'
 import type { TransactionQuery } from '@data-stores/psql/types'
 import sql from 'sql-template-strings'
 import {
@@ -7,7 +8,7 @@ import {
   type CopyrightImagePlacement,
 } from '@services/images/placements'
 import {
-  lockImageDeliveryMutation,
+  markImageDeliveryAuthorityStarted,
   prepublishImagePlacementDenialBatch,
 } from '@services/media-delivery-safety'
 import { assertMediaDeliveryLegalEnforcementEnabled } from '@modules/aws'
@@ -90,19 +91,22 @@ export async function activateLateCopyrightLegalHoldRestrictions(
     rows.push(...chunkRows)
   }
   if (rows.length === 0) return []
+  // Court filings lock both families together. Taking uploads first can invert that order.
+  await lockCopyrightPlacementTransitions(
+    rows.map(row => row.placement_id),
+    transaction,
+  )
   const images = rows.filter(row => !row.upload)
   const uploads = rows.filter(row => row.upload)
   const revisions = new Map<string, number>()
   if (uploads.length) {
-    // lock-reason: prevents: overlapping late holds locking the same uploads in opposite orders; writer: activateLateCopyrightLegalHoldRestrictions.
-    const locked = await transaction<{ id: string; revision: number; withheld: boolean }>(sql`
-      /* lockLateHoldUploads */
+    const liveUploads = await transaction<{ id: string; revision: number; withheld: boolean }>(sql`
+      /* readLateHoldUploads */
       SELECT id, revision, copyright_withheld_at IS NOT NULL AS withheld
       FROM media_placements
-      WHERE id = ANY(${uploads.map(row => row.placement_id)}::uuid[]) AND retired_at IS NULL
-      ORDER BY id FOR NO KEY UPDATE`)
-    for (const placement of locked.rows) revisions.set(placement.id, placement.revision)
-    const available = locked.rows.filter(row => !row.withheld)
+      WHERE id = ANY(${uploads.map(row => row.placement_id)}::uuid[]) AND retired_at IS NULL`)
+    for (const placement of liveUploads.rows) revisions.set(placement.id, placement.revision)
+    const available = liveUploads.rows.filter(row => !row.withheld)
     if (available.length)
       await transaction(sql`/* withholdLateHoldUploads */
         UPDATE media_placements SET copyright_withheld_at = CURRENT_TIMESTAMP, revision = revision + 1
@@ -117,11 +121,7 @@ export async function activateLateCopyrightLegalHoldRestrictions(
   if (!images.length)
     return (await insertCopyrightActionIntents(transaction, uploadIntents)).map(intent => intent.id)
   assertMediaDeliveryLegalEnforcementEnabled()
-  // Acquire all placement locks before reading revisions. Each denial uses one of those same
-  // placement IDs and runs in the same transaction, which has already marked delivery authority started.
-  await lockImageDeliveryMutation(transaction, {
-    placementIds: images.map(restriction => restriction.placement_id),
-  })
+  await markImageDeliveryAuthorityStarted(transaction)
   const placements = await getImagePlacementsForCopyright(
     images.map(restriction => restriction.placement_id),
     { query: transaction },

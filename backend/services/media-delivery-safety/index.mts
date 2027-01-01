@@ -2,6 +2,7 @@ export * from './delivery-registry.mts'
 export {
   assertImagesReadyForSurface,
   imageDeliveryAuthorityStartedSql,
+  markImageDeliveryAuthorityStarted,
 } from './asset-admission-lock.mts'
 export { lockImageDeliveryMutation } from './delivery-lock.mts'
 export { assertImageDeliveryTransaction } from './transaction-contract.mts'

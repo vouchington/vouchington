@@ -174,119 +174,122 @@ describe('copyright notice restoration holds', () => {
     [false, 2],
     [false, 100],
     [true, 2],
-  ] as const)('late hold mixed=%s batch=%i', async (mixed, batchSize) => {
-    async function runLateHold() {
-      const owner = mixed ? await createTestUserDirect() : undefined
-      const uploadId = owner
-        ? await completedUpload(owner.id, 'video/mp4', randomBytes(32))
-        : undefined
-      const { aggregate, assessment, claimant, moderator, notice } =
-        await createCopyrightRestorationHoldFixture(3, undefined, uploadId, owner)
-      const restrictions = []
-      for (const target of aggregate.targets) {
-        restrictions.push(
-          await acceptCopyrightNoticeAndImposeRestriction({
-            noticeId: notice.id,
-            targetId: target.id,
-            assessmentId: assessment.id,
-            imposedAt: new Date('2026-07-01T12:00:00.000Z'),
-            imposedById: moderator.id,
-          }),
-        )
-      }
-      const initialAggregate = await getCopyrightNoticePrivateAggregate(notice.id)
-      const initialWithholdIds = new Set(
-        (initialAggregate?.actionIntents ?? [])
-          .filter(intent => intent.action === 'withhold')
-          .map(intent => intent.id),
-      )
-      for (const intentId of initialWithholdIds) {
-        await expect(processCopyrightActionIntent(intentId, new Date())).resolves.toBe('applied')
-      }
-      const deadline = await createCompliantCounterNoticeDeadline({
-        claimant,
-        noticeId: notice.id,
-        moderator,
-        targetIds: aggregate.targets.map(target => target.id),
-      })
-      const restorationAt = new Date(deadline.earliest_restoration_at.getTime() + 60_000)
-      for (const [index, target] of aggregate.targets.entries()) {
-        const restore = await createEligibleCopyrightRestoreIntent({
+  ] as const)('locks a late hold as one set (mixed=%s batch=%i)', async (mixed, batchSize) => {
+    const owner = mixed ? await createTestUserDirect() : undefined
+    const uploadId = owner
+      ? await completedUpload(owner.id, 'video/mp4', randomBytes(32))
+      : undefined
+    const { aggregate, assessment, claimant, moderator, notice } =
+      await createCopyrightRestorationHoldFixture(3, undefined, uploadId, owner)
+    const restrictions = []
+    for (const target of aggregate.targets) {
+      restrictions.push(
+        await acceptCopyrightNoticeAndImposeRestriction({
           noticeId: notice.id,
           targetId: target.id,
-          restrictionId: restrictions[index]!.id,
-          deadlineId: deadline.id,
-          expectedPlacementRevision: target.placement_revision,
-          now: restorationAt,
-        })
-        await expect(processCopyrightActionIntent(restore.id, restorationAt)).resolves.toBe(
-          'applied',
-        )
-      }
-      const holdSubmission = await appendTestCopyrightNoticeSubmission({
-        noticeId: notice.id,
-        kind: 'court_or_ccb_hold',
-        receivedAt: new Date('2026-07-03T12:00:00.000Z'),
-        sourceKind: 'email',
-        submittedByUserId: null,
-        bodyCiphertext: `late-hold-multipage-${crypto.randomUUID()}`,
-      })
-      const sortedTargetIds = aggregate.targets.map(target => target.id).toSorted()
-      const unsortedTargetIds = [sortedTargetIds[2]!, sortedTargetIds[0]!, sortedTargetIds[1]!]
-      const restoreConfig = overrideDynamicConfigFieldsForTest(copyrightSweepConfig, {
-        batch_size: batchSize,
-      })
-      onTestFinished(restoreConfig)
-      try {
-        const captured = await runWithCapturedQueries(() =>
-          appendCopyrightLegalHoldAssessment({
-            currentUser: moderator,
-            submissionId: holdSubmission.id,
-            assessedAt: new Date(restorationAt.getTime() + 60_000),
-            fromOriginalClaimant: true,
-            proceedingKind: 'federal_court',
-            ccbClaimKind: null,
-            commencedAt: new Date('2026-07-03T11:00:00.000Z'),
-            receivedByDesignatedAgentAt: new Date('2026-07-03T12:00:00.000Z'),
-            sameMaterial: true,
-            targetIds: unsortedTargetIds,
-            rationale: 'Verified qualifying federal court filing for all targets.',
-          }),
-        )
-        const after = await getCopyrightNoticePrivateAggregate(notice.id)
-        const placements = await Promise.all(
-          aggregate.targets
-            .filter(target => target.placement_id !== uploadId)
-            .map(target => getImagePlacementForCopyright(target.placement_id)),
-        )
-        const uploadAllowed = uploadId
-          ? await canDeliverMediaObject(uploadId, `uploads/${uploadId}`)
-          : undefined
-        expect(uploadAllowed).toBe(mixed ? false : undefined)
-        const activationChunks = captured.queries
-          .filter(query => query.text.includes('activateLateCopyrightLegalHoldRestrictions'))
-          .map(query => query.values?.[0] as string[])
-        return {
-          sortedTargetIds,
-          activationChunks,
-          activeRestrictionCount:
-            after?.restrictions.filter(restriction => restriction.lifted_at === null).length ?? 0,
-          newWithholdIntentCount:
-            after?.actionIntents.filter(
-              intent => intent.action === 'withhold' && !initialWithholdIds.has(intent.id),
-            ).length ?? 0,
-          withheldFlags: placements.map(placement => placement?.withheld ?? false),
-        }
-      } finally {
-        restoreConfig()
-      }
+          assessmentId: assessment.id,
+          imposedAt: new Date('2026-07-01T12:00:00.000Z'),
+          imposedById: moderator.id,
+        }),
+      )
     }
-
-    const page = await runLateHold()
-    const ids = page.sortedTargetIds
-    expect(page.activationChunks).toEqual(batchSize === 2 ? [ids.slice(0, 2), ids.slice(2)] : [ids])
-    expect(page.activeRestrictionCount).toBe(3)
-    expect(page.newWithholdIntentCount).toBe(3)
-    expect(page.withheldFlags).toEqual(mixed ? [true, true] : [true, true, true])
+    const initialAggregate = await getCopyrightNoticePrivateAggregate(notice.id)
+    const initialWithholdIds = new Set(
+      (initialAggregate?.actionIntents ?? [])
+        .filter(intent => intent.action === 'withhold')
+        .map(intent => intent.id),
+    )
+    for (const intentId of initialWithholdIds) {
+      await expect(processCopyrightActionIntent(intentId, new Date())).resolves.toBe('applied')
+    }
+    const deadline = await createCompliantCounterNoticeDeadline({
+      claimant,
+      noticeId: notice.id,
+      moderator,
+      targetIds: aggregate.targets.map(target => target.id),
+    })
+    const restorationAt = new Date(deadline.earliest_restoration_at.getTime() + 60_000)
+    for (const [index, target] of aggregate.targets.entries()) {
+      const restore = await createEligibleCopyrightRestoreIntent({
+        noticeId: notice.id,
+        targetId: target.id,
+        restrictionId: restrictions[index]!.id,
+        deadlineId: deadline.id,
+        expectedPlacementRevision: target.placement_revision,
+        now: restorationAt,
+      })
+      await expect(processCopyrightActionIntent(restore.id, restorationAt)).resolves.toBe('applied')
+    }
+    const holdSubmission = await appendTestCopyrightNoticeSubmission({
+      noticeId: notice.id,
+      kind: 'court_or_ccb_hold',
+      receivedAt: new Date('2026-07-03T12:00:00.000Z'),
+      sourceKind: 'email',
+      submittedByUserId: null,
+      bodyCiphertext: `late-hold-multipage-${crypto.randomUUID()}`,
+    })
+    const sortedTargetIds = aggregate.targets.map(target => target.id).toSorted()
+    const unsortedTargetIds = [sortedTargetIds[2]!, sortedTargetIds[0]!, sortedTargetIds[1]!]
+    const restoreConfig = overrideDynamicConfigFieldsForTest(copyrightSweepConfig, {
+      batch_size: batchSize,
+    })
+    onTestFinished(restoreConfig)
+    const captured = await runWithCapturedQueries(() =>
+      appendCopyrightLegalHoldAssessment({
+        currentUser: moderator,
+        submissionId: holdSubmission.id,
+        assessedAt: new Date(restorationAt.getTime() + 60_000),
+        fromOriginalClaimant: true,
+        proceedingKind: 'federal_court',
+        ccbClaimKind: null,
+        commencedAt: new Date('2026-07-03T11:00:00.000Z'),
+        receivedByDesignatedAgentAt: new Date('2026-07-03T12:00:00.000Z'),
+        sameMaterial: true,
+        targetIds: unsortedTargetIds,
+        rationale: 'Verified qualifying federal court filing for all targets.',
+      }),
+    )
+    // A court filing can take the same placements in ID order across both families.
+    const activation = captured.queries.findLastIndex(query =>
+      query.text.includes('activateLateCopyrightLegalHoldRestrictions'),
+    )
+    const delivery = captured.queries.slice(activation + 1)
+    expect(delivery[0]?.text).toContain('lockCopyrightPlacementTransitions')
+    expect(delivery[0]?.text).toContain('ORDER BY id FOR UPDATE')
+    expect(new Set(delivery[0]?.values?.[0] as string[])).toEqual(
+      new Set(aggregate.targets.map(target => target.placement_id)),
+    )
+    const marker = delivery.findIndex(query =>
+      query.text.includes('markImageDeliveryAuthorityStarted'),
+    )
+    expect(marker).toBeGreaterThan(0)
+    expect(
+      delivery.findIndex(query => query.text.includes('getImagePlacementsForCopyright')),
+    ).toBeGreaterThan(marker)
+    const after = await getCopyrightNoticePrivateAggregate(notice.id)
+    const placements = await Promise.all(
+      aggregate.targets
+        .filter(target => target.placement_id !== uploadId)
+        .map(target => getImagePlacementForCopyright(target.placement_id)),
+    )
+    const uploadAllowed = uploadId
+      ? await canDeliverMediaObject(uploadId, `uploads/${uploadId}`)
+      : undefined
+    expect(uploadAllowed).toBe(mixed ? false : undefined)
+    const activationChunks = captured.queries
+      .filter(query => query.text.includes('activateLateCopyrightLegalHoldRestrictions'))
+      .map(query => query.values?.[0] as string[])
+    expect(activationChunks).toEqual(
+      batchSize === 2 ? [sortedTargetIds.slice(0, 2), sortedTargetIds.slice(2)] : [sortedTargetIds],
+    )
+    expect(after?.restrictions.filter(row => row.lifted_at === null)).toHaveLength(3)
+    expect(
+      after?.actionIntents.filter(
+        intent => intent.action === 'withhold' && !initialWithholdIds.has(intent.id),
+      ),
+    ).toHaveLength(3)
+    expect(placements.map(placement => placement?.withheld)).toEqual(
+      mixed ? [true, true] : [true, true, true],
+    )
   })
 })
