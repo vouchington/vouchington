@@ -25,6 +25,8 @@ describe('warmNewsFeedConnections', () => {
     const warmed = statements.take()
 
     await request.get('/api/v1/feeds/rss_feed_items/any?limit=25&media_type=article').expect(200)
+    // Inline reading asks for a shorter page.
+    await request.get('/api/v1/feeds/rss_feed_items/any?limit=10&media_type=article').expect(200)
     await request.get('/api/v1/communities?limit=3').expect(200)
     const issued = statements.take()
 

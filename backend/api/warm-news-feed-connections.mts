@@ -115,7 +115,8 @@ async function buildStatements(): Promise<{
   readStatements: Statement[]
   writeStatements: Statement[]
 }> {
-  // The story expansion limit is part of its SQL text, so the configured value must be loaded.
+  // Story expansion writes its configured limits into the SQL text, so they must be loaded first.
+  // Other configured limits in these statements are bound parameters, which leave the text alone.
   await storyRelatedItemsConfig.waitForInitialization()
 
   const viewer = { id: uuidv7(), roles: [] } as unknown as PrivateUser
@@ -124,12 +125,15 @@ async function buildStatements(): Promise<{
   const storyResults = [
     { id: itemId, entity_id: itemId, story_id: storyId, delivery_type: 'direct' as const },
   ]
-  // What the web news page sends, through the route's own parsers.
-  const feedOptions = {
-    ...rssFeedItemFeedParser.parse({ media_type: 'article', limit: '25' }),
-    ...(await parseHashtagFeedSearchOptions({})),
+  // What the web news page sends, through the route's own parsers: a compact page, and a shorter
+  // one for inline reading (web/lib/reader-page-size.ts).
+  const hashtagOptions = await parseHashtagFeedSearchOptions({})
+  const feedOptionsFor = (limit: '25' | '10') => ({
+    ...rssFeedItemFeedParser.parse({ media_type: 'article', limit }),
+    ...hashtagOptions,
     feed_type: 'any' as const,
-  }
+  })
+  const feedOptions = feedOptionsFor('25')
 
   const itemsById: Statement = client => getRssFeedItemsByIdBatch([itemId], { client })
   return {
@@ -138,6 +142,8 @@ async function buildStatements(): Promise<{
       client => getStoriesByIdBatch([storyId], { client }),
       client => getStoryPreviews(viewer, storyResults, { client }),
       client => getFeedStoryExpansions(viewer, storyResults, feedOptions, { client }),
+      // Its story window puts the page size into the SQL text, so each size is its own statement.
+      client => getFeedStoryExpansions(viewer, storyResults, feedOptionsFor('10'), { client }),
       client => getVisiblePostStoryIdsByStoryIds(viewer, [storyId], { client }),
       client => getPostIdsByUrlIds(viewer, [uuidv7()], { client }),
       client => getRssFeedItemEmbedsByItems([{ id: itemId, url: { id: uuidv7() } }], { client }),
