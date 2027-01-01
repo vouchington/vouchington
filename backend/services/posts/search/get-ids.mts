@@ -26,7 +26,7 @@ type PostSearchResponse = {
 export async function getPostIds(
   currentUser?: BasicUser,
   options: PostSearchOptions = {},
-  database: Pick<QueryOptions, 'query'> = {},
+  database: Pick<QueryOptions, 'query'> & { firstVectorWindowOnly?: boolean } = {},
 ): Promise<PostSearchResponse> {
   if (options.similar_rss_feed_item_id !== undefined && !isUUID(options.similar_rss_feed_item_id)) {
     throw createHttpError(400, 'similar_rss_feed_item_id must be a valid UUID')
@@ -51,7 +51,9 @@ export async function getPostIds(
   // mirror the builder's SELECT decision (embedding presence required, not just query string).
   let semanticSearchEmbedding: number[] | undefined
   if (hasSemanticSearchFn(options)) {
-    semanticSearchEmbedding = await getCachedSearchEmbedding(options.semantic_search_query!)
+    semanticSearchEmbedding =
+      options.semanticSearchEmbedding ??
+      (await getCachedSearchEmbedding(options.semantic_search_query!))
   }
   const hasSemanticSearch = hasSemanticSearchFn(options) && semanticSearchEmbedding !== undefined
   const hasRankingScore =

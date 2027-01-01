@@ -1,0 +1,94 @@
+import { describe, expect, it, vi } from 'vitest'
+import { useFeatureFlags } from '@voucha/test-helpers/feature-flags'
+import {
+  addDummyEmbeddingToPost,
+  addDummyEmbeddingToRssFeedItem,
+  createTestUser,
+  createTestPost,
+  insertTestRssFeedDirect,
+  insertEntityRelation,
+  makeRandomEmbedding,
+  makeNearbyEmbedding,
+} from '@voucha/test-helpers'
+import { upsertRssFeedItems } from '@services/rss-feed-items/upsert'
+import { searchOmnisearch } from './omnisearch.mts'
+
+describe('default omnisearch', () => {
+  it('keeps signed-in search lexical by default', async () => {
+    const lookup = vi.fn<(query: string) => Promise<number[]>>(async () => makeRandomEmbedding())
+    await searchOmnisearch(
+      { currentUser: await createTestUser(), textSearchQuery: 'weather' },
+      lookup,
+    )
+    expect(lookup).not.toHaveBeenCalled()
+  })
+})
+describe('semantic omnisearch', () => {
+  useFeatureFlags('semanticOmnisearch')
+
+  it('skips anonymous searches', async () => {
+    const lookup = vi.fn<(query: string) => Promise<number[]>>(async () => makeRandomEmbedding())
+    await searchOmnisearch({ textSearchQuery: 'weather' }, lookup)
+    expect(lookup).not.toHaveBeenCalled()
+  })
+
+  it('shares a vector across both sections and excludes private, muted and blocked matches', async () => {
+    const currentUser = await createTestUser()
+    const user = await createTestUser()
+    const vector = makeRandomEmbedding()
+    const lookup = vi.fn<(query: string) => Promise<number[]>>(async () => vector)
+    const textSearchQuery = `weather${crypto.randomUUID().replaceAll('-', '')}`
+    const word = await createTestPost({ user, title: textSearchQuery, markdown: textSearchQuery })
+    const post = await createTestPost({ user, title: 'Rain', markdown: 'Storms approaching' })
+    const hidden = await createTestPost({
+      user,
+      title: 'Snow',
+      markdown: 'Cold front',
+      privacy: 'private',
+      broadcast: 'followers',
+    })
+    const muted = await createTestUser()
+    const blocked = await createTestUser()
+    await insertEntityRelation('relation__user__mute__user', currentUser.id, muted.id)
+    await insertEntityRelation('relation__user__block__user', currentUser.id, blocked.id)
+    const mutedPost = await createTestPost({ user: muted, title: 'Clouds', markdown: 'Overcast' })
+    const blockedPost = await createTestPost({
+      user: blocked,
+      title: 'Hail',
+      markdown: 'Icy roads',
+    })
+    for (const row of [post, hidden, mutedPost, blockedPost])
+      await addDummyEmbeddingToPost(row.id, { embedding: makeNearbyEmbedding(vector) })
+    const feed = await insertTestRssFeedDirect({})
+    const [item] = await upsertRssFeedItems(feed.id, [
+      {
+        title: 'Sunshine',
+        link: `https://example.com/${crypto.randomUUID()}`,
+        guid: crypto.randomUUID(),
+        pubDate: new Date().toISOString(),
+      },
+    ])
+    await addDummyEmbeddingToRssFeedItem(item.id, { embedding: makeNearbyEmbedding(vector) })
+    const result = await searchOmnisearch({ currentUser, textSearchQuery, limit: 10 }, lookup)
+    expect(lookup).toHaveBeenCalledTimes(1)
+    expect(result.posts.map(row => row.id)).toEqual([word.id, post.id])
+    expect(result.news.map(row => row.id)).toContain(item.id)
+  })
+
+  it.each(['failure', 'timeout'])('preserves word matches on %s', async mode => {
+    const currentUser = await createTestUser()
+    const textSearchQuery = `rain${crypto.randomUUID().replaceAll('-', '')}`
+    const post = await createTestPost({
+      user: currentUser,
+      title: textSearchQuery,
+      markdown: textSearchQuery,
+    })
+    const lookup = vi.fn<(query: string) => Promise<number[]>>(async () => {
+      if (mode === 'failure') throw new Error('quota exceeded')
+      return Promise.withResolvers<number[]>().promise
+    })
+    const result = await searchOmnisearch({ currentUser, textSearchQuery }, lookup)
+    expect(lookup).toHaveBeenCalledTimes(1)
+    expect(result.posts.map(row => row.id)).toContain(post.id)
+  })
+})

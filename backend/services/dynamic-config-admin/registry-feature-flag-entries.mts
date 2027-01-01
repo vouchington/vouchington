@@ -29,6 +29,9 @@ export const featureFlagDynamicConfigRegistryEntries = [
         description:
           'Moderation queue claims: the claim routes and MCP tools, claim details on queue reads, and the web buttons and badges.',
       },
+      semanticOmnisearch: {
+        description: 'Fill open post and news slots in signed-in omnisearch with semantic matches.',
+      },
       reportIntegrityDetection: {
         description:
           'Checks new reports for mass-report campaigns, including the backfill. Staff report-integrity screens stay available either way.',

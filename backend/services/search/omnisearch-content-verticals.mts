@@ -12,7 +12,10 @@ type PostVerticalResult = {
   page_info: Awaited<ReturnType<typeof getPostIds>>['page_info']
 }
 
-export async function searchPostsVertical(options: OmnisearchOptions): Promise<PostVerticalResult> {
+export async function searchPostsVertical(
+  options: OmnisearchOptions,
+  embedding?: number[],
+): Promise<PostVerticalResult> {
   const {
     currentUser,
     textSearchQuery,
@@ -30,15 +33,25 @@ export async function searchPostsVertical(options: OmnisearchOptions): Promise<P
   }
   const params = {
     pasted_url_id: options.pastedUrlId ?? undefined,
-    text_search_query: options.pastedUrlId ? undefined : textSearchQuery,
+    text_search_query: embedding || options.pastedUrlId ? undefined : textSearchQuery,
     hashtag_topic_ids: hashtagTopicIds?.length ? hashtagTopicIds : undefined,
     hashtag_alias_ids: hashtagAliasIds?.length ? hashtagAliasIds : undefined,
     limit,
-    exclude_for_user_id: options.pastedUrlId ? currentUser?.id : undefined,
+    exclude_for_user_id: embedding || options.pastedUrlId ? currentUser?.id : undefined,
     after: postAfter,
   }
   const { results, page_info } = currentUser
-    ? await getPostIds(currentUser, params)
+    ? await getPostIds(
+        currentUser,
+        embedding
+          ? {
+              ...params,
+              semantic_search_query: textSearchQuery,
+              semanticSearchEmbedding: embedding,
+            }
+          : params,
+        { firstVectorWindowOnly: !!embedding },
+      )
     : await getPostIdsCached(params)
   if (results.length === 0) return { results: [], page_info }
   const postsById = indexById(
@@ -71,6 +84,7 @@ export async function searchPostsVertical(options: OmnisearchOptions): Promise<P
 
 export async function searchNewsVertical(
   options: OmnisearchOptions,
+  embedding?: number[],
 ): Promise<OmnisearchNewsItem[]> {
   const {
     currentUser,
@@ -83,13 +97,21 @@ export async function searchNewsVertical(
   if (hasUnknownHashtag) return []
   const params = {
     pasted_url_id: options.pastedUrlId ?? undefined,
-    text_search_query: options.pastedUrlId ? undefined : textSearchQuery,
+    text_search_query: embedding || options.pastedUrlId ? undefined : textSearchQuery,
     hashtag_topic_ids: hashtagTopicIds?.length ? hashtagTopicIds : undefined,
     hashtag_alias_ids: hashtagAliasIds?.length ? hashtagAliasIds : undefined,
     limit,
   }
   const { results } = currentUser
-    ? await searchRssFeedItems(params)
+    ? await searchRssFeedItems(
+        embedding
+          ? {
+              ...params,
+              semantic_search_query: textSearchQuery,
+              dependencies: { getCachedSearchEmbedding: async () => embedding },
+            }
+          : params,
+      )
     : await searchRssFeedItemsCached(params)
   if (results.length === 0) return []
   const itemsById = indexById(await getRssFeedItemByIdCachedBatch(results.map(result => result.id)))
