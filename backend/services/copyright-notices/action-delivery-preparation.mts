@@ -1,4 +1,4 @@
-import { lockRestoreForPreparation } from './action-delivery-restore-locks.mts'
+import { lockActionForPreparation } from './action-delivery-preparation-locks.mts'
 import { applyPrivateUploadAction } from './action-delivery-upload.mts'
 import { prepareUnavailableCopyrightRestore } from './action-delivery-preparation-unavailable.mts'
 import {
@@ -32,12 +32,10 @@ import {
 
 export async function prepareCopyrightAction(intent: CopyrightClaimedActionIntent, now: Date) {
   return withCopyrightPreparationTransaction(async transaction => {
-    let legal = await readCopyrightActionPreparation(intent.id, intent.lease_token, transaction)
-    if (!legal) return commitCopyrightPreparationOutcome(transaction, 'not_claimed')
-    if (legal.action === 'restore') {
-      legal = await lockRestoreForPreparation(intent, legal, transaction)
-      if (!legal) return 'not_claimed'
-    }
+    const initial = await readCopyrightActionPreparation(intent.id, intent.lease_token, transaction)
+    if (!initial) return commitCopyrightPreparationOutcome(transaction, 'not_claimed')
+    let legal = await lockActionForPreparation(intent, initial, transaction)
+    if (!legal) return 'not_claimed'
     if (legal.action === 'withhold' && legal.restriction_lifted_at !== null)
       return completeLiftedCopyrightWithhold({
         intentId: intent.id,

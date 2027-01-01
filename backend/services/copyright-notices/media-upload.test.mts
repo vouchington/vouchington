@@ -1,3 +1,10 @@
+import { rewritePostgresTransactionRowsForTest } from '@voucha/test-helpers/injected-postgres-transactions'
+import { recoverBlockedCopyrightHoldRestoration } from './hold-restoration-recovery.mts'
+import { purgeCopyrightCase } from './retention-case-purge-page.mts'
+import {
+  readUploadMatchPurgePages,
+  useCopyrightCasePurgePageSize,
+} from '@voucha/test-helpers/services/copyright-notices/retention-case-purge-fixture'
 import { deleteMediaUpload } from '@services/images/media-uploads'
 import { readCopyrightStaydownEntries } from '@voucha/test-helpers/data-stores/psql/copyright-staydown'
 import {
@@ -10,6 +17,7 @@ import { describe, expect, it } from 'vitest'
 import {
   completedUpload,
   countUploadMatches,
+  observeUploadCaseLock,
 } from '@voucha/test-helpers/entities/copyright-uploads'
 import { createTestUserDirect } from '@voucha/test-helpers'
 import { useFeatureFlags } from '@voucha/test-helpers/feature-flags'
@@ -25,6 +33,75 @@ import { randomBytes } from 'node:crypto'
 
 describe('private upload copyright', () => {
   useFeatureFlags('privateMediaUploads')
+  const setPageSize = useCopyrightCasePurgePageSize()
+  it('excludes a concurrent case writer before locking the upload', async () => {
+    const owner = await createTestUserDirect()
+    const id = await completedUpload(owner.id, 'audio/wav', randomBytes(32))
+    const { notice, intent } = await restrictUpload(id)
+    const { locks, stop } = observeUploadCaseLock(id, notice.id)
+    try {
+      expect(await processCopyrightActionIntent(intent.id)).toBe('applied')
+      expect(locks).toEqual([true])
+    } finally {
+      stop()
+    }
+  })
+  it('records both notices at the same upload revision', async () => {
+    const owner = await createTestUserDirect()
+    const id = await completedUpload(owner.id, 'audio/wav', randomBytes(32))
+    const first = await restrictUpload(id)
+    const second = await restrictUpload(id)
+    for (const row of [first, second]) {
+      expect(await processCopyrightActionIntent(row.intent.id)).toBe('applied')
+      const current = await getCopyrightNoticePrivateAggregate(row.notice.id)
+      expect(current?.lifecycleEvents.map(event => event.change_type)).toContain(
+        'placement_withheld',
+      )
+    }
+  })
+  it('blocks a one-row purge page with an active upload match', async () => {
+    await setPageSize(1)
+    const owner = await createTestUserDirect()
+    const digest = randomBytes(32)
+    const id = await completedUpload(owner.id, 'audio/wav', digest)
+    const { notice, intent } = await restrictUpload(id)
+    await processCopyrightActionIntent(intent.id)
+    const copy = await completedUpload(owner.id, 'audio/wav', digest)
+    expect(await countUploadMatches(copy)).toBe(1)
+    expect(await purgeCopyrightCase(notice.id, new Date('2100-01-01'))).toBe(false)
+    // Other blockers can short-circuit verification before the match phase.
+    expect(await readUploadMatchPurgePages(notice.id)).toEqual([1, 0])
+  })
+  it.each([false, true])(
+    'creates a late upload hold intent when already withheld is %s',
+    async overlap => {
+      const owner = await createTestUserDirect()
+      const id = await completedUpload(owner.id, 'audio/wav', randomBytes(32))
+      const row = await restrictUpload(id)
+      const other = overlap ? await restrictUpload(id) : undefined
+      expect(await processCopyrightActionIntent(row.intent.id)).toBe('applied')
+      const { now, restore } = await createCounterNoticeRestoreIntent({
+        claimant: owner,
+        moderator: row.moderator,
+        noticeId: row.notice.id,
+        targetId: row.targetId,
+        restrictionId: row.restriction.id,
+        placementRevision: 0,
+      })
+      expect(await processCopyrightActionIntent(restore.id, now)).toBe('applied')
+      expect(await canDeliverMediaObject(id, `uploads/${id}`)).toBe(!other)
+      await imposeHold(row, now)
+      const current = await getCopyrightNoticePrivateAggregate(row.notice.id)
+      const late = current?.actionIntents.find(
+        intent => intent.action === 'withhold' && intent.id !== row.intent.id,
+      )
+      expect(late).toBeDefined()
+      expect(await processCopyrightActionIntent(late!.id, new Date(now.getTime() + 120000))).toBe(
+        'applied',
+      )
+      expect(await canDeliverMediaObject(id, `uploads/${id}`)).toBe(false)
+    },
+  )
   it.each(['video/mp4', 'audio/wav'])('withholds and restores %s', async type => {
     const owner = await createTestUserDirect()
     const digest = randomBytes(32)
@@ -113,7 +190,7 @@ describe('private upload copyright', () => {
     expect(await processCopyrightActionIntent(restore.id, now)).toBe('applied')
     expect(await canDeliverMediaObject(id, `uploads/${id}`)).toBe(false)
   })
-  it('replays a blocked upload restoration after dismissal', async () => {
+  it.each([false, true])('replays a blocked private restore (sweep=%s)', async sweep => {
     const owner = await createTestUserDirect()
     const id = await completedUpload(owner.id, 'audio/wav', randomBytes(32))
     const { notice, targetId, restriction, intent, moderator } = await restrictUpload(id)
@@ -132,7 +209,20 @@ describe('private upload copyright', () => {
       'not_claimed',
     )
     expect(await canDeliverMediaObject(id, `uploads/${id}`)).toBe(false)
-    await dismiss()
+    // Simulate an intent beyond the bounded immediate replay page.
+    const stop = rewritePostgresTransactionRowsForTest(
+      '/* selectBlockedCopyrightRestoreIntentIds */',
+      values => sweep && values.includes(notice.id),
+      () => [],
+    )
+    try {
+      await dismiss()
+    } finally {
+      stop()
+    }
+    expect(
+      await recoverBlockedCopyrightHoldRestoration(restore.id, new Date(now.getTime() + 210000)),
+    ).toBe(sweep ? 1 : 0)
     expect(await processCopyrightActionIntent(restore.id, new Date(now.getTime() + 240000))).toBe(
       'applied',
     )

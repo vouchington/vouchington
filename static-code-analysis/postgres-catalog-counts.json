@@ -2262,6 +2262,7 @@
     "copyright_staydown_matches.copyright_staydown_match_unique",
     "copyright_staydown_matches.copyright_staydown_matches_media_upload_id_copyright_staydo_key",
     "copyright_staydown_matches.copyright_staydown_matches_pkey",
+    "copyright_staydown_matches.idx_copyright_staydown_matches__entry_id",
     "copyright_staydown_matches.idx_copyright_staydown_matches__image",
     "copyright_staydown_matches.idx_copyright_staydown_matches__open",
     "copyright_staydown_matches.idx_copyright_staydown_matches__reviewed_by",

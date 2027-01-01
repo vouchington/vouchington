@@ -50,6 +50,7 @@ CREATE TABLE copyright_staydown_matches (
 CREATE INDEX idx_copyright_staydown_matches__image ON copyright_staydown_matches (image_id);
 CREATE INDEX idx_copyright_staydown_matches__uploaded_by ON copyright_staydown_matches (uploaded_by_id);
 CREATE INDEX idx_copyright_staydown_matches__reviewed_by ON copyright_staydown_matches (reviewed_by_id) WHERE reviewed_by_id IS NOT NULL;
+CREATE INDEX idx_copyright_staydown_matches__entry_id ON copyright_staydown_matches (copyright_staydown_entry_id, id);
 CREATE INDEX idx_copyright_staydown_matches__open
   ON copyright_staydown_matches (copyright_staydown_entry_id, id)
   WHERE reviewed_at IS NULL;
@@ -65,9 +66,9 @@ COMMENT ON COLUMN copyright_staydown_entries.sha_256 IS 'SHA-256 of the original
 COMMENT ON COLUMN copyright_staydown_entries.perceptual_hash IS '64-bit difference hash (dHash) of the image, for near-duplicate matching by Hamming distance. Populated only when copyright.staydownMatching is on; null until computed or when the image is too flat to hash.';
 COMMENT ON COLUMN copyright_staydown_entries.exact_backfill_asset_cursor IS 'Last image or media upload ID scanned by the exact-copy backfill for this entry; null before the first page commits.';
 COMMENT ON COLUMN copyright_staydown_entries.exact_backfill_completed_at IS 'When the exact-copy backfill finished scanning existing assets for this entry; null while pending.';
-COMMENT ON TABLE copyright_staydown_matches IS 'An image copy (uploaded before or after confirmation) that matched a staydown entry, shown to staff until a moderator marks it reviewed. Never blocks an upload or post. Exact matches run regardless of copyright.staydownMatching; perceptual matches wait for that switch. One row per entry, image and uploader, so a reviewed match is never reopened by a replay. Deleted with its entry when the restriction is lifted.';
-COMMENT ON COLUMN copyright_staydown_matches.copyright_staydown_entry_id IS 'The registered image the copy matched; it leads to the case staff review.';
-COMMENT ON COLUMN copyright_staydown_matches.image_id IS 'Retained identity of the matching image record whose file hash or perceptual hash matched the registered entry.';
+COMMENT ON TABLE copyright_staydown_matches IS 'A copy of an image or private upload (uploaded before or after confirmation) that matched a staydown entry, shown to staff until a moderator marks it reviewed. Never blocks an upload or post. Exact matches run regardless of copyright.staydownMatching; perceptual matches wait for that switch. One row per entry and upload or per entry, image and uploader, so a reviewed match is never reopened by a replay. Deleted with its entry when the restriction is lifted.';
+COMMENT ON COLUMN copyright_staydown_matches.copyright_staydown_entry_id IS 'The registered image or private upload the copy matched; it leads to the case staff review.';
+COMMENT ON COLUMN copyright_staydown_matches.image_id IS 'Matching image identity, null for private uploads.';
 
 COMMENT ON COLUMN copyright_staydown_matches.uploaded_by_id IS 'The user who uploaded the matching bytes.';
 COMMENT ON COLUMN copyright_staydown_matches.match_kind IS 'exact (same SHA-256) or perceptual (dHash within the documented Hamming distance).';

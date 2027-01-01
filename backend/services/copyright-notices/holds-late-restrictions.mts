@@ -1,4 +1,5 @@
 import { insertCopyrightActionIntents } from './action-intent-insertion.mts'
+import { lockCopyrightPlacementTransitions } from './action-delivery-placement-locking.mts'
 import type { TransactionQuery } from '@data-stores/psql/types'
 import sql from 'sql-template-strings'
 import {
@@ -7,7 +8,7 @@ import {
   type CopyrightImagePlacement,
 } from '@services/images/placements'
 import {
-  lockImageDeliveryMutation,
+  markImageDeliveryAuthorityStarted,
   prepublishImagePlacementDenialBatch,
 } from '@services/media-delivery-safety'
 import { assertMediaDeliveryLegalEnforcementEnabled } from '@modules/aws'
@@ -23,15 +24,13 @@ export async function activateLateCopyrightLegalHoldRestrictions(
 ): Promise<string[]> {
   const { batchSize } = getCopyrightSweepLimits()
   const sortedTargetIds = targetIds.toSorted()
-  const rows: Array<{ id: string; placement_id: string }> = []
+  type Restriction = { id: string; placement_id: string; upload: boolean }
+  const rows: Restriction[] = []
   for (let offset = 0; offset < sortedTargetIds.length; offset += batchSize) {
     const chunk = sortedTargetIds.slice(offset, offset + batchSize)
     // oxlint-disable no-await-in-loop -- chunked late-hold activation runs sequentially within this transaction
     // no-mistakes-disable-next-line query-reached-per-item: chunked by DynamicConfig batch_size (hard max 100) over targetIds
-    const { rows: chunkRows } = await transaction<{
-      id: string
-      placement_id: string
-    }>(sql`
+    const { rows: chunkRows } = await transaction<Restriction>(sql`
       /* activateLateCopyrightLegalHoldRestrictions */
       WITH prior AS (
         SELECT DISTINCT ON (r.copyright_notice_target_id)
@@ -83,42 +82,51 @@ export async function activateLateCopyrightLegalHoldRestrictions(
         ) SELECT active.id, ${assessmentId} FROM active_restrictions active
         ORDER BY active.id ASC NULLS LAST
         ON CONFLICT ON CONSTRAINT copyright_legal_hold_restrictions_pkey DO NOTHING
-      ) SELECT inserted.id, target.placement_id
+      ) SELECT inserted.id, target.placement_id, binding.media_upload_id IS NOT NULL AS upload
         FROM inserted JOIN copyright_notice_targets target ON target.id = inserted.copyright_notice_target_id
+        LEFT JOIN copyright_notice_target_images binding ON binding.copyright_notice_target_id = target.id
         LIMIT ${batchSize}
     `)
     // oxlint-enable no-await-in-loop
     rows.push(...chunkRows)
   }
   if (rows.length === 0) return []
-  const uploadRows = await transaction<{ id: string; revision: number }>(sql`
-    /* withholdLateHoldUploads */
-    UPDATE media_placements placement SET copyright_withheld_at = CURRENT_TIMESTAMP, revision = revision + 1
-    FROM retained_image_placement_bindings binding
-    WHERE placement.id = ANY(${rows.map(row => row.placement_id)}::uuid[])
-      AND binding.placement_id = placement.id AND binding.media_upload_id IS NOT NULL
-      AND placement.retired_at IS NULL AND placement.copyright_withheld_at IS NULL
-    RETURNING placement.id, placement.revision`)
-  const revisions = new Map(uploadRows.rows.map(row => [row.id, row.revision]))
-  const uploadIntents = rows.flatMap(row => {
+  // Court filings lock both families together. Taking uploads first can invert that order.
+  await lockCopyrightPlacementTransitions(
+    rows.map(row => row.placement_id),
+    transaction,
+  )
+  const images = rows.filter(row => !row.upload)
+  const uploads = rows.filter(row => row.upload)
+  const revisions = new Map<string, number>()
+  if (uploads.length) {
+    const liveUploads = await transaction<{ id: string; revision: number; withheld: boolean }>(sql`
+      /* readLateHoldUploads */
+      SELECT id, revision, copyright_withheld_at IS NOT NULL AS withheld
+      FROM media_placements
+      WHERE id = ANY(${uploads.map(row => row.placement_id)}::uuid[]) AND retired_at IS NULL`)
+    for (const placement of liveUploads.rows) revisions.set(placement.id, placement.revision)
+    const available = liveUploads.rows.filter(row => !row.withheld)
+    if (available.length)
+      await transaction(sql`/* withholdLateHoldUploads */
+        UPDATE media_placements SET copyright_withheld_at = CURRENT_TIMESTAMP, revision = revision + 1
+        WHERE id = ANY(${available.map(row => row.id)}::uuid[])`)
+  }
+  const uploadIntents = uploads.flatMap(row => {
     const revision = revisions.get(row.placement_id)
     return revision === undefined
       ? []
       : [{ restrictionId: row.id, placementRevision: revision, action: 'withhold' as const }]
   })
-  if (uploadIntents.length === rows.length)
+  if (!images.length)
     return (await insertCopyrightActionIntents(transaction, uploadIntents)).map(intent => intent.id)
   assertMediaDeliveryLegalEnforcementEnabled()
-  // Acquire all placement locks before reading revisions. Each denial uses one of those same
-  // placement IDs and runs in the same transaction, which has already marked delivery authority started.
-  await lockImageDeliveryMutation(transaction, {
-    placementIds: rows.map(restriction => restriction.placement_id),
-  })
+  await markImageDeliveryAuthorityStarted(transaction)
   const placements = await getImagePlacementsForCopyright(
-    rows.map(restriction => restriction.placement_id),
+    images.map(restriction => restriction.placement_id),
     { query: transaction },
   )
-  const live = rows
+  const live = images
     .flatMap(restriction => {
       const placement = placements.get(restriction.placement_id)
       return placement && !placement.deleted ? [{ restriction, placement }] : []

@@ -1,3 +1,5 @@
+import { verifyCopyrightCaseChildPage } from '../../../services/copyright-notices/retention-case-purge-children.mts'
+import { COPYRIGHT_CASE_PURGE_PHASES } from '../../../services/copyright-notices/retention-case-purge-order.mts'
 import { randomInt } from 'node:crypto'
 import { beginTransaction, read, write } from '@data-stores/psql'
 import { testRationaleRetentionEligible } from '../../security-retention.mts'
@@ -178,4 +180,14 @@ export async function insertTestLateCopyrightLift(
     INSERT INTO copyright_restriction_administrator_lifts (
       copyright_restriction_id, lifted_at, lifted_by_id, rationale_ciphertext
     ) VALUES (${restrictionId}, CURRENT_TIMESTAMP, ${actorId}, 'v1:late-lift')`)
+}
+
+export async function readUploadMatchPurgePages(noticeId: string) {
+  await using query = await beginTransaction()
+  const phase = COPYRIGHT_CASE_PURGE_PHASES.findIndex(
+    ([table]) => table === 'copyright_staydown_matches',
+  )
+  const page = await verifyCopyrightCaseChildPage(query, noticeId, phase, undefined, 1)
+  const next = await verifyCopyrightCaseChildPage(query, noticeId, phase, page.childFrames, 1)
+  return [page.processed, next.processed]
 }
