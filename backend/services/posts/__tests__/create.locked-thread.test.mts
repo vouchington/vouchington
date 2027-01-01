@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeAll } from 'vitest'
 import { createPost } from '../create.mts'
-import { lockPost } from '../lock.mts'
+import { lockPost, unlockPost } from '../lock.mts'
+import { withCapturedTestQueries } from '@voucha/test-helpers/query-capture'
 import {
   createTestUser,
   createRandomString,
@@ -46,7 +47,7 @@ describe('create: locked thread enforcement', () => {
     })
   })
 
-  it('rejects nested reply when root post is locked', async () => {
+  it('rejects a locked root and checks nested reply eligibility in one read after unlock', async () => {
     const root = await createPost(creator, WEB_PROVENANCE, {
       title: 'Root for nested lock test',
       markdown: 'root content',
@@ -79,6 +80,21 @@ describe('create: locked thread enforcement', () => {
       message: 'This thread is locked',
       code: 'POST_THREAD_LOCKED',
     })
+    await unlockPost(root.id, creator.id)
+    const { result, queries } = await withCapturedTestQueries(() =>
+      createPost(creator, WEB_PROVENANCE, {
+        markdown: 'Thanks for replying',
+        post_type: 'comment',
+        parent_post_id: commentId,
+      }),
+    )
+    expect(result).toMatchObject({ root_post_id: root.id, parent_post_id: commentId })
+    const reads = queries.filter(
+      q => q.text.includes('/* getPostByAny */') || q.text.includes('/* resolveCommentScope'),
+    )
+    expect(reads).toHaveLength(2)
+    expect(reads[0]!.values).toContain(commentId)
+    expect(reads[1]!.values).toEqual([result.id])
   })
 
   it('rejects reply when the immediate parent comment is locked', async () => {

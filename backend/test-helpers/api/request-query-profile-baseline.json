@@ -297,14 +297,6 @@
   {
     "annotation": "getPostByAny",
     "maxCount": null,
-    "reason": "Comment creation reads the parent and, for a reply, the thread root inside the create transaction, then re-reads the new comment after its insert and side effects",
-    "permanent": true,
-    "code": "backend/services/posts/create/comment-scope.mts:43",
-    "routes": ["POST /api/v1/posts"]
-  },
-  {
-    "annotation": "getPostByAny",
-    "maxCount": null,
     "reason": "Approving a recommendation loads it for the pending check, then re-reads it on the primary after the approval commits to return the reviewed row",
     "permanent": true,
     "code": "backend/services/topic-recommendations/approve-topic-recommendation.mts:136",
