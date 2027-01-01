@@ -9,10 +9,11 @@ import {
   type Response,
 } from '@playwright/test'
 import { DESKTOP_VIEWPORT, PageLoadApiRequests } from '@vouchington/playwright'
-import { SHORT_WAIT_TIMEOUT_MS } from '../timeouts.mts'
 import { KNOWN_NARROW_OVERFLOW_BUG_PATTERNS, KNOWN_BARE_TITLE_BUG_PATTERNS } from './aliases.mts'
 import { ROUTE_SWEEP_MOBILE_VIEWPORT, type RouteSweepPersona } from './catalog.mts'
 import { assertRouteLayout } from './layout-invariants.mts'
+import { ROUTE_SWEEP_WIDE_VIEWPORT } from './margins.mts'
+import { assertNoNarrowOverflow } from './narrow-overflow.mts'
 
 /**
  * Narrow allowlist for known local-only browser noise.
@@ -75,6 +76,9 @@ async function assertSingleRoute(
 
   await assertRouteLayout(page, persona, route, 'desktop')
 
+  await page.setViewportSize(ROUTE_SWEEP_WIDE_VIEWPORT)
+  await assertRouteLayout(page, persona, route, '1512px')
+
   await page.setViewportSize(ROUTE_SWEEP_MOBILE_VIEWPORT)
   await expect(
     page.locator('main'),
@@ -82,39 +86,7 @@ async function assertSingleRoute(
   ).toHaveCount(1)
 
   if (!KNOWN_NARROW_OVERFLOW_BUG_PATTERNS[route.pattern]) {
-    await expect
-      .poll(
-        () =>
-          page.evaluate(() => {
-            const scrollWidth = document.documentElement.scrollWidth
-            const innerWidth = window.innerWidth
-            if (scrollWidth <= innerWidth) return 'ok'
-            const offenders: string[] = []
-            for (const el of document.querySelectorAll('*')) {
-              const rect = el.getBoundingClientRect()
-              if (rect.right > innerWidth + 1) {
-                const tag = el.tagName.toLowerCase()
-                const pw = el.getAttribute('data-pw')
-                const id = el.id ? `#${el.id}` : ''
-                const cls =
-                  typeof el.className === 'string'
-                    ? el.className.trim().split(/\s+/).slice(0, 3).join('.')
-                    : ''
-                offenders.push(
-                  `${tag}${id}${pw ? `[data-pw=${pw}]` : ''}${cls ? `.${cls}` : ''}@${Math.round(rect.right)}`,
-                )
-                if (offenders.length >= 5) break
-              }
-            }
-            return `scrollWidth=${scrollWidth} > innerWidth=${innerWidth}; offenders=[${offenders.join(', ')}]`
-          }),
-        {
-          message: `[${persona}] ${route.path} (320px): horizontal overflow detected`,
-          timeout: SHORT_WAIT_TIMEOUT_MS,
-          intervals: [50, 100],
-        },
-      )
-      .toBe('ok')
+    await assertNoNarrowOverflow(page, `[${persona}] ${route.path} (320px)`)
   }
 
   await assertRouteLayout(page, persona, route, '320px')
