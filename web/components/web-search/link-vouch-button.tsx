@@ -55,7 +55,11 @@ export function LinkVouchButton({ urlId, linkName, vouches, returnHref }: LinkVo
           size='touchSm'
           variant={vouchedUrlId === null ? 'outline' : 'secondary'}
           aria-pressed={vouchedUrlId !== null}
-          aria-label={t('shared.webSearch.vouch.actionFor', { link: linkName })}
+          aria-label={
+            vouchedUrlId === null
+              ? t('shared.webSearch.vouch.actionFor', { link: linkName })
+              : t('shared.webSearch.vouch.activeFor', { link: linkName })
+          }
           disabled={isSaving}
           onClick={toggle}
           data-pw='link-vouch-button'

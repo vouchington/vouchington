@@ -40,6 +40,7 @@ describe('LinkVouchButton', () => {
     const toggle = screen.getByRole('button', { name: 'Vouch for url-1' })
     fireEvent.click(toggle)
     await waitFor(() => expect(toggle).toHaveAttribute('aria-pressed', 'true'))
+    expect(toggle).toHaveAccessibleName('Vouched for url-1')
     expect(bookmarkEntity).toHaveBeenCalledWith('url', 'url-1', 'vouch')
     expect(screen.getByText(/^3 /u)).toBeInTheDocument()
 
@@ -51,7 +52,7 @@ describe('LinkVouchButton', () => {
 
   it('removes the vouch from the address the viewer vouched for', async () => {
     render(button('canonical', 'variant', 1))
-    const toggle = screen.getByRole('button', { name: 'Vouch for canonical' })
+    const toggle = screen.getByRole('button', { name: 'Vouched for canonical' })
     fireEvent.click(toggle)
     await waitFor(() => expect(toggle).toHaveAttribute('aria-pressed', 'false'))
     expect(unbookmarkEntity).toHaveBeenCalledWith('url', 'variant', 'vouch')

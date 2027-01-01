@@ -8207,6 +8207,7 @@
 {"descriptor":null,"id":"copy.shared.webSearch.vouch.action"},
 {"descriptor":null,"id":"copy.shared.webSearch.vouch.actionFor"},
 {"descriptor":null,"id":"copy.shared.webSearch.vouch.active"},
+{"descriptor":null,"id":"copy.shared.webSearch.vouch.activeFor"},
 {"descriptor":{"kind":"plural","numberParameters":["count"],"valueParameter":"count"},"id":"copy.shared.webSearch.vouch.count"},
 {"descriptor":null,"id":"copy.shared.webSearch.vouch.failed"},
 {"descriptor":null,"id":"copy.shared.webSearch.vouch.formLabel"},

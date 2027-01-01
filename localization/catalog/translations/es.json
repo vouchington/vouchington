@@ -8201,6 +8201,7 @@
 {"id":"copy.shared.webSearch.vouch.action","value":"Avalar"},
 {"id":"copy.shared.webSearch.vouch.actionFor","value":"Avalar {link}"},
 {"id":"copy.shared.webSearch.vouch.active","value":"Avalado"},
+{"id":"copy.shared.webSearch.vouch.activeFor","value":"Avalado: {link}"},
 {"id":"copy.shared.webSearch.vouch.count","value":{"one":"{count} persona lo avaló","other":"{count} personas lo avalaron"}},
 {"id":"copy.shared.webSearch.vouch.failed","value":"No se guardó el cambio. Inténtalo de nuevo."},
 {"id":"copy.shared.webSearch.vouch.formLabel","value":"Avalar un enlace"},

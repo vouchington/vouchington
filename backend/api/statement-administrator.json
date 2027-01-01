@@ -1588,8 +1588,8 @@
     }
   },
   "GET /api/v1/web-search": {
-    "cold": 2,
-    "warm": 1,
+    "cold": 4,
+    "warm": 3,
     "isolation": { "global": "Search token derived from the fixture author UUID" }
   },
   "GET /api/v1/websub/subscriptions/:id": {

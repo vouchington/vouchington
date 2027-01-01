@@ -94366,6 +94366,7 @@
 {"alias":"shared.webSearch.vouch.action","consumer":"web","pattern":"/web-search"},
 {"alias":"shared.webSearch.vouch.actionFor","consumer":"web","pattern":"/web-search"},
 {"alias":"shared.webSearch.vouch.active","consumer":"web","pattern":"/web-search"},
+{"alias":"shared.webSearch.vouch.activeFor","consumer":"web","pattern":"/web-search"},
 {"alias":"shared.webSearch.vouch.count","consumer":"web","pattern":"/web-search"},
 {"alias":"shared.webSearch.vouch.failed","consumer":"web","pattern":"/web-search"},
 {"alias":"shared.webSearch.vouch.formLabel","consumer":"web","pattern":"/web-search"},
