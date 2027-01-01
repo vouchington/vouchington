@@ -76,6 +76,16 @@ export const SOCIAL_CLAIMS = [
   { key: 'native.dotnet.profile.uploadAvatar', consumers: ['dotnet'] },
   { key: 'native.dotnet.profile.userSafety', consumers: ['dotnet'] },
   { key: 'native.dotnet.profile.videos', consumers: ['dotnet'] },
+  {
+    key: 'native.followerDistribution.noteRejected',
+    consumers: ['dotnet', 'swift'],
+    pending: true,
+  },
+  {
+    key: 'native.followerDistribution.unableToWithdraw',
+    consumers: ['dotnet', 'swift'],
+    pending: true,
+  },
   { key: 'native.swift.followerDistribution.actions', consumers: ['dotnet', 'swift'] },
   { key: 'native.swift.followerDistribution.allFollowers', consumers: ['dotnet', 'swift'] },
   { key: 'native.swift.followerDistribution.audience', consumers: ['swift'] },

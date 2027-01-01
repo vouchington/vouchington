@@ -164,6 +164,9 @@ export const nonWebClientEndpointRegistry: Record<string, ManifestEndpoint> = {
   'native.posts.followers.share': endpointFromClientHelper(() =>
     sharePostWithFollowers('post-abc'),
   ),
+  'native.posts.followers.share-moderated': endpointFromClientHelper(() =>
+    sharePostWithFollowers('post-abc', 'Example note'),
+  ),
   'native.posts.followers.send-selected': endpointFromClientHelper(() =>
     sendPostToFollowers('post-abc', {
       audience: 'selected_followers',
@@ -172,6 +175,13 @@ export const nonWebClientEndpointRegistry: Record<string, ManifestEndpoint> = {
   ),
   'native.rss-feed-items.followers.share': endpointFromClientHelper(() =>
     shareRssFeedItemWithFollowers('01900000-0000-7000-8000-000000000503'),
+  ),
+  'native.rss-feed-items.followers.send-moderated': endpointFromClientHelper(() =>
+    sendRssFeedItemToFollowers('01900000-0000-7000-8000-000000000503', {
+      audience: 'selected_followers',
+      recipient_user_ids: ['01900000-0000-7000-8000-000000000502'],
+      note: 'Example note',
+    }),
   ),
   'native.rss-feed-items.followers.send-selected': endpointFromClientHelper(() =>
     sendRssFeedItemToFollowers('01900000-0000-7000-8000-000000000503', {
