@@ -122,7 +122,7 @@ describe('reserved platform budget shard', () => {
         pnpm() { echo "unexpected Vitest"; return 1; }
         bun() {
           if [ "$2" = --eval ]; then echo 3; return; fi
-          if [ "$3" = --list ]; then shift; node "$@"; return; fi
+          if [ "$1" = --no-env-file ] && [ "$2" = test-helpers/bun-test/platform-stats.mts ]; then shift; node "$@"; return; fi
           echo "unexpected ordinary shard"
           return 1
         }

@@ -163,7 +163,7 @@ vitest_status=0
     fi
     mkdir -p coverage-bun
     status=0
-    node test-helpers/bun-test/platform-stats.mts --batch "coverage-bun/$project" --workers 1 "${coverage_args[@]}" || status=$?
+    bun --no-env-file test-helpers/bun-test/platform-stats.mts --batch "coverage-bun/$project" --workers 1 "${coverage_args[@]}" || status=$?
     python3 "$GITHUB_WORKSPACE/.github/workflows/backend-unit/merge.py" 0 "$project" "${budget_files[@]}" || exit 1
     exit "$status"
   else

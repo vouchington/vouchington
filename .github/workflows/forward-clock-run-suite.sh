@@ -46,12 +46,12 @@ if [ "$CI_SHARD" = budget ]; then
   # Run every budget file even after a test failure. Publish the completed reports before
   # propagating either a missing report or a failure during setup or teardown.
   project=backend-platform-stats-cache
-  files=$(node test-helpers/bun-test/platform-stats.mts --list)
+  files=$(bun --no-env-file test-helpers/bun-test/platform-stats.mts --list)
   test -n "$files"
   mapfile -t budget_files <<<"$files"
   mkdir -p coverage-bun
   status=0
-  node test-helpers/bun-test/platform-stats.mts --batch "coverage-bun/$project" --workers 1 || status=$?
+  bun --no-env-file test-helpers/bun-test/platform-stats.mts --batch "coverage-bun/$project" --workers 1 || status=$?
   export VITEST_TIMINGS_REPORT_FILE="coverage-bun/$project/timings.json"
   export VITEST_COVERAGE_ENABLED=false
   python3 "$GITHUB_WORKSPACE/.github/workflows/backend-unit/merge.py" 0 "$project" "${budget_files[@]}" || status=$?

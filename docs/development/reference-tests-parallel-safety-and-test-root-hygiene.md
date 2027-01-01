@@ -50,12 +50,12 @@ For a local Bun diagnostic, initialize the backend worktree, load its test envir
 
 ```sh
 source .env
-node test-helpers/bun-test/platform-stats.mts --list
-node test-helpers/bun-test/platform-stats.mts backend/api/v1/platform-stats/platform-stats.test.mts --junit platform-stats.junit.xml
-node test-helpers/bun-test/platform-stats.mts --batch /tmp/budget-reports --coverage
+bun --no-env-file test-helpers/bun-test/platform-stats.mts --list
+bun --no-env-file test-helpers/bun-test/platform-stats.mts backend/api/v1/platform-stats/platform-stats.test.mts --junit platform-stats.junit.xml
+bun --no-env-file test-helpers/bun-test/platform-stats.mts --batch /tmp/budget-reports --coverage
 ```
 
-Pass a new directory to `--batch`. Each file gets a subdirectory with JUnit XML and optional LCOV. The Node parent prepares the stores and AWS and GCS emulators once. Every file runs in its own Bun process with a fresh private Valkey container that the parent removes after the run. A batch runs one file at a time by default. Set `--workers 2` or `--workers 3` if the machine has room for multiple containers and processes.
+Pass a new directory to `--batch`. Each file gets a subdirectory with JUnit XML and optional LCOV. The Bun parent prepares the stores and AWS and GCS emulators once. Every file runs in its own Bun process with a fresh private Valkey container that the parent removes after the run. A batch runs one file at a time by default. Set `--workers 2` or `--workers 3` if the machine has room for multiple containers and processes.
 
 When a backend-unit selection includes any budget file, CI reserves the first shard for the entire Bun batch with one worker. The manual `bun_budget_trial` dispatch runs just this shard with diagnostics and coverage. Run `pnpm exec vitest run --project backend-platform-stats-cache` for comparison.
 
