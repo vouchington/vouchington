@@ -83,6 +83,7 @@ export async function warmNewsFeedConnections({
   }
 
   async function warm() {
+    // ast-grep-ignore: no-three-sequential-awaits -- both pools run the built statements, and warm one after the other so the warm-up sends the small database one statement at a time
     const { readStatements, writeStatements } = await buildStatements()
     await warmPool(read, readStatements).catch(onError)
     await warmPool(write, writeStatements).catch(onError)
