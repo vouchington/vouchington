@@ -27,6 +27,7 @@ import { expect, protectPlaywrightHookTimeouts, test, type Page } from '../../he
 
 // Old enough that no other test meets these articles at the top of /news.
 const PUBLISHED = Date.now() - 45 * 24 * 60 * 60 * 1000
+const EXCERPT = 'Article excerpt'
 const ERROR = 'An error occurred. Please try again.'
 
 let readerId = ''
@@ -68,7 +69,13 @@ test.describe('RSS item dialog failures', () => {
         rssFeedId: feed.id,
         urlId,
         guid,
-        itemData: { title, link: url, guid, isoDate: published.toISOString() },
+        itemData: {
+          title,
+          description: EXCERPT,
+          link: url,
+          guid,
+          isoDate: published.toISOString(),
+        },
         contentSha256: createHash('sha256').update(guid).digest(),
       })
       items.push({ id, urlId, title })
@@ -99,7 +106,7 @@ test.describe('RSS item dialog failures', () => {
     page
       .getByTestId('news-item-card')
       .filter({ hasText: items[index]!.title })
-      .getByTestId('news-item-show-more-link')
+      .getByRole('link', { name: EXCERPT, exact: true })
 
   async function openItem(page: Page, index: number) {
     await loginAsUser(page, readerId)

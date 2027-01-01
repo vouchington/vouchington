@@ -2,6 +2,7 @@ import { randomSuffix } from '@vouchington/playwright'
 import { createTestUser } from '../../../backend/test-helpers/index.mts'
 import {
   createTestStoryMembers,
+  setTestStoryMemberDescription,
   setTestStoryMemberTitle,
 } from '../../../backend/test-helpers/entities/story-member-pages.mts'
 import { loginAsUser } from '../../helpers/auth.mts'
@@ -76,13 +77,17 @@ test('the news list opens and steps through articles without a request', async (
 test.describe('a list that loads each article', () => {
   test.use({ allowErrorToasts: 'The intercepted navigation reports a load failure.' })
 
+  // These cards open from the excerpt; they have no Show more link.
+  const excerpt = (page: Page, itemId: string) => page.locator(`a[href*="rss_item=${itemId}"]`)
+
   async function openSaved(page: Page, index: number) {
     const ids = await seedArticles(`Saved article browser ${randomSuffix()}`)
+    await Promise.all(ids.map(id => setTestStoryMemberDescription(id, 'Article excerpt')))
     const reader = await createTestUser()
     await saveTestArticles(reader, ids)
     await loginAsUser(page, reader.id)
     await navigateTo(page, '/my/news-items/saved')
-    await opener(page, ids[index]!).click()
+    await excerpt(page, ids[index]!).click()
     const dialog = page.getByTestId('rss-feed-item-modal')
     await expect(dialog).toBeVisible()
     await expect(page).toHaveURL(showsArticle(ids[index]!))
@@ -100,7 +105,7 @@ test.describe('a list that loads each article', () => {
     await expect(dialog).toBeHidden()
     await expect(page).not.toHaveURL(/rss_item=/)
     await page.unroute('**/api/v1/rss-feed-items/*')
-    await opener(page, ids[0]!).click()
+    await excerpt(page, ids[0]!).click()
     await expect(page).toHaveURL(original)
     await expect(dialog).toBeVisible()
     await expect(dialog.getByRole('alert')).toHaveCount(0)
