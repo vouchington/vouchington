@@ -9,7 +9,12 @@ import { defineQueryContract, queryEnum, queryInteger, queryString } from '@vouc
 import { prepareQueryForValidation } from '@modules/pagination/prepare-query'
 import { getPageTitles, listVouchedLinks, getUrlVouchSummaries } from '@services/web-search'
 import app from '../../app.mts'
-import { parseJsonBody, requireAuth, validateRequestContract } from '../../response-helpers.mts'
+import {
+  parseJsonBody,
+  requireAuth,
+  requireAuthForSuspendedException,
+  validateRequestContract,
+} from '../../response-helpers.mts'
 
 const listQuery = defineQueryContract({
   query: queryString({ description: 'Address, title or site:example.com' }),
@@ -54,10 +59,10 @@ app.route('/api/v1/my/url-vouches').post(async (ctx: Context) => {
 })
 
 app.route('/api/v1/my/url-vouches/:id/note').patch(async (ctx: Context) => {
-  const user = await requireAuth(ctx, 'PATCH:/api/v1/my/url-vouches/:id/note')
+  const user = await requireAuthForSuspendedException(ctx, 'PATCH:/api/v1/my/url-vouches/:id/note')
   const body = (await parseJsonBody(ctx, '24kb')) as { note: string | null }
   validateRequestContract(ctx, 'PATCH:/api/v1/my/url-vouches/:id/note', { path: ctx.params, body })
-  await admitUrlVouch(user)
+  if (body.note !== null) await admitUrlVouch(user)
   const note = body.note === null ? null : parseShareNote(body).note!
   if (note) await moderatePublicNote(note)
   await editUrlVouchNote(user.id, ctx.params.id!, note)

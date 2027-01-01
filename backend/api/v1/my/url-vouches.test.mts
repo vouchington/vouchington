@@ -1,3 +1,4 @@
+import { editUrlVouchNote } from '@services/entity-relations/url-vouch-note'
 import { randomUUID } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
 import { createRequest } from '@voucha/test-helpers/api/server'
@@ -154,12 +155,20 @@ describe('POST /api/v1/my/url-vouches', () => {
   })
 
   it('charges the daily vote quota on both routes', async () => {
-    const request = await signIn(await createTestUser())
+    const user = await createTestUser()
+    const request = await signIn(user)
     const link = await createLink()
     await request.post('/api/v1/my/url-vouches').send({ url: link.url }).expect(201)
     for (let used = 1; used < 10; used++)
       await request.put(`/api/v1/bookmarks/url/${link.urlId}/vouch`).expect(200)
     await request.put(`/api/v1/bookmarks/url/${link.urlId}/vouch`).expect(429)
     await request.post('/api/v1/my/url-vouches').send({ url: link.url }).expect(429)
+    await editUrlVouchNote(user.id, link.urlId, 'Keep until cleared')
+    const edit = `/api/v1/my/url-vouches/${link.urlId}/note`
+    await request.patch(edit).send({ note: 'Updated' }).expect(429)
+    await request.patch(edit).send({ note: null }).expect(204)
+    expect(
+      (await request.get('/api/v1/my/url-vouches').expect(200)).body.results[0].note,
+    ).toBeNull()
   })
 })
