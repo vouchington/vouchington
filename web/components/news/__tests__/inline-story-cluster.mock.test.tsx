@@ -44,7 +44,7 @@ const data = {
     },
   },
   story_member_pages: { story: makeClusterStoryPage(['peer']) },
-  rss_feed_item_content_html: { lead: 'Lead full text' },
+  rss_feed_item_content_html: { lead: 'Lead full text', peer: 'Related full text' },
   bookmarks: { peer: { read: true } },
   rss_feed_item_elections: {},
   page_info: { has_next_page: false, start_cursor: null, end_cursor: null },
@@ -58,8 +58,6 @@ describe('inline reading of a story', () => {
     observer.mockObserve.mock.calls.some(([target]) => target === element)
 
   it('groups its articles under the story and shows each in full, with its own read state', async () => {
-    const page = Promise.withResolvers<Awaited<ReturnType<typeof getStoryMemberPage>>>()
-    vi.mocked(getStoryMemberPage).mockReturnValue(page.promise)
     render(
       <FeedStyleProvider>
         <NewsItemClusterList
@@ -73,21 +71,13 @@ describe('inline reading of a story', () => {
     expect(screen.getByText('Official source')).toBeVisible()
     expect(screen.getByText('Lead full text')).toBeVisible()
     expect(screen.queryByText('Related article')).not.toBeInTheDocument()
-    expect(getStoryMemberPage).not.toHaveBeenCalled()
 
     fireEvent.click(screen.getByRole('button', { name: /1 related article$/i }))
-    expect(getStoryMemberPage).toHaveBeenCalledExactlyOnceWith('story', { excludeItemId: 'lead' })
+    expect(getStoryMemberPage).not.toHaveBeenCalled()
     const peer = screen.getByText('Related article').closest('article')!
     fireEvent.click(within(peer).getByRole('button', { name: /mark unread/i }))
     await waitFor(() => expect(unbookmarkEntity).toHaveBeenCalled())
-    // Not tracked while the text is still loading: its end is not the end of the article.
-    const end = peer.lastElementChild!
-    expect(isObserved(end)).toBe(false)
-
-    page.resolve({
-      rss_feed_item_content_html: { peer: 'Related full text' },
-    } as unknown as Awaited<ReturnType<typeof getStoryMemberPage>>)
-    expect(await within(peer).findByText('Related full text')).toBeVisible()
+    expect(within(peer).getByText('Related full text')).toBeVisible()
 
     // Closing the related articles keeps each one mounted, so its saved or unread state stays.
     const toggle = screen.getByRole('button', { name: /1 related article$/i })
@@ -99,10 +89,7 @@ describe('inline reading of a story', () => {
     expect(isObserved(reopened.lastElementChild!)).toBe(false)
   })
 
-  it('tracks a related article once its full text has loaded', async () => {
-    vi.mocked(getStoryMemberPage).mockResolvedValue({
-      rss_feed_item_content_html: { peer: 'Related full text' },
-    } as unknown as Awaited<ReturnType<typeof getStoryMemberPage>>)
+  it('tracks a related article only while it is open', async () => {
     render(
       <FeedStyleProvider>
         <NewsItemClusterList

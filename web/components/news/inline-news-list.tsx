@@ -10,6 +10,7 @@ import { useOptionalAuth } from '@/lib/auth/context'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { RssItemNavProvider } from '@/lib/rss-item-nav-provider'
 import type { MediaListing } from '@/lib/view-models/media-listing'
+import { listedArticle } from '@/lib/view-models/listed-article'
 import type { NewsCommunityDiscussionTarget } from './community-discussion-types'
 import { HackerNewsReferencesProvider } from '@/components/hacker-news/hacker-news-references-context'
 import { InlineNewsItem } from './inline-news-item'
@@ -83,33 +84,37 @@ function InlineNewsPages({
       resetKey={pagination.resetKey}
       loadingMore={pagination.loadingMore}
       onLoadMore={handleLoadMore}
+      getArticle={id => {
+        const page = pagination.pages.find(({ rss_feed_items }) => rss_feed_items[id])
+        return page && listedArticle(page, id)
+      }}
     >
-      <InfiniteScroll
-        hasNextPage={hasNextPage}
-        endCursor={pagination.endCursor}
-        onLoadMore={handleLoadMore}
-        loadingMore={pagination.loadingMore}
-        fetchError={pagination.fetchError}
-        clearError={pagination.clearError}
-        resetKey={pagination.resetKey}
-        itemCount={rows.size}
-        emptyState={
-          emptyState === undefined ? (
-            <EmptyState
-              title={t('extracted.news.newsItemClusterList.noNewsFound_1cb8f117')}
-              description={t('extracted.news.newsItemClusterList.noNewsArticlesYet_c05d40fc')}
-              icon='inbox'
-            />
-          ) : (
-            emptyState
-          )
-        }
+      <HackerNewsReferencesProvider
+        references={Object.assign(
+          {},
+          ...pagination.pages.map(page => page.rss_feed_item_hacker_news_references),
+        )}
       >
-        <HackerNewsReferencesProvider
-          references={Object.assign(
-            {},
-            ...pagination.pages.map(page => page.rss_feed_item_hacker_news_references),
-          )}
+        <InfiniteScroll
+          hasNextPage={hasNextPage}
+          endCursor={pagination.endCursor}
+          onLoadMore={handleLoadMore}
+          loadingMore={pagination.loadingMore}
+          fetchError={pagination.fetchError}
+          clearError={pagination.clearError}
+          resetKey={pagination.resetKey}
+          itemCount={rows.size}
+          emptyState={
+            emptyState === undefined ? (
+              <EmptyState
+                title={t('extracted.news.newsItemClusterList.noNewsFound_1cb8f117')}
+                description={t('extracted.news.newsItemClusterList.noNewsArticlesYet_c05d40fc')}
+                icon='inbox'
+              />
+            ) : (
+              emptyState
+            )
+          }
         >
           <div
             ref={observeImpressions}
@@ -127,9 +132,9 @@ function InlineNewsPages({
               />
             ))}
           </div>
-        </HackerNewsReferencesProvider>
-      </InfiniteScroll>
-      {modal === undefined ? children : modal}
+        </InfiniteScroll>
+        {modal === undefined ? children : modal}
+      </HackerNewsReferencesProvider>
     </RssItemNavProvider>
   )
 }

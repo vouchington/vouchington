@@ -48,12 +48,10 @@ vi.mock(
   () =>
     ({
       RssFeedItemModal: ({
-        pathname,
         searchParams,
       }: {
-        pathname: string
         searchParams: Record<string, string | string[] | undefined>
-      }) => <div>{`modal:${pathname}:${JSON.stringify(searchParams)}`}</div>,
+      }) => <div>{`modal:${JSON.stringify(searchParams)}`}</div>,
     }) as unknown as typeof import('@/components/rss-feed-items/rss-feed-item-modal'),
 )
 
@@ -75,7 +73,6 @@ describe('renderTopicLatestPage', () => {
   it('fetches latest by topic (items from this topic source)', async () => {
     const ui = await renderTopicLatestPage({
       id: 'topic-1',
-      pathname: '/topic/topic-1/latest',
       searchParams: { rss_item: 'feed-1:test-guid-1' },
     })
     render(ui)
@@ -89,8 +86,6 @@ describe('renderTopicLatestPage', () => {
     expect(screen.getByText('news list')).toBeInTheDocument()
     expect(screen.getByText('/api/v1/rss-feed-items')).toBeInTheDocument()
     expect(screen.getByText(JSON.stringify({ topic: 'topic-1', limit: 25 }))).toBeInTheDocument()
-    expect(
-      screen.getByText('modal:/topic/topic-1/latest:{"rss_item":"feed-1:test-guid-1"}'),
-    ).toBeInTheDocument()
+    expect(screen.getByText('modal:{"rss_item":"feed-1:test-guid-1"}')).toBeInTheDocument()
   })
 })

@@ -14,7 +14,6 @@ vi.mock(import('@/lib/api/client/stories'), () => ({
 vi.mock(import('../news-item-actions'), () => ({
   NewsItemActions: () => <button type='button'>Actions</button>,
 }))
-vi.mock(import('../news-item-header'), () => ({ NewsItemHeader: () => <div /> }))
 vi.mock(import('@/components/shared/markdown-content'), () => ({
   MarkdownContent: ({ html }) => <div>{html}</div>,
 }))
@@ -44,7 +43,7 @@ describe('inline article list', () => {
       rss_feed_item_content_html: { article: 'Full body' },
       page_info: { has_next_page: false, start_cursor: null, end_cursor: null },
     }
-    const view = render(<InlineNewsList data={projectMediaListing(page, true)} />)
+    const view = render(<InlineNewsList data={projectMediaListing(page)} />)
     const article = within(screen.getByRole('article'))
     expect(article.getByText('Full body')).toBeVisible()
     expect(article.getByRole('link', { name: 'Article' }).getAttribute('href')).toContain(
@@ -52,7 +51,9 @@ describe('inline article list', () => {
     )
     expect(article.getByRole('button', { name: 'Actions' })).toBeVisible()
     view.unmount()
-    render(<InlineNewsList data={projectMediaListing(page)} />)
+    render(
+      <InlineNewsList data={projectMediaListing({ ...page, rss_feed_item_content_html: {} })} />,
+    )
     expect(screen.getByText('Excerpt')).toBeVisible()
   })
 

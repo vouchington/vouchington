@@ -1,11 +1,12 @@
 'use client'
 
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
 import { bookmarkEntity, unbookmarkEntity } from '@/lib/api/client/bookmarks'
 import { toast } from 'sonner'
 import { isRateLimitError } from '@vouchington/api-client'
 import { getRateLimitMessage } from '@/lib/api/rate-limit-error'
 import { toastError } from '@/lib/on-error'
+import { publishBookmarkToggle, subscribeBookmarkToggles } from './bookmark-toggle-updates'
 
 type KeyedBookmarkPredicate = 'hide' | 'save'
 
@@ -58,6 +59,23 @@ export function useKeyedBookmarkToggle({
     onPendingChange?.(next)
   }
 
+  // The same item can show this control twice, such as on its card and in the open article.
+  const followChange = useEffectEvent((next: boolean) => {
+    if (next !== isActive) setActive(next)
+  })
+  useEffect(
+    () =>
+      subscribeBookmarkToggles(change => {
+        if (
+          change.entityType === entityType &&
+          change.entityId === entityId &&
+          change.predicate === predicate
+        )
+          followChange(change.active)
+      }),
+    [entityType, entityId, predicate],
+  )
+
   const handleToggle = async () => {
     if (isPending) return
     const next = !isActive
@@ -76,6 +94,7 @@ export function useKeyedBookmarkToggle({
       } else {
         await unbookmarkEntity(entityType, entityId, predicate)
       }
+      publishBookmarkToggle({ entityType, entityId, predicate, active: next })
     } catch (err) {
       if (ownsRequest()) {
         setActive(!next)

@@ -25,6 +25,9 @@ retain the same presentation as the first page.
 
 - Labels are neutral facts: "Seen on Hacker News" for a story and "Mentioned on Hacker News" for a
   comment. They carry no endorsement and no call to action.
+- A news, video or podcast item always shows its references as one dropdown in the metadata row, right
+  after the date. Compact lists, cards, full articles and the modal all do this, so a reader finds
+  them in the same place in every view.
 - References are shown to everyone, including logged-out viewers. They are not a personal setting.
 - A reference never changes ranking, trust, moderation or any other score. It is display and
   filtering only.

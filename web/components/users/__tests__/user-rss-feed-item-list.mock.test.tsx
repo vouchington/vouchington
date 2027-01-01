@@ -1,12 +1,12 @@
 import '@/test-helpers/i18n/mock-json-messages'
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
-import { HackerNewsReferenceLabel } from '@/components/hacker-news/hacker-news-reference-label'
+import { HackerNewsReferencesMenu } from '@/components/hacker-news/hacker-news-references-menu'
 import type { RssFeedItem } from '@/types/rss-feed-items'
 
 vi.mock(import('@/components/feed/news-item-card'), () => ({
   NewsItemCard: ({ item }: { item: { id: string } }) => (
-    <HackerNewsReferenceLabel entityId={item.id} />
+    <HackerNewsReferencesMenu itemId={item.id} />
   ),
 }))
 

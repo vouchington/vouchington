@@ -72,18 +72,29 @@ vi.mock(import('@/components/feed/podcast-episode-player'), () => ({
 }))
 
 vi.mock(import('./rss-item-navigation'), () => ({
-  RssItemRoute: ({ children }) => children,
-  RssItemNavigation: ({ initialResponse, children, ...props }) =>
+  RssItemRoute: ({ initialResponse, missingId, children }) =>
     initialResponse ? (
       <RssArticle
-        {...props}
+        closeUrl='/news'
         response={initialResponse}
         initialFollowContext={children}
       />
-    ) : null,
+    ) : (
+      <p>{missingId ? `missing ${missingId}` : 'list only'}</p>
+    ),
 }))
 
 describe('RssFeedItemModal', () => {
+  it('loads an article only when the address names one', async () => {
+    mockGetRssFeedItem.mockReset().mockResolvedValue(null)
+    const view = render(await RssFeedItemModal({ searchParams: {} }))
+    expect(screen.getByText('list only')).toBeVisible()
+    expect(mockGetRssFeedItem).not.toHaveBeenCalled()
+
+    view.rerender(await RssFeedItemModal({ searchParams: { rss_item: ITEM_ID } }))
+    expect(screen.getByText(`missing ${ITEM_ID}`)).toBeVisible()
+  })
+
   it.each(['article', 'audio', 'video'] as const)(
     'updates Recently viewed on open for articles only (%s)',
     async media_type => {
@@ -98,7 +109,7 @@ describe('RssFeedItemModal', () => {
         <NewsHistoryProvider>
           <PublishNewsHistory items={[]} />
           <NewsHistorySlot />
-          {await RssFeedItemModal({ pathname: '/news', searchParams: { rss_item: ITEM_ID } })}
+          {await RssFeedItemModal({ searchParams: { rss_item: ITEM_ID } })}
         </NewsHistoryProvider>,
       )
       const link = screen.queryByRole('link', { name: 'YouTube RSS video' })
@@ -116,7 +127,6 @@ describe('RssFeedItemModal', () => {
 
     render(
       await RssFeedItemModal({
-        pathname: '/news',
         searchParams: { rss_item: ITEM_ID },
       }),
     )
@@ -142,7 +152,6 @@ describe('RssFeedItemModal', () => {
 
     render(
       await RssFeedItemModal({
-        pathname: '/news',
         searchParams: { rss_item: ITEM_ID },
       }),
     )
@@ -178,7 +187,6 @@ describe('RssFeedItemModal', () => {
 
     render(
       await RssFeedItemModal({
-        pathname: '/news',
         searchParams: { rss_item: ITEM_ID },
       }),
     )
@@ -208,7 +216,6 @@ describe('RssFeedItemModal', () => {
 
     const { container } = render(
       await RssFeedItemModal({
-        pathname: '/news',
         searchParams: { rss_item: ITEM_ID },
       }),
     )
@@ -249,7 +256,6 @@ describe('RssFeedItemModal', () => {
 
     const { container } = render(
       await RssFeedItemModal({
-        pathname: '/news',
         searchParams: { rss_item: ITEM_ID },
       }),
     )

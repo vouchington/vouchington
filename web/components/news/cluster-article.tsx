@@ -25,7 +25,7 @@ export function ClusterArticle({ collapsed = false, ...props }: ClusterArticlePr
       marked={inline.marked.has(item.id)}
       observeEnd={inline.observeEnd}
       contentHtml={inline.contentHtml[item.id]}
-      contentPending={collapsed || inline.pendingIds.has(item.id)}
+      hidden={collapsed}
       // The full text is already shown, so there is no Show more link to a modal.
       actions={readAction => footer('', readAction)}
     />

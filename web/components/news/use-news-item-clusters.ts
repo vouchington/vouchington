@@ -95,6 +95,7 @@ export function useNewsItemClusters(
   return {
     ...pagination,
     ...sidecars,
+    allItems,
     expandedStoryIds: currentExpansion.ids,
     handleExpandedStoryIdsChange: setExpandedStoryIds,
     handleLoadMore: pagination.loadMore,

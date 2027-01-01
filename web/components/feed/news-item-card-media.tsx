@@ -1,8 +1,8 @@
 'use client'
 
-import Link from 'next/link'
 import { ProxiedImage as Image } from '@/components/shared/proxied-image'
 import { CardContent } from '@/components/ui/card'
+import { RssItemModalLink } from '@/components/rss-feed-items/rss-item-modal-link'
 import { YoutubeRssMetadataRow } from '@/components/news/youtube-rss-metadata-row'
 import type { RssFeedItem } from '@/types/rss-feed-items'
 import type { FeedStyle } from '@/lib/preferences/shared'
@@ -78,10 +78,9 @@ export function NewsItemCardMedia({
       {view === 'summary' && (excerpt || videoPlatform === 'youtube') && (
         <CardContent className='pt-0 pb-2'>
           {excerpt && (
-            <Link
+            <RssItemModalLink
+              itemId={item.id}
               href={modalHref}
-              scroll={false}
-              prefetch={false}
               className='flex gap-3 -m-2 rounded p-2 hover:bg-muted/50'
             >
               <p
@@ -104,7 +103,7 @@ export function NewsItemCardMedia({
                   className='h-20 w-32 shrink-0 rounded bg-muted object-cover'
                 />
               )}
-            </Link>
+            </RssItemModalLink>
           )}
           <YoutubeRssMetadataRow
             item={item}

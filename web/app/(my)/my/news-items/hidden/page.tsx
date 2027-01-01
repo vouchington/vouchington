@@ -32,7 +32,6 @@ export default async function MyNewsItemsHiddenPage({
         searchParams={searchParams}
         mediaType='article'
         showHeading={false}
-        modalPathname='/my/news-items/hidden'
       />
     </div>
   )

@@ -89,7 +89,6 @@ export const communityModerationQueueQuery = defineQueryContract({
 export const communityNewsQuery = defineQueryContract({
   q: queryString(),
   has_related_posts: queryBoolean(),
-  include_content: queryBoolean(),
   read: queryBoolean(),
   feed_type: queryEnum(VALID_COMMUNITY_NEWS_FEED_TYPES),
 })

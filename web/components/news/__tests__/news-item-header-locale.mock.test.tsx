@@ -1,8 +1,10 @@
 import { render, screen } from '@testing-library/react'
 import { formatUtcDate } from '@ts-shared/utils/format'
 import type { ReactNode } from 'react'
-import { describe, expect, it, vi } from 'vitest'
+import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { NewsItemHeader } from '@/components/news/news-item-header'
+import { loadJsonMessages } from '@/lib/i18n/load-json-messages'
+import { mergeMessages } from '@/lib/i18n/use-translations'
 import { LocaleProvider } from '@/lib/i18n/ui-locale-context'
 import { makeRssFeedItem } from '@/test-helpers/api-responses'
 
@@ -39,6 +41,10 @@ const item = makeRssFeedItem({
 })
 
 describe('NewsItemHeader published date', () => {
+  beforeAll(async () => {
+    for (const locale of uiLocales) mergeMessages(locale, await loadJsonMessages(locale))
+  })
+
   it.each(uiLocales)('formats the published date in the %s UI locale', locale => {
     const localizedDate = formatUtcDate(publishedAt, locale)
     expect(localizedDate).not.toBe(formatUtcDate(publishedAt))

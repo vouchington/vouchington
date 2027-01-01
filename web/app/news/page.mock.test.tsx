@@ -115,20 +115,25 @@ describe('NewsPage', () => {
     mockGetRssFeedItems.mockResolvedValue(makeRssFeedItemsFeedResponse({ rssFeedItems: [] }))
   })
 
-  it('only passes listing data to the client while retaining the cursor and viewer bookmarks', async () => {
+  it('only passes listing data to the client while retaining the cursor, bodies and viewer bookmarks', async () => {
     const listing = makeRssFeedItemsFeedResponse({
       pageInfo: { has_next_page: true, start_cursor: null, end_cursor: 'more' },
     })
     const bookmarks = { [listing.results[0]!.id]: { save: true } }
+    const contentHtml = { [listing.results[0]!.id]: '<p>Body</p>' }
     mockGetRssFeedItems.mockResolvedValue({
       ...listing,
       bookmarks,
-      rss_feed_item_content_html: { [listing.results[0]!.id]: '<p>Body</p>' },
+      rss_feed_item_content_html: contentHtml,
       posts_metrics: {},
       rss_feed_bookmarks: { source: { follow: true } },
     })
     render(await NewsPage({ searchParams: Promise.resolve({}) }))
-    expect(receiveFeed).toHaveBeenLastCalledWith({ ...listing, bookmarks })
+    expect(receiveFeed).toHaveBeenLastCalledWith({
+      ...listing,
+      bookmarks,
+      rss_feed_item_content_html: contentHtml,
+    })
   })
 
   it('renders the feed view toggle on the news page', async () => {

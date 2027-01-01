@@ -31,7 +31,6 @@ export default async function MyNewsItemsViewedPage({
         idOrUsername={currentUser.id}
         searchParams={searchParams}
         mediaType='article'
-        modalPathname='/my/news-items/viewed'
       />
     </div>
   )

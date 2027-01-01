@@ -1,6 +1,8 @@
 import '@/test-helpers/i18n/mock-json-messages'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import * as events from '@/lib/api/client/events'
+import * as rssFeedItems from '@/lib/api/client/rss-feed-items'
+import { makeRssFeedItem } from '@/test-helpers/api-responses'
 import { describe, expect, it, vi } from 'vitest'
 import { HackerNewsReferenceLabel } from '../hacker-news-reference-label'
 import { HackerNewsReferencesAside } from '../hacker-news-references-aside'
@@ -166,5 +168,52 @@ describe('HackerNewsReferencesMenu', () => {
       />,
     )
     expect(container).toBeEmptyDOMElement()
+  })
+
+  describe('with only the counts of a list', () => {
+    const openMenu = () =>
+      fireEvent.keyDown(screen.getByRole('button', { name: /Seen on Hacker News · 1/ }), {
+        key: 'Enter',
+      })
+    const renderInList = () =>
+      render(
+        <HackerNewsReferencesProvider references={{ rss: { story_count: 1, comment_count: 1 } }}>
+          <HackerNewsReferencesMenu itemId='rss' />
+        </HackerNewsReferencesProvider>,
+      )
+    const response = {
+      rss_feed_item: makeRssFeedItem({ id: 'rss' }),
+      content_html: null,
+      rss_feed_item_hacker_news_references: { rss: references },
+    }
+
+    it('loads the entries once, when the menu first opens', async () => {
+      using load = vi.spyOn(rssFeedItems, 'fetchRssFeedItem').mockResolvedValue(response)
+      renderInList()
+      expect(load).not.toHaveBeenCalled()
+      openMenu()
+      const links = await screen.findAllByRole('menuitem')
+      expect(links).toHaveLength(2)
+      fireEvent.keyDown(links[0]!, { key: 'Escape' })
+      await waitFor(() => expect(screen.queryByRole('menu')).toBeNull())
+      openMenu()
+      expect(await screen.findAllByRole('menuitem')).toHaveLength(2)
+      expect(load).toHaveBeenCalledExactlyOnceWith('rss', expect.any(AbortSignal))
+    })
+
+    it('says so when loading fails and tries again on the next open', async () => {
+      using load = vi
+        .spyOn(rssFeedItems, 'fetchRssFeedItem')
+        .mockRejectedValueOnce(new Error('offline'))
+        .mockResolvedValueOnce(response)
+      renderInList()
+      openMenu()
+      const alert = await screen.findByRole('alert')
+      fireEvent.keyDown(alert, { key: 'Escape' })
+      await waitFor(() => expect(screen.queryByRole('menu')).toBeNull())
+      openMenu()
+      expect(await screen.findAllByRole('menuitem')).toHaveLength(2)
+      expect(load).toHaveBeenCalledTimes(2)
+    })
   })
 })

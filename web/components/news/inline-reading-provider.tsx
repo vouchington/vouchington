@@ -2,33 +2,25 @@
 
 import { useMemo, type ReactNode } from 'react'
 import { InlineReadingContext } from './inline-reading-context'
-import type { NewsItemClusterData } from './use-news-item-clusters'
 import { useInlineReadBatches } from './use-inline-read-batches'
 import { useInlineReadTracking } from './use-inline-read-tracking'
-import { useInlineStoryBodies } from './use-inline-story-bodies'
 
 export function InlineReadingProvider({
   viewerId,
   batchLimit,
-  clusters,
-  expandedStoryIds,
   contentHtml,
   children,
 }: {
   viewerId?: string
   batchLimit?: number
-  clusters: NewsItemClusterData[]
-  expandedStoryIds: ReadonlySet<string>
   contentHtml: Record<string, string>
   children: ReactNode
 }) {
   const { marked, enqueue } = useInlineReadBatches(viewerId, batchLimit)
   const observeEnd = useInlineReadTracking(!!viewerId, enqueue)
-  const bodies = useInlineStoryBodies(clusters, expandedStoryIds, contentHtml)
-  const { contentHtml: allContentHtml, pendingIds } = bodies
   const value = useMemo(
-    () => ({ marked, observeEnd, contentHtml: allContentHtml, pendingIds }),
-    [marked, observeEnd, allContentHtml, pendingIds],
+    () => ({ marked, observeEnd, contentHtml }),
+    [marked, observeEnd, contentHtml],
   )
   return <InlineReadingContext.Provider value={value}>{children}</InlineReadingContext.Provider>
 }

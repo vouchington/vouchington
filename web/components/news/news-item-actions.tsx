@@ -103,7 +103,12 @@ export function NewsItemActions({
       // The leading Show more link is borderless, so pull its padding back onto the text edge.
       className={`@container flex items-center gap-0.5 overflow-x-auto scrollbar-hide sm:gap-1 ${leadingHref ? '-ml-2' : ''}`}
     >
-      {leadingHref ? <ShowMoreLink href={leadingHref} /> : null}
+      {leadingHref ? (
+        <ShowMoreLink
+          itemId={item.id}
+          href={leadingHref}
+        />
+      ) : null}
       {leadingAction}
       {sharedVoteProps ? (
         <ScoreVote

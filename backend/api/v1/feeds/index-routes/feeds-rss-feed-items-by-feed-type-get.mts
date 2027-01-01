@@ -25,7 +25,7 @@ import {
   getStoriesByIdBatch,
 } from '@services/stories'
 import { parseBooleanish, parseNumberParams } from '@ts-shared/utils/query'
-import { getRssFeedPageContent } from '@services/markdown/rss-feed-items'
+import { renderRssFeedItemContentHtml } from '@services/markdown/rss-feed-items'
 import app from '../../../app.mts'
 import { requireAuth } from '../../../response-helpers.mts'
 import { collectNonPrimaryStoryItemIds } from './story-member-item-ids.mts'
@@ -83,7 +83,6 @@ app.route('/api/v1/feeds/rss_feed_items/:feed_type').get(async (ctx: Context) =>
   }
 
   const result = await getRssFeedItemFeedIds(currentUser, options)
-  const includeContent = parseBooleanish(ctx.query.include_content)
   const rssFeedItemIds = result.results.map(r => r.entity_id)
   const storyIds = [
     ...new Set(result.results.flatMap(r => (r.story_id !== null ? [r.story_id] : []))),
@@ -122,7 +121,7 @@ app.route('/api/v1/feeds/rss_feed_items/:feed_type').get(async (ctx: Context) =>
   })
 
   const output: Record<string, unknown> = {
-    ...getRssFeedPageContent(itemsPromise, rssFeedItemIds, includeContent),
+    rss_feed_item_content_html: itemsPromise.then(renderRssFeedItemContentHtml),
     results: result.results,
     page_info: result.page_info,
     stories: indexById(storiesArr),

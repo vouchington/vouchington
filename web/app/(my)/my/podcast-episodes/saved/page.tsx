@@ -31,7 +31,6 @@ export default async function MyPodcastEpisodesSavedPage({
         idOrUsername={currentUser.id}
         searchParams={searchParams}
         mediaType='audio'
-        modalPathname='/my/podcast-episodes/saved'
       />
     </div>
   )
