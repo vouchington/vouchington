@@ -1,4 +1,7 @@
-import { withPostgresTransactionForTest } from '@voucha/test-helpers/postgres-transaction'
+import {
+  trackTransactionQueriesForTest,
+  withPostgresTransactionForTest,
+} from '@voucha/test-helpers/postgres-transaction'
 import { describe, it, expect, beforeAll } from 'vitest'
 import {
   createTestUser,
@@ -157,13 +160,17 @@ describe('searchCommunityModerationQueue — post_moderation_context', () => {
       entityId: postId,
       reason: 'spam',
     })
-    const result = await withPostgresTransactionForTest(tx =>
-      searchCommunityModerationQueue(community.id, {
+    const { result, stats } = await withPostgresTransactionForTest(async tx => {
+      const tracked = trackTransactionQueriesForTest(tx)
+      const queueResult = await searchCommunityModerationQueue(community.id, {
         limit: 50,
         viewerTier: 'moderator',
-        query: tx,
-      }),
-    )
+        query: tracked.query,
+      })
+      return { result: queueResult, stats: tracked.getStats() }
+    })
+    expect(stats.queryCount).toBeGreaterThan(1)
+    expect(stats.maxInFlight).toBe(1)
     expect(result.entries).toHaveLength(1)
     expect(result.entries[0]!.judgement).toBeNull()
     expect(result.entries[0]!.post_moderation_context).not.toBeNull()
