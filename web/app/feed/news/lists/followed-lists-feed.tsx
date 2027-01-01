@@ -96,6 +96,7 @@ export function FollowedListsFeed({
           !reachedEnd && (
             <EmptyState
               icon='inbox'
+              className='text-balance'
               title={t('extracted.communities.communityListItemsList.noItemsYet_2e5bdbbd')}
               description={t('shared.feedEmpty.followLists')}
             />
