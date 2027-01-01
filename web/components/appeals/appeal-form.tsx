@@ -34,6 +34,7 @@ interface AppealFormProps {
   targetType: 'warning' | 'ban' | 'removal' | 'suspension'
   targetId?: string
   postRemovalKind?: 'platform' | 'community'
+  onSubmittingChange?: (submitting: boolean) => void
   onSuccess?: () => void
   onBanUnavailable?: (statement: string) => void
 }
@@ -43,6 +44,7 @@ export function AppealForm({
   targetType,
   targetId,
   postRemovalKind,
+  onSubmittingChange,
   onSuccess: onSuccessProp,
   onBanUnavailable,
 }: AppealFormProps) {
@@ -66,6 +68,7 @@ export function AppealForm({
     const reasonLabel = APPEAL_REASONS.find(r => r.value === reason)?.label ?? reason
     const appealReason = `[${reasonLabel}] ${trimmedStatement}`
 
+    onSubmittingChange?.(true)
     startPending(async () => {
       try {
         const result = await createModerationAppeal({
@@ -98,6 +101,8 @@ export function AppealForm({
         })
         // The backend consumed the token during verification; reset so the user can retry.
         turnstile.reset()
+      } finally {
+        onSubmittingChange?.(false)
       }
     })
   }
@@ -145,7 +150,6 @@ export function AppealForm({
           </SelectContent>
         </Select>
       </div>
-
       <div className='space-y-1.5'>
         <Label htmlFor='appeal-statement'>
           {t('extracted.appeals.appealForm.statement_6171b2a4')}
@@ -170,7 +174,6 @@ export function AppealForm({
       </div>
 
       <TurnstileField turnstile={turnstile} />
-
       {validationError ? (
         <p
           id={validationErrorId}
@@ -181,7 +184,6 @@ export function AppealForm({
           {validationError.message}
         </p>
       ) : null}
-
       <Button
         type='submit'
         size='touch'
