@@ -204,14 +204,12 @@ describe('startApiServer', () => {
   it('opens the localization catalog before listening when deployed', async () => {
     configureDeployedEnvironment('staging')
     const { server } = makeServer()
-    const openLocalizationCatalog = vi.fn<() => void>(() => {
-      expect(server.listen).not.toHaveBeenCalled()
-    })
+    const deps = makeStartupDeps()
 
-    await startApiServer(server, 4321, makeStartupDeps({ openLocalizationCatalog }))
+    await startApiServer(server, 4321, deps)
 
-    expect(openLocalizationCatalog).toHaveBeenCalledOnce()
-    expect(server.listen).toHaveBeenCalledOnce()
+    expect(deps.openLocalizationCatalog).toHaveBeenCalledOnce()
+    expect(deps.openLocalizationCatalog).toHaveBeenCalledBefore(vi.mocked(server.listen))
   })
 
   it('still warms connections and listens when the localization catalog fails to open', async () => {
