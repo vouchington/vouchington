@@ -1,6 +1,5 @@
 import createError from 'http-errors'
-import { checkContentModeration } from '@services/openai-moderation/message-safety'
-import { createOpenAIModeration } from '@services/openai-moderation/request'
+import { moderatePublicNote } from '@services/openai-moderation/public-note'
 import { checkFollowerDistributionSenderRateLimit } from '@services/route-rate-limits/follower-distributions'
 import { beginTransaction } from '@data-stores/psql'
 import { lockActiveUserSubjectsForMutation } from '@services/user-deletions/active-user-mutation-lock'
@@ -72,15 +71,7 @@ async function createDistribution(
     })
   }
   const options = await resolveOptions(currentUser, input)
-  if (options.note) {
-    await checkContentModeration(options.note, {
-      createTextModeration: async texts => {
-        const results = await createOpenAIModeration(texts, undefined, { apiSafetyCheck: true })
-        if (results.length !== 1) throw createError(503, 'Could not check your note. Try again.')
-        return results
-      },
-    })
-  }
+  if (options.note) await moderatePublicNote(options.note)
   await using query = await beginTransaction()
   // lock-reason: prevents: a note committing after erasure has passed the sender's rows; writer: account deletion.
   if (options.note) await lockActiveUserSubjectsForMutation(query, [currentUser.id])
