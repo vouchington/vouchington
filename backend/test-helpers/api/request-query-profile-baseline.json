@@ -37,25 +37,25 @@
   {
     "annotation": "claimContributionAdmission.insert",
     "maxCount": null,
-    "reason": "Each imported topic is its own reservation, idempotency key and claim transaction, and the loop stops at the first in-progress item (import-topics.mts:78-92, admission-reservations.mts:37)",
+    "reason": "Each imported topic commits its own claim and recommendation transactions under its own idempotency key so partial imports survive retries and each committed topic's quota counts toward the next; the loop stops at the first in-progress item (import-topics.mts:61-77, admission-reservations.mts:37)",
     "permanent": true,
-    "code": "backend/services/user-import-export/import-topics.mts:78-92",
+    "code": "backend/services/user-import-export/import-topics.mts:61-77",
     "routes": ["POST /api/v1/my/import/topics"]
   },
   {
     "annotation": "claimContributionAdmission.liveClaim",
     "maxCount": null,
-    "reason": "Each imported topic is its own reservation, idempotency key and claim transaction, and the loop stops at the first in-progress item (import-topics.mts:78-92, admission-reservations.mts:85)",
+    "reason": "Each imported topic commits its own claim and recommendation transactions under its own idempotency key so partial imports survive retries and each committed topic's quota counts toward the next; the loop stops at the first in-progress item (import-topics.mts:61-77, admission-reservations.mts:85)",
     "permanent": true,
-    "code": "backend/services/user-import-export/import-topics.mts:78-92",
+    "code": "backend/services/user-import-export/import-topics.mts:61-77",
     "routes": ["POST /api/v1/my/import/topics"]
   },
   {
     "annotation": "claimContributionAdmission.reservation",
     "maxCount": null,
-    "reason": "Each imported topic is its own reservation, idempotency key and claim transaction, and the loop stops at the first in-progress item (import-topics.mts:78-92, admission-reservations.mts:48)",
+    "reason": "Each imported topic commits its own claim and recommendation transactions under its own idempotency key so partial imports survive retries and each committed topic's quota counts toward the next; the loop stops at the first in-progress item (import-topics.mts:61-77, admission-reservations.mts:48)",
     "permanent": true,
-    "code": "backend/services/user-import-export/import-topics.mts:78-92",
+    "code": "backend/services/user-import-export/import-topics.mts:61-77",
     "routes": ["POST /api/v1/my/import/topics"]
   },
   {
@@ -305,7 +305,7 @@
   {
     "annotation": "getPostByAny",
     "maxCount": null,
-    "reason": "A vote on a comment reads the comment and then its root post, a different row, to check access to the thread",
+    "reason": "A vote on a comment looks up the comment and then its root post through Valkey (getPostByAnyCached); a cached root never hits PostgreSQL, and only when both miss the cache does getPostByAny run twice (accepted trade-off in #11458)",
     "permanent": true,
     "code": "backend/services/posts/route-access.mts:33",
     "routes": ["PUT /api/v1/posts/:id/vote"]
@@ -436,14 +436,6 @@
     "permanent": true,
     "code": "backend/services/comments/descendant-probe.mts:69",
     "routes": ["GET /api/v1/posts/:idOrSlug/descendants"]
-  },
-  {
-    "annotation": "grantConsent",
-    "maxCount": null,
-    "reason": "Revoke the active consent before inserting its replacement to satisfy the unique active user/type constraint",
-    "permanent": true,
-    "code": "backend/services/user-consents/create.mts:62",
-    "routes": ["POST /api/v1/my/consents"]
   },
   {
     "annotation": "insertCopyrightDeliveryRecipients",
@@ -577,7 +569,7 @@
   {
     "annotation": "readSlotInventory: assignments",
     "maxCount": 2,
-    "reason": "The claim reads slot assignments to choose a position. The successful response reads it once more after commit.",
+    "reason": "The claim transaction reads slot assignments to choose a position, mutates community_classifier_slots, and commits at READ COMMITTED. The response reads assignments again after commit to return the committed slot list and reflect any concurrent moderator-access change.",
     "permanent": true,
     "code": "backend/services/classifiers/community-slots.mts:13-54",
     "routes": ["PUT /api/v1/communities/:idOrSlug/classifier-slot"]
@@ -585,7 +577,7 @@
   {
     "annotation": "readSlotInventory: entitlement",
     "maxCount": 2,
-    "reason": "The claim reads the current plan to enforce its limit. The successful response reads it once more after commit.",
+    "reason": "The claim transaction reads the current plan to enforce its limit, mutates community_classifier_slots, and commits at READ COMMITTED. The response reads the plan again after commit so the returned view reflects any concurrent membership change.",
     "permanent": true,
     "code": "backend/services/classifiers/community-slots.mts:13-54",
     "routes": ["PUT /api/v1/communities/:idOrSlug/classifier-slot"]
@@ -714,19 +706,11 @@
     "routes": ["POST /api/v1/my/api-keys/:id/rotate"]
   },
   {
-    "annotation": "setMyLandingPageDefault",
-    "maxCount": null,
-    "reason": "The current default must be cleared before setting the selected page because the partial unique index permits only one default per user (backend/services/my/landing-pages/set-default.mts:35-44)",
-    "permanent": true,
-    "code": "backend/services/my/landing-pages/set-default.mts:35",
-    "routes": ["PATCH /api/v1/my/landing-pages/:pageId"]
-  },
-  {
     "annotation": "setPrimaryEmailAddress",
-    "maxCount": null,
-    "reason": "After locking the active user, clear the old primary before setting its replacement to satisfy the unique primary-address constraint",
+    "maxCount": 2,
+    "reason": "fn_lock_active_user_for_mutation acquires the active-user row lock before the primary-switch CTE runs, preventing account erasure from racing credential updates (backend/services/my/email-addresses.mts:23-50, :84-99)",
     "permanent": true,
-    "code": "backend/services/my/email-addresses.mts:21",
+    "code": "backend/services/my/email-addresses.mts:23",
     "routes": ["PATCH /api/v1/my/email-addresses/:email"]
   },
   {

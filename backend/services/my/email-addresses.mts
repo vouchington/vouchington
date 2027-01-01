@@ -24,13 +24,29 @@ async function makeEmailAddressPrimary(
   query: TransactionQuery,
   userId: string,
   normalizedEmail: string,
-): Promise<void> {
-  await query(
-    sql`/* setPrimaryEmailAddress */ UPDATE user_email_addresses SET is_primary = FALSE WHERE user_id = ${userId} AND is_primary = TRUE`,
-  )
-  await query(
-    sql`/* setPrimaryEmailAddress */ UPDATE user_email_addresses SET is_primary = TRUE WHERE user_id = ${userId} AND email_address = ${normalizedEmail}`,
-  )
+): Promise<boolean> {
+  const { rows } = await query(sql`/* setPrimaryEmailAddress */
+    WITH cleared AS (
+      UPDATE user_email_addresses
+      SET is_primary = FALSE
+      WHERE user_id = ${userId}
+        AND is_primary = TRUE
+        AND email_address <> ${normalizedEmail}
+        AND EXISTS (
+          SELECT 1 FROM user_email_addresses target
+          WHERE target.user_id = ${userId} AND target.email_address = ${normalizedEmail}
+        )
+      RETURNING 1
+    ), done AS (
+      SELECT count(*) AS n FROM cleared
+    )
+    UPDATE user_email_addresses
+    SET is_primary = TRUE
+    FROM done
+    WHERE user_id = ${userId} AND email_address = ${normalizedEmail} AND done.n >= 0
+    RETURNING email_address
+  `)
+  return rows.length > 0
 }
 
 export async function listEmailAddressesPage(
@@ -76,11 +92,8 @@ export async function setPrimaryEmailAddress(
     await query(
       sql`/* setPrimaryEmailAddress */ SELECT fn_lock_active_user_for_mutation(${userId})`,
     )
-    const exists = await query(
-      sql`/* setPrimaryEmailAddress */ SELECT 1 FROM user_email_addresses WHERE user_id = ${userId} AND email_address = ${normalized} LIMIT 1`,
-    )
-    assert(exists.rows.length > 0, 404, 'Email address not found')
-    await makeEmailAddressPrimary(query, userId, normalized)
+    const updated = await makeEmailAddressPrimary(query, userId, normalized)
+    assert(updated, 404, 'Email address not found')
     registerEmailAddressPostCommitEffects(userId, query)
   })
 }

@@ -30,15 +30,19 @@ async function replaceLandingPageDefault(
   userId: string,
   pageId: string,
 ): Promise<LandingPage> {
-  await query(sql`/* setMyLandingPageDefault */
-      UPDATE user_landing_pages
-      SET is_default = FALSE
-      WHERE user_id = ${userId} AND is_default
-    `)
   const { rows } = await query(sql`/* setMyLandingPageDefault */
+      WITH cleared AS (
+        UPDATE user_landing_pages
+        SET is_default = FALSE
+        WHERE user_id = ${userId} AND is_default AND id <> ${pageId}
+        RETURNING 1
+      ), done AS (
+        SELECT count(*) AS n FROM cleared
+      )
       UPDATE user_landing_pages
       SET is_default = TRUE
-      WHERE id = ${pageId} AND user_id = ${userId}
+      FROM done
+      WHERE id = ${pageId} AND user_id = ${userId} AND done.n >= 0
       RETURNING id, user_id, title, subtitle, slug, is_default, created_at, updated_at
     `)
   assert(rows[0], 404, 'Landing page not found')
