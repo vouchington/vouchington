@@ -60,6 +60,22 @@ describe('CopyrightEuNoticeDetail', () => {
     ).not.toBeInTheDocument()
   })
 
+  it('leaves the claimant out of the heading while the notice has none', () => {
+    render(
+      <CopyrightEuNoticeDetail
+        t={defaultTranslator}
+        uiLocale='en-US'
+        notice={{
+          ...makeCopyrightEuParticipantNotice(),
+          claimant: null,
+          received_at: '2026-10-01T12:00:00Z',
+        }}
+      />,
+    )
+    expect(screen.getByText('EU DSA · 2026-10-01')).toBeInTheDocument()
+    expect(screen.queryByText(/Claimant unavailable/)).not.toBeInTheDocument()
+  })
+
   it('shows the hosted use link and full complaint decision rationale', () => {
     const hostedUseUrl = 'https://voucha.ai/discussion/019f0000-0000-7000-8000-000000000001'
     const rationale =
