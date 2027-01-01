@@ -38,13 +38,11 @@ const entities = Object.fromEntries(
     {
       ...rssFeedItem,
       id,
-      guid: id,
       published_at: timestamps[index],
       rss_feed: id === topicOnlyId ? otherSource : followedSource,
       categories: id === sourceOnlyId ? [] : rssFeedItem.categories,
       data: {
         ...rssFeedItem.data,
-        guid: id,
         title: ['Source follow', 'Topic follow', 'Both follows'][index],
       },
     },

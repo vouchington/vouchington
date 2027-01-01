@@ -32,7 +32,7 @@ import {
   getVisiblePostStoryIdsByStoryIds,
 } from '@services/stories'
 import { indexById } from '@modules/utils'
-import { rssItemResponse } from '@voucha/api/rss-response'
+import { rssFeedItemResponse } from '@services/rss-feed-items/item-response'
 import { proxyThumbnailUrls } from '@services/rss-feed-items'
 import { resolveHashtagTopicSearch } from '@services/search-params'
 import { renderRssFeedItemContentHtml } from '@services/markdown/rss-feed-items'
@@ -140,7 +140,7 @@ app.route('/api/v1/communities/:idOrSlug/news').get(async (ctx: Context) => {
     story_member_pages: storyMemberPages,
     story_post_ids: relatedPostsPromise.then(r => r.story_post_ids),
     rss_feed_items: itemsPromise.then(items =>
-      indexById(items.map(item => (item == null ? item : rssItemResponse(item)))),
+      indexById(items.map(item => (item == null ? item : rssFeedItemResponse(item)))),
     ),
     rss_feed_item_thumbnail_url: itemsPromise.then(items =>
       proxyThumbnailUrls(items.filter((item): item is NonNullable<typeof item> => item != null)),

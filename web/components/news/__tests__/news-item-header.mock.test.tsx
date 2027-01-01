@@ -53,7 +53,7 @@ import type { RssFeedItem } from '@/types/rss-feed-items'
 
 const MOCK_ITEM: RssFeedItem = makeRssFeedItem({
   id: 'item-1',
-  data: { link: 'https://example.com', guid: 'g1', title: 'Article' },
+  data: { title: 'Article' },
   url: { id: 'url-1', url: 'https://example.com' },
   rss_feed: {
     id: 'feed-1',

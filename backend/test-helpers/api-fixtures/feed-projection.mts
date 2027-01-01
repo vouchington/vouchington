@@ -39,13 +39,17 @@ export const feedUrl = {
   search_params: {},
 }
 
-export function feedCategoryTopic<T extends FixtureTopic>(row: T) {
-  const {
-    hero_image_id: _hero,
-    hero_image_placement: _heroPlacement,
-    logo_image_id: _logo,
-    logo_image_placement: _logoPlacement,
-    ...category
-  } = embeddedFeedTopic(row)
-  return { ...category, name: 'Tech', slug: 'tech' }
+// An item names its feed's topic and its categories' topics with these fields only.
+export function feedItemTopic({
+  id,
+  name,
+  slug,
+  topic_type,
+}: {
+  id: string
+  name: string
+  slug: string
+  topic_type: string
+}) {
+  return { id, name, slug, topic_type }
 }

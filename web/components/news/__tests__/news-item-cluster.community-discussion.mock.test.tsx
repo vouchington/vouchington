@@ -148,7 +148,7 @@ function makeItem(id: string): RssFeedItem {
   return makeRssFeedItem({
     id,
     published_at: '2026-01-01T00:00:00Z',
-    data: { link: `https://example.com/${id}`, guid: `guid-${id}`, title: `Article ${id}` },
+    data: { title: `Article ${id}` },
     url: { id: `url-${id}`, url: `https://example.com/${id}` },
     rss_feed: {
       id: 'feed-1',

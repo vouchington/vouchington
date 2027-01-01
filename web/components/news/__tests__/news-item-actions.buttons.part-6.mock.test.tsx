@@ -111,7 +111,7 @@ import { NewsItemActions } from '../news-item-actions'
 
 const item = makeRssFeedItem({
   id: 'item-a',
-  data: { link: 'https://example.com', guid: 'g1', title: 'Article' },
+  data: { title: 'Article' },
   url: { id: 'url-1', url: 'https://example.com' },
   rss_feed: { id: 'feed-1', title: 'Feed', topic: makeRssFeedItemTopic({ id: 'topic-1' }) },
 })

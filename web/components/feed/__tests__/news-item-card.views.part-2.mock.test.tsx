@@ -27,8 +27,6 @@ const mockItem: RssFeedItem = makeRssFeedItem({
   id: 'item-1',
   published_at: '2025-01-15T10:00:00Z',
   data: {
-    link: 'https://example.com/article1',
-    guid: 'test-guid-1',
     title: 'Test Article Title',
     description: 'This is a test article excerpt.',
   },
@@ -177,14 +175,10 @@ describe('NewsItemCard compact view', () => {
 })
 
 describe('NewsItemCard media precedence', () => {
-  it('renders only the authoritative video player when RSS data also has an audio enclosure', () => {
+  it('renders only the authoritative video player when the item is stored as audio', () => {
     const mixedItem: RssFeedItem = {
       ...mockItem,
-      data: {
-        ...mockItem.data,
-        media_type: 'audio',
-        enclosure_url: 'https://example.com/episode.mp3',
-      },
+      media_type: 'audio',
     }
     const { container } = render(
       <NewsItemCard
@@ -197,17 +191,7 @@ describe('NewsItemCard media precedence', () => {
     expect(container.querySelector('[data-pw="podcast-episode-player"]')).toBeNull()
   })
 
-  it('plays a sidecar enclosure when RSS also has an enclosure', () => {
-    const itemWithRssEnclosure: RssFeedItem = {
-      ...mockItem,
-      data: {
-        ...mockItem.data,
-        media_type: 'audio',
-        enclosure_url: 'https://example.com/rss-episode.mp3',
-        enclosure_type: 'audio/mpeg',
-        duration_seconds: 84,
-      },
-    }
+  it('plays the enclosure from the embed', () => {
     const audioEmbed: UrlEmbed = {
       ...videoEmbed,
       media_type: 'audio',
@@ -222,7 +206,7 @@ describe('NewsItemCard media precedence', () => {
 
     const { container } = render(
       <NewsItemCard
-        item={itemWithRssEnclosure}
+        item={mockItem}
         embed={audioEmbed}
       />,
     )

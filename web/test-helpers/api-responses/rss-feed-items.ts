@@ -49,8 +49,6 @@ export function makeRssFeedItemCategory(
     id: null,
     category_text: 'tech',
     topic: null,
-    hashtag: null,
-    votes_score_net: null,
     ...overrides,
   }
 }

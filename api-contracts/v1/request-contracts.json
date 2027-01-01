@@ -154,7 +154,9 @@
                 }
               ]
             },
-            "shares_visibility": { "$ref": "#/components/schemas/UserPrivacyAudience" },
+            "shares_visibility": {
+              "$ref": "#/components/schemas/UserPrivacyAudience"
+            },
             "likes_visibility": {
               "$ref": "#/components/schemas/UserPrivacyAudience"
             },
@@ -11738,7 +11740,9 @@
                 }
               ]
             },
-            "shares_visibility": { "$ref": "#/components/schemas/UserPrivacyAudience" },
+            "shares_visibility": {
+              "$ref": "#/components/schemas/UserPrivacyAudience"
+            },
             "likes_visibility": {
               "$ref": "#/components/schemas/UserPrivacyAudience"
             },
@@ -35664,101 +35668,6 @@
       "required": ["created_at", "id", "response_code"],
       "type": "object"
     },
-    "RssFeedItemToUpsert": {
-      "additionalProperties": {},
-      "properties": {
-        "categories": {
-          "items": {
-            "type": "string"
-          },
-          "type": "array"
-        },
-        "chapters_type": {
-          "type": "string"
-        },
-        "chapters_url": {
-          "type": "string"
-        },
-        "description": {
-          "type": "string"
-        },
-        "duration_seconds": {
-          "type": "number"
-        },
-        "enclosure_length": {
-          "type": "number"
-        },
-        "enclosure_type": {
-          "type": "string"
-        },
-        "enclosure_url": {
-          "type": "string"
-        },
-        "guid": {
-          "type": "string"
-        },
-        "isoDate": {
-          "type": "string"
-        },
-        "link": {
-          "type": "string"
-        },
-        "markdown": {
-          "type": "string"
-        },
-        "media:starRating": {
-          "additionalProperties": false,
-          "properties": {
-            "average": {
-              "type": "number"
-            },
-            "count": {
-              "type": "number"
-            },
-            "max": {
-              "type": "number"
-            },
-            "min": {
-              "type": "number"
-            }
-          },
-          "type": "object"
-        },
-        "media:statistics": {
-          "additionalProperties": false,
-          "properties": {
-            "views": {
-              "type": "number"
-            }
-          },
-          "type": "object"
-        },
-        "media_type": {
-          "enum": ["article", "audio", "video"],
-          "type": "string"
-        },
-        "player_url": {
-          "type": "string"
-        },
-        "pubDate": {
-          "type": "string"
-        },
-        "thumbnail_url": {
-          "type": "string"
-        },
-        "title": {
-          "type": "string"
-        },
-        "video_id": {
-          "type": "string"
-        },
-        "video_platform": {
-          "type": "string"
-        }
-      },
-      "required": ["guid", "link"],
-      "type": "object"
-    },
     "RuleViolationMetrics": {
       "additionalProperties": false,
       "properties": {
@@ -35961,14 +35870,24 @@
     "ShareFollowersRequest": {
       "type": "object",
       "additionalProperties": false,
-      "properties": { "note": { "type": "string", "minLength": 1, "maxLength": 2000 } }
+      "properties": {
+        "note": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        }
+      }
     },
     "SendFollowersRequestContract": {
       "anyOf": [
         {
           "additionalProperties": false,
           "properties": {
-            "note": { "type": "string", "minLength": 1, "maxLength": 2000 },
+            "note": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2000
+            },
             "audience": {
               "const": "all_followers"
             }
@@ -35979,7 +35898,11 @@
         {
           "additionalProperties": false,
           "properties": {
-            "note": { "type": "string", "minLength": 1, "maxLength": 2000 },
+            "note": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2000
+            },
             "audience": {
               "const": "selected_followers"
             },
@@ -38871,7 +38794,9 @@
         "is_moderation_emails_enabled": {
           "type": "boolean"
         },
-        "shares_visibility": { "$ref": "#/components/schemas/UserPrivacyAudience" },
+        "shares_visibility": {
+          "$ref": "#/components/schemas/UserPrivacyAudience"
+        },
         "likes_visibility": {
           "enum": ["everyone", "followers", "mutual_followers", "nobody", "users"],
           "type": "string"
@@ -39794,7 +39719,9 @@
         "lists_visible": {
           "additionalProperties": false,
           "properties": {
-            "shares": { "type": "boolean" },
+            "shares": {
+              "type": "boolean"
+            },
             "communities_member": {
               "type": "boolean"
             },
@@ -40299,7 +40226,9 @@
         "is_moderation_emails_enabled": {
           "type": "boolean"
         },
-        "shares_visibility": { "$ref": "#/components/schemas/UserPrivacyAudience" },
+        "shares_visibility": {
+          "$ref": "#/components/schemas/UserPrivacyAudience"
+        },
         "likes_visibility": {
           "$ref": "#/components/schemas/UserPrivacyAudience"
         },
@@ -41277,39 +41206,6 @@
               "category_text": {
                 "type": "string"
               },
-              "hashtag": {
-                "anyOf": [
-                  {
-                    "additionalProperties": false,
-                    "properties": {
-                      "display_token": {
-                        "type": "string"
-                      },
-                      "id": {
-                        "type": "string"
-                      },
-                      "key": {
-                        "type": "string"
-                      },
-                      "topic_id": {
-                        "anyOf": [
-                          {
-                            "type": "null"
-                          },
-                          {
-                            "type": "string"
-                          }
-                        ]
-                      }
-                    },
-                    "required": ["display_token", "id", "key", "topic_id"],
-                    "type": "object"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
-              },
               "id": {
                 "anyOf": [
                   {
@@ -41325,86 +41221,11 @@
                   {
                     "additionalProperties": false,
                     "properties": {
-                      "__entity_type": {
-                        "const": "topic"
-                      },
-                      "created_at": {
-                        "type": "string"
-                      },
-                      "homepage_url_id": {
-                        "anyOf": [
-                          {
-                            "type": "null"
-                          },
-                          {
-                            "type": "string"
-                          }
-                        ]
-                      },
-                      "hostname_id": {
-                        "anyOf": [
-                          {
-                            "type": "null"
-                          },
-                          {
-                            "type": "string"
-                          }
-                        ]
-                      },
                       "id": {
-                        "type": "string"
-                      },
-                      "is_noindexed": {
-                        "type": "boolean"
-                      },
-                      "lingua_rs_detected_language": {
-                        "anyOf": [
-                          {
-                            "type": "null"
-                          },
-                          {
-                            "type": "string"
-                          }
-                        ]
-                      },
-                      "markdown": {
                         "type": "string"
                       },
                       "name": {
                         "type": "string"
-                      },
-                      "referral_program_id": {
-                        "anyOf": [
-                          {
-                            "type": "null"
-                          },
-                          {
-                            "type": "string"
-                          }
-                        ]
-                      },
-                      "referral_program_slug": {
-                        "anyOf": [
-                          {
-                            "type": "null"
-                          },
-                          {
-                            "type": "string"
-                          }
-                        ]
-                      },
-                      "rewards_program_id": {
-                        "anyOf": [
-                          {
-                            "type": "null"
-                          },
-                          {
-                            "type": "string"
-                          }
-                        ]
-                      },
-                      "should_allow_reviews": {
-                        "type": "boolean"
                       },
                       "slug": {
                         "type": "string"
@@ -41421,93 +41242,72 @@
                           "topic"
                         ],
                         "type": "string"
-                      },
-                      "experience_template_key": {
-                        "anyOf": [
-                          {
-                            "type": "string"
-                          },
-                          {
-                            "type": "null"
-                          }
-                        ]
                       }
                     },
-                    "required": [
-                      "__entity_type",
-                      "created_at",
-                      "homepage_url_id",
-                      "hostname_id",
-                      "id",
-                      "is_noindexed",
-                      "lingua_rs_detected_language",
-                      "markdown",
-                      "name",
-                      "referral_program_id",
-                      "referral_program_slug",
-                      "rewards_program_id",
-                      "should_allow_reviews",
-                      "slug",
-                      "topic_type",
-                      "experience_template_key"
-                    ],
+                    "required": ["id", "name", "slug", "topic_type"],
                     "type": "object"
                   },
                   {
                     "type": "null"
                   }
                 ]
-              },
-              "votes_score_net": {
-                "anyOf": [
-                  {
-                    "type": "null"
-                  },
-                  {
-                    "type": "number"
-                  }
-                ]
               }
             },
-            "required": ["category_text", "hashtag", "id", "topic", "votes_score_net"],
+            "required": ["category_text", "id", "topic"],
             "type": "object"
           },
           "type": "array"
         },
         "data": {
-          "$ref": "#/components/schemas/RssFeedItemToUpsert"
-        },
-        "guid": {
-          "type": "string"
+          "additionalProperties": false,
+          "properties": {
+            "description": {
+              "type": "string"
+            },
+            "markdown": {
+              "type": "string"
+            },
+            "media:starRating": {
+              "additionalProperties": false,
+              "properties": {
+                "average": {
+                  "type": "number"
+                },
+                "count": {
+                  "type": "number"
+                },
+                "max": {
+                  "type": "number"
+                },
+                "min": {
+                  "type": "number"
+                }
+              },
+              "type": "object"
+            },
+            "media:statistics": {
+              "additionalProperties": false,
+              "properties": {
+                "views": {
+                  "type": "number"
+                }
+              },
+              "type": "object"
+            },
+            "player_url": {
+              "type": "string"
+            },
+            "title": {
+              "type": "string"
+            },
+            "video_platform": {
+              "type": "string"
+            }
+          },
+          "type": "object"
         },
         "id": {
           "type": "string"
-        },
-        "media_type": {
-          "enum": ["article", "audio", "video"],
-          "type": "string"
-        },
-        "published_at": {
-          "type": "string"
-        },
-        "rss_feed": {
-          "$ref": "#/components/schemas/ViewRssFeed"
-        },
-        "rss_feed_sources": {
-          "items": {
-            "$ref": "#/components/schemas/ViewRssFeed"
-          },
-          "type": "array"
-        },
-        "url": {
-          "anyOf": [
-            {
-              "$ref": "#/components/schemas/ViewUrl"
-            },
-            {
-              "type": "null"
-            }
-          ]
         },
         "lingua_rs_detected_language": {
           "anyOf": [
@@ -41518,20 +41318,111 @@
               "type": "null"
             }
           ]
+        },
+        "media_type": {
+          "enum": ["article", "audio", "video"],
+          "type": "string"
+        },
+        "published_at": {
+          "type": "string"
+        },
+        "rss_feed": {
+          "additionalProperties": false,
+          "properties": {
+            "__entity_type": {
+              "const": "rss_feed"
+            },
+            "feed_type": {
+              "enum": ["article", "mixed", "podcast", "video"],
+              "type": "string"
+            },
+            "id": {
+              "type": "string"
+            },
+            "podcast_show": {
+              "anyOf": [
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "cover_art_url": {
+                      "anyOf": [
+                        {
+                          "type": "null"
+                        },
+                        {
+                          "type": "string"
+                        }
+                      ]
+                    }
+                  },
+                  "required": ["cover_art_url"],
+                  "type": "object"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "title": {
+              "type": "string"
+            },
+            "topic": {
+              "additionalProperties": false,
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "slug": {
+                  "type": "string"
+                },
+                "topic_type": {
+                  "enum": [
+                    "bank_account",
+                    "card",
+                    "fediverse_instance",
+                    "referral_program",
+                    "rewards_program_status",
+                    "rewards_program",
+                    "rss_feed",
+                    "topic"
+                  ],
+                  "type": "string"
+                }
+              },
+              "required": ["id", "name", "slug", "topic_type"],
+              "type": "object"
+            }
+          },
+          "required": ["__entity_type", "feed_type", "id", "podcast_show", "title", "topic"],
+          "type": "object"
+        },
+        "url": {
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "url": {
+              "type": "string"
+            }
+          },
+          "required": ["id", "url"],
+          "type": "object"
         }
       },
       "required": [
         "__entity_type",
         "categories",
         "data",
-        "guid",
         "id",
+        "lingua_rs_detected_language",
         "media_type",
         "published_at",
         "rss_feed",
-        "rss_feed_sources",
-        "url",
-        "lingua_rs_detected_language"
+        "url"
       ],
       "type": "object"
     },
@@ -43905,7 +43796,9 @@
           "delivery_type": {
             "enum": ["direct", "share"]
           },
-          "note": { "type": "string" },
+          "note": {
+            "type": "string"
+          },
           "shared_by_id": {
             "type": "string"
           },
@@ -45191,7 +45084,12 @@
     },
     "DELETE:/api/v1/shares/:distributionId": {
       "path": {
-        "properties": { "distributionId": { "type": "string", "format": "uuid" } },
+        "properties": {
+          "distributionId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
         "required": ["distributionId"],
         "type": "object"
       }
@@ -50551,14 +50449,25 @@
     },
     "GET:/api/v1/users/:idOrSlug/shares": {
       "path": {
-        "properties": { "idOrSlug": { "type": "string" } },
+        "properties": {
+          "idOrSlug": {
+            "type": "string"
+          }
+        },
         "required": ["idOrSlug"],
         "type": "object"
       },
       "query": {
         "properties": {
-          "after": { "type": "string" },
-          "limit": { "default": 25, "maximum": 100, "minimum": 1, "type": "integer" }
+          "after": {
+            "type": "string"
+          },
+          "limit": {
+            "default": 25,
+            "maximum": 100,
+            "minimum": 1,
+            "type": "integer"
+          }
         },
         "type": "object"
       }
@@ -54364,10 +54273,20 @@
                 {
                   "additionalProperties": false,
                   "properties": {
-                    "type": { "const": "open" },
-                    "method": { "type": "string", "enum": ["click", "button", "key"] },
-                    "target_kind": { "const": "rss_feed_item" },
-                    "target_id": { "type": "string", "format": "uuid" }
+                    "type": {
+                      "const": "open"
+                    },
+                    "method": {
+                      "type": "string",
+                      "enum": ["click", "button", "key"]
+                    },
+                    "target_kind": {
+                      "const": "rss_feed_item"
+                    },
+                    "target_id": {
+                      "type": "string",
+                      "format": "uuid"
+                    }
                   },
                   "required": ["type", "target_kind", "target_id"],
                   "type": "object"
@@ -54375,10 +54294,20 @@
                 {
                   "additionalProperties": false,
                   "properties": {
-                    "type": { "const": "close" },
-                    "method": { "type": "string", "enum": ["click", "button", "key"] },
-                    "target_kind": { "const": "rss_feed_item" },
-                    "target_id": { "type": "string", "format": "uuid" }
+                    "type": {
+                      "const": "close"
+                    },
+                    "method": {
+                      "type": "string",
+                      "enum": ["click", "button", "key"]
+                    },
+                    "target_kind": {
+                      "const": "rss_feed_item"
+                    },
+                    "target_id": {
+                      "type": "string",
+                      "format": "uuid"
+                    }
                   },
                   "required": ["type", "method", "target_kind", "target_id"],
                   "type": "object"
@@ -54386,9 +54315,17 @@
                 {
                   "additionalProperties": false,
                   "properties": {
-                    "type": { "const": "play" },
-                    "target_kind": { "type": "string", "enum": ["rss_feed_item", "post"] },
-                    "target_id": { "type": "string", "format": "uuid" }
+                    "type": {
+                      "const": "play"
+                    },
+                    "target_kind": {
+                      "type": "string",
+                      "enum": ["rss_feed_item", "post"]
+                    },
+                    "target_id": {
+                      "type": "string",
+                      "format": "uuid"
+                    }
                   },
                   "required": ["type", "target_kind", "target_id"],
                   "type": "object"
@@ -54396,7 +54333,9 @@
                 {
                   "additionalProperties": false,
                   "properties": {
-                    "type": { "const": "search" },
+                    "type": {
+                      "const": "search"
+                    },
                     "search_kind": {
                       "type": "string",
                       "enum": [
@@ -54417,7 +54356,11 @@
                         "top-hashtags"
                       ]
                     },
-                    "search_text": { "type": "string", "maxLength": 500, "minLength": 1 }
+                    "search_text": {
+                      "type": "string",
+                      "maxLength": 500,
+                      "minLength": 1
+                    }
                   },
                   "required": ["type", "search_kind", "search_text"],
                   "type": "object"
@@ -54425,7 +54368,9 @@
                 {
                   "additionalProperties": false,
                   "properties": {
-                    "type": { "const": "filter" },
+                    "type": {
+                      "const": "filter"
+                    },
                     "search_kind": {
                       "type": "string",
                       "enum": [
@@ -54467,7 +54412,11 @@
                         "media_type"
                       ]
                     },
-                    "filter_value": { "type": "string", "maxLength": 500, "minLength": 1 }
+                    "filter_value": {
+                      "type": "string",
+                      "maxLength": 500,
+                      "minLength": 1
+                    }
                   },
                   "required": ["type", "search_kind", "filter_name", "filter_value"],
                   "type": "object"
@@ -54475,7 +54424,9 @@
                 {
                   "additionalProperties": false,
                   "properties": {
-                    "type": { "const": "impression" },
+                    "type": {
+                      "const": "impression"
+                    },
                     "list_kind": {
                       "type": "string",
                       "enum": [
@@ -54493,13 +54444,23 @@
                         "communities"
                       ]
                     },
-                    "list_id": { "type": "string", "format": "uuid" },
+                    "list_id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
                     "item_kind": {
                       "type": "string",
                       "enum": ["rss_feed_item", "post", "topic", "rss_feed", "community"]
                     },
-                    "item_id": { "type": "string", "format": "uuid" },
-                    "position": { "type": "integer", "minimum": 0, "maximum": 2147483647 }
+                    "item_id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "position": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 2147483647
+                    }
                   },
                   "required": ["type", "list_kind", "item_kind", "item_id", "position"],
                   "type": "object"
@@ -55515,7 +55476,9 @@
       }
     },
     "POST:/api/v1/posts/:idOrSlug/shares": {
-      "body": { "$ref": "#/components/schemas/ShareFollowersRequest" },
+      "body": {
+        "$ref": "#/components/schemas/ShareFollowersRequest"
+      },
       "path": {
         "properties": {
           "idOrSlug": {
@@ -55677,7 +55640,9 @@
       }
     },
     "POST:/api/v1/rss-feed-items/:rssFeedItemId/shares": {
-      "body": { "$ref": "#/components/schemas/ShareFollowersRequest" },
+      "body": {
+        "$ref": "#/components/schemas/ShareFollowersRequest"
+      },
       "path": {
         "properties": {
           "rssFeedItemId": {
@@ -55984,13 +55949,20 @@
         "additionalProperties": false,
         "properties": {
           "entity_ids": {
-            "items": { "format": "uuid", "type": "string" },
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
             "minItems": 1,
             "maxItems": 500,
             "type": "array"
           },
-          "entity_type": { "const": "rss_feed_item" },
-          "predicate": { "const": "read" }
+          "entity_type": {
+            "const": "rss_feed_item"
+          },
+          "predicate": {
+            "const": "read"
+          }
         },
         "required": ["entity_type", "predicate", "entity_ids"],
         "type": "object"
@@ -56842,8 +56814,12 @@
       "additionalProperties": false,
       "required": ["shares_visibility", "results", "page_info"],
       "properties": {
-        "shares_visibility": { "$ref": "#/components/schemas/UserPrivacyAudience" },
-        "page_info": { "$ref": "#/components/schemas/PageInfo" },
+        "shares_visibility": {
+          "$ref": "#/components/schemas/UserPrivacyAudience"
+        },
+        "page_info": {
+          "$ref": "#/components/schemas/PageInfo"
+        },
         "results": {
           "type": "array",
           "items": {
@@ -56851,13 +56827,37 @@
             "additionalProperties": false,
             "required": ["id", "shared_at", "note", "entity_id", "entity_type", "title", "path"],
             "properties": {
-              "id": { "type": "string", "format": "uuid" },
-              "shared_at": { "type": "string", "format": "date-time" },
-              "note": { "anyOf": [{ "type": "string" }, { "type": "null" }] },
-              "entity_id": { "type": "string", "format": "uuid" },
-              "entity_type": { "enum": ["post", "rss_feed_item"] },
-              "title": { "type": "string" },
-              "path": { "type": "string" }
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "shared_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "note": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "entity_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "entity_type": {
+                "enum": ["post", "rss_feed_item"]
+              },
+              "title": {
+                "type": "string"
+              },
+              "path": {
+                "type": "string"
+              }
             }
           }
         }
@@ -57281,7 +57281,11 @@
     "GET:/api/v1/communities/:idOrSlug/news": {
       "additionalProperties": false,
       "properties": {
-        "bookmark_batch_limit": { "type": "integer", "minimum": 1, "maximum": 500 },
+        "bookmark_batch_limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500
+        },
         "results": {
           "$ref": "#/components/schemas/RssDeliveryResults"
         },
@@ -57551,7 +57555,9 @@
               "delivery_type": {
                 "enum": ["direct", "share"]
               },
-              "note": { "type": "string" },
+              "note": {
+                "type": "string"
+              },
               "shared_by_id": {
                 "type": "string"
               },
@@ -57610,7 +57616,11 @@
     "GET:/api/v1/feeds/rss_feed_items/:feed_type": {
       "additionalProperties": false,
       "properties": {
-        "bookmark_batch_limit": { "type": "integer", "minimum": 1, "maximum": 500 },
+        "bookmark_batch_limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500
+        },
         "results": {
           "$ref": "#/components/schemas/RssDeliveryResults"
         },
@@ -58101,7 +58111,11 @@
     "GET:/api/v1/rss-feed-items": {
       "additionalProperties": false,
       "properties": {
-        "bookmark_batch_limit": { "type": "integer", "minimum": 1, "maximum": 500 },
+        "bookmark_batch_limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500
+        },
         "results": {
           "items": {
             "additionalProperties": false,
@@ -59260,7 +59274,10 @@
       "additionalProperties": false,
       "properties": {
         "entity_ids": {
-          "items": { "format": "uuid", "type": "string" },
+          "items": {
+            "format": "uuid",
+            "type": "string"
+          },
           "type": "array"
         }
       },
@@ -59613,7 +59630,9 @@
                     }
                   ]
                 },
-                "shares_visibility": { "$ref": "#/components/schemas/UserPrivacyAudience" },
+                "shares_visibility": {
+                  "$ref": "#/components/schemas/UserPrivacyAudience"
+                },
                 "likes_visibility": {
                   "$ref": "#/components/schemas/UserPrivacyAudience"
                 },
