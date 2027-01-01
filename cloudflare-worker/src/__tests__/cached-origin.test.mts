@@ -218,7 +218,7 @@ describe('CachedOrigin.fetch', () => {
     expect(captured()?.headers.get('x-request-id')).toMatch(/^[0-9a-f-]{36}$/)
   })
 
-  it('sets a Cache-Tag header derived from the dispatched path, falling back to the html class tag', async () => {
+  it('tags a page for legal removal without working out an entity from its URL', async () => {
     globalThis.fetch = vi.fn<VitestLooseMock>(() =>
       Promise.resolve(
         new Response('ok', { headers: { 'content-type': 'text/html', 'cache-control': 'public' } }),
@@ -231,13 +231,11 @@ describe('CachedOrigin.fetch', () => {
         CACHE_PLACEHOLDER_NONCE: 'placeholder-secret-at-least-32-chars',
       },
     )
-    const taggedResponse = await origin.fetch(new Request('https://voucha.ai/user/alice'))
-    expect(taggedResponse.headers.get('Cache-Tag')).toBe('user:alice,legal-removal')
-    const fallbackResponse = await origin.fetch(new Request('https://voucha.ai/'))
-    expect(fallbackResponse.headers.get('Cache-Tag')).toBe('html,legal-removal')
+    const response = await origin.fetch(new Request('https://voucha.ai/user/alice'))
+    expect(response.headers.get('Cache-Tag')).toBe('legal-removal')
   })
 
-  it('adds an origin dependency tag to a post detail cache entry', async () => {
+  it('keeps one valid tag from the origin and drops a malformed one', async () => {
     let originTag = 'user:author-id'
     globalThis.fetch = vi.fn<VitestLooseMock>(() =>
       Promise.resolve(
@@ -255,7 +253,7 @@ describe('CachedOrigin.fetch', () => {
       { BACKEND_ORIGIN: 'https://backend.example.com' },
     )
     const response = await origin.fetch(new Request('https://voucha.ai/api/v1/posts/post-id'))
-    expect(response.headers.get('Cache-Tag')).toBe('post:post-id,legal-removal,user:author-id')
+    expect(response.headers.get('Cache-Tag')).toBe('legal-removal,user:author-id')
     const html = await buildOrigin(
       { audience: 'anon', isRsc: false },
       {
@@ -263,13 +261,13 @@ describe('CachedOrigin.fetch', () => {
         CACHE_PLACEHOLDER_NONCE: 'placeholder-secret-at-least-32-chars',
       },
     ).fetch(new Request('https://voucha.ai/discussion/post-id'))
-    expect(html.headers.get('Cache-Tag')).toBe('post:post-id,legal-removal,user:author-id')
+    expect(html.headers.get('Cache-Tag')).toBe('legal-removal,user:author-id')
     originTag = 'user:author-id,post:other-post'
     const malformed = await origin.fetch(new Request('https://voucha.ai/api/v1/posts/post-id'))
-    expect(malformed.headers.get('Cache-Tag')).toBe('post:post-id,legal-removal')
-    originTag = 'post:post-id'
+    expect(malformed.headers.get('Cache-Tag')).toBe('legal-removal')
+    originTag = 'legal-removal'
     const duplicate = await origin.fetch(new Request('https://voucha.ai/api/v1/posts/post-id'))
-    expect(duplicate.headers.get('Cache-Tag')).toBe('post:post-id,legal-removal')
+    expect(duplicate.headers.get('Cache-Tag')).toBe('legal-removal')
   })
 
   it('computes the TTL from ctx.props.audience, not from the request', async () => {

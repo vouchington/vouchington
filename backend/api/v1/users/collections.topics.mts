@@ -42,7 +42,7 @@ app.route('/api/v1/users/:idOrSlug/topics/:listType').get(async (ctx: Context) =
     topics.results.map(topic => topic.id),
     Promise.resolve(topics.results),
   )
-  applyCacheHeaders(ctx, !resolved.privateCollection, resolved.currentUser)
+  applyCacheHeaders(ctx, !resolved.privateCollection, resolved.currentUser, resolved.owner)
   ctx.json({
     ...topics,
     results: await list.topics,

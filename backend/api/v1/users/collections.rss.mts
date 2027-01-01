@@ -75,7 +75,7 @@ app.route('/api/v1/users/:idOrSlug/rss-feeds/:listType').get(async (ctx: Context
     ),
   }))
   const sidecars = await buildRssFeedSidecars(collection.results, resolved.currentUser)
-  applyCacheHeaders(ctx, !isPrivate, resolved.currentUser)
+  applyCacheHeaders(ctx, !isPrivate, resolved.currentUser, resolved.owner)
   ctx.json({ ...collection, ...sidecars })
 })
 

@@ -6,7 +6,7 @@ import {
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import proxy from '../proxy'
 
-describe('post detail HTML cache dependencies', () => {
+describe('shared HTML cache tags', () => {
   let fetchMock: ReturnType<typeof installProxyTestDoubles>
 
   beforeEach(() => {
@@ -116,6 +116,24 @@ describe('post detail HTML cache dependencies', () => {
     expect(response.headers.get('Cache-Tag')).toBeNull()
     expect(response.headers.get('Vary')).toBe('*')
     expect(response.headers.has('cache-control')).toBe(false)
+  })
+
+  it.each([
+    ['/user/Alice', 'user:alice'],
+    ['/user/alice/reviews', 'user:alice'],
+    ['/landing/alice/links', 'user:alice'],
+    ['/@alice', 'user:alice'],
+    ['/@alice/links', 'user:alice'],
+  ])('tags %s with the user it shows, without a backend request', async (path, tag) => {
+    const response = await proxy(cacheFill(path))
+
+    expect(response.headers.get('Cache-Tag')).toBe(tag)
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it.each(['/user', '/topic/alice'])('leaves %s untagged', async path => {
+    const response = await proxy(cacheFill(path))
+    expect(response.headers.get('Cache-Tag')).toBeNull()
   })
 
   it('does not request a dependency outside a post detail cache fill', async () => {
