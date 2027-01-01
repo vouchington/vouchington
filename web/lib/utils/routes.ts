@@ -55,15 +55,16 @@ export function shouldBypassProxyPath(pathname: string): boolean {
 
 // Next config redirects discard custom headers before the proxy runs.
 export function experienceRedirect(path: string): string | null {
-  if (path === '/data-points' || path === '/data-points/create')
-    return path.replace('/data-points', '/experiences')
-  if (path.startsWith('/data-point/') && path.length > '/data-point/'.length)
-    return path.replace('/data-point/', '/experience/')
+  const lower = path.toLowerCase()
+  if (lower === '/data-points') return '/experiences'
+  if (lower === '/data-points/create') return '/experiences/create'
+  if (lower.startsWith('/data-point/') && path.length > '/data-point/'.length)
+    return `/experience/${path.slice('/data-point/'.length)}`
   if (
-    /^\/(bank-account|card|instance|referral-program|rewards-program-status|rewards-program|source|topic)\/[^/]+\/data-points$/.test(
+    /^\/(bank-account|card|instance|referral-program|rewards-program-status|rewards-program|source|topic)\/[^/]+\/data-points$/i.test(
       path,
     )
   )
-    return path.replace(/data-points$/, 'experiences')
+    return path.replace(/data-points$/i, 'experiences')
   return null
 }

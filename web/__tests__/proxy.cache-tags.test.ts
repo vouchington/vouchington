@@ -25,6 +25,10 @@ describe('shared HTML cache tags', () => {
     }) as any
 
   it.each([
+    ['/Data-Points', '/experiences'],
+    ['/Data-Points/Create', '/experiences/create'],
+    ['/Data-Point/MixedCase', '/experience/MixedCase'],
+    ['/topic/MixedCase/Data-Points', '/topic/MixedCase/experiences'],
     ['/data-points?sort=new', '/experiences?sort=new'],
     ['/data-points/create?topic=bank', '/experiences/create?topic=bank'],
     ['/data-point/example', '/experience/example'],
