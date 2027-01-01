@@ -5,7 +5,7 @@ import { createRequest } from '@voucha/test-helpers/api/server'
 import { createTestStoryMembers } from '@voucha/test-helpers/entities/story-member-pages'
 import {
   createUnreachablePool,
-  oneConnectionPerPool,
+  connectionsPerPool,
   recordPreparedStatements,
 } from '@voucha/test-helpers/prepared-statement-recording'
 import { warmNewsFeedConnections } from './warm-news-feed-connections.mts'
@@ -19,7 +19,7 @@ describe('warmNewsFeedConnections', () => {
     await request.authenticateAs(user)
 
     const statements = recordPreparedStatements()
-    await warmNewsFeedConnections(oneConnectionPerPool())
+    await warmNewsFeedConnections(connectionsPerPool())
     const warmed = statements.take()
 
     await request.get('/api/v1/feeds/rss_feed_items/any?limit=25&media_type=article').expect(200)
@@ -50,6 +50,18 @@ describe('warmNewsFeedConnections', () => {
     }
   })
 
+  it('warms every connection that a pool keeps', async () => {
+    const statements = recordPreparedStatements()
+
+    await warmNewsFeedConnections(connectionsPerPool({ read: 2 }))
+
+    const read = statements.take().filter(s => s.pool === 'read')
+    const runs = [...Map.groupBy(read, s => s.client).values()].map(run => run.map(s => s.name))
+    expect(runs).toHaveLength(2)
+    expect(runs[0]).not.toEqual([])
+    expect(runs[1]).toEqual(runs[0])
+  })
+
   it('warms the other pool when one cannot connect', async () => {
     const errorLog = vi.spyOn(console, 'error').mockImplementation(() => {})
     onTestFinished(() => errorLog.mockRestore())
@@ -58,7 +70,7 @@ describe('warmNewsFeedConnections', () => {
 
     await warmNewsFeedConnections({
       read: { pool: unreachable, connections: 1 },
-      write: oneConnectionPerPool().write,
+      write: connectionsPerPool().write,
     })
 
     expect(statements.take().map(s => s.annotation)).toContain('getPrivateUserByAny')

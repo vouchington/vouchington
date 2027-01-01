@@ -191,7 +191,7 @@ describe('startApiServer', () => {
     })
 
     const startup = startApiServer(server, 4321, deps)
-    await started.promise
+    await Promise.race([started.promise, startup])
     expect(server.listen).not.toHaveBeenCalled()
     warmUp.reject(new Error('database unavailable'))
     await startup
