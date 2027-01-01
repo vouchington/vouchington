@@ -98,6 +98,8 @@ export function PostCard({
         compact
       />
     ) : null
+  const floatingActions = view === 'card' && shareActions
+  const bylineClass = floatingActions ? 'pr-14' : undefined
   const contentLanguage = getEffectiveContentLanguage({
     declaredLanguage: post.declared_language,
     detectedLanguage: post.lingua_rs_detected_language,
@@ -125,20 +127,16 @@ export function PostCard({
       data-post-slug={post.slug ?? undefined}
       data-read={read}
     >
-      {view === 'card' && shareActions ? (
-        <div className='absolute right-2 top-2 z-20'>{shareActions}</div>
-      ) : null}
+      {floatingActions && <div className='absolute right-2 top-2 z-20'>{floatingActions}</div>}
       <div className='flex gap-4 p-4'>
         <div className='min-w-0 flex-1 space-y-3'>
-          {attribution && (
-            <div className={view === 'card' && shareable ? 'pr-14' : undefined}>{attribution}</div>
-          )}
+          {attribution && <div className={bylineClass}>{attribution}</div>}
           {sharedByUser ? (
             <SharedByline
               sharedByUser={sharedByUser}
               sharedAt={sharedAt}
               shareNote={shareNote}
-              className={view === 'card' && shareable ? 'pr-14' : undefined}
+              className={bylineClass}
             />
           ) : null}
           <PostCardTitle

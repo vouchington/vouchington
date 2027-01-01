@@ -26,6 +26,11 @@ vi.mock(import('@/lib/i18n/get-resolved-ui-locale'), () => ({
   getResolvedUiLocale: async () => 'en' as const,
 }))
 
+vi.mock(import('@/components/admin/admin-moderation-button'), () => ({ default: () => null }))
+vi.mock(import('@/components/rss-feed-items/stepped-rss-article'), () => ({
+  RssArticle: () => null,
+}))
+
 async function renderSection(inline = false) {
   return render(<FeedStyleProvider>{await FollowedListsSection({ inline })}</FeedStyleProvider>)
 }
