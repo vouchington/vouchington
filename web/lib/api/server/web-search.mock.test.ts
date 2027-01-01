@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { getWebSearch } from './web-search'
+import { getVouchedLinks, getWebSearch } from './web-search'
 
 const { mockGet } = vi.hoisted(() => ({
   mockGet: vi.fn<VitestLooseMock>(),
@@ -30,6 +30,18 @@ describe('getWebSearch', () => {
     await getWebSearch({ searchParams: { query: 'test query' } })
     expect(mockGet).toHaveBeenCalledWith('/api/v1/web-search', {
       searchParams: { query: 'test query' },
+    })
+  })
+})
+
+describe('getVouchedLinks', () => {
+  it('asks for the links the viewer vouched for, with their filter and order', async () => {
+    const page = { results: [], page_info: {} }
+    mockGet.mockReset()
+    mockGet.mockResolvedValue(page)
+    await expect(getVouchedLinks({ query: 'tea', sort: 'oldest' })).resolves.toBe(page)
+    expect(mockGet).toHaveBeenCalledWith('/api/v1/my/url-vouches', {
+      searchParams: { query: 'tea', sort: 'oldest' },
     })
   })
 })

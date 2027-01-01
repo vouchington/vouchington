@@ -2,8 +2,8 @@ import '@/test-helpers/i18n/mock-json-messages'
 import { render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const { mockGet, mockRequireCurrentUser } = vi.hoisted(() => ({
-  mockGet: vi.fn<VitestLooseMock>(),
+const { mockGetVouchedLinks, mockRequireCurrentUser } = vi.hoisted(() => ({
+  mockGetVouchedLinks: vi.fn<VitestLooseMock>(),
   mockRequireCurrentUser: vi.fn<VitestLooseMock>(),
 }))
 
@@ -11,8 +11,11 @@ vi.mock(import('@/lib/auth/require-current-user'), () => ({
   requireCurrentUser: mockRequireCurrentUser,
 }))
 vi.mock(
-  import('@/lib/api/server/instance'),
-  () => ({ serverApi: { get: mockGet } }) as unknown as typeof import('@/lib/api/server/instance'),
+  import('@/lib/api/server/web-search'),
+  () =>
+    ({
+      getVouchedLinks: mockGetVouchedLinks,
+    }) as unknown as typeof import('@/lib/api/server/web-search'),
 )
 vi.mock(import('@/components/web-search/vouched-links'), () => ({
   VouchedLinks: ({ query, sort }: { query: string; sort: string }) => (
@@ -24,7 +27,7 @@ import MyVouchedLinksPage from './page'
 
 describe('MyVouchedLinksPage', () => {
   beforeEach(() => {
-    mockGet.mockReset()
+    mockGetVouchedLinks.mockReset()
     mockRequireCurrentUser.mockReset()
   })
 
@@ -33,7 +36,7 @@ describe('MyVouchedLinksPage', () => {
     await expect(MyVouchedLinksPage({ searchParams: Promise.resolve({}) })).rejects.toThrow(
       'redirect:/login',
     )
-    expect(mockGet).not.toHaveBeenCalled()
+    expect(mockGetVouchedLinks).not.toHaveBeenCalled()
   })
 
   it.each([
@@ -48,7 +51,7 @@ describe('MyVouchedLinksPage', () => {
   ])('reads and shows the links for %o', async (params, expected) => {
     mockRequireCurrentUser.mockResolvedValue({ id: 'user-1' })
     render(await MyVouchedLinksPage({ searchParams: Promise.resolve(params) }))
-    expect(mockGet).toHaveBeenCalledWith('/api/v1/my/url-vouches', { searchParams: expected })
+    expect(mockGetVouchedLinks).toHaveBeenCalledWith(expected)
     expect(screen.getByText(`query=${expected.query} sort=${expected.sort}`)).toBeVisible()
   })
 })
