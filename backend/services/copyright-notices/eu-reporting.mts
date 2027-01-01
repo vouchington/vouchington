@@ -90,11 +90,9 @@ export async function compileEuCopyrightTransparencyReport(
   )
   const existing = await readStoredEuReport(periodStartedAt, periodEndedAt)
   if (existing) return existing
-  await using transaction = await beginTransaction()
   // Every figure uses one snapshot. Facts count by when Vouchington recorded them, so late rows
   // land in a later period and a closed period never changes.
-  await transaction(sql`/* consistentEuCopyrightTransparencySnapshot */
-    SET TRANSACTION ISOLATION LEVEL REPEATABLE READ`)
+  await using transaction = await beginTransaction({ isolationLevel: 'repeatable read' })
   const [counts, noticeFigures, complaintFigures] = await Promise.all([
     readExistingEuCounts(periodStartedAt, periodEndedAt, undefined, transaction),
     readDsaCopyrightNoticeFigures(periodStartedAt, periodEndedAt, undefined, transaction),

@@ -145,6 +145,7 @@ async function withLockedOAuthAuthorization<Result>(
   flowId: string,
   run: (transaction: OwnedTransaction) => Promise<Result>,
 ): Promise<Result> {
+  // Relies on PostgreSQL's default READ COMMITTED isolation so each statement sees fresh committed state.
   await using transaction = await beginTransaction()
   await lockOAuthAuthorizationForMutation(transaction, flowId)
   const result = await run(transaction)
@@ -152,14 +153,11 @@ async function withLockedOAuthAuthorization<Result>(
   return result
 }
 
-/** Establish isolation and acquire the authorization row before authoritative reads. */
+/** Acquire the authorization row before authoritative reads. */
 async function lockOAuthAuthorizationForMutation(
   transaction: OwnedTransaction,
   flowId: string,
 ): Promise<void> {
-  await transaction(
-    '/* withLockedOAuthAuthorization:isolation */ SET TRANSACTION ISOLATION LEVEL READ COMMITTED',
-  )
   // lock-reason: prevents: two exchanges issuing downstream tokens for one flow; writer: OAuth authorization exchange.
   await transaction(
     '/* withLockedOAuthAuthorization:lock */ SELECT id FROM oauth_authorizations WHERE id = $1 FOR UPDATE NOWAIT',

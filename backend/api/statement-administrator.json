@@ -434,8 +434,8 @@
     "isolation": { "global": "Shared configuration or reference data with no fixture owner" }
   },
   "GET /api/v1/copyright-email-intakes/:id": {
-    "cold": 4,
-    "warm": 3,
+    "cold": 2,
+    "warm": 1,
     "isolation": { "owned": "Fixture id path parameter" }
   },
   "GET /api/v1/copyright-email-intakes/:id/raw": {
@@ -477,13 +477,13 @@
     "isolation": { "owned": "Fixture id path parameter" }
   },
   "GET /api/v1/copyright-notices/:id/guest-capabilities": {
-    "cold": 4,
-    "warm": 3,
+    "cold": 2,
+    "warm": 1,
     "isolation": { "owned": "Fixture id path parameter" }
   },
   "GET /api/v1/copyright-notices/:id/participant": {
-    "cold": 17,
-    "warm": 16,
+    "cold": 15,
+    "warm": 14,
     "isolation": { "owned": "Fixture id path parameter" }
   },
   "GET /api/v1/copyright-notices/:id/repeat-infringer-accounts": {

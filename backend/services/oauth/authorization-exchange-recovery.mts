@@ -25,10 +25,8 @@ export async function getRecoverableOAuthAuthorizationIds(
   )
   observeSharedDbScope('getRecoverableOAuthAuthorizationIds', sharedDbIdsScope(authorizationIds))
   const idScope = authorizationIds ? [...authorizationIds] : null
+  // Relies on PostgreSQL's default READ COMMITTED isolation so each statement sees fresh committed state.
   await using transaction = await beginTransaction()
-  await transaction(
-    '/* getRecoverableOAuthAuthorizationIds:isolation */ SET TRANSACTION ISOLATION LEVEL READ COMMITTED',
-  )
   const parameters = [
     batchSize,
     STALE_EXCHANGE_CLAIM_SECONDS,
