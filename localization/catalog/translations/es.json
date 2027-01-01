@@ -7838,6 +7838,7 @@
 {"id":"copy.shared.household.sharedNumbered","value":"Hogar compartido {index}"},
 {"id":"copy.shared.household.yours","value":"Tu hogar"},
 {"id":"copy.shared.imageUpload.change","value":"Cambiar imagen"},
+{"id":"copy.shared.imageUpload.notReady","value":"Esta imagen aún se está procesando. Espera un momento e inténtalo de nuevo."},
 {"id":"copy.shared.imageUpload.placementLimit","value":"Esta imagen ya se usa en muchos lugares. Quítala de otro perfil, tema, comunidad o publicación antes de agregarla aquí."},
 {"id":"copy.shared.imageUpload.postSavedNoImages","value":"La publicación se guardó, pero no se pudieron actualizar las imágenes. Inténtalo de nuevo."},
 {"id":"copy.shared.imageUpload.postSavedReason","value":"La publicación se guardó, pero las imágenes fallaron: {reason}"},

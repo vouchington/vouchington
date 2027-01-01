@@ -49,13 +49,17 @@ describe('images', () => {
   })
 
   describe('pollImageUntilUploaded', () => {
-    it('resolves when the image upload is complete even if moderation is pending', async () => {
+    it('waits when the image upload is complete but moderation is pending until ready', async () => {
       mockGet.mockResolvedValueOnce({
         upload_state: makeState({ upload_status: 'complete', ready: false }),
       })
-      const result = await pollImageUntilUploaded('img-1', { timeoutMs: 5000 })
+      const promise = pollImageUntilUploaded('img-1', { timeoutMs: 5000 })
+      await vi.advanceTimersByTimeAsync(0)
+      expect(opened.mock.calls[0]![0].url).toBe('/api/v1/images/img-1/state/stream')
+      opened.mock.calls[0]![0].emit('state', makeState({ upload_status: 'complete', ready: true }))
+      const result = await promise
       expect(result.upload_status).toBe('complete')
-      expect(result.ready).toBe(false)
+      expect(result.ready).toBe(true)
     })
 
     it('resolves when the image is already ready even if upload status lags', async () => {
@@ -71,16 +75,17 @@ describe('images', () => {
       const promise = pollImageUntilUploaded('img-1', { timeoutMs: 5000 })
       await vi.advanceTimersByTimeAsync(0)
       expect(opened.mock.calls[0]![0].url).toBe('/api/v1/images/img-1/state/stream')
-      opened.mock.calls[0]![0].emit('state', makeState({ upload_status: 'complete' }))
+      opened.mock.calls[0]![0].emit('state', makeState({ upload_status: 'complete', ready: true }))
       const result = await promise
       expect(result.upload_status).toBe('complete')
+      expect(result.ready).toBe(true)
     })
 
     it('honors Retry-After on 429 responses while polling upload completion', async () => {
       mockGet
         .mockRejectedValueOnce(new ApiError('rate limited', 429, { retry_after: 4 }))
         .mockResolvedValueOnce({
-          upload_state: makeState({ upload_status: 'complete', ready: false }),
+          upload_state: makeState({ upload_status: 'complete', ready: true }),
         })
 
       const promise = pollImageUntilUploaded('img-1', { timeoutMs: 10_000 })
@@ -108,7 +113,7 @@ describe('images', () => {
         .mockRejectedValueOnce(new ApiError('server error', 500))
         .mockRejectedValueOnce(new ApiError('server error', 500))
         .mockResolvedValueOnce({
-          upload_state: makeState({ upload_status: 'complete', ready: false }),
+          upload_state: makeState({ upload_status: 'complete', ready: true }),
         })
 
       const promise = pollImageUntilUploaded('img-1', { timeoutMs: 10_000 })
@@ -183,7 +188,7 @@ describe('images', () => {
       await vi.advanceTimersByTimeAsync(0)
       opened.mock.calls[0]![0].emitConnectionError()
       await vi.advanceTimersByTimeAsync(0)
-      opened.mock.calls[0]![0].emit('state', makeState({ upload_status: 'complete' }))
+      opened.mock.calls[0]![0].emit('state', makeState({ upload_status: 'complete', ready: true }))
       await wait
       expect(opened.mock.calls[0]![0].closed).toBe(true)
       await vi.advanceTimersByTimeAsync(POLL_INTERVAL_MS)
@@ -191,9 +196,9 @@ describe('images', () => {
     })
 
     it('recovers a dropped completion event with one final read at the deadline', async () => {
-      mockGet
-        .mockResolvedValueOnce({ upload_state: makeState() })
-        .mockResolvedValueOnce({ upload_state: makeState({ upload_status: 'complete' }) })
+      mockGet.mockResolvedValueOnce({ upload_state: makeState() }).mockResolvedValueOnce({
+        upload_state: makeState({ upload_status: 'complete', ready: true }),
+      })
       const wait = pollImageUntilUploaded('img-1', { timeoutMs: 1000 })
       wait.catch(() => {})
       await vi.advanceTimersByTimeAsync(999)

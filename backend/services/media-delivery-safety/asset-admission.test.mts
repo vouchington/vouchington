@@ -30,7 +30,11 @@ describe('concrete image policy admission', () => {
       .then(() => null)
       .catch((err: unknown) => err)
     expect(error).toEqual(
-      expect.objectContaining({ message: 'Image is not ready for a public surface' }),
+      expect.objectContaining({
+        status: 409,
+        code: 'IMAGE_NOT_READY',
+        message: 'Image is not ready for a public surface',
+      }),
     )
     expect(edge.put).not.toHaveBeenCalled()
     expect(await getTestImageSurfacePlacements({ imageId })).toEqual([])
