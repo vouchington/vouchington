@@ -30,7 +30,6 @@ describe('moderation-reports/judgement-attach', () => {
         entityType: 'post',
         entityId: postId,
         reason: 'spam',
-        createdAt: new Date(Date.UTC(6000, 3, 1)),
       })
       await insertReportJudgement({
         entityType: 'post',
@@ -43,7 +42,11 @@ describe('moderation-reports/judgement-attach', () => {
         model: 'test-model',
       })
 
-      const { reports } = await listModerationReports({ limit: 1000, sort: 'created_at_desc' })
+      const { reports } = await listModerationReports({
+        limit: 1000,
+        sort: 'created_at_desc',
+        reporterUserId: reporter.id,
+      })
       const found = reports.find(r => r.entity_id === postId)
       expect(found!.judgement).not.toBeNull()
       expect(found!.judgement!.recommended_action).toBe('warn')
@@ -82,10 +85,13 @@ describe('moderation-reports/judgement-attach', () => {
         entityType: 'post',
         entityId: postId,
         reason: 'illegal_content',
-        createdAt: new Date(Date.UTC(6000, 3, 4)),
       })
 
-      const { reports } = await listModerationReports({ limit: 1000, sort: 'created_at_desc' })
+      const { reports } = await listModerationReports({
+        limit: 1,
+        sort: 'created_at_desc',
+        reporterUserId: otherReporter.id,
+      })
       const found = reports.find(r => r.entity_id === postId)
       expect(found!.judgement).not.toBeNull()
       expect(found!.judgement!.is_stale).toBe(true)
@@ -105,32 +111,31 @@ describe('moderation-reports/judgement-attach', () => {
         entityType: 'post',
         entityId: postId,
         reason: 'spam',
-        createdAt: new Date(Date.UTC(6000, 3, 2)),
       })
 
-      const { reports } = await listModerationReports({ limit: 1000, sort: 'created_at_desc' })
+      const { reports } = await listModerationReports({
+        limit: 1000,
+        sort: 'created_at_desc',
+        reporterUserId: reporter.id,
+      })
       const found = reports.find(r => r.entity_id === postId)
       expect(found!.judgement).toBeNull()
     })
 
-    it('uses a single batch query for multiple reports (same entity gets same judgement)', async () => {
+    it('attaches judgements only to matching posts in a batch', async () => {
       const postId = await insertTestPost({
         createdById: author.id,
         slug: `staff-batch-${crypto.randomUUID().slice(0, 8)}`,
         title: `Staff Batch Post ${crypto.randomUUID().slice(0, 8)}`,
         markdown: 'body',
       })
-      const r1 = await createTestUser()
-      const r2 = await createTestUser()
+      const batchReporter = await createTestUser()
       await insertTestModerationReport({
-        reporterUserId: r1.id,
+        reporterUserId: batchReporter.id,
         entityType: 'post',
         entityId: postId,
         reason: 'spam',
-        createdAt: new Date(Date.UTC(6000, 3, 3)),
       })
-      // A distinct entity for the second reporter (can't have two pending reports from different
-      // users for the same entity without conflict — use separate entities per reporter)
       const postId2 = await insertTestPost({
         createdById: author.id,
         slug: `staff-batch2-${crypto.randomUUID().slice(0, 8)}`,
@@ -138,11 +143,10 @@ describe('moderation-reports/judgement-attach', () => {
         markdown: 'body',
       })
       await insertTestModerationReport({
-        reporterUserId: r2.id,
+        reporterUserId: batchReporter.id,
         entityType: 'post',
         entityId: postId2,
         reason: 'harassment',
-        createdAt: new Date(Date.UTC(6000, 3, 3)),
       })
       await insertReportJudgement({
         entityType: 'post',
@@ -153,7 +157,11 @@ describe('moderation-reports/judgement-attach', () => {
         model: 'test-model',
       })
 
-      const { reports } = await listModerationReports({ limit: 1000, sort: 'created_at_desc' })
+      const { reports } = await listModerationReports({
+        limit: 2,
+        sort: 'created_at_desc',
+        reporterUserId: batchReporter.id,
+      })
       const found1 = reports.find(r => r.entity_id === postId)
       const found2 = reports.find(r => r.entity_id === postId2)
       expect(found1).toBeDefined()
