@@ -1,8 +1,8 @@
 'use client'
-import { mayHaveCommitted } from '@/lib/api/write-outcome'
+import { saveEntityBookmark } from './save-entity-bookmark'
 import { useEffect, useId, useState } from 'react'
 import * as Sentry from '@sentry/nextjs'
-import { bookmarkEntity, getEntityBookmarks, unbookmarkEntity } from '@/lib/api/client/bookmarks'
+import { getEntityBookmarks } from '@/lib/api/client/bookmarks'
 import { emitBookmarkChange, onBookmarkChange } from '@/hooks/use-bookmark-invalidation'
 import { useDidHydrate } from '@/hooks/use-did-hydrate'
 import { isRateLimitError } from '@vouchington/api-client'
@@ -115,34 +115,7 @@ export function useEntityBookmarkState({
       state.key === bookmarkKey ? { ...state, isActive: next, isPending: true } : state,
     )
     try {
-      if (next) {
-        await bookmarkEntity(entityType, entityId, resolvedPredicate)
-      } else {
-        await unbookmarkEntity(entityType, entityId, resolvedPredicate)
-      }
-    } catch (err) {
-      // A committed block also removed the follow. Confirm it before
-      // rolling back either control or leaving the posts visible.
-      if (entityType === 'user' && resolvedPredicate === 'block' && mayHaveCommitted(err)) {
-        const current = await getEntityBookmarks(entityType, entityId).catch((err_: unknown) => {
-          Sentry.captureException(err_)
-          return undefined
-        })
-        if (current && (current.bookmarks.block === true) === next) {
-          publish()
-          return
-        }
-      }
-      rollback(err)
-      return
-    } finally {
-      setStoredBookmarkState(state =>
-        state.key === bookmarkKey ? { ...state, isPending: false } : state,
-      )
-    }
-    publish()
-
-    function publish() {
+      await saveEntityBookmark(entityType, entityId, resolvedPredicate, next)
       emitBookmarkChange(entityType, entityId, resolvedPredicate, instanceId)
       if (next) {
         const implicitUnfollow = IMPLICIT_UNFOLLOW[`${entityType}:${resolvedPredicate}`]
@@ -151,8 +124,7 @@ export function useEntityBookmarkState({
         }
       }
       onChange?.(next)
-    }
-    function rollback(err: unknown) {
+    } catch (err) {
       setStoredBookmarkState(state =>
         state.key === bookmarkKey ? { ...state, isActive: !next } : state,
       )
@@ -164,6 +136,10 @@ export function useEntityBookmarkState({
             : t('extracted.shared.entityBookmarkButton.failedToUpdateLabelPleaseTry_fa7fe6f1', {
                 label: resolvedErrorLabel,
               })),
+      )
+    } finally {
+      setStoredBookmarkState(state =>
+        state.key === bookmarkKey ? { ...state, isPending: false } : state,
       )
     }
   }

@@ -1,4 +1,5 @@
 import '@/test-helpers/i18n/mock-json-messages'
+import { ApiError } from '@vouchington/api-client'
 import PrivacyPage from '@/app/(my)/my/privacy/page'
 import { getMyEvalKeys } from '@/lib/api/server/api-keys'
 import { getCurrentUser } from '@/lib/auth/get-current-user'
@@ -178,8 +179,16 @@ describe('PrivacyForm', () => {
     expect(refresh).toHaveBeenCalledOnce()
   })
 
-  it('keeps the previous share audience after a failed privacy update', async () => {
+  it('rechecks the audience when the response may have been lost', async () => {
     vi.mocked(updateMyUser).mockRejectedValueOnce(new Error('offline'))
+    render(<PrivacyForm initialUser={{ ...defaultUser, shares_visibility: 'followers' }} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Make shares public' }))
+    await waitFor(() => expect(mockOnError).toHaveBeenCalledOnce())
+    expect(refresh).toHaveBeenCalledOnce()
+  })
+
+  it('keeps the previous share audience after a refused update', async () => {
+    vi.mocked(updateMyUser).mockRejectedValueOnce(new ApiError('Forbidden', 403))
     render(<PrivacyForm initialUser={{ ...defaultUser, shares_visibility: 'followers' }} />)
     fireEvent.click(screen.getByRole('button', { name: 'Make shares public' }))
     await waitFor(() => expect(mockOnError).toHaveBeenCalledOnce())
