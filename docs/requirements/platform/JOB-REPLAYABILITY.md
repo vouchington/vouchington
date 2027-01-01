@@ -84,6 +84,15 @@ and legal hold before removing a post. Removal and report resolution commit toge
 scheduled run recovers candidates after lost continuations or exhausted retries.
 The [notifications worker README](../../../backend/workers/notifications/README.md) records which page and request states are replayed.
 
+Save-triggered media delivery publishing (`notifications.processSyncMediaDeliveryRegistryImage`)
+stages and enqueues apply jobs for only the changed image IDs (added and removed/replaced). It
+is not deduplicated, because a save that lands while an earlier job for the same image runs would be
+skipped. Each apply job is keyed by record ID and generation (`mode: 'simple'`), so a rapid save
+followed by a removal publishes both transitions without waiting for the site-wide schedule. Every job re-proves delivery authority under placement locks and uses
+monotonic record generations, so repeat execution is idempotent. If a sync job, continuation, or
+Valkey state is lost, the five-minute scheduled `media-delivery-registry-reconciliation` sweep
+recovers all unstaged and pending records from PostgreSQL.
+
 | Backfill transition                       | Observable state                                      | Recovery                                     | Repeat behavior                                                            |
 | ----------------------------------------- | ----------------------------------------------------- | -------------------------------------------- | -------------------------------------------------------------------------- |
 | Admission fails                           | The current job fails before acknowledging its slice. | Its retry starts from the same job data.     | Pending judgement jobs deduplicate by target.                              |

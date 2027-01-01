@@ -22,6 +22,7 @@ export const MEDIA_DELIVERY_SCENARIO_IDS: readonly string[] = [
   'image-placement-activation-retired',
   'media-delivery-staging-popular-image',
   'media-delivery-staging-popular-image-continuation',
+  'media-delivery-claimable-popular-image',
   'retention-retained-media-bindings',
   'retention-retained-media-bindings-global',
   'retention-retained-media-bindings-continuation',

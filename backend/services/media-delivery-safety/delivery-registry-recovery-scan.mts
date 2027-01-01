@@ -98,3 +98,45 @@ export async function listRecoverableMediaDeliveryRegistryIds(input: {
     },
   }
 }
+
+export async function listClaimableMediaDeliveryRegistryRecordsForImage(input: {
+  imageId: string
+  scanBefore: string
+  limit?: number
+  afterRecordId?: string
+}): Promise<{
+  results: { mediaDeliveryRegistryRecordId: string; generation: string }[]
+  hasMore: boolean
+  afterRecordId?: string
+}> {
+  const limit = input.limit ?? getMediaDeliverySafetyWorkLimit('recovery_page_size')
+  observeSharedDbScope(
+    'listClaimableMediaDeliveryRegistryRecordsForImage',
+    sharedDbIdsScope([input.imageId]),
+  )
+  const statement = sql`/* listClaimableMediaDeliveryRegistryRecordsForImage */
+    SELECT work.media_delivery_registry_record_id, work.generation::text AS generation
+    FROM media_delivery_registry_records record
+    JOIN media_delivery_registry_projection_work_items work
+      ON work.media_delivery_registry_record_id = record.id
+    WHERE record.image_id = ${input.imageId}::uuid
+      AND work.generation = record.generation
+      AND (${input.afterRecordId ?? null}::uuid IS NULL OR record.id > ${input.afterRecordId ?? null}::uuid)
+      AND `
+  statement.append(mediaDeliveryClaimable(input.scanBefore))
+  statement.append(sql` ORDER BY record.id LIMIT ${limit + 1}`)
+  const { rows } = await write<{
+    media_delivery_registry_record_id: string
+    generation: string
+  }>(statement)
+  const page = rows.slice(0, limit)
+  const last = page.at(-1)
+  return {
+    results: page.map(row => ({
+      mediaDeliveryRegistryRecordId: row.media_delivery_registry_record_id,
+      generation: row.generation,
+    })),
+    hasMore: rows.length > limit,
+    ...(last && { afterRecordId: last.media_delivery_registry_record_id }),
+  }
+}

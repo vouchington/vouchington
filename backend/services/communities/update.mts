@@ -18,7 +18,7 @@ import type { CommunityMember } from './types.mts'
 import { addEntityBloomKeys } from '@services/entity-cache/bloom-filter-repair'
 import { enqueueCommunityMemberMetricInvalidationBestEffort } from './members/invalidate-user-metrics.mts'
 import { enqueueRefreshTopHashtags } from '@queues/psql/enqueues'
-import { enqueueReconcileMediaDeliveryRegistry } from '@queues/notifications/enqueues'
+import { enqueueSyncMediaDeliveryRegistryImages } from '@queues/notifications/enqueues'
 import { enqueueCommunityImageListener } from './image-listener.mts'
 import { buildCommunityUpdateStatement, validateCommunityUpdateInput } from './update-input.mts'
 import { communityUpdateReturning } from './community-update-returning.mts'
@@ -63,9 +63,6 @@ export async function updateCommunity(
       await using transaction = await beginTransaction()
       outcome = await run(transaction)
       await transaction.commit()
-      if ('profile_image_id' in input || 'banner_image_id' in input) {
-        void enqueueReconcileMediaDeliveryRegistry()
-      }
     }
   } catch (err) {
     if (isUniqueViolation(err)) {
@@ -83,6 +80,17 @@ export async function updateCommunity(
   }
   if (options?.query) registerPostCommitAction(options.query, addBloomKeys)
   else await addBloomKeys()
+  const changedImageIds = [
+    ...('profile_image_id' in input
+      ? [priorCommunity?.profileImageId, updated.profile_image_id]
+      : []),
+    ...('banner_image_id' in input ? [priorCommunity?.bannerImageId, updated.banner_image_id] : []),
+  ].filter((id): id is string => Boolean(id))
+  const publishImages = async () => {
+    void enqueueSyncMediaDeliveryRegistryImages(changedImageIds)
+  }
+  if (options?.query) registerPostCommitAction(options.query, publishImages)
+  else await publishImages()
   if (updated.profile_image_id !== community.profile_image_id)
     enqueueCommunityImageListener(updated.profile_image_id, options?.query)
   if (updated.banner_image_id !== community.banner_image_id)
