@@ -37,8 +37,7 @@ function error(result: Awaited<ReturnType<typeof invoke>>, status: number) {
 describe.each(['appeal', 'dispute'] as const)('registered %s workflows', kind => {
   const action = kind === 'appeal' ? 'deny' : 'dismiss'
   const call = (args: Record<string, unknown>) => ({ option: kind, arguments: args })
-  const approval = (id: string, revision: unknown = id) =>
-    call(kind === 'appeal' ? { id, latest_lifecycle_change_id: revision } : { id })
+  const approval = (id: string, revision = id) => call({ id, latest_lifecycle_change_id: revision })
 
   it('drafts, approves, delivers and resolves with attributed history and no agent training', async () => {
     const admin = await createTestUser({ administrator: true })
@@ -52,13 +51,11 @@ describe.each(['appeal', 'dispute'] as const)('registered %s workflows', kind =>
         internal_notes: 'Private review',
       }),
     )
-    const reviewed = draft.structuredContent?.['appeal'] as
-      | { latest_lifecycle_change_id: string }
-      | undefined
+    const reviewed = draft.structuredContent?.[kind] as { latest_lifecycle_change_id: string }
     await success(
       admin,
       'approve_review_response',
-      approval(id, reviewed?.latest_lifecycle_change_id),
+      approval(id, reviewed.latest_lifecycle_change_id),
     )
     await success(admin, 'deliver_review_response', call({ id }))
     const lifecycle = await readAdminWorkflowLifecycle(kind, id)
@@ -153,5 +150,46 @@ describe('appeal approval by revision', () => {
     const result = await approve(appeal.latest_lifecycle_change_id)
     expect(result.isError).not.toBe(true)
     expect(result.structuredContent).toMatchObject({ appeal: { approved_by_id: admin.id } })
+  })
+})
+
+describe('dispute approval', () => {
+  it('requires the dispute revision from the reviewed detail and rejects a superseded draft', async () => {
+    const [admin, second, { id }] = await Promise.all([
+      createTestUser({ administrator: true }),
+      createTestUser({ administrator: true }),
+      createStaffResolutionFixture('dispute', false),
+    ])
+    const draft = (public_response: string) =>
+      success(second, 'draft_review_response', {
+        option: 'dispute',
+        arguments: { id, public_response },
+      })
+    await draft('The original decision.')
+    const detail = await success(admin, 'read_review_dispute', { option: 'get', arguments: { id } })
+    const reviewed = detail.structuredContent?.['dispute'] as {
+      latest_lifecycle_change_id: string
+      public_response: string
+    }
+    expect(reviewed.public_response).toContain('<external-content')
+    expect(reviewed.public_response).toContain('The original decision.')
+    await draft('The revised decision.')
+    const before = await readAdminWorkflowLifecycle('dispute', id)
+    error(
+      await invoke(admin, 'approve_review_response', { option: 'dispute', arguments: { id } }),
+      422,
+    )
+    error(
+      await invoke(admin, 'approve_review_response', {
+        option: 'dispute',
+        arguments: { id, latest_lifecycle_change_id: reviewed.latest_lifecycle_change_id },
+      }),
+      409,
+    )
+    expect(await readAdminWorkflowLifecycle('dispute', id)).toEqual(before)
+    expect(await readStaffResolutionState('dispute', id)).toMatchObject({
+      approved_at: null,
+      public_response: 'The revised decision.',
+    })
   })
 })

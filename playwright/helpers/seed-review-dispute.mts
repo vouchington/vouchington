@@ -9,7 +9,7 @@ import {
 } from '../../backend/test-helpers/index.mts'
 import { SEEDED_IDS } from '../../integration-tests/web/helpers/constants.mts'
 
-export async function seedReviewDispute() {
+export async function seedPendingReviewDispute() {
   // Seed a deterministic pending dispute for the staff-queue tests
   const reviewer = requireTestValue(await createTestUser(), 'Failed to create reviewer')
   const topicId = SEEDED_IDS.topic
@@ -20,8 +20,17 @@ export async function seedReviewDispute() {
     title: disputedReviewTitle,
     markdown: 'Deterministic review content for the dispute detail assertion.',
   })
-  await insertTestReviewDispute({ postId: disputedReviewId, topicId, disputantUserId: reviewer.id })
+  const disputeId = await insertTestReviewDispute({
+    postId: disputedReviewId,
+    topicId,
+    disputantUserId: reviewer.id,
+  })
 
+  return { reviewer, disputeId, disputedReviewId, disputedReviewTitle }
+}
+
+export async function seedReviewDispute() {
+  const { reviewer, disputedReviewId, disputedReviewTitle } = await seedPendingReviewDispute()
   const suffix = randomSuffix()
   const claimFormTopicSlug = `claim-form-test-${suffix}`
   await insertTestTopic({

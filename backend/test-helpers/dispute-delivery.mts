@@ -10,6 +10,6 @@ export async function deliverReviewDisputeForTest(
   await updateReviewDisputeDraft(actorId, disputeId, {
     publicResponse: 'Human-approved dispute response.',
   })
-  await approveReviewDispute(actorId, disputeId)
+  await approveReviewDispute(actorId, disputeId, 'Human-approved dispute response.')
   await sendApprovedReviewDisputeResolution(actorId, disputeId)
 }

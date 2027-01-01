@@ -46,8 +46,13 @@ export function updateDisputeDraft(
   return clientApi.patch(`/api/v1/disputes/${disputeId}`, data)
 }
 
-export function approveDispute(disputeId: string): Promise<{ dispute: ReviewDispute }> {
-  return clientApi.post(`/api/v1/disputes/${disputeId}/approval`, {})
+export function approveDispute(
+  disputeId: string,
+  publicResponse: string,
+): Promise<{ dispute: ReviewDispute }> {
+  return clientApi.post(`/api/v1/disputes/${disputeId}/approval`, {
+    public_response: publicResponse,
+  })
 }
 
 export function sendDisputeResolution(disputeId: string): Promise<{ dispute: ReviewDispute }> {
@@ -79,9 +84,12 @@ export function rerunDisputeAI(disputeId: string): Promise<{ queued: true; run_i
 export async function reconcileDisputeAIDraft(
   before: Pick<ReviewDispute, 'id'>,
 ): Promise<ReviewDispute> {
-  const { dispute } = await clientApi.get<{ dispute: ReviewDispute }>(
-    `/api/v1/disputes/${before.id}`,
-    { searchParams: { consistency: 'primary' } },
-  )
+  return getAuthoritativeReviewDisputeClient(before.id)
+}
+
+export async function getAuthoritativeReviewDisputeClient(id: string): Promise<ReviewDispute> {
+  const { dispute } = await clientApi.get<{ dispute: ReviewDispute }>(`/api/v1/disputes/${id}`, {
+    searchParams: { consistency: 'primary' },
+  })
   return dispute
 }

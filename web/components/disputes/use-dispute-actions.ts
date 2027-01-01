@@ -1,11 +1,13 @@
 'use client'
 
 import { useRef, useState, type Dispatch } from 'react'
+import { ApiError } from '@vouchington/api-client'
 import onError from '@/lib/on-error/on-error'
 import {
   approveDispute,
   dismissDispute,
   getReviewDisputeClient,
+  getAuthoritativeReviewDisputeClient,
   resolveDisputeAnnotate,
   resolveDisputeRemove,
   sendDisputeResolution,
@@ -94,11 +96,23 @@ export function useDisputeActions(
       () => resolveDisputeAnnotate(id),
     )
 
-  async function handleSaveAndApprove(id: string) {
-    setApprovingId(id)
-    const text = state.draftEdits[id]
+  async function refreshAfterConflict(id: string) {
     try {
-      if (text !== undefined) {
+      const current = await getAuthoritativeReviewDisputeClient(id)
+      dispatch({ type: 'approval_conflict', id, current })
+    } catch (err) {
+      dispatch({ type: 'approval_conflict', id })
+      onError(err, { fallback: t('extracted.disputes.disputesClient.failedToLoad_9cbf78a2') })
+    }
+  }
+
+  async function handleSaveAndApprove(id: string) {
+    const loaded = state.disputeOverrides[id]?.public_response
+    const text = state.draftEdits[id] ?? loaded
+    if (!text?.trim()) return
+    setApprovingId(id)
+    try {
+      if (text !== loaded) {
         try {
           const { dispute } = await updateDisputeDraft(id, { public_response: text })
           dispatch({ type: 'update_dispute', dispute })
@@ -110,13 +124,14 @@ export function useDisputeActions(
           return
         }
       }
-      const { dispute } = await approveDispute(id)
+      const { dispute } = await approveDispute(id, text)
       dispatch({ type: 'update_dispute', dispute })
     } catch (err) {
       onError(err, {
         fallback: t('extracted.disputes.disputesClient.failedToApproveDispute_c4b95406'),
         tags: { form: 'dispute-approve' },
       })
+      if (err instanceof ApiError && err.status === 409) await refreshAfterConflict(id)
     } finally {
       setApprovingId(null)
     }

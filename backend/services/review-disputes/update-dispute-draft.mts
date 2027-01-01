@@ -27,7 +27,8 @@ export async function updateReviewDisputeDraft(
   const { rows } = await write(sql`/* updateReviewDisputeDraft */
     WITH updated AS (
       UPDATE review_disputes
-      SET public_response = COALESCE(${input.publicResponse ?? null}, public_response),
+      SET lifecycle_revision_token = uuidv7(),
+          public_response = COALESCE(${input.publicResponse ?? null}, public_response),
           internal_notes = COALESCE(${input.internalNotes ?? null}, internal_notes),
           edited_at = ${now},
           edited_by_id = ${staffUserId}
@@ -35,18 +36,18 @@ export async function updateReviewDisputeDraft(
         AND (approved_at IS NULL OR ${input.publicResponse === undefined})
         AND sent_at IS NULL
         AND resolved_at IS NULL
-      RETURNING id, old.public_response AS previous_response, old.internal_notes AS previous_notes,
+      RETURNING id, lifecycle_revision_token, old.public_response AS previous_response, old.internal_notes AS previous_notes,
         new.public_response, new.internal_notes
     ),
     inserted_change AS (
       INSERT INTO review_dispute_lifecycle_changes (
-        review_dispute_id,
+        id, review_dispute_id,
         change_type,
         changed_by_id,
         metadata
       )
       SELECT
-        updated.id,
+        updated.lifecycle_revision_token, updated.id,
         'edit',
         ${staffUserId},
         jsonb_build_object(

@@ -98,7 +98,7 @@ describe('POST /api/v1/disputes/:id/resolution-drafts — staff rerun', () => {
     await updateReviewDisputeDraft(staffUser.id, dispute.id, {
       publicResponse: 'Approved response.',
     })
-    await approveReviewDispute(staffUser.id, dispute.id)
+    await approveReviewDispute(staffUser.id, dispute.id, 'Approved response.')
     const request = createRequest()
     await request.authenticateAs(staffUser)
 

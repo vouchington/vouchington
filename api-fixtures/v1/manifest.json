@@ -129207,6 +129207,9 @@
       "method": "POST",
       "migratedFrom": ["backend/api/v1/disputes/disputes.mts"],
       "path": "/api/v1/disputes/00000000-0000-7000-8000-000000000201/approval",
+      "requestBody": {
+        "public_response": "We reviewed your dispute."
+      },
       "responseSchema": {
         "hash": "c4672e174af83894d6df136690107b39577b396acda1f561ff090a4854885382",
         "key": "native.moderation.disputes.approval.default"

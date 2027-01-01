@@ -23,7 +23,8 @@ export async function dismissReviewDispute(
     const { rows } = await query<ReviewDisputeResolutionRow>(
       sql`/* dismissReviewDispute */
       UPDATE review_disputes
-      SET resolved_at = ${now},
+      SET lifecycle_revision_token = uuidv7(),
+          resolved_at = ${now},
           resolved_by_id = ${staffUserId},
           resolution_action = 'dismiss'
       WHERE id = ${disputeId} AND sent_at IS NOT NULL AND resolved_at IS NULL
@@ -33,7 +34,14 @@ export async function dismissReviewDispute(
     if (!row) return rejectUnresolvableDispute(disputeId, { query })
 
     // ast-grep-ignore: no-three-sequential-awaits -- the audit, training feedback and moderation log share this transaction.
-    await appendLifecycleChange(disputeId, 'dismiss', staffUserId, {}, { query })
+    await appendLifecycleChange(
+      disputeId,
+      row.lifecycle_revision_token,
+      'dismiss',
+      staffUserId,
+      {},
+      { query },
+    )
     await recordModerationTrainingFeedback(
       {
         trainingEvidence,

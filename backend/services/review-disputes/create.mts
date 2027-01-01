@@ -79,10 +79,10 @@ async function insertReviewDispute(
   const { rows } = await query<{ id: string; inserted: boolean }>(sql`/* createReviewDispute */
     WITH upserted AS (
       INSERT INTO review_disputes (
-        post_id, topic_id, disputed_rating, disputant_user_id, reason, claim_text
+        post_id, topic_id, disputed_rating, disputant_user_id, reason, claim_text, lifecycle_revision_token
       )
       SELECT
-        post.id, rating.topic_id, rating.rating, ${currentUser.id}, ${input.reason}, ${input.claimText}
+        post.id, rating.topic_id, rating.rating, ${currentUser.id}, ${input.reason}, ${input.claimText}, uuidv7()
       FROM posts post
       JOIN post_review_topic_ratings rating ON rating.post_id = post.id
       WHERE post.id = ${input.postId}
@@ -94,17 +94,17 @@ async function insertReviewDispute(
       DO UPDATE SET
         reason = EXCLUDED.reason,
         claim_text = EXCLUDED.claim_text
-      RETURNING id, (xmax = 0) AS inserted
+      RETURNING id, lifecycle_revision_token, (xmax = 0) AS inserted
     ),
     inserted_change AS (
       INSERT INTO review_dispute_lifecycle_changes (
-        review_dispute_id,
+        id, review_dispute_id,
         change_type,
         changed_by_id,
         metadata
       )
       SELECT
-        upserted.id,
+        upserted.lifecycle_revision_token, upserted.id,
         'create',
         ${currentUser.id},
         '{}'::jsonb

@@ -90,8 +90,10 @@ describe('disputes client api helpers', () => {
 
   describe('approveDispute', () => {
     it('calls POST /api/v1/disputes/:id/approval', async () => {
-      await approveDispute('dispute-1')
-      expect(mockPost).toHaveBeenCalledWith('/api/v1/disputes/dispute-1/approval', {})
+      await approveDispute('dispute-1', 'Reviewed')
+      expect(mockPost).toHaveBeenCalledWith('/api/v1/disputes/dispute-1/approval', {
+        public_response: 'Reviewed',
+      })
     })
   })
 

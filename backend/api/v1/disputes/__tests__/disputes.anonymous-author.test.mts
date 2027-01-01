@@ -71,7 +71,12 @@ describe('review disputes: author of an anonymous review', () => {
     const approved = await request
       .patch(`/api/v1/disputes/${disputeId}`)
       .send({ public_response: 'Reviewed' })
-      .then(() => request.post(`/api/v1/disputes/${disputeId}/approval`).expect(200))
+      .then(() =>
+        request
+          .post(`/api/v1/disputes/${disputeId}/approval`)
+          .send({ public_response: 'Reviewed' })
+          .expect(200),
+      )
     const disputes = [
       detail.body.dispute,
       primary.body.dispute,

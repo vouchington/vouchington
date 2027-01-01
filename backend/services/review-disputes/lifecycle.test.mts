@@ -94,7 +94,7 @@ describe('review dispute lifecycle - send-requires-approval invariant', () => {
       aiInternalResponse: 'No violation found.',
       model: 'test-model',
     })
-    const approved = await approveReviewDispute(staff.id, dispute.id)
+    const approved = await approveReviewDispute(staff.id, dispute.id, 'We reviewed your dispute.')
     const sent = await sendApprovedReviewDisputeResolution(staff.id, dispute.id)
 
     expect(sent.sent_at).not.toBeNull()
@@ -114,7 +114,7 @@ describe('review dispute lifecycle - send-requires-approval invariant', () => {
       model: 'test-model',
     })
     const { runId: rerunId } = await admitReviewDisputeResolutionRun(dispute.id)
-    const approved = await approveReviewDispute(staff.id, dispute.id)
+    const approved = await approveReviewDispute(staff.id, dispute.id, 'Approved response.')
 
     await expect(
       createReviewDisputeDraft({
@@ -144,7 +144,7 @@ describe('review dispute lifecycle - send-requires-approval invariant', () => {
       aiInternalResponse: 'Internal.',
       model: 'test-model',
     })
-    await approveReviewDispute(staff.id, dispute.id)
+    await approveReviewDispute(staff.id, dispute.id, 'Response.')
     await sendApprovedReviewDisputeResolution(staff.id, dispute.id)
 
     await expect(sendApprovedReviewDisputeResolution(staff.id, dispute.id)).rejects.toMatchObject({

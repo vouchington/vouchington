@@ -32,7 +32,8 @@ export async function resolveReviewDisputeRemove(
     const { rows } = await query<ReviewDisputeResolutionRow>(
       sql`/* resolveReviewDisputeRemove */
       UPDATE review_disputes
-      SET resolution_action = 'remove',
+      SET lifecycle_revision_token = uuidv7(),
+          resolution_action = 'remove',
           resolved_at = ${now},
           resolved_by_id = ${staffUserId}
       WHERE id = ${disputeId} AND sent_at IS NOT NULL AND resolved_at IS NULL
@@ -53,7 +54,14 @@ export async function resolveReviewDisputeRemove(
       {},
       row.post_is_live ? { reasonCode: 'review_dispute_upheld', platformOverride: true } : {},
     )
-    await appendLifecycleChange(disputeId, 'resolve_remove', staffUserId, {}, { query })
+    await appendLifecycleChange(
+      disputeId,
+      row.lifecycle_revision_token,
+      'resolve_remove',
+      staffUserId,
+      {},
+      { query },
+    )
     await recordModerationTrainingFeedback(
       {
         trainingEvidence,
@@ -91,7 +99,8 @@ export async function resolveReviewDisputeAnnotate(
     const { rows: disputeRows } = await query<ReviewDisputeResolutionRow>(
       sql`/* resolveReviewDisputeAnnotate:resolve */
       UPDATE review_disputes
-      SET resolution_action = 'annotate',
+      SET lifecycle_revision_token = uuidv7(),
+          resolution_action = 'annotate',
           resolved_at = ${now},
           resolved_by_id = ${staffUserId}
       WHERE id = ${disputeId} AND sent_at IS NOT NULL AND resolved_at IS NULL
@@ -102,7 +111,14 @@ export async function resolveReviewDisputeAnnotate(
 
     assertPublishableResponse(row.public_response)
     // ast-grep-ignore: no-three-sequential-awaits -- audit, annotation and training feedback share this transaction.
-    await appendLifecycleChange(disputeId, 'resolve_annotate', staffUserId, {}, { query })
+    await appendLifecycleChange(
+      disputeId,
+      row.lifecycle_revision_token,
+      'resolve_annotate',
+      staffUserId,
+      {},
+      { query },
+    )
     await query(sql`/* resolveReviewDisputeAnnotate:annotation */
       INSERT INTO post_dispute_annotations (post_id, review_dispute_id, body_text, created_by_id)
       VALUES (${row.post_id}, ${disputeId}, ${row.public_response}, ${staffUserId})

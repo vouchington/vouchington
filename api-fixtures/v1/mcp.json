@@ -38118,45 +38118,34 @@
           "tool": {
             "name": "approve_review_response",
             "title": "Approve Review Response",
-            "description": "appeal: Approve the reviewed appeal revision from read_moderation_appeal.\ndispute: Approve dispute response.",
+            "description": "appeal: Approve the reviewed appeal revision from read_moderation_appeal.\ndispute: Approve the reviewed dispute revision from its detail or draft result.",
             "inputSchema": {
               "type": "object",
+              "$defs": {
+                "S1": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "latest_lifecycle_change_id": {
+                      "type": "string",
+                      "format": "uuid"
+                    }
+                  },
+                  "required": ["id", "latest_lifecycle_change_id"],
+                  "additionalProperties": false
+                }
+              },
               "properties": {
                 "option": {
                   "type": "string",
                   "enum": ["appeal", "dispute"]
                 },
                 "arguments": {
-                  "anyOf": [
-                    {
-                      "title": "appeal",
-                      "type": "object",
-                      "properties": {
-                        "id": {
-                          "type": "string",
-                          "format": "uuid"
-                        },
-                        "latest_lifecycle_change_id": {
-                          "type": "string",
-                          "format": "uuid"
-                        }
-                      },
-                      "required": ["id", "latest_lifecycle_change_id"],
-                      "additionalProperties": false
-                    },
-                    {
-                      "title": "dispute",
-                      "type": "object",
-                      "properties": {
-                        "id": {
-                          "type": "string",
-                          "format": "uuid"
-                        }
-                      },
-                      "required": ["id"],
-                      "additionalProperties": false
-                    }
-                  ]
+                  "title": "appeal | dispute",
+                  "$ref": "#/$defs/S1"
                 }
               },
               "required": ["option", "arguments"],

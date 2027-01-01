@@ -1,3 +1,4 @@
+import { ApiError } from '@vouchington/api-client'
 import { h, renderStaff } from '@/test-helpers/components/disputes-client.mock-support'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -20,6 +21,31 @@ describe('DisputesClient — error handling, member tier, pagination, reducer', 
         expect.objectContaining({ fallback: 'Failed to approve dispute' }),
       ),
     )
+  })
+
+  it('refreshes a changed response instead of saving an undone edit', async () => {
+    h.mockApproveDispute.mockRejectedValueOnce(new ApiError('Conflict', 409))
+    h.mockGetAuthoritativeReviewDispute.mockResolvedValueOnce(
+      makeDispute({ public_response: 'Changed response' }),
+    )
+    await renderStaff()
+    const response = screen.getByPlaceholderText('Edit the public response...')
+    fireEvent.change(response, { target: { value: 'Temporary edit' } })
+    fireEvent.change(response, { target: { value: 'Some response' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Approve' }))
+    await waitFor(() => expect(response).toHaveValue('Changed response'))
+    expect(h.mockUpdateDisputeDraft).not.toHaveBeenCalled()
+    expect(h.mockApproveDispute).toHaveBeenCalledWith('dispute-1', 'Some response')
+    expect(screen.getByRole('button', { name: 'Send' })).toBeDisabled()
+  })
+
+  it('closes the stale editor if a conflict refresh fails', async () => {
+    h.mockApproveDispute.mockRejectedValueOnce(new ApiError('Conflict', 409))
+    h.mockGetAuthoritativeReviewDispute.mockRejectedValueOnce(new Error('Offline'))
+    await renderStaff()
+    fireEvent.click(screen.getByRole('button', { name: 'Approve' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(h.mockGetAuthoritativeReviewDispute).toHaveBeenCalledWith('dispute-1')
   })
 
   const canLeave = () => window.dispatchEvent(new Event('beforeunload', { cancelable: true }))
@@ -46,7 +72,7 @@ describe('DisputesClient — error handling, member tier, pagination, reducer', 
       save.resolve({ dispute: makeDispute({ public_response: 'Local draft' }) }),
     )
     expect(response).toBeDisabled()
-    expect(h.mockApproveDispute).toHaveBeenCalledWith('dispute-1')
+    expect(h.mockApproveDispute).toHaveBeenCalledWith('dispute-1', 'Local draft')
     expect(canLeave()).toBe(true)
     await act(async () => approval.resolve({ dispute: approved }))
     expect(response).toHaveValue('Recorded response')
@@ -155,6 +181,8 @@ describe('DisputesClient — error handling, member tier, pagination, reducer', 
         public_response: 'Updated response',
       }),
     )
-    await waitFor(() => expect(h.mockApproveDispute).toHaveBeenCalledWith('dispute-1'))
+    await waitFor(() =>
+      expect(h.mockApproveDispute).toHaveBeenCalledWith('dispute-1', 'Updated response'),
+    )
   })
 })

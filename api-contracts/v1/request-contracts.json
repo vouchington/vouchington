@@ -38274,6 +38274,16 @@
       },
       "type": "object"
     },
+    "ApproveDisputeRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "public_response": {
+          "type": "string"
+        }
+      },
+      "required": ["public_response"],
+      "type": "object"
+    },
     "UpdateDisputeDraftRequest": {
       "additionalProperties": false,
       "properties": {
@@ -53894,6 +53904,9 @@
       }
     },
     "POST:/api/v1/disputes/:id/approval": {
+      "body": {
+        "$ref": "#/components/schemas/ApproveDisputeRequest"
+      },
       "path": {
         "properties": {
           "id": {

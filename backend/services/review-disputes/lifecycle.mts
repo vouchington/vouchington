@@ -8,6 +8,7 @@ export interface LifecycleSnapshot {
 
 export async function appendLifecycleChange(
   disputeId: string,
+  revision: string,
   changeType: ReviewDisputeChangeType,
   changedById: string | null,
   snapshot: LifecycleSnapshot = {},
@@ -16,13 +17,13 @@ export async function appendLifecycleChange(
   await write(
     sql`/* appendLifecycleChange */
     INSERT INTO review_dispute_lifecycle_changes (
-      review_dispute_id,
+      id, review_dispute_id,
       change_type,
       changed_by_id,
       metadata
     )
     VALUES (
-      ${disputeId},
+      ${revision}, ${disputeId},
       ${changeType},
       ${changedById},
       ${JSON.stringify(snapshot.metadata ?? {})}

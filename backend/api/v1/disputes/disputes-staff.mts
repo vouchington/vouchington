@@ -19,6 +19,7 @@ import {
 import { apiResponse } from '@vouchington/utils/api-response-contract'
 import './dispute-resolution-drafts.mts'
 
+type ApproveDisputeRequest = { public_response: string }
 type UpdateDisputeDraftRequest = { public_response?: string; internal_notes?: string }
 type ResolveDisputeRequest = { action: ReviewDisputeResolutionAction }
 
@@ -51,9 +52,10 @@ app.route('/api/v1/disputes/:id/approval').post(async (ctx: Context) => {
     'POST:/api/v1/disputes/:id/approval',
   )
   const id = validateUUIDParam(ctx, 'id')
-  validateRequestContract(ctx, 'POST:/api/v1/disputes/:id/approval', { path: ctx.params })
+  const body = await parseJsonBody<ApproveDisputeRequest>(ctx)
+  validateRequestContract(ctx, 'POST:/api/v1/disputes/:id/approval', { body, path: ctx.params })
 
-  const dispute = await approveReviewDispute(currentUser.id, id, currentUser)
+  const dispute = await approveReviewDispute(currentUser.id, id, body.public_response, currentUser)
 
   ctx.setStatus(200)
   ctx.json(apiResponse('POST:/api/v1/disputes/:id/approval#staff', { dispute }))

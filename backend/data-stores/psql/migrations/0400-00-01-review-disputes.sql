@@ -62,6 +62,7 @@ CREATE TABLE IF NOT EXISTS review_disputes (
 
   -- Human-owned outbound message (the ONLY thing ever delivered to the disputant)
   public_response text,
+  lifecycle_revision_token uuid,
   internal_notes text,
 
   -- Human-in-the-loop review lifecycle
@@ -253,6 +254,7 @@ COMMENT ON COLUMN review_disputes.claim_text IS 'The disputant''s explanation of
 COMMENT ON COLUMN review_disputes.recommended_action IS 'AI-recommended action (set by the dispute-resolution agent).';
 COMMENT ON COLUMN review_disputes.ai_public_response IS 'AI-drafted public response (never delivered directly; human must edit and approve).';
 COMMENT ON COLUMN review_disputes.ai_internal_response IS 'AI-drafted internal reasoning for moderators.';
+COMMENT ON COLUMN review_disputes.lifecycle_revision_token IS 'Opaque current revision for staff approval. Survives retirement of the matching audit event.';
 COMMENT ON COLUMN review_disputes.public_response IS 'Human-owned public message. The ONLY field ever delivered to the disputant.';
 COMMENT ON COLUMN review_disputes.approved_at IS 'When a moderator approved the public_response for delivery.';
 COMMENT ON COLUMN review_disputes.sent_at IS 'When the approved public_response was delivered to the disputant.';

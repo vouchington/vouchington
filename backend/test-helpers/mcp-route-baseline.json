@@ -2542,8 +2542,8 @@
       {
         "audience": "admin",
         "facts": "F22",
-        "inputFields": "I001",
-        "requestBodyFields": null,
+        "inputFields": "I209",
+        "requestBodyFields": ["public_response"],
         "operation": {
           "tool": "approve_review_response",
           "option": "dispute"
