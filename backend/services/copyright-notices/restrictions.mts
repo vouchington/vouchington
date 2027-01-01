@@ -9,6 +9,7 @@ import type { CopyrightRestrictionRecord } from './types.mts'
 import { createCopyrightRestrictionDecisionNoticesInTransaction } from './restriction-outcome-notices.mts'
 import { enqueueApplyCopyrightAction } from '@queues/notifications/enqueues'
 import {
+  type StaydownRegistration,
   applyCopyrightConfirmationConsequencesInTransaction,
   enqueueCopyrightStaydownMatching,
 } from './staydown-registration.mts'
@@ -147,9 +148,9 @@ export async function acceptCopyrightNoticeAndImposeRestriction(input: {
     },
     transaction,
   )
-  let staydownImageIds: string[] = []
+  let staydownEntries: StaydownRegistration[] = []
   if (restriction.human_review_action === 'confirm') {
-    staydownImageIds = await applyCopyrightConfirmationConsequencesInTransaction(
+    staydownEntries = await applyCopyrightConfirmationConsequencesInTransaction(
       input.noticeId,
       transaction,
     )
@@ -160,6 +161,6 @@ export async function acceptCopyrightNoticeAndImposeRestriction(input: {
   `)
   await transaction.commit()
   void enqueueApplyCopyrightAction(actionIntent.id)
-  enqueueCopyrightStaydownMatching(staydownImageIds)
+  enqueueCopyrightStaydownMatching(staydownEntries)
   return restriction
 }

@@ -15,6 +15,8 @@ CREATE TABLE media_uploads (
 );
 
 CREATE INDEX idx_media_uploads__user_id__id ON media_uploads (user_id, id);
+CREATE INDEX idx_media_uploads__sha256_id ON media_uploads (sha256, id)
+  WHERE status = 'complete' AND user_id IS NOT NULL;
 CREATE INDEX idx_media_uploads__due ON media_uploads (next_attempt_at, id)
   WHERE next_attempt_at IS NOT NULL;
 CREATE INDEX idx_media_uploads__orphan ON media_uploads (id) WHERE user_id IS NULL;

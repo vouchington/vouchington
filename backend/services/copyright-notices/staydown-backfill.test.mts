@@ -53,7 +53,7 @@ describe('copyright staydown exact-copy backfill', () => {
     expect(first.hasMore).toBe(true)
 
     const [afterFirst] = await readCopyrightStaydownEntries(staydownCase.noticeId)
-    expect(afterFirst?.exact_backfill_image_cursor).toBeTruthy()
+    expect(afterFirst?.exact_backfill_asset_cursor).toBeTruthy()
     expect(afterFirst?.exact_backfill_completed_at).toBeNull()
 
     let hasMore = first.hasMore

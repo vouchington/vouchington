@@ -11,7 +11,7 @@ CREATE TABLE copyright_staydown_entries (
   CHECK (num_nonnulls(image_id, media_upload_id) = 1),
   sha_256 bytea NOT NULL CHECK (octet_length(sha_256) = 32),
   perceptual_hash bit(64),
-  exact_backfill_image_cursor uuid,
+  exact_backfill_asset_cursor uuid,
   exact_backfill_completed_at timestamptz,
   created_at timestamptz GENERATED ALWAYS AS (uuid_extract_timestamp(id)) VIRTUAL,
   updated_at timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP
@@ -61,10 +61,10 @@ CREATE TRIGGER trigger_copyright_staydown_matches_updated_at
 COMMENT ON TABLE copyright_staydown_entries IS 'Registry of media whose withholding a moderator confirmed, kept only while that restriction is in force. Written on every confirmation for exact-copy alerts; perceptual_hash is populated only when copyright.staydownMatching is on.';
 COMMENT ON COLUMN copyright_staydown_entries.copyright_restriction_id IS 'The moderator-confirmed restriction this entry belongs to. Lifting the restriction deletes the entry.';
 COMMENT ON COLUMN copyright_staydown_entries.image_id IS 'Retained identity of the confirmed image the hashes were taken from, even if its live row is deleted.';
-COMMENT ON COLUMN copyright_staydown_entries.sha_256 IS 'SHA-256 of the original image bytes, for exact copy matching.';
+COMMENT ON COLUMN copyright_staydown_entries.sha_256 IS 'SHA-256 of the original image or upload bytes, for exact copy matching.';
 COMMENT ON COLUMN copyright_staydown_entries.perceptual_hash IS '64-bit difference hash (dHash) of the image, for near-duplicate matching by Hamming distance. Populated only when copyright.staydownMatching is on; null until computed or when the image is too flat to hash.';
-COMMENT ON COLUMN copyright_staydown_entries.exact_backfill_image_cursor IS 'Last images.id scanned by the exact-copy backfill for this entry; null before the first page commits.';
-COMMENT ON COLUMN copyright_staydown_entries.exact_backfill_completed_at IS 'When the exact-copy backfill finished scanning existing images for this entry; null while pending.';
+COMMENT ON COLUMN copyright_staydown_entries.exact_backfill_asset_cursor IS 'Last image or media upload ID scanned by the exact-copy backfill for this entry; null before the first page commits.';
+COMMENT ON COLUMN copyright_staydown_entries.exact_backfill_completed_at IS 'When the exact-copy backfill finished scanning existing assets for this entry; null while pending.';
 COMMENT ON TABLE copyright_staydown_matches IS 'An image copy (uploaded before or after confirmation) that matched a staydown entry, shown to staff until a moderator marks it reviewed. Never blocks an upload or post. Exact matches run regardless of copyright.staydownMatching; perceptual matches wait for that switch. One row per entry, image and uploader, so a reviewed match is never reopened by a replay. Deleted with its entry when the restriction is lifted.';
 COMMENT ON COLUMN copyright_staydown_matches.copyright_staydown_entry_id IS 'The registered image the copy matched; it leads to the case staff review.';
 COMMENT ON COLUMN copyright_staydown_matches.image_id IS 'Retained identity of the matching image record whose file hash or perceptual hash matched the registered entry.';

@@ -96,7 +96,10 @@ override another active restriction. This check does not grant viewer access.
 
 The uploader receives notices and can counter. Case retention and legal holds use the retained
 uploader identity even after account erasure. A moderator-confirmed restriction registers the
-original SHA-256 digest. A later upload of the same bytes creates a staff review item.
+original SHA-256 digest. The exact-copy worker scans previously completed uploads in bounded pages
+using the digest and upload ID index. Later uploads are checked at completion. Each matching upload
+other than the restricted original creates one staff review item per confirmed restriction, even
+when the worker retries or sees a copy already flagged at completion.
 Altered copies of audio and video are not detected. Lifting the restriction clears the entry
 and its matches.
 

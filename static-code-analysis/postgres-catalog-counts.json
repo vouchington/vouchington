@@ -2614,6 +2614,7 @@
     "media_delivery_registry_records.media_delivery_registry_recor_media_upload_id_placement_id__key",
     "media_uploads.idx_media_uploads__due",
     "media_uploads.idx_media_uploads__orphan",
+    "media_uploads.idx_media_uploads__sha256_id",
     "media_uploads.idx_media_uploads__user_id__id",
     "media_uploads.pk_media_uploads",
     "media_delivery_registry_records.idx_media_delivery_registry_records__image",

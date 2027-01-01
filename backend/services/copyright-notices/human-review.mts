@@ -68,7 +68,7 @@ export async function completeCopyrightMandatoryHumanReview(
     restoreIntentId = intent.id
   }
   // ast-grep-ignore: no-three-sequential-awaits -- finish confirmation consequences before recording the human-review event, then sample legal activity after both writes complete
-  const staydownImageIds = await applyCopyrightConfirmationConsequencesInTransaction(
+  const staydownEntries = await applyCopyrightConfirmationConsequencesInTransaction(
     input.noticeId,
     transaction,
   )
@@ -86,6 +86,6 @@ export async function completeCopyrightMandatoryHumanReview(
   await advanceCopyrightLastLegalActivityAt(transaction, lockedNotice)
   await transaction.commit()
   if (restoreIntentId) void enqueueApplyCopyrightAction(restoreIntentId)
-  enqueueCopyrightStaydownMatching(staydownImageIds)
+  enqueueCopyrightStaydownMatching(staydownEntries)
   return restriction
 }

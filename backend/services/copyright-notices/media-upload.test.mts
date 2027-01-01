@@ -1,3 +1,8 @@
+import { readCopyrightStaydownEntries } from '@voucha/test-helpers/data-stores/psql/copyright-staydown'
+import {
+  backfillCopyrightStaydownExactMatchesPage,
+  searchPendingStaydownBackfillEntryIds,
+} from './staydown-backfill.mts'
 import { appendTestCopyrightNoticeSubmission } from '@voucha/test-helpers/copyright-notice-submissions'
 import { appendCopyrightLegalHoldAssessment, resolveCopyrightLegalHold } from './index.mts'
 import { describe, expect, it } from 'vitest'
@@ -23,6 +28,12 @@ describe('private upload copyright', () => {
     const owner = await createTestUserDirect()
     const digest = randomBytes(32)
     const id = await completedUpload(owner.id, type, digest)
+    const previousOwner = await createTestUserDirect()
+    const [first, second, unrelated] = await Promise.all([
+      completedUpload(previousOwner.id, type, digest),
+      completedUpload(owner.id, type, digest),
+      completedUpload(owner.id, type, randomBytes(32)),
+    ])
     const { notice, aggregate, assessment, moderator } =
       await createCopyrightRestorationHoldFixture(1, undefined, id)
     const targetId = aggregate.targets[0]!.id
@@ -40,6 +51,21 @@ describe('private upload copyright', () => {
     expect(await canDeliverMediaObject(id, key)).toBe(false)
     const copy = await completedUpload(owner.id, type, digest)
     expect(await countUploadMatches(copy)).toBe(1)
+    const [entry] = await readCopyrightStaydownEntries(notice.id)
+    if (!entry) throw new Error('Missing confirmed upload entry')
+    expect((await searchPendingStaydownBackfillEntryIds({ ids: [entry.id] })).results).toEqual([
+      entry.id,
+    ])
+    const page = () => backfillCopyrightStaydownExactMatchesPage(entry.id, 1)
+    expect(await page()).toEqual({ inserted: 1, hasMore: true })
+    expect(await page()).toEqual({ inserted: 1, hasMore: true })
+    // The later upload already raised its alert at completion.
+    expect(await page()).toEqual({ inserted: 0, hasMore: false })
+    expect(await page()).toEqual({ inserted: 0, hasMore: false })
+    expect((await searchPendingStaydownBackfillEntryIds({ ids: [entry.id] })).results).toEqual([])
+    expect(await Promise.all([first, second, copy, id, unrelated].map(countUploadMatches))).toEqual(
+      [1, 1, 1, 0, 0],
+    )
     const { now, restore } = await createCounterNoticeRestoreIntent({
       claimant: owner,
       moderator,
@@ -50,7 +76,7 @@ describe('private upload copyright', () => {
     })
     expect(await processCopyrightActionIntent(restore.id, now)).toBe('applied')
     expect(await canDeliverMediaObject(id, key)).toBe(true)
-    expect(await countUploadMatches(copy)).toBe(0)
+    expect(await Promise.all([first, second, copy].map(countUploadMatches))).toEqual([0, 0, 0])
     const holdSubmission = await appendTestCopyrightNoticeSubmission({
       noticeId: notice.id,
       kind: 'court_or_ccb_hold',
