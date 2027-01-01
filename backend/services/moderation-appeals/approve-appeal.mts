@@ -1,3 +1,4 @@
+import { ecmaScriptTrimCharacters } from '@modules/utils/trim-characters'
 import type { ModerationAppealResponse } from './types.mts'
 import { write } from '@data-stores/psql'
 import sql from 'sql-template-strings'
@@ -42,7 +43,7 @@ export async function approveModerationAppeal(
         AND sent_at IS NULL
         AND resolved_at IS NULL
         AND approved_at IS NULL
-        AND public_response ~ '[^[:space:]]'
+        AND char_length(btrim(public_response, ${ecmaScriptTrimCharacters})) > 0
         AND `.append(match).append(sql`
       RETURNING
         id, drafted_at, edited_at, approved_at, sent_at, resolved_at, resolution_action
