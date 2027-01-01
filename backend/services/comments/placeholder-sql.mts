@@ -34,7 +34,10 @@ export function buildLookDownKeepLateral(
   rootId: string | SQLStatement,
   options: DirectPostEligibilityOptions,
   limits: CommentLookDownLimits,
-  /** Extra condition on the first level; the walk passes "the outer row is a hidden placeholder". */
+  /**
+   * The walk passes an.needs_lookdown on the first level for hidden placeholders
+   * and for placeholders that reached a depth, row, or per-head limit.
+   */
   guard: SQLStatement = sql`true`,
 ): SQLStatement {
   return sql`LEFT JOIN LATERAL (

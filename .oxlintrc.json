@@ -2019,7 +2019,6 @@
         "backend/queues/account-lifecycle/enqueues/account-data-requests.mts",
         "backend/queues/vote-aggregation/enqueues/elections.mts",
         "backend/services/classifier-runs/usage-report.mts",
-        "backend/services/comments/descendant-preview-levels.mts",
         "backend/services/communities/moderation-summary-emails.mts",
         "backend/services/contribution-gating/prepared-contribution.mts",
         "backend/services/crawler-html/index.mts",
