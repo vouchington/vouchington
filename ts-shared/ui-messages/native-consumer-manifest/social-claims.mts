@@ -123,6 +123,8 @@ export const SOCIAL_CLAIMS = [
   { key: 'shared.accountType.system', consumers: ['dotnet', 'swift'] },
   { key: 'shared.deleteShare', consumers: ['dotnet', 'swift'], pending: true },
   { key: 'shared.profile.audience', consumers: ['dotnet', 'swift'], pending: true },
+  { key: 'shared.profile.itemUnavailable', consumers: ['dotnet', 'swift'], pending: true },
+  { key: 'shared.profile.remove', consumers: ['dotnet', 'swift'], pending: true },
   { key: 'shared.profile.shares', consumers: ['dotnet', 'swift'], pending: true },
   { key: 'shared.relationBlocked.follow', consumers: ['dotnet', 'swift'], pending: true },
   { key: 'shared.relationBlocked.reply', consumers: ['dotnet', 'swift'], pending: true },
