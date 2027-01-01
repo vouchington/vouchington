@@ -27,6 +27,7 @@ export function TopHashtagFilters({
   onSearch: () => void
 }) {
   const t = useTranslations()
+  const statusLabel = t('extracted.topicRecommendations.topicRecommendationFilters.status_920e413c')
 
   return (
     <form
@@ -48,6 +49,7 @@ export function TopHashtagFilters({
         filters={[
           {
             key: 'mapping',
+            label: statusLabel,
             active: mapping !== 'all',
             control: (
               <Select
@@ -55,7 +57,7 @@ export function TopHashtagFilters({
                 onValueChange={value => onMappingChange(value as TopHashtagMapping)}
               >
                 <SelectTrigger
-                  aria-label={t('shared.filterMenu.filters')}
+                  aria-label={statusLabel}
                   className={`w-32 sm:w-36 ${FILTER_CONTROL_HEIGHT}`}
                   data-pw='top-hashtags-mapping'
                 >

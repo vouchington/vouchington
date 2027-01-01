@@ -10,6 +10,7 @@ export function pathFilterControl(
   const shown = value ?? paths.current
   return {
     key: 'path',
+    label: paths.label,
     active: shown !== paths.options[0]?.href,
     control: (
       <ListFiltersPathSelect

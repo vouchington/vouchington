@@ -7950,7 +7950,7 @@
 {"id":"copy.shared.moderation.privateContent","value":"Contenido privado"},
 {"id":"copy.shared.modmail.replyRejected","value":"La conversación se resolvió. Tu respuesta no se envió."},
 {"id":"copy.shared.navigation.community","value":"Navegación de la comunidad"},
-{"id":"copy.shared.navigation.communityNewsFilter","value":"Seleccionar filtro de noticias de la comunidad"},
+{"id":"copy.shared.navigation.communityNewsFilter","value":"Tipo de noticias"},
 {"id":"copy.shared.navigation.findFriends","value":"Navegación para encontrar amigos"},
 {"id":"copy.shared.navigation.shortcutsHint","value":"Acceso rápido a acciones comunes."},
 {"id":"copy.shared.newsReadingView.inline","value":"Artículos completos"},

@@ -1,4 +1,5 @@
 import { navigateTo } from '../../helpers/hydration.mts'
+import { applyFilterMenu, openFilterMenu } from '../../helpers/list-filters.mts'
 import { expect, test } from '../../helpers/test.mts'
 import { withCleanUser } from '../../helpers/auth.mts'
 
@@ -13,22 +14,18 @@ test('community news filters retain the genuine community and expose matching se
   await navigateTo(page, `/communities/${slug}/news/sources`)
   await expect(page.getByRole('heading', { level: 1 })).toContainText(community.name)
   await expect(page.getByTestId('empty-state-title')).toHaveText('No news yet')
-  const filter = page.getByRole('button', { name: 'Select community news filter' })
+  const filter = page.getByRole('combobox', { name: 'News type' })
+  await openFilterMenu(page)
   await expect(filter).toContainText('Sources')
-  await filter.click()
-  await expect(page.getByRole('menuitem', { name: 'Sources', exact: true })).toHaveAttribute(
-    'aria-current',
-    'page',
-  )
 
-  await page.getByRole('menuitem', { name: 'Topics', exact: true }).click()
+  await filter.click()
+  await page.getByRole('option', { name: 'Topics', exact: true }).click()
+  await expect(filter).toContainText('Topics')
+  await expect(page).toHaveURL(`/communities/${slug}/news/sources`)
+  await applyFilterMenu(page)
   await expect(page).toHaveURL(`/communities/${slug}/news/topics`)
   await expect(page.getByRole('heading', { level: 1 })).toContainText(community.name)
   await expect(page.getByTestId('empty-state-title')).toHaveText('No news yet')
+  await openFilterMenu(page)
   await expect(filter).toContainText('Topics')
-  await filter.click()
-  await expect(page.getByRole('menuitem', { name: 'Topics', exact: true })).toHaveAttribute(
-    'aria-current',
-    'page',
-  )
 })

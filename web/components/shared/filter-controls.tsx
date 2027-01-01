@@ -77,7 +77,7 @@ export function FilterControls({
         <PopoverContent
           align='end'
           aria-label={label}
-          className='grid max-w-[calc(100vw-2rem)] gap-3'
+          className='grid w-80 max-w-[calc(100vw-2rem)] gap-3'
           data-pw='filter-menu'
         >
           {filters.map(filter => (
@@ -89,7 +89,7 @@ export function FilterControls({
               <div
                 className={cn(
                   '[&_[data-label]]:w-full [&_button[role=combobox]]:w-full',
-                  filter.label ? 'w-40 shrink-0' : 'w-full',
+                  filter.label ? 'w-2/3 shrink-0' : 'w-full',
                 )}
               >
                 {filter.control}
