@@ -44049,6 +44049,27 @@
         "experience_template_key"
       ],
       "type": "object"
+    },
+    "PrivateMediaState": {
+      "type": "object",
+      "properties": {
+        "upload": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "status": {
+              "type": "string",
+              "enum": ["pending", "processing", "complete", "failed"]
+            }
+          },
+          "required": ["id", "status"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["upload"],
+      "additionalProperties": false
     }
   },
   "operations": {
@@ -56816,6 +56837,54 @@
         "required": ["id"],
         "type": "object"
       }
+    },
+    "DELETE:/api/v1/media/:id": {
+      "path": {
+        "properties": {
+          "id": {
+            "type": "string"
+          }
+        },
+        "required": ["id"],
+        "type": "object"
+      }
+    },
+    "GET:/api/v1/media/:id": {
+      "path": {
+        "properties": {
+          "id": {
+            "type": "string"
+          }
+        },
+        "required": ["id"],
+        "type": "object"
+      }
+    },
+    "POST:/api/v1/media/:id/completions": {
+      "path": {
+        "properties": {
+          "id": {
+            "type": "string"
+          }
+        },
+        "required": ["id"],
+        "type": "object"
+      }
+    },
+    "POST:/api/v1/media/upload-url": {
+      "body": {
+        "additionalProperties": false,
+        "properties": {
+          "content_length": {
+            "type": "number"
+          },
+          "content_type": {
+            "type": "string"
+          }
+        },
+        "required": ["content_length", "content_type"],
+        "type": "object"
+      }
     }
   },
   "responses": {
@@ -60029,6 +60098,48 @@
       },
       "required": ["user"],
       "type": "object"
+    },
+    "GET:/api/v1/media/:id": {
+      "$ref": "#/components/schemas/PrivateMediaState"
+    },
+    "POST:/api/v1/media/:id/completions": {
+      "$ref": "#/components/schemas/PrivateMediaState"
+    },
+    "POST:/api/v1/media/upload-url": {
+      "type": "object",
+      "properties": {
+        "upload": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "upload_url": {
+              "type": "string"
+            },
+            "headers": {
+              "type": "object",
+              "properties": {
+                "content-type": {
+                  "type": "string"
+                },
+                "if-none-match": {
+                  "type": "string"
+                },
+                "x-amz-tagging": {
+                  "type": "string"
+                }
+              },
+              "required": ["content-type", "if-none-match", "x-amz-tagging"],
+              "additionalProperties": false
+            }
+          },
+          "required": ["id", "upload_url", "headers"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["upload"],
+      "additionalProperties": false
     }
   },
   "source": "checked-in-request-contracts",

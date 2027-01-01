@@ -11,7 +11,11 @@ import type { Job } from 'glide-mq'
  */
 export async function processUploadCleanupJob(job: Job<unknown>) {
   const data = parseCleanupAbandonedUploadsData(job.data)
-  if (!data.sweep) await recoverImageDeletions()
+  if (!data.sweep) {
+    await recoverImageDeletions()
+    const { recoverMediaUploads } = await import('@services/images/process-media-upload')
+    await recoverMediaUploads()
+  }
   const sweep = data.sweep ?? (await initializeAbandonedUploadSweep())
   if (!data.sweep) await job.updateData({ sweep })
   const pass = await cleanupAbandonedUploads(sweep, next => job.updateData({ sweep: next }))

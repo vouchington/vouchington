@@ -21,6 +21,10 @@ export const featureFlagDynamicConfigRegistryEntries = [
         description:
           'Fediverse navigation, command-search tab, and PeerTube discovery affordances.',
       },
+      privateMediaUploads: {
+        description:
+          'Allow creating and completing private audio and video uploads. Owners retain read and delete access when disabled.',
+      },
       moderationTransparency: {
         description:
           'Paid moderation transparency: the read routes return released counts and the web links to them. Off answers 404; the daily release job runs either way.',

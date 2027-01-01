@@ -54,3 +54,11 @@ export function enqueueBulkStaydownHashes(
 ): ReturnType<typeof enqueueStaydownHashBatch> {
   return enqueueStaydownHashBatch([...new Set(imageIds)].map(imageId => ({ imageId, source })))
 }
+
+const enqueueMediaJob = createBackgroundCpuEnqueueFunction('content-analysis.private-media')
+export function enqueueMediaUpload(id: string): EnqueueReturnType {
+  return enqueueMediaJob(
+    { id },
+    { priority: 10, deduplication: { id: `content-analysis:private-media:${id}`, mode: 'simple' } },
+  )
+}

@@ -189,10 +189,6 @@ export const accountExclusions = [
     ],
   ),
   ...noTool(
-    'Image upload is a binary transfer to a presigned storage URL that MCP clients cannot perform; web and native clients own image attachment',
-    ['POST /images/upload-url', 'POST /images/:id/completions', 'PUT /posts/:idOrSlug/images'],
-  ),
-  ...noTool(
     'Fediverse instance creation is a niche directory contribution made from the web directory page',
     ['POST /fediverse/instances'],
   ),

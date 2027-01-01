@@ -12,6 +12,16 @@ export function processUserDeletionAccountDataBatch(
 
 function processAccountDataBatchOnce(userId: string, requestId: string, batchSize: number) {
   return withUserDeletionTransaction(async query => {
+    const media = await query(sql`/* detachPrivateMedia */
+      WITH candidates AS (
+        SELECT id FROM media_uploads WHERE user_id = ${userId} ORDER BY id LIMIT ${batchSize}
+      )
+      UPDATE media_uploads SET user_id = NULL, status = 'deleted', sha256 = NULL,
+        next_attempt_at = CURRENT_TIMESTAMP
+      FROM candidates WHERE media_uploads.id = candidates.id AND user_id = ${userId}
+    `)
+    if (media.rowCount) return { hasMore: true }
+
     const notes = await query(sql`/* processUserDeletionAccountData:followerNotes */
       WITH candidates AS (
         SELECT id FROM follower_distributions
