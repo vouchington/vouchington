@@ -103,7 +103,7 @@ FOR EACH ROW
 CREATE TYPE retained_identity_families AS ENUM ('user', 'api_key', 'topic', 'post', 'rss_feed_item', 'membership');
 COMMENT ON TYPE retained_identity_families IS 'Concrete identity owners supported by the shared ownership fence; image identity requires its uploader and uses a separate creator.';
 
-CREATE TYPE retained_identity_cleanup_families AS ENUM ('user', 'api_key', 'topic', 'post', 'rss_feed_item', 'image', 'membership', 'community_bridge', 'remote_actor', 'copyright_notice');
+CREATE TYPE retained_identity_cleanup_families AS ENUM ('user', 'api_key', 'topic', 'post', 'rss_feed_item', 'image', 'media_upload', 'membership', 'community_bridge', 'remote_actor', 'copyright_notice');
 COMMENT ON TYPE retained_identity_cleanup_families IS 'Retained identity families swept by cleanup, including the classifier community bridge.';
 
 CREATE TABLE IF NOT EXISTS retained_identity_cleanup_cursors (

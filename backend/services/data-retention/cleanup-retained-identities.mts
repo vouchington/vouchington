@@ -27,6 +27,7 @@ const ROOT_TABLES = [
   { family: 'topic', table: 'retained_topic_identities' },
   { family: 'post', table: 'retained_post_identities' },
   { family: 'rss_feed_item', table: 'retained_rss_feed_item_identities' },
+  { family: 'media_upload', table: 'retained_media_upload_identities' },
   { family: 'image', table: 'retained_image_identities' },
 ] as const satisfies readonly RootTableRow[]
 const SWEEP_ORDER = [...ROOT_TABLES.map(row => row.family)]

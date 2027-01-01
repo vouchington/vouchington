@@ -91,6 +91,7 @@ export const EXISTING_FINITE_VALUES = {
     'post',
     'rss_feed_item',
     'image',
+    'media_upload',
     'membership',
     'community_bridge',
     'remote_actor',

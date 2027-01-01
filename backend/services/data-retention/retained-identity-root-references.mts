@@ -72,6 +72,13 @@ export const ROOT_FAMILIES = {
       ...retainedRelationReferences('rss_feed_item'),
     ],
   },
+  media_upload: {
+    table: 'retained_media_upload_identities',
+    references: [
+      ['retained_image_placement_bindings', 'media_upload_id'],
+      ['copyright_notice_target_images', 'media_upload_id'],
+    ],
+  },
   image: {
     table: 'retained_image_identities',
     references: [

@@ -15,6 +15,7 @@ export const RETAINED_USER_REFERENCES = [
   ['community_agent_prompt_slot_counts', 'creator_user_id'],
   ['images', 'created_by_id'],
   ['retained_image_identities', 'created_by_id'],
+  ['retained_media_upload_identities', 'created_by_id'],
   ['copyright_staydown_matches', 'uploaded_by_id'],
   ['image_surface_placement_activations', 'bound_by_id'],
   ['image_surface_placement_activations', 'uploaded_by_id'],
