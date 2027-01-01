@@ -135,8 +135,8 @@
       },
       "read_users": {
         "measured": {
-          "list": 4389,
-          "core": 1692
+          "list": 4515,
+          "core": 1818
         },
         "max": {
           "list": 5000,
