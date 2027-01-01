@@ -1,4 +1,8 @@
 import { createTestUser } from '@voucha/test-helpers'
+import {
+  observeTestPostgresClientQueries,
+  observeTestPostgresQueryPools,
+} from '@voucha/test-helpers/postgres-query-pool-observer'
 import { eraseTestCopyrightEmailIntakeOriginal } from '@voucha/test-helpers/copyright-email-intake-retention'
 import {
   commitCopyrightEmailReceiptErasureMarker,
@@ -49,4 +53,18 @@ describe('staff email intake source availability', () => {
       await expect(getCopyrightStaffEmailIntake(intake.id, moderator)).resolves.toBeNull()
     },
   )
+
+  it('reads an unlinked intake from the primary in one statement without opening a transaction', async () => {
+    const moderator = await createTestUser({ extraRoles: ['moderator'] })
+    const intake = await createRetentionParsedEmail('staff-detail-single-read', { reply: false })
+    const { pools } = await observeTestPostgresQueryPools(
+      '/* getCopyrightStaffEmailIntake */',
+      () => getCopyrightStaffEmailIntake(intake.id, moderator),
+    )
+    expect(pools).toEqual(['write'])
+    const clientObserved = await observeTestPostgresClientQueries(() =>
+      getCopyrightStaffEmailIntake(intake.id, moderator),
+    )
+    expect(clientObserved.queries).toEqual([])
+  })
 })

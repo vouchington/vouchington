@@ -456,8 +456,8 @@
     "isolation": { "global": "No request is made for this exempt route" }
   },
   "GET /api/v1/copyright-notices/:id/participant": {
-    "cold": 18,
-    "warm": 17,
+    "cold": 16,
+    "warm": 15,
     "isolation": { "owned": "Fixture id path parameter" }
   },
   "GET /api/v1/copyright-notices/:id/repeat-infringer-accounts": {

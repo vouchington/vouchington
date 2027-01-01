@@ -1,4 +1,4 @@
-import { beginTransaction, read, type TransactionQuery } from '@data-stores/psql'
+import { beginTransaction, read, write, type QueryExecutor } from '@data-stores/psql'
 import { copyrightPlacementPartiesSql } from '@data-stores/psql/copyright-placement-parties'
 import sql from 'sql-template-strings'
 import type { PrivateUser } from '@services/users/types'
@@ -64,7 +64,7 @@ export async function getCopyrightParticipantNoticeDetail(
 export async function selectCopyrightNoticeViewerRole(
   noticeId: string,
   currentUser: PrivateUser,
-  query: TransactionQuery,
+  query: QueryExecutor,
   options: { jurisdiction?: 'eu_dsa'; skipRole?: boolean } = {},
 ): Promise<{ id: string; role: 'claimant' | 'poster' | 'staff' | null } | null> {
   const canReview = currentUserCanReviewCopyrightNotices(currentUser)
@@ -101,8 +101,7 @@ export async function getCopyrightNoticeViewerRole(
   noticeId: string,
   currentUser: PrivateUser,
 ): Promise<'claimant' | 'poster' | 'staff' | null> {
-  await using transaction = await beginTransaction()
-  const row = await selectCopyrightNoticeViewerRole(noticeId, currentUser, transaction)
-  await transaction.commit()
+  // Read the primary so a notice or participant role change is visible immediately before access checks.
+  const row = await selectCopyrightNoticeViewerRole(noticeId, currentUser, write)
   return row?.role ?? null
 }

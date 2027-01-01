@@ -6,7 +6,14 @@ import { createTestUser } from '@voucha/test-helpers'
 import { createSignedInCopyrightForm } from '@voucha/test-helpers/services/copyright-notices/screened-form'
 import { useCopyrightIntakeEnvironment } from '@voucha/test-helpers/services/copyright-notices/intake-environment'
 import { reviewCopyrightFormIntake } from './form-reviews.mts'
-import { getCopyrightParticipantNoticeDetail } from './read-models-participant.mts'
+import {
+  observeTestPostgresClientQueries,
+  observeTestPostgresQueryPools,
+} from '@voucha/test-helpers/postgres-query-pool-observer'
+import {
+  getCopyrightNoticeViewerRole,
+  getCopyrightParticipantNoticeDetail,
+} from './read-models-participant.mts'
 
 describe('public notice detail', () => {
   useCopyrightIntakeEnvironment()
@@ -96,5 +103,20 @@ describe('private participant statement projection', () => {
         await createTestUser(),
       ),
     ).toBeNull()
+  })
+
+  it('reads viewer role from the primary in one statement without opening a transaction', async () => {
+    const claimant = await createTestUser()
+    const notice = await createSignedInCopyrightForm(1, { claimant })
+    const { result, pools } = await observeTestPostgresQueryPools(
+      '/* getCopyrightNoticeViewerRole */',
+      () => getCopyrightNoticeViewerRole(notice.intake.copyright_notice_id, claimant),
+    )
+    expect(result).toBe('claimant')
+    expect(pools).toEqual(['write'])
+    const clientObserved = await observeTestPostgresClientQueries(() =>
+      getCopyrightNoticeViewerRole(notice.intake.copyright_notice_id, claimant),
+    )
+    expect(clientObserved.queries).toEqual([])
   })
 })

@@ -1,4 +1,5 @@
 import { createTestUser } from '@voucha/test-helpers'
+import { observeTestPostgresClientQueries } from '@voucha/test-helpers/postgres-query-pool-observer'
 import { createTestTimedDsaReportAction } from '@voucha/test-helpers/dsa-report-timed-action'
 import {
   readEuFactRecordedAt,
@@ -92,5 +93,26 @@ describe('closed EU report snapshot', () => {
       compileEuCopyrightTransparencyReport(staff, start, end),
     ])
     expect(new Set(reports.map(report => report.id)).size).toBe(1)
+  })
+
+  it('sets REPEATABLE READ on BEGIN and runs all report reads inside that snapshot transaction', async () => {
+    const staff = await createTestUser({ extraRoles: ['moderator'] })
+    const { start, end } = closedPeriod()
+    const observed = await observeTestPostgresClientQueries(() =>
+      compileEuCopyrightTransparencyReport(staff, start, end),
+    )
+    const texts = observed.queries.map(query => query.text)
+    expect(texts.some(text => /SET TRANSACTION ISOLATION LEVEL/i.test(text))).toBe(false)
+    const beginIndex = texts.findIndex(text =>
+      text.includes('BEGIN ISOLATION LEVEL REPEATABLE READ'),
+    )
+    const commitIndex = texts.findIndex(text => text.trimEnd().endsWith('COMMIT'))
+    expect(beginIndex).toBeGreaterThanOrEqual(0)
+    expect(commitIndex).toBeGreaterThan(beginIndex)
+    const txTexts = texts.slice(beginIndex + 1, commitIndex)
+    expect(txTexts.some(text => text.includes('readExistingEuCopyrightCounts'))).toBe(true)
+    expect(txTexts.some(text => text.includes('readDsaCopyrightNoticeFigures'))).toBe(true)
+    expect(txTexts.some(text => text.includes('readDsaCopyrightComplaintFigures'))).toBe(true)
+    expect(txTexts.some(text => text.includes('compileEuCopyrightTransparencyReport'))).toBe(true)
   })
 })
