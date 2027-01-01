@@ -12,11 +12,22 @@ export function copyrightPlacementPartiesSql(
   const includeCommunityOwners = purpose === 'inform'
   const includeRetainedAdministrators = purpose === 'retain'
   const parties = sql`(
+    SELECT uploader.created_by_id AS user_id, 'upload_owner'::text AS basis
+    FROM retained_image_placement_bindings binding
+    JOIN retained_media_upload_identities uploader ON uploader.id = binding.media_upload_id
+    WHERE binding.placement_id = target.placement_id AND `
+  parties.append(includeResponders ? sql`TRUE` : sql`FALSE`)
+  if (live)
+    parties.append(sql` AND EXISTS (
+      SELECT 1 FROM users account WHERE account.id = uploader.created_by_id
+        AND account.deleted_at IS NULL)`)
+  parties.append(sql`
+    UNION ALL
     SELECT post.created_by_id AS user_id, 'post_author'::text AS basis
     FROM image_placements post_binding
     JOIN posts post ON post.id = post_binding.post_id
     WHERE post_binding.placement_id = target.placement_id
-      AND `
+      AND `)
   parties.append(includeResponders ? sql`TRUE` : sql`FALSE`)
   if (live)
     parties.append(sql` AND post.created_by_id <> ${DELETED_USER_ID} AND EXISTS (

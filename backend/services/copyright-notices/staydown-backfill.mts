@@ -7,15 +7,16 @@ import { getCopyrightSweepLimits } from './work-limits.mts'
 
 type PendingEntryRow = {
   id: string
-  image_id: string
+  image_id: string | null
+  media_upload_id: string | null
   sha_256: Buffer
-  exact_backfill_image_cursor: string | null
+  exact_backfill_asset_cursor: string | null
   copyright_notice_id: string
 }
 
 type BackfillPageRow = {
   has_more: boolean
-  last_image_id: string | null
+  last_asset_id: string | null
   inserted_count: number
 }
 
@@ -56,8 +57,7 @@ export async function searchPendingStaydownBackfillEntryIds(page: {
 }
 
 /**
- * Scans one bounded page of existing `images` with the same `sha_256` as the staydown entry
- * using `idx_images__sha_256_id`, inserts exact-copy alerts for eligible rows, and advances the
+ * Scans one bounded page of existing images or completed uploads by digest and ID, inserts exact-copy alerts for eligible rows, and advances the
  * entry's cursor without taking a row lock.
  *
  * Overlapping runs are safe: a repeated match changes nothing unless it was recorded as
@@ -75,7 +75,7 @@ export async function backfillCopyrightStaydownExactMatchesPage(
   const transaction = options?.query ?? owned!
   const { rows: entryRows } = await transaction<PendingEntryRow>(sql`
     /* backfillCopyrightStaydownExactMatchesPage:readEntry */
-    SELECT entry.id, entry.image_id, entry.sha_256, entry.exact_backfill_image_cursor,
+    SELECT entry.id, entry.image_id, entry.media_upload_id, entry.sha_256, entry.exact_backfill_asset_cursor,
       restriction.copyright_notice_id
     FROM copyright_staydown_entries entry
     JOIN copyright_restrictions restriction ON restriction.id = entry.copyright_restriction_id
@@ -88,8 +88,10 @@ export async function backfillCopyrightStaydownExactMatchesPage(
     return { inserted: 0, hasMore: false }
   }
 
-  const cursor = entry.exact_backfill_image_cursor
-  const query = sql`/* backfillCopyrightStaydownExactMatchesPage:scan */
+  const cursor = entry.exact_backfill_asset_cursor
+  const query = entry.media_upload_id
+    ? uploadMatchPage(entry, limit)
+    : sql`/* backfillCopyrightStaydownExactMatchesPage:scan */
     WITH page AS (
       SELECT image.id, image.created_by_id, image.deleted_at, image.upload_completed_at
       FROM images image
@@ -121,34 +123,61 @@ export async function backfillCopyrightStaydownExactMatchesPage(
     )
     SELECT
       (SELECT count(*)::int FROM page) > ${limit} AS has_more,
-      (SELECT id FROM windowed ORDER BY id DESC LIMIT 1) AS last_image_id,
+      (SELECT id FROM windowed ORDER BY id DESC LIMIT 1) AS last_asset_id,
       (SELECT count(*)::int FROM matched) AS inserted_count
   `)
   const { rows: pageRows } = await transaction<BackfillPageRow>(query)
   const result = pageRows[0]!
 
-  if (result.has_more && result.last_image_id) {
+  if (result.has_more && result.last_asset_id) {
     await transaction(sql`/* backfillCopyrightStaydownExactMatchesPage:advance */
       UPDATE copyright_staydown_entries
-      SET exact_backfill_image_cursor = ${result.last_image_id}::uuid
+      SET exact_backfill_asset_cursor = ${result.last_asset_id}::uuid
       WHERE id = ${entry.id}::uuid
         AND exact_backfill_completed_at IS NULL
         AND (
-          exact_backfill_image_cursor IS NULL
-          OR exact_backfill_image_cursor < ${result.last_image_id}::uuid
+          exact_backfill_asset_cursor IS NULL
+          OR exact_backfill_asset_cursor < ${result.last_asset_id}::uuid
         )
     `)
   } else {
     await transaction(sql`/* backfillCopyrightStaydownExactMatchesPage:complete */
       UPDATE copyright_staydown_entries
-      SET exact_backfill_image_cursor = COALESCE(${result.last_image_id}::uuid, exact_backfill_image_cursor),
+      SET exact_backfill_asset_cursor = COALESCE(${result.last_asset_id}::uuid, exact_backfill_asset_cursor),
           exact_backfill_completed_at = CURRENT_TIMESTAMP
       WHERE id = ${entry.id}::uuid
         AND exact_backfill_completed_at IS NULL
-        AND exact_backfill_image_cursor IS NOT DISTINCT FROM ${cursor}::uuid
+        AND exact_backfill_asset_cursor IS NOT DISTINCT FROM ${cursor}::uuid
     `)
   }
 
   await owned?.commit()
   return { inserted: result.inserted_count, hasMore: result.has_more }
+}
+
+// Use the same conflict key as completion. A late upload can be seen by both paths.
+function uploadMatchPage(entry: PendingEntryRow, limit: number) {
+  const scan = sql`/* backfillCopyrightStaydownExactMatchesPage:uploads */
+    WITH page AS (
+      SELECT id, user_id FROM media_uploads
+      WHERE status = 'complete' AND user_id IS NOT NULL
+        AND sha256 = ${entry.sha_256} AND id <> ${entry.media_upload_id}::uuid`
+  if (entry.exact_backfill_asset_cursor)
+    scan.append(sql` AND id > ${entry.exact_backfill_asset_cursor}::uuid`)
+  return scan.append(sql`
+      ORDER BY id LIMIT ${limit + 1}
+    ), windowed AS (
+      SELECT id, user_id FROM page ORDER BY id LIMIT ${limit}
+    ), matched AS (
+      INSERT INTO copyright_staydown_matches
+        (copyright_staydown_entry_id, media_upload_id, uploaded_by_id, match_kind, hamming_distance)
+      SELECT ${entry.id}, id, user_id, 'exact', 0 FROM windowed
+      ORDER BY id
+      ON CONFLICT (media_upload_id, copyright_staydown_entry_id) DO NOTHING
+      RETURNING id
+    )
+    SELECT (SELECT count(*) FROM page) > ${limit} AS has_more,
+      (SELECT id FROM windowed ORDER BY id DESC LIMIT 1) AS last_asset_id,
+      (SELECT count(*)::int FROM matched) AS inserted_count
+  `)
 }

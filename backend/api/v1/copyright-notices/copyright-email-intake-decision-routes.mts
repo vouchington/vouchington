@@ -9,7 +9,7 @@ import {
 import { approveCopyrightEmailIntakeDecision } from '@services/copyright-notices/copyright-email-decision-actions'
 import { associateCopyrightEmailIntakeWithNotice } from '@services/copyright-notices/email-manual-association'
 import { searchCopyrightNoticeAssociationTargets } from '@services/copyright-notices/association-search'
-import { parseCopyrightNoticeForm } from '@services/copyright-notices/http-input'
+import { parseStaffCopyrightNoticeForm } from '@services/copyright-notices/staff-notice-input'
 import {
   parseCopyrightManualFallbackReason,
   parseCopyrightRecommendationId,
@@ -56,7 +56,7 @@ app.route('/api/v1/copyright-email-intakes/:id/approvals').post(async (ctx: Cont
     ctx,
     'POST:/api/v1/copyright-email-intakes/:id/approvals',
   )
-  const input = parseCopyrightNoticeForm(body)
+  const input = parseStaffCopyrightNoticeForm(body)
   const recommendationId = parseCopyrightRecommendationId(body)
   const manualFallbackReason = parseCopyrightManualFallbackReason(body)
   validateRequestContract(ctx, 'POST:/api/v1/copyright-email-intakes/:id/approvals', {

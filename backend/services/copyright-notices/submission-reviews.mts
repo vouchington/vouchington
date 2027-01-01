@@ -133,7 +133,7 @@ export async function reviewCopyrightAppeal(
     422,
     'Appeal decisions must exactly cover every active restriction in the appeal',
   )
-  const { reviewIds, reversalIntentIds, staydownImageIds } =
+  const { reviewIds, reversalIntentIds, staydownEntries } =
     await recordCopyrightAppealReviewEffects(
       input,
       appeal,
@@ -143,6 +143,6 @@ export async function reviewCopyrightAppeal(
     )
   await transaction.commit()
   void enqueueBulkApplyCopyrightActions(reversalIntentIds)
-  enqueueCopyrightStaydownMatching(staydownImageIds)
+  enqueueCopyrightStaydownMatching(staydownEntries)
   return { noticeId: appeal.copyright_notice_id, reviewIds }
 }

@@ -91,6 +91,23 @@ export async function activateLateCopyrightLegalHoldRestrictions(
     rows.push(...chunkRows)
   }
   if (rows.length === 0) return []
+  const uploadRows = await transaction<{ id: string; revision: number }>(sql`
+    /* withholdLateHoldUploads */
+    UPDATE media_placements placement SET copyright_withheld_at = CURRENT_TIMESTAMP, revision = revision + 1
+    FROM retained_image_placement_bindings binding
+    WHERE placement.id = ANY(${rows.map(row => row.placement_id)}::uuid[])
+      AND binding.placement_id = placement.id AND binding.media_upload_id IS NOT NULL
+      AND placement.retired_at IS NULL AND placement.copyright_withheld_at IS NULL
+    RETURNING placement.id, placement.revision`)
+  const revisions = new Map(uploadRows.rows.map(row => [row.id, row.revision]))
+  const uploadIntents = rows.flatMap(row => {
+    const revision = revisions.get(row.placement_id)
+    return revision === undefined
+      ? []
+      : [{ restrictionId: row.id, placementRevision: revision, action: 'withhold' as const }]
+  })
+  if (uploadIntents.length === rows.length)
+    return (await insertCopyrightActionIntents(transaction, uploadIntents)).map(intent => intent.id)
   assertMediaDeliveryLegalEnforcementEnabled()
   // Acquire all placement locks before reading revisions. Each denial uses one of those same
   // placement IDs and runs in the same transaction, which has already marked delivery authority started.
@@ -116,14 +133,14 @@ export async function activateLateCopyrightLegalHoldRestrictions(
     ).values(),
   ]
   await publishAndApplyLateHoldDenials(toWithhold, transaction)
-  const intents = await insertCopyrightActionIntents(
-    transaction,
-    live.map(({ restriction, placement }) => ({
+  const intents = await insertCopyrightActionIntents(transaction, [
+    ...uploadIntents,
+    ...live.map(({ restriction, placement }) => ({
       restrictionId: restriction.id,
       placementRevision: placement.revision,
       action: 'withhold' as const,
     })),
-  )
+  ])
   return intents.map(intent => intent.id)
 }
 

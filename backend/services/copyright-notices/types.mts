@@ -24,12 +24,13 @@ type CopyrightCorrespondenceDirection =
 export type CopyrightCorrespondenceKind = FiniteValue<'copyright_notice_correspondence_kinds'>
 
 export type CopyrightNoticeTargetInput = {
-  bindingFamily: 'post' | 'surface'
   placementId: string
   placementRevision: number
-  imageId: string
   hostedUseUrl: string
-}
+} & (
+  | { bindingFamily: 'post' | 'surface'; imageId: string; mediaUploadId?: never }
+  | { bindingFamily: 'upload'; mediaUploadId: string; imageId?: never }
+)
 
 export type CreateCopyrightNoticeAggregateInput = {
   jurisdiction: CopyrightJurisdiction

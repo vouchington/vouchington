@@ -9,7 +9,7 @@ export type TestStaydownEntry = {
   sha_256: Buffer
   /** The 64-character bit string, or null until the perceptual hash is filled. */
   perceptual_hash: string | null
-  exact_backfill_image_cursor: string | null
+  exact_backfill_asset_cursor: string | null
   exact_backfill_completed_at: Date | null
 }
 
@@ -29,7 +29,7 @@ export async function readCopyrightStaydownEntries(noticeId: string): Promise<Te
   const { rows } = await read<TestStaydownEntry>(sql`/* readCopyrightStaydownEntries */
     SELECT entry.id, entry.copyright_restriction_id, entry.image_id, entry.sha_256,
       entry.perceptual_hash::text AS perceptual_hash,
-      entry.exact_backfill_image_cursor, entry.exact_backfill_completed_at
+      entry.exact_backfill_asset_cursor, entry.exact_backfill_completed_at
     FROM copyright_staydown_entries entry
     JOIN copyright_restrictions restriction ON restriction.id = entry.copyright_restriction_id
     JOIN copyright_notice_targets target ON target.id = restriction.copyright_notice_target_id
@@ -77,7 +77,7 @@ export async function setCopyrightStaydownBackfillStateForTest(input: {
 }): Promise<void> {
   await write(sql`/* setCopyrightStaydownBackfillStateForTest */
     UPDATE copyright_staydown_entries
-    SET exact_backfill_image_cursor = ${input.cursor}::uuid,
+    SET exact_backfill_asset_cursor = ${input.cursor}::uuid,
         exact_backfill_completed_at = ${input.completedAt}::timestamptz
     WHERE id = ${input.entryId}
   `)

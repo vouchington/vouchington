@@ -514,8 +514,8 @@
         reason: Sampling snapshot of a polymorphic source item, retained with the input hash.
       - object: column:eval_cases.calibration_target
         reason: Sampling snapshot of a polymorphic source item, retained with the input hash.
-      - object: column:copyright_staydown_entries.exact_backfill_image_cursor
-        reason: Opaque images.id keyset position committed atomically with exact-copy backfill pages; never joined.
+      - object: column:copyright_staydown_entries.exact_backfill_asset_cursor
+        reason: Opaque image or upload keyset position committed atomically with exact-copy backfill pages; never joined.
       - object: column:households.idempotency_key
         reason: Client-supplied UUID identifying a creation attempt per household owner. It has no parent row.
       - object: column:images.deletion_post_cursor

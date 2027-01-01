@@ -38,6 +38,7 @@
     "@services/communities": "workspace:^",
     "@services/contribution-gating": "workspace:^",
     "@services/entity-cache": "workspace:^",
+    "@services/feature-flags": "workspace:^",
     "@services/images": "workspace:^",
     "@services/media-delivery-safety": "workspace:^",
     "@services/notifications": "workspace:^",

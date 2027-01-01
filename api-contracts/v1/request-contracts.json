@@ -4032,9 +4032,8 @@
                     "id": {
                       "type": "string"
                     },
-                    "image_id": {
-                      "type": "string"
-                    },
+                    "image_id": { "anyOf": [{ "type": "string" }, { "type": "null" }] },
+                    "media_upload_id": { "anyOf": [{ "type": "string" }, { "type": "null" }] },
                     "image_placement": {
                       "anyOf": [
                         {
@@ -4065,8 +4064,9 @@
                     "matched_at": {
                       "type": "string"
                     },
-                    "registered_image_id": {
-                      "type": "string"
+                    "registered_image_id": { "anyOf": [{ "type": "string" }, { "type": "null" }] },
+                    "registered_media_upload_id": {
+                      "anyOf": [{ "type": "string" }, { "type": "null" }]
                     },
                     "uploaded_by_id": {
                       "type": "string"
@@ -4125,9 +4125,8 @@
                     "id": {
                       "type": "string"
                     },
-                    "image_id": {
-                      "type": "string"
-                    },
+                    "image_id": { "anyOf": [{ "type": "string" }, { "type": "null" }] },
+                    "media_upload_id": { "anyOf": [{ "type": "string" }, { "type": "null" }] },
                     "placement_key": {
                       "type": "string"
                     },
@@ -4178,6 +4177,7 @@
                       "enum": [
                         "community-banner-image",
                         "community-profile-image",
+                        "media-upload",
                         "post-image",
                         "topic-hero-image",
                         "topic-logo-image",
@@ -16396,7 +16396,18 @@
         },
         "targets": {
           "items": {
-            "$ref": "#/components/schemas/CopyrightNoticeTargetRequest"
+            "anyOf": [
+              { "$ref": "#/components/schemas/CopyrightNoticeTargetRequest" },
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "media_upload_id": { "format": "uuid", "type": "string" },
+                  "surface": { "const": "media-upload" }
+                },
+                "required": ["media_upload_id", "surface"],
+                "type": "object"
+              }
+            ]
           },
           "maxItems": 50,
           "minItems": 1,

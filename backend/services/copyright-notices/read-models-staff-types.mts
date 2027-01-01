@@ -25,8 +25,10 @@ export type CopyrightStaffCase = {
     id: string
     placement_key: string
     placement_revision: number
-    image_id: string
+    image_id: string | null
+    media_upload_id: string | null
     surface:
+      | 'media-upload'
       | 'post-image'
       | 'user-profile-image'
       | 'user-profile-link-image'
@@ -134,8 +136,10 @@ export type CopyrightStaffCase = {
   staydown_matches: Array<{
     id: string
     /** The matching image; for an exact match, the registered image itself. */
-    image_id: string
-    registered_image_id: string
+    image_id: string | null
+    media_upload_id: string | null
+    registered_image_id: string | null
+    registered_media_upload_id: string | null
     target_id: string
     uploaded_by_id: string
     uploaded_by_username: string | null

@@ -26,6 +26,7 @@ import {
   type CopyrightStatementDeliveryInput,
 } from './statement-delivery.mts'
 import {
+  type StaydownRegistration,
   applyCopyrightConfirmationConsequencesInTransaction,
   enqueueCopyrightStaydownMatching,
 } from './staydown-registration.mts'
@@ -95,7 +96,7 @@ export async function recordTerritorialCopyrightRedressDecision(
   assert(rowCount === 1, 409, 'The redress request is no longer open for a decision')
   const restoreIntentIds: string[] = []
   const deliveries: CopyrightStatementDeliveryInput[] = []
-  let staydownImageIds: string[] = []
+  let staydownEntries: StaydownRegistration[] = []
   if (disposition === 'revoke') {
     const restrictionIds: string[] = []
     for await (const row of createAsyncGeneratorFromCursor<{ id: string }>(
@@ -120,7 +121,7 @@ export async function recordTerritorialCopyrightRedressDecision(
       )
       restoreIntentIds.push(intent.id)
     }
-    staydownImageIds = await applyCopyrightConfirmationConsequencesInTransaction(
+    staydownEntries = await applyCopyrightConfirmationConsequencesInTransaction(
       noticeId,
       transaction,
     )
@@ -139,6 +140,6 @@ export async function recordTerritorialCopyrightRedressDecision(
   await advanceCopyrightLastLegalActivityAt(transaction, lockedNotice)
   await transaction.commit()
   void enqueueBulkApplyCopyrightActions(restoreIntentIds)
-  enqueueCopyrightStaydownMatching(staydownImageIds)
+  enqueueCopyrightStaydownMatching(staydownEntries)
   return created
 }

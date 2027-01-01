@@ -3,7 +3,8 @@ export type LockedCopyrightActionDelivery = {
   copyright_notice_id: string
   copyright_restriction_id: string
   placement_id: string
-  image_id: string
+  image_id: string | null
+  media_upload_id?: string | null
   expected_placement_revision: number
   action: 'withhold' | 'restore'
   copyright_notice_deadline_id: string | null

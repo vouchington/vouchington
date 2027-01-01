@@ -15,6 +15,8 @@ CREATE TABLE media_uploads (
 );
 
 CREATE INDEX idx_media_uploads__user_id__id ON media_uploads (user_id, id);
+CREATE INDEX idx_media_uploads__sha256_id ON media_uploads (sha256, id)
+  WHERE status = 'complete' AND user_id IS NOT NULL;
 CREATE INDEX idx_media_uploads__due ON media_uploads (next_attempt_at, id)
   WHERE next_attempt_at IS NOT NULL;
 CREATE INDEX idx_media_uploads__orphan ON media_uploads (id) WHERE user_id IS NULL;
@@ -52,6 +54,13 @@ BEGIN
   INSERT INTO retained_image_placement_bindings(placement_id, media_upload_id, binding_family)
     VALUES (NEW.id, NEW.id, 'upload');
   INSERT INTO media_placements(id) VALUES (NEW.id);
+  INSERT INTO copyright_staydown_matches
+    (copyright_staydown_entry_id, media_upload_id, uploaded_by_id, match_kind, hamming_distance)
+  SELECT entry.id, NEW.id, NEW.user_id, 'exact', 0
+  FROM copyright_staydown_entries entry
+  JOIN copyright_restrictions restriction ON restriction.id = entry.copyright_restriction_id
+  WHERE entry.media_upload_id IS NOT NULL AND entry.sha_256 = NEW.sha256
+    AND restriction.lifted_at IS NULL;
   RETURN NEW;
 END;
 $$;

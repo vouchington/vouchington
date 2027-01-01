@@ -1,3 +1,8 @@
+import { useFeatureFlags } from '@voucha/test-helpers/feature-flags'
+import {
+  completedUpload,
+  readStaffUploadTarget,
+} from '@voucha/test-helpers/entities/copyright-uploads'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createParsedCopyrightEmailIntake } from '@voucha/test-helpers/copyright-email-intake-fixtures'
 import { createCopyrightFormFixture } from '@voucha/test-helpers/copyright-route-fixtures'
@@ -54,5 +59,30 @@ describe('copyright email approval surface target contract', () => {
       .expect(422)
     expect(response.body.message).toBe(message)
     await expect(readCopyrightEmailIntakeReview(intake.id)).resolves.toEqual([])
+  })
+})
+
+describe('staff approval of a private upload', () => {
+  useCopyrightIntakeEnvironment()
+  useFeatureFlags('privateMediaUploads')
+  it('captures the validated upload as a notice target', async () => {
+    const { form } = await createCopyrightFormFixture()
+    const intake = await createParsedCopyrightEmailIntake()
+    const staff = createRequest()
+    await staff.authenticateAs(await createTestUser({ extraRoles: ['moderator'] }))
+    const owner = await createTestUser()
+    const id = await completedUpload(owner.id, 'video/mp4', Buffer.alloc(32))
+    const response = await staff
+      .post(`/api/v1/copyright-email-intakes/${intake.id}/approvals`)
+      .send({
+        ...form,
+        targets: [{ surface: 'media-upload', media_upload_id: id }],
+        rationale: 'Reviewed the email.',
+        manual_fallback_reason: 'No recommendation available.',
+      })
+      .expect(201)
+    expect(await readStaffUploadTarget(response.body.copyright_notice.id)).toEqual([
+      { media_upload_id: id },
+    ])
   })
 })

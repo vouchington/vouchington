@@ -24,7 +24,7 @@ export type CopyrightEmailApprovalRequest = {
   has_accuracy_authority_under_penalty_of_perjury: true
   electronic_signature: string
   targets: ApiArrayContract<
-    CopyrightNoticeTargetRequest,
+    CopyrightNoticeTargetRequest | { surface: 'media-upload'; media_upload_id: ApiUuidContract },
     1,
     typeof COPYRIGHT_CLAIMANT_TARGETS_MAX,
     false

@@ -13,7 +13,7 @@ export type CopyrightClaimedActionIntent = Pick<
 > & {
   lease_token: string
   placement_id: string
-  image_id: string
+  image_id: string | null
 }
 
 export async function claimCopyrightActionIntent(

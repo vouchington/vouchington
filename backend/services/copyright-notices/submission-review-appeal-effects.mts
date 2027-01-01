@@ -15,7 +15,10 @@ import {
 } from './review-outcome-notices.mts'
 import { createCopyrightStatementDeliveriesInTransaction } from './statement-delivery.mts'
 import { createEmailSubmitterOutcomeInTransaction } from './submission-review-email-outcome.mts'
-import { applyCopyrightConfirmationConsequencesInTransaction } from './staydown-registration.mts'
+import {
+  applyCopyrightConfirmationConsequencesInTransaction,
+  type StaydownRegistration,
+} from './staydown-registration.mts'
 import type { CopyrightHumanReviewAction } from './types.mts'
 
 type AppealReviewEffectInput = {
@@ -33,7 +36,11 @@ export async function recordCopyrightAppealReviewEffects(
   restrictionRows: Array<{ id: string; human_reviewed_at: Date | null }>,
   lockedNotice: LockedCopyrightNotice,
   transaction: Awaited<ReturnType<typeof beginTransaction>>,
-): Promise<{ reviewIds: string[]; reversalIntentIds: string[]; staydownImageIds: string[] }> {
+): Promise<{
+  reviewIds: string[]
+  reversalIntentIds: string[]
+  staydownEntries: StaydownRegistration[]
+}> {
   const reviewedAt = new Date()
   const reversalRestrictionIds: string[] = []
   const firstReviews: ReviewOutcomeNoticeInput[] = []
@@ -61,7 +68,7 @@ export async function recordCopyrightAppealReviewEffects(
   })
   // ast-grep-ignore: no-three-sequential-awaits -- delivery construction must take notice locks before confirmation consequences write incident and staydown rows; record the lifecycle event before completed-outcome deliveries
   const noticeDeliveries = await buildCopyrightReviewOutcomeDeliveries(firstReviews, transaction)
-  const staydownImageIds = await applyCopyrightConfirmationConsequencesInTransaction(
+  const staydownEntries = await applyCopyrightConfirmationConsequencesInTransaction(
     appeal.copyright_notice_id,
     transaction,
   )
@@ -113,5 +120,5 @@ export async function recordCopyrightAppealReviewEffects(
     recordedAt: reviewedAt,
   })
   await advanceCopyrightLastLegalActivityAt(transaction, lockedNotice)
-  return { reviewIds, reversalIntentIds, staydownImageIds }
+  return { reviewIds, reversalIntentIds, staydownEntries }
 }

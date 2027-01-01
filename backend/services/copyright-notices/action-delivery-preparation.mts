@@ -1,7 +1,5 @@
-import { lockCopyrightRepeatInfringerReviewAccounts } from './repeat-infringer-locks.mts'
-import { lockCopyrightPlacementTransitions } from './action-delivery-placement-locking.mts'
-import { renewCopyrightActionIntentLease } from './action-delivery-claims.mts'
-import { lockCopyrightCaseForWrite } from './case-write-lock.mts'
+import { lockRestoreForPreparation } from './action-delivery-restore-locks.mts'
+import { applyPrivateUploadAction } from './action-delivery-upload.mts'
 import { prepareUnavailableCopyrightRestore } from './action-delivery-preparation-unavailable.mts'
 import {
   beginCopyrightRestorePreparation,
@@ -37,15 +35,7 @@ export async function prepareCopyrightAction(intent: CopyrightClaimedActionInten
     let legal = await readCopyrightActionPreparation(intent.id, intent.lease_token, transaction)
     if (!legal) return commitCopyrightPreparationOutcome(transaction, 'not_claimed')
     if (legal.action === 'restore') {
-      if (legal.copyright_notice_deadline_id)
-        await lockCopyrightRepeatInfringerReviewAccounts(legal.copyright_notice_id, transaction)
-      await lockCopyrightCaseForWrite(legal.copyright_notice_id, transaction)
-      legal = await readCopyrightActionPreparation(intent.id, intent.lease_token, transaction)
-      if (!legal) return 'not_claimed'
-      if (!(await renewCopyrightActionIntentLease(intent.id, intent.lease_token, transaction)))
-        return 'not_claimed'
-      await lockCopyrightPlacementTransitions([legal.placement_id], transaction)
-      legal = await readCopyrightActionPreparation(intent.id, intent.lease_token, transaction)
+      legal = await lockRestoreForPreparation(intent, legal, transaction)
       if (!legal) return 'not_claimed'
     }
     if (legal.action === 'withhold' && legal.restriction_lifted_at !== null)
@@ -55,6 +45,7 @@ export async function prepareCopyrightAction(intent: CopyrightClaimedActionInten
         now,
         query: transaction,
       })
+    if (legal.media_upload_id) return applyPrivateUploadAction(intent.id, legal, now, transaction)
     let current = await getImagePlacementForCopyright(legal.placement_id, {
       query: transaction,
     })

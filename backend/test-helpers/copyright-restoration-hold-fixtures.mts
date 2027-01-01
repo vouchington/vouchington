@@ -20,6 +20,7 @@ import { getCopyrightNoticePrivateAggregate } from '@voucha/test-helpers/service
 export async function createCopyrightRestorationHoldFixture(
   targetCount = 1,
   shared?: SharedPlacement,
+  mediaUploadId?: string,
 ) {
   const [newClaimant, moderatorRecord] = await Promise.all([
     createTestUserDirect(),
@@ -27,9 +28,19 @@ export async function createCopyrightRestorationHoldFixture(
   ])
   const claimant = shared?.claimant ?? newClaimant
   const moderator = { ...moderatorRecord, roles: ['moderator'] } as typeof moderatorRecord
-  const targets = shared
-    ? [await currentSharedTarget(shared)]
-    : await createFixtureTargets(claimant.id, targetCount)
+  const targets = mediaUploadId
+    ? [
+        {
+          bindingFamily: 'upload' as const,
+          placementId: mediaUploadId,
+          mediaUploadId,
+          placementRevision: 0,
+          hostedUseUrl: `https://voucha.ai/api/v1/media/${mediaUploadId}`,
+        },
+      ]
+    : shared
+      ? [await currentSharedTarget(shared)]
+      : await createFixtureTargets(claimant.id, targetCount)
   const notice = await createCopyrightNoticeAggregate({
     jurisdiction: 'us_dmca',
     receivedAt: new Date('2026-06-30T16:00:00.000Z'),

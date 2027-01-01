@@ -19,7 +19,7 @@ export type CopyrightActionFacts = Omit<
 export function copyrightActionDeliveryFacts() {
   return sql`/* copyrightActionDeliveryFacts */
     SELECT intent.lease_token, target.copyright_notice_id, intent.copyright_restriction_id, target.placement_id,
-    target_image.image_id, intent.expected_placement_revision, intent.action,
+    target_image.image_id, target_image.media_upload_id, intent.expected_placement_revision, intent.action,
     intent.copyright_notice_deadline_id, restriction.copyright_notice_submission_id,
     restriction.lifted_at AS restriction_lifted_at, restriction.human_reviewed_at,
     restriction.human_review_action,
