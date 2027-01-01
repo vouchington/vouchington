@@ -5,7 +5,7 @@ import {
   createTestTopic,
   createTestUser,
 } from '@voucha/test-helpers'
-import { hydrateNewsItems } from './news-item-hydration.mts'
+import { hydrateNewsItems } from '@services/stories/news-item-hydration'
 import { newsFeedResponse } from './news-feed-response.mts'
 
 async function createItems(count: number) {

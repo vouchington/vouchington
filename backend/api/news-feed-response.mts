@@ -13,7 +13,7 @@ import { labelAndMaskPosts } from '@services/content-provenance'
 import { getPostIdsByUrlIds } from '@services/posts/search/get-posts-by-url-ids'
 import { renderRssFeedItemContentHtml } from '@services/markdown/rss-feed-items'
 import type { PrivateUser } from '@services/users/types'
-import type { hydrateNewsItems } from './news-item-hydration.mts'
+import type { hydrateNewsItems } from '@services/stories/news-item-hydration'
 
 export function newsFeedResponse(
   currentUser: PrivateUser,

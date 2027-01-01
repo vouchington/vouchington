@@ -15,7 +15,7 @@ import {
 import { parseBooleanish, parseNumberParams } from '@ts-shared/utils/query'
 import app from '../../../app.mts'
 import { requireAuth } from '../../../response-helpers.mts'
-import { hydrateNewsItems } from '../../../news-item-hydration.mts'
+import { hydrateNewsItems } from '@services/stories/news-item-hydration'
 import { apiQuery } from '../../../api-query-contract.mts'
 import { parseAndValidatePaginatedRequest } from '../../../validate-paginated-query.mts'
 

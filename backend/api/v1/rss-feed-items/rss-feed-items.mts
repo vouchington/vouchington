@@ -38,7 +38,7 @@ import {
   getVisiblePostStoryIdsByStoryIds,
 } from '@services/stories'
 import { apiQuery } from '../../api-query-contract.mts'
-import { hydrateNewsItems } from '../../news-item-hydration.mts'
+import { hydrateNewsItems } from '@services/stories/news-item-hydration'
 
 app.route('/api/v1/rss-feed-items').get(async (ctx: Context) => {
   ctx.set('Cache-Control', 'private, no-store')
