@@ -120,6 +120,10 @@ export const ANALYZE_TARGETS = [
     'relation__user__proxy_mute__community',
     'community_list_rss_feeds',
     'community_list_posts',
+    // The followed feed joins the seeded 50 lists against thousands of list entries.
+    'user_lists',
+    'relation__user__follow__list',
+    'user_list_posts',
     'community_list_url_hostnames',
     'community_list_urls',
     'retained_copyright_notice_identities',
