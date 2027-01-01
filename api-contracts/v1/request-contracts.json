@@ -44815,10 +44815,15 @@
         "type": "object"
       }
     },
+    "PATCH:/api/v1/my/url-vouches/:id/note": {
+      "path": { "type": "object", "properties": { "id": { "type":"string", "format":"uuid" } }, "required":["id"] },
+      "body": { "type":"object", "additionalProperties":false, "properties": { "note": { "anyOf":[{"type":"string"},{"type":"null"}] } }, "required":["note"] }
+    },
     "POST:/api/v1/my/url-vouches": {
       "body": {
         "additionalProperties": false,
         "properties": {
+          "note": { "type": "string" },
           "url": {
             "maxLength": 2083,
             "minLength": 1,
@@ -59182,8 +59187,10 @@
           "items": {
             "type": "object",
             "additionalProperties": false,
-            "required": ["id", "url", "hostname", "title", "description", "created_at"],
+            "required": ["id", "url", "hostname", "title", "description", "created_at", "note", "note_id"],
             "properties": {
+              "note": { "anyOf": [{ "type": "string" }, { "type": "null" }] },
+              "note_id": { "anyOf": [{ "type": "string", "format":"uuid" }, { "type": "null" }] },
               "id": { "type": "string", "format": "uuid" },
               "url": { "type": "string" },
               "hostname": { "type": "string" },

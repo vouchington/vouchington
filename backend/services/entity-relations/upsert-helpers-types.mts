@@ -22,6 +22,7 @@ export type EntityRelation = {
 export type EntityRelationOrigin = 'local' | 'remote'
 
 export type UpsertEntityRelationsOptions = QueryOptions & {
+  urlVouchNote?: string
   // whether to automatically vote for the relation
   vote?: boolean
   enqueueVoteStats?: boolean

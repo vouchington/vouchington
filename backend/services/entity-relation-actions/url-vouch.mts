@@ -28,6 +28,7 @@ const HAS_USER = /^https?:\/\/[^/?#]*@/i
 export async function vouchForLink(
   currentUser: PrivateUser,
   address: string,
+  urlVouchNote?: string,
 ): Promise<{ url_id: string }> {
   const trimmed = address.trim()
   const href = SCHEME.test(trimmed) ? trimmed : `https://${trimmed}`
@@ -37,6 +38,6 @@ export async function vouchForLink(
   const url = await addUrl(currentUser.id, href)
   assert(url, 422, 'Enter a valid web address')
   const urlId = url.canonical_url_id ?? url.id
-  await bookmarkEntities(currentUser, 'url', [{ id: urlId }], 'vouch')
+  await bookmarkEntities(currentUser, 'url', [{ id: urlId }], 'vouch', { urlVouchNote })
   return { url_id: urlId }
 }

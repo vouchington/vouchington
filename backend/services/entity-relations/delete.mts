@@ -57,6 +57,14 @@ export const softDeleteEntityRelation = async (
       relation.subject_type === 'user' ? [subject.id] : [],
       async transactionQuery => {
         const { rows } = await transactionQuery(query)
+        if (relation.table_name === 'relation__user__vouch__url' && rows.length) {
+          await transactionQuery(sql`/* removeUrlVouchNotes */
+            DELETE FROM url_vouch_notes WHERE user_id = ${subject.id} AND url_id IN (
+              SELECT COALESCE(canonical_url_id, id) FROM urls
+              WHERE id = ANY(${rows.map(row => row.object_id)}::uuid[])
+            )
+          `)
+        }
         return rows as DeletedEntityRelation[]
       },
     )

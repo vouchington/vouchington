@@ -71,6 +71,13 @@ export const upsertEntityRelation = async (
           relationOptions,
         )
         const { rows } = await transactionQuery<InternalEntityRelationMutationResult>(query)
+        if (relation.table_name === 'relation__user__vouch__url' && relationOptions?.urlVouchNote) {
+          await transactionQuery(sql`/* createUrlVouchNote */
+            INSERT INTO url_vouch_notes (user_id, url_id, note)
+            VALUES (${subject.id}, ${objects[0]!.id}, ${relationOptions.urlVouchNote})
+            ON CONFLICT (user_id, url_id) DO UPDATE SET note = EXCLUDED.note
+          `)
+        }
         return rows
       },
     )
