@@ -39,56 +39,54 @@ function buildFrontierAllocationSql(
   maxChildrenPerHead: number,
   maxRows: number,
 ): SQLStatement {
-  const f2Part = byDepth ? 'PARTITION BY f2.depth' : ''
-  const part = byDepth ? 'PARTITION BY w.depth' : ''
+  const f1Part = byDepth ? 'PARTITION BY f1.depth' : ''
   const fOrd = byDepth
-    ? 'PARTITION BY w.depth ORDER BY w.head_ordinal, w.id'
-    : 'ORDER BY w.head_ordinal, w.id'
+    ? 'PARTITION BY w.depth ORDER BY w.head_ordinal, w.parent_ord, w.id'
+    : 'ORDER BY w.head_ordinal, w.parent_ord, w.id'
   const hPart = byDepth ? 'PARTITION BY w.depth, w.head_ordinal' : 'PARTITION BY w.head_ordinal'
-  const rOrd = byDepth ? 'PARTITION BY f2.depth ORDER BY f2.f_ord' : 'ORDER BY f2.f_ord'
+  const hOrd = byDepth
+    ? 'PARTITION BY w.depth, w.head_ordinal ORDER BY w.parent_ord, w.id'
+    : 'PARTITION BY w.head_ordinal ORDER BY w.parent_ord, w.id'
+  const slotOrd = byDepth
+    ? 'PARTITION BY f2.depth ORDER BY gs.k, f2.f_ord'
+    : 'ORDER BY gs.k, f2.f_ord'
   return sql`
-    SELECT f2.head_ordinal, f2.id, f2.depth, f2.total_used, f2.head_used,
-      (f2.pass1 + CASE
-        WHEN f2.pass1 < f2.p_cap AND f2.avail > sum(f2.pass1) OVER (`
-    .append(f2Part)
-    .append(sql`) THEN LEAST(f2.p_cap - f2.pass1,
-          ((f2.avail - sum(f2.pass1) OVER (`)
-    .append(f2Part)
-    .append(sql`))::integer / NULLIF(sum(CASE WHEN f2.pass1 < f2.p_cap THEN 1 ELSE 0 END) OVER (`)
-    .append(f2Part)
-    .append(sql`)::integer, 0))
-          + CASE WHEN sum(CASE WHEN f2.pass1 < f2.p_cap THEN 1 ELSE 0 END) OVER (`)
-    .append(rOrd)
-    .append(sql`)::integer <= ((f2.avail - sum(f2.pass1) OVER (`)
-    .append(f2Part)
-    .append(sql`))::integer % NULLIF(sum(CASE WHEN f2.pass1 < f2.p_cap THEN 1 ELSE 0 END) OVER (`)
-    .append(f2Part)
-    .append(sql`)::integer, 0)) THEN 1 ELSE 0 END)
-        ELSE 0 END)::integer AS row_limit
+    SELECT s.head_ordinal, s.id, s.depth, s.total_used, s.head_used, s.f_ord, count(*)::integer AS row_limit
     FROM (
-      SELECT f1.*,
-        ((f1.head_avail / f1.h_count) + CASE WHEN f1.h_ord <= (f1.head_avail % f1.h_count) THEN 1 ELSE 0 END)::integer AS p_cap,
-        LEAST((f1.head_avail / f1.h_count) + CASE WHEN f1.h_ord <= (f1.head_avail % f1.h_count) THEN 1 ELSE 0 END,
-          (f1.avail / f1.f_count) + CASE WHEN f1.f_ord <= (f1.avail % f1.f_count) THEN 1 ELSE 0 END)::integer AS pass1
+      SELECT f2.head_ordinal, f2.id, f2.depth, f2.total_used, f2.head_used, f2.f_ord, f2.avail,
+        row_number() OVER (`
+    .append(slotOrd)
+    .append(sql`) AS slot_rn
       FROM (
-        SELECT w.head_ordinal, w.id, w.depth, w.total_used, w.head_used,
-          (${maxRows}::integer - w.total_used) AS avail, (${maxChildrenPerHead}::integer - w.head_used) AS head_avail,
-          count(*) OVER (`)
-    .append(part)
-    .append(sql`)::integer AS f_count, row_number() OVER (`)
+        SELECT f1.*, count(*) OVER (`)
+    .append(f1Part)
+    .append(sql`)::integer AS active_count, min(f1.p_cap) OVER (`)
+    .append(f1Part)
+    .append(sql`)::integer AS min_p_cap
+        FROM (
+          SELECT w.head_ordinal, w.id, w.depth, w.total_used, w.head_used,
+            (${maxRows}::integer - w.total_used) AS avail, row_number() OVER (`)
     .append(fOrd)
     .append(sql`)::integer AS f_ord,
-          count(*) OVER (`)
+            (((${maxChildrenPerHead}::integer - w.head_used) + count(*) OVER (`)
     .append(hPart)
-    .append(sql`)::integer AS h_count, row_number() OVER (`)
+    .append(sql`)::integer - row_number() OVER (`)
+    .append(hOrd)
+    .append(sql`)::integer) / count(*) OVER (`)
     .append(hPart)
-    .append(sql` ORDER BY w.id)::integer AS h_ord
-        FROM `)
+    .append(sql`)::integer)::integer AS p_cap
+          FROM `)
     .append(sourceSql).append(sql` w
-        WHERE NOT w.is_hidden AND w.depth < ${maxDepth}
-          AND w.total_used < ${maxRows} AND w.head_used < ${maxChildrenPerHead}
-      ) f1
-    ) f2`)
+          WHERE NOT w.is_hidden AND w.depth < ${maxDepth}
+            AND w.total_used < ${maxRows} AND w.head_used < ${maxChildrenPerHead}
+        ) f1 WHERE f1.p_cap > 0
+      ) f2
+      CROSS JOIN generate_series(1, LEAST(f2.p_cap, CASE
+        WHEN f2.min_p_cap * f2.active_count >= f2.avail THEN (f2.avail + f2.active_count - 1) / f2.active_count
+        ELSE f2.avail - f2.min_p_cap * (f2.active_count - 1) END)) AS gs(k)
+    ) s
+    WHERE s.slot_rn <= s.avail
+    GROUP BY s.head_ordinal, s.id, s.depth, s.total_used, s.head_used, s.f_ord`)
 }
 
 export async function readCommentDescendantRows(input: {
@@ -128,13 +126,13 @@ export async function readCommentDescendantRows(input: {
     ),
     walk AS (
       SELECT h.head_ordinal, h.id, h.parent_post_id, 1 AS depth, h.is_hidden, h.is_valid,
-        0::integer AS total_used, 0::integer AS head_used, 0::integer AS parent_limit
+        0::integer AS total_used, 0::integer AS head_used, 0::integer AS parent_ord, 0::integer AS parent_limit
       FROM heads h WHERE h.head_ordinal <= ${headLimit}
       UNION ALL
       SELECT f3.head_ordinal, c.id, c.parent_post_id, f3.depth + 1, c.is_hidden, c.is_valid,
         (f3.total_used + count(*) OVER ())::integer AS total_used,
         (f3.head_used + count(*) OVER (PARTITION BY f3.head_ordinal))::integer AS head_used,
-        f3.row_limit AS parent_limit
+        f3.f_ord AS parent_ord, f3.row_limit AS parent_limit
       FROM (`)
   statement.append(buildFrontierAllocationSql('walk', false, maxDepth, maxChildrenPerHead, maxRows))
   statement.append(sql`) f3
@@ -149,11 +147,10 @@ export async function readCommentDescendantRows(input: {
           AND p.parent_post_id = f3.id AND p.id > f3.id AND p.post_type = 'comment'
         ORDER BY p.id LIMIT f3.row_limit
       ) c
-      WHERE f3.row_limit > 0
     ),
     walk_rows AS MATERIALIZED (
       SELECT head_ordinal, id, parent_post_id, depth, is_hidden, is_valid,
-        total_used, head_used, parent_limit FROM walk
+        total_used, head_used, parent_ord, parent_limit FROM walk
     ),
     parent_stats AS (
       SELECT wr.parent_post_id, count(*)::integer AS child_count,
