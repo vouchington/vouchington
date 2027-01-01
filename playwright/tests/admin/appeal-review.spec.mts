@@ -145,3 +145,62 @@ test.describe('concurrent approval', () => {
     })
   })
 })
+
+test.describe('retrying the conflict refresh', () => {
+  test.use({
+    allowErrorToasts: 'The first read after the approval conflict fails.',
+    expectedServerErrors: [
+      { pattern: /\/appeals\/[^?]+\?consistency=primary$/, reason: 'Fail the first refresh.' },
+    ],
+  })
+
+  async function retryConflict(page: Page, moveToClose: boolean) {
+    const appeal = await makeAppeal()
+    const field = await openAppeal(page, appeal.id)
+    const path = `**/api/v1/appeals/${appeal.id}`
+    const refresh = `${path}?consistency=primary`
+    const approval = page.getByTestId('appeal-approve')
+    await page.route(
+      `${path}/approval`,
+      route => route.fulfill({ status: 409, json: { message: 'Changed' } }),
+      { times: 1 },
+    )
+    await page.route(
+      refresh,
+      route => route.fulfill({ status: 500, json: { message: 'Unavailable' } }),
+      { times: 1 },
+    )
+    await approval.click()
+    const retry = page.getByRole('button', { name: 'Try again' })
+    await expect(retry).toBeEnabled()
+    const close = page.getByRole('dialog').getByRole('button', { name: 'Close', exact: true })
+    const release = Promise.withResolvers<void>()
+    await page.route(refresh, async route => {
+      await release.promise
+      await route.continue()
+    })
+    const started = page.waitForRequest(refresh)
+    try {
+      await retry.press('Enter')
+      await started
+      await expect(retry).toBeDisabled()
+      if (moveToClose) await close.focus()
+    } finally {
+      release.resolve()
+    }
+    await expect(field).toHaveValue(original)
+    await expect(approval).toBeEnabled()
+    await expect(page.getByTestId('appeal-send')).toBeDisabled()
+    return close
+  }
+
+  test('keyboard retry restores focus to the review', async ({ page }) => {
+    await retryConflict(page, false)
+    await expect(page.getByTestId('appeal-detail')).toBeFocused()
+  })
+
+  test('retry leaves focus on Close', async ({ page }) => {
+    const close = await retryConflict(page, true)
+    await expect(close).toBeFocused()
+  })
+})
