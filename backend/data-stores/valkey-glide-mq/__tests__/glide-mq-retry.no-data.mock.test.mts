@@ -132,7 +132,10 @@ describe('retryOnInflightSaturation', () => {
       const { recordValkeySaturation } = await import('@modules/on-error')
       const context = { client: 'test-client', command: 'xadd', attempt: 1 }
       recordValkeySaturation(context)
-      expect(warnSpy).toHaveBeenCalledWith('[valkey] inflight saturation retry', context)
+      expect(warnSpy).toHaveBeenCalledWith('Valkey inflight saturation retry', {
+        event: 'valkey_inflight_saturation',
+        ...context,
+      })
     } finally {
       process.env.NODE_ENV = originalEnv
       warnSpy.mockRestore()

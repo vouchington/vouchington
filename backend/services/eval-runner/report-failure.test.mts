@@ -55,7 +55,7 @@ describe('reportFailure', () => {
     expect(console.error).toHaveBeenCalledOnce()
     const line = String(vi.mocked(console.error).mock.calls[0]![0])
     expect(line).not.toMatch(/private-|[\r\n]/)
-    expect(JSON.parse(line.slice(line.indexOf('{')))).toMatchObject({
+    expect(JSON.parse(line).err).toMatchObject({
       jobId: 'job-1',
       stage: 'agent',
       status,
@@ -79,7 +79,7 @@ describe('reportFailure', () => {
   ])('keeps a provider explanation: %s', message => {
     reportFailure(job, 'agent', failure(400, message))
     const line = String(vi.mocked(console.error).mock.calls[0]![0])
-    const fields = JSON.parse(line.slice(line.indexOf('{')))
+    const fields = JSON.parse(line).err
     expect(fields).toHaveProperty('providerMessage', message)
     expect(fields).not.toHaveProperty('providerMessageWithheld')
   })
@@ -94,7 +94,7 @@ describe('reportFailure', () => {
   ])('marks a withheld explanation without printing the echo: %s', message => {
     reportFailure(job, 'agent', failure(400, message))
     const line = String(vi.mocked(console.error).mock.calls[0]![0])
-    const fields = JSON.parse(line.slice(line.indexOf('{')))
+    const fields = JSON.parse(line).err
     expect(fields).toHaveProperty('providerMessageWithheld', true)
     expect(fields).not.toHaveProperty('providerMessage')
     expect(line).not.toContain('private-')
@@ -111,7 +111,7 @@ describe('reportFailure', () => {
       ),
     )
     const line = String(vi.mocked(console.error).mock.calls[0]![0])
-    expect(JSON.parse(line.slice(line.indexOf('{')))).toHaveProperty(
+    expect(JSON.parse(line).err).toHaveProperty(
       'providerMessage',
       `messages.0.content.0.text: Invalid value [redacted] for ${quote}max_tokens${quote}`,
     )
@@ -121,7 +121,7 @@ describe('reportFailure', () => {
   it('redacts lowercase names and account handles even when they look like identifiers', () => {
     reportFailure(job, 'agent', failure(400, "Invalid 'jane' or `jane_doe` for 'max_tokens'"))
     const line = String(vi.mocked(console.error).mock.calls[0]![0])
-    expect(JSON.parse(line.slice(line.indexOf('{')))).toHaveProperty(
+    expect(JSON.parse(line).err).toHaveProperty(
       'providerMessage',
       "Invalid [redacted] or [redacted] for 'max_tokens'",
     )
@@ -172,7 +172,8 @@ describe('reportFailure', () => {
       new ModelProviderError('permission', 'private', { status: 403, retryClass: 'permanent' }),
       { provider: 'openai', model: 'judge-model' },
     )
-    expect(console.warn).toHaveBeenCalledExactlyOnceWith('[model-providers] provider alarm', {
+    expect(console.warn).toHaveBeenCalledExactlyOnceWith('Model provider alarm', {
+      event: 'model_provider_alarm',
       kind: 'provider-rejected',
       provider: 'openai',
       service: 'eval-judge',

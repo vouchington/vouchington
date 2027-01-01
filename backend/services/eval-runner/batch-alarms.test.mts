@@ -38,7 +38,8 @@ describe('platform batch alarms', () => {
         throw new APIError(401, {}, 'Unauthorized', new Headers())
       },
     })
-    expect(console.warn).toHaveBeenCalledWith('[model-providers] provider alarm', {
+    expect(console.warn).toHaveBeenCalledWith('Model provider alarm', {
+      event: 'model_provider_alarm',
       kind: 'provider-rejected',
       service: 'eval',
       provider,
@@ -50,7 +51,8 @@ describe('platform batch alarms', () => {
     const job = await prepare('openai')
     vi.stubEnv('OPENAI_API_KEY', '')
     await processEvalJob(job, { checkCap: async () => null })
-    expect(console.warn).toHaveBeenCalledWith('[model-providers] provider alarm', {
+    expect(console.warn).toHaveBeenCalledWith('Model provider alarm', {
+      event: 'model_provider_alarm',
       kind: 'client-unavailable',
       service: 'eval',
       provider: 'openai',
@@ -74,7 +76,8 @@ describe('platform batch alarms', () => {
       .reply(403, {})
     vi.mocked(console.error).mockClear()
     await expect(fixture.run(() => processEvalJob(job))).rejects.toMatchObject({ status: 403 })
-    expect(console.warn).toHaveBeenCalledWith('[model-providers] provider alarm', {
+    expect(console.warn).toHaveBeenCalledWith('Model provider alarm', {
+      event: 'model_provider_alarm',
       kind: 'provider-rejected',
       service: 'eval',
       provider: 'gemini',
@@ -98,7 +101,8 @@ describe('platform batch alarms', () => {
           },
         }),
       ).rejects.toBe(rejection)
-      expect(console.warn).toHaveBeenCalledWith('[model-providers] provider alarm', {
+      expect(console.warn).toHaveBeenCalledWith('Model provider alarm', {
+        event: 'model_provider_alarm',
         kind: 'provider-rejected',
         service: 'eval',
         provider: 'openai',

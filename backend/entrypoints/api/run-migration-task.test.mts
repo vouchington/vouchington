@@ -80,10 +80,12 @@ describe('runMigrationTask', () => {
 
     expect(exit).toHaveBeenCalledExactlyOnceWith(1)
     expect(consoleError).toHaveBeenCalledExactlyOnceWith(
+      'Error reported',
       expect.objectContaining({
         message: 'PostgreSQL migrations completed, but the step that runs after them failed.',
         cause: expect.objectContaining({ name: 'NotFoundException' }),
       }),
+      { event: 'error_reported' },
     )
   })
 })
