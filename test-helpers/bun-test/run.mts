@@ -54,7 +54,7 @@ type ProjectEntry = {
   test?: ProjectTest
   resolve?: { alias?: Record<string, string> | AliasEntry[] }
 }
-// The scheduled diagnostic applies the forward-clock exclusions for each project.
+// The scheduled diagnostic adds clock-incompatible paths to each project's exclusions.
 const forwardClock = values['forward-clock']
 const { default: config } = (
   forwardClock
