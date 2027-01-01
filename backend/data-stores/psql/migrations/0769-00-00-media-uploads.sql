@@ -1,6 +1,8 @@
 CREATE TYPE media_upload_statuses AS ENUM ('pending', 'processing', 'complete', 'failed', 'deleted');
 CREATE TYPE media_upload_content_types AS ENUM ('video/mp4', 'video/quicktime', 'audio/mpeg', 'audio/mp4', 'audio/wav');
 
+CREATE TYPE media_upload_failure_reasons AS ENUM ('expired','conversion_failed','invalid_length','invalid_tracks','too_long','invalid_dimensions');
+
 CREATE TABLE media_uploads (
   id uuid DEFAULT uuidv7() CONSTRAINT pk_media_uploads PRIMARY KEY,
   user_id uuid CONSTRAINT fk_media_uploads__user REFERENCES users(id) ON DELETE SET NULL,
@@ -9,9 +11,12 @@ CREATE TABLE media_uploads (
     CHECK (content_length BETWEEN 1 AND 1073741824),
   status media_upload_statuses NOT NULL DEFAULT 'pending',
   sha256 bytea,
+  failure_reason media_upload_failure_reasons,
+  submitted_at timestamptz,
+  conversion_job_id text,
   created_at timestamptz GENERATED ALWAYS AS (uuid_extract_timestamp(id)) VIRTUAL,
   next_attempt_at timestamptz DEFAULT (CURRENT_TIMESTAMP + interval '1 hour'),
-  CONSTRAINT chk_media_uploads__digest CHECK ((status = 'complete') = (sha256 IS NOT NULL))
+  CONSTRAINT chk_media_uploads__digest CHECK ((status = 'complete' OR (status='processing' AND submitted_at IS NOT NULL)) = (sha256 IS NOT NULL))
 );
 
 CREATE INDEX idx_media_uploads__user_id__id ON media_uploads (user_id, id);
@@ -48,12 +53,27 @@ CREATE TRIGGER trigger_private_upload_decision
 AFTER INSERT OR UPDATE ON media_placements
 FOR EACH ROW EXECUTE FUNCTION fn_project_private_upload_decision();
 
-CREATE FUNCTION fn_register_completed_media_upload() RETURNS trigger LANGUAGE plpgsql AS $$
+-- Bind before the worker can claim a conversion. Delivery still requires
+-- a complete upload and the current placement decision.
+CREATE FUNCTION fn_register_processing_media_upload() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
+  IF TG_OP = 'UPDATE' AND OLD.status = 'processing' THEN RETURN NEW; END IF;
   INSERT INTO retained_media_upload_identities(id, created_by_id) VALUES (NEW.id, NEW.user_id);
   INSERT INTO retained_image_placement_bindings(placement_id, media_upload_id, binding_family)
     VALUES (NEW.id, NEW.id, 'upload');
   INSERT INTO media_placements(id) VALUES (NEW.id);
+  RETURN NEW;
+END;
+$$;
+
+CREATE TRIGGER trigger_bind_processing_media_upload
+AFTER INSERT OR UPDATE OF status ON media_uploads
+FOR EACH ROW WHEN (NEW.status = 'processing')
+EXECUTE FUNCTION fn_register_processing_media_upload();
+
+-- Never re-create the placement or reset its decision on a late completion.
+CREATE FUNCTION fn_register_completed_media_upload() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
   INSERT INTO copyright_staydown_matches
     (copyright_staydown_entry_id, media_upload_id, uploaded_by_id, match_kind, hamming_distance)
   SELECT entry.id, NEW.id, NEW.user_id, 'exact', 0
@@ -65,7 +85,7 @@ BEGIN
 END;
 $$;
 
-CREATE TRIGGER trigger_bind_completed_media_upload
+CREATE TRIGGER trigger_match_completed_media_upload
 AFTER UPDATE OF status ON media_uploads
 FOR EACH ROW WHEN (NEW.status = 'complete' AND OLD.status = 'processing')
 EXECUTE FUNCTION fn_register_completed_media_upload();
@@ -81,5 +101,8 @@ $$;
 
 CREATE TRIGGER trigger_retire_media_upload
 AFTER UPDATE OF status ON media_uploads
-FOR EACH ROW WHEN (NEW.status = 'deleted' AND OLD.status = 'complete')
+FOR EACH ROW WHEN (NEW.status IN ('failed', 'deleted') AND OLD.status IN ('processing', 'complete'))
 EXECUTE FUNCTION fn_update_retired_media_upload();
+COMMENT ON COLUMN media_uploads.failure_reason IS 'Bounded internal validation or conversion failure code.';
+COMMENT ON COLUMN media_uploads.submitted_at IS 'One durable submission claim per upload, including uncertain provider responses.';
+COMMENT ON COLUMN media_uploads.conversion_job_id IS 'MediaConvert job returned by submission or recovered from its event.';

@@ -6,6 +6,7 @@ import {
   s3ObjectExists,
 } from '@voucha/test-helpers/aws-emulator-s3'
 import {
+  purgeDerived,
   readMediaObject,
   removeMediaObject,
   retainMediaObject,
@@ -29,6 +30,19 @@ describe('private media storage', () => {
       expect.arrayContaining(['content-length', 'content-type', 'if-none-match', 'x-amz-tagging']),
     )
     expect(signed.searchParams.get('X-Amz-Expires')).toBe('900')
+  })
+  it('removes late writes only inside the deleted upload prefix', async () => {
+    const Bucket = await createTestS3Bucket('media')
+    vi.stubEnv('S3_BUCKET_PRIVATE_MEDIA', Bucket)
+    const id = randomUUID()
+    const other = `derived/${randomUUID()}/mobile.mp4`
+    const Key = `derived/${id}/mobile-poster.jpg`
+    await putS3Object({ Bucket, Key: other, Body: Buffer.from('keep') })
+    await purgeDerived(id)
+    await putS3Object({ Bucket, Key, Body: Buffer.from('late') })
+    expect(await purgeDerived(id)).toBe(true)
+    expect(await s3ObjectExists(Bucket, Key)).toBe(false)
+    expect(await s3ObjectExists(Bucket, other)).toBe(true)
   })
   it('reads the private bytes, retains the object and deletes it idempotently', async () => {
     const Bucket = await createTestS3Bucket('media')

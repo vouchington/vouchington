@@ -1895,6 +1895,9 @@ importers:
       '@workers/hacker-news':
         specifier: workspace:^
         version: link:../../workers/hacker-news
+      '@workers/media-events-sqs':
+        specifier: workspace:^
+        version: link:../../workers/media-events-sqs
       '@workers/memberships':
         specifier: workspace:^
         version: link:../../workers/memberships
@@ -8113,6 +8116,9 @@ importers:
 
   backend/services/images:
     dependencies:
+      '@aws-sdk/client-mediaconvert':
+        specifier: ^3.1197.0
+        version: 3.1197.0
       '@aws-sdk/client-s3':
         specifier: ^3.1197.0
         version: 3.1197.0
@@ -8182,12 +8188,18 @@ importers:
       '@vouchington/postgres':
         specifier: ^0.14.1
         version: 0.14.1
+      '@vouchington/server-utils':
+        specifier: ^0.2.0
+        version: 0.2.0
       http-assert:
         specifier: ^1.5.0
         version: 1.5.0
       http-errors:
         specifier: ^2.0.1
         version: 2.0.1
+      mediainfo.js:
+        specifier: ^0.3.9
+        version: 0.3.9
       sql-template-strings:
         specifier: ^2.2.2
         version: 2.2.2
@@ -15408,6 +15420,28 @@ importers:
         specifier: workspace:^
         version: link:../../test-helpers
 
+  backend/workers/media-events-sqs:
+    dependencies:
+      '@modules/aws':
+        specifier: workspace:^
+        version: link:../../modules/aws
+      '@modules/on-error':
+        specifier: workspace:^
+        version: link:../../modules/on-error
+      '@services/images':
+        specifier: workspace:^
+        version: link:../../services/images
+      '@vouchington/worker-runtime':
+        specifier: ^0.5.0
+        version: 0.5.0(@aws-sdk/client-sqs@3.1197.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
+    devDependencies:
+      '@aws-sdk/client-sqs':
+        specifier: ^3.1197.0
+        version: 3.1197.0
+      '@voucha/test-helpers':
+        specifier: workspace:^
+        version: link:../../test-helpers
+
   backend/workers/memberships:
     dependencies:
       '@data-stores/valkey-glide-mq':
@@ -16993,6 +17027,10 @@ packages:
 
   '@aws-sdk/client-iam@3.1197.0':
     resolution: {integrity: sha512-U9Vhl6UpJYIZ+Qjcke7UxqbS8zhZolWwo74KO1sTf9ABh7D8LsJqNfA4F6c+mzZDtXRpPINGzfEj6rGEHa2zuQ==}
+    engines: {node: '>=20.0.0'}
+
+  '@aws-sdk/client-mediaconvert@3.1197.0':
+    resolution: {integrity: sha512-PV5NWe7huJDARglyrDoOFZw7CQ0Dcu60XRMzvaHYmp1nDO8llTRrq7QsJ8KrIaaU/bKttnTd/ykIOso+uFmi1g==}
     engines: {node: '>=20.0.0'}
 
   '@aws-sdk/client-s3@3.1197.0':
@@ -23647,6 +23685,11 @@ packages:
     resolution: {integrity: sha512-aisnrDP4GNe06UcKFnV5bfMNPBUw4jsLGaWwWfnH3v02GnBuXX2MCVn5RbrWo0j3pczUilYblq7fQ7Nw2t5XKw==}
     engines: {node: '>= 0.8'}
 
+  mediainfo.js@0.3.9:
+    resolution: {integrity: sha512-nmpBtH7i7y1XPlwusxlBGecuAVQioLIZCjvA3D2l9xqL1oCUzcbh/SKUZdoNTQ45wZjQbd6TBSSqyRBpmwnOag==}
+    engines: {node: '>=18.0.0'}
+    hasBin: true
+
   merge-descriptors@2.0.0:
     resolution: {integrity: sha512-Snk314V5ayFLhp3fkUREub6WtjBfPdCPY1Ln8/8munuLuiYhsABgBVWsozAG+MWMbVEvcdcpbi9R7ww22l9Q3g==}
     engines: {node: '>=18'}
@@ -25668,6 +25711,17 @@ snapshots:
       tslib: 2.8.1
 
   '@aws-sdk/client-iam@3.1197.0':
+    dependencies:
+      '@aws-sdk/core': 3.982.2
+      '@aws-sdk/credential-provider-node': 3.973.2
+      '@aws-sdk/types': 3.975.2
+      '@smithy/core': 3.43.2
+      '@smithy/fetch-http-handler': 5.8.1
+      '@smithy/node-http-handler': 4.14.2
+      '@smithy/types': 4.21.0
+      tslib: 2.8.1
+
+  '@aws-sdk/client-mediaconvert@3.1197.0':
     dependencies:
       '@aws-sdk/core': 3.982.2
       '@aws-sdk/credential-provider-node': 3.973.2
@@ -31899,6 +31953,10 @@ snapshots:
   mdn-data@2.27.1: {}
 
   media-typer@1.1.0: {}
+
+  mediainfo.js@0.3.9:
+    dependencies:
+      yargs: 18.2.0
 
   merge-descriptors@2.0.0: {}
 
