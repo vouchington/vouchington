@@ -329,7 +329,7 @@ For mixed coverage, `ci/filter-bun-coverage.mts` identifies Vitest records by th
 totals (`BRF:`). It combines their executable line numbers across shards for each exact
 source path (`SF:`). Two files named `get.mts` in different directories have separate lists.
 
-In the manual shared Bun store trial, shard 1 also asks V8 for untested backend files.
+When Bun store jobs publish coverage or run a manual trial, shard 1 asks V8 for untested backend files.
 It appends only records with zero lines, functions and branches to an existing measured
 report. This preserves the distinction between an unimported file with no executable
 lines and a missing executable file. The latter still fails the patch gate.
@@ -352,8 +352,9 @@ Compare the same patch against fresh copies of the mixed and Bun-only reports wi
 The command rewrites reports under `coverage-artifacts/`. Check a covered line, an
 untested return and a type-only edit separately. Check the complexity result too.
 The CRAP limit is 30 and uses the same reports. For [test removal](tests.md#test-suite-rules),
-compare V8 line and branch totals with and without the test. Bun's line totals cannot
-establish branch parity.
+compare the same suite and runner before and after. Bun supplies observed line hits.
+The backend map protects the denominator because [re-exports can mask an untested return](https://github.com/jongleberry/no-mistakes/issues/11632).
+Bun suites do not need a second Vitest run to match V8 totals.
 
 [`forward-clock.yml`](../../.github/workflows/forward-clock.yml) runs weekly, never on a pull request or
 in the merge queue, to find test time bombs before they go off: a test that pins a fake clock to a fixed
