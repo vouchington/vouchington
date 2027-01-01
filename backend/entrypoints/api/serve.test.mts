@@ -82,6 +82,25 @@ describe('api serve shutdown callbacks', () => {
 })
 
 describe('api traffic drain', () => {
+  it.each([
+    { deployed: true, registrations: 1 },
+    { deployed: false, registrations: 0 },
+  ])(
+    'registers the drain only on a deployed task (deployed: $deployed)',
+    ({ deployed, registrations }) => {
+      const setTrafficDrain = vi.fn<(drain: AsyncCallback) => void>()
+
+      registerProductionApiShutdownCallbacks(http.createServer(), {
+        addShutdownCallback: () => 1,
+        addDrainCallback: () => 2,
+        deployed,
+        setTrafficDrain,
+      })
+
+      expect(setTrafficDrain).toHaveBeenCalledTimes(registrations)
+    },
+  )
+
   it('still answers requests and closes each connection after its response', async () => {
     const server = http.createServer((_req, res) => res.end('ok'))
     const respond = () => {
@@ -92,7 +111,7 @@ describe('api traffic drain', () => {
     }
     expect(respond()).toEqual({ connection: undefined, ended: true })
 
-    await drainApiTraffic(server, { durationMs: 0 })
+    await drainApiTraffic(server, { durationMs: 0, log: () => {} })
 
     expect(respond()).toEqual({ connection: 'close', ended: true })
   })

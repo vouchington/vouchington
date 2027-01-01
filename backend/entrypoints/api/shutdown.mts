@@ -3,6 +3,8 @@ import {
   type addGracefulShutdownDrainCallback,
   addGracefulShutdownCallback as defaultAddGracefulShutdownCallback,
   addGracefulShutdownDrainCallback as defaultAddGracefulShutdownDrainCallback,
+  setGracefulShutdownTrafficDrain as defaultSetGracefulShutdownTrafficDrain,
+  type setGracefulShutdownTrafficDrain,
 } from '@data-stores/graceful-shutdown'
 import {
   type beginNativeAddonShutdown,
@@ -10,6 +12,7 @@ import {
   beginNativeAddonShutdown as defaultBeginNativeAddonShutdown,
   waitForNativeAddonWorkToDrain as defaultWaitForNativeAddonWorkToDrain,
 } from '@jongleberry/vurst-runtime'
+import { isDeployedEnvironment } from '@ts-shared/deploy-environment'
 import type http from 'node:http'
 import { setTimeout as delay } from 'node:timers/promises'
 
@@ -32,7 +35,10 @@ type ApiShutdownDeps = {
   log: (message: string) => void
 }
 
-type ApiShutdownBootstrapDeps = Partial<Omit<ApiShutdownDeps, 'terminate'>>
+type ApiShutdownBootstrapDeps = Partial<Omit<ApiShutdownDeps, 'terminate'>> & {
+  deployed?: boolean
+  setTrafficDrain?: typeof setGracefulShutdownTrafficDrain
+}
 
 function registerApiShutdownCallbacks({
   addShutdownCallback,
@@ -62,10 +68,7 @@ function registerApiShutdownCallbacks({
  */
 export async function drainApiTraffic(
   server: http.Server,
-  {
-    durationMs = TRAFFIC_DRAIN_MS,
-    log = () => {},
-  }: { durationMs?: number; log?: (message: string) => void } = {},
+  { durationMs = TRAFFIC_DRAIN_MS, log }: { durationMs?: number; log: (message: string) => void },
 ): Promise<void> {
   log('API Server: draining traffic...')
   server.prependListener('request', (_req, res) => {
@@ -110,6 +113,8 @@ export function registerProductionApiShutdownCallbacks(
     beginNativeShutdown = defaultBeginNativeAddonShutdown,
     waitForNativeDrain = defaultWaitForNativeAddonWorkToDrain,
     log = () => {},
+    deployed = isDeployedEnvironment(),
+    setTrafficDrain = defaultSetGracefulShutdownTrafficDrain,
   }: ApiShutdownBootstrapDeps = {},
 ): void {
   registerApiShutdownCallbacks({
@@ -120,4 +125,6 @@ export function registerProductionApiShutdownCallbacks(
     waitForNativeDrain,
     log,
   })
+  // Only a deployed task has a replacement for its clients to move to.
+  if (deployed) setTrafficDrain(() => drainApiTraffic(server, { log }))
 }
