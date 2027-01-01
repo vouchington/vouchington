@@ -6,8 +6,13 @@ import type { HouseholdResponseBody, ListResponse } from '@/types/api-responses'
 import type { HouseholdListPage } from '@/lib/household-list'
 import type { HouseholdListOptions, HouseholdMembership } from '@/types/my'
 
-export function createHousehold(body: unknown = {}): Promise<HouseholdResponseBody> {
-  return clientApi.post<HouseholdResponseBody>('/api/v1/households', body)
+export function createHousehold(
+  body: unknown,
+  idempotencyKey: string,
+): Promise<HouseholdResponseBody> {
+  return clientApi.post<HouseholdResponseBody>('/api/v1/households', body, {
+    headers: { 'Idempotency-Key': idempotencyKey },
+  })
 }
 
 export function getHouseholdsClient(

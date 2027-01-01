@@ -1,3 +1,5 @@
+import { apiHeaders } from '@vouchington/utils/api-response-contract'
+import { parseIdempotencyKeyHeader } from '@services/contribution-gating/admit-route-contribution'
 import { setPrivateNoStoreCacheHeaders } from '../../cache-headers.mts'
 import type { Context } from '@jongleberry/api-server'
 import app from '../../app.mts'
@@ -26,11 +28,19 @@ app
     )
   })
   .post(async (ctx: Context) => {
+    apiHeaders('POST:/api/v1/households', {
+      request: { 'Idempotency-Key': { type: 'string', format: 'uuid' } },
+    })
     const currentUser = await requireAuth(ctx, 'POST:/api/v1/households')
     const result = await createMyHousehold(
       currentUser,
       async () => (await parseJsonBody(ctx, '1mb')) as CreateHouseholdBody,
-      input => validateRequestContract(ctx, 'POST:/api/v1/households', input),
+      input =>
+        validateRequestContract(ctx, 'POST:/api/v1/households', {
+          ...input,
+          header: ctx.req.headers,
+        }),
+      parseIdempotencyKeyHeader(ctx.req.headers['idempotency-key']),
     )
     ctx.setStatus(201)
     ctx.json(result)

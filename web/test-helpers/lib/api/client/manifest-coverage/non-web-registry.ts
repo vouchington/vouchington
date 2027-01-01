@@ -118,7 +118,7 @@ export const nonWebClientEndpointRegistry: Record<string, ManifestEndpoint> = {
     path: '/api/v1/my/messages/00000000-0000-7000-8000-000000000101',
   },
   'native.messages.create.default': endpointFromClientHelper(() =>
-    createDirectConversation(['00000000-0000-7000-8000-000000000002']),
+    createDirectConversation(['00000000-0000-7000-8000-000000000002'], crypto.randomUUID()),
   ),
   'native.messages.thread.default': endpointFromClientHelper(() =>
     getDirectMessageThreadClient('00000000-0000-7000-8000-000000000101'),

@@ -154,7 +154,7 @@ describe('HouseholdManager rendering and mutations', () => {
     fireEvent.click(button)
     fireEvent.click(button)
     expect(mockCreate).toHaveBeenCalledTimes(1)
-    expect(mockCreate).toHaveBeenCalledWith({})
+    expect(mockCreate).toHaveBeenCalledWith({}, expect.any(String))
 
     await act(async () => {
       pending.resolve({

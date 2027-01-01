@@ -9,8 +9,10 @@ import type {
 
 type ListInput = Pick<List, 'name'> & Partial<Pick<List, 'description' | 'visibility'>>
 
-export function createList(input: ListInput): Promise<ListResponseBody> {
-  return clientApi.post<ListResponseBody>('/api/v1/lists', input)
+export function createList(input: ListInput, idempotencyKey: string): Promise<ListResponseBody> {
+  return clientApi.post<ListResponseBody>('/api/v1/lists', input, {
+    headers: { 'Idempotency-Key': idempotencyKey },
+  })
 }
 
 export function updateList(listId: string, input: Partial<ListInput>): Promise<ListResponseBody> {

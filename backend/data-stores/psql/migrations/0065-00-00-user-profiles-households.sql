@@ -22,12 +22,18 @@ COMMENT ON TABLE individuals IS 'Represents a real person. A user account maps t
 CREATE TABLE IF NOT EXISTS households (
   id UUID PRIMARY KEY DEFAULT uuidv7(),
 
+  idempotency_key UUID,
   -- the person who owns this household
   owner_user_id UUID NOT NULL REFERENCES users ON DELETE CASCADE,
 
   created_at TIMESTAMPTZ GENERATED ALWAYS AS (uuid_extract_timestamp(id)) VIRTUAL,
   updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
+
+COMMENT ON COLUMN households.idempotency_key IS 'Client UUID identifying one creation attempt for this owner_user_id. A retry returns the original row while it exists.';
+
+CREATE UNIQUE INDEX IF NOT EXISTS uq_households__idempotency_key__owner_user_id
+  ON households (idempotency_key, owner_user_id) WHERE idempotency_key IS NOT NULL;
 
 CREATE OR REPLACE TRIGGER trigger_households_fn_update_updated_at
   BEFORE UPDATE ON households

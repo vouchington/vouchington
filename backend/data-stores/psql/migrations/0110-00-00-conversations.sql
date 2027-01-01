@@ -25,6 +25,8 @@ END $$;
 
 CREATE TABLE IF NOT EXISTS conversations (
   id UUID PRIMARY KEY DEFAULT uuidv7(),
+  idempotency_key UUID,
+  creation_fingerprint BYTEA,
   channel_type conversation_channel_types NOT NULL DEFAULT 'chat',
   title TEXT NOT NULL DEFAULT '',
   created_at TIMESTAMPTZ GENERATED ALWAYS AS (uuid_extract_timestamp(id)) VIRTUAL,
@@ -87,6 +89,12 @@ CREATE TRIGGER trigger_conversations_updated_at
 BEFORE UPDATE ON conversations
 FOR EACH ROW
 EXECUTE FUNCTION fn_update_updated_at();
+
+COMMENT ON COLUMN conversations.idempotency_key IS 'Client UUID identifying one creation attempt for this created_by_id. A retry returns the original row while it exists.';
+COMMENT ON COLUMN conversations.creation_fingerprint IS 'SHA-256 of the sorted original group recipient IDs. Membership changes do not change the creation intent.';
+
+CREATE UNIQUE INDEX IF NOT EXISTS uq_conversations__idempotency_key__created_by_id
+  ON conversations (idempotency_key, created_by_id) WHERE idempotency_key IS NOT NULL;
 
 CREATE INDEX IF NOT EXISTS idx_conversations__deleted_chat_retention
   ON conversations (deleted_at, id)

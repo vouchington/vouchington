@@ -1,3 +1,5 @@
+import { apiHeaders } from '@vouchington/utils/api-response-contract'
+import { parseIdempotencyKeyHeader } from '@services/contribution-gating/admit-route-contribution'
 import { getRequestContentProvenance } from '@modules/request-client-info/content-provenance'
 import app from '../../app.mts'
 import { streamJsonObject, type Context } from '@jongleberry/api-server'
@@ -68,14 +70,32 @@ app
     )
   })
   .post(async (ctx: Context) => {
+    apiHeaders('POST:/api/v1/lists', {
+      request: { 'Idempotency-Key': { type: 'string', format: 'uuid' } },
+      responses: {
+        409: {
+          errors: [
+            {
+              code: 'IDEMPOTENCY_KEY_REUSED',
+              message: 'This Idempotency-Key was already used for a different request.',
+            },
+          ],
+        },
+      },
+    })
     const currentUser = await requireAuth(ctx, 'POST:/api/v1/lists')
     const provenance = getRequestContentProvenance()
     assertNotSuspended(currentUser)
 
     const body = (await parseJsonBody(ctx, '1mb')) as CreateListBody
-    validateRequestContract(ctx, 'POST:/api/v1/lists', { body })
+    validateRequestContract(ctx, 'POST:/api/v1/lists', { body, header: ctx.req.headers })
 
-    const list = await createOwnedList(currentUser.id, provenance, body)
+    const list = await createOwnedList(
+      currentUser.id,
+      provenance,
+      body,
+      parseIdempotencyKeyHeader(ctx.req.headers['idempotency-key']),
+    )
 
     ctx.setStatus(201)
     ctx.json({ list: await attachWrittenListProvenance(list, currentUser) })

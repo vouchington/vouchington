@@ -34,6 +34,7 @@ export async function createMyMessageConversation(
   currentUser: PrivateUser,
   readBody: () => Promise<CreateConversationRequest>,
   validate: MessageRequestValidation,
+  idempotencyKey: string | null = null,
 ) {
   assertNotSuspended(currentUser)
 
@@ -68,7 +69,7 @@ export async function createMyMessageConversation(
   const conversation =
     userIds.length === 1
       ? await findOrCreateDirectConversation(currentUser.id, userIds[0]!)
-      : await createGroupConversation(currentUser.id, userIds)
+      : await createGroupConversation(currentUser.id, userIds, idempotencyKey)
   return { conversation }
 }
 

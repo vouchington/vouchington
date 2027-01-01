@@ -13,11 +13,18 @@ import {
   membershipUpdatedAtSql,
 } from './household-membership-page-row.mts'
 
-export async function createHousehold(currentUser: PrivateUser | null) {
+export async function createHousehold(
+  currentUser: PrivateUser | null,
+  idempotencyKey: string | null = null,
+) {
   assert(currentUser, 401, 'User not logged in')
   await using transaction = await beginTransaction()
   const options = { query: transaction }
-  const household = await insertOwnedHousehold(currentUser.id, options)
+  const { household, created } = await insertOwnedHousehold(currentUser.id, options, idempotencyKey)
+  if (!created) {
+    await transaction.commit()
+    return household
+  }
   // Every owned household gives its owner a membership, which counts toward the individual cap.
   const individual = await getOrCreateIndividual(currentUser, options)
   assert(individual, 500, 'Household owner has no individual')

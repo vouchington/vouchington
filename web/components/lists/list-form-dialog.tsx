@@ -2,6 +2,7 @@
 
 import { EditRetry } from '@/lib/edit-retry'
 import { changedFields } from '@/lib/changed-fields'
+import { useAddOnce } from '@/hooks/use-add-once'
 import { useGuardedDismissal } from '@vouchington/react-unsaved-changes'
 import { useId, useRef, useState } from 'react'
 import { reportMissingEntry } from '@/components/my/report-missing-entry'
@@ -16,7 +17,8 @@ import {
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
+import { RadioGroup } from '@/components/ui/radio-group'
+import { VisibilityOptions } from './visibility-options'
 import { UnsavedChangesGuard } from '@/components/shared/unsaved-changes-guard'
 import { Textarea } from '@/components/ui/textarea'
 import { createList, updateList } from '@/lib/api/client/lists'
@@ -38,6 +40,7 @@ interface ListFormDialogProps {
 
 export default function ListFormDialog({ list, onClose, onSaved }: ListFormDialogProps) {
   const t = useTranslations()
+  const createListOnce = useAddOnce(createList)
   const id = useId()
   // Compare against the same snapshot that initialized the fields, even if the page refreshes.
   const [draft, setDraft] = useState({ original: list, ...list })
@@ -53,11 +56,6 @@ export default function ListFormDialog({ list, onClose, onSaved }: ListFormDialo
   const dirty = name !== (original?.name ?? '') || description !== (original?.description ?? '')
   const nameTooLong = codePointLength(name.trim()) > LIST_NAME_MAX_LENGTH
   const descriptionTooLong = codePointLength(description.trim()) > LIST_DESCRIPTION_MAX_LENGTH
-  const options = [
-    { value: 'private', label: t('extracted.lists.listFormDialog.onlyYou_c080649d') },
-    { value: 'unlisted', label: t('extracted.lists.listFormDialog.anyoneWithTheLink_5b7f7017') },
-    { value: 'public', label: t('extracted.lists.listFormDialog.everyone_5594c7e8') },
-  ] as const
 
   async function handleSubmit(event: React.SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -68,7 +66,7 @@ export default function ListFormDialog({ list, onClose, onSaved }: ListFormDialo
     try {
       const saved = original
         ? await retry.current.send(original.id, patch, () => updateList(original.id, patch))
-        : await createList(input)
+        : await createListOnce(input)
       announceListChange({ type: list ? 'updated' : 'created', list: saved.list })
       onSuccess(
         list
@@ -163,23 +161,7 @@ export default function ListFormDialog({ list, onClose, onSaved }: ListFormDialo
               value={visibility}
               onValueChange={value => setVisibility(value as List['visibility'])}
             >
-              {options.map(option => (
-                <div
-                  key={option.value}
-                  className='flex items-center gap-2'
-                >
-                  <RadioGroupItem
-                    id={`${id}-${option.value}`}
-                    value={option.value}
-                  />
-                  <Label
-                    htmlFor={`${id}-${option.value}`}
-                    className='font-normal'
-                  >
-                    {option.label}
-                  </Label>
-                </div>
-              ))}
+              <VisibilityOptions id={id} />
             </RadioGroup>
           </div>
           <Button

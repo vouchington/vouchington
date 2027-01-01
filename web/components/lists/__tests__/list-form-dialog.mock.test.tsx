@@ -68,11 +68,14 @@ describe('ListFormDialog', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Create list' }))
 
     await expect(saved).resolves.toStrictEqual(list)
-    expect(createList).toHaveBeenCalledWith({
-      name: 'Reading',
-      description: null,
-      visibility: 'private',
-    })
+    expect(createList).toHaveBeenCalledWith(
+      {
+        name: 'Reading',
+        description: null,
+        visibility: 'private',
+      },
+      expect.any(String),
+    )
   })
 
   it('returns the focus to the button that opened it', async () => {
