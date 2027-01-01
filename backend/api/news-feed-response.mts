@@ -16,7 +16,7 @@ import type { PrivateUser } from '@services/users/types'
 import type { hydrateNewsItems } from '@services/stories/news-item-hydration'
 
 export function newsFeedResponse(
-  currentUser: PrivateUser,
+  currentUser: PrivateUser | null,
   { items: itemsPromise, itemIds: itemIdsPromise }: ReturnType<typeof hydrateNewsItems>,
   storyPostIdsPromise: Promise<Record<string, string>> = Promise.resolve({}),
 ) {
@@ -35,7 +35,7 @@ export function newsFeedResponse(
 
   const election_votes = itemsPromise.then(async items => {
     const itemIds = items.flatMap(item => (item != null ? [item.id] : []))
-    if (itemIds.length === 0) return undefined
+    if (!currentUser || itemIds.length === 0) return undefined
 
     const votes = await getRssFeedItemElectionVotesByUser(currentUser.id, itemIds)
     const votesMap = new Map(votes.map(vote => [vote.entity_id, vote]))

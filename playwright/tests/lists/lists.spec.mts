@@ -12,11 +12,7 @@ import {
   createTestUser,
 } from '../../../backend/test-helpers/index.mts'
 import { TEST_USER_ID } from '../../../integration-tests/web/helpers/constants.mts'
-
-/**
- * Lists feature Playwright specs.
- * Covers: /my/lists page, /list/[id] page, sidebar, and add-to-list modal menu item.
- */
+import { DEFAULT_READER_LIMITS } from '../../../ts-shared/utils/reader-limits.mts'
 
 test.describe('My Lists page — page and sidebar visibility', () => {
   test.use({ storageState: AUTH_STATE })
@@ -149,7 +145,7 @@ test.describe('List detail page — owner actions and import dialog', () => {
 })
 
 test.describe('List detail page — items', () => {
-  test('list-items and list-item-row are visible when a list has items', async ({ page }) => {
+  test('list articles use the news card and reader controls', async ({ page }) => {
     const user = await withCleanUser(page)
     const suffix = randomSuffix()
     const topicId = await insertTestTopic({
@@ -163,7 +159,10 @@ test.describe('List detail page — items', () => {
     await insertTestListRssFeedItem({ listId: list.id, rssFeedItemId })
     await navigateTo(page, `/list/${list.id}`)
     await expect(page.getByTestId('list-items')).toBeVisible()
-    await expect(page.getByTestId('list-item-row')).toBeVisible()
+    await expect(page.getByTestId('news-item-card')).toBeVisible()
+    await page.getByTestId('feed-view-toggle-trigger').click()
+    await page.getByTestId('feed-view-toggle-inline').click()
+    await expect(page.getByTestId('list-item').getByTestId('news-item-title-link')).toBeVisible()
   })
 })
 
@@ -198,8 +197,7 @@ test('following a public list stays active after reload', async ({ page }) => {
 })
 
 // --- list pagination continuation ---
-// The shared continuation renders only when has_next_page is true. Default page size
-// is 20, so 21 items are seeded to guarantee a second page.
+// Seed one more article than the first page of the default reader view.
 test.describe('List detail page — load more', () => {
   let loadMoreListId: string
 
@@ -219,7 +217,7 @@ test.describe('List detail page — load more', () => {
       visibility: 'public',
     })
     loadMoreListId = list.id
-    for (let i = 0; i < 21; i++) {
+    for (let i = 0; i <= DEFAULT_READER_LIMITS.compact_page_size; i++) {
       const { id: rssFeedItemId } = await createTestRssFeedItemWithUrl(feedId)
       await insertTestListRssFeedItem({ listId: loadMoreListId, rssFeedItemId })
     }

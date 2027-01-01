@@ -120,6 +120,22 @@ describe('GET /api/v1/lists/feed', () => {
     expect(page.body.rss_feed_item_content_html).toEqual({
       [item.id]: '<p>A <strong>good</strong> read</p>',
     })
+    const detailPath = `/api/v1/lists/${list.id}/items`
+    const detail = await reader.get(detailPath).expect(200)
+    expect(detail.body.posts).toEqual(page.body.posts)
+    expect(detail.body.rss_feed_items).toEqual(page.body.rss_feed_items)
+    expect(detail.body.rss_feed_item_content_html).toEqual(page.body.rss_feed_item_content_html)
+    expect(detail.body.list_items[detail.body.results[1].id]).toMatchObject({
+      entity_id: comment,
+      path,
+    })
+    const guest = await createRequest().get(detailPath).expect(200)
+    expect(guest.body.posts[comment]).toMatchObject({ markdown: 'My choice' })
+    expect(guest.body.rss_feed_items[item.id]).toMatchObject({ id: item.id })
+    expect(guest.body).not.toHaveProperty('bookmarks')
+    expect(guest.body).not.toHaveProperty('rss_feed_bookmarks')
+    expect(guest.body).not.toHaveProperty('election_votes')
+    expect(guest.body).not.toHaveProperty('bookmark_batch_limit')
     const readFeed = () =>
       callStructuredMcpTool(
         { ...viewer, membership_plan: null },
@@ -136,6 +152,9 @@ describe('GET /api/v1/lists/feed', () => {
       rss_feed_items: { [item.id]: { id: item.id, title: expect.stringContaining(item.title) } },
     })
     await disableTestRssFeed(feed)
+    const filtered = await reader.get(detailPath).expect(200)
+    expect(filtered.body.rss_feed_items).toEqual({})
+    expect(filtered.body.rss_feed_item_content_html).toEqual({})
     const restricted = await reader.get('/api/v1/lists/feed').expect(200)
     expect(restricted.body.rss_feed_items).toEqual({})
     expect(restricted.body.rss_feed_item_content_html).toEqual({})

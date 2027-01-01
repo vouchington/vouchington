@@ -1,20 +1,34 @@
 'use client'
 
-import { InfiniteScroll } from '@/components/shared/infinite-scroll'
-import { ListItemRow } from '@/components/lists/list-item-row'
-import { usePaginatedList } from '@/hooks/use-paginated-list'
+import { MixedCardList } from '@/components/lists/mixed-card-list'
+import { getPaginatedPage } from '@/lib/api/client'
 import { useTranslations } from '@/lib/i18n/use-translations'
-import type { ListItem, ListItemsResponseBody } from '@/types/api-responses'
+import { projectListItems, type ListCardsPage } from '@/lib/view-models/list-cards'
+import type { ListItemsResponseBody } from '@/types/api-responses'
 
 interface Props {
   activeTab: 'all' | 'reading' | 'watch' | 'listen'
-  initialData: ListItemsResponseBody
+  initialData: ListCardsPage
   listId: string
+  listName: string
+  inline: boolean
+  limit: number
   mediaType?: string
   unread: boolean
+  children: React.ReactNode
 }
 
-export function ListItemsAccumulator({ activeTab, initialData, listId, mediaType, unread }: Props) {
+export function ListItemsAccumulator({
+  activeTab,
+  initialData,
+  listId,
+  listName,
+  inline,
+  limit,
+  mediaType,
+  unread,
+  children,
+}: Props) {
   const t = useTranslations()
   const emptyMessages = {
     all: t('extracted.id.page.thisListIsEmpty_7c8d9e0f'),
@@ -22,56 +36,31 @@ export function ListItemsAccumulator({ activeTab, initialData, listId, mediaType
     watch: t('shared.feedEmpty.noVideos'),
     listen: t('shared.feedEmpty.noEpisodes'),
   }
-  const { pages, hasNextPage, endCursor, loadMore, loadingMore, fetchError, clearError, resetKey } =
-    usePaginatedList(initialData, `/api/v1/lists/${listId}/items`, {
-      media_type: mediaType,
-      read: unread ? false : undefined,
-    })
-  const items = uniqueItems(
-    pages.flatMap(page =>
-      page.results.flatMap(result => {
-        const item = page.list_items[result.id]
-        return item ? [item] : []
-      }),
-    ),
-  )
-
   return (
-    <InfiniteScroll
-      hasNextPage={hasNextPage}
-      endCursor={endCursor}
-      onLoadMore={loadMore}
-      loadingMore={loadingMore}
-      fetchError={fetchError}
-      clearError={clearError}
-      resetKey={resetKey}
-      itemCount={items.length}
-      emptyState={
-        <p
-          className='text-muted-foreground'
-          data-pw='list-empty'
-        >
-          {emptyMessages[activeTab]}
-        </p>
-      }
-    >
-      <ul
-        className='space-y-2'
-        data-pw='list-items'
-      >
-        {items.map(item => (
-          <li
-            key={item.id}
-            data-pw='list-item'
+    <div data-pw='list-items'>
+      <MixedCardList
+        detail
+        inline={inline}
+        data={initialData}
+        nextPageEndpoint={`/api/v1/lists/${listId}/items`}
+        nextPageParams={{ media_type: mediaType, read: unread ? false : undefined, limit }}
+        fetchPage={async (endpoint, params) =>
+          projectListItems(
+            await getPaginatedPage<ListItemsResponseBody>(endpoint, params),
+            () => listName,
+          )
+        }
+        emptyState={
+          <p
+            className='text-muted-foreground'
+            data-pw='list-empty'
           >
-            <ListItemRow item={item} />
-          </li>
-        ))}
-      </ul>
-    </InfiniteScroll>
+            {emptyMessages[activeTab]}
+          </p>
+        }
+      >
+        {children}
+      </MixedCardList>
+    </div>
   )
-}
-
-function uniqueItems(items: ListItem[]): ListItem[] {
-  return [...new Map(items.map(item => [item.id, item])).values()]
 }

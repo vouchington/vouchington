@@ -1,5 +1,31 @@
+import { rootPost } from './native-comment-thread-posts.mts'
 import type { ApiFixtureCase } from './types.mts'
 import { rssFeedItem } from './data.mts'
+
+const listFeedEntities = {
+  bookmark_batch_limit: 500,
+  bookmarks: { 'item-1': { read: true } },
+  election_votes: {},
+  communities: {},
+  posts: {},
+  posts_metrics: {},
+  post_elections: {},
+  post_hacker_news_references: {},
+  related_posts_by_url_id: {},
+  rss_feed_bookmarks: {},
+  rss_feed_item_content_html: {},
+  rss_feed_item_elections: {},
+  rss_feed_item_embeds: {},
+  rss_feed_item_hacker_news_references: {},
+  rss_feed_item_thumbnail_url: {},
+  rss_feed_items: {
+    'item-1': {
+      ...rssFeedItem,
+      media_type: 'article',
+      data: { ...rssFeedItem.data, title: 'Saved article' },
+    },
+  },
+}
 
 export const nativeListApiFixtureCases: ApiFixtureCase[] = [
   {
@@ -42,28 +68,7 @@ export const nativeListApiFixtureCases: ApiFixtureCase[] = [
     body: {
       results: [{ __entity_type: 'list_item', id: 'list-item-1' }],
       page_info: { has_next_page: false, end_cursor: null, start_cursor: null },
-      bookmark_batch_limit: 500,
-      bookmarks: { 'item-1': { read: true } },
-      election_votes: {},
-      communities: {},
-      posts: {},
-      posts_metrics: {},
-      post_elections: {},
-      post_hacker_news_references: {},
-      related_posts_by_url_id: {},
-      rss_feed_bookmarks: {},
-      rss_feed_item_content_html: {},
-      rss_feed_item_elections: {},
-      rss_feed_item_embeds: {},
-      rss_feed_item_hacker_news_references: {},
-      rss_feed_item_thumbnail_url: {},
-      rss_feed_items: {
-        'item-1': {
-          ...rssFeedItem,
-          media_type: 'article',
-          data: { ...rssFeedItem.data, title: 'Saved article' },
-        },
-      },
+      ...listFeedEntities,
       list_items: {
         'list-item-1': {
           __entity_type: 'list_item',
@@ -99,11 +104,15 @@ export const nativeListApiFixtureCases: ApiFixtureCase[] = [
         { __entity_type: 'list_item', id: 'list-item-2' },
       ],
       page_info: { has_next_page: false, end_cursor: null, start_cursor: null },
+      ...listFeedEntities,
+      posts: { 'post-1': { ...rootPost, id: 'post-1' } },
       list_items: {
         'list-item-1': {
           __entity_type: 'list_item',
           id: 'list-item-1',
           list_id: 'list-1',
+          path: '/news?rss_item=item-1',
+          is_read: true,
           item_type: 'rss_feed_item',
           entity_id: 'item-1',
           order_index: 0,
@@ -117,6 +126,8 @@ export const nativeListApiFixtureCases: ApiFixtureCase[] = [
           list_id: 'list-1',
           item_type: 'post',
           entity_id: 'post-1',
+          path: '/discussion/post-1',
+          is_read: false,
           order_index: 1,
           created_at: '2026-06-28T10:06:00Z',
           media_type: null,

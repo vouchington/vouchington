@@ -764,8 +764,8 @@
     "isolation": { "owned": "Fixture id path parameter" }
   },
   "GET /api/v1/lists/:id/items": {
-    "cold": 3,
-    "warm": 2,
+    "cold": 11,
+    "warm": 6,
     "isolation": { "owned": "Fixture id path parameter" }
   },
   "GET /api/v1/lists/contains": {
@@ -1553,8 +1553,8 @@
     }
   },
   "GET /api/v1/users/:idOrSlug/shares": {
-    "cold": 2,
-    "warm": 1,
+    "cold": 10,
+    "warm": 5,
     "isolation": { "owned": "Fixture idOrSlug path parameter" }
   },
   "GET /api/v1/users/:idOrSlug/topics/:listType": {

@@ -51,17 +51,18 @@ export interface FollowedListsResponseBody extends ListsSearchResponseBody {
   unavailable_list_ids: string[]
 }
 
-export interface ListItemsResponseBody {
+export type CardEntities = Omit<PostsResponseBody, 'results' | 'page_info'> &
+  Omit<RssFeedItemsFeedResponseBody, 'results' | 'page_info'>
+
+export type ListItemsResponseBody = CardEntities & {
   results: Array<{ __entity_type: 'list_item'; id: string }>
   page_info: PageInfo
-  list_items: Record<string, ListItem>
+  list_items: Record<string, ListItem & { path: string }>
 }
 
-export type ListsFeedResponseBody = ListItemsResponseBody &
-  Omit<PostsResponseBody, 'results'> &
-  Omit<RssFeedItemsFeedResponseBody, 'results'> & {
-    list_items: Record<string, ListItem & { list_name: string; path: string; is_read: boolean }>
-  }
+export type ListsFeedResponseBody = ListItemsResponseBody & {
+  list_items: Record<string, ListItem & { list_name: string; path: string; is_read: boolean }>
+}
 
 export interface ListsContainingResponseBody {
   list_ids: string[]

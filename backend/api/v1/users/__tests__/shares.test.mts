@@ -44,9 +44,24 @@ describe('profile shares', () => {
     const path = `/api/v1/users/${owner.id}/shares`
     const before = await createRequest().get(path).expect(200)
     expect(before.body.results).toHaveLength(2)
+    expect(before.body.posts[post.id]).toMatchObject({ id: post.id })
+    expect(before.body.rss_feed_items[item.id]).toMatchObject({ data: { title: item.title } })
+    expect(before.body).not.toHaveProperty('bookmarks')
+    expect(before.body).not.toHaveProperty('rss_feed_bookmarks')
+    expect(before.body).not.toHaveProperty('election_votes')
+    expect(before.body).not.toHaveProperty('bookmark_batch_limit')
+    const ownerRequest = createRequest()
+    await ownerRequest.authenticateAs(owner)
+    const ownerPage = await ownerRequest.get(path).expect(200)
+    expect(ownerPage.body.posts[post.id]).toMatchObject({ id: post.id })
+    expect(ownerPage.body.rss_feed_items[item.id]).toMatchObject({ id: item.id })
+    expect(ownerPage.body.bookmark_batch_limit).toBeGreaterThan(0)
     const persisted = await getPostByAny(post.id)
     await updatePost(author, persisted!, { broadcast: 'followers', privacy: 'private' })
     const after = await createRequest().get(path).expect(200)
+    expect(after.body.posts).toEqual({})
+    expect(after.body.posts_metrics).toEqual({})
+    expect(after.body.post_elections).toEqual({})
     expect(after.body.results).toMatchObject([
       {
         entity_id: item.id,
@@ -133,6 +148,7 @@ describe('profile shares', () => {
     await request.authenticateAs(viewer)
     const page = await request.get(path).query({ limit: 1 }).expect(200)
     expect(page.body.results).toMatchObject([{ id: recent.distribution_id, entity_id: second.id }])
+    expect(Object.keys(page.body.posts)).toEqual([second.id])
     const next = await request
       .get(path)
       .query({ after: page.body.page_info.end_cursor })

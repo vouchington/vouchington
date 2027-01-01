@@ -1,5 +1,8 @@
 import '@/test-helpers/components/path-breadcrumbs.mock-support'
 import '@/test-helpers/i18n/mock-json-messages'
+import '@/test-helpers/app/mixed-cards.mock-support'
+import { listsPage } from '@/test-helpers/app/lists-feed'
+import { navMockModule } from '@/test-helpers/next-navigation-mock'
 import { renderWhileTranslationsPend } from '@/test-helpers/i18n/read-before-translations'
 import { render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -27,7 +30,11 @@ vi.mock(
   import('next/headers'),
   () => ({ headers: mockHeaders }) as unknown as typeof import('next/headers'),
 )
-vi.mock(import('next/navigation'), () => ({ notFound: mockNotFound }))
+vi.mock(
+  import('next/navigation'),
+  () =>
+    ({ ...navMockModule, notFound: mockNotFound }) as unknown as typeof import('next/navigation'),
+)
 vi.mock(
   import('next/link'),
   () =>
@@ -52,11 +59,6 @@ vi.mock(
       ),
     }) as unknown as typeof import('next/link'),
 )
-vi.mock(import('@/components/lists/list-item-row'), () => ({
-  ListItemRow: ({ item }: { item: { id: string; entity_id: string } }) => (
-    <div data-pw='list-item-row'>{item.entity_id}</div>
-  ),
-}))
 vi.mock(import('./list-page-actions'), () => ({
   ListPageActions: () => <div data-testid='list-page-actions' />,
 }))
@@ -79,7 +81,7 @@ const makeList = (overrides = {}) => ({
   ...overrides,
 })
 
-const emptyItemsResponse = { results: [], list_items: {}, page_info: { has_next_page: false } }
+const emptyItemsResponse = listsPage([])
 
 describe('ListPage', () => {
   beforeEach(() => {
@@ -131,26 +133,13 @@ describe('ListPage', () => {
     expect(document.querySelector('[data-pw="list-empty"]')).not.toBeNull()
   })
 
-  it('renders list items using ListItemRow', async () => {
+  it('renders articles and posts in list order', async () => {
     mockGetList.mockResolvedValue({ list: makeList() })
-    mockGetListItems.mockResolvedValue({
-      results: [{ __entity_type: 'list_item', id: 'item-1' }],
-      list_items: {
-        'item-1': {
-          __entity_type: 'list_item',
-          id: 'item-1',
-          list_id: 'list-1',
-          item_type: 'rss_feed_item',
-          entity_id: 'feed-item-1',
-          order_index: 0,
-          created_at: '2025-01-01T00:00:00Z',
-          media_type: 'article',
-        },
-      },
-      page_info: { has_next_page: false },
-    })
+    mockGetListItems.mockResolvedValue(listsPage(['article one', 'discussion']))
     render(await ListPage({ params: Promise.resolve({ id: 'list-1' }) }))
-    expect(document.querySelector('[data-pw="list-item-row"]')).not.toBeNull()
+    const rows = document.querySelectorAll('[data-pw="list-item"]')
+    expect(rows[0]).toHaveTextContent('article one')
+    expect(rows[1]).toHaveTextContent('discussion')
   })
 
   it('renders tabs navigation', async () => {
@@ -179,11 +168,7 @@ describe('ListPage', () => {
 
   it('shows load-more when has_next_page', async () => {
     mockGetList.mockResolvedValue({ list: makeList() })
-    mockGetListItems.mockResolvedValue({
-      results: [],
-      list_items: {},
-      page_info: { has_next_page: true, end_cursor: 'cursor-123' },
-    })
+    mockGetListItems.mockResolvedValue(listsPage([], 'cursor-123'))
     render(await ListPage({ params: Promise.resolve({ id: 'list-1' }) }))
     expect(screen.getByRole('button', { name: 'Load more' })).toBeVisible()
   })
