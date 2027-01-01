@@ -78,12 +78,8 @@ jobs:
     needs: [prepare-postgres]
     if: ${{ !cancelled() && !failure() }}
     runs-on: ubuntu-latest
-    # The Bun leg compiles and boots all three standalone backend executables.
+    # Compile and boot all three standalone backend executables.
     timeout-minutes: 10
-    strategy:
-      fail-fast: false
-      matrix:
-        runtime: [node, bun]
     permissions:
       actions: read
       contents: read
@@ -155,13 +151,7 @@ jobs:
             ghcr.io/vouchington/dependency-pgvector:pg18@sha256:38681dc6eaf55308e2a4c6de392d131652dcfac70e1263e35cd9b5ea3fe39782 \
             pg_restore --dbname="$DATABASE_URL" --exit-on-error --no-owner --no-privileges \
             < "$RUNNER_TEMP/backend-postgres.dump"
-      # The catalog loads every tool with its settings, so it needs PostgreSQL and Valkey.
-      - name: Check MCP catalog
-        if: matrix.runtime == 'node'
-        timeout-minutes: 2
-        run: source .github/workflows/checks-backend-smoke-mcp-catalog.sh
       - name: Install Bun
-        if: matrix.runtime == 'bun'
         # Bun installs outside pnpm; .mise.toml holds the same pin for local runs.
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         timeout-minutes: 1
@@ -169,8 +159,11 @@ jobs:
           # renovate: datasource=npm depName=bun
           bun-version: 1.5.0
           no-cache: true
+      # The catalog loads every tool with its settings, so it needs PostgreSQL and Valkey.
+      - name: Check MCP catalog
+        timeout-minutes: 2
+        run: source .github/workflows/checks-backend-smoke-mcp-catalog.sh
       - name: Compile Bun executables
-        if: matrix.runtime == 'bun'
         timeout-minutes: 6
         run: source .github/workflows/checks-backend-smoke-compile-bun.sh
       - name: Allocate backend port
@@ -181,12 +174,10 @@ jobs:
         working-directory: backend
         run: ./scripts/tests/smoke-test-server.sh && ./scripts/tests/smoke-test-worker.sh
       - name: Smoke test compiled worker-cpu
-        if: matrix.runtime == 'bun'
         timeout-minutes: 1
         working-directory: backend
         run: ./scripts/tests/smoke-test-worker.sh worker-cpu
       - name: Interrupt compiled worker-cpu with SIGINT
-        if: matrix.runtime == 'bun'
         timeout-minutes: 1
         working-directory: backend
         run: ./scripts/tests/smoke-test-worker.sh worker-cpu-sigint

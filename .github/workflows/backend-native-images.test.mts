@@ -17,6 +17,23 @@ const smoke = parse(readFileSync('.github/workflows/checks-backend-smoke.yml', '
 }
 
 describe('backend native image validation', () => {
+  it('checks the MCP catalog and all compiled entrypoints in the same Bun job', () => {
+    const job = smoke.jobs.smoke!
+    expect(job).not.toHaveProperty('strategy')
+    const steps = job.steps ?? []
+    const install = steps.findIndex(step => step.uses?.startsWith('oven-sh/setup-bun@'))
+    expect(install).toBeGreaterThanOrEqual(0)
+    expect(steps.slice(install + 1).map(step => step.run)).toEqual(
+      expect.arrayContaining([
+        'source .github/workflows/checks-backend-smoke-mcp-catalog.sh',
+        'source .github/workflows/checks-backend-smoke-compile-bun.sh',
+        './scripts/tests/smoke-test-server.sh && ./scripts/tests/smoke-test-worker.sh',
+        './scripts/tests/smoke-test-worker.sh worker-cpu',
+        './scripts/tests/smoke-test-worker.sh worker-cpu-sigint',
+      ]),
+    )
+  })
+
   it('validates native images without credentials, services or publication', () => {
     const native = smoke.jobs['native-images']!
     expect(native.permissions).toEqual({ contents: 'read' })
