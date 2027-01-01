@@ -41264,9 +41264,6 @@
             "description": {
               "type": "string"
             },
-            "markdown": {
-              "type": "string"
-            },
             "media:starRating": {
               "additionalProperties": false,
               "properties": {

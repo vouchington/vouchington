@@ -65086,7 +65086,7 @@
     },
     "GET:/api/v1/stories/:id": {
       "bodyKind": "content",
-      "hash": "52ab2b61fd1a040ab28ba22aabdce258323fad5db46f31205dce0052e0e91a5d",
+      "hash": "2bf667aa5de044a7e5ccda1dddf3e57162fc9848ab0cfae71c290b82ce01f308",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "GET",
@@ -68124,12 +68124,6 @@
                   "additionalProperties": false,
                   "properties": {
                     "description": {
-                      "required": false,
-                      "schema": {
-                        "type": "string"
-                      }
-                    },
-                    "markdown": {
                       "required": false,
                       "schema": {
                         "type": "string"
@@ -83247,7 +83241,7 @@
     },
     "GET:/api/v1/users/:idOrSlug/rss-feed-items/:listType": {
       "bodyKind": "content",
-      "hash": "529f7c691c04017d6a6208080710e9d6a776ce97bc4a8e2f3d75a6c748f9ecf3",
+      "hash": "f05d5ec9e09259825ffbe092ce1bdb634881add85000f5f8b4234dee5d991012",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "GET",
@@ -84149,12 +84143,6 @@
                   "additionalProperties": false,
                   "properties": {
                     "description": {
-                      "required": false,
-                      "schema": {
-                        "type": "string"
-                      }
-                    },
-                    "markdown": {
                       "required": false,
                       "schema": {
                         "type": "string"
@@ -124515,7 +124503,7 @@
         "limit": "1"
       },
       "responseSchema": {
-        "hash": "250d9b24fa6ca5b5f7eca581eca5f9e4084d71709d81afa21b6940cd9e46c58d",
+        "hash": "4860d092fa4bb88d57e66ff8f0086c0f854bc4ba8212cfa58c5395d30ca77cf8",
         "key": "native.stories.get.default"
       },
       "route": {
@@ -124544,7 +124532,7 @@
         "limit": "25"
       },
       "responseSchema": {
-        "hash": "3fb0795ad106971cbb5750a067701b484e8bb7c81524d7731d4393c1aa5ca2ea",
+        "hash": "07224b7e7ba85295c5fec2fe19a681f564252ac706de11c0feab5fbe99ddf5c4",
         "key": "native.stories.get.after"
       },
       "route": {

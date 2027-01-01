@@ -11,7 +11,7 @@ import { addUrls } from '@services/urls'
 import { upsertPodcastShow } from '@services/rss-feeds/podcast-show'
 
 describe('RSS item response', () => {
-  it('sends only the fields a client reads, with the saved Markdown and proxied cover art', async () => {
+  it('sends only the fields a client reads, with the article as HTML and proxied cover art', async () => {
     const user = await createTestUser()
     const guid = crypto.randomUUID()
     const topicId = await insertTestTopic({
@@ -54,7 +54,7 @@ describe('RSS item response', () => {
       published_at: expect.any(String),
       media_type: 'video',
       lingua_rs_detected_language: null,
-      data: { title: 'Episode', markdown: 'Saved **article**', video_platform: 'youtube' },
+      data: { title: 'Episode', video_platform: 'youtube' },
       url: { id: url!.id, url: link },
       rss_feed: {
         __entity_type: 'rss_feed',
@@ -71,5 +71,6 @@ describe('RSS item response', () => {
       },
       categories: [],
     })
+    expect(body.content_html).toContain('<strong>article</strong>')
   })
 })

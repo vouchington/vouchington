@@ -31,7 +31,6 @@ function peerItem(id: string) {
     data: {
       ...rssFeedItem.data,
       title: id === firstPeerId ? 'First related report' : 'Another related report',
-      markdown: 'Related reporting',
     },
     url: {
       id: `url-${id}`,

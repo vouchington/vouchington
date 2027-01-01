@@ -4,8 +4,8 @@ import type { RssFeedItemToUpsert, ViewRssFeedItem } from './types.mts'
 type EmbeddedTopic = NonNullable<ViewRssFeedItem['categories'][number]['topic']>
 
 /**
- * The fields of an item that an API reply sends. Media files, durations and thumbnails are in the
- * item's embed and thumbnail sidecars, so the reply does not repeat the stored columns.
+ * The fields of an item that an API reply sends. Media files, durations, thumbnails and the
+ * rendered article are in sidecars, so the reply repeats neither the stored columns nor the Markdown.
  */
 export function rssFeedItemResponse(
   item: ViewRssFeedItem & { lingua_rs_detected_language?: string | null },
@@ -31,7 +31,6 @@ function itemData(data: RssFeedItemToUpsert) {
   return {
     title: data.title,
     description: data.description,
-    markdown: data.markdown,
     video_platform: data.video_platform,
     player_url: data.player_url,
     'media:statistics': data['media:statistics'],

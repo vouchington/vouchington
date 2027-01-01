@@ -13,8 +13,6 @@ import type { UrlEmbed } from './api-responses/url-embed'
 
 interface RssFeedItemData {
   title?: string
-  /** The saved article body. `rss_feed_item_content_html` holds its rendered HTML. */
-  markdown?: string
   /** Plain text. */
   description?: string
   'media:starRating'?: {

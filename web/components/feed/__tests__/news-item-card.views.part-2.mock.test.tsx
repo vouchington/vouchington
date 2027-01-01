@@ -161,7 +161,6 @@ describe('NewsItemCard compact view', () => {
       data: {
         ...mockItem.data,
         description: 'Short excerpt.',
-        markdown: 'Full long content here.',
       },
     }
     render(
