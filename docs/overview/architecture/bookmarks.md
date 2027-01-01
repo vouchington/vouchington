@@ -92,7 +92,7 @@ explicit disavow. When the limit is hit, the cast is skipped and the follow stil
 A member vouches for a web address with the `user -> vouch -> url` relation. It is a plain on/off
 bookmark with no disavow and no election, so a link shows how many people vouched for it and nothing
 else. A vouch for a new address is stored on its canonical URL, and the count covers every variant
-of that URL.
+of that URL. Removing a vouch removes the member's vouches on all of those variants.
 
 Adding a vouch passes the contribution gate and uses the daily vote quota, unlike other bookmarks,
 because it can list a link publicly in Community. The gate runs before a new address is stored,

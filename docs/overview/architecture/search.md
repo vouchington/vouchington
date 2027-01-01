@@ -82,7 +82,12 @@ An endorsement is a vouch, a post that holds the link, an upvote, a share with f
 entry in a public list. Each result says which of these put it there. Saves, reads, hides, private
 sends and clicks are private, so they never count, and an anonymous post never names its author.
 Following applies each person's `likes_visibility` and `shares_visibility`. Community names nobody,
-and its list entries come only from public communities' link lists.
+its list entries come only from public communities' link lists, and it counts a share only when the
+sender's `shares_visibility` is `everyone`.
+
+Community reads stored vote totals instead of every vote, so an upvote is dated by the post's creation
+or the article's publication. A new upvote does not move an older link up or bring back one from
+before the window. People I follow dates each upvote by when it was cast.
 
 Both endorsement scopes read a time window from `web-search-config`, and accept an empty query.
 `site:example.com` keeps one site and its subdomains in every scope.

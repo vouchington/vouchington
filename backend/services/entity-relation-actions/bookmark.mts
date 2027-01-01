@@ -3,6 +3,7 @@ import { withRelationLimitAdmission } from '@services/entity-relations/relation-
 import assert from 'http-assert'
 import { isUUID } from '@modules/utils'
 import { getBookmarksForEntity } from '@services/bookmarks/get'
+import { removeUrlVouches } from '@services/bookmarks/remove-url-vouches'
 import { bookmarkEntities, unbookmarkEntity } from '@services/bookmarks/upsert'
 import { requireEntityId } from '@services/entity-references'
 import type {
@@ -162,6 +163,8 @@ export async function getBookmarkActionsForEntity(
 export async function deleteBookmarkAction(currentUser: PrivateUser, input: BookmarkActionInput) {
   assertNotSuspended(currentUser)
   const targetId = await requireEntityId(input.entityType, input.entityId)
+  if (input.entityType === 'url' && input.predicate === 'vouch')
+    return removeUrlVouches(currentUser, targetId)
   await unbookmarkEntity(
     currentUser,
     input.entityType as EntityRelationEntityType,
