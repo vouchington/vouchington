@@ -6,7 +6,7 @@ export async function getPostAuthorCacheTag(
   backendUrl: string,
   idOrSlug: string,
   forwardedIpHeaders: Record<string, string>,
-): Promise<{ ok: true; tag: string | null } | { ok: false }> {
+): Promise<{ ok: true; tag: string | null } | { ok: false; missing?: boolean }> {
   try {
     const url = buildBackendApiUrl(backendUrl, `/api/v1/posts/${encodeURIComponent(idOrSlug)}`)
     const response = await fetch(url, {
@@ -21,7 +21,7 @@ export async function getPostAuthorCacheTag(
     })
     if (!response.ok) {
       await response.body?.cancel()
-      return { ok: false }
+      return { ok: false, missing: response.status === 404 }
     }
     const tag = response.headers.get('Cache-Tag')
     await response.body?.cancel()

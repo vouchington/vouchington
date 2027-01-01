@@ -105,9 +105,9 @@ app
       path: ctx.params,
     })
     const validation = await getReferralLinkValidationCached(ctx.params.idOrSlug!)
+    setPublicCacheHeaders(ctx)
     ctx.assert(validation, 404, 'Validation not found')
 
-    setPublicCacheHeaders(ctx)
     ctx.json({ validation })
   })
   .patch(async (ctx: Context) => {

@@ -90,6 +90,7 @@
 {"alias":"shared.pages.descriptions.home","consumer":"web","pattern":"/"},
 {"alias":"shared.pages.titles.home","consumer":"web","pattern":"/"},
 {"alias":"shared.section.loadFailed","consumer":"web","pattern":"/"},
+{"consumer":"web","pattern":"/[...unmatched]"},
 {"alias":"extracted.components.asideDrawer.pageSidebar_e6a5a26e","consumer":"web","pattern":"/admin"},
 {"alias":"extracted.components.asideDrawer.togglePageSidebar_d151700b","consumer":"web","pattern":"/admin"},
 {"alias":"extracted.components.asideDrawer.toggleSidebarShortcuthint_f1704b4a","consumer":"web","pattern":"/admin"},

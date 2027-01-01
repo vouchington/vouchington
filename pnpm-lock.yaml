@@ -1225,6 +1225,9 @@ importers:
       '@ts-shared/money':
         specifier: workspace:^
         version: link:../../ts-shared/money
+      '@ts-shared/request-client-info':
+        specifier: workspace:^
+        version: link:../../ts-shared/request-client-info
       '@ts-shared/route-classification':
         specifier: workspace:^
         version: link:../../ts-shared/route-classification

@@ -67,10 +67,9 @@ app.route('/api/v1/users').get(async (ctx: Context) => {
   const isSelf = currentUser?.username?.toLowerCase() === validatedUsername.toLowerCase()
   const user = isSelf ? currentUser : await getUserPublicByAnyCached(validatedUsername)
 
-  ctx.assert(user, 404, 'User not found')
-
   // Only cache for logged-out users
   setAnonymousPublicCacheHeaders(ctx, currentUser)
+  ctx.assert(user, 404, 'User not found')
 
   ctx.json({ user })
 })

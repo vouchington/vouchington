@@ -43,6 +43,19 @@ const server = createServer((request, response) => {
       .end(JSON.stringify({ category: 'news_digest' }))
     return
   }
+  if (url.pathname === '/api/v1/topics/former-topic') {
+    response.writeHead(200, { 'content-type': 'application/json' }).end(
+      JSON.stringify({
+        topic: { topic_type: 'topic', slug: 'current-topic', name: 'Current topic' },
+        topic_redirect: { source_topic_type: 'topic' },
+      }),
+    )
+    return
+  }
+  if (url.pathname === '/api/v1/posts/missing-post' && request.method === 'HEAD') {
+    response.writeHead(404).end()
+    return
+  }
   if (request.method !== 'GET') {
     response.writeHead(405).end()
     return

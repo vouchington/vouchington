@@ -39,11 +39,10 @@ app.route('/api/v1/topics/compare').get(async (ctx: Context) => {
   const topicResults = await getTopicByAnyCachedBatch(slugs)
   const topics = topicResults.filter(Boolean)
 
+  setAnonymousPublicCacheHeaders(ctx, currentUser)
   if (topics.length < 2) {
     ctx.throw(404, 'One or more topics not found')
   }
-
-  setAnonymousPublicCacheHeaders(ctx, currentUser)
 
   const [topicA, topicB] = topics
   const viewer = entityRelationViewerFor(currentUser)

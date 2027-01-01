@@ -39,5 +39,5 @@ export function renewSession(request: NextRequest): NextResponse | null {
     'next',
     getSessionRenewalNext(`${currentUrl.pathname}${currentUrl.search}`),
   )
-  return NextResponse.redirect(destination)
+  return NextResponse.redirect(destination, { headers: { 'Cache-Control': 'private, no-store' } })
 }

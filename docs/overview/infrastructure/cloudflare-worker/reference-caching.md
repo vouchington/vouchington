@@ -89,3 +89,27 @@ Add a name when introducing a public URL reader, including client-side controls 
 forwarded through redirects or login return URLs. A test compares anonymous GET request contracts
 with the list. Web readers and uncontracted handlers still need manual review. A missing name
 disappears before rendering, while an allowed name can vary the cache even on unrelated routes.
+
+## Origin eligibility for missing pages and redirects
+
+A public label is permission to share a response. It does not set a lifetime or guarantee
+storage. The current edge finalizer still rejects non-2xx responses.
+
+- Next.js replaces the proxy's cache policy on its unmatched-route fallback. The web catch-all
+  calls `notFound()` instead, so eligible signed-out fills keep `Cache-Control: public` and the
+  same nonce handling as other HTML. A missing post from the author lookup goes straight to
+  that boundary. A second read could otherwise render a restored post without its author tag.
+  Other lookup failures still set `Vary: *`.
+- The web proxy owns the old data-point URL moves because Next.js config redirects discard
+  custom headers. Canonical topic, comparison and other URL-only page redirects inherit the
+  page's policy. A cookie-free notification redirect always falls back to `/`. Login redirects
+  depend only on the requested URL for signed-out fills. Session renewal and authenticated
+  destinations stay outside shared fills. Search discovery rules do not determine eligibility.
+  Attribution records a referral and handle routes rewrite internally. Neither chooses a
+  redirect target. The Worker bypasses RSC requests before dispatch.
+- Public API reads opt in before checking for a missing entity. The error handler omits the
+  request ID and debug stack from shared GET 404s. Direct errors retain diagnostics. Unknown
+  API routes return a fixed JSON 404. A 404 alone never opts a handler into caching.
+- The standalone web smoke test checks HTTP status, Location, cache policy and nonce presence.
+  A late `notFound()` after streaming starts can still be a 200. Keep existence checks above
+  streaming boundaries. Never infer the status from HTML at the edge.

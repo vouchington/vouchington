@@ -1,3 +1,4 @@
+import { setPrivateNoStoreCacheHeaders } from '../../cache-headers.mts'
 import type { Context } from '@jongleberry/api-server'
 import createHttpError from 'http-errors'
 import onError from '@modules/on-error'
@@ -47,6 +48,7 @@ function redirectToNativeApp(ctx: Context, query: Record<string, string>): void 
 }
 
 function redirect(ctx: Context, url: URL): void {
+  setPrivateNoStoreCacheHeaders(ctx)
   ctx.setStatus(302)
   ctx.set('Location', url.toString())
   ctx.response.empty()
