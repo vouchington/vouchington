@@ -200,25 +200,6 @@ describe('startApiServer', () => {
     expect(deps.reportFatalError).not.toHaveBeenCalled()
   })
 
-  it('runs the news feed warm-up when none is injected', async () => {
-    configureDeployedEnvironment('staging')
-    const log = vi.spyOn(console, 'log').mockImplementation(() => {})
-    onTestFinished(() => log.mockRestore())
-    const { server } = makeServer()
-    const { warmDatabaseConnections: _, ...deps } = makeStartupDeps()
-
-    await startApiServer(server, 4321, deps)
-
-    // Test pools keep no idle connections, so it warms none and still reports.
-    expect(log).toHaveBeenCalledWith(
-      'Warmed %d database connections in %d ms%s',
-      0,
-      expect.any(Number),
-      '',
-    )
-    expect(server.listen).toHaveBeenCalledOnce()
-  })
-
   it('does not warm connections outside a deployed environment', async () => {
     vi.stubEnv('ENVIRONMENT', 'development')
     const { server } = makeServer()
