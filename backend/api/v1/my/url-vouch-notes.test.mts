@@ -10,6 +10,12 @@ import {
 } from '@voucha/test-helpers'
 import { streamVouchNotes } from '@services/account-data-requests/stream'
 
+async function exportedNotes(id: string) {
+  const rows = []
+  for await (const row of streamVouchNotes(id)) rows.push(row)
+  return rows
+}
+
 const path = '/api/v1/my/url-vouches'
 
 it('edits one canonical note without changing vouch time and removes it with the vouch', async () => {
@@ -33,12 +39,10 @@ it('edits one canonical note without changing vouch time and removes it with the
   expect(first).toMatchObject({ id, note: 'Original', note_id: expect.any(String) })
   await edit('Updated').expect(204)
   expect(await read()).toEqual({ ...first, note: 'Updated' })
-  expect(await Array.fromAsync(streamVouchNotes(user.id))).toEqual([
-    { id: first.note_id, url_id: id, note: 'Updated' },
-  ])
+  expect(await exportedNotes(user.id)).toEqual([{ id: first.note_id, url_id: id, note: 'Updated' }])
   await edit(null).expect(204)
   expect(await read()).toEqual({ ...first, note: null, note_id: null })
   await edit('Again').expect(204)
   await request.delete(`/api/v1/bookmarks/url/${id}/vouch`).expect(204)
-  expect(await Array.fromAsync(streamVouchNotes(user.id))).toEqual([])
+  expect(await exportedNotes(user.id)).toEqual([])
 })

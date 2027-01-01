@@ -48,6 +48,7 @@ function makeUserMetrics(overrides: UserMetricsOverrides = {}): UserMetrics {
       rss_feeds_following: true,
       communities_member: true,
       shares: true,
+      vouched_links: true,
     },
     private_count: overrides.private_count,
   }

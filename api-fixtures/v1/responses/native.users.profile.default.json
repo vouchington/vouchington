@@ -87,7 +87,8 @@
       "shares": true,
       "topics_following": true,
       "users_followers": true,
-      "users_following": true
+      "users_following": true,
+      "vouched_links": true
     }
   }
 }

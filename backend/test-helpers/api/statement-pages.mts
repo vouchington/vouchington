@@ -163,6 +163,7 @@ const collections: Record<string, string> = {
   '/api/v1/users/:idOrSlug/rss-feed-items/:listType': 'results',
   '/api/v1/users/:idOrSlug/rss-feeds/:listType': 'results',
   '/api/v1/users/:idOrSlug/shares': 'results',
+  '/api/v1/users/:idOrSlug/vouched-links': 'results',
   '/api/v1/users/:idOrSlug/topics/:listType': 'results',
   '/api/v1/users/:idOrSlug/urls/:listType': 'results',
   '/api/v1/users/:idOrSlug/users/:listType': 'results',

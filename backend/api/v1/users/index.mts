@@ -1,6 +1,7 @@
 import './users.mts'
 import './user.mts'
 import './shares.mts'
+import './vouched-links.mts'
 import './landing-pages.mts'
 import './collections.mts'
 import './collections.rss.mts'

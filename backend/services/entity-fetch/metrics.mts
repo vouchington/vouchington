@@ -26,6 +26,7 @@ type UserMetricsRow = CollectionSettings & {
 }
 
 const ALL_LISTS_VISIBLE: Omit<UserMetrics['lists_visible'], 'shares'> = {
+  vouched_links: true,
   users_following: true,
   users_followers: true,
   topics_following: true,
@@ -136,6 +137,7 @@ async function buildUserMetrics(
     count_capped: countsCapped,
     lists_visible: {
       ...listsVisible,
+      vouched_links: listsVisible.vouched_links && !shared.suspended,
       shares: !currentUser
         ? shared.sharesPublic && !shared.suspended
         : currentUser.id === id
@@ -169,7 +171,7 @@ async function getUserMetricsRowByAny(
   const where = isId ? 'id = $1' : 'LOWER(username) = LOWER($1) AND deleted_at IS NULL'
   const { rows } = await read<UserMetricsRow>(
     `/* getUserMetricsRowByAny */
-    SELECT id, deleted_at, follows_visibility, followers_visibility, topic_follows_visibility,
+    SELECT id, deleted_at, likes_visibility, follows_visibility, followers_visibility, topic_follows_visibility,
       rss_feed_follows_visibility, community_memberships_visibility, shares_visibility = 'everyone' AS shares_public,
       EXISTS (SELECT 1 FROM user_suspensions WHERE user_id = users.id AND lifted_at IS NULL) AS suspended
     FROM users WHERE ${where} LIMIT 1`,

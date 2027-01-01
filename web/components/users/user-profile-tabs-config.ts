@@ -7,6 +7,7 @@ export type TopLevelTabName =
   | 'about'
   | 'posts'
   | 'shared'
+  | 'vouched'
   | 'topics'
   | 'friends'
   | 'sources'
@@ -39,6 +40,12 @@ const TOP_LEVEL_TABS: TopLevelTabConfig[] = [
     targets: [{ suffix: '/posts' }],
     routePrefixes: id =>
       ['/posts', '/discussions', '/reviews', '/comments'].map(s => createUserPathname(id, s)),
+  },
+  {
+    name: 'vouched',
+    label: 'shared.webSearch.vouch.list',
+    targets: [{ suffix: '/vouched', list: 'vouched_links' }],
+    routePrefixes: id => [createUserPathname(id, '/vouched')],
   },
   {
     name: 'shared',

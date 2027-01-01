@@ -9,11 +9,7 @@ import {
 } from '@/lib/email-verification-recovery-context'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import onError from '@/lib/on-error'
-import type {
-  UrlVouchResponseBody,
-  UrlVouchSummary,
-  WebSearchResultItem,
-} from '@/types/api-responses'
+import type { UrlVouchResponseBody, UrlVouchSummary } from '@/types/api-responses'
 
 export interface LinkVouchState {
   vouches: UrlVouchSummary
@@ -21,6 +17,11 @@ export interface LinkVouchState {
   handleToggle: () => Promise<void>
 }
 
+type WebSearchResultItem = {
+  url: { id: string; canonical_url_id?: string | null }
+  title: string | null
+  vouches: UrlVouchSummary
+}
 function pageKey({ url }: WebSearchResultItem): string {
   return url.canonical_url_id ?? url.id
 }

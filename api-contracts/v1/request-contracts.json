@@ -39760,6 +39760,7 @@
         "lists_visible": {
           "additionalProperties": false,
           "properties": {
+            "vouched_links": { "type": "boolean" },
             "shares": {
               "type": "boolean"
             },
@@ -39780,6 +39781,7 @@
             }
           },
           "required": [
+            "vouched_links",
             "shares",
             "communities_member",
             "rss_feeds_following",
@@ -50537,6 +50539,33 @@
         "type": "object"
       }
     },
+    "GET:/api/v1/users/:idOrSlug/vouched-links": {
+      "path": {
+        "properties": {
+          "idOrSlug": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "idOrSlug"
+        ],
+        "type": "object"
+      },
+      "query": {
+        "properties": {
+          "after": {
+            "type": "string"
+          },
+          "limit": {
+            "default": 25,
+            "maximum": 100,
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      }
+    },
     "GET:/api/v1/users/:idOrSlug/shares": {
       "path": {
         "properties": {
@@ -57006,6 +57035,119 @@
     }
   },
   "responses": {
+    "GET:/api/v1/users/:idOrSlug/vouched-links": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "results",
+        "page_info"
+      ],
+      "properties": {
+        "page_info": {
+          "$ref": "#/components/schemas/PageInfo"
+        },
+        "results": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "url",
+              "hostname",
+              "title",
+              "description",
+              "created_at",
+              "note",
+              "note_id",
+              "vouches"
+            ],
+            "properties": {
+              "note": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "note_id": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "url": {
+                "type": "string"
+              },
+              "hostname": {
+                "type": "string"
+              },
+              "title": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "description": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "created_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "vouches": {
+                "additionalProperties": false,
+                "properties": {
+                  "count": {
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "viewer_vouch_url_id": {
+                    "anyOf": [
+                      {
+                        "type": "null"
+                      },
+                      {
+                        "format": "uuid",
+                        "type": "string"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "count",
+                  "viewer_vouch_url_id"
+                ],
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
     "GET:/api/v1/users/:idOrSlug/shares": {
       "type": "object",
       "additionalProperties": false,

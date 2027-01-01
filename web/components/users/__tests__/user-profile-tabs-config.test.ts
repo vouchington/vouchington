@@ -11,6 +11,7 @@ function tabHrefs(listsVisible?: Partial<UserMetrics['lists_visible']>) {
     rss_feeds_following: true,
     communities_member: true,
     shares: true,
+    vouched_links: true,
     ...listsVisible,
   }
   return Object.fromEntries(
@@ -48,6 +49,7 @@ describe('getVisibleTopLevelTabs', () => {
   it('opens the first page of every tab when every list is visible', () => {
     const everyTab = {
       about: '/user/alice',
+      vouched: '/user/alice/vouched',
       shared: '/user/alice/shared',
       posts: '/user/alice/posts',
       topics: '/user/alice/topics/following',
@@ -62,6 +64,7 @@ describe('getVisibleTopLevelTabs', () => {
 
   it.each([
     ['topics', { topics_following: false }],
+    ['vouched', { vouched_links: false }],
     ['shared', { shares: false }],
     ['friends', { users_following: false, users_followers: false }],
     ['sources', { rss_feeds_following: false }],
