@@ -8,6 +8,12 @@ export const webSearchRegistryEntry = defineDynamicConfigNamespace({
   config: webSearchConfig,
   access: { update_roles: ['developer'] },
   fields: {
+    vouch_scan_cap: {
+      description: 'Newest active vouches inspected to discover older addresses in Most trusted.',
+      minValue: 1,
+      maxValue: WEB_SEARCH_MAX_VALUES.vouch_scan_cap,
+      integer: true,
+    },
     random_cap: {
       description: 'Maximum eligible links sampled for Surprise me.',
       minValue: 1,

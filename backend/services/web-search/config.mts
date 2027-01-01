@@ -2,6 +2,7 @@ import { DynamicConfig } from '@data-stores/valkey'
 import { getBoundedPositiveIntegerField } from 'valkyries/dynamic-config'
 
 export const WEB_SEARCH_MAX_VALUES = {
+  vouch_scan_cap: 10_000,
   random_cap: 1000,
   vouch_weight: 100,
   site_weight: 100,
@@ -9,7 +10,7 @@ export const WEB_SEARCH_MAX_VALUES = {
   community_window_days: 90,
   following_window_days: 730,
 }
-const RANKING_DEFAULTS = { random_cap: 200, vouch_weight: 2, site_weight: 1 }
+const RANKING_DEFAULTS = { vouch_scan_cap: 1000, random_cap: 200, vouch_weight: 2, site_weight: 1 }
 const DEFAULT_CHUNK_CAP = 1_000
 const DEFAULT_COMMUNITY_WINDOW_DAYS = 30
 const DEFAULT_FOLLOWING_WINDOW_DAYS = 365
@@ -17,6 +18,7 @@ const DEFAULT_FOLLOWING_WINDOW_DAYS = 365
 export const webSearchConfig = new DynamicConfig({
   key: 'web-search-config',
   fieldTypes: {
+    vouch_scan_cap: 'number',
     random_cap: 'number',
     vouch_weight: 'number',
     site_weight: 'number',
@@ -32,7 +34,9 @@ export const webSearchConfig = new DynamicConfig({
   },
 })
 
-export function getSearchSetting(field: 'random_cap' | 'vouch_weight' | 'site_weight') {
+export function getSearchSetting(
+  field: 'vouch_scan_cap' | 'random_cap' | 'vouch_weight' | 'site_weight',
+) {
   return getBoundedPositiveIntegerField(webSearchConfig, field, {
     defaultValue: RANKING_DEFAULTS[field],
     maxValue: WEB_SEARCH_MAX_VALUES[field],

@@ -84,7 +84,11 @@ page. The displayed total includes all time and all members, even in People I fo
 
 Most trusted takes up to `chunk_cap` matching chunks, keeping the best chunk per address.
 It also takes up to `chunk_cap` newest matching addresses and up to `chunk_cap` matching
-addresses ordered by their page's newest live vouch. A vouch on any address of the
+addresses ordered by their page's newest live vouch. Discovery inspects only the newest
+`vouch_scan_cap` undeleted vouches across all sites (default 1,000), before checking the
+voucher and search filters. An older page outside the newest address and content matches
+can be missed if all its vouches fall outside that window. Scoring still counts all live
+vouches for a match, regardless of age. A vouch on any address of the
 canonical page qualifies. Both address sets exclude content matches. The search removes
 duplicate addresses before scoring and applies the cursor only after scoring.
 It scores each match as `vouch_weight × distinct page vouchers + site_weight × votes_score_net`.

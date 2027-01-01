@@ -1,5 +1,5 @@
 import sql from 'sql-template-strings'
-import { getSearchSetting } from './config.mts'
+import { trustedPage } from './trusted.mts'
 import { addressFilters, siteFilterSql } from './site-filter.mts'
 
 export type WebSearchQueryParams = {
@@ -146,53 +146,4 @@ export function buildWebSearchQuery(params: WebSearchQueryParams) {
     /* outer ORDER BY re-applies the same sort after the view_urls JOIN; do not remove — it
        ensures deterministic output even though merged already limits and sorts internally */
     ORDER BY merged.trust DESC, merged.rank_is_null, merged.rank DESC NULLS LAST, merged.url_id DESC`)
-}
-
-function trustedPage(params: WebSearchQueryParams) {
-  const id = params.contentId ?? params.urlCursorId
-  return sql`
-   ORDER BY urls.id DESC
-   LIMIT ${params.chunkCap}
- ), vouched_match AS (
-   SELECT urls.id AS url_id
-   FROM relation__user__vouch__url v
-   JOIN users voucher ON voucher.id = v.subject_id
-   JOIN urls address ON address.id = v.object_id
-   JOIN urls ON urls.id = COALESCE(address.canonical_url_id, address.id)
-     OR urls.canonical_url_id = COALESCE(address.canonical_url_id, address.id)`.append(
-    addressFilters(params),
-  ).append(sql`
-     AND v.deleted_at IS NULL AND voucher.deleted_at IS NULL
-     AND NOT EXISTS (
-       SELECT 1 FROM user_suspensions WHERE user_id = voucher.id AND lifted_at IS NULL
-     )
-   GROUP BY urls.id
-   ORDER BY MAX(v.created_at) DESC, urls.id DESC
-   LIMIT ${params.chunkCap}
- ), addresses AS (
-   SELECT url_id FROM url_match
-   UNION SELECT url_id FROM vouched_match
- ), matches AS (
-   SELECT url_id, rank, chunk_markdown FROM content
-   UNION ALL SELECT url_id,NULL::float4,NULL::text FROM addresses
- ), scored AS MATERIALIZED (
-   SELECT m.*, m.rank IS NULL AS rank_is_null,
-     host.votes_score_net * ${getSearchSetting('site_weight')}::float8 +
-     ${getSearchSetting('vouch_weight')}::float8 * (
-       SELECT COUNT(DISTINCT v.subject_id)
-       FROM urls a JOIN relation__user__vouch__url v ON v.object_id=a.id
-       JOIN users u ON u.id=v.subject_id
-       WHERE (a.id=COALESCE(page.canonical_url_id,page.id) OR a.canonical_url_id=COALESCE(page.canonical_url_id,page.id))
-         AND v.deleted_at IS NULL AND u.deleted_at IS NULL
-         AND NOT EXISTS (SELECT 1 FROM user_suspensions WHERE user_id=u.id AND lifted_at IS NULL)
-     ) AS trust
-   FROM matches m JOIN urls page ON page.id=m.url_id
-   JOIN url_hostnames host ON host.id=page.hostname_id
- ), merged AS (
-   SELECT * FROM scored
-   WHERE ${id}::uuid IS NULL OR (trust,COALESCE(rank,-1::float4),url_id)
-      < (${params.trust}::float8,${params.contentScore ?? -1}::float4,${id}::uuid)
-   ORDER BY trust DESC, rank DESC NULLS LAST,url_id DESC
-   LIMIT ${params.fetchLimit}
- )`)
 }
