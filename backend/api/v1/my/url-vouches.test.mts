@@ -10,6 +10,7 @@ import {
   insertTestUrlHostname,
   suspendTestUser,
 } from '@voucha/test-helpers'
+import { addDomainsToBloomFilter } from '@services/urls-domains-blacklist/bloom-filter'
 import type { PrivateUser } from '@services/users/types'
 import { getUrlVouchSummaries } from '@services/web-search'
 
@@ -123,6 +124,12 @@ describe('POST /api/v1/my/url-vouches', () => {
   it('refuses a blocked site', async () => {
     const [request, link] = await Promise.all([createTestUser().then(signIn), createLink(true)])
     await request.post('/api/v1/my/url-vouches').send({ url: link.url }).expect(400)
+  })
+
+  it('accepts a site that the blocklist filter matches but the blocklist does not hold', async () => {
+    const [request, link] = await Promise.all([createTestUser().then(signIn), createLink()])
+    await addDomainsToBloomFilter([link.hostname])
+    await request.post('/api/v1/my/url-vouches').send({ url: link.url }).expect(201)
   })
 
   it('refuses signed-out and suspended callers', async () => {
