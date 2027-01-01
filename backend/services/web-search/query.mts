@@ -1,6 +1,6 @@
 import sql from 'sql-template-strings'
 import { getSearchSetting } from './config.mts'
-import { siteFilterSql } from './site-filter.mts'
+import { addressFilters, siteFilterSql } from './site-filter.mts'
 
 export type WebSearchQueryParams = {
   trusted: boolean
@@ -146,16 +146,6 @@ export function buildWebSearchQuery(params: WebSearchQueryParams) {
     /* outer ORDER BY re-applies the same sort after the view_urls JOIN; do not remove — it
        ensures deterministic output even though merged already limits and sorts internally */
     ORDER BY merged.trust DESC, merged.rank_is_null, merged.rank DESC NULLS LAST, merged.url_id DESC`)
-}
-
-function addressFilters(params: WebSearchQueryParams) {
-  return sql`
-      JOIN url_hostnames ON url_hostnames.id = urls.hostname_id
-      WHERE NOT url_hostnames.is_blocked
-        AND url_hostnames.is_crawlable
-        AND NOT EXISTS (SELECT 1 FROM content WHERE content.url_id = urls.id)`
-    .append(siteFilterSql(params.reversedSite))
-    .append(params.likeQuery === null ? sql`` : sql` AND urls.url ILIKE ${params.likeQuery}`)
 }
 
 function trustedPage(params: WebSearchQueryParams) {

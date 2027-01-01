@@ -15,3 +15,14 @@ export function siteFilterSql(reversedSite: string | null): SQLStatement {
     )
   )`
 }
+
+/** Both address pools omit pages already selected by the full-text search. */
+export function addressFilters(params: { reversedSite: string | null; likeQuery: string | null }) {
+  return sql`
+      JOIN url_hostnames ON url_hostnames.id = urls.hostname_id
+      WHERE NOT url_hostnames.is_blocked
+        AND url_hostnames.is_crawlable
+        AND NOT EXISTS (SELECT 1 FROM content WHERE content.url_id = urls.id)`
+    .append(siteFilterSql(params.reversedSite))
+    .append(params.likeQuery === null ? sql`` : sql` AND urls.url ILIKE ${params.likeQuery}`)
+}
