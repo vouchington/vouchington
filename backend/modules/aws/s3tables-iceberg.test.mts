@@ -2,7 +2,7 @@ import { listenOnLoopbackEphemeralPort } from '@voucha/test-helpers/ephemeral-li
 import { once } from 'node:events'
 import { createServer, type IncomingHttpHeaders, type Server } from 'node:http'
 import { text } from 'node:stream/consumers'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { commitS3TableUpdate, IcebergCommitConflictError } from './s3tables-iceberg.mts'
 
 const input = {
@@ -18,7 +18,13 @@ const input = {
 describe('commitS3TableUpdate', () => {
   let server: Server | undefined
 
+  beforeEach(() => {
+    vi.stubEnv('AWS_ACCESS_KEY_ID', 'test-access-key-id')
+    vi.stubEnv('AWS_SECRET_ACCESS_KEY', 'test-secret-access-key')
+  })
+
   afterEach(async () => {
+    vi.unstubAllEnvs()
     if (!server) return
     const closed = once(server, 'close')
     server.close()
@@ -54,7 +60,7 @@ describe('commitS3TableUpdate', () => {
         url: '/iceberg/v1/arn%3Aaws%3As3tables%3Aus-west-2%3Atest-account%3Abucket%2Fanalytics-test/namespaces/analytics/tables/web_click',
         headers: expect.objectContaining({
           authorization: expect.stringMatching(
-            /^AWS4-HMAC-SHA256 Credential=\S+\/us-west-2\/s3tables\/aws4_request, SignedHeaders=content-type;host;/,
+            /^AWS4-HMAC-SHA256 Credential=test-access-key-id\/\d{8}\/us-west-2\/s3tables\/aws4_request, SignedHeaders=content-type;host;/,
           ),
         }),
         body: JSON.stringify(input.commit),
