@@ -5,6 +5,7 @@ export function passedInlineReadBoundary(
   current: Boundary,
   fromUserScroll: boolean,
   viewportHeight: number,
+  maxJumpPercent: number,
 ): boolean {
   return (
     !!previous?.visible &&
@@ -12,6 +13,6 @@ export function passedInlineReadBoundary(
     fromUserScroll &&
     previous.bottom > 0 &&
     current.bottom <= 0 &&
-    previous.bottom - current.bottom <= viewportHeight * 1.5
+    previous.bottom - current.bottom <= (viewportHeight * maxJumpPercent) / 100
   )
 }

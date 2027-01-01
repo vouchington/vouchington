@@ -3169,7 +3169,16 @@
     "review_experience_links_max_items": 20,
     "copyright_claimant_targets_max": 20,
     "follower_distribution_note_max": 500,
-    "follower_distribution_recipients_max": 100
+    "follower_distribution_recipients_max": 100,
+    "reader": {
+      "empty_page_limit": 5,
+      "inline_page_size": 10,
+      "compact_page_size": 25,
+      "read_batch_size": 25,
+      "read_delay_ms": 200,
+      "scroll_window_ms": 800,
+      "max_jump_percent": 150
+    }
   },
   "native.hacker-news-config.default": {
     "references_visible": true,

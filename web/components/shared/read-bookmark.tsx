@@ -18,7 +18,7 @@ export function OpenedReadBookmark({
   initialRead: boolean
 }) {
   const t = useTranslations()
-  const { read, setRead, isAuthenticated } = useReadBookmark(type, id, initialRead)
+  const { read, setRead, canMarkRead } = useReadBookmark(type, id, initialRead)
   const markOpened = useEffectEvent(() => {
     setRead(true).catch((err: unknown) =>
       onError(err, {
@@ -27,14 +27,25 @@ export function OpenedReadBookmark({
     )
   })
   useEffect(() => {
-    if (isAuthenticated) markOpened()
-  }, [id, type, isAuthenticated])
+    if (canMarkRead) markOpened()
+  }, [id, type, canMarkRead])
   return (
     <MarkUnreadButton
       read={read}
       onClear={() => setRead(false)}
     />
   )
+}
+
+// Ref cleanup runs before removal. Only the focused copy should move focus, even
+// when clearing the bookmark removes controls in the list and detail view together.
+function restoreReaderFocus(button: HTMLButtonElement | null) {
+  if (!button) return
+  return () => {
+    if (button.ownerDocument.activeElement === button) {
+      button.closest<HTMLElement>('[data-read-focus]')?.focus({ preventScroll: true })
+    }
+  }
 }
 
 export function MarkUnreadButton({
@@ -54,6 +65,7 @@ export function MarkUnreadButton({
       <Tooltip>
         <TooltipTrigger asChild>
           <Button
+            ref={restoreReaderFocus}
             type='button'
             size='sm'
             variant='ghost'

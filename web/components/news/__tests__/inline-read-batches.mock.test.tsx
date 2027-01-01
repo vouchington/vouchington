@@ -8,12 +8,15 @@ import {
   PartialReadBatchError,
   unbookmarkEntity,
 } from '@/lib/api/client/bookmarks'
+import { ContentLimitsContext } from '@/components/content-limits/content-limits-context'
 import { AuthContext } from '@/lib/auth/context'
+import type { ContentLimitsResponse } from '@/lib/content-limits'
 import onError from '@/lib/on-error'
 import { useReadBookmark } from '@/components/shared/use-read-bookmark'
 import { saveInlineReadBatch } from '@/components/shared/read-bookmark-updates'
 import { makeRssFeedItem } from '@/test-helpers/api-responses'
 import { projectMediaListing } from '@/lib/view-models/media-listing'
+import { DEFAULT_READER_LIMITS } from '@ts-shared/utils/reader-limits'
 import { InlineNewsItem } from '../inline-news-item'
 import { useInlineReadBatches } from '../use-inline-read-batches'
 
@@ -82,6 +85,26 @@ describe('inline read delivery', () => {
     expect(markRssItemsRead).toHaveBeenLastCalledWith(['b'], 'bob')
   })
 
+  it('takes the batch size and delay from the reader settings', async () => {
+    vi.useFakeTimers()
+    vi.mocked(markRssItemsRead).mockResolvedValue([])
+    const reader = { ...DEFAULT_READER_LIMITS, read_batch_size: 3, read_delay_ms: 50 }
+    const { result } = renderHook(() => useInlineReadBatches('carol'), {
+      wrapper: ({ children }) => (
+        <ContentLimitsContext value={{ reader } as ContentLimitsResponse}>
+          {children}
+        </ContentLimitsContext>
+      ),
+    })
+    result.current.enqueue('q')
+    await act(async () => vi.advanceTimersByTimeAsync(49))
+    expect(markRssItemsRead).not.toHaveBeenCalled()
+    await act(async () => vi.advanceTimersByTimeAsync(1))
+    expect(markRssItemsRead).toHaveBeenCalledExactlyOnceWith(['q'], 'carol')
+    for (const id of ['r', 's', 't']) result.current.enqueue(id)
+    expect(markRssItemsRead).toHaveBeenLastCalledWith(['r', 's', 't'], 'carol')
+  })
+
   it('keeps a manual unread choice until the reader opens the item again', async () => {
     vi.useFakeTimers()
     vi.mocked(unbookmarkEntity).mockResolvedValue(undefined)
@@ -139,7 +162,7 @@ describe('inline read delivery', () => {
     expect(result.current.manuallyUnread).toBe(true)
   })
 
-  it('detaches the end marker on acknowledgement and leaves it detached after Mark unread', async () => {
+  it('observes only active readers and stops after acknowledgement or Mark unread', async () => {
     const item = makeRssFeedItem({
       id: 'article',
       url: { id: 'url', url: 'https://example.org/article' },
@@ -160,21 +183,26 @@ describe('inline read delivery', () => {
     const observeEnd = vi.fn<(id: string, target: Element) => () => void>(() => detach)
     vi.mocked(markRssItemsRead).mockResolvedValueOnce([item.id])
     vi.mocked(unbookmarkEntity).mockResolvedValueOnce(undefined)
-    render(
-      <AuthContext value={viewer}>
-        <InlineNewsItem
-          page={page}
-          result={row}
-          marked={false}
-          observeEnd={observeEnd}
-        />
-      </AuthContext>,
+    const article = (
+      <InlineNewsItem
+        page={page}
+        result={row}
+        marked={false}
+        observeEnd={observeEnd}
+      />
     )
+    const suspended = { ...viewer, currentUser: { ...viewer.currentUser, isSuspended: true } }
+    const view = render(<AuthContext value={suspended}>{article}</AuthContext>)
+    expect(observeEnd).not.toHaveBeenCalled()
+    view.rerender(<AuthContext value={viewer}>{article}</AuthContext>)
     expect(observeEnd).toHaveBeenCalledOnce()
     await act(() => saveInlineReadBatch('alice', [item.id]))
     expect(detach).toHaveBeenCalledOnce()
-    fireEvent.click(screen.getByRole('button', { name: 'Mark unread' }))
+    const button = screen.getByRole('button', { name: 'Mark unread' })
+    button.focus()
+    fireEvent.click(button)
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Mark unread' })).toBeNull())
+    expect(screen.getByRole('article')).toHaveFocus()
     expect(observeEnd).toHaveBeenCalledOnce()
   })
 

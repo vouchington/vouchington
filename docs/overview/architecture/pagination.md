@@ -54,8 +54,16 @@ content.
 RSS search, personalized feeds and lists share `entity-relations-work-config.unread_candidate_limit`
 (default 1,000, maximum 2,000). An empty page can still carry a continuation when all inspected
 candidates were read. Continue with its cursor while `has_next_page` is true. The web reader pauses
-after `READER_EMPTY_PAGE_LIMIT` consecutive empty pages (default 5, maximum 10) and offers
+after `reader-config.empty_page_limit` consecutive empty pages (default 5, maximum 10) and offers
 **Load more**. Only an exhausted cursor commits the empty state.
+
+The same dynamic config controls `inline_page_size` (default 10, maximum 25) and
+`compact_page_size` (default 25, maximum 100). Inline pages include full article bodies.
+It also controls how the inline reader marks articles read: `read_batch_size` (default 25,
+maximum 100), `read_delay_ms` (default 200, maximum 5,000), `scroll_window_ms` (default 800,
+maximum 5,000) and `max_jump_percent` (default 150, maximum 500).
+The web server reads these settings together from `GET /api/v1/content-limits`. After
+the shared cache expires, a fresh page load picks up changes without a restart.
 
 RSS search and lists fetch the viewer's read IDs for the candidate window in bulk. They apply
 visibility checks to the surviving rows before returning content. A sparse page continues from

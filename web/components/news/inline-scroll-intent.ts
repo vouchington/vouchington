@@ -1,7 +1,5 @@
-const SCROLL_INTENT_MS = 800
-
 /** Only continuous downward movement can extend an existing touch gesture. */
-export function createInlineScrollIntent() {
+export function createInlineScrollIntent(windowMs: number) {
   let last = Number.NEGATIVE_INFINITY
   let touchY: number | undefined
   function reset() {
@@ -9,7 +7,7 @@ export function createInlineScrollIntent() {
     touchY = undefined
   }
   function recent(time: number) {
-    return time >= last && time - last <= SCROLL_INTENT_MS
+    return time >= last && time - last <= windowMs
   }
   function start(event: Pick<Event, 'isTrusted' | 'timeStamp'>, y?: number) {
     if (!event.isTrusted) return

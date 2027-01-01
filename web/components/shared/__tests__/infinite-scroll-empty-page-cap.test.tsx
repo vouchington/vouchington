@@ -1,9 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { InfiniteScroll } from '../infinite-scroll'
-import { RuntimePublicConfigContext } from '@/lib/runtime-public-config-context'
+import { ContentLimitsContext } from '@/components/content-limits/content-limits-context'
 import { MAX_CONSECUTIVE_EMPTY_PAGES } from '../use-consecutive-empty-pages'
 import { setupInfiniteScrollObserverHarness } from '@/test-helpers/infinite-scroll-observer-harness'
+import { DEFAULT_READER_LIMITS } from '@ts-shared/utils/reader-limits'
 
 describe('InfiniteScroll consecutive empty pages', () => {
   const { flushRaf, triggerIntersection, triggerScroll } = setupInfiniteScrollObserverHarness()
@@ -99,9 +100,18 @@ describe('InfiniteScroll consecutive empty pages', () => {
 
   it('respects a lower runtime limit and keeps manual continuation available', async () => {
     render(
-      <RuntimePublicConfigContext value={{ readerEmptyPageLimit: 1 }}>
+      <ContentLimitsContext
+        value={{
+          post_images_max: 7,
+          post_markdown_max_length: 5000,
+          review_experience_links_max_items: 12,
+          copyright_claimant_targets_max: 9,
+          follower_distribution_recipients_max: 11,
+          reader: { ...DEFAULT_READER_LIMITS, empty_page_limit: 1 },
+        }}
+      >
         {list(1)}
-      </RuntimePublicConfigContext>,
+      </ContentLimitsContext>,
     )
     await intersect()
     expect(onLoadMore).not.toHaveBeenCalled()

@@ -5,6 +5,7 @@ import { updatePost } from '@/lib/api/client/post-mutations'
 import { CommentNodeEditForm } from '../comment-node-edit-form'
 import { ContentLimitsProvider } from '@/components/content-limits/content-limits-provider'
 import type { Post } from '@/types/posts'
+import { DEFAULT_READER_LIMITS } from '@ts-shared/utils/reader-limits'
 
 vi.mock(import('@/lib/api/client/post-mutations'), () => ({
   updatePost: vi.fn<VitestLooseMock>(),
@@ -122,6 +123,7 @@ describe('CommentNodeEditForm', () => {
           review_experience_links_max_items: 20,
           copyright_claimant_targets_max: 20,
           follower_distribution_recipients_max: 100,
+          reader: DEFAULT_READER_LIMITS,
         }}
       >
         <CommentNodeEditForm

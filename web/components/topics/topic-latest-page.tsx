@@ -29,7 +29,7 @@ export async function renderTopicLatestPage({
   const queryParams = {
     topic: id,
     ...(searchParams.unread === '1' ? { read: false } : {}),
-    limit: readerPageSize(inline),
+    limit: await readerPageSize(inline),
   }
   const request = getRssFeedItems({
     searchParams: queryParams,
