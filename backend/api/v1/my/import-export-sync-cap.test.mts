@@ -24,7 +24,7 @@ describe('GET /api/v1/my/export/rss-feeds synchronous cap', () => {
     )
   })
 
-  it('rejects OPML exports above the synchronous export cap', async () => {
+  it('rejects OPML downloads and preflights above the synchronous export cap', async () => {
     overrideDynamicConfigFieldsForTest(userImportExportConfig, { sync_export_max_items: 1 })
     const cappedUser = await createTestUser()
     await Promise.all([
@@ -37,6 +37,9 @@ describe('GET /api/v1/my/export/rss-feeds synchronous cap', () => {
     const response = await request.get('/api/v1/my/export/rss-feeds').expect(413)
 
     expect(response.body.code).toBe(SYNC_EXPORT_TOO_LARGE)
+
+    const preflight = await request.get('/api/v1/my/export/rss-feeds?preflight=1').expect(413)
+    expect(preflight.body.code).toBe(SYNC_EXPORT_TOO_LARGE)
   })
 
   it('rejects JSON RSS exports above the synchronous export cap', async () => {
@@ -96,7 +99,7 @@ describe('GET /api/v1/my/export/topics synchronous cap', () => {
     expect(response.body).toHaveLength(2)
   })
 
-  it('rejects topic exports above the synchronous export cap', async () => {
+  it('rejects topic downloads and preflights above the synchronous export cap', async () => {
     overrideDynamicConfigFieldsForTest(userImportExportConfig, { sync_export_max_items: 1 })
     const cappedUser = await createTestUser()
     await createFollowedTopic(cappedUser, 'Cap Topic A')
@@ -107,6 +110,9 @@ describe('GET /api/v1/my/export/topics synchronous cap', () => {
     const response = await request.get('/api/v1/my/export/topics').expect(413)
 
     expect(response.body.code).toBe(SYNC_EXPORT_TOO_LARGE)
+
+    const preflight = await request.get('/api/v1/my/export/topics?preflight=1').expect(413)
+    expect(preflight.body.code).toBe(SYNC_EXPORT_TOO_LARGE)
   })
 
   it('applies the configured cap to the topic export query itself', async () => {
