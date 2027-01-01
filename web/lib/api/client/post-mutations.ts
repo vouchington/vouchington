@@ -77,17 +77,6 @@ export async function updatePost(
 }
 
 /**
- * Add a rating to a review post
- * POST /api/v1/posts/:id/ratings
- */
-export async function addPostRating(
-  postId: string,
-  input: { topic_id: string; rating: number; order_index: number },
-): Promise<void> {
-  await clientApi.post(`/api/v1/posts/${postId}/ratings`, input)
-}
-
-/**
  * Replace the ratings on a review post
  * PUT /api/v1/posts/:id/ratings
  */
@@ -100,26 +89,6 @@ export async function replacePostRatings(
     ratings,
     expected_ratings: expectedRatings,
   })
-}
-
-/**
- * Update an existing rating on a review post
- * PATCH /api/v1/posts/:id/ratings/:topicId
- */
-export async function updatePostRating(
-  postId: string,
-  topicId: string,
-  changes: { rating?: number; order_index?: number },
-): Promise<void> {
-  await clientApi.patch(`/api/v1/posts/${postId}/ratings/${topicId}`, changes)
-}
-
-/**
- * Delete a rating from a review post
- * DELETE /api/v1/posts/:id/ratings/:topicId
- */
-export async function deletePostRating(postId: string, topicId: string): Promise<void> {
-  await clientApi.delete(`/api/v1/posts/${postId}/ratings/${topicId}`)
 }
 
 /**

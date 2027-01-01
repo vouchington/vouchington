@@ -127,7 +127,9 @@ export async function lockHostnameBlockCleanupOperation(
   blockId: string,
 ): Promise<HostnameBlockCleanupOperation | null> {
   const statement = cleanupOperationSql(blockId)
-  statement.append(sql` FOR UPDATE OF block`)
+  statement.append(sql`
+    -- lock-reason: prevents: a stale cleanup run committing a page of work that its progress update then leaves uncounted; writer: another run advancing the same root.
+    FOR UPDATE OF block`)
   const { rows } = await query<HostnameBlockCleanupOperation>(statement)
   return rows[0] ?? null
 }
