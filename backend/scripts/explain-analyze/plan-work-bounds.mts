@@ -33,6 +33,14 @@ export const PLAN_WORK_BOUNDS: Readonly<Record<string, Readonly<Record<string, n
     { 'hashed:users': 55_000 },
   'engagement-follow-news-sources|0|getFollowNewsSourcesRecipients:force_generic_plan|force_generic_plan':
     { 'hashed:users': 55_000 },
+  // 1,002 shares need their senders. Hashing all 25,101 seeded users reads 1,435 buffers; looking
+  // each sender up by id, as the generic plan does, reads 3,006.
+  'web-search-community|0|searchCommunityLinks:force_custom_plan|force_custom_plan': {
+    'hashed:users': 55_000,
+  },
+  'web-search-community-text|0|searchCommunityLinks:force_custom_plan|force_custom_plan': {
+    'hashed:users': 55_000,
+  },
   'ai-usage-totals-page|0|getCommunityAiCostTotals:force_custom_plan|force_custom_plan': {
     'hashed:ai_usage_records': 100_000,
   },
