@@ -76,6 +76,11 @@ export const ContentResult: Story = {
     <EntityStoryFrame title='Web Search — content result'>
       <WebSearchResultItem
         result={contentItem}
+        vouch={{
+          vouches: contentItem.vouches,
+          isSaving: false,
+          handleToggle: () => Promise.resolve(),
+        }}
         returnHref='/web-search?query=travel'
       />
     </EntityStoryFrame>
@@ -87,6 +92,11 @@ export const UrlResult: Story = {
     <EntityStoryFrame title='Web Search — URL result'>
       <WebSearchResultItem
         result={urlItem}
+        vouch={{
+          vouches: urlItem.vouches,
+          isSaving: false,
+          handleToggle: () => Promise.resolve(),
+        }}
         returnHref='/web-search?query=travel'
       />
     </EntityStoryFrame>

@@ -6,10 +6,13 @@ const meta = {
   title: 'WebSearch/LinkVouchButton',
   component: LinkVouchButton,
   args: {
-    urlId: 'url-1',
     linkName: 'Ten quiet places to visit in Europe',
     returnHref: '/web-search?query=travel',
-    vouches: { count: 12, viewer_vouch_url_id: null },
+    vouch: {
+      vouches: { count: 12, viewer_vouch_url_id: null },
+      isSaving: false,
+      handleToggle: () => Promise.resolve(),
+    },
   },
   render: args => (
     <StorybookProviders>
@@ -24,7 +27,13 @@ type Story = StoryObj<typeof meta>
 export const NotVouched: Story = {}
 
 export const Vouched: Story = {
-  args: { vouches: { count: 13, viewer_vouch_url_id: 'url-1' } },
+  args: {
+    vouch: {
+      vouches: { count: 13, viewer_vouch_url_id: 'url-1' },
+      isSaving: false,
+      handleToggle: () => Promise.resolve(),
+    },
+  },
 }
 
 export const SignedOut: Story = {

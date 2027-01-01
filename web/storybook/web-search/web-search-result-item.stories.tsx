@@ -16,6 +16,14 @@ const mockUrl = {
   },
 }
 
+function vouch(count: number) {
+  return {
+    vouches: { count, viewer_vouch_url_id: null },
+    isSaving: false,
+    handleToggle: () => Promise.resolve(),
+  }
+}
+
 const meta = {
   title: 'WebSearch/WebSearchResultItem',
   component: WebSearchResultItem,
@@ -27,6 +35,7 @@ type Story = StoryObj<typeof meta>
 export const ContentMatch: Story = {
   args: {
     returnHref: '/web-search?query=travel',
+    vouch: vouch(0),
     result: {
       url: mockUrl,
       title: null,
@@ -41,6 +50,7 @@ export const ContentMatch: Story = {
 export const UrlMatch: Story = {
   args: {
     returnHref: '/web-search?query=travel',
+    vouch: vouch(0),
     result: {
       url: mockUrl,
       title: null,
@@ -55,6 +65,7 @@ export const UrlMatch: Story = {
 export const VouchedByPeopleIFollow: Story = {
   args: {
     returnHref: '/web-search?scope=following',
+    vouch: vouch(12),
     result: {
       url: mockUrl,
       title: 'Ten quiet places to visit in Europe',

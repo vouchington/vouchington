@@ -3,9 +3,14 @@
 import { InfiniteScroll } from '@/components/shared/infinite-scroll'
 import { EmptyState } from '@/components/shared/empty-state'
 import { usePaginatedList } from '@/hooks/use-paginated-list'
+import { useLinkVouches } from './use-link-vouches'
 import { WebSearchResultItem } from './web-search-result-item'
 import { webSearchHref } from './web-search-href'
-import type { WebSearchResponseBody, WebSearchScope } from '@/types/api-responses'
+import type {
+  WebSearchResponseBody,
+  WebSearchResultItem as WebSearchResult,
+  WebSearchScope,
+} from '@/types/api-responses'
 import { useTranslations } from '@/lib/i18n/use-translations'
 
 interface WebSearchListClientProps {
@@ -23,7 +28,7 @@ export function WebSearchListClient({ initialData, query, scope }: WebSearchList
     })
 
   const seen = new Set<string>()
-  const results = []
+  const results: WebSearchResult[] = []
   for (const page of pages) {
     for (const item of page.results) {
       if (!seen.has(item.url.id)) {
@@ -32,6 +37,8 @@ export function WebSearchListClient({ initialData, query, scope }: WebSearchList
       }
     }
   }
+
+  const linkVouch = useLinkVouches(results)
 
   return (
     <InfiniteScroll
@@ -65,6 +72,7 @@ export function WebSearchListClient({ initialData, query, scope }: WebSearchList
             <WebSearchResultItem
               key={result.url.id}
               result={result}
+              vouch={linkVouch(result)}
               returnHref={webSearchHref(scope, query)}
             />
           ))}
