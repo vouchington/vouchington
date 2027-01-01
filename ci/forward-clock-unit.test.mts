@@ -39,12 +39,12 @@ describe('forward-clock backend unit shards', () => {
     const report = 'partial.junit.xml'
     const xml = join(root.path, report)
     const marker = `${xml}.failed`
-    const markers: boolean[] = []
+    let markers: boolean[] = []
     runClockUnit('1/1', report, root.path, command => {
       if (command === 'python3') {
         writeFileSync(xml, '<testsuites/>')
       } else {
-        markers.push(existsSync(marker))
+        markers = [...markers, existsSync(marker)]
       }
       return 0
     })
