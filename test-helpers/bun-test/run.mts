@@ -95,16 +95,17 @@ if (
 for (const required of setup?.requiredPreloads ?? []) {
   if (!setupFiles.includes(required)) throw new Error(`${project}: missing preload ${required}`)
 }
-if (project === 'backend-aws') {
+if (suite.credentialedAws) {
   const workers = setupFiles.indexOf('./test-helpers/vitest.setup.glide-mq-workers.mts')
   const drain = setupFiles.indexOf('./test-helpers/vitest.setup.fork-leak-detection.mts')
   if (
     !suite.isolate ||
     drain <= workers ||
-    setupFiles.includes('./backend/test-helpers/vitest.setup.aws-emulator.mts')
+    setupFiles.includes('./backend/test-helpers/vitest.setup.aws-emulator.mts') !==
+      (suite.credentialedAws === 'emulated')
   )
     throw new Error(
-      'Expected isolated S3 presigning with queue drain after worker setup and no AWS emulator',
+      'Expected isolated credentialed tests with queue drain after worker setup and matching AWS mode',
     )
   // Bun calls preload afterAll hooks in reverse. Drain the queues before closing stores.
   setupFiles.splice(workers, 0, './test-helpers/bun-test/store-cleanup.mts')

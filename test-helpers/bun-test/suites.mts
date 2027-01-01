@@ -4,6 +4,7 @@ type Suite = {
   timeoutMs: number
   bail?: number
   maxWorkers?: number
+  credentialedAws?: 'real' | 'emulated'
   emulators?: 'aws' | 'aws-gcs' | 'stores-aws'
   // Resolve the `browser` exports of packages. Always on when the project's environment is a DOM.
   browserExports?: boolean
@@ -11,7 +12,10 @@ type Suite = {
 
 export const suites: Record<string, Suite> = {
   // A shared Bun preload only drains shared queues on worker exit. Isolate to drain after each file.
-  'backend-aws': { isolate: true, timeoutMs: 5_000, bail: 3 },
+  'backend-openai': { isolate: true, timeoutMs: 5_000, bail: 3, credentialedAws: 'emulated' },
+  'backend-anthropic': { isolate: true, timeoutMs: 5_000, bail: 3, credentialedAws: 'emulated' },
+  'backend-lightpanda': { isolate: false, timeoutMs: 5_000, bail: 3 },
+  'backend-aws': { isolate: true, timeoutMs: 5_000, bail: 3, credentialedAws: 'real' },
   'backend-no-data-mocks': { isolate: true, timeoutMs: 5_000, bail: 3, emulators: 'aws-gcs' },
   'backend-real-glide-mq': { isolate: true, timeoutMs: 5_000, bail: 3, emulators: 'aws' },
   'backend/analytics-integration': {
@@ -82,14 +86,17 @@ export function nodeSetup(project: string, suite: Suite): NodeSetup | undefined 
       requiredPreloads: [],
     }
   }
-  if (project === 'backend-aws') {
+  if (suite.credentialedAws) {
+    const stores = './test-helpers/vitest.setup.data-stores.mts'
+    const realAws = suite.credentialedAws === 'real'
     return {
-      command: ['test-helpers/bun-test/run-with-stores.mts'],
-      globalSetup: './test-helpers/vitest.setup.data-stores.mts',
+      command: ['test-helpers/bun-test/run-with-stores.mts', suite.credentialedAws],
+      globalSetup: realAws ? stores : [stores, awsSetup],
       runner: './test-helpers/vitest.runner.shared-db-scope-guard.mts',
       requiredPreloads: [
         './test-helpers/vitest.setup.shared-db-scope-guard.mts',
         './test-helpers/vitest.setup.glide-mq-workers.mts',
+        ...(realAws ? [] : [awsPreload]),
         './test-helpers/vitest.setup.fork-leak-detection.mts',
       ],
     }

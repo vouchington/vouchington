@@ -20,10 +20,7 @@ type Workflow = {
 const read = (path: string): Workflow => load(readFileSync(path, 'utf8')) as Workflow
 const workflow = read('.github/workflows/tests-backend-live-providers.yml')
 const providerJobs = Object.entries(workflow.jobs).filter(([id]) => id.startsWith('backend-'))
-const projectsOf = (job: Job): string[] =>
-  (job.steps ?? [])
-    .flatMap(step => [...(step.run ?? '').matchAll(/--project\s+(\S+)/g)])
-    .map(m => m[1]!)
+const launcher = 'bun --no-env-file test-helpers/bun-test/run.mts'
 
 // The paid providers never gate a pull request or merge group: recorded responses in the unit suites
 // do (docs/development/tests.md#live-provider-smoke-checks). Dispatch and the Nightly run are the
@@ -50,10 +47,13 @@ describe('backend live-provider workflow', () => {
   it('runs every paid credentialed project except real AWS S3 in its own job, exactly once', () => {
     const paid = backendCredentialedProjectNames.filter(name => name !== 'backend-aws')
 
-    expect(providerJobs.map(([, job]) => projectsOf(job))).toEqual(
-      expect.arrayContaining(paid.map(name => [name])),
-    )
-    expect(providerJobs.flatMap(([, job]) => projectsOf(job)).toSorted()).toEqual(paid.toSorted())
+    expect(providerJobs.map(([id]) => id).toSorted()).toEqual(paid.toSorted())
+    for (const [id, job] of providerJobs) {
+      const commands = job.steps
+        ?.map(step => step.run?.trim())
+        .filter(command => command?.includes(launcher) || command?.includes('vitest run'))
+      expect(commands).toEqual([`${launcher} ${id}`])
+    }
   })
 
   it('lets a dispatch pick one provider or all, and selects each job by that input', () => {

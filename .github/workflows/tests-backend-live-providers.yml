@@ -118,6 +118,13 @@ jobs:
         timeout-minutes: 2
         with:
           deadline-seconds: '60'
+      - name: Install Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        timeout-minutes: 1
+        with:
+          # renovate: datasource=npm depName=bun
+          bun-version: 1.5.0
+          no-cache: true
       - name: Set service ports
         timeout-minutes: 1
         run: |
@@ -152,7 +159,7 @@ jobs:
           VITEST_JUNIT_OUTPUT_FILE: backend-openai-test-report.junit.xml
           VITEST_COVERAGE_ENABLED: 'false'
         run: |
-          pnpm exec ./ci/with-node-test-options vitest run --bail=3 --project backend-openai
+          bun --no-env-file test-helpers/bun-test/run.mts backend-openai
         timeout-minutes: 3
       - name: Upload OpenAI JUnit report
         if: ${{ !cancelled() }}
@@ -242,6 +249,13 @@ jobs:
         timeout-minutes: 2
         with:
           deadline-seconds: '60'
+      - name: Install Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        timeout-minutes: 1
+        with:
+          # renovate: datasource=npm depName=bun
+          bun-version: 1.5.0
+          no-cache: true
       - name: Set service ports
         timeout-minutes: 1
         run: |
@@ -267,7 +281,7 @@ jobs:
             pg_restore --dbname="$DATABASE_URL" --exit-on-error --no-owner --no-privileges \
             < "$RUNNER_TEMP/backend-postgres.dump"
       - name: Mint Anthropic federation token
-        # One exchange per job, never per Vitest worker: GitHub's OIDC token is single-use and the
+        # One exchange per job, never per test worker: GitHub's OIDC token is single-use and the
         # minted token lasts about 10 minutes, longer than the Anthropic test step. The federation
         # rule matches branch refs, so dispatch this workflow with `--ref <branch>`.
         timeout-minutes: 1
@@ -285,7 +299,7 @@ jobs:
           VITEST_JUNIT_OUTPUT_FILE: backend-anthropic-test-report.junit.xml
           VITEST_COVERAGE_ENABLED: 'false'
         run: |
-          pnpm exec ./ci/with-node-test-options vitest run --bail=3 --project backend-anthropic
+          bun --no-env-file test-helpers/bun-test/run.mts backend-anthropic
         timeout-minutes: 3
       - name: Upload Anthropic JUnit report
         if: ${{ !cancelled() }}
@@ -331,6 +345,13 @@ jobs:
         timeout-minutes: 1
       - uses: ./.github/actions/setup-backend
         timeout-minutes: 6
+      - name: Install Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        timeout-minutes: 1
+        with:
+          # renovate: datasource=npm depName=bun
+          bun-version: 1.5.0
+          no-cache: true
       - name: Run Lightpanda live tests
         env:
           GIT_COMMIT: ${{ github.sha }}
@@ -340,7 +361,7 @@ jobs:
           VITEST_JUNIT_OUTPUT_FILE: backend-lightpanda-test-report.junit.xml
           VITEST_COVERAGE_ENABLED: 'false'
         run: |
-          pnpm exec ./ci/with-node-test-options vitest run --bail=3 --project backend-lightpanda
+          bun --no-env-file test-helpers/bun-test/run.mts backend-lightpanda
         timeout-minutes: 5
       - name: Upload Lightpanda JUnit report
         if: ${{ !cancelled() }}

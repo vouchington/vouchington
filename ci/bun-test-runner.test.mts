@@ -77,11 +77,30 @@ describe('Bun project validation', () => {
     expect(ok.stdout).toContain('No backend-aws test files selected.')
     expect(run([scope, workers]).stderr).toContain(`missing preload ${leak}`)
     expect(run([workers, leak]).stderr).toContain(`missing preload ${scope}`)
-    expect(run([scope, leak, workers]).stderr).toContain('Expected isolated S3 presigning')
+    expect(run([scope, leak, workers]).stderr).toContain('Expected isolated credentialed tests')
     expect(run([scope, workers, awsPreload, leak]).stderr).toContain(
-      'Expected isolated S3 presigning',
+      'Expected isolated credentialed tests',
     )
   })
+
+  it.each(['backend-anthropic', 'backend-openai'])(
+    'requires the emulator and queue guards for %s before starting services',
+    project => {
+      const workers = './test-helpers/vitest.setup.glide-mq-workers.mts'
+      const leak = './test-helpers/vitest.setup.fork-leak-detection.mts'
+      const setupFiles = [...guarded.setupFiles, workers, leak]
+      const run = (files: string[]) => runProject(project, { ...guarded, setupFiles: files })
+      expect(run(setupFiles).status).toBe(0)
+      for (const file of setupFiles) {
+        expect(run(setupFiles.filter(other => other !== file)).stderr).toContain(
+          `missing preload ${file}`,
+        )
+      }
+      expect(run([...guarded.setupFiles, leak, workers]).stderr).toContain(
+        'Expected isolated credentialed tests',
+      )
+    },
+  )
 
   it('rejects late migration mocks before selecting files', () => {
     const result = runProject('backend-migration-initializers', {
