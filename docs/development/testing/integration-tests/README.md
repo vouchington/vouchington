@@ -14,4 +14,4 @@ With the local test environment exported and the worktree database migrated, run
 bun --no-env-file test-helpers/bun-test/run.mts web-api integration-tests/web-api/web-lib-api-helpers.test.mts
 ```
 
-Use `pnpm run test:web-api` for comparison with Vitest.
+Run `pnpm run test:web-api` locally with Bun. Use `pnpm exec vitest run --project web-api` for comparison with Vitest.

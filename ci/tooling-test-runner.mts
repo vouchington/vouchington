@@ -162,6 +162,7 @@ export async function runToolingTestsWatched(
   const pid = child.pid
   if (pid === undefined) throw new Error('tooling test spawn produced no pid')
   const watchdog = startToolingHangWatchdog(pid, deps, {
+    projectGroup: invocation.args.includes('ci/bun-project-group.mts'),
     coverageEnabled: toolingCoverageEnabled(invocation.args, invocation.env),
     wallClock: invocation.env.CI === 'true' || invocation.env.GITHUB_ACTIONS === 'true',
   })
