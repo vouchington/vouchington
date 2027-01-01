@@ -1,7 +1,7 @@
 import { spawn } from 'node:child_process'
 import { statSync } from 'node:fs'
-import { relative, resolve } from 'node:path'
-import { splitBudgetFiles } from './vitest/budget-shard.mts'
+import { matchesGlob, relative, resolve } from 'node:path'
+import { backendBudgetTestFiles } from '../test-helpers/vitest-config/backend-data-projects.mts'
 import { validateVitestCliTimeouts } from './vitest-cli-timeout-policy.mts'
 import { backendCredentialedProjectNames } from '../test-helpers/vitest-config/backend-credentialed-project-info.mts'
 import { toolingTestProjectNames } from '../test-helpers/vitest-config/tooling-project-registry.mts'
@@ -126,7 +126,11 @@ function localBunGroupArgs(
     }
   }
   // Only the full budget batch supports coverage.
-  if (coverage && splitBudgetFiles('test-backend-unit', files).budget.length) return
+  if (
+    coverage &&
+    files.some(file => backendBudgetTestFiles.some(pattern => matchesGlob(file, pattern)))
+  )
+    return
   return [
     '--no-env-file',
     'ci/bun-project-group.mts',

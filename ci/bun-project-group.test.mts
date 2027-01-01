@@ -64,9 +64,9 @@ describe('local project groups', () => {
   })
 
   it('keeps each store file in exactly one bounded invocation with a fresh report directory', () => {
-    const files = Array.from({ length: 2050 }, (_, i) => `file-${i}.test.mts`)
+    const files = Array.from({ length: 994 }, (_, i) => `file-${i}.test.mts`)
     const commands = localProjectCommands('backend-data-stores', files, 'stores', false)
-    expect(commands.map(({ args }) => args[5])).toEqual(['stores-0', 'stores-1024', 'stores-2048'])
+    expect(commands.map(({ args }) => args[5])).toEqual(['stores-0', 'stores-496', 'stores-992'])
     expect(commands.flatMap(({ args }) => args.slice(6))).toEqual(files)
     expect(commands[0]?.args.slice(0, 5)).toEqual([
       'test-helpers/bun-test/data-stores.mts',
