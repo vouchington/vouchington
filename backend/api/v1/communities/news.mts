@@ -1,3 +1,4 @@
+import { loadCommunityForRead } from './load-community-for-read.mts'
 import { clampAnonLimit } from '@services/pagination'
 import {
   getCommunityNewsIdsCached,
@@ -11,7 +12,6 @@ import app from '../../app.mts'
 import { setPublicCacheHeaders } from '../../cache-headers.mts'
 import { apiQuery } from '../../api-query-contract.mts'
 import { getOptionalAuthAndRateLimit, validateRequestContract } from '../../response-helpers.mts'
-import { loadCommunityForViewer } from '@services/communities'
 import { getRssFeedItemFeedIds } from '@services/feeds'
 import createHttpError from 'http-errors'
 import {
@@ -56,7 +56,7 @@ app.route('/api/v1/communities/:idOrSlug/news').get(async (ctx: Context) => {
     'GET:/api/v1/communities/:idOrSlug/news',
   )
   const { idOrSlug } = ctx.params as { idOrSlug: string }
-  const { community } = await loadCommunityForViewer(currentUser, idOrSlug)
+  const { community } = await loadCommunityForRead(ctx, currentUser, idOrSlug)
   const cachePublicNews = !currentUser && community.visibility === 'public'
   if (cachePublicNews) setPublicCacheHeaders(ctx)
   validateRequestContract(ctx, 'GET:/api/v1/communities/:idOrSlug/news', {

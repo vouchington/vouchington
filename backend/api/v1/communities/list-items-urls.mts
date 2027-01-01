@@ -1,3 +1,4 @@
+import { loadCommunityForRead } from './load-community-for-read.mts'
 import { setAnonymousPublicCacheHeaders } from '../../cache-headers.mts'
 import app from '../../app.mts'
 import { apiQuery } from '../../api-query-contract.mts'
@@ -12,7 +13,6 @@ import {
 import {
   addCommunityListItem,
   currentUserCanManageCommunityList,
-  loadCommunityForViewer,
   loadCommunityWithViewer,
   removeCommunityListItem,
   searchCommunityListItems,
@@ -34,7 +34,7 @@ app
     )
 
     const { idOrSlug } = ctx.params as { idOrSlug: string }
-    const { community } = await loadCommunityForViewer(currentUser, idOrSlug)
+    const { community } = await loadCommunityForRead(ctx, currentUser, idOrSlug)
     validateRequestContract(ctx, 'GET:/api/v1/communities/:idOrSlug/list-items/urls', {
       path: ctx.params,
     })
