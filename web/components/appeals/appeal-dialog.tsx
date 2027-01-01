@@ -54,6 +54,7 @@ export function AppealDialog({
 }: AppealDialogProps & { onBanUnavailable?: (statement: string) => void }) {
   const t = useTranslations()
   const [open, setOpen] = useState(false)
+  const [submitting, setSubmitting] = useState(false)
   const dismiss = useGuardedDismissal(setOpen)
 
   let targetType: 'warning' | 'ban' | 'removal' | 'suspension'
@@ -77,7 +78,7 @@ export function AppealDialog({
   return (
     <Dialog
       open={open}
-      onOpenChange={dismiss.handleOpenChange}
+      onOpenChange={submitting ? undefined : dismiss.handleOpenChange}
     >
       <DialogTrigger asChild>
         <Button
@@ -90,6 +91,7 @@ export function AppealDialog({
         </Button>
       </DialogTrigger>
       <DialogContent
+        hideCloseButton={submitting}
         onFocusCapture={dismiss.handleFocusCapture}
         className='sm:max-w-lg'
         onInteractOutside={dismiss.handleSelectDialogOutside}
@@ -102,6 +104,7 @@ export function AppealDialog({
         </DialogHeader>
         <AppealForm
           dismissal={dismiss.guard}
+          onSubmittingChange={setSubmitting}
           targetType={targetType}
           targetId={targetId}
           postRemovalKind={postRemovalKind}
