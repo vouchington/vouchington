@@ -8,7 +8,10 @@ import {
   createTestTopic,
   createTestUser,
   followUser,
+  setPostModerationFlaggedForTest,
 } from '@voucha/test-helpers'
+import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
+import { dataRetentionConfig } from '@services/data-retention/config'
 import { cleanupFollowerRetentionForTest } from '@voucha/test-helpers/federation-retention-scopes'
 import { withCommittedPostgresTransactionForTest } from '@voucha/test-helpers/postgres-transaction'
 import { waitForContendingWrite } from '@voucha/test-helpers/commit-during-write'
@@ -18,17 +21,21 @@ import { drainUserDeletionForTest } from '@voucha/test-helpers/services/users/de
 import { deleteOwnAccount } from '@services/users/delete'
 import { getFollowerDistributionNoteForTest } from '@voucha/test-helpers/sql-follower-distribution'
 import * as provider from '@modules/openai-utils/moderate'
-import { deleteNotification, listNotifications } from '@services/notifications'
+import {
+  deleteNotification,
+  listNotifications,
+  reconcileNotificationsForPost,
+} from '@services/notifications'
 import { sendPostToFollowers, sharePostWithFollowers } from '../create.mts'
 import { processFollowerDistributionChunk } from '../process.mts'
 
-function sweep(distributionId: string) {
+function sweep(distributionId: string, daysFromNow = 8) {
   return withCommittedPostgresTransactionForTest(query =>
     cleanupFollowerRetentionForTest(
       {
         batchSize: 1,
         maxBatches: 1,
-        now: new Date(Date.now() + 8 * 86_400_000),
+        now: new Date(Date.now() + daysFromNow * 86_400_000),
         scope: { followerDistributionIds: [distributionId] },
       },
       query,
@@ -81,6 +88,74 @@ describe('sent note retention', () => {
       expect(await sweep(distributionId)).toMatchObject({ deleted: 1, hasMore: false })
     },
   )
+})
+
+describe('note retention for a notification the system pruned', () => {
+  async function sendPrunedNote() {
+    const [sender, recipient, creator] = await Promise.all([
+      createTestUser(),
+      createTestUser(),
+      createTestUser(),
+    ])
+    await followUser(recipient, sender)
+    const post = await createTestPost({ user: creator, privacy: 'public' })
+    const check = vi
+      .spyOn(provider, 'requestOpenAIModeration')
+      .mockResolvedValueOnce(createOpenAIModerationResponse())
+    onTestFinished(() => check.mockRestore())
+    const { distribution_id } = await sendPostToFollowers(sender, post.id, {
+      audience: 'selected_followers',
+      recipient_user_ids: [recipient.id],
+      note: 'Private words',
+    })
+    const chunk = await processFollowerDistributionChunk(distribution_id)
+    const { notificationId } = chunk.notificationsToDeliver[0]!
+    await setPostModerationFlaggedForTest({ postId: post.id, flagged: true })
+    await expect(reconcileNotificationsForPost(post.id)).resolves.toMatchObject({ pruned: 1 })
+    return { sender, recipient, post, notificationId, distributionId: distribution_id }
+  }
+
+  it('gives a restored notification its note', async () => {
+    const { recipient, post, notificationId, distributionId } = await sendPrunedNote()
+
+    expect(await sweep(distributionId)).toMatchObject({ deleted: 0 })
+    await setPostModerationFlaggedForTest({ postId: post.id, flagged: false })
+    await reconcileNotificationsForPost(post.id)
+
+    const page = await listNotifications(recipient.id)
+    expect(page.public_texts[notificationId]).toBe('Private words')
+  })
+
+  it('erases the note once the notification was pruned longer ago than the limit', async () => {
+    const { distributionId } = await sendPrunedNote()
+    await dataRetentionConfig.waitForInitialization()
+    onTestFinished(
+      overrideDynamicConfigFieldsForTest(dataRetentionConfig, {
+        pruned_send_note_retention_days: 30,
+      }),
+    )
+
+    expect(await sweep(distributionId, 29)).toMatchObject({ deleted: 0 })
+    expect(await sweep(distributionId, 31)).toMatchObject({ deleted: 1 })
+    expect(await getFollowerDistributionNoteForTest(distributionId)).toBeFalsy()
+  })
+
+  it('erases the note when the sender deletes their account', async () => {
+    const { sender, distributionId } = await sendPrunedNote()
+    const claim = await createTestReAuthenticationClaim(sender.id)
+
+    await deleteOwnAccount(claim).then(drainUserDeletionForTest)
+
+    expect(await getFollowerDistributionNoteForTest(distributionId)).toBeFalsy()
+  })
+
+  it('does not hold the note for a recipient who deleted their account', async () => {
+    const { recipient, distributionId } = await sendPrunedNote()
+
+    await deleteOwnAccount(await createTestReAuthenticationClaim(recipient.id))
+
+    expect(await sweep(distributionId)).toMatchObject({ deleted: 1 })
+  })
 })
 
 describe('a note racing account deletion', () => {

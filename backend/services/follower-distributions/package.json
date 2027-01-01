@@ -45,6 +45,7 @@
   "devDependencies": {
     "@modules/openai-utils": "workspace:^",
     "@services/bookmarks": "workspace:^",
+    "@services/data-retention": "workspace:^",
     "@types/http-errors": "^2.0.5",
     "@voucha/test-helpers": "workspace:^"
   }
