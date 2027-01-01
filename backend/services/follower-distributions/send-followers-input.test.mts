@@ -27,6 +27,9 @@ describe('parseSendFollowersInput', () => {
     const parse = (note: unknown) => parseSendFollowersInput({ audience: 'all_followers', note })
     expect(parse('😃!').note).toBe('😃!')
     expect(() => parse('abc')).toThrow('2 characters')
+    // The limit applies to the trimmed text that is stored.
+    expect(parse(' \n😃!\t ').note).toBe('😃!')
+    expect(() => parse(' abc ')).toThrow('2 characters')
     expect(() => parse(' ')).toThrow('Enter a note')
     expect(() => parse(false)).toThrow('Enter a note')
   })

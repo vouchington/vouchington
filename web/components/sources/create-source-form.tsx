@@ -1,6 +1,6 @@
 'use client'
 
-import type { Dismissal } from '@/hooks/use-guarded-dismissal'
+import type { Dismissal } from '@vouchington/react-unsaved-changes'
 import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'

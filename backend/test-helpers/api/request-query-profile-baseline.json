@@ -37,26 +37,34 @@
   {
     "annotation": "claimContributionAdmission.insert",
     "maxCount": null,
-    "reason": "Each imported topic is its own reservation, idempotency key and claim transaction, and the loop stops at the first in-progress item (import-topics.mts:78-92, admission-reservations.mts:37)",
+    "reason": "Each imported topic commits its own claim and recommendation transactions under its own idempotency key so partial imports survive retries and each committed topic's quota counts toward the next; the loop stops at the first in-progress item (import-topics.mts:61-77, admission-reservations.mts:37)",
     "permanent": true,
-    "code": "backend/services/user-import-export/import-topics.mts:78-92",
+    "code": "backend/services/user-import-export/import-topics.mts:61-77",
     "routes": ["POST /api/v1/my/import/topics"]
   },
   {
     "annotation": "claimContributionAdmission.liveClaim",
     "maxCount": null,
-    "reason": "Each imported topic is its own reservation, idempotency key and claim transaction, and the loop stops at the first in-progress item (import-topics.mts:78-92, admission-reservations.mts:85)",
+    "reason": "Each imported topic commits its own claim and recommendation transactions under its own idempotency key so partial imports survive retries and each committed topic's quota counts toward the next; the loop stops at the first in-progress item (import-topics.mts:61-77, admission-reservations.mts:85)",
     "permanent": true,
-    "code": "backend/services/user-import-export/import-topics.mts:78-92",
+    "code": "backend/services/user-import-export/import-topics.mts:61-77",
     "routes": ["POST /api/v1/my/import/topics"]
   },
   {
     "annotation": "claimContributionAdmission.reservation",
     "maxCount": null,
-    "reason": "Each imported topic is its own reservation, idempotency key and claim transaction, and the loop stops at the first in-progress item (import-topics.mts:78-92, admission-reservations.mts:48)",
+    "reason": "Each imported topic commits its own claim and recommendation transactions under its own idempotency key so partial imports survive retries and each committed topic's quota counts toward the next; the loop stops at the first in-progress item (import-topics.mts:61-77, admission-reservations.mts:48)",
     "permanent": true,
-    "code": "backend/services/user-import-export/import-topics.mts:78-92",
+    "code": "backend/services/user-import-export/import-topics.mts:61-77",
     "routes": ["POST /api/v1/my/import/topics"]
+  },
+  {
+    "annotation": "consumeAuthenticationChallenge",
+    "maxCount": 2,
+    "reason": "MFA passkey sign-in uses up two one-time records: the passkey challenge before the assertion is checked, and the login attempt only after it passes, so a failed assertion leaves the attempt usable.",
+    "permanent": true,
+    "code": "backend/services/mfa/login-attempt.mts:getAndDeleteLoginAttempt",
+    "routes": ["POST /api/v1/auth/mfa/passkeys/authentication/verification"]
   },
   {
     "annotation": "createCopyrightDeliveryIntents",
@@ -305,10 +313,22 @@
   {
     "annotation": "getPostByAny",
     "maxCount": null,
-    "reason": "A vote on a comment reads the comment and then its root post, a different row, to check access to the thread",
+    "reason": "A vote on a comment looks up the comment and then its root post through Valkey (getPostByAnyCached); a cached root never hits PostgreSQL, and only when both miss the cache does getPostByAny run twice (accepted trade-off in #11458)",
     "permanent": true,
     "code": "backend/services/posts/route-access.mts:33",
     "routes": ["PUT /api/v1/posts/:id/vote"]
+  },
+  {
+    "annotation": "getPostsByAnyBatch",
+    "maxCount": 2,
+    "reason": "When a comment and its root are both uncached, getPostsWithRootsByAnyCached fills the post first and then looks up the missing root by ID in a second cached read (accepted trade-off in #11458).",
+    "permanent": true,
+    "code": "backend/services/posts/get-cached-with-roots.mts:47",
+    "routes": [
+      "DELETE /api/v1/posts/:idOrSlug",
+      "GET /api/v1/posts/:idOrSlug",
+      "GET /api/v1/posts/:idOrSlug/descendants"
+    ]
   },
   {
     "annotation": "getPrivateUserByAny",
@@ -428,22 +448,6 @@
     "permanent": true,
     "code": "backend/services/posts/create/validation.mts:66",
     "routes": ["POST /api/v1/posts"]
-  },
-  {
-    "annotation": "getVisibleCommentDescendantIdsPage:frontier",
-    "maxCount": 19,
-    "reason": "Each breadth-first frontier level depends on the child rows from the preceding level, so the service submits at most one grouped child query per level. The hard descendant depth cap is 20, allowing at most 19 frontier queries per request; each query allocates no more than the remaining descendant row budget across its parents.",
-    "permanent": true,
-    "code": "backend/services/comments/descendant-probe.mts:69",
-    "routes": ["GET /api/v1/posts/:idOrSlug/descendants"]
-  },
-  {
-    "annotation": "grantConsent",
-    "maxCount": null,
-    "reason": "Revoke the active consent before inserting its replacement to satisfy the unique active user/type constraint",
-    "permanent": true,
-    "code": "backend/services/user-consents/create.mts:62",
-    "routes": ["POST /api/v1/my/consents"]
   },
   {
     "annotation": "insertCopyrightDeliveryRecipients",
@@ -575,17 +579,9 @@
     "code": "backend/services/jwt-session/assurance.mts:42"
   },
   {
-    "annotation": "readSlotInventory: assignments",
+    "annotation": "readSlotInventory",
     "maxCount": 2,
-    "reason": "The claim reads slot assignments to choose a position. The successful response reads it once more after commit.",
-    "permanent": true,
-    "code": "backend/services/classifiers/community-slots.mts:13-54",
-    "routes": ["PUT /api/v1/communities/:idOrSlug/classifier-slot"]
-  },
-  {
-    "annotation": "readSlotInventory: entitlement",
-    "maxCount": 2,
-    "reason": "The claim reads the current plan to enforce its limit. The successful response reads it once more after commit.",
+    "reason": "The claim transaction reads the current plan and slot assignments to enforce the limit and choose a position, mutates community_classifier_slots, and commits at READ COMMITTED. The response reads the inventory again after commit so the returned view reflects any concurrent membership or moderator-access change.",
     "permanent": true,
     "code": "backend/services/classifiers/community-slots.mts:13-54",
     "routes": ["PUT /api/v1/communities/:idOrSlug/classifier-slot"]
@@ -714,19 +710,11 @@
     "routes": ["POST /api/v1/my/api-keys/:id/rotate"]
   },
   {
-    "annotation": "setMyLandingPageDefault",
-    "maxCount": null,
-    "reason": "The current default must be cleared before setting the selected page because the partial unique index permits only one default per user (backend/services/my/landing-pages/set-default.mts:35-44)",
-    "permanent": true,
-    "code": "backend/services/my/landing-pages/set-default.mts:35",
-    "routes": ["PATCH /api/v1/my/landing-pages/:pageId"]
-  },
-  {
     "annotation": "setPrimaryEmailAddress",
-    "maxCount": null,
-    "reason": "After locking the active user, clear the old primary before setting its replacement to satisfy the unique primary-address constraint",
+    "maxCount": 2,
+    "reason": "fn_lock_active_user_for_mutation acquires the active-user row lock before the primary-switch CTE runs, preventing account erasure from racing credential updates (backend/services/my/email-addresses.mts:23-50, :84-99)",
     "permanent": true,
-    "code": "backend/services/my/email-addresses.mts:21",
+    "code": "backend/services/my/email-addresses.mts:23",
     "routes": ["PATCH /api/v1/my/email-addresses/:email"]
   },
   {
@@ -756,12 +744,16 @@
   {
     "annotation": "upsertUserAgentString",
     "maxCount": 3,
-    "reason": "Email, OAuth and passkey sign-in look up a user agent and insert it on first use. A conflicting insert requires a reread to observe the concurrent winner.",
+    "reason": "Every route that completes a sign-in looks up the request's user agent and inserts it on first use. A conflicting insert requires a reread to observe the concurrent winner.",
     "permanent": true,
     "code": "backend/data-stores/psql/upsert-user-agent-string.mts:upsertUserAgentString",
     "routes": [
       "POST /api/v1/auth/email-address/login",
+      "POST /api/v1/auth/mfa/passkeys/authentication/verification",
+      "POST /api/v1/auth/mfa/totp/verification",
+      "POST /api/v1/auth/native/email-address/login",
       "POST /api/v1/auth/oauth/:provider/continue",
+      "POST /api/v1/auth/oauth/authorizations/:flowId/complete",
       "POST /api/v1/auth/passkeys/authentication/verify"
     ]
   },

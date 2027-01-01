@@ -1,8 +1,8 @@
 /**
- * Tests that the home page content fills the full 1200px column when both the left sidebar
+ * Tests that the home page content fills the full 1440px column when both the left sidebar
  * and the right aside are collapsed. Previously the home page wrapped content in max-w-4xl
  * (~896px), making it appear narrower than the navbar. After the fix, home content fills
- * the same 1200px column as /news.
+ * the same 1440px column as /news.
  */
 import { navigateTo } from '../../helpers/hydration.mts'
 import { expect, test } from '../../helpers/test.mts'
@@ -17,7 +17,7 @@ test.describe(
   'Home content width matches header when both columns collapsed',
   { tag: '@smoke' },
   () => {
-    test('home content wrapper spans the full 1200px column after collapsing sidebar + aside', async ({
+    test('home content wrapper spans the full 1440px column after collapsing sidebar + aside', async ({
       page,
     }) => {
       await page.setViewportSize(WIDE_VIEWPORT)
@@ -26,7 +26,7 @@ test.describe(
       await collapseSidebar(page)
       await collapseAside(page)
 
-      // The page-content-wrapper fills the 1200px column; the h1 parent fills the flex-1 column
+      // The page-content-wrapper fills the 1440px column; the h1 parent fills the flex-1 column
       const contentWrapper = page.getByTestId('page-content-wrapper')
       const wrapperBox = await contentWrapper.boundingBox()
       expect(wrapperBox).not.toBeNull()

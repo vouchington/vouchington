@@ -1,5 +1,5 @@
 /**
- * Tests that list pages fill the full 1200px column when both the left sidebar
+ * Tests that list pages fill the full 1440px column when both the left sidebar
  * and the right aside are collapsed. Previously PostListPage and TopicListPage
  * wrapped content in max-w-4xl (~896px), making content appear narrower than
  * the navbar when the aside was toggled closed.
@@ -22,19 +22,19 @@ test.describe(
     // Representative subset of PostListPage routes (also covers /stories, /reviews, /experiences
     // which share the same PostListPage component and are not exhaustively listed here)
     const postListPages = [
-      { path: '/discussions', title: '/discussions content wrapper spans the full 1200px column' },
-      { path: '/posts', title: '/posts content wrapper spans the full 1200px column' },
-      { path: '/stories', title: '/stories content wrapper spans the full 1200px column' },
-      { path: '/reviews', title: '/reviews content wrapper spans the full 1200px column' },
-      { path: '/experiences', title: '/experiences content wrapper spans the full 1200px column' },
+      { path: '/discussions', title: '/discussions content wrapper spans the full 1440px column' },
+      { path: '/posts', title: '/posts content wrapper spans the full 1440px column' },
+      { path: '/stories', title: '/stories content wrapper spans the full 1440px column' },
+      { path: '/reviews', title: '/reviews content wrapper spans the full 1440px column' },
+      { path: '/experiences', title: '/experiences content wrapper spans the full 1440px column' },
     ]
 
     // Representative subset of TopicListPage routes (also covers /cards, /rewards-programs,
     // /referral-programs, /spending-categories which share the same component).
     // /sources uses PageWithAside directly (no TopicListPage) but is included as a no-aside variant.
     const topicListPages = [
-      { path: '/topics', title: '/topics content wrapper spans the full 1200px column' },
-      { path: '/sources', title: '/sources content wrapper spans the full 1200px column' },
+      { path: '/topics', title: '/topics content wrapper spans the full 1440px column' },
+      { path: '/sources', title: '/sources content wrapper spans the full 1440px column' },
     ]
 
     for (const { path, title } of [...postListPages, ...topicListPages]) {

@@ -66,6 +66,7 @@ describe('report creation during case resolution', () => {
               submission === 'new' ? newReporter.id : reporter.id,
               WEB_PROVENANCE,
               input,
+              null,
               query,
             ),
           ).catch((err: unknown) => {

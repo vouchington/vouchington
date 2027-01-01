@@ -38,19 +38,19 @@ export function UrlListPage({ data, nextPageParams }: UrlListPageProps) {
             <tr>
               <th
                 scope='col'
-                className='px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-muted-foreground'
+                className='px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-muted-foreground'
               >
                 {t('extracted.urls.urlListPage.url_e7a241de')}
               </th>
               <th
                 scope='col'
-                className='px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-muted-foreground'
+                className='px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-muted-foreground'
               >
                 {t('extracted.urls.urlListPage.hostname_2db53355')}
               </th>
               <th
                 scope='col'
-                className='px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-muted-foreground'
+                className='px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-muted-foreground'
               >
                 {t('extracted.urls.urlListPage.actions_ff8059dc')}
               </th>
@@ -59,7 +59,7 @@ export function UrlListPage({ data, nextPageParams }: UrlListPageProps) {
           <tbody className='divide-y divide-border bg-card'>
             {results.map(url => (
               <tr key={url.id}>
-                <td className='px-6 py-4 text-sm text-foreground'>
+                <td className='px-4 py-4 text-sm text-foreground'>
                   <ExternalLink
                     data-pw='url-list-page-external-link'
                     href={url.url}
@@ -68,7 +68,7 @@ export function UrlListPage({ data, nextPageParams }: UrlListPageProps) {
                     {url.url}
                   </ExternalLink>
                 </td>
-                <td className='whitespace-nowrap px-6 py-4 text-sm text-muted-foreground'>
+                <td className='whitespace-nowrap px-4 py-4 text-sm text-muted-foreground'>
                   {url.hostname ? (
                     <Link
                       href={domainHref(url.hostname)}
@@ -80,7 +80,7 @@ export function UrlListPage({ data, nextPageParams }: UrlListPageProps) {
                     </Link>
                   ) : null}
                 </td>
-                <td className='whitespace-nowrap px-6 py-4 text-sm text-muted-foreground'>
+                <td className='whitespace-nowrap px-4 py-4 text-sm text-muted-foreground'>
                   <ExternalLink
                     data-pw='url-list-page-view'
                     href={url.url}

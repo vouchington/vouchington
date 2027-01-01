@@ -152,11 +152,12 @@ describe('dispatchToCachedOrigin Vary restoration', () => {
 
 describe('localization validators', () => {
   it.each([
-    ['"current"', 304],
-    ['"old", W/"current"', 304],
-    ['"changed"', 200],
-    [null, 200],
-  ] as const)('checks %s after fetching the full representation', async (ifNoneMatch, status) => {
+    ['"current"', 304, 'GET'],
+    ['"current"', 304, 'HEAD'],
+    ['"old", W/"current"', 304, 'GET'],
+    ['"changed"', 200, 'GET'],
+    [null, 200, 'GET'],
+  ] as const)('checks %s for status %i on %s', async (ifNoneMatch, status, method) => {
     const context = buildContext(request => {
       expect(request.headers.has('if-none-match')).toBe(false)
       return Promise.resolve(
@@ -166,6 +167,7 @@ describe('localization validators', () => {
     const response = await dispatchToCachedOrigin(
       baseInput({
         context,
+        method,
         ifNoneMatch,
         dispatchUrl: new URL('https://voucha.ai/api/v1/localization?consumer=web&locales=en'),
       }),
@@ -178,13 +180,15 @@ describe('localization validators', () => {
   })
 })
 
-describe('anonymous cache probes', () => {
+describe('cache probes', () => {
   it.each([
-    ['/explore', 'web', 'text/html'],
-    ['/api/v1/countries', 'backend', 'application/json'],
+    ['/', 'web', 'text/html', 'anon'],
+    ['/review/great-card', 'web', 'text/html', 'bot'],
+    ['/rss/posts', 'backend', 'application/rss+xml', 'static'],
+    ['/api/v1/countries', 'backend', 'application/json', 'anon'],
   ] as const)(
     'distinguishes a cached %s response from a new fill without leaking the probe',
-    async (path, target, contentType) => {
+    async (path, target, contentType, audience) => {
       let stored: Response | undefined
       const context = buildContext(request => {
         const probe = request.headers.get('x-voucha-internal-fill-probe')
@@ -201,6 +205,8 @@ describe('anonymous cache probes', () => {
       const input = baseInput({
         context,
         target,
+        audience,
+        botTier: audience === 'bot' ? 'unknown' : null,
         dispatchUrl: new URL(path, 'https://voucha.ai'),
         env: { CACHE_PLACEHOLDER_NONCE: 'placeholder-secret-safely-over-32-chars' },
       })

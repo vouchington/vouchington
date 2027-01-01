@@ -1,6 +1,6 @@
 'use client'
 
-import type { Dismissal } from '@/hooks/use-guarded-dismissal'
+import type { Dismissal } from '@vouchington/react-unsaved-changes'
 import { Button } from '@/components/ui/button'
 import { DialogFooter } from '@/components/ui/dialog'
 import { Label } from '@/components/ui/label'
@@ -8,6 +8,7 @@ import { UnsavedChangesGuard } from '@/components/shared/unsaved-changes-guard'
 import { Textarea } from '@/components/ui/textarea'
 import type { ReportableEntityType, ReportReason } from '@/lib/api/client/reports'
 import type { UseTurnstileTokenReturn } from '@/hooks/use-turnstile-token'
+import { ReportedNoteQuote } from '@/components/moderation/reported-note-quote'
 import { ReportReasonFieldset } from './report-reason-fieldset'
 import { TurnstileField } from './turnstile-field'
 import { useTranslations } from '@/lib/i18n/use-translations'
@@ -15,6 +16,7 @@ import { useTranslations } from '@/lib/i18n/use-translations'
 interface ReportDialogFormProps {
   dismissal?: React.RefObject<Dismissal | null>
   entityType: ReportableEntityType
+  reportedNote?: string
   reason: ReportReason | null
   canFlagForProof?: boolean
   canReportOrdinary?: boolean
@@ -31,6 +33,7 @@ interface ReportDialogFormProps {
 export function ReportDialogForm({
   dismissal,
   entityType,
+  reportedNote,
   reason,
   onSelectReason,
   canFlagForProof,
@@ -49,6 +52,16 @@ export function ReportDialogForm({
       onSubmit={onSubmit}
       className='space-y-4'
     >
+      {reportedNote ? (
+        <div className='space-y-1'>
+          <ReportedNoteQuote
+            note={reportedNote}
+            className='line-clamp-6'
+          />
+          <p className='text-xs text-muted-foreground'>{t('shared.reportedNote.sentWithReport')}</p>
+        </div>
+      ) : null}
+
       <ReportReasonFieldset
         disabled={submitting}
         entityType={entityType}

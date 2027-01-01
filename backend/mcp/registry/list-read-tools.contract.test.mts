@@ -51,17 +51,26 @@ async function makeInOrder(ownerUserId: string, label: string, visibilities: Vis
 describe('read_my_lists.get and read_my_lists.list — real DB', () => {
   let owner: McpContractCaller
   let stranger: McpContractCaller
+  let strangerUser: Awaited<ReturnType<typeof createTestUser>>
   let lists: Record<'public' | 'unlisted' | 'private' | 'strangers' | 'removed', string>
 
   const getList = (list_id: string, who = owner, scopes: Scopes = READ) =>
     callStructuredMcpTool(who, 'read_my_lists', optionArgs('get', { list_id }), scopes)
   const myLists = (args: Body = {}, who = owner, scopes: Scopes = READ) =>
     callStructuredMcpTool(who, 'read_my_lists', optionArgs('list', args), scopes) as Promise<Page>
+  const followedLists = (args: Body = {}, who = owner, scopes: Scopes = READ) =>
+    callStructuredMcpTool(
+      who,
+      'read_my_lists',
+      optionArgs('following', args),
+      scopes,
+    ) as Promise<Page>
 
   beforeAll(async () => {
-    ;[owner, stranger] = (await Promise.all([createTestUser(), createTestUser()])).map(
-      asCaller,
-    ) as McpContractCaller[]
+    const [ownerUser, createdStranger] = await Promise.all([createTestUser(), createTestUser()])
+    strangerUser = createdStranger
+    owner = asCaller(ownerUser)
+    stranger = asCaller(createdStranger)
     const pub = await make(owner.id, 'Public', 'public', 'Open reading')
     const unlisted = await make(owner.id, 'Unlisted', 'unlisted')
     const priv = await make(owner.id, 'Private', 'private', 'Secret plans')
@@ -221,6 +230,18 @@ describe('read_my_lists.get and read_my_lists.list — real DB', () => {
 
     it('refuses a malformed cursor', async () => {
       expect(await myLists({ after: 'not-a-cursor' })).toEqual(INVALID_CURSOR)
+    })
+  })
+
+  describe('read_my_lists.following', () => {
+    it('returns only followed public lists', async () => {
+      const request = createRequest()
+      await request.authenticateAs(strangerUser)
+      await request.put(`/api/v1/bookmarks/list/${lists.public}/follow`).expect(200)
+
+      const page = await followedLists({}, stranger)
+      expect(ids(page)).toEqual([lists.public])
+      expect(page.results[0]?.visibility).toBe('public')
     })
   })
 })

@@ -63,7 +63,7 @@ export function mcpRssFeedItemSchema(details = false) {
       title: { type: 'string' },
       markdown: { type: 'string' },
       url: pickProperties('ViewUrl', ['url']).url!,
-      guid: pickProperties('ViewRssFeedItem', ['guid']).guid!,
+      guid: { type: 'string' },
       published_at: pickProperties('ViewRssFeedItem', ['published_at']).published_at!,
       rss_feed_id: pickProperties('ViewRssFeed', ['id']).id!,
       rss_feed_title: pickProperties('ViewRssFeed', ['title']).title!,

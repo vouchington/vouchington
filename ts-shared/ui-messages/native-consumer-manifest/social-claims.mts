@@ -130,6 +130,8 @@ export const SOCIAL_CLAIMS = [
   { key: 'shared.relationLimit.importResult', consumers: ['dotnet', 'swift'] },
   { key: 'shared.relationLimit.importSkipped', consumers: ['dotnet', 'swift'] },
   { key: 'shared.relationLimit.subscribe', consumers: ['dotnet', 'swift'] },
+  { key: 'shared.reportedNote.label', consumers: ['dotnet', 'swift'], pending: true },
+  { key: 'shared.reportedNote.sentWithReport', consumers: ['dotnet', 'swift'], pending: true },
   { key: 'shared.shareWithNote', consumers: ['dotnet', 'swift'], pending: true },
   { key: 'shared.user.deletedUser', consumers: ['dotnet', 'swift'] },
   { key: 'shared.user.unnamedUser', consumers: ['dotnet', 'swift'], pending: true },

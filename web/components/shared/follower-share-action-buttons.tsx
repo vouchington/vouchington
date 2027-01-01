@@ -1,6 +1,6 @@
 'use client'
 
-import type { ReactNode } from 'react'
+import type { ReactNode, RefObject } from 'react'
 import * as Sentry from '@sentry/nextjs'
 import { Button } from '@/components/ui/button'
 import {
@@ -33,6 +33,8 @@ interface FollowerShareActionButtonsProps {
   menuLeadingItems?: ReactNode
   /** Override the `data-pw` attribute on the compact trigger button. */
   dataPw?: string
+  /** Receives the compact trigger button. */
+  menuButtonRef?: RefObject<HTMLButtonElement | null>
 }
 
 export function FollowerShareActionButtons({
@@ -45,6 +47,7 @@ export function FollowerShareActionButtons({
   onShare,
   menuLeadingItems,
   dataPw = 'follower-share-more-actions-button',
+  menuButtonRef,
 }: FollowerShareActionButtonsProps) {
   const t = useTranslations()
   // The server renders the compact trigger before its menu handler attaches, so a click that
@@ -58,7 +61,10 @@ export function FollowerShareActionButtons({
     return (
       <div className={className}>
         <DropdownMenu>
-          <DropdownMenuTrigger asChild>
+          <DropdownMenuTrigger
+            asChild
+            ref={menuButtonRef}
+          >
             <Button
               type='button'
               variant='ghost'

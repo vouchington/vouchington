@@ -51,7 +51,9 @@ app
     })
     const currentUser = await requireAuth(
       ctx,
-      'PUT:/api/v1/bookmarks/:entityType/:entityId/:predicate',
+      ctx.params.predicate === 'read'
+        ? 'PUT:/api/v1/bookmarks/:entityType/:entityId/read'
+        : 'PUT:/api/v1/bookmarks/:entityType/:entityId/:predicate',
     )
     assertNotSuspended(currentUser)
     const viewer = ctx.req.headers['x-expected-viewer-id']
@@ -76,7 +78,9 @@ app
   .delete(async (ctx: Context) => {
     const currentUser = await requireAuth(
       ctx,
-      'DELETE:/api/v1/bookmarks/:entityType/:entityId/:predicate',
+      ctx.params.predicate === 'read'
+        ? 'DELETE:/api/v1/bookmarks/:entityType/:entityId/read'
+        : 'DELETE:/api/v1/bookmarks/:entityType/:entityId/:predicate',
     )
     assertNotSuspended(currentUser)
     const viewer = ctx.req.headers['x-expected-viewer-id']

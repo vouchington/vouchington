@@ -41,6 +41,12 @@ export const relationLimitsRegistryEntry = defineDynamicConfigNamespace({
       maxValue: relationLimitsMaxValues.follow_post,
       integer: true,
     },
+    follow_list: {
+      description: 'Maximum active public list follows per user.',
+      minValue: 1,
+      maxValue: relationLimitsMaxValues.follow_list,
+      integer: true,
+    },
     subscribe_user: {
       description: 'Maximum active subscribe user relations per user.',
       minValue: 1,

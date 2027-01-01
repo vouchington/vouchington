@@ -2,7 +2,7 @@ import { validateTopicSearchTerms } from '@services/search-params'
 import { getNewsListingSidecars } from '@services/stories/news-caches'
 import { streamJsonObject, type Context } from '@jongleberry/api-server'
 import { indexById } from '@modules/utils'
-import { rssItemResponse } from '@voucha/api/rss-response'
+import { rssFeedItemResponse } from '@services/rss-feed-items/item-response'
 import { proxyThumbnailUrls } from '@services/rss-feed-items'
 import { electionVotesMapToRecord } from '@modules/utils/collections'
 import { getBookmarkMapsForEntityGroups } from '@services/bookmarks/get'
@@ -25,7 +25,7 @@ import {
   getStoriesByIdBatch,
 } from '@services/stories'
 import { parseBooleanish, parseNumberParams } from '@ts-shared/utils/query'
-import { getRssFeedPageContent } from '@services/markdown/rss-feed-items'
+import { renderRssFeedItemContentHtml } from '@services/markdown/rss-feed-items'
 import app from '../../../app.mts'
 import { requireAuth } from '../../../response-helpers.mts'
 import { collectNonPrimaryStoryItemIds } from './story-member-item-ids.mts'
@@ -83,7 +83,6 @@ app.route('/api/v1/feeds/rss_feed_items/:feed_type').get(async (ctx: Context) =>
   }
 
   const result = await getRssFeedItemFeedIds(currentUser, options)
-  const includeContent = parseBooleanish(ctx.query.include_content)
   const rssFeedItemIds = result.results.map(r => r.entity_id)
   const storyIds = [
     ...new Set(result.results.flatMap(r => (r.story_id !== null ? [r.story_id] : []))),
@@ -122,7 +121,7 @@ app.route('/api/v1/feeds/rss_feed_items/:feed_type').get(async (ctx: Context) =>
   })
 
   const output: Record<string, unknown> = {
-    ...getRssFeedPageContent(itemsPromise, rssFeedItemIds, includeContent),
+    rss_feed_item_content_html: itemsPromise.then(renderRssFeedItemContentHtml),
     results: result.results,
     page_info: result.page_info,
     stories: indexById(storiesArr),
@@ -130,7 +129,7 @@ app.route('/api/v1/feeds/rss_feed_items/:feed_type').get(async (ctx: Context) =>
     story_expansions: storyExpansions,
     story_post_ids: storyPostIds,
     rss_feed_items: itemsPromise.then(items =>
-      indexById(items.map(item => (item == null ? item : rssItemResponse(item)))),
+      indexById(items.map(item => (item == null ? item : rssFeedItemResponse(item)))),
     ),
     rss_feed_item_thumbnail_url: itemsPromise.then(items =>
       proxyThumbnailUrls(items.filter((item): item is NonNullable<typeof item> => item != null)),

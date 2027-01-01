@@ -1,5 +1,6 @@
 'use client'
 
+import type { ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
 import dynamic from 'next/dynamic'
 import { ScoreVote } from '@/components/votes/score-vote'
@@ -33,6 +34,8 @@ interface PostDetailActionsProps {
   initialSaved?: boolean
   initialHidden?: boolean
   onDiscussionCreated?: (href: string) => void
+  /** The Mark unread control, placed after the other actions. */
+  readAction?: ReactNode
 }
 
 const EntityBookmarkButton = dynamic<Parameters<typeof EntityBookmarkButtonComponent>[0]>(() =>
@@ -120,6 +123,7 @@ export function PostDetailActions(props: PostDetailActionsProps) {
           source={props.post.discussionSource}
         />
       )}
+      {props.readAction}
     </div>
   )
 }

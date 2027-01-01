@@ -11,7 +11,7 @@ import { setPublicCacheHeaders } from '../../cache-headers.mts'
 import { streamJsonObject, type Context } from '@jongleberry/api-server'
 import { getOptionalAuthAndRateLimit, validateRequestContract } from '../../response-helpers.mts'
 import { searchRssFeedItems, proxyThumbnailUrls } from '@services/rss-feed-items'
-import { rssItemResponse } from '@voucha/api/rss-response'
+import { rssFeedItemResponse } from '@services/rss-feed-items/item-response'
 import { renderRssFeedItemContentHtml } from '@services/markdown/rss-feed-items'
 import { searchRssFeedItemsCached } from '@services/entity-fetch/search-caches'
 import {
@@ -113,7 +113,7 @@ app.route('/api/v1/rss-feed-items').get(async (ctx: Context) => {
     results: searchResult.results,
     page_info: searchResult.page_info,
     rss_feed_items: itemsPromise.then(items =>
-      indexById(items.map(item => (item == null ? item : rssItemResponse(item)))),
+      indexById(items.map(item => (item == null ? item : rssFeedItemResponse(item)))),
     ),
     rss_feed_item_elections: electionsPromise,
     rss_feed_item_content_html: itemsPromise.then(items =>

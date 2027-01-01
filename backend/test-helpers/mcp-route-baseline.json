@@ -1343,7 +1343,7 @@
     "I119": [["description", "name", "visibility"]],
     "I120": [["handle", "link_type", "name", "url"]],
     "I121": [["label", "referral_program_id", "url"]],
-    "I122": [["entity_id", "entity_type", "idempotency_key", "note", "reason"]],
+    "I122": [["delivery_id", "entity_id", "entity_type", "idempotency_key", "note", "reason"]],
     "I124": [
       [
         "credit_score_range",
@@ -3309,6 +3309,19 @@
         "operation": {
           "tool": "read_my_lists",
           "option": "containing"
+        },
+        "decision": false
+      }
+    ],
+    "GET:/api/v1/lists/following": [
+      {
+        "audience": "user",
+        "facts": "F51",
+        "inputFields": "I005",
+        "requestBodyFields": null,
+        "operation": {
+          "tool": "read_my_lists",
+          "option": "following"
         },
         "decision": false
       }

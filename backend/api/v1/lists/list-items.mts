@@ -34,6 +34,7 @@ app.route('/api/v1/lists/:id/items').get(async (ctx: Context) => {
   const listId = validateUUIDParam(ctx, 'id')
   const list = await getListForWrite(listId)
   const currentUserId = currentUser?.id ?? null
+  setAnonymousPublicCacheHeaders(ctx, currentUser)
   ctx.assert(list && currentUserCanViewList(currentUserId, list), 404, 'List not found')
 
   const {
@@ -59,8 +60,6 @@ app.route('/api/v1/lists/:id/items').get(async (ctx: Context) => {
       : {}),
     ...(read !== undefined && currentUser ? { read } : {}),
   })
-
-  setAnonymousPublicCacheHeaders(ctx, currentUser)
 
   ctx.setType('json')
   await ctx.pipeline(

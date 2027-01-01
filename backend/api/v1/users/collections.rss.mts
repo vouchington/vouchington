@@ -7,7 +7,7 @@ import { attachRssFeedProvenance } from '@services/content-provenance'
 import { getUserRssFeedsCollection, getUserRssFeedItemsCollection } from '@services/entity-fetch'
 import { buildRssFeedSidecars, proxyRssFeedCoverArt } from '@services/rss-feeds'
 import { getRssFeedItemEmbedsByItems, proxyThumbnailUrls } from '@services/rss-feed-items'
-import { proxyRssFeedItemCoverArt } from '@services/rss-feed-items/proxy-cover-art'
+import { rssFeedItemResponse } from '@services/rss-feed-items/item-response'
 import { isAdminUser } from '@services/users'
 import { getRssFeedItemHackerNewsSummaries } from '@services/urls/hacker-news-sidecars'
 import { getOptionalAuthAndRateLimit } from '../../response-helpers.mts'
@@ -75,7 +75,7 @@ app.route('/api/v1/users/:idOrSlug/rss-feeds/:listType').get(async (ctx: Context
     ),
   }))
   const sidecars = await buildRssFeedSidecars(collection.results, resolved.currentUser)
-  applyCacheHeaders(ctx, !isPrivate, resolved.currentUser)
+  applyCacheHeaders(ctx, !isPrivate, resolved.currentUser, resolved.owner)
   ctx.json({ ...collection, ...sidecars })
 })
 
@@ -106,21 +106,20 @@ app.route('/api/v1/users/:idOrSlug/rss-feed-items/:listType').get(async (ctx: Co
     after,
     mediaType,
   })
-  const proxiedResults = collection.results.map(proxyRssFeedItemCoverArt)
 
   const [rssFeedItemEmbeds, rssFeedItemHackerNewsReferences] = await Promise.all([
     getRssFeedItemEmbedsByItems(
-      proxiedResults,
+      collection.results,
       {},
       isAdminUser(resolved.currentUser) ? 'administrator' : 'public',
     ),
-    getRssFeedItemHackerNewsSummaries(proxiedResults),
+    getRssFeedItemHackerNewsSummaries(collection.results),
   ])
 
   ctx.json({
     ...collection,
-    results: proxiedResults,
-    rss_feed_item_thumbnail_url: proxyThumbnailUrls(proxiedResults),
+    results: collection.results.map(rssFeedItemResponse),
+    rss_feed_item_thumbnail_url: proxyThumbnailUrls(collection.results),
     rss_feed_item_embeds: rssFeedItemEmbeds,
     rss_feed_item_hacker_news_references: rssFeedItemHackerNewsReferences,
   })

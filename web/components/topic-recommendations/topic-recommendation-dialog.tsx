@@ -1,6 +1,6 @@
 'use client'
 
-import { useGuardedDismissal } from '@/hooks/use-guarded-dismissal'
+import { useGuardedDismissal } from '@vouchington/react-unsaved-changes'
 import { UnsavedChangesGuard } from '@/components/shared/unsaved-changes-guard'
 import { buildEditableState } from './topic-recommendation-editable-state'
 import {

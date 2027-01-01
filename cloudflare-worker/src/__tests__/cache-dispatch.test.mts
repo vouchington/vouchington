@@ -40,7 +40,7 @@ const baseInput = (
 })
 
 describe('dispatchToCachedOrigin', () => {
-  it('sends only x-request-id when there is no bot-tier signal to relay', async () => {
+  it('sends the request ID, language and probe when there is no bot-tier signal to relay', async () => {
     let capturedRequest: Request | undefined
     const context = buildContext(request => {
       capturedRequest = request
@@ -61,7 +61,8 @@ describe('dispatchToCachedOrigin', () => {
     expect(capturedRequest?.headers.get('cookie')).toBeNull()
     expect(capturedRequest?.headers.get('x-request-id')).toBe('test-request-id')
     expect(capturedRequest?.headers.get('accept-language')).toBe('en')
-    expect([...(capturedRequest?.headers.entries() ?? [])]).toHaveLength(2)
+    expect(capturedRequest?.headers.has('x-voucha-internal-fill-probe')).toBe(true)
+    expect([...(capturedRequest?.headers.entries() ?? [])]).toHaveLength(3)
   })
 
   it('relays bot tier and IP as headers only when botTier is "unknown" — never via props', async () => {
@@ -86,7 +87,7 @@ describe('dispatchToCachedOrigin', () => {
     expect(capturedRequest?.headers.get('x-voucha-dispatch-bot-tier')).toBe('unknown')
     expect(capturedRequest?.headers.get('x-voucha-dispatch-ip')).toBe('1.2.3.4')
     expect(capturedRequest?.headers.get('accept-language')).toBe('en')
-    expect([...(capturedRequest?.headers.entries() ?? [])]).toHaveLength(4)
+    expect([...(capturedRequest?.headers.entries() ?? [])]).toHaveLength(5)
     expect(capturedProps).toEqual({ audience: 'anon', isRsc: false })
   })
 
@@ -115,7 +116,7 @@ describe('dispatchToCachedOrigin', () => {
     expect(capturedRequest?.headers.get('x-voucha-dispatch-bot-tier')).toBeNull()
     expect(capturedRequest?.headers.get('x-voucha-dispatch-ip')).toBe('1.2.3.4')
     expect(capturedRequest?.headers.get('accept-language')).toBe('en')
-    expect([...(capturedRequest?.headers.entries() ?? [])]).toHaveLength(3)
+    expect([...(capturedRequest?.headers.entries() ?? [])]).toHaveLength(4)
   })
 
   it('relays the IP header for ordinary (non-bot) traffic too, since IP relay is not bot-gated', async () => {
@@ -129,7 +130,7 @@ describe('dispatchToCachedOrigin', () => {
 
     expect(capturedRequest?.headers.get('x-voucha-dispatch-bot-tier')).toBeNull()
     expect(capturedRequest?.headers.get('x-voucha-dispatch-ip')).toBe('5.6.7.8')
-    expect([...(capturedRequest?.headers.entries() ?? [])]).toHaveLength(3)
+    expect([...(capturedRequest?.headers.entries() ?? [])]).toHaveLength(4)
   })
 
   it('relays the gateway request ID as x-request-id for backend trace correlation', async () => {
@@ -255,9 +256,10 @@ describe('dispatchToCachedOrigin', () => {
     expect(response.headers.get('cache-control')).toBe('no-store, max-age=0, must-revalidate')
   })
 
-  it('applies minted session cookies from an anon-minted edge session', async () => {
+  it.each(['GET', 'HEAD'])('applies minted session cookies to %s', async method => {
     const response = await dispatchToCachedOrigin(
       baseInput({
+        method,
         edgeSession: {
           kind: 'anon-minted',
           dt: 'device-token',
@@ -282,12 +284,8 @@ describe('dispatchToCachedOrigin', () => {
     expect(response.headers.get('set-cookie')).toBeNull()
   })
 
-  // request-handler.mts's canDispatchToCache only ever dispatches target==='web'
-  // when CACHE_PLACEHOLDER_NONCE is configured, so this should be unreachable in
-  // production. Covered here to document that the invariant is enforced
-  // structurally: requireCachePlaceholderNonce throws rather than silently
-  // falling through with '', which would otherwise let rewritePlaceholderNonce
-  // insert the real nonce at every character boundary and corrupt the body.
+  // Web dispatch requires a configured placeholder. An empty replacement pattern would
+  // insert the real nonce at every character boundary and corrupt the document.
   it('throws when the placeholder secret is unset (should be unreachable in practice)', async () => {
     const context = buildContext(() =>
       Promise.resolve(new Response('ab', { headers: { 'content-type': 'text/html' } })),

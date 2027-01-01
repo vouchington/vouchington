@@ -10,13 +10,17 @@ import {
   getClassifierRetentionDays,
   getCopyrightTrustedFlaggerChangeRetentionDays,
   getDataRetentionLimits,
-  getProfileShareRetentionDays,
   getLongWindowLockRetryLimit,
   getMcpCallAuditRetentionDays,
   getSesBounceRetentionDays,
   getStripeLeftBillingReportRetentionDays,
   readDataRetentionField,
 } from '../config.mts'
+import {
+  getFollowerDeliveryRetentionDays,
+  getProfileShareRetentionDays,
+  getPrunedSendNoteRetentionDays,
+} from '../follower-retention-windows.mts'
 
 describe('getDataRetentionLimits', () => {
   it('bounds the profile share history without shortening delivery retention', () => {
@@ -28,6 +32,34 @@ describe('getDataRetentionLimits', () => {
     overrideDynamicConfigFieldsForTest(dataRetentionConfig, { profile_share_retention_days: 731 })
     expect(getProfileShareRetentionDays()).toBe(365)
   })
+  it('keeps a pruned send note for at least the delivery window', () => {
+    expect(getPrunedSendNoteRetentionDays()).toBe(90)
+    overrideDynamicConfigFieldsForTest(dataRetentionConfig, { pruned_send_note_retention_days: 1 })
+    expect(getPrunedSendNoteRetentionDays()).toBe(7)
+    overrideDynamicConfigFieldsForTest(dataRetentionConfig, {
+      pruned_send_note_retention_days: 91,
+    })
+    expect(getPrunedSendNoteRetentionDays()).toBe(90)
+  })
+
+  it('floors the other follower windows at the configured delivery window', () => {
+    expect(getFollowerDeliveryRetentionDays()).toBe(7)
+    overrideDynamicConfigFieldsForTest(dataRetentionConfig, {
+      follower_delivery_retention_days: 45,
+      profile_share_retention_days: 10,
+      pruned_send_note_retention_days: 10,
+    })
+    expect(getFollowerDeliveryRetentionDays()).toBe(45)
+    expect(getProfileShareRetentionDays()).toBe(45)
+    expect(getPrunedSendNoteRetentionDays()).toBe(45)
+    for (const outOfRange of [1, 91]) {
+      overrideDynamicConfigFieldsForTest(dataRetentionConfig, {
+        follower_delivery_retention_days: outOfRange,
+      })
+      expect(getFollowerDeliveryRetentionDays()).toBe(7)
+    }
+  })
+
   it('never shortens classifier retention below the owner window', () => {
     overrideDynamicConfigFieldsForTest(dataRetentionConfig, { classifier_retention_days: 1 })
     expect(getClassifierRetentionDays()).toBe(90)

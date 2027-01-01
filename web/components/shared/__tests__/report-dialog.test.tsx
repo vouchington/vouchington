@@ -18,15 +18,47 @@ describe('ReportDialog', () => {
     sessionStorage.clear()
   })
 
-  it('fits a long share quote in the report without splitting an emoji', () => {
-    const prefix = 'a'.repeat(998)
+  it('quotes the reported note and sends its delivery, not its text', async () => {
+    mockSubmitReport.mockResolvedValue({ report: { id: 'report', status: 'pending' } })
     render(
       <ReportDialog
         {...defaultProps}
-        initialNote={`${prefix}😃more text`}
+        entityType='user'
+        entityId='sender-1'
+        reportedNote={{ deliveryId: 'delivery-1', text: 'Rude words' }}
       />,
     )
-    expect(screen.getByRole('textbox')).toHaveValue(`${prefix}…`)
+    expect(screen.getByText('Rude words')).toHaveAttribute('dir', 'auto')
+    expect(screen.getByRole('textbox')).toHaveValue('')
+
+    fireEvent.click(screen.getByRole('radio', { name: 'Harassment' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Submit report' }))
+
+    expect(await screen.findByText(/report submitted/i)).toBeInTheDocument()
+    expect(mockSubmitReport).toHaveBeenCalledWith(
+      expect.objectContaining({ entityId: 'sender-1', deliveryId: 'delivery-1', note: undefined }),
+    )
+  })
+
+  it('keeps a second note from the same sender reportable', async () => {
+    mockSubmitReport.mockResolvedValue({ report: { id: 'report', status: 'pending' } })
+    const dialog = (deliveryId: string) => (
+      <ReportDialog
+        {...defaultProps}
+        entityType='user'
+        entityId='sender-1'
+        reportedNote={{ deliveryId, text: deliveryId }}
+      />
+    )
+    const { rerender } = render(dialog('delivery-1'))
+    fireEvent.click(screen.getByRole('radio', { name: 'Spam' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Submit report' }))
+    expect(await screen.findByText(/report submitted/i)).toBeInTheDocument()
+
+    rerender(dialog('delivery-2'))
+    expect(screen.getByRole('button', { name: 'Submit report' })).toBeInTheDocument()
+    rerender(dialog('delivery-1'))
+    expect(screen.getByText(/report submitted/i)).toBeInTheDocument()
   })
 
   it('renders reason radios when open', () => {

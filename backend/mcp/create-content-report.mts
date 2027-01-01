@@ -20,6 +20,7 @@ type Args = {
   entity_id: string
   reason: string
   note?: string | null
+  delivery_id?: string
 }
 
 type Result = {
@@ -40,7 +41,7 @@ const tool: Tool<Args, Result> = {
     name: 'create_content_report',
     type: 'function',
     description:
-      'Report a post, comment, user, hostname or RSS item to moderators. Copyright claims use the copyright process. An open report on the same entity is updated (is_duplicate true). The optional note is at most 1000 characters. vote_manipulation applies only to posts.',
+      'Report a post, comment, user, hostname or RSS item to moderators. Copyright claims use the copyright process. An open report on the same target is updated (is_duplicate true). With delivery_id, a user report covers that one sender note. The note is at most 1000 characters. vote_manipulation applies only to posts.',
     parameters: {
       type: 'object',
       properties: {
@@ -56,6 +57,11 @@ const tool: Tool<Args, Result> = {
         },
         reason: { type: 'string', enum: [...MODERATION_REPORT_REASONS] },
         note: { type: 'string', description: 'Optional context for the moderators.' },
+        delivery_id: {
+          type: 'string',
+          format: 'uuid',
+          description: 'Your notification or feed entry id with the sender note',
+        },
       },
       required: ['idempotency_key', 'entity_type', 'entity_id', 'reason'],
       additionalProperties: false,
@@ -92,6 +98,7 @@ const tool: Tool<Args, Result> = {
       entityId,
       reason: args.reason,
       note: args.note,
+      deliveryId: args.delivery_id,
     })
     return admitDelegatedCreate({
       authority,

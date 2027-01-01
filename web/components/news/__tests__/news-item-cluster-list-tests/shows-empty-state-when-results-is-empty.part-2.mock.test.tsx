@@ -1,3 +1,4 @@
+import '@/test-helpers/components/shared/markdown-highlighter.mock-support'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { fireEvent, render, screen } from '@testing-library/react'
@@ -40,6 +41,10 @@ vi.mock(import('@/components/shared/hide-button'), () => ({
 
 vi.mock(import('@/components/shared/follower-share-actions'), () => ({
   FollowerShareActions: () => <div data-testid='follower-share-actions' />,
+}))
+
+vi.mock(import('@/components/lists/add-to-list-menu-item'), () => ({
+  AddToListMenuItem: () => <span hidden />,
 }))
 
 vi.mock(import('@/components/shared/report-menu-item'), () => ({
@@ -114,8 +119,6 @@ const makeItem = (id: string, title: string) =>
     id,
     published_at: '2025-01-15T10:00:00Z',
     data: {
-      link: `https://example.com/${id}`,
-      guid: `guid-${id}`,
       title,
       description: `Excerpt for ${title}.`,
     },

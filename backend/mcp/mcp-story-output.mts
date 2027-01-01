@@ -49,8 +49,9 @@ export function mcpStorySchema() {
 }
 
 /**
- * The published schema of an `McpStoryItem`. The ids, guid, URL and dates come from the generated
- * RSS item contract; the title and markdown are sanitized text the tool builds itself.
+ * The published schema of an `McpStoryItem`. The ids, URL and dates come from the generated
+ * RSS item contract; the guid, which the API does not send, and the sanitized title and markdown
+ * are declared here.
  */
 export function mcpStoryItemSchema() {
   return objectSchema(
@@ -60,7 +61,7 @@ export function mcpStoryItemSchema() {
       title: { type: 'string' },
       markdown: { type: 'string' },
       url: pickProperties('ViewUrl', ['url']).url!,
-      guid: pickProperties('ViewRssFeedItem', ['guid']).guid!,
+      guid: { type: 'string' },
       published_at: pickProperties('ViewRssFeedItem', ['published_at']).published_at!,
       rss_feed_id: pickProperties('ViewRssFeed', ['id']).id!,
       rss_feed_title: pickProperties('ViewRssFeed', ['title']).title!,

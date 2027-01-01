@@ -67,6 +67,31 @@ describe('NotificationRow', () => {
     expect(screen.queryByText('You have been invited to join a household.')).not.toBeInTheDocument()
   })
 
+  it.each([false, true])(
+    'gives a sender note its own language and direction (compact: %s)',
+    compact => {
+      render(
+        <NotificationRow
+          notification={{
+            ...baseNotification,
+            entity_type: 'rss_feed_item',
+            kind: 'rss_item_manual_send',
+          }}
+          hydration={{ public_texts: { 'notif-1': 'مرحبا' } }}
+          onOpen={vi.fn<() => void>()}
+          onDelete={vi.fn<() => void>()}
+          compact={compact}
+        />,
+      )
+
+      expect(screen.getByText('مرحبا')).toHaveAttribute('dir', 'auto')
+      expect(screen.getByText('مرحبا')).toHaveAttribute('lang', '')
+      // The note is a block of its own, so its direction never reorders the app's sentence.
+      expect(screen.getByText('مرحبا').textContent).toBe('مرحبا')
+      expect(screen.getByText('مرحبا').parentElement?.tagName).toBe('BUTTON')
+    },
+  )
+
   describe('non-compact mode', () => {
     it('renders the title and calls onOpen when the main button is clicked', () => {
       const onOpen = vi.fn<VitestLooseMock>()

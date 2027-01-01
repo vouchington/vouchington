@@ -22,7 +22,7 @@ import { recordCreatedPostPublicationChange } from './create/publication-change.
 import sql from 'sql-template-strings'
 import { persistPostSourceUrlRelation } from './create/source-url-relation.mts'
 import { lockActivePostAuthorImageAdmission } from './create/active-author.mts'
-import { enqueueReconcileMediaDeliveryRegistry } from '@queues/notifications/enqueues'
+import { enqueueSyncMediaDeliveryRegistryImages } from '@queues/notifications/enqueues'
 import { assertDelegatedPostActorActive } from './authorization.mts'
 import { finalizePreparedPost } from './create/finalize.mts'
 import { assertPostingCooldown } from './create/posting-cooldown.mts'
@@ -184,7 +184,8 @@ export const preparePostWithCommunityReviews = async (
   )
   const response = { post: post!, communityReviews }
   const finalize = async () => {
-    void enqueueReconcileMediaDeliveryRegistry()
+    if (updates.images?.length)
+      void enqueueSyncMediaDeliveryRegistryImages(updates.images.map(image => image.image_id))
     return finalizePreparedPost({
       communityReviews,
       post: post!,

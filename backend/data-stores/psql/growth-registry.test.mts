@@ -57,6 +57,18 @@ describe('schema growth classification', () => {
     expect(EXPLICIT_BOUNDED_TABLES.get('notification_push_intents')).toContain(
       'capped daily retention sweeps',
     )
+    expect(UNBOUNDED_UNPARTITIONED_TABLES.has('notification_push_intents')).toBe(false)
+    expect(
+      buildSchemaGrowthRegistry(new Map([['notification_push_intents', uuidv7Identity]])),
+    ).toEqual([
+      expect.objectContaining({
+        table: 'notification_push_intents',
+        growth: 'bounded',
+        partition: null,
+        noPartitionRationale: expect.stringContaining('Pending intents older than 30 days'),
+        reconsiderPartitioningWhen: 'If the documented bounded-cardinality invariant changes.',
+      }),
+    ])
     expect(EXPLICIT_BOUNDED_TABLES.get('notification_push_intent_subscription_receipts')).toContain(
       'cascade',
     )

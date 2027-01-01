@@ -2,15 +2,21 @@ import { createBackgroundBulkEnqueue, createBackgroundEnqueue } from '@queues/ba
 import type {
   ReconcileMediaDeliveryRegistryData,
   ReplayMediaDeliveryRegistryData,
+  SyncMediaDeliveryRegistryImageData,
 } from '@queues/background/enqueues/notifications-domain'
 import {
   NOTIFICATIONS_APPLY_MEDIA_REGISTRY_RECORD_JOB,
   NOTIFICATIONS_RECONCILE_MEDIA_REGISTRY_JOB,
   NOTIFICATIONS_REPLAY_MEDIA_REGISTRY_JOB,
 } from '@queues/background/enqueues/notifications-jobs'
+import { NOTIFICATIONS_SYNC_MEDIA_REGISTRY_IMAGE_JOB } from '@queues/background/enqueues/sync-media-registry-image-job'
 import type { EnqueueReturnType } from '@voucha/types'
 
-export type { ReconcileMediaDeliveryRegistryData, ReplayMediaDeliveryRegistryData }
+export type {
+  ReconcileMediaDeliveryRegistryData,
+  ReplayMediaDeliveryRegistryData,
+  SyncMediaDeliveryRegistryImageData,
+}
 const FIVE_MINUTES_MS = 5 * 60 * 1000
 
 /** One batched add of apply-record jobs, each with its own per-record dedup id. */
@@ -82,3 +88,34 @@ export function enqueueReplayMediaDeliveryRegistry(
     },
   })
 }
+
+/** One batched add of apply-record jobs keyed by record generation so a rapid retirement runs. */
+export const enqueueBulkApplyMediaDeliveryRegistryRecordGenerations = createBackgroundBulkEnqueue(
+  NOTIFICATIONS_APPLY_MEDIA_REGISTRY_RECORD_JOB,
+  (record: { mediaDeliveryRegistryRecordId: string; generation: string }) => ({
+    data: { mediaDeliveryRegistryRecordId: record.mediaDeliveryRegistryRecordId },
+    opts: {
+      deduplication: {
+        id: `media-delivery-registry:${record.mediaDeliveryRegistryRecordId}:${record.generation}`,
+        mode: 'simple' as const,
+      },
+    },
+  }),
+)
+
+// Not deduplicated: a save that lands while an earlier job for the same image is running would be
+// skipped and wait for the scheduled sweep. Repeat jobs are idempotent.
+const enqueueBulkSyncMediaRegistryImage = createBackgroundBulkEnqueue(
+  NOTIFICATIONS_SYNC_MEDIA_REGISTRY_IMAGE_JOB,
+  (imageId: string) => ({ data: { imageId } }),
+)
+
+export function enqueueSyncMediaDeliveryRegistryImages(
+  imageIds: readonly string[],
+): EnqueueReturnType {
+  return enqueueBulkSyncMediaRegistryImage([...new Set(imageIds)])
+}
+
+export const enqueueContinueSyncMediaDeliveryRegistryImage = createBackgroundEnqueue(
+  NOTIFICATIONS_SYNC_MEDIA_REGISTRY_IMAGE_JOB,
+)

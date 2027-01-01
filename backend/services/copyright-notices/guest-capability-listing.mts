@@ -1,4 +1,4 @@
-import { beginTransaction } from '@data-stores/psql'
+import { write } from '@data-stores/psql'
 import assert from 'http-assert'
 import sql from 'sql-template-strings'
 import type { PrivateUser } from '@services/users/types'
@@ -54,8 +54,6 @@ export async function listCopyrightGuestCapabilities(input: {
   }
   query.append(sql` LIMIT ${input.limit + 1}`)
   // Read the primary so a capability issued a moment ago appears when staff reload the list.
-  await using transaction = await beginTransaction()
-  const { rows } = await transaction<CopyrightGuestCapabilitySummary>(query)
-  await transaction.commit()
+  const { rows } = await write<CopyrightGuestCapabilitySummary>(query)
   return { results: rows.slice(0, input.limit), hasNextPage: rows.length > input.limit }
 }

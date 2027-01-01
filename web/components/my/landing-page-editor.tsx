@@ -11,6 +11,7 @@ import { useLandingPageEditorController } from './landing-page-editor-controller
 import { useTranslations } from '@/lib/i18n/use-translations'
 import type { LandingPageWithItems } from '@/types/landing-pages'
 import type { LandingPageCandidatesResponseBody } from '@/types/api-responses'
+import { PathBreadcrumbs } from '@/components/shared/path-breadcrumbs'
 
 interface Props {
   initialPage: LandingPageWithItems
@@ -30,6 +31,7 @@ export function LandingPageEditor({ initialPage, candidatesData, username }: Pro
       className='space-y-6'
       data-pw='landing-page-editor'
     >
+      <PathBreadcrumbs title={t('shared.pageTitle.editLandingPage')} />
       {ctrl.dirty && (
         <output className='text-sm font-medium'>{t('shared.landingPageEditor.unsaved')}</output>
       )}

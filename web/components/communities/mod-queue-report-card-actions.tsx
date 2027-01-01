@@ -49,7 +49,7 @@ export function ModQueueReportCardActions({
     handleEscalate,
     handleRelease,
     handleSendModmail,
-    sendingModmail,
+    modmails,
   } = reportActions
   const isBanEvasion = Boolean(report.community_ban_evasion)
   const claim = report.claim ?? null
@@ -175,8 +175,8 @@ export function ModQueueReportCardActions({
             <Button
               size='sm'
               variant='outline'
-              disabled={sendingModmail === report.id}
-              loading={sendingModmail === report.id}
+              disabled={modmails.has(report.id)}
+              loading={modmails.has(report.id)}
               onClick={() => {
                 void handleSendModmail(report)
               }}

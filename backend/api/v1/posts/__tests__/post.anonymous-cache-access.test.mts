@@ -162,7 +162,7 @@ describe('anonymous post detail cache access', () => {
     const stableGeneration = generation === (await getAnonymousCacheGeneration())
     const descendantHeadQueries = countCapturedQueriesByAnnotation(
       queries,
-      'getVisibleCommentDescendantIdsPage:heads',
+      'getVisibleCommentDescendantIdsPage',
     )
     expect(stableGeneration ? descendantHeadQueries : 0).toBe(0)
 

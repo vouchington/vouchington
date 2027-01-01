@@ -1,3 +1,4 @@
+import '@/test-helpers/components/path-breadcrumbs.mock-support'
 import type { ReactNode } from 'react'
 
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'

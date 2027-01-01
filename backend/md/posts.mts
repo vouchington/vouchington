@@ -17,6 +17,7 @@ import {
 } from '@services/posts/anonymous-snapshot'
 import type { Post } from '@services/posts/types'
 import { DEFAULT_UI_LOCALE } from '@ts-shared/languages/ui-locales'
+import { POST_PAGE_SEGMENTS } from '@ts-shared/utils/post-paths'
 import { markdownCopy } from './markdown-copy.mts'
 import { linkUserText } from './markdown-link.mts'
 import { canIndexMarkdownPost, getPostUrl } from './post-markdown.mts'
@@ -42,17 +43,30 @@ function getPostMarkdownBody(post: Post): string {
   return post.markdown
 }
 
-function parseTypeConstraint(value: unknown): string[] {
-  if (typeof value !== 'string') return []
-  return value.split(',').flatMap(v => {
-    const trimmed = v.trim()
-    return trimmed ? [trimmed] : []
-  })
+/** Every post list with a `.md` URL, and the type it is limited to. */
+const POST_LIST_TYPES = {
+  '/articles.md': 'article',
+  '/blog.md': 'blog_post',
+  '/discussions.md': 'discussion',
+  '/experiences.md': 'experience',
+  '/reviews.md': 'review',
+  '/stories.md': 'story',
+} as const
+
+app.route('/md/posts').get(ctx => sendPostList(ctx, ctx.query))
+app.route('/posts.md').get(ctx => sendPostList(ctx, ctx.query))
+for (const [path, postType] of Object.entries(POST_LIST_TYPES)) {
+  app.route(path).get(ctx => sendPostList(ctx, { ...ctx.query, post_types: postType }))
 }
 
-app.route('/md/posts').get(async (ctx: Context) => {
+app.route('/md/posts/:idOrSlug').get(ctx => sendPost(ctx))
+for (const [postType, segment] of Object.entries(POST_PAGE_SEGMENTS)) {
+  app.route(`/${segment}/:idOrSlug.md`).get(ctx => sendPost(ctx, postType))
+}
+
+async function sendPostList(ctx: Context, query: Context['query']): Promise<void> {
   const { shouldReturnEmpty, searchOptions } = await parsePostsSearchParams(
-    toSignedOutSearchQuery(ctx.query),
+    toSignedOutSearchQuery(query),
     getPaginationLimits(25),
     { anonymous: true },
   )
@@ -109,18 +123,14 @@ app.route('/md/posts').get(async (ctx: Context) => {
   }
 
   sendMarkdown(ctx, lines.join('\n'))
-})
+}
 
-app.route('/md/posts/:idOrSlug').get(async (ctx: Context) => {
+/** With `postType`, a post of another type is not found, as on that type's web page. */
+async function sendPost(ctx: Context, postType?: string): Promise<void> {
   // The snapshot cache is keyed by the id or slug, so a repeat request costs no resolution query.
   const { post } = await getAnonymousPostSnapshotByAnyCached(ctx.params.idOrSlug!, 'discovery')
   ctx.assert(post, 404, 'Post not found')
-  const postTypes = parseTypeConstraint(ctx.query.post_types)
-  ctx.assert(
-    postTypes.length === 0 || postTypes.includes(post.post_type ?? ''),
-    404,
-    'Post not found',
-  )
+  ctx.assert(!postType || post.post_type === postType, 404, 'Post not found')
   const election = await getPostElectionByIdCached(post.id)
   ctx.assert(canIndexMarkdownPost(post, election), 404, 'Post not found')
 
@@ -140,4 +150,4 @@ app.route('/md/posts/:idOrSlug').get(async (ctx: Context) => {
   })
 
   sendMarkdown(ctx, `${frontmatter}\n\n# ${title}\n\n${getPostMarkdownBody(post)}\n`)
-})
+}

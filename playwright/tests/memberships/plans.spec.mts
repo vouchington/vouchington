@@ -287,12 +287,12 @@ test.describe('Plans Page', () => {
     await expect(page.getByTestId('billing-portal-button-open-billing-portal')).toBeVisible()
 
     const sidebar = await ensureSidebarOpen(page)
+    await sidebar.getByTestId('sidebar-footer-more-toggle').click()
     await sidebar.getByTestId('footer-site-link-plans').click()
     await expect(page).toHaveURL('/plans')
     await expect(page.getByTestId('billing-portal-button-open-billing-portal')).toBeVisible()
 
     await page.getByTestId('billing-portal-button-open-billing-portal').click()
-
     await expect(page).toHaveURL(portalUrl)
     expect(capturedMethod).toBe('POST')
     expect(capturedBody).toStrictEqual({ return_url: '/plans' })

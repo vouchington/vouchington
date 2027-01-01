@@ -60,6 +60,10 @@ vi.mock(import('@/components/feed/manage-categories-menu-item'), () => ({
   ),
 }))
 
+vi.mock(import('@/components/lists/add-to-list-menu-item'), () => ({
+  AddToListMenuItem: () => <span hidden />,
+}))
+
 vi.mock(import('@/components/shared/report-menu-item'), () => ({
   ReportMenuItem: ({ entityType, entityId }: { entityType: string; entityId: string }) => (
     <button
@@ -141,7 +145,6 @@ describe('NewsItemCard', () => {
           id: 'rel-1',
           category_text: 'tech',
           topic: MOCK_TOPIC,
-          votes_score_net: 1,
         }),
       ],
     }
@@ -172,7 +175,6 @@ describe('NewsItemCard', () => {
           id: 'rel-1',
           category_text: 'tech',
           topic: MOCK_TOPIC,
-          votes_score_net: 1,
         }),
         makeRssFeedItemCategory({ category_text: 'Open Source' }),
       ],
@@ -230,7 +232,6 @@ describe('NewsItemCard', () => {
           id: 'rel-2',
           category_text: 'security',
           topic: OTHER_TOPIC,
-          votes_score_net: 1,
         }),
       ],
     }

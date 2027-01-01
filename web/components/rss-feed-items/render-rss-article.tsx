@@ -14,7 +14,6 @@ import { NewsItemActions } from '@/components/news/news-item-actions'
 import { NewsItemHeader } from '@/components/news/news-item-header'
 import type { Post } from '@/types/posts'
 import type { NewsCommunityDiscussionTarget } from '@/components/news/community-discussion-types'
-import { HackerNewsReferencesMenu } from '@/components/hacker-news/hacker-news-references-menu'
 import { getEffectiveContentLanguage } from '@ts-shared/languages/content-languages'
 import { selectEmbedPreview } from '@/lib/embeds/embed-preview'
 const EMPTY_RELATED_POSTS: Post[] = []
@@ -67,24 +66,21 @@ export function renderRssArticle({
           communityDiscussionUrls={[{ id: item.url.id, url: item.url.url }]}
           viewerBookmarks={viewerBookmarks}
           variant='modal-footer'
+          readAction={
+            <OpenedReadBookmark
+              key={item.id}
+              type='rss_feed_item'
+              id={item.id}
+              initialRead={viewerBookmarks?.read === true}
+            />
+          }
         />
       }
     >
       <div className='min-w-0 space-y-4'>
-        <OpenedReadBookmark
-          key={item.id}
-          type='rss_feed_item'
-          id={item.id}
-          initialRead={viewerBookmarks?.read === true}
-        />
         <NewsItemHeader
           item={item}
-          trailing={
-            <HackerNewsReferencesMenu
-              itemId={item.id}
-              references={response.rss_feed_item_hacker_news_references?.[item.id]}
-            />
-          }
+          hackerNewsReferences={response.rss_feed_item_hacker_news_references?.[item.id]}
         />
         <RssArticleContent
           item={item}

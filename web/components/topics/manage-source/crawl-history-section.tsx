@@ -24,7 +24,7 @@ export function CrawlHistorySection({
   const t = useTranslations()
   return (
     <section
-      className='bg-card p-6 shadow-sm dark:shadow-none sm:rounded-lg'
+      className='bg-card p-4 shadow-sm dark:shadow-none sm:rounded-lg'
       data-pw='crawl-history-section'
     >
       <h2 className='mb-4 text-xl font-semibold text-foreground'>

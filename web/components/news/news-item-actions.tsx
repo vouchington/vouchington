@@ -29,6 +29,8 @@ interface NewsItemActionsProps {
   leadingAction?: ReactNode
   /** Rendered as the last child with ml-auto (e.g. Next button in modal). */
   trailingAction?: ReactNode
+  /** The Mark unread control, placed after the other row actions. */
+  readAction?: ReactNode
   variant?: 'row' | 'modal-footer'
   hasStoryPost?: boolean
 }
@@ -44,6 +46,7 @@ export function NewsItemActions({
   leadingHref,
   leadingAction,
   trailingAction,
+  readAction,
   variant = 'row',
   hasStoryPost,
 }: NewsItemActionsProps) {
@@ -81,6 +84,7 @@ export function NewsItemActions({
         initialSaved={viewerBookmarks?.save === true}
         hasStoryPost={hasStoryPost}
         itemTitle={item.data.title}
+        readAction={readAction}
         vote={
           sharedVoteProps ? (
             <ScoreVote
@@ -96,9 +100,15 @@ export function NewsItemActions({
   return (
     <div
       data-pw='news-item-actions-row'
-      className='flex items-center gap-1 overflow-x-auto scrollbar-hide'
+      // The leading Show more link is borderless, so pull its padding back onto the text edge.
+      className={`@container flex items-center gap-0.5 overflow-x-auto scrollbar-hide sm:gap-1 ${leadingHref ? '-ml-2' : ''}`}
     >
-      {leadingHref ? <ShowMoreLink href={leadingHref} /> : null}
+      {leadingHref ? (
+        <ShowMoreLink
+          itemId={item.id}
+          href={leadingHref}
+        />
+      ) : null}
       {leadingAction}
       {sharedVoteProps ? (
         <ScoreVote
@@ -125,7 +135,9 @@ export function NewsItemActions({
         communityDiscussionTarget={communityDiscussionTarget}
         communityDiscussionUrls={effectiveCommunityUrls}
         itemTitle={item.data.title}
+        iconOnlyWhenNarrow
       />
+      {readAction}
       {trailingAction && <div className='ml-auto'>{trailingAction}</div>}
     </div>
   )

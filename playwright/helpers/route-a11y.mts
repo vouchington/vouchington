@@ -2,10 +2,14 @@ import { AxeBuilder } from '@axe-core/playwright'
 import { expect, type Page } from '@playwright/test'
 import { DESKTOP_VIEWPORT } from '@vouchington/playwright'
 import { navigateTo } from './hydration.mts'
+import { assertRouteMargins } from './route-sweep/layout-invariants.mts'
 import { assertPhoneSidebarAccessible, assertPopupsAccessible } from './route-a11y-popups.mts'
 import {
+  assertBreadcrumbTrail,
   discoverAppRoutePatterns,
+  isRoutePath,
   ROUTE_SWEEP_MOBILE_VIEWPORT,
+  ROUTE_SWEEP_WIDE_VIEWPORT,
   routeA11yCoverage,
   type RouteA11yViewer,
 } from './route-sweep/index.mts'
@@ -77,6 +81,7 @@ export async function assertNoA11yViolations(
   await page.setViewportSize(VIEWPORTS[viewer])
   await navigateTo(page, path)
   await assertPageOpened(page, route)
+  await assertBreadcrumbTrail(page, { pattern: route.pattern, label: path })
   // A color caught halfway through a transition or an opening menu fails the contrast rule.
   await page.addStyleTag({
     content: '*, ::before, ::after { transition: none !important; animation: none !important; }',
@@ -91,20 +96,18 @@ export async function assertNoA11yViolations(
   if (includeShell && viewer === 'administrator') {
     await assertPhoneSidebarAccessible(page, popupOptions)
   }
+  // The route sweep has no administrator, so this is where staff pages have their margins checked.
+  // It runs late because some of them load their tables after opening.
+  if (viewer === 'administrator') {
+    await assertRouteMargins(page, route, '320px')
+    await page.setViewportSize(ROUTE_SWEEP_WIDE_VIEWPORT)
+    await assertRouteMargins(page, route, `${ROUTE_SWEEP_WIDE_VIEWPORT.width}px`)
+    await page.setViewportSize(VIEWPORTS[viewer])
+  }
 
   await html.evaluate(element => element.classList.add('dark'))
   const dark = await new AxeBuilder({ page }).withRules(['color-contrast']).analyze()
   expectNoViolations(dark.violations, `${path} (dark theme)`)
-}
-
-/** Whether a URL is served by the page at this route pattern. A slug may replace an id. */
-export function isRoutePath(pathname: string, pattern: string): boolean {
-  const expected = pattern.split('/')
-  const actual = pathname.split('/')
-  return (
-    actual.length === expected.length &&
-    expected.every((part, index) => part.startsWith('[') || part === actual[index])
-  )
 }
 
 /** The not-found and error pages, and the target of a redirect, would hide a page that did not open. */

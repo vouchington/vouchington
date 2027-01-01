@@ -11,6 +11,7 @@ Load `react-rules` (no-mistakes), `ratchet-code:react-app-structure` and `ratche
 
 - A page renders inside the shared header pattern: `Breadcrumbs` from `@/components/ui/breadcrumb` with `buildBreadcrumbsForPath`, then a page header such as `AdminPageHeader` for staff pages. The `web/app/(reports)` folder follows this pattern.
 - Long words wrap by default in plain text. An item in a flex or grid row that shows a name, URL or other user text still needs `wrap-anywhere` or `min-w-0`, or it widens the page on a phone.
+- Side margins are 16px everywhere: page edge, aside gap, and inside cards, dialogs and table cells. The root layout adds the page margin and the 1440px cap, so a page adds neither. See [Margins](../../../docs/overview/architecture/web/DESIGN-SYSTEM.md#margins).
 
 ## Titles
 
@@ -55,7 +56,7 @@ When a pressed button disappears or is disabled, the browser drops the focus to 
 
 A user can start a second row before the first row's request finishes.
 
-- Either disable every row while one request runs (`disabled={deletingId !== null}`), or track each row with `useLoadingIds` and use `loadingIds.has(row.id)`. One id cannot track two rows: the second start unlocks the first row, and the first finish clears the second. The `web-row-request-tracks-each-row` ast-grep rule reports `disabled={deletingId === row.id}`; it cannot see an id compared in a child component or a reducer, so check those by hand.
+- Either disable every row while one request runs (`disabled={deletingId !== null}`), or track each row with `useLoadingIds` and use `loadingIds.has(row.id)`. One id cannot track two rows: the second start unlocks the first row, and the first finish clears the second. The `web-row-request-tracks-each-row` ast-grep rule reports `disabled={deletingId === row.id}`; it finds running ids by name (`deletingId`, `savingKey`, `actionSlug`), so check by hand an id with another name, such as `sendingModmail`, and one compared in a child component or a reducer.
 - When rows can overlap, test it: start two, finish the second, and expect the first to stay disabled.
 
 ## Phones
@@ -81,5 +82,5 @@ Content that has painted must not move when more HTML arrives or the page hydrat
 - For boundary changes compare production initial JavaScript and Flight bytes on the same route, locale and viewer state. Check first interaction after deferring code.
 
 - A new or changed page is covered by the route sweep: no app console errors, one `main`, a page-specific title, and no horizontal overflow at 320px (1280px at 400% zoom).
-- The sweep also fails a page whose tabs sit above the title, whose aside toggle takes layout height or covers text or a control, whose dividers meet with nothing between them, or which offers a choice group with one enabled option. A header that can reach the top-right corner reserves `pr-12`.
+- The sweep also fails a page whose tabs sit above the title, whose aside toggle takes layout height or covers text or a control, whose dividers meet with nothing between them, whose side margins are uneven or not 16px, or which offers a choice group with one enabled option. A header that can reach the top-right corner reserves `pr-12`.
 - axe checks pages in both themes. CI fails when a new page has no check: give it a path, a seeded record or a reason in `playwright/helpers/route-sweep/a11y-coverage.mts`.

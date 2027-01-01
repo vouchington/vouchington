@@ -87,7 +87,7 @@ export function DynamicConfigNamespacePanel({
           <p className='break-all font-mono text-sm text-muted-foreground'>{details.namespace}</p>
           <p className='break-words text-sm text-muted-foreground'>{details.description}</p>
         </CardHeader>
-        <CardContent>
+        <CardContent className='p-0'>
           <TableScrollRegion
             aria-label={details.label}
             className='w-full max-w-full'

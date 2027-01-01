@@ -16,6 +16,7 @@ import { getTranslations } from '@/lib/i18n/get-translations'
 import { createCommunityPathname } from '@/lib/links/entity-href'
 import type { NewsFeedType } from '@/lib/feed-route-configs'
 import { FeedViewToggle } from '@/components/feed/feed-view-toggle'
+import { FilterBar } from '@/components/shared/filter-bar'
 import { isInlineNewsReading } from '@/lib/preferences/news-reading-view'
 import { readerPageSize } from '@/lib/reader-page-size'
 
@@ -59,7 +60,6 @@ export async function CommunityNewsPage({ filter, params, searchParams }: Commun
   const nextPageParams = {
     limit: readerPageSize(inline),
     feed_type: filter.feedType,
-    ...(inline ? { include_content: true } : {}),
     ...(resolvedSearchParams.unread === '1' ? { read: false } : {}),
     ...(q ? { q } : {}),
   }
@@ -74,7 +74,6 @@ export async function CommunityNewsPage({ filter, params, searchParams }: Commun
 
   const { community } = communityData
   const basePath = createCommunityPathname(community, '/news')
-  const pathname = filter.segment ? `${basePath}/${filter.segment}` : basePath
   const canDiscussInCommunity = Boolean(
     currentUser &&
     !community.archived_at &&
@@ -93,7 +92,6 @@ export async function CommunityNewsPage({ filter, params, searchParams }: Commun
 
   const modal = (
     <RssFeedItemModal
-      pathname={pathname}
       searchParams={resolvedSearchParams}
       communityDiscussionTarget={communityDiscussionTarget}
     />
@@ -101,7 +99,7 @@ export async function CommunityNewsPage({ filter, params, searchParams }: Commun
   return (
     <div className='space-y-4'>
       <RecentlyViewedAside />
-      <div className='flex flex-wrap items-center gap-2'>
+      <FilterBar viewToggle={<FeedViewToggle inline={inline} />}>
         <LinkSelectDropdown
           label={t(filter.label)}
           ariaLabel={t('shared.navigation.communityNewsFilter')}
@@ -116,8 +114,7 @@ export async function CommunityNewsPage({ filter, params, searchParams }: Commun
           })}
         />
         <NewsFilters searchKind='news' />
-        <FeedViewToggle inline={inline} />
-      </div>
+      </FilterBar>
       {await renderStreamedSection(!!currentUser, request, t, newsData =>
         isListSearchErrorResult(newsData) ? (
           <>
@@ -134,7 +131,7 @@ export async function CommunityNewsPage({ filter, params, searchParams }: Commun
                 ? { list_kind: 'community_news', list_id: community.id }
                 : undefined
             }
-            data={projectMediaListing(newsData, inline)}
+            data={projectMediaListing(newsData)}
             inline={inline}
             nextPageEndpoint={`/api/v1/communities/${encodeURIComponent(community.slug)}/news`}
             nextPageParams={nextPageParams}

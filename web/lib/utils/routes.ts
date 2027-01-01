@@ -1,6 +1,4 @@
 // Paths that the Next.js proxy should skip entirely (Next.js internals, static assets).
-// Backend routing is now handled by the Cloudflare Worker — proxy.ts only handles
-// session validation and cookie management for web page requests.
 const PROXY_BYPASS_EXACT_PATHS = ['/favicon.ico', '/storybook'] as const
 
 const PROXY_BYPASS_PREFIX_PATHS = [
@@ -36,7 +34,11 @@ export function isBackendPath(pathname: string): boolean {
 
 export function shouldBypassProxyPath(pathname: string): boolean {
   // URL detail pages can end in the extension of the URL they describe.
-  if (isBackendPath(pathname) || pathname.startsWith('/url/')) {
+  if (
+    isBackendPath(pathname) ||
+    pathname.startsWith('/url/') ||
+    pathname.startsWith('/data-point/')
+  ) {
     return false
   }
 
@@ -49,4 +51,20 @@ export function shouldBypassProxyPath(pathname: string): boolean {
   }
 
   return STATIC_ASSET_PATH_PATTERN.test(pathname)
+}
+
+// Next config redirects discard custom headers before the proxy runs.
+export function experienceRedirect(path: string): string | null {
+  const lower = path.toLowerCase()
+  if (lower === '/data-points') return '/experiences'
+  if (lower === '/data-points/create') return '/experiences/create'
+  if (lower.startsWith('/data-point/') && path.length > '/data-point/'.length)
+    return `/experience/${path.slice('/data-point/'.length)}`
+  if (
+    /^\/(bank-account|card|instance|referral-program|rewards-program-status|rewards-program|source|topic)\/[^/]+\/data-points$/i.test(
+      path,
+    )
+  )
+    return path.replace(/data-points$/i, 'experiences')
+  return null
 }

@@ -1,7 +1,8 @@
 'use client'
 
-import Link from 'next/link'
+import { Maximize2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { RssItemModalLink } from '@/components/rss-feed-items/rss-item-modal-link'
 import { formatUtcDate } from '@ts-shared/utils/format'
 import type { Story } from '@/types/rss-feed-items'
 import { useUiLocale } from '@/lib/i18n/ui-locale-context'
@@ -28,7 +29,7 @@ export function StoryMeta({ story }: { story?: Story }) {
   )
 }
 
-export function ShowMoreLink({ href }: { href: string }) {
+export function ShowMoreLink({ itemId, href }: { itemId: string; href: string }) {
   const t = useTranslations()
   return (
     <Button
@@ -37,23 +38,20 @@ export function ShowMoreLink({ href }: { href: string }) {
       className='h-auto min-h-11 px-2 text-xs text-muted-foreground hover:text-foreground'
       asChild
     >
-      <Link
+      <RssItemModalLink
+        itemId={itemId}
         href={href}
-        scroll={false}
-        prefetch={false}
-        onClick={preserveCurrentScrollPosition}
         data-pw='news-item-show-more-link'
+        title={t('extracted.news.newsItemClusterMeta.showMore_f5c9bd13')}
       >
-        {t('extracted.news.newsItemClusterMeta.showMore_f5c9bd13')}
-      </Link>
+        <Maximize2
+          className='@md:hidden'
+          aria-hidden
+        />
+        <span className='sr-only @md:not-sr-only'>
+          {t('extracted.news.newsItemClusterMeta.showMore_f5c9bd13')}
+        </span>
+      </RssItemModalLink>
     </Button>
   )
-}
-
-function preserveCurrentScrollPosition() {
-  const scrollY = window.scrollY
-  const restore = () => window.scrollTo({ top: scrollY, left: 0, behavior: 'instant' })
-  queueMicrotask(restore)
-  requestAnimationFrame(restore)
-  window.setTimeout(restore, 0)
 }

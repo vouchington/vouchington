@@ -1,4 +1,4 @@
-import { isDeployedEnvironment } from '@ts-shared/deploy-environment'
+import { prepareApiError, sendUnknownRoute } from './error-response.mts'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { verifyDeviceJwt, type DeviceTokenPayload } from '@ts-shared/session-jwt'
 import { v7 } from 'uuid'
@@ -25,10 +25,7 @@ import {
 import applyContext from './context/index.mts'
 import applyRateLimitContext from './context/rate-limit.mts'
 import applyRequestVerificationContext from './context/request-verification.mts'
-import {
-  buildApiErrorEnvelope,
-  normalizeErrorForLogging,
-} from '@vouchington/server-utils/api-errors'
+import { normalizeErrorForLogging } from '@vouchington/server-utils/api-errors'
 import { MembershipGrantConflict } from '@services/memberships'
 import { isBotChallengeRequiredError } from './bot-challenge.mts'
 
@@ -122,12 +119,7 @@ app.on('error', (err: Error) => onError(normalizeErrorForLogging(err)))
 
 app.errorHandler((ctx, error: unknown) => {
   if (ctx.res.headersSent) return
-  const rawRequestId = ctx.req.headers['x-request-id']
-  const requestId = Array.isArray(rawRequestId) ? rawRequestId[0] : rawRequestId
-  const { status, body } = buildApiErrorEnvelope(error, {
-    exposeDetails: !isDeployedEnvironment(),
-    requestId,
-  })
+  const { status, body } = prepareApiError(ctx, error)
   const retryAfterSeconds = status === 429 ? readRetryAfterSeconds(error) : undefined
   if (retryAfterSeconds !== undefined) {
     ctx.set('Retry-After', String(retryAfterSeconds))
@@ -179,7 +171,4 @@ app.errorHandler((ctx, error: unknown) => {
   }
 })
 
-app.notFoundHandler(ctx => {
-  ctx.setStatus(404)
-  ctx.json({ message: 'Not Found', code: 'NOT_FOUND' })
-})
+app.notFoundHandler(sendUnknownRoute)

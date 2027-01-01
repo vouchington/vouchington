@@ -1,3 +1,4 @@
+import '@/test-helpers/components/path-breadcrumbs.mock-support'
 import '@/test-helpers/i18n/mock-json-messages'
 import { render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -108,7 +109,7 @@ describe('copyright pages', () => {
     render(await CopyrightPage())
     expect(screen.queryByRole('link', { name: 'Copyright review queue' })).toBeNull()
     expect(screen.getByRole('heading', { name: 'Copyright policy' })).toBeInTheDocument()
-    render(<CounterNoticePage />)
+    render(await CounterNoticePage())
     expect(
       screen.getByRole('heading', { name: 'Counter-notice and restoration' }),
     ).toBeInTheDocument()
@@ -130,7 +131,7 @@ describe('copyright pages', () => {
       '/article/copyright-complaints',
     )
     unmount()
-    render(<CounterNoticePage />)
+    render(await CounterNoticePage())
     expect(screen.getByRole('link', { name: 'How copyright complaints work' })).toHaveAttribute(
       'href',
       '/article/copyright-complaints',

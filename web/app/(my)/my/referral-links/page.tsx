@@ -27,7 +27,7 @@ export default async function MyReferralLinksPage() {
         )}
       />
       {data === null ? (
-        <p className='rounded-lg border p-6 text-center text-sm text-destructive'>
+        <p className='rounded-lg border p-4 text-center text-sm text-destructive'>
           {t('extracted.referralLinks.page.failedToLoadReferralLinksPlease_ecb29321')}
         </p>
       ) : (

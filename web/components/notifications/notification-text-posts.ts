@@ -97,9 +97,8 @@ export function postReply(input: NotificationTextInput): NotificationText {
 export function postManualSend(input: NotificationTextInput): NotificationText {
   return {
     title: manualSendTitle(input),
-    body: [input.hydration.public_texts?.[input.notification.id], post(input)?.snippet]
-      .filter(Boolean)
-      .join('\n'),
+    note: input.hydration.public_texts?.[input.notification.id],
+    body: post(input)?.snippet ?? '',
   }
 }
 
@@ -146,8 +145,7 @@ export function rssItemManualSend(input: NotificationTextInput): NotificationTex
     title: username
       ? t('notifications.kind.rss_item_manual_send.byUser', { username })
       : t('notifications.kind.rss_item_manual_send.anonymous'),
-    body: [hydration.public_texts?.[notification.id], feedItem(input)?.snippet]
-      .filter(Boolean)
-      .join('\n'),
+    note: hydration.public_texts?.[notification.id],
+    body: feedItem(input)?.snippet ?? '',
   }
 }

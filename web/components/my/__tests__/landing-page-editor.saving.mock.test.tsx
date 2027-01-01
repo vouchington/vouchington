@@ -1,3 +1,4 @@
+import '@/test-helpers/components/path-breadcrumbs.mock-support'
 import { makeLandingPageCandidatesResponse } from '@/test-helpers/api-responses/landing-pages'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'

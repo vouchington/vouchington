@@ -51,14 +51,14 @@ export function CrawlMetaTags({
 
   return (
     <div className='mb-8 overflow-hidden bg-card shadow-sm dark:shadow-none sm:rounded-lg'>
-      <div className='px-4 py-5 sm:px-6'>
+      <div className='p-4'>
         <h2 className='text-lg font-medium leading-6 text-foreground'>
           {t('extracted.urls.crawlMetaTags.metaTags_cf8458e2')}
         </h2>
       </div>
 
       {hasFeaturedRow && (
-        <div className='border-t px-4 py-5 sm:px-6'>
+        <div className='border-t p-4'>
           {(preview.title ||
             preview.description ||
             preview.provider ||
@@ -110,7 +110,7 @@ export function CrawlMetaTags({
       )}
 
       {sortedEntries.length > 0 && (
-        <details className='border-t px-4 py-5 sm:px-6'>
+        <details className='border-t p-4'>
           <summary className='cursor-pointer text-sm font-medium text-muted-foreground'>
             {t('extracted.urls.crawlMetaTags.allMetaTags_15f82a82')}
           </summary>

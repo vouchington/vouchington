@@ -87,37 +87,20 @@ describe('routing', () => {
     expect(getRouteTarget('/md/users/johndoe')).toBe('backend')
   })
 
-  it('routes markdown aliases to backend', () => {
-    expect(getRouteTarget('/review/amex-gold.md')).toBe('backend')
-    expect(getRouteTarget('/topic/credit-cards.md')).toBe('backend')
-    expect(getRouteTarget('/user/jong.md')).toBe('backend')
-  })
+  it.each(['/review/amex-gold.md', '/user/jong.md', '/reviews.md', '/not-a-page.md'])(
+    'routes %s to backend without changing its path',
+    pathname => {
+      expect(getRouteTarget(pathname)).toBe('backend')
+      expect(getOriginPathOverride(pathname)).toBeNull()
+    },
+  )
 
-  it('adds type constraints to typed markdown aliases', () => {
-    expect(getOriginPathOverride('/review/amex-gold.md')).toBe(
-      '/md/posts/amex-gold?post_types=review',
-    )
-    expect(getOriginPathOverride('/blog-post/my-post.md')).toBe(
-      '/md/posts/my-post?post_types=blog_post',
-    )
-    expect(getOriginPathOverride('/card/amex-gold.md')).toBe(
-      '/md/topics/amex-gold?topic_types=card',
-    )
-    expect(getOriginPathOverride('/rewards-program/chase-ultimate-rewards.md')).toBe(
-      '/md/topics/chase-ultimate-rewards?topic_types=rewards_program',
-    )
-  })
-
-  it('does not treat hostname detail pages as markdown topic aliases', () => {
-    expect(getRouteTarget('/domain/example.com.md')).toBe('web')
-  })
-
-  it('rejects dot-segment markdown alias ids', () => {
-    expect(getRouteTarget('/review/..md')).toBe('web')
-    expect(getRouteTarget('/topic/..md')).toBe('web')
-    expect(getRouteTarget('/user/..md')).toBe('web')
-    expect(getRouteTarget('/review/.md')).toBe('web')
-  })
+  it.each(['/domain/point.md', '/url/https%3A%2F%2Fexample.com%2FREADME.md'])(
+    'routes %s to web, because the name itself ends in .md',
+    pathname => {
+      expect(getRouteTarget(pathname)).toBe('web')
+    },
+  )
 
   it('routes /admin/mq-dashboard to backend', () => {
     expect(getRouteTarget('/admin/mq-dashboard')).toBe('backend')

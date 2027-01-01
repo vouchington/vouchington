@@ -95,7 +95,7 @@
       "classification": "anonymous-snapshot-sql"
     },
     {
-      "path": "backend/services/comments/descendant-probe.mts",
+      "path": "backend/services/comments/descendant-ids-query.mts",
       "classification": "direct-sql"
     }
   ],
@@ -125,7 +125,7 @@
       "path": "backend/services/comments/placeholder-sql.mts",
       "classification": "raw-hydrator",
       "reason": "SQL fragment builders for comment validity and the placeholder look-down; they select no post columns for output and only decide, for a comment under an already authorized root, whether a placeholder row is kept. The descendants walk composes them behind its root check.",
-      "owner_path": "backend/services/comments/descendant-probe.mts",
+      "owner_path": "backend/services/comments/descendant-ids-query.mts",
       "owner_classification": "direct-sql"
     },
     {

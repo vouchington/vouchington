@@ -31,7 +31,7 @@ export function scopeFederationRetentionQueryForTest<Query extends TransactionQu
         }
         const where =
           source === 'followers'
-            ? ' AND id = ANY($4::uuid[]) ORDER BY'
+            ? ' AND id = ANY($5::uuid[]) ORDER BY'
             : ' AND id = ANY($3::uuid[]) ORDER BY'
         return Reflect.apply(target, thisArgument, [
           statement.replace(' ORDER BY', where),

@@ -1,15 +1,17 @@
 'use client'
 
+import { useContext, useState } from 'react'
 import { ListContinuation } from '@/components/shared/list-continuation'
 import { ChevronDown, ChevronUp } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { NewsItemCard } from '@/components/feed/news-item-card'
 import { useDidHydrate } from '@/hooks/use-did-hydrate'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import type { FeedStyle } from '@/lib/preferences/shared'
 import type { ElectionVote, Post } from '@/types/posts'
 import type { RssFeedItem, RssFeedItemElection } from '@/types/rss-feed-items'
 import type { UrlEmbed } from '@/types/api-responses/posts-topics-and-feeds'
+import { ClusterArticle } from './cluster-article'
+import { InlineReadingContext } from './inline-reading-context'
 
 export interface NewsItemActionContext {
   election?: RssFeedItemElection | null
@@ -25,6 +27,7 @@ export interface RenderActionsParams {
   itemRelatedPosts: Post[]
   itemViewerBookmarks?: Record<string, boolean>
   modalHref: string
+  readAction: React.ReactNode
 }
 
 interface NewsItemClusterRelatedItemsProps {
@@ -62,6 +65,12 @@ export function NewsItemClusterRelatedItems({
 }: NewsItemClusterRelatedItemsProps) {
   const isHydrated = useDidHydrate()
   const t = useTranslations()
+  // Inline reading mounts an article, with its full text, once it is first opened. It then stays
+  // mounted, so closing the list keeps what the viewer did to it (saved, hidden, voted, unread).
+  const inline = useContext(InlineReadingContext)
+  const [opened, setOpened] = useState(isExpanded)
+  if (isExpanded && !opened) setOpened(true)
+  const renderItems = !inline || opened
 
   return (
     <div className='border-t border-border/50'>
@@ -95,25 +104,27 @@ export function NewsItemClusterRelatedItems({
         hidden={!isExpanded}
         data-pw='news-item-cluster-related-panel'
       >
-        {storyItems.map(item => {
+        {(renderItems ? storyItems : []).map(item => {
           const context = storyItemActionContexts[item.id]
           return (
             <div
               key={item.id}
               className='border-t border-border/50'
             >
-              <NewsItemCard
+              <ClusterArticle
                 initialRead={context?.viewerBookmarks?.read === true}
                 item={item}
                 view={view}
                 bare
+                collapsed={!isExpanded}
                 badge={renderOfficialBadge(item)}
                 thumbnailUrl={thumbnailUrls?.[item.id]}
                 embed={embeds?.[item.id]}
-                footer={modalHref =>
+                footer={(modalHref, readAction) =>
                   renderActions({
                     item,
                     modalHref,
+                    readAction,
                     election: context?.election,
                     electionVote: context?.electionVote,
                     itemRelatedPosts: context?.relatedPosts ?? [],

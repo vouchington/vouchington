@@ -68,3 +68,10 @@ export async function setTestStoryMemberTitle(itemId: string, title: string) {
     UPDATE rss_feed_items SET data = jsonb_set(data, '{title}', to_jsonb(${title}::text)) WHERE id = ${itemId}
   `)
 }
+
+export async function setTestStoryMemberDescription(itemId: string, description: string) {
+  await write(sql`/* setTestStoryMemberDescription */
+    UPDATE rss_feed_items SET data = jsonb_set(data, '{description}', to_jsonb(${description}::text))
+    WHERE id = ${itemId}
+  `)
+}

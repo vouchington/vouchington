@@ -1,3 +1,4 @@
+import { userTag } from '@ts-shared/cache/cache-tags'
 import app from '../../app.mts'
 import type { Context } from '@jongleberry/api-server'
 import {
@@ -56,6 +57,7 @@ app
     })
     const idOrSlug = ctx.params.idOrSlug!
 
+    setAnonymousPublicCacheHeaders(ctx, currentUser)
     // Check if user is requesting their own profile (by ID or username)
     const isSelf =
       currentUser?.id.toLowerCase() === idOrSlug.toLowerCase() ||
@@ -94,7 +96,7 @@ app
       isUserSearchIndexable(resolvedUser.id),
     ])
 
-    setAnonymousPublicCacheHeaders(ctx, currentUser)
+    ctx.set('Cache-Tag', userTag(resolvedUser.id))
 
     const response = {
       user: resolvedUser,

@@ -1,8 +1,8 @@
 'use client'
 
+import { ReportedNoteQuote } from '@/components/moderation/reported-note-quote'
 import { codeLabel } from '@/lib/i18n/code-label'
 import Link from 'next/link'
-import { useMemo } from 'react'
 import { RefreshCw } from 'lucide-react'
 import { TimeAgo } from '@/components/shared/time-ago'
 import { Badge } from '@/components/ui/badge'
@@ -27,7 +27,6 @@ export function ReportDetail({
   onRerun,
   onWarn,
   onBanEvasionAction,
-  reportCountCapped = false,
   uiLocale = 'en',
 }: {
   report: AdminModerationReport
@@ -36,20 +35,9 @@ export function ReportDetail({
   onRerun: () => void
   onWarn: () => void
   onBanEvasionAction?: (reportId: string) => void
-  reportCountCapped?: boolean
   uiLocale?: string
 }) {
   const t = useTranslations()
-  const compactNumberFormat = useMemo(
-    () =>
-      new Intl.NumberFormat(uiLocale, {
-        notation: 'compact',
-        maximumFractionDigits: 1,
-        roundingMode: 'floor',
-      }),
-    [uiLocale],
-  )
-  const exactNumberFormat = useMemo(() => new Intl.NumberFormat(uiLocale), [uiLocale])
   const reporterLabel = getUserLabel(
     {
       id: report.reporter_user_id,
@@ -64,19 +52,6 @@ export function ReportDetail({
       <div className='space-y-1'>
         <div className='flex flex-wrap items-center gap-2'>
           <Badge variant='outline'>{codeLabel(REPORT_REASON_LABEL_KEYS, report.reason, t)}</Badge>
-          {report.report_count > 1 || reportCountCapped ? (
-            <span className='text-xs text-muted-foreground'>
-              {reportCountCapped
-                ? t('shared.countLabel.format', {
-                    count: report.report_count,
-                    unit: 'report',
-                  }).replace(
-                    exactNumberFormat.format(report.report_count),
-                    `${compactNumberFormat.format(report.report_count)}+`,
-                  )
-                : t('shared.countLabel.format', { count: report.report_count, unit: 'report' })}
-            </span>
-          ) : null}
           <span className='w-32 max-w-[40%] shrink-0 truncate text-muted-foreground'>
             <TimeAgo date={report.created_at} />
           </span>
@@ -102,6 +77,7 @@ export function ReportDetail({
             disabled={disabled}
           />
         )}
+        {report.reported_note ? <ReportedNoteQuote note={report.reported_note} /> : null}
         {report.note ? <p className='whitespace-pre-wrap break-words'>{report.note}</p> : null}
         {report.judgement ? (
           <div className='space-y-1'>

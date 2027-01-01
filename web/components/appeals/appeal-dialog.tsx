@@ -1,6 +1,6 @@
 'use client'
 
-import { useGuardedDismissal } from '@/hooks/use-guarded-dismissal'
+import { useGuardedDismissal } from '@vouchington/react-unsaved-changes'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import {

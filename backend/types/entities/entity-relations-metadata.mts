@@ -185,6 +185,10 @@ export const entityRelationEntityTables: Record<
     foreign_key_table: 'communities',
     has_soft_delete: true,
   },
+  list: {
+    foreign_key_table: 'user_lists',
+    has_soft_delete: false,
+  },
   remote_actor: {
     foreign_key_table: 'remote_actors',
     has_soft_delete: true,

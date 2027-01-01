@@ -28,13 +28,11 @@ export const CategoryChipsDefault: Story = {
     <Frame>
       <CategoryChips
         categories={[
-          { id: null, category_text: 'banking', topic: null, hashtag: null, votes_score_net: null },
+          { id: null, category_text: 'banking', topic: null },
           {
             id: 'rel-1',
             category_text: topics[0]!.name,
             topic: topics[0]!,
-            hashtag: null,
-            votes_score_net: 1.01,
           },
         ]}
       />

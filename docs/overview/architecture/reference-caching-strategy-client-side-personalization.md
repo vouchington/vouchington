@@ -78,9 +78,10 @@ despite the per-request CSP nonce. What's still excluded from the edge cache:
 
 ### Referral attribution
 
-A nonempty `referrer` query value bypasses shared lookup. Share links carry this marker so eligible
+For people, a nonempty `referrer` query value bypasses shared lookup. Share links carry this marker so eligible
 clicks reach the [web proxy](../../../web/proxy.ts) with session and device cookies.
-The landing page owner takes precedence over the marker value. Bots and Global Privacy
+The landing page owner takes precedence over the marker value. Both bot tiers share the clean URL's
+cache entry and the Worker strips `referrer` before origin fetch. Bots and Global Privacy
 Control requests receive no referral credit. [Plain anonymous handle visits](https://github.com/vouchington/vouchington/pull/5699)
 to `/@handle` and `/@handle/:slug`, including an empty `?referrer=`, intentionally remain
 eligible for caching. A hit skips origin attribution.

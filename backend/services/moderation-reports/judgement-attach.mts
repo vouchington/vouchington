@@ -24,10 +24,16 @@ export async function attachJudgements<
     }
   }
 
-  const [judgementsMap, contextsMap] = await Promise.all([
-    getLatestJudgementsForEntitiesBatch(entities, options),
-    getReportJudgementContextsForEntitiesBatch(entities, options),
-  ])
+  const [judgementsMap, contextsMap] =
+    options?.query || options?.client
+      ? [
+          await getLatestJudgementsForEntitiesBatch(entities, options),
+          await getReportJudgementContextsForEntitiesBatch(entities, options),
+        ]
+      : await Promise.all([
+          getLatestJudgementsForEntitiesBatch(entities, options),
+          getReportJudgementContextsForEntitiesBatch(entities, options),
+        ])
   return items.map(item => {
     const key = `${item.entity_type}:${item.entity_id}`
     const raw = judgementsMap.get(key)

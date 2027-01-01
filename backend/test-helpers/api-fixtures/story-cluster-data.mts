@@ -13,19 +13,13 @@ export const webStoryClusterRssFeedItems = {
   [storyPeerItemId]: {
     ...rssFeedItem,
     id: storyPeerItemId,
-    guid: storyPeerItemId,
     data: {
       ...rssFeedItem.data,
-      guid: storyPeerItemId,
       title: 'Related cluster article',
-      link: 'https://example.com/related-cluster-article',
     },
     url: {
-      ...rssFeedItem.url,
-      pathname: '/related-cluster-article',
       id: 'url-peer-1',
       url: 'https://example.com/related-cluster-article',
-      canonical_url_id: null,
     },
   },
 }

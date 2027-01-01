@@ -1,4 +1,5 @@
 import { getUserShares } from '@services/follower-distributions/user-shares'
+import { currentUserCanViewShares } from '@services/users/visible-sharer'
 import assert from 'node:assert/strict'
 import { beginTransaction, read } from '@data-stores/psql'
 import { assertCanDistribute } from '@services/follower-distributions/create-guards'
@@ -6,7 +7,9 @@ import { recoverCommunityModerationRunForPost } from '@services/communities/publ
 import { registerScenarioContract } from '../plan-expectations.mts'
 import { runAndCapture, seedPostId, seedUser } from '../run-support.mts'
 import { deleteRetentionCandidates } from '@services/data-retention/cleanup-federation-delete'
+import { listRetentionCandidates } from '@services/data-retention/cleanup-federation-candidates'
 import { postSeedTimestampMs, seedUuidAtTimestamp, seedUuid } from '../seed-data/common.mts'
+import { HELD_PRUNED_SEND_COUNT, heldPrunedSendId } from '../seed-data/follower-distributions.mts'
 
 export async function runFollowerDistributionScenarios(): Promise<void> {
   const { rows } = await read<{ id: string }>(
@@ -50,10 +53,57 @@ export async function runFollowerDistributionScenarios(): Promise<void> {
     assert.equal(page.results.length, 25)
     assert.equal(page.page_info.has_next_page, true)
   })
+  await runProfileSharesReadScenarios()
   await runSelectedRecipientsScenario()
   await runRetentionScenario('deliveries', 600_000)
   await runRetentionScenario('selected', 600_001)
+  await runRetentionCandidatesScenario()
   await runCommunityModerationRecoveryScenario()
+}
+
+// The RSS feed reads anonymously; the signed-in metrics read adds the audience lookup.
+async function runProfileSharesReadScenarios(): Promise<void> {
+  const sharerId = seedUuid(10_000, '01')
+  registerScenarioContract('profile-shares-rss', {
+    expectations: [
+      { kind: 'queryBinds', token: 'sender_user_id' },
+      { kind: 'maxProcessedRows', relation: 'follower_distributions', max: 30 },
+    ],
+  })
+  await runAndCapture('profile-shares-rss', async () => {
+    assert.equal((await getUserShares(null, sharerId, { limit: 20 })).results.length, 20)
+  })
+  registerScenarioContract('profile-shares-audience', {
+    expectations: [{ kind: 'maxProcessedRows', relation: 'users', max: 1 }],
+  })
+  await runAndCapture('profile-shares-audience', async () => {
+    assert.equal(await currentUserCanViewShares(seedUser, sharerId), true)
+  })
+}
+
+// Retained profile shares and sends held for a pruned notification sit ahead of most eligible
+// rows, so the page walks past them before it fills: the bound is the 1,000 seeded shares, the
+// held sends and one page, and one ledger, notification and recipient lookup per held send.
+async function runRetentionCandidatesScenario(): Promise<void> {
+  registerScenarioContract('follower-retention-candidates', {
+    expectations: [
+      { kind: 'maxProcessedRows', relation: 'follower_distributions', max: 1_700 },
+      { kind: 'maxProcessedRows', relation: 'notifications', max: HELD_PRUNED_SEND_COUNT },
+      {
+        kind: 'maxProcessedRows',
+        relation: 'follower_distribution_deliveries',
+        max: HELD_PRUNED_SEND_COUNT,
+      },
+      { kind: 'maxProcessedRows', relation: 'users', max: HELD_PRUNED_SEND_COUNT },
+    ],
+  })
+  await runAndCapture('follower-retention-candidates', async () => {
+    await using query = await beginTransaction()
+    const cutoff = new Date(postSeedTimestampMs(0) + 1)
+    const page = await listRetentionCandidates(query, cutoff, new Date(0), 501, new Date(0))
+    assert.equal(page.length, 501)
+    assert.ok(!page.some(row => row.id === heldPrunedSendId(0)), 'A held send must be skipped')
+  })
 }
 
 async function runCommunityModerationRecoveryScenario(): Promise<void> {

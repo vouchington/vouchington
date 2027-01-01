@@ -165,13 +165,15 @@ export function PostDetailView({
             initialSubscribed={initialSubscribed}
             initialSaved={initialSaved}
             initialHidden={initialHidden}
-          />
-        )}
-        {!communityReviewState && initialRead !== undefined && (
-          <OpenedReadBookmark
-            type='post'
-            id={post.id}
-            initialRead={initialRead}
+            readAction={
+              initialRead !== undefined && (
+                <OpenedReadBookmark
+                  type='post'
+                  id={post.id}
+                  initialRead={initialRead}
+                />
+              )
+            }
           />
         )}
       </PostDetailHeading>

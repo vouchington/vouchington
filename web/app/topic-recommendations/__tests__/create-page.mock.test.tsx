@@ -1,3 +1,4 @@
+import '@/test-helpers/components/path-breadcrumbs.mock-support'
 import '@/test-helpers/i18n/mock-json-messages'
 import type { ReactNode } from 'react'
 import { render, screen } from '@testing-library/react'

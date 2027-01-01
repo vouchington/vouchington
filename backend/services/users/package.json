@@ -59,6 +59,7 @@
     "@services/post-publication": "workspace:^",
     "@services/user-consents": "workspace:^",
     "@services/user-deletions": "workspace:^",
+    "@ts-shared/cache": "workspace:^",
     "@ts-shared/deploy-environment": "workspace:^",
     "@ts-shared/languages": "workspace:^",
     "@ts-shared/user-profile-collections": "workspace:^",
@@ -72,7 +73,7 @@
     "pg": "^8.23.1",
     "sql-template-strings": "^2.2.2",
     "uuid": "^14.0.3",
-    "valkyries": "^1.0.1"
+    "valkyries": "^1.1.0"
   },
   "devDependencies": {
     "@modules/aws": "workspace:^",

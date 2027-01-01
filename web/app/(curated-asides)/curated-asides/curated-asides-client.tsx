@@ -14,6 +14,7 @@ import type { CuratedAsideItem, CuratedAsideType } from '@/types/api-responses/c
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { CuratedAsidesTabPanel } from './curated-asides-tab-panel'
 import { getTabs } from './curated-asides-tabs'
+import { PathBreadcrumbs } from '@/components/shared/path-breadcrumbs'
 
 type TabItems = Partial<Record<CuratedAsideType, CuratedAsideItem[]>>
 type TabLoading = Partial<Record<CuratedAsideType, boolean>>
@@ -137,7 +138,13 @@ export default function CuratedAsidesPage({ activeAsideType }: CuratedAsidesPage
   }
 
   return (
-    <div data-pw='curated-asides-page'>
+    <div
+      className='space-y-4'
+      data-pw='curated-asides-page'
+    >
+      <PathBreadcrumbs
+        title={t('extracted.curatedAsides.curatedAsidesClient.curatedAsides_8798b0ff')}
+      />
       <Tabs
         value={activeAsideType}
         onValueChange={tabValue => {

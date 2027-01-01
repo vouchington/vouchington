@@ -1,5 +1,7 @@
 import { randomUUID } from 'node:crypto'
+import { setValkeyErrorHandler } from 'valkyries'
 import { describe, expect, it } from 'vitest'
+import onError from '@modules/on-error'
 import {
   getOptionalRequestClientInfo,
   getOptionalRequestOrigin,
@@ -130,6 +132,9 @@ describe('detached cache refresh', () => {
     }
 
     try {
+      // The process has one Valkey error handler. An earlier file that reset modules can leave it
+      // reporting through another copy of onError, which cannot see this file's request context.
+      setValkeyErrorHandler(onError)
       sentryCaptureExceptionMock.mockImplementation((error, context) => {
         originalCapture?.(error, context)
         if (error === refreshError) {

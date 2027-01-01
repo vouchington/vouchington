@@ -12,7 +12,7 @@ export const NEWS_INTENT: NavIntent = {
       dataPw: 'sidebar-group-browse',
       items: [
         {
-          label: 'extracted.intents.productMediaNews.myNewsFeed_45cd71ae',
+          label: 'extracted.lib.feedRouteConfigData.newsFeed_adca3118',
           href: '/feed/news',
           dataPw: 'sidebar-nav-your-news',
           requiresAuth: true,

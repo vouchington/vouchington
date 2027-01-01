@@ -2,11 +2,12 @@ import type { TransactionQuery } from '@data-stores/psql'
 import { listRetentionCandidates } from './cleanup-federation-candidates.mts'
 import { deleteRetentionCandidates } from './cleanup-federation-delete.mts'
 import type { FederationRetentionPage } from './cleanup-federation.types.mts'
+import { getDataRetentionLimits } from './config.mts'
 import {
-  FOLLOWER_DELIVERY_RETENTION_DAYS,
-  getDataRetentionLimits,
+  getFollowerDeliveryRetentionDays,
   getProfileShareRetentionDays,
-} from './config.mts'
+  getPrunedSendNoteRetentionDays,
+} from './follower-retention-windows.mts'
 
 const DAY_MS = 24 * 60 * 60 * 1_000
 
@@ -16,8 +17,9 @@ export async function cleanupSweepWithQuery(
 ): Promise<FederationRetentionPage> {
   // UUIDv7 timestamps begin at the Unix epoch.
   const now = (options.now ?? new Date()).getTime()
-  const cutoff = new Date(Math.max(0, now - FOLLOWER_DELIVERY_RETENTION_DAYS * DAY_MS))
+  const cutoff = new Date(Math.max(0, now - getFollowerDeliveryRetentionDays() * DAY_MS))
   const profileCutoff = new Date(Math.max(0, now - getProfileShareRetentionDays() * DAY_MS))
+  const prunedCutoff = new Date(Math.max(0, now - getPrunedSendNoteRetentionDays() * DAY_MS))
   // One transaction drains one shared child page. Remaining rows are the durable
   // position: always revisit the oldest terminal parents, even after a partial drain.
   const candidates = await listRetentionCandidates(
@@ -25,6 +27,7 @@ export async function cleanupSweepWithQuery(
     cutoff,
     profileCutoff,
     options.batchSize + 1,
+    prunedCutoff,
   )
   const page = candidates.slice(0, options.batchSize)
   if (!page.length) return { deleted: 0, hasMore: false, continuationPosition: null }

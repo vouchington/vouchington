@@ -1,5 +1,6 @@
 'use client'
 
+import { useRef } from 'react'
 import Link from 'next/link'
 import * as Sentry from '@sentry/nextjs'
 import { MoreHorizontal } from 'lucide-react'
@@ -70,13 +71,17 @@ export function PostDetailOverflowMenu({
     entityId,
     entityType: 'post',
   })
+  const menuButtonRef = useRef<HTMLButtonElement>(null)
 
   if (!hasAnyItem) return null
 
   return (
     <div className={className}>
       <DropdownMenu modal={false}>
-        <DropdownMenuTrigger asChild>
+        <DropdownMenuTrigger
+          asChild
+          ref={menuButtonRef}
+        >
           <Button
             disabled={!didHydrate}
             type='button'
@@ -142,6 +147,7 @@ export function PostDetailOverflowMenu({
       </DropdownMenu>
       {showShare && currentUserId && (
         <FollowerSendDialog
+          returnFocusRef={menuButtonRef}
           open={actions.isDialogOpen}
           audience={actions.audience}
           currentUserId={currentUserId}

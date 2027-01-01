@@ -117,12 +117,7 @@ vi.mock(
   import('@/components/topics/topic-latest-page'),
   () =>
     ({
-      renderTopicLatestPage: ({ pathname }: { pathname: string }) => (
-        <div
-          data-pw='topic-latest-page'
-          data-pathname={pathname}
-        />
-      ),
+      renderTopicLatestPage: () => <div data-pw='topic-latest-page' />,
     }) as unknown as typeof import('@/components/topics/topic-latest-page'),
 )
 
@@ -130,14 +125,7 @@ vi.mock(
   import('@/components/topics/topic-news-page'),
   () =>
     ({
-      renderTopicNewsPage: vi.fn<(props: { pathname: string }) => React.ReactElement>(
-        ({ pathname }: { pathname: string }) => (
-          <div
-            data-pw='topic-news-page'
-            data-pathname={pathname}
-          />
-        ),
-      ),
+      renderTopicNewsPage: vi.fn<() => React.ReactElement>(() => <div data-pw='topic-news-page' />),
     }) as unknown as typeof import('@/components/topics/topic-news-page'),
 )
 

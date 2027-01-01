@@ -5,8 +5,9 @@ import type { CopyrightParticipantNoticeDetail } from '@/types/copyright-notices
 import { CopyrightEuDisputeSettlements } from './copyright-eu-dispute-settlements'
 import { CopyrightNoticeStatements } from './copyright-notice-statements'
 import { TextLink } from '@/components/ui/text-link'
-import { copyrightCaseLabel } from './copyright-case-label'
+import { copyrightCaseLabel, copyrightJurisdictionLabel } from './copyright-case-label'
 import { copyrightRestrictionStatusLabel } from './copyright-timeline-event-label'
+import { CopyrightBreadcrumbs } from './copyright-breadcrumbs'
 
 export function CopyrightEuNoticeDetail({
   notice,
@@ -23,8 +24,14 @@ export function CopyrightEuNoticeDetail({
       className='space-y-5'
       data-pw='copyright-eu-notice-detail'
     >
+      <CopyrightBreadcrumbs title={t('shared.pages.titles.copyrightEuNotice')} />
       <div>
-        <p className='text-sm text-muted-foreground'>{copyrightCaseLabel(notice, t)}</p>
+        <p className='text-sm text-muted-foreground'>
+          {/* A notice waiting for review carries no claimant yet. */}
+          {notice.claimant
+            ? copyrightCaseLabel(notice, t)
+            : `${copyrightJurisdictionLabel(notice.jurisdiction, t)} · ${notice.received_at.slice(0, 10)}`}
+        </p>
         <h1 className='text-3xl font-bold'>EU copyright notice</h1>
         <p>Received {formatUtcDate(notice.received_at, uiLocale)}</p>
       </div>

@@ -3,6 +3,8 @@
 import { useEffect, useEffectEvent } from 'react'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { Button } from '@/components/ui/button'
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
+import { EntityActionIcons } from './entity-action-icons'
 import onError from '@/lib/on-error'
 import { useReadBookmark, type ReadEntity } from './use-read-bookmark'
 
@@ -44,17 +46,28 @@ export function MarkUnreadButton({
 }) {
   const t = useTranslations()
   if (!read) return null
+  const label = t('shared.readBookmark.markUnread')
+  const Icon = EntityActionIcons.markUnread
   return (
-    <Button
-      type='button'
-      size='sm'
-      variant='ghost'
-      onClick={async () => {
-        await onClear()
-      }}
-      data-pw='mark-unread'
-    >
-      {t('shared.readBookmark.markUnread')}
-    </Button>
+    <TooltipProvider delayDuration={0}>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <Button
+            type='button'
+            size='sm'
+            variant='ghost'
+            aria-label={label}
+            onClick={async () => {
+              await onClear()
+            }}
+            data-pw='mark-unread'
+            className='h-auto min-h-11 min-w-11 shrink-0 px-1.5 py-1 text-muted-foreground'
+          >
+            <Icon />
+          </Button>
+        </TooltipTrigger>
+        <TooltipContent>{label}</TooltipContent>
+      </Tooltip>
+    </TooltipProvider>
   )
 }

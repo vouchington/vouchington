@@ -75,6 +75,7 @@ export function OfficialReferralLinksTable({
                 <Button
                   size='sm'
                   variant='destructive'
+                  // ast-grep-ignore: web-row-request-tracks-each-row -- isPending disables every row until the delete finishes
                   disabled={deletingId === link.id || isPending}
                   onClick={() => onDelete(link.id)}
                   data-pw='official-referral-link-delete'

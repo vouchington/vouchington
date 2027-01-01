@@ -8,6 +8,7 @@ import {
   createTestTopic,
   createTestRssFeedWithTiming,
   createTestRssFeedItemWithUrl,
+  softDeleteRssFeedItemsForTest,
 } from '@voucha/test-helpers'
 import {
   sharePostWithFollowers,
@@ -128,7 +129,8 @@ describe('profile shares', () => {
       createTestTopic(),
     ])
     const feedId = await createTestRssFeedWithTiming(topic.id)
-    const [item, visiblePost, hiddenPost, newestHiddenPost] = await Promise.all([
+    const [item, hiddenItem, visiblePost, hiddenPost, newestHiddenPost] = await Promise.all([
+      createTestRssFeedItemWithUrl(feedId),
       createTestRssFeedItemWithUrl(feedId),
       createTestPost({ user: author, privacy: 'public' }),
       createTestPost({ user: author, privacy: 'public' }),
@@ -136,8 +138,10 @@ describe('profile shares', () => {
     ])
     const oldest = await shareRssFeedItemWithFollowers(owner, item.id)
     await sharePostWithFollowers(owner, hiddenPost.id)
+    await shareRssFeedItemWithFollowers(owner, hiddenItem.id)
     const middle = await sharePostWithFollowers(owner, visiblePost.id)
     await sharePostWithFollowers(owner, newestHiddenPost.id)
+    await softDeleteRssFeedItemsForTest([hiddenItem.id])
     for (const post of [hiddenPost, newestHiddenPost]) {
       const persisted = await getPostByAny(post.id)
       await updatePost(author, persisted!, { broadcast: 'followers', privacy: 'private' })

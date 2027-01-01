@@ -17,7 +17,7 @@ describe('RSS feed item API response factories', () => {
       id: 'item-1',
       published_at: '2026-01-01T00:00:00Z',
       lingua_rs_detected_language: null,
-      data: { link: 'https://example.com/article', guid: 'guid-1', title: 'Test Article' },
+      data: { title: 'Test Article' },
       url: { id: 'url-1', url: 'https://example.com/article' },
       rss_feed: {
         __entity_type: 'rss_feed',
@@ -25,24 +25,16 @@ describe('RSS feed item API response factories', () => {
         title: 'Example Feed',
         feed_type: 'article',
       },
-      rss_feed_sources: [],
       categories: [
         {
           id: 'category-1',
           category_text: '#Travel',
-          hashtag: {
-            id: '00000000-0000-7000-8000-000000000101',
-            key: 'travel',
-            display_token: '#Travel',
-            topic_id: 'topic-1',
-          },
           topic: {
             id: 'topic-1',
             name: 'Tech',
             slug: 'tech',
             topic_type: 'topic',
           },
-          votes_score_net: 3,
         },
       ],
     })
@@ -51,32 +43,17 @@ describe('RSS feed item API response factories', () => {
   it('applies nested item overrides without dropping required fields', () => {
     const item = makeRssFeedItem({
       id: 'item-2',
-      data: { title: 'Override Title', thumbnail_url: 'https://example.com/thumb.png' },
+      data: { title: 'Override Title', description: 'Override summary' },
       url: { id: 'url-2' },
       rss_feed: { id: 'feed-2', title: 'Override Feed', topic: { slug: 'override-topic' } },
     })
 
     expect(item.id).toBe('item-2')
     expect(item.data).toMatchObject({
-      link: 'https://example.com/article',
-      guid: 'guid-1',
       title: 'Override Title',
-      thumbnail_url: 'https://example.com/thumb.png',
+      description: 'Override summary',
     })
-    expect(item.url).toEqual({
-      __entity_type: 'url',
-      hostname: {
-        __entity_type: 'hostname',
-        hostname: 'example.com',
-        id: 'hostname-1',
-        topic_id: 'topic-1',
-      },
-      pathname: '/article',
-      search_params: {},
-      canonical_url_id: null,
-      id: 'url-2',
-      url: 'https://example.com/article',
-    })
+    expect(item.url).toEqual({ id: 'url-2', url: 'https://example.com/article' })
     expect(item.rss_feed).toMatchObject({ id: 'feed-2', title: 'Override Feed' })
     expect(item.rss_feed.topic).toMatchObject({ id: 'topic-1', slug: 'override-topic' })
   })
@@ -88,28 +65,23 @@ describe('RSS feed item API response factories', () => {
       id: 'rel-topic-2',
       category_text: 'security',
       topic,
-      votes_score_net: 3,
     })
 
     expect(plain).toEqual({
       id: null,
       category_text: 'Open Source',
       topic: null,
-      hashtag: null,
-      votes_score_net: null,
     })
     expect(linked).toEqual({
       id: 'rel-topic-2',
       category_text: 'security',
       topic,
-      hashtag: null,
-      votes_score_net: 3,
     })
   })
 
   it('preserves explicit null values in optional serialized fields', () => {
     const feed = makeRssFeed({ podcast_show: null })
-    const category = makeRssFeedItemCategory({ id: null, topic: null, votes_score_net: null })
+    const category = makeRssFeedItemCategory({ id: null, topic: null })
     const item = makeRssFeedItem({ lingua_rs_detected_language: null, categories: [category] })
 
     expect(feed.podcast_show).toBeNull()

@@ -15,8 +15,9 @@ export function FilterBar({
 }) {
   if (!viewToggle) return <div className='flex flex-wrap items-center gap-2'>{children}</div>
   return (
-    <div className='grid grid-cols-[minmax(0,1fr)_4rem] items-start gap-2 sm:items-center'>
-      <div className='flex flex-wrap items-center gap-2'>{children}</div>
+    <div className='grid grid-cols-[minmax(0,1fr)_4rem] items-start gap-2'>
+      {/* Top-aligned: a child can be two rows tall, and a control beside it stays on the first. */}
+      <div className='flex flex-wrap items-start gap-2'>{children}</div>
       <div className='[&>button]:w-full'>{viewToggle}</div>
     </div>
   )

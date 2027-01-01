@@ -99,6 +99,7 @@ minimumReleaseAgeExclude:
   - '@vouchington/queue-errors'
   - '@vouchington/rate-limit'
   - '@vouchington/react-focus'
+  - '@vouchington/react-unsaved-changes'
   - '@vouchington/request-contract-validation'
   - '@vouchington/rss-crawler'
   - '@vouchington/rss-parser'

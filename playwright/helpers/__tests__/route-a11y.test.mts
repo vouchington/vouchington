@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { isRoutePath, routeA11yRoutes } from '../route-a11y.mts'
+import { routeA11yRoutes } from '../route-a11y.mts'
 import { routesWithoutA11yCheck, staleA11yEntries } from '../route-sweep/a11y-coverage.mts'
-import { routeA11yCoverage } from '../route-sweep/index.mts'
+import { isRoutePath, routeA11yCoverage } from '../route-sweep/index.mts'
 
 describe('routeA11yRoutes', () => {
   const PATTERNS = [

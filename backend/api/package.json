@@ -228,6 +228,7 @@
     "@ts-shared/deploy-environment": "workspace:^",
     "@ts-shared/feed-capabilities": "workspace:^",
     "@ts-shared/money": "workspace:^",
+    "@ts-shared/request-client-info": "workspace:^",
     "@ts-shared/route-classification": "workspace:^",
     "@ts-shared/session-jwt": "workspace:^",
     "@ts-shared/url-signing": "workspace:^",
@@ -255,7 +256,7 @@
     "ssrf-guard": "^2.3.0",
     "undici": "^8.14.1",
     "uuid": "^14.0.3",
-    "valkyries": "^1.0.1"
+    "valkyries": "^1.1.0"
   },
   "devDependencies": {
     "@modelcontextprotocol/sdk": "^1.32.3",

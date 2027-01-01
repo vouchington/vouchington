@@ -116,12 +116,12 @@ export function createTopicSourceCrawlDetailPage() {
           {t(outcomeMessage.key, outcomeMessage.values)}
         </div>
         <div className='mb-6 overflow-hidden bg-card shadow-sm dark:shadow-none sm:rounded-lg'>
-          <div className='px-6 py-5'>
+          <div className='p-4'>
             <h2 className='text-lg font-medium text-foreground'>
               {t('extracted.crawlid.page.crawlInformation_13f65660')}
             </h2>
           </div>
-          <div className='border-t px-6 py-5'>
+          <div className='border-t p-4'>
             <dl className='grid grid-cols-1 gap-x-4 gap-y-6 sm:grid-cols-2'>
               <div>
                 <dt className='text-sm font-medium text-muted-foreground'>
@@ -146,7 +146,7 @@ export function createTopicSourceCrawlDetailPage() {
         </div>
         {feedItems.length > 0 && (
           <div className='overflow-hidden bg-card shadow-sm dark:shadow-none sm:rounded-lg'>
-            <div className='px-6 py-5'>
+            <div className='p-4'>
               <h2 className='text-lg font-medium text-foreground'>
                 {t('extracted.manageSource.crawlHistorySection.parsedItems_dbd0488c', {
                   count: feedItems.length,
@@ -169,7 +169,7 @@ export function createTopicSourceCrawlDetailPage() {
                   return (
                     <li
                       key={createSourceCrawlFeedItemKey(item, url)}
-                      className='px-6 py-4 text-sm'
+                      className='px-4 py-4 text-sm'
                     >
                       {url ? (
                         <a

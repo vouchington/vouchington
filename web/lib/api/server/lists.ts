@@ -4,6 +4,7 @@ import { UNKNOWN_IDENTIFIER } from './unknown-identifier'
 import { returnNullForMissingEntity } from '@vouchington/api-client'
 import type {
   ListResponseBody,
+  FollowedListsResponseBody,
   ListsSearchResponseBody,
   ListItemsResponseBody,
 } from '@/types/api-responses'
@@ -35,4 +36,9 @@ export const getMyLists = cache(
   async (options: GetOptions = {}): Promise<ListsSearchResponseBody> => {
     return serverApi.get<ListsSearchResponseBody>('/api/v1/lists', options)
   },
+)
+
+export const getFollowedLists = cache(
+  async (options: GetOptions = {}): Promise<FollowedListsResponseBody> =>
+    serverApi.get<FollowedListsResponseBody>('/api/v1/lists/following', options),
 )

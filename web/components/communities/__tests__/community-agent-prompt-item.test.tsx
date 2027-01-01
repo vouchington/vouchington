@@ -28,6 +28,7 @@ describe('CommunityAgentPromptItem', () => {
     )
     fireEvent.click(view.getByRole('button', { name: 'Edit' }))
     expect(view.queryByRole('textbox')).toBeNull()
+    expect(view.queryByText(/Rules are read literally/)).toBeNull()
     fireEvent.click(view.getByRole('radio', { name: 'Unpublish' }))
     fireEvent.click(view.getByRole('button', { name: 'Save' }))
     await waitFor(() =>
@@ -72,7 +73,10 @@ describe('CommunityAgentPromptItem', () => {
       b => b.textContent?.trim() === 'Edit',
     )!
     fireEvent.click(editBtn)
-    expect(document.querySelector('textarea[aria-label="Edit agent prompt"]')).not.toBeNull()
+    const textarea = document.querySelector('textarea[aria-label="Edit agent prompt"]')
+    expect(textarea).not.toBeNull()
+    const tip = document.getElementById(textarea!.getAttribute('aria-describedby')!)
+    expect(tip!.textContent).toContain('Rules are read literally')
   })
 
   it('clicking Test toggles the simulation panel', () => {

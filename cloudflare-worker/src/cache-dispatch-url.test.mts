@@ -37,8 +37,28 @@ describe('getCacheDispatchUrl', () => {
     expect(dispatch(path)).toBe(expected)
   })
 
-  it('drops only marketing and RSC parameters elsewhere', () => {
-    expect(dispatch('/api/v1/posts?z=1&utm_source=x&_rsc=y&a=2')).toBe('/api/v1/posts?a=2&z=1')
+  it.each([
+    ['/posts?sort=new&x=1&topics=b&topics=a&q=cards', '/posts?q=cards&sort=new&topics=b&topics=a'],
+    [
+      '/api/v1/referral-links?user_id=u&x=1&referral_program_id=p&limit=100',
+      '/api/v1/referral-links?limit=100&referral_program_id=p&user_id=u',
+    ],
+    ['/list/id?unread=1&tab=videos&after=c', '/list/id?after=c&tab=videos&unread=1'],
+    [
+      '/news?rss_item=id&reading=inline&hacker_news=1',
+      '/news?hacker_news=1&reading=inline&rss_item=id',
+    ],
+    ['/email/unsubscribe?token=t&x=2', '/email/unsubscribe?token=t'],
+    ['/api/v1/posts?topics[]=a&x[]=b&utm_source=x&_rsc=y&topics=a', '/api/v1/posts?topics=a'],
+    [
+      '/api/v1/localization?selectors=a&locales=fr&consumer=web',
+      '/api/v1/localization?consumer=web&locales=fr&selectors=a',
+    ],
+  ])('keeps exact names and repeated value order for %s', (input, expected) => {
+    expect(dispatch(input)).toBe(expected)
+  })
+
+  it('keeps the WebFinger resource', () => {
     expect(dispatch('/.well-known/webfinger?resource=acct:a@b.c')).toBe(
       '/.well-known/webfinger?resource=acct%3Aa%40b.c',
     )

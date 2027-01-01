@@ -141,8 +141,21 @@ export async function searchCommunityModerationQueue(
     review_version: row.review_version,
     link_url: row.link_url,
   }))
-  const withJudgements = await attachJudgements(labelled, options)
   const contextTier = viewerTier === 'moderator' ? 'staff' : 'public'
-  const entries = await attachPostModerationContext(withJudgements, contextTier, options)
+  let entries: CommunityModerationQueueEntry[]
+  if (options.query || options.client) {
+    const withJudgements = await attachJudgements(labelled, options)
+    entries = await attachPostModerationContext(withJudgements, contextTier, options)
+  } else {
+    const [withJudgements, withContext] = await Promise.all([
+      attachJudgements(labelled, options),
+      attachPostModerationContext(labelled, contextTier, options),
+    ])
+    entries = labelled.map((entry, index) => ({
+      ...entry,
+      judgement: withJudgements[index]!.judgement,
+      post_moderation_context: withContext[index]!.post_moderation_context,
+    }))
+  }
   return { entries, hasNextPage }
 }

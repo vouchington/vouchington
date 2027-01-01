@@ -1,4 +1,4 @@
-import { read, beginTransaction } from '@data-stores/psql'
+import { read, write, beginTransaction } from '@data-stores/psql'
 import type { QueryExecutor, QueryOptions } from '@data-stores/psql/types'
 import sql from 'sql-template-strings'
 import type { ConsentType, UserConsent } from './types.mts'
@@ -63,27 +63,24 @@ export async function grantConsent(
   version: string,
   options?: QueryOptions,
 ): Promise<UserConsent> {
-  const run = async (query: QueryExecutor): Promise<UserConsent> => {
-    await query(sql`/* grantConsent */
+  const query = options?.query ?? write
+  const { rows } = await query(sql`/* grantConsent */
+    WITH cleared AS (
       UPDATE user_consents
       SET revoked_at = CURRENT_TIMESTAMP
       WHERE user_id = ${userId}
         AND consent_type = ${consentType}
         AND revoked_at IS NULL
-    `)
+      RETURNING 1
+    ), done AS (
+      SELECT count(*) AS n FROM cleared
+    )
+    INSERT INTO user_consents (user_id, consent_type, version)
+    SELECT ${userId}, ${consentType}, ${version}
+    FROM done
+    WHERE done.n >= 0
+    RETURNING id, user_id, consent_type, version, created_at, revoked_at
+  `)
 
-    const { rows } = await query(sql`/* grantConsent */
-      INSERT INTO user_consents (user_id, consent_type, version)
-      VALUES (${userId}, ${consentType}, ${version})
-      RETURNING id, user_id, consent_type, version, created_at, revoked_at
-    `)
-
-    return rows[0] as UserConsent
-  }
-
-  if (options?.query) return run(options.query)
-  await using query = await beginTransaction()
-  const result = await run(query)
-  await query.commit()
-  return result
+  return rows[0] as UserConsent
 }

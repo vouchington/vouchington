@@ -1,4 +1,5 @@
 /* oxlint-disable no-mistakes/playwright-literals -- moved test support preserves existing Testing Library selectors */
+import '@/test-helpers/components/shared/markdown-highlighter.mock-support'
 
 import { createNextLinkMock } from '@/test-helpers/components/topics/next-link-dynamic-mocks'
 import { configure } from '@testing-library/react'
@@ -37,6 +38,10 @@ vi.mock(import('next/link'), () => createNextLinkMock())
 
 vi.mock(import('@/components/shared/follower-share-actions'), () => ({
   FollowerShareActions: () => <div data-pw='follower-share-actions' />,
+}))
+
+vi.mock(import('@/components/lists/add-to-list-menu-item'), () => ({
+  AddToListMenuItem: () => <span hidden />,
 }))
 
 vi.mock(import('@/components/shared/report-menu-item'), () => ({
@@ -101,8 +106,6 @@ export const makeItem = (id: string, title: string): RssFeedItem =>
     id,
     published_at: '2025-01-15T10:00:00Z',
     data: {
-      link: `https://example.com/${id}`,
-      guid: `guid-${id}`,
       title,
       description: `Excerpt for ${title}.`,
     },

@@ -41,7 +41,7 @@ export function AdminReportTargetCell({
     : null
 
   return (
-    <td className='px-6 py-4 text-sm'>
+    <td className='px-4 py-4 text-sm'>
       <div className='flex flex-col gap-1'>
         <span className='text-xs uppercase text-muted-foreground'>
           {targetLabelFor(report.entity_type)}

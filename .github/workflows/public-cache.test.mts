@@ -3,10 +3,26 @@ import { describe, expect, it, vi } from 'vitest'
 import { measureCache } from '../../ci/public-cache.mts'
 import { loadWorkflowInventory } from '../../ci/workflow-inventory.mts'
 
-function sample(explore: string[], countries: string[] = [], mixed = false) {
-  return vi.fn<typeof fetch>(async (_input, init) => {
+function sample(
+  explore: string[],
+  countries: string[] = [],
+  mixed = false,
+  review = true,
+  botExplore: string[] = [],
+) {
+  return vi.fn<typeof fetch>(async (input, init) => {
+    const url = new URL(input instanceof Request ? input.url : input)
+    if (url.pathname === '/api/v1/posts')
+      return Response.json(
+        {
+          posts: review ? { id: { post_type: 'review', slug: 'private-review' } } : {},
+        },
+        { headers: { 'cf-ray': 'private-LAX' } },
+      )
+    const bot = new Headers(init?.headers).get('user-agent')?.includes('bot')
     const html = new Headers(init?.headers).get('accept') === 'text/html'
-    const results = html ? explore : countries
+    const results =
+      url.pathname === '/explore' ? (bot ? botExplore : explore) : !html && !bot ? countries : []
     const mixedRegion = mixed && results.length === 1
     const result = results.shift() ?? 'HIT'
     const body =
@@ -19,6 +35,7 @@ function sample(explore: string[], countries: string[] = [], mixed = false) {
         : 'private body'
     return new Response(body, {
       headers: {
+        ...(bot ? { 'x-voucha-bot-tier': 'unknown' } : {}),
         'content-type': html ? 'text/html' : 'application/json',
         'cf-ray': mixedRegion ? 'private-SEA' : 'private-LAX',
         'x-voucha-cache-result': result === 'DROP' ? 'HIT' : result,
@@ -43,37 +60,61 @@ describe('public cache schedule', () => {
   it('keeps the other samples and recovers after one dropped body', async () => {
     const send = sample(['DROP'])
     const report = await measureCache('production', undefined, send)
-    expect(send).toHaveBeenCalledTimes(12)
-    expect(report).toEqual({
-      result: 'healthy',
-      samples:
-        'production LAX explore ERROR/HIT, countries HIT/HIT, explore HIT/HIT, countries HIT/HIT, explore HIT/HIT, countries HIT/HIT',
-    })
+    expect(send).toHaveBeenCalledTimes(36)
+    expect(report.result).toBe('healthy')
+    expect(report.samples).toContain('production LAX explore anon ERROR/HIT, explore bot HIT/HIT')
+    expect(report.samples).toContain('home anon HIT/HIT, home bot HIT/HIT')
   })
 
   it('reports failure when the same route drops the second body in every pair', async () => {
     const send = sample([], ['HIT', 'DROP', 'HIT', 'DROP', 'HIT', 'DROP'])
     const report = await measureCache('production', undefined, send)
-    expect(send).toHaveBeenCalledTimes(12)
+    expect(send).toHaveBeenCalledTimes(36)
     expect(report.result).toBe('failed')
-    expect(report.samples).toBe(
-      `production LAX ${Array(3).fill('explore HIT/HIT, countries HIT/ERROR').join(', ')}`,
-    )
+    expect(report.samples).toContain('countries anon HIT/ERROR, countries bot HIT/HIT')
   })
 
   it('accepts cold fills and one eviction, with a fixed signed-out sample', async () => {
     const send = sample(['MISS', 'HIT', 'MISS', 'MISS', 'HIT', 'HIT'])
     const report = await measureCache('staging', 'fixture:gate', send)
     expect(report.result).toBe('healthy')
-    expect(report.samples).toContain('staging LAX explore MISS/HIT')
+    expect(report.samples).toContain('staging LAX explore anon MISS/HIT')
     expect(report.samples).not.toMatch(/private|fixture|https|gate/u)
-    expect(send).toHaveBeenCalledTimes(12)
+    expect(send).toHaveBeenCalledTimes(49)
+    const paths = send.mock.calls.map(([input]) =>
+      input instanceof Request ? input.url : new URL(input).href,
+    )
+    expect(
+      paths.filter(path => path.endsWith('/api/v1/posts?post_types=review&limit=1')),
+    ).toHaveLength(1)
+    expect(paths.filter(path => path.endsWith('/review/private-review'))).toHaveLength(12)
+    expect(report.samples).toContain('review anon HIT/HIT, review bot HIT/HIT')
     for (const [, init] of send.mock.calls) {
       const headers = new Headers(init?.headers)
       expect(headers.has('authorization')).toBe(true)
       expect(headers.has('cookie')).toBe(false)
       expect(init?.redirect).toBe('error')
     }
+  })
+
+  it('reports missing reviews without passing or failing the fixed samples', async () => {
+    const send = sample([], [], false, false)
+    const report = await measureCache('staging', 'fixture:gate', send)
+    expect(send).toHaveBeenCalledTimes(37)
+    expect(report.result).toBe('inconclusive')
+    expect(report.samples).toContain('review SKIPPED')
+    expect(report.samples).toContain('home bot HIT/HIT')
+    expect(report.samples).not.toMatch(/private|fixture|https|gate/u)
+  })
+
+  it('does not combine failures from different audiences on the same route', async () => {
+    const send = sample(['MISS', 'MISS', 'HIT', 'HIT', 'MISS', 'MISS'], [], false, true, [
+      'HIT',
+      'HIT',
+      'MISS',
+      'MISS',
+    ])
+    expect((await measureCache('production', undefined, send)).result).toBe('inconclusive')
   })
 
   it('requires three failures on one route and never forwards the gate to production', async () => {

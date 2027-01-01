@@ -1,11 +1,17 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
-import { expect, within } from 'storybook/test'
+import { expect, screen, within } from 'storybook/test'
 import { HackerNewsConfigProvider } from '@/components/hacker-news/hacker-news-config-provider'
 import { HackerNewsFilterToggle } from '@/components/hacker-news/hacker-news-filter-toggle'
+import { HackerNewsReferenceItems } from '@/components/hacker-news/hacker-news-reference-items'
 import { HackerNewsReferenceLabel } from '@/components/hacker-news/hacker-news-reference-label'
 import { HackerNewsReferencesAside } from '@/components/hacker-news/hacker-news-references-aside'
 import { HackerNewsReferencesMenu } from '@/components/hacker-news/hacker-news-references-menu'
 import { HackerNewsReferencesProvider } from '@/components/hacker-news/hacker-news-references-context'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
 import { StoryFrame } from '@/storybook/story-frame'
 
 const meta = {
@@ -14,6 +20,26 @@ const meta = {
 
 export default meta
 type Story = StoryObj<typeof meta>
+
+const REFERENCES = {
+  story_count: 1,
+  comment_count: 1,
+  stories: [
+    {
+      hacker_news_item_id: 4242,
+      points: 17,
+      reply_count: 5,
+      posted_at: '2026-01-16T00:00:00.000Z',
+    },
+  ],
+  comments: [
+    {
+      hacker_news_item_id: 4343,
+      parent_story_item_id: 4242,
+      posted_at: '2026-01-17T00:00:00.000Z',
+    },
+  ],
+}
 
 export const CardLabel: Story = {
   render: () => (
@@ -56,25 +82,7 @@ export const DetailAside: Story = {
     <StoryFrame>
       <HackerNewsReferencesAside
         postId='post'
-        references={{
-          story_count: 1,
-          comment_count: 1,
-          stories: [
-            {
-              hacker_news_item_id: 4242,
-              points: 17,
-              reply_count: 5,
-              posted_at: '2026-01-16T00:00:00.000Z',
-            },
-          ],
-          comments: [
-            {
-              hacker_news_item_id: 4343,
-              parent_story_item_id: 4242,
-              posted_at: '2026-01-17T00:00:00.000Z',
-            },
-          ],
-        }}
+        references={REFERENCES}
       />
     </StoryFrame>
   ),
@@ -85,25 +93,7 @@ export const ItemMenu: Story = {
     <StoryFrame>
       <HackerNewsReferencesMenu
         itemId='rss'
-        references={{
-          story_count: 1,
-          comment_count: 1,
-          stories: [
-            {
-              hacker_news_item_id: 4242,
-              points: 17,
-              reply_count: 5,
-              posted_at: '2026-01-16T00:00:00.000Z',
-            },
-          ],
-          comments: [
-            {
-              hacker_news_item_id: 4343,
-              parent_story_item_id: 4242,
-              posted_at: '2026-01-17T00:00:00.000Z',
-            },
-          ],
-        }}
+        references={REFERENCES}
       />
     </StoryFrame>
   ),
@@ -111,6 +101,28 @@ export const ItemMenu: Story = {
     await expect(
       within(canvasElement).getByRole('button', { name: /Seen on Hacker News · 1/ }),
     ).toBeVisible()
+  },
+}
+
+export const OpenItemMenu: Story = {
+  render: () => (
+    <StoryFrame>
+      <DropdownMenu
+        defaultOpen
+        modal={false}
+      >
+        <DropdownMenuTrigger>References</DropdownMenuTrigger>
+        <DropdownMenuContent align='start'>
+          <HackerNewsReferenceItems
+            itemId='rss'
+            references={REFERENCES}
+          />
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </StoryFrame>
+  ),
+  play: async () => {
+    await expect(await screen.findAllByRole('menuitem')).toHaveLength(2)
   },
 }
 

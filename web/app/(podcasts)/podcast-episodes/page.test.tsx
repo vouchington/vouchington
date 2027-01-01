@@ -1,3 +1,4 @@
+import '@/test-helpers/components/shared/markdown-highlighter.mock-support'
 import '@/test-helpers/i18n/mock-json-messages'
 import {
   mockGetRssFeedItems,

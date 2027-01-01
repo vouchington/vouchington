@@ -90,10 +90,9 @@ test.describe('Post Hide', () => {
     // Redirected through authenticated home to the news feed.
     await expect(page).toHaveURL('/feed/news')
 
-    await page
-      .getByRole('contentinfo')
-      .getByRole('link', { name: 'Discussions', exact: true })
-      .click()
+    const footer = page.getByRole('contentinfo')
+    await footer.getByTestId('sidebar-footer-more-toggle').click()
+    await footer.getByRole('link', { name: 'Discussions', exact: true }).click()
     await expect(page).toHaveURL('/discussions')
     await expect(page.getByRole('heading', { level: 1, name: 'Discussions' })).toBeVisible()
 

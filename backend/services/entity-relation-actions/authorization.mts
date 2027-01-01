@@ -14,6 +14,7 @@ import { getRssFeedItemsByIdBatch } from '@services/rss-feed-items/get-batch'
 import { queryCachedCommunitiesWithViewer } from '@services/communities/load-with-viewer'
 import { currentUserCanViewCommunity } from '@services/communities/authorization'
 import { currentUserCanFilterHostnameModeration } from '@services/urls-hostnames'
+import { createListBookmarkTargetResolver } from './list-authorization.mts'
 import type {
   EntityRelationEntityType,
   EntityRelationPredicateType,
@@ -111,6 +112,7 @@ export function resolveBookmarkTargets<T extends Target>(currentUser: PrivateUse
       ),
     )
   })
+  resolve('list', createListBookmarkTargetResolver(currentUser.id))
   return resolutions
 }
 

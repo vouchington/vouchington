@@ -8,7 +8,7 @@ vi.mock(
   import('@/components/feed/feed-page-header'),
   () =>
     ({
-      FeedPageHeader: () => <h1>My News Feed</h1>,
+      FeedPageHeader: () => <h1>News Feed</h1>,
     }) as unknown as typeof import('@/components/feed/feed-page-header'),
 )
 

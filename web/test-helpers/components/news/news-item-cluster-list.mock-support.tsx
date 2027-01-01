@@ -1,4 +1,5 @@
 /* oxlint-disable no-mistakes/playwright-literals -- moved test support preserves existing Testing Library selectors */
+import '@/test-helpers/components/shared/markdown-highlighter.mock-support'
 
 import type { ReactNode } from 'react'
 import { configure, render } from '@testing-library/react'
@@ -45,6 +46,10 @@ vi.mock(import('@/components/shared/hide-button'), () => ({
 
 vi.mock(import('@/components/shared/follower-share-actions'), () => ({
   FollowerShareActions: () => <div data-pw='follower-share-actions' />,
+}))
+
+vi.mock(import('@/components/lists/add-to-list-menu-item'), () => ({
+  AddToListMenuItem: () => <span hidden />,
 }))
 
 vi.mock(import('@/components/shared/report-menu-item'), () => ({
@@ -102,8 +107,6 @@ export const makeClusterItem = (id: string, title: string) =>
     id,
     published_at: '2025-01-15T10:00:00Z',
     data: {
-      link: `https://example.com/${id}`,
-      guid: `guid-${id}`,
       title,
       description: `Excerpt for ${title}.`,
     },

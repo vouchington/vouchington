@@ -1,4 +1,11 @@
+import { randomInt } from 'node:crypto'
 import { navigateTo } from '../../helpers/hydration.mts'
+import {
+  createTestPost,
+  createTestUrlWithHostname,
+  createTestUser,
+} from '../../../backend/test-helpers/index.mts'
+import { insertHackerNewsRelatedUrlsForTest } from '../../../backend/test-helpers/hacker-news-related-urls.mts'
 import {
   insertHackerNewsReferencesForTest,
   setHackerNewsReferenceFlagsForTest,
@@ -93,7 +100,10 @@ test.describe('Hacker News references', () => {
     await card.getByRole('link', { name: 'Show more' }).click()
     await expect(page).toHaveURL(url => url.searchParams.get('rss_item') === rssItemId)
 
-    await page.getByTestId('hacker-news-references-menu-trigger').click()
+    await page
+      .getByTestId('rss-feed-item-modal')
+      .getByTestId('hacker-news-references-menu-trigger')
+      .click()
     const menu = page.getByTestId('hacker-news-references-menu')
     await expect(menu.getByTestId('hacker-news-story-link').first()).toHaveAttribute(
       'href',
@@ -105,17 +115,58 @@ test.describe('Hacker News references', () => {
     )
   })
 
-  test('labels list cards and keeps the filter on', async ({ page }) => {
+  test('opens the stored threads from a list card and keeps the filter on', async ({ page }) => {
     await navigateTo(page, '/news')
     await page.getByTestId('hacker-news-filter').click()
     await expect(page).toHaveURL(/hacker_news=1/)
-
     await expect(page.getByTestId('hacker-news-filter')).toBeChecked()
-    const label = page.getByTestId('hacker-news-reference-label').first()
-    await expect(label).toBeVisible()
-    await expect(label.getByTestId('hacker-news-story-count')).toBeVisible()
-    await expect(label.getByTestId('hacker-news-comment-count')).toBeVisible()
+
+    const card = page.getByTestId('news-item-card').filter({ hasText: feedTitle }).first()
+    await card.getByTestId('hacker-news-references-menu-trigger').click()
+    await expect(
+      page.getByTestId('hacker-news-references-menu').getByTestId('hacker-news-story-link'),
+    ).toHaveAttribute('href', 'https://news.ycombinator.com/item?id=4242')
+    await expect(page).not.toHaveURL(/rss_item=/)
   })
+})
+
+test('labels post cards with the counts', async ({ page }) => {
+  const suffix = randomSuffix()
+  const title = `HN references post ${suffix}`
+  const author = await createTestUser()
+  const urlId = await createTestUrlWithHostname()
+  const post = await createTestPost({ user: author, title })
+  await insertHackerNewsRelatedUrlsForTest(post.id, author.id, [{ urlId, up: 5 }])
+  await setHackerNewsReferenceFlagsForTest([post.id], [])
+  const storyId = randomInt(1_000_000_000, 2_000_000_000)
+  await insertHackerNewsReferencesForTest({
+    url_id: urlId,
+    story_count: 1,
+    comment_count: 2,
+    stories: [
+      {
+        hacker_news_item_id: storyId,
+        points: 17,
+        reply_count: 5,
+        posted_at: '2026-01-16T00:00:00.000Z',
+      },
+    ],
+    comments: [
+      {
+        hacker_news_item_id: storyId + 1,
+        parent_story_item_id: storyId,
+        posted_at: '2026-01-17T00:00:00.000Z',
+      },
+    ],
+  })
+
+  await navigateTo(page, `/user/${author.username}/posts`)
+  const label = page
+    .getByTestId('post-card-root')
+    .filter({ hasText: title })
+    .getByTestId('hacker-news-reference-label')
+  await expect(label.getByTestId('hacker-news-story-count')).toHaveText('Seen on Hacker News · 1')
+  await expect(label.getByTestId('hacker-news-comment-count')).toHaveText('Mentioned · 2')
 })
 
 test('bounds the post time range when filtering Hacker News references', async ({ page }) => {

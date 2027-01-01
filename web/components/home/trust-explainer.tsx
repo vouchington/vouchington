@@ -49,7 +49,7 @@ export function VouchaPillars({ t }: { t: Translate }) {
     },
   ]
   return (
-    <div className='space-y-4 rounded-lg border bg-card p-6'>
+    <div className='space-y-4 rounded-lg border bg-card p-4'>
       <h2 className='text-xl font-bold sm:text-2xl'>
         {t('extracted.home.trustExplainer.thePlatform_8a1b0a82')}
       </h2>

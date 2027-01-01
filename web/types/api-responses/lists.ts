@@ -45,6 +45,10 @@ export interface ListsSearchResponseBody {
   lists: Record<string, List>
 }
 
+export interface FollowedListsResponseBody extends ListsSearchResponseBody {
+  unavailable_list_ids: string[]
+}
+
 export interface ListItemsResponseBody {
   results: Array<{ __entity_type: 'list_item'; id: string }>
   page_info: PageInfo

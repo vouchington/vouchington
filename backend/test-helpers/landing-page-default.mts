@@ -1,4 +1,4 @@
-import { beginTransaction } from '@data-stores/psql'
+import { beginTransaction, write } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 
 /** Inserts the promotion target first so the unique-index regression has a checked heap order. */
@@ -27,4 +27,11 @@ export async function insertTestLandingPagesInPromotionOrder(userId: string) {
   )
   await query.commit()
   return { targetId, defaultId, targetPrecedesDefault: rows[0]!.target_precedes_default }
+}
+
+/** Clears any default landing page for a user so promotion tests can exercise nothing-to-clear. */
+export async function clearTestLandingPageDefault(userId: string): Promise<void> {
+  await write(
+    sql`/* clearTestLandingPageDefault */ UPDATE user_landing_pages SET is_default = FALSE WHERE user_id = ${userId}`,
+  )
 }

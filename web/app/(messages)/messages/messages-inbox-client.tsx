@@ -103,7 +103,7 @@ export function MessagesInboxClient({
       resetKey={refreshGeneration}
       itemCount={conversations.length}
       emptyState={
-        <div className='rounded-lg border bg-card p-12 text-center'>
+        <div className='rounded-lg border bg-card px-4 py-12 text-center'>
           <p className='text-muted-foreground'>
             {t('extracted.messages.messagesInboxClient.noMessagesYet_f0d5968f')}
           </p>

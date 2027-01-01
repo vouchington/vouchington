@@ -264,6 +264,8 @@
         reason: 'Decision 14 transparency-report community scope.'
       - object: 'column:moderation_reports.moderation_transparency_community_id'
         reason: 'Decision 14 transparency-report community scope.'
+      - object: 'column:moderation_reports.follower_distribution_id'
+        reason: 'No foreign key: the report keeps naming the reported share or send after retention deletes it.'
       - object: 'column:moderator_actions.moderation_transparency_community_id'
         reason: 'Decision 14 transparency-report community scope.'
       - object: 'column:post_clearance_changes.moderation_transparency_community_id'

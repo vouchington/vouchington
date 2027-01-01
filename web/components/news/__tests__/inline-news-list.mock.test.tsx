@@ -1,4 +1,5 @@
 import { act, render, screen, within } from '@testing-library/react'
+import '@/test-helpers/components/news/card-menu-mocks.mock-support'
 import { RSS_ITEM_HIDDEN_EVENT } from '@/lib/rss-item-modal'
 import { describe, expect, it, vi } from 'vitest'
 import { makeRssFeedItem } from '@/test-helpers/api-responses'
@@ -13,7 +14,6 @@ vi.mock(import('@/lib/api/client/stories'), () => ({
 vi.mock(import('../news-item-actions'), () => ({
   NewsItemActions: () => <button type='button'>Actions</button>,
 }))
-vi.mock(import('../news-item-header'), () => ({ NewsItemHeader: () => <div /> }))
 vi.mock(import('@/components/shared/markdown-content'), () => ({
   MarkdownContent: ({ html }) => <div>{html}</div>,
 }))
@@ -25,8 +25,6 @@ describe('inline article list', () => {
       url: { id: 'link', url: 'https://example.org/story' },
       data: {
         title: 'Article',
-        link: 'https://example.org/story',
-        guid: 'article',
         description: 'Excerpt',
       },
     })
@@ -43,7 +41,7 @@ describe('inline article list', () => {
       rss_feed_item_content_html: { article: 'Full body' },
       page_info: { has_next_page: false, start_cursor: null, end_cursor: null },
     }
-    const view = render(<InlineNewsList data={projectMediaListing(page, true)} />)
+    const view = render(<InlineNewsList data={projectMediaListing(page)} />)
     const article = within(screen.getByRole('article'))
     expect(article.getByText('Full body')).toBeVisible()
     expect(article.getByRole('link', { name: 'Article' }).getAttribute('href')).toContain(
@@ -51,28 +49,48 @@ describe('inline article list', () => {
     )
     expect(article.getByRole('button', { name: 'Actions' })).toBeVisible()
     view.unmount()
-    render(<InlineNewsList data={projectMediaListing(page)} />)
+    render(
+      <InlineNewsList data={projectMediaListing({ ...page, rss_feed_item_content_html: {} })} />,
+    )
     expect(screen.getByText('Excerpt')).toBeVisible()
+  })
+
+  it('says why an item matched when it has Hacker News references', () => {
+    const item = makeRssFeedItem({ id: 'referenced' })
+    const data = projectMediaListing({
+      results: [
+        {
+          id: item.id,
+          __entity_type: 'rss_feed_item',
+          published_at: item.published_at,
+          story_id: null,
+        },
+      ],
+      rss_feed_items: { referenced: item },
+      rss_feed_item_elections: {},
+      rss_feed_item_hacker_news_references: { referenced: { story_count: 1, comment_count: 2 } },
+      page_info: { has_next_page: false, start_cursor: null, end_cursor: null },
+    })
+    render(<InlineNewsList data={data} />)
+    expect(screen.getByText(/Seen on Hacker News/)).toBeVisible()
   })
 
   it('opens the story members from the preview and loads continuation members', async () => {
     const primary = makeRssFeedItem({
       id: 'primary',
       url: { id: 'primary-url', url: 'https://example.org/primary' },
-      data: { title: 'Primary article', link: 'https://example.org/primary', guid: 'primary' },
+      data: { title: 'Primary article' },
     })
     const member = makeRssFeedItem({
       id: 'member',
       url: { id: 'member-url', url: 'https://example.org/member' },
-      data: { title: 'Member article', link: 'https://example.org/member', guid: 'member' },
+      data: { title: 'Member article' },
     })
     const continued = makeRssFeedItem({
       id: 'continued',
       url: { id: 'continued-url', url: 'https://example.org/continued' },
       data: {
         title: 'Continued article',
-        link: 'https://example.org/continued',
-        guid: 'continued',
       },
     })
     vi.mocked(getStoryMemberPage).mockResolvedValue({

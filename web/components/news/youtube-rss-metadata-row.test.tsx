@@ -25,8 +25,6 @@ describe('YoutubeRssMetadataRow', () => {
 
   it('renders a decimal average with only the rating average', () => {
     const { container } = renderRow({
-      link: 'https://www.youtube.com/watch?v=abc123',
-      guid: 'yt:video:abc123',
       video_platform: 'youtube',
       'media:starRating': { average: 4.75 },
     })
@@ -38,8 +36,6 @@ describe('YoutubeRssMetadataRow', () => {
 
   it('renders only the rating count when the average is missing', () => {
     const { container } = renderRow({
-      link: 'https://www.youtube.com/watch?v=abc123',
-      guid: 'yt:video:abc123',
       video_platform: 'youtube',
       'media:starRating': { count: 1 },
     })
@@ -51,8 +47,6 @@ describe('YoutubeRssMetadataRow', () => {
 
   it('does not coerce null or blank values into zero-value metadata', () => {
     const { container } = renderRow({
-      link: 'https://www.youtube.com/watch?v=abc123',
-      guid: 'yt:video:abc123',
       video_platform: 'youtube',
       'media:statistics': { views: Number.NaN },
       'media:starRating': { average: Infinity, count: '-1' as unknown as number },
@@ -64,8 +58,6 @@ describe('YoutubeRssMetadataRow', () => {
   it('formats decimal ratings with the resolved UI locale', () => {
     const { container } = renderRow(
       {
-        link: 'https://www.youtube.com/watch?v=abc123',
-        guid: 'yt:video:abc123',
         video_platform: 'youtube',
         'media:starRating': { average: 4.75 },
       },

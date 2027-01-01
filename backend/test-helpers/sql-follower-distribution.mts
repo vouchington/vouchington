@@ -25,6 +25,16 @@ export async function getFollowerDistributionFailureReasonsForTest(
   return rows.map(row => row.failure_reason ?? '')
 }
 
+export async function getFollowerDistributionNoteForTest(
+  distributionId: string,
+): Promise<string | null | undefined> {
+  const { rows } = await write<{ note: string | null }>(sql`
+    /* getFollowerDistributionNoteForTest */ SELECT note
+    FROM follower_distributions WHERE id = ${distributionId}
+  `)
+  return rows[0]?.note
+}
+
 export async function countFollowerDistributionsForSenderForTest(
   senderUserId: string,
 ): Promise<number> {
@@ -78,4 +88,17 @@ export async function markUserFollowDeletedBeforeNowForTest(params: {
     WHERE subject_id = ${params.followerId}
       AND object_id = ${params.followingId}
   `)
+}
+
+export async function setFollowerDistributionNoteForTest(
+  distributionId: string,
+  note: string,
+  options: QueryOptions = {},
+): Promise<void> {
+  await write(
+    sql`/* setFollowerDistributionNoteForTest */
+    UPDATE follower_distributions SET note = ${note} WHERE id = ${distributionId}
+  `,
+    options,
+  )
 }

@@ -1,9 +1,11 @@
 'use client'
+
+import type { RefObject } from 'react'
 import { ShareAudience } from './share-audience'
 
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
-import { useGuardedDismissal } from '@/hooks/use-guarded-dismissal'
+import { useGuardedDismissal } from '@vouchington/react-unsaved-changes'
 import { UnsavedChangesGuard } from './unsaved-changes-guard'
 import { Textarea } from '@/components/ui/textarea'
 import { useContentLimits } from '@/hooks/use-content-limits'
@@ -34,6 +36,8 @@ interface FollowerSendDialogProps {
   onOpenChange: (open: boolean) => void
   onSend: () => void
   onToggleFollowerSelection: (follower: PublicUser) => void
+  /** The menu button, when a menu item opened the dialog. The item is gone by the time it closes. */
+  returnFocusRef?: RefObject<HTMLButtonElement | null>
 }
 
 export function FollowerSendDialog({
@@ -49,20 +53,30 @@ export function FollowerSendDialog({
   onOpenChange,
   onSend,
   onToggleFollowerSelection,
+  returnFocusRef,
 }: FollowerSendDialogProps) {
   const t = useTranslations()
   const limit = useContentLimits()?.follower_distribution_note_max
-  const length = Array.from(note ?? '').length
+  // The server trims the note before it applies the limit.
+  const length = Array.from(note?.trim() ?? '').length
   const dismiss = useGuardedDismissal(onOpenChange)
   return (
     <Dialog
       open={open}
       onOpenChange={dismiss.handleOpenChange}
     >
-      <DialogContent onFocusCapture={dismiss.handleFocusCapture}>
+      <DialogContent
+        onFocusCapture={dismiss.handleFocusCapture}
+        onCloseAutoFocus={event => {
+          const menuButton = returnFocusRef?.current
+          if (!menuButton) return
+          event.preventDefault()
+          menuButton.focus()
+        }}
+      >
         <UnsavedChangesGuard
           dismissal={dismiss.guard}
-          dirty={open && length > 0}
+          dirty={open && Boolean(note)}
         />
         <DialogHeader>
           <DialogTitle data-pw='follower-send-dialog-title'>
@@ -87,6 +101,7 @@ export function FollowerSendDialog({
             <Textarea
               className='mt-2 block min-h-24 w-full rounded-md border p-2'
               data-pw='follower-note'
+              dir='auto'
               value={note}
               onChange={event => onNoteChange?.(event.target.value)}
               disabled={isSendPending}

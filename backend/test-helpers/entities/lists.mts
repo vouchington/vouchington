@@ -10,6 +10,16 @@ type InsertTestListOptions = {
   provenance?: ContentProvenance
 }
 
+export async function setTestListVisibility(
+  listId: string,
+  visibility: 'private' | 'unlisted' | 'public',
+): Promise<void> {
+  await write('/* setTestListVisibility */ UPDATE user_lists SET visibility = $2 WHERE id = $1', [
+    listId,
+    visibility,
+  ])
+}
+
 export async function insertTestList(options: InsertTestListOptions): Promise<List> {
   const { rows } = await write(
     `/* insertTestList */

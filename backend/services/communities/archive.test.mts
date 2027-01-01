@@ -1,10 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { v7 as uuidv7 } from 'uuid'
+import * as notificationsEnqueues from '@queues/notifications/enqueues'
 import * as psqlEnqueues from '@queues/psql/enqueues'
 import {
   createTestUser,
   insertTestCommunity,
   insertTestCommunityMember,
+  insertTestImage,
 } from '@voucha/test-helpers'
 import { getCommunity } from './get.mts'
 import { setCommunityArchiveState, updateCommunityAndSetArchiveState } from './archive.mts'
@@ -102,5 +104,32 @@ describe('updateCommunityAndSetArchiveState', () => {
     await updateCommunityAndSetArchiveState(user, community.id, { visibility: 'private' }, true)
 
     expect(refreshTopHashtags).toHaveBeenCalledOnce()
+  })
+
+  it('publishes the new and replaced pictures when the same request archives', async () => {
+    const user = await createTestUser({ administrator: true })
+    const [oldImageId, newImageId] = await Promise.all([
+      insertTestImage(user.id),
+      insertTestImage(user.id),
+    ])
+    const community = await insertTestCommunity({ createdById: user.id })
+    const publish = vi
+      .spyOn(notificationsEnqueues, 'enqueueSyncMediaDeliveryRegistryImages')
+      .mockResolvedValue(undefined as never)
+
+    await updateCommunityAndSetArchiveState(
+      user,
+      community.id,
+      { profile_image_id: oldImageId },
+      false,
+    )
+    await updateCommunityAndSetArchiveState(
+      user,
+      community.id,
+      { profile_image_id: newImageId },
+      true,
+    )
+
+    expect(publish.mock.calls).toEqual([[[oldImageId]], [[oldImageId, newImageId]]])
   })
 })

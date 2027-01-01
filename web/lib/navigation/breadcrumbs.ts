@@ -11,6 +11,8 @@ export interface BuildBreadcrumbsForPathArgs {
   tail?: BreadcrumbNavItem[]
   /** Overrides the auto-derived intent crumb. Allowed callers are documented in docs/requirements/navigation/NAVIGATION.md § Breadcrumbs. */
   intentCrumbOverride?: BreadcrumbNavItem
+  /** See `BuildBreadcrumbsArgs.keepIntentCrumb`. */
+  keepIntentCrumb?: boolean
 }
 
 /**
@@ -21,11 +23,24 @@ export interface BuildBreadcrumbsForPathArgs {
  */
 export function buildBreadcrumbsForPath(
   pathname: string,
-  { isAuthenticated, userRoles, tail = [], intentCrumbOverride }: BuildBreadcrumbsForPathArgs,
+  {
+    isAuthenticated,
+    userRoles,
+    tail = [],
+    intentCrumbOverride,
+    keepIntentCrumb,
+  }: BuildBreadcrumbsForPathArgs,
 ): BreadcrumbNavItem[] {
   const intentId = getActiveIntent(pathname)
   const intent = intentId !== null ? getIntentById(intentId) : null
-  return buildBreadcrumbs({ intent, isAuthenticated, userRoles, tail, intentCrumbOverride })
+  return buildBreadcrumbs({
+    intent,
+    isAuthenticated,
+    userRoles,
+    tail,
+    intentCrumbOverride,
+    keepIntentCrumb,
+  })
 }
 
 export interface BuildBreadcrumbsArgs {
@@ -46,6 +61,11 @@ export interface BuildBreadcrumbsArgs {
    * users. This is intended for admin-only pages that gate via requireAdmin().
    */
   intentCrumbOverride?: BreadcrumbNavItem
+  /**
+   * Keeps the section crumb on the section's own landing page, where it links to the page itself.
+   * For pages with sibling tabs, so every tab shows the same trail.
+   */
+  keepIntentCrumb?: boolean
 }
 
 /** Use `buildBreadcrumbsForPath` in page components. Reserved for the navigation library and tests. */
@@ -55,6 +75,7 @@ export function buildBreadcrumbs({
   userRoles = [],
   tail,
   intentCrumbOverride,
+  keepIntentCrumb = false,
 }: BuildBreadcrumbsArgs): BreadcrumbNavItem[] {
   const resolvedIntent = typeof intent === 'string' ? getIntentById(intent) : (intent ?? null)
 
@@ -70,26 +91,28 @@ export function buildBreadcrumbs({
 
   const hasIntentRoot = intentCrumb !== undefined
 
+  // A trail without a page names nothing, so there is nothing to show.
+  if (tail.length === 0 && (isAuthenticated || !hasIntentRoot)) return []
+
   const items: BreadcrumbNavItem[] = []
   // Home: always for anon; only for authed when there is no intent root (utility pages)
   if (!isAuthenticated || !hasIntentRoot) items.push(HOME_CRUMB)
   if (intentCrumb) items.push(intentCrumb)
-  items.push(...tail)
+  if (keepIntentCrumb && intentCrumb && tail.length > 0) return [...items, ...dedupeAdjacent(tail)]
 
-  return collapseBreadcrumbs(items)
+  const trail = dedupeAdjacent([...items, ...tail])
+  // On the section's landing page the section and the page are one crumb. Start from Home there, so
+  // the page still shows a trail.
+  if (trail.length > 1) return trail
+  return trail[0]?.path === HOME_CRUMB.path ? [] : [HOME_CRUMB, ...trail]
 }
 
-function collapseBreadcrumbs(items: BreadcrumbNavItem[]): BreadcrumbNavItem[] {
-  // Deduplicate adjacent items with the same path, keeping the LAST (leaf stays as aria-current)
+/** Merges neighbours with the same path, keeping the last (the leaf stays as aria-current). */
+function dedupeAdjacent(items: BreadcrumbNavItem[]): BreadcrumbNavItem[] {
   const deduped: BreadcrumbNavItem[] = []
   for (const item of items) {
-    const prev = deduped.at(-1)
-    if (prev && prev.path === item.path) {
-      deduped[deduped.length - 1] = item
-    } else {
-      deduped.push(item)
-    }
+    if (deduped.at(-1)?.path === item.path) deduped.pop()
+    deduped.push(item)
   }
-  // A single crumb provides no navigation value — suppress entirely
-  return deduped.length <= 1 ? [] : deduped
+  return deduped
 }

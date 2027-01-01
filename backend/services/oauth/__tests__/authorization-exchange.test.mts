@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { describe, expect, it, onTestFinished } from 'vitest'
+import { observeTestPostgresClientQueries } from '@voucha/test-helpers/postgres-query-pool-observer'
 import {
   deleteTestOAuthAuthorizationFixtures,
   getTestOAuthAuthorization,
@@ -31,7 +32,13 @@ describe('OAuth authorization exchange recovery', () => {
       exchange_claim_id: null,
     })
 
-    const retryClaim = await claimOAuthAuthorizationExchange(flowId)
+    const observedClaim = await observeTestPostgresClientQueries(() =>
+      claimOAuthAuthorizationExchange(flowId),
+    )
+    expect(
+      observedClaim.queries.some(query => /SET TRANSACTION ISOLATION LEVEL/i.test(query.text)),
+    ).toBe(false)
+    const retryClaim = observedClaim.result
     expect(retryClaim).toMatchObject({
       id: flowId,
       provider: 'x',

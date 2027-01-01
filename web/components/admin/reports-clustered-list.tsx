@@ -96,7 +96,7 @@ export function ReportClusterList({
     >
       {clusters.length === 0 ? (
         <div
-          className='rounded-md border bg-card p-6 text-sm text-muted-foreground'
+          className='rounded-md border bg-card p-4 text-sm text-muted-foreground'
           data-moderation-queue-end
           tabIndex={-1}
         >

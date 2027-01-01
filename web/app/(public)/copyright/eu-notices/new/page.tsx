@@ -5,6 +5,7 @@ import { notFound } from 'next/navigation'
 import { CopyrightEuNoticeForm } from '@/components/copyright/copyright-eu-notice-form'
 import { getCopyrightJurisdictionAvailabilityServer } from '@/lib/api/server/copyright-notices'
 import { AdminPageHeader } from '@/components/admin/admin-page-header'
+import { CopyrightBreadcrumbs } from '@/components/copyright/copyright-breadcrumbs'
 
 export const dynamic = 'force-dynamic'
 export function generateMetadata(): Promise<Metadata> {
@@ -26,6 +27,7 @@ export default async function NewCopyrightEuNoticePage() {
   const t = await getTranslations()
   return (
     <div className='max-w-2xl space-y-5'>
+      <CopyrightBreadcrumbs title={t('shared.pages.titles.copyrightEuNotice')} />
       <AdminPageHeader title={t('shared.pages.titles.copyrightEuNotice')} />
       <p className='text-muted-foreground'>{t('shared.pages.copyright.euIntro')}</p>
       <CopyrightEuNoticeForm />

@@ -1,6 +1,6 @@
 import { parseRuntimePagination } from '@voucha/api/runtime-pagination'
 import app from '../../app.mts'
-import { setPublicCacheHeaders } from '../../cache-headers.mts'
+import { setAnonymousPublicCacheHeaders } from '../../cache-headers.mts'
 import type { Context } from '@jongleberry/api-server'
 import { getBookmarksForEntities } from '@services/bookmarks/get'
 import {
@@ -13,7 +13,7 @@ import {
   getRssFeedItemElectionByIdCachedBatch,
 } from '@services/entity-fetch'
 import { getRssFeedItemEmbedsByItems } from '@services/rss-feed-items/get-rss-feed-item-embeds'
-import { rssItemResponse } from '@voucha/api/rss-response'
+import { rssFeedItemResponse } from '@services/rss-feed-items/item-response'
 import { proxyThumbnailUrls } from '@services/rss-feed-items'
 import { renderRssFeedItemContentHtml } from '@services/markdown/rss-feed-items'
 import { getRssFeedItemHackerNewsDetails } from '@services/urls/hacker-news-sidecars'
@@ -42,10 +42,11 @@ app.route('/api/v1/rss-feed-items/:id').get(async (ctx: Context) => {
   validateRequestContract(ctx, 'GET:/api/v1/rss-feed-items/:id', { path: ctx.params })
   ctx.assert(isUUID(ctx.params.id!), 422, 'Invalid RSS feed item ID')
   const [item] = await getRssFeedItemByIdCachedBatch([ctx.params.id!])
+  setAnonymousPublicCacheHeaders(ctx, currentUser)
   ctx.assert(item, 404, 'RSS feed item not found')
 
   const output: Record<string, unknown> = {
-    rss_feed_item: rssItemResponse(item),
+    rss_feed_item: rssFeedItemResponse(item),
     rss_feed_item_election: getRssFeedItemElectionByIdCachedBatch([item.id]).then(
       elections => elections[0] ?? null,
     ),
@@ -73,8 +74,6 @@ app.route('/api/v1/rss-feed-items/:id').get(async (ctx: Context) => {
   const fields = await Promise.all(
     Object.entries(output).map(async ([key, value]) => [key, await value] as const),
   )
-  ctx.set('Cache-Control', 'private, no-store')
-  if (!currentUser) setPublicCacheHeaders(ctx)
   ctx.json(Object.fromEntries(fields))
 })
 

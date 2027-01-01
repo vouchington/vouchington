@@ -44,18 +44,19 @@ export function storeCredential(currentUserId: string, provider: PersonalProvide
 export async function personalOptions(actor: EvalActor, communityId: string, before?: string) {
   await authorizeEvalScope(actor, communityId)
   const limit = evalPageSize()
-  const keys = await listPersonalKeys(actor.id)
-  const { rows } = await write<{
-    id: string
-    prompt_id: string
-    classifier_slug: string
-    created_at: Date
-    preview: string | null
-    source_visibilities: string[]
-    model_class: string
-    model_version: string | null
-  }>(
-    `/* personalEvalOptions */
+  const [keys, { rows }, runs] = await Promise.all([
+    listPersonalKeys(actor.id),
+    write<{
+      id: string
+      prompt_id: string
+      classifier_slug: string
+      created_at: Date
+      preview: string | null
+      source_visibilities: string[]
+      model_class: string
+      model_version: string | null
+    }>(
+      `/* personalEvalOptions */
  SELECT s.id,cl.slug AS classifier_slug,s.created_at,p.id AS prompt_id,p.model_class,p.model_version,summary.source_visibilities,
  (SELECT left(concat_ws(' · ',nullif(c.candidate_snapshot->0->>'body',''),
  nullif(c.input_snapshot->>'title',''),c.input_snapshot->>'body'), 240)
@@ -77,18 +78,20 @@ export async function personalOptions(actor: EvalActor, communityId: string, bef
  AND p.activated_at IS NOT NULL AND p.deactivated_at IS NULL AND p.deleted_at IS NULL
  AND p.model_class IN ('openai/luna','gemini/decision','typesafe/jev')
  ORDER BY s.id DESC LIMIT $3`,
-    [
-      communityId,
-      before ?? 'ffffffff-ffff-ffff-ffff-ffffffffffff',
-      limit + 1,
-      getEvalConfig().maxCases,
-    ],
-  )
+      [
+        communityId,
+        before ?? 'ffffffff-ffff-ffff-ffff-ffffffffffff',
+        limit + 1,
+        getEvalConfig().maxCases,
+      ],
+    ),
+    recentPersonalRuns(actor.id, communityId),
+  ])
   const page = evalPage(rows, limit)
   return {
     next_cursor: page.next_cursor,
     keys: keys.filter(key => key.provider !== 'anthropic'),
-    runs: await recentPersonalRuns(actor.id, communityId),
+    runs,
     models: { openai: 'gpt-6-luna', gemini: GEMINI_DECISION_MODEL, openrouter: 'Prompt model' },
     sets: page.results.map(
       ({

@@ -1,8 +1,7 @@
 'use client'
 
-import { useId, useState } from 'react'
+import { useId, useState, type ReactNode } from 'react'
 import { Badge } from '@/components/ui/badge'
-import { NewsItemCard } from '@/components/feed/news-item-card'
 import { NewsItemActions } from '@/components/news/news-item-actions'
 import type { RssFeedItem, RssFeedItemElection, Story } from '@/types/rss-feed-items'
 import type { ElectionVote, Post } from '@/types/posts'
@@ -10,12 +9,14 @@ import type { FeedStyle } from '@/lib/preferences/shared'
 import type { PublicUser } from '@/types/user'
 import { getPostPath } from '@/lib/post-helpers'
 import { getPostSlugFromType } from '@/lib/route-configs'
+import { ClusterArticle } from './cluster-article'
 import { NewsItemStoryCard } from './news-item-cluster-story-card'
 import type { NewsItemActionContext, RenderActionsParams } from './news-item-cluster-related-items'
 import type { NewsCommunityDiscussionTarget } from './community-discussion-types'
 import { getRelatedUrls } from './related-urls'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import type { UrlEmbed } from '@/types/api-responses/posts-topics-and-feeds'
+import type { ReportedNote } from '@/components/shared/reported-note'
 
 interface NewsItemClusterProps {
   primary: RssFeedItem
@@ -40,7 +41,7 @@ interface NewsItemClusterProps {
   storyItemActionContexts?: Record<string, NewsItemActionContext>
   sharedByUser?: PublicUser
   sharedAt?: string
-  shareNote?: string
+  shareNote?: ReportedNote
 }
 
 const EMPTY_STORY_ITEM_ACTION_CONTEXTS: NonNullable<
@@ -118,6 +119,7 @@ export function NewsItemCluster({
     electionVote,
     itemRelatedPosts,
     itemViewerBookmarks,
+    readAction,
   }: RenderActionsParams) => (
     <NewsItemActions
       item={item}
@@ -128,11 +130,12 @@ export function NewsItemCluster({
       communityDiscussionUrls={allStoryRelatedUrls}
       viewerBookmarks={itemViewerBookmarks}
       leadingHref={modalHref}
+      readAction={readAction}
       hasStoryPost={!!storyPost}
     />
   )
 
-  const renderPrimaryActions = (modalHref: string) =>
+  const renderPrimaryActions = (modalHref: string, readAction: ReactNode) =>
     renderActions({
       item: primary,
       election: primaryElection,
@@ -140,6 +143,7 @@ export function NewsItemCluster({
       itemRelatedPosts: filteredRelatedPosts,
       itemViewerBookmarks: viewerBookmarks,
       modalHref,
+      readAction,
     })
 
   const storyPostHref = storyPost
@@ -149,7 +153,7 @@ export function NewsItemCluster({
   const hasStoryHeader = !!(story?.title || story?.published_at || story?.cluster_reason)
   if (storyItems.length === 0 && !hasStoryHeader && !hasMoreStoryItems) {
     return (
-      <NewsItemCard
+      <ClusterArticle
         initialRead={viewerBookmarks?.read === true}
         item={primary}
         view={view}

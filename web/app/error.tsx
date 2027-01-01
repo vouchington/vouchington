@@ -4,8 +4,9 @@ import { DEFAULT_UI_LOCALE, normalizeUiLocale } from '@ts-shared/languages/ui-lo
 import { AppErrorPanel } from '@/components/shared/app-error-panel'
 import { parseErrorDigest } from '@/lib/api/error-helpers'
 import { invalidateRouteMessages } from '@/lib/i18n/route-messages-cache'
+import { errorPageTranslator } from '@/lib/i18n/error-page-translator'
 import { useUiLocale } from '@/lib/i18n/ui-locale-context'
-import { invalidateMessages, useTranslations } from '@/lib/i18n/use-translations'
+import { invalidateMessages } from '@/lib/i18n/use-translations'
 
 export default function ErrorPage({
   error,
@@ -14,8 +15,8 @@ export default function ErrorPage({
   error: Error & { digest?: string }
   reset: () => void
 }) {
-  const t = useTranslations()
   const locale = normalizeUiLocale(useUiLocale()) ?? DEFAULT_UI_LOCALE
+  const t = errorPageTranslator(locale)
   const parsed = parseErrorDigest(error.digest)
   const status = parsed?.status ?? 500
   const title = parsed ? t(parsed.title) : t('extracted.app.error.somethingWentWrong_ab827e3f')

@@ -63,12 +63,10 @@ vi.mock(
   () =>
     ({
       RssFeedItemModal: ({
-        pathname,
         searchParams,
       }: {
-        pathname: string
         searchParams: Record<string, string | string[] | undefined>
-      }) => <div>{`modal:${pathname}:${JSON.stringify(searchParams)}`}</div>,
+      }) => <div>{`modal:${JSON.stringify(searchParams)}`}</div>,
     }) as unknown as typeof import('@/components/rss-feed-items/rss-feed-item-modal'),
 )
 
@@ -100,7 +98,6 @@ describe('renderTopicNewsPage', () => {
     const page = renderTopicNewsPage({
       stream: true,
       id: 'topic-1',
-      pathname: '/topic/topic-1/news',
       searchParams: {},
     })
     return { page, error, started, auth }
@@ -126,7 +123,6 @@ describe('renderTopicNewsPage', () => {
   it('fetches news by category_topic (items about this topic)', async () => {
     const ui = await renderTopicNewsPage({
       id: 'topic-1',
-      pathname: '/topic/topic-1/news',
       searchParams: { rss_item: 'feed-1:test-guid-1' },
     })
     render(ui)
@@ -142,9 +138,7 @@ describe('renderTopicNewsPage', () => {
     expect(
       screen.getByText(JSON.stringify({ category_topic: 'topic-1', limit: 25 })),
     ).toBeInTheDocument()
-    expect(
-      screen.getByText('modal:/topic/topic-1/news:{"rss_item":"feed-1:test-guid-1"}'),
-    ).toBeInTheDocument()
+    expect(screen.getByText('modal:{"rss_item":"feed-1:test-guid-1"}')).toBeInTheDocument()
   })
 
   it('renders recoverable hashtag search errors inline', async () => {
@@ -154,23 +148,20 @@ describe('renderTopicNewsPage', () => {
 
     const ui = await renderTopicNewsPage({
       id: 'topic-1',
-      pathname: '/topic/topic-1/news',
       searchParams: { q: '#missing', rss_item: 'article' },
     })
     render(ui)
 
     expect(screen.getByText('Topic #missing was not found')).toBeInTheDocument()
     expect(screen.queryByText('news list')).toBeNull()
-    expect(
-      screen.getByText('modal:/topic/topic-1/news:{"q":"#missing","rss_item":"article"}'),
-    ).toBeInTheDocument()
+    expect(screen.getByText('modal:{"q":"#missing","rss_item":"article"}')).toBeInTheDocument()
   })
 })
 
 describe('read ordering', () => {
   it('starts the signed-out news read before translations resolve', async () => {
     await renderWhileTranslationsPend(mockGetRssFeedItems, () =>
-      renderTopicNewsPage({ id: 'topic-1', pathname: '/topic/a/news', searchParams: {} }),
+      renderTopicNewsPage({ id: 'topic-1', searchParams: {} }),
     )
 
     expect(mockGetRssFeedItems).toHaveBeenCalled()

@@ -9,7 +9,10 @@ export function MyPageShell({ children }: { children: React.ReactNode }) {
   const isSettings = isSettingsRoute(pathname)
 
   return (
-    <div className={cn('space-y-4', isSettings && 'mx-auto max-w-4xl')}>
+    <div
+      className={cn('space-y-4', isSettings && 'mx-auto max-w-4xl')}
+      data-pw='my-page-shell'
+    >
       <div className='min-w-0'>{children}</div>
     </div>
   )

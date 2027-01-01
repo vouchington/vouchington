@@ -5,6 +5,22 @@ import { RateLimiter } from '@data-stores/valkey-rate-limiter'
 const rssRateLimiter = new RateLimiter({ prefix: 'rss', ttlSeconds: 60 })
 const RSS_RATE_LIMIT_THRESHOLD = 4
 
+// Cap attempts before creating any list-specific key or reading the primary. The
+// shared Valkey limiter reports storage errors and fails open for this public read.
+export async function checkListRssRateLimit(
+  ip: string,
+  listId: string,
+  limits: { perList: number; perClient: number },
+) {
+  const client = `anon:${getRateLimitIp(ip)}:rss-list`
+  const overall = await rssRateLimiter.consume([client], {
+    threshold: limits.perClient + 1,
+    cost: 1,
+  })
+  if (overall.limited) return overall
+  return rssRateLimiter.consume([`${client}:${listId}`], { threshold: limits.perList + 1, cost: 1 })
+}
+
 const LOOPBACK_IPS = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1'])
 
 export async function checkRssRateLimit(

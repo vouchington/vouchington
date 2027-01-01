@@ -49,6 +49,10 @@ vi.mock(import('@/components/shared/follower-share-actions'), () => ({
   FollowerShareActions: () => <div data-testid='follower-share-actions' />,
 }))
 
+vi.mock(import('@/components/lists/add-to-list-menu-item'), () => ({
+  AddToListMenuItem: () => <span hidden />,
+}))
+
 vi.mock(import('@/components/shared/report-menu-item'), () => ({
   ReportMenuItem: () => <span hidden />,
 }))
@@ -86,8 +90,6 @@ const makeItem = (id: string, title: string, excerpt: string) =>
     id,
     published_at: '2025-01-15T10:00:00Z',
     data: {
-      link: `https://example.com/${id}`,
-      guid: `guid-${id}`,
       title,
       description: excerpt,
     },

@@ -90,7 +90,8 @@ export const getCachePolicy = (input: CachePolicyInput): CachePolicy => {
   if (
     isSessionEntryRoute(input.pathname) ||
     isAuthCallbackRoute(input.pathname) ||
-    input.hasReferralAttributionSignal ||
+    (input.hasReferralAttributionSignal &&
+      (input.botTier === null || input.isAuthenticated || input.hasUnverifiedSessionCookies)) ||
     input.hasFeatureFlagOverrideCookie
   ) {
     return BYPASS_POLICY

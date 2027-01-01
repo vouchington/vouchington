@@ -4,12 +4,12 @@ import type { ReactNode } from 'react'
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader } from '@/components/ui/card'
-import { NewsItemCard } from '@/components/feed/news-item-card'
 import { EntityActionIcons } from '@/components/shared/entity-action-icons'
 import type { RssFeedItem, Story } from '@/types/rss-feed-items'
 import type { FeedStyle } from '@/lib/preferences/shared'
 import type { PublicUser } from '@/types/user'
 import type { UrlEmbed } from '@/types/api-responses/posts-topics-and-feeds'
+import { ClusterArticle } from './cluster-article'
 import { StoryMeta } from './news-item-cluster-meta'
 import {
   NewsItemClusterRelatedItems,
@@ -19,6 +19,7 @@ import {
 import { useStartStoryDiscussionAction } from './use-start-story-discussion-action'
 import { useAuth } from '@/lib/auth/context'
 import { useTranslations } from '@/lib/i18n/use-translations'
+import type { ReportedNote } from '@/components/shared/reported-note'
 
 interface NewsItemStoryCardProps {
   story?: Story
@@ -34,12 +35,12 @@ interface NewsItemStoryCardProps {
   view: FeedStyle
   sharedByUser?: PublicUser
   sharedAt?: string
-  shareNote?: string
+  shareNote?: ReportedNote
   isExpanded: boolean
   setExpanded: (expanded: boolean) => void
   storyItemsId: string
   renderOfficialBadge: (item: RssFeedItem) => ReactNode | null
-  renderPrimaryActions: (modalHref: string) => ReactNode
+  renderPrimaryActions: (modalHref: string, readAction: ReactNode) => ReactNode
   renderActions: (args: RenderActionsParams) => ReactNode
   filteredStoryItemActionContexts: Record<string, NewsItemActionContext>
   thumbnailUrls?: Record<string, string>
@@ -124,9 +125,9 @@ export function NewsItemStoryCard({
         </CardHeader>
       )}
 
-      <CardContent className='space-y-0 pb-0 pt-0'>
+      <CardContent className='p-0'>
         <div className='border-t border-border/50'>
-          <NewsItemCard
+          <ClusterArticle
             item={primary}
             initialRead={initialRead}
             view={view}

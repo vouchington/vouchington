@@ -1,6 +1,6 @@
 'use client'
 
-import { useGuardedDismissal } from '@/hooks/use-guarded-dismissal'
+import { useGuardedDismissal } from '@vouchington/react-unsaved-changes'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import {
@@ -21,9 +21,11 @@ import { useTurnstileToken } from '@/hooks/use-turnstile-token'
 import { markReportSubmitted, useAvailableReportReasons } from './report-state'
 import { signedOutMessageOr } from '@/lib/api/signed-out-error'
 import { useTranslations } from '@/lib/i18n/use-translations'
+import type { ReportedNote } from '@/components/shared/reported-note'
 
 interface Props {
-  initialNote?: string
+  /** The sender note being reported; the server keeps its own copy. */
+  reportedNote?: ReportedNote
   entityType: ReportableEntityType
   entityId: string
   open: boolean
@@ -31,26 +33,19 @@ interface Props {
 }
 
 export function ReportDialog(props: Props) {
-  const availability = useAvailableReportReasons(props.entityType, props.entityId)
+  const deliveryId = props.reportedNote?.deliveryId
+  const availability = useAvailableReportReasons(props.entityType, props.entityId, deliveryId)
   return (
     <ViewerReportDialog
-      key={JSON.stringify([availability.viewerId, props.entityType, props.entityId])}
+      key={JSON.stringify([availability.viewerId, props.entityType, props.entityId, deliveryId])}
       {...props}
       {...availability}
     />
   )
 }
 
-// The editable report field accepts 1,000 UTF-16 units, even when the source
-// note is longer. Leave the original displayed note intact.
-function reportExcerpt(note: string) {
-  if (note.length <= 1_000) return note
-  const end = (note.codePointAt(998) ?? 0) > 0xffff ? 998 : 999
-  return `${note.slice(0, end)}…`
-}
-
 function ViewerReportDialog({
-  initialNote = '',
+  reportedNote,
   viewerId,
   canFlagForProof,
   canReportOrdinary,
@@ -63,7 +58,7 @@ function ViewerReportDialog({
   const dismiss = useGuardedDismissal(handleOpenChange)
 
   const [reason, setReason] = useState<ReportReason | null>(null)
-  const [note, setNote] = useState(() => reportExcerpt(initialNote))
+  const [note, setNote] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [success, setSuccess] = useState(false)
   const [inlineError, setInlineError] = useState<string | null>(null)
@@ -75,7 +70,7 @@ function ViewerReportDialog({
     if (!v) {
       setSuccess(false)
       setReason(null)
-      setNote(reportExcerpt(initialNote))
+      setNote('')
       setInlineError(null)
       turnstile.reset()
     }
@@ -94,9 +89,16 @@ function ViewerReportDialog({
         entityId,
         reason: visibleReason,
         note: note.trim() || undefined,
+        deliveryId: reportedNote?.deliveryId,
         cf_turnstile_response: turnstile.token ?? undefined,
       })
-      markReportSubmitted(viewerId, entityType, entityId, visibleReason === 'proof')
+      markReportSubmitted(
+        viewerId,
+        entityType,
+        entityId,
+        visibleReason === 'proof',
+        reportedNote?.deliveryId,
+      )
       keepFormOpen = false
       setSuccess(true)
     } catch (err) {
@@ -154,6 +156,7 @@ function ViewerReportDialog({
           <ReportDialogForm
             dismissal={dismiss.guard}
             entityType={entityType}
+            reportedNote={reportedNote?.text}
             reason={visibleReason}
             canReportOrdinary={canReportOrdinary}
             canFlagForProof={canFlagForProof}

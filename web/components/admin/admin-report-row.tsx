@@ -1,5 +1,6 @@
 'use client'
 
+import { ReportedNoteQuote } from '@/components/moderation/reported-note-quote'
 import { codeLabel } from '@/lib/i18n/code-label'
 import Link from 'next/link'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -73,7 +74,7 @@ export function AdminReportRow({
       tabIndex={0}
       onFocus={() => onActiveChange(report.id)}
     >
-      <td className='px-6 py-4'>
+      <td className='px-4 py-4'>
         <Checkbox
           aria-label={t('extracted.admin.adminReportRow.selectTargetlabelReport_47c84111', {
             targetLabel,
@@ -84,13 +85,13 @@ export function AdminReportRow({
           onCheckedChange={() => onSelectionToggle(report.id)}
         />
       </td>
-      <td className='whitespace-nowrap px-6 py-4 text-sm tabular-nums'>
+      <td className='whitespace-nowrap px-4 py-4 text-sm tabular-nums'>
         <div className='flex flex-col items-start gap-2'>
           <TimeAgo date={report.created_at} />
           <ModerationSlaBadge createdAt={report.created_at} />
         </div>
       </td>
-      <td className='px-6 py-4 text-sm'>
+      <td className='px-4 py-4 text-sm'>
         {report.community_ban_evasion ? (
           <span className='text-xs text-muted-foreground'>
             {t('extracted.admin.adminReportRow.system_6725e7bb')}
@@ -118,21 +119,22 @@ export function AdminReportRow({
         targetLabelFor={targetLabelFor}
       />
       <td
-        className='px-6 py-4 text-sm'
+        className='px-4 py-4 text-sm'
         data-pw='admin-reports-reason'
       >
         {codeLabel(REPORT_REASON_LABEL_KEYS, report.reason, t)}
       </td>
-      <td className='px-6 py-4 text-sm'>
+      <td className='px-4 py-4 text-sm'>
         <span className='inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset ring-border'>
           {codeLabel(REPORT_STATUS_LABEL_KEYS, report.status, t)}
         </span>
       </td>
       <AdminReportJudgementCell report={report} />
-      <td className='max-w-sm whitespace-pre-wrap break-words px-6 py-4 text-sm'>
-        {report.note ?? '-'}
+      <td className='max-w-sm whitespace-pre-wrap break-words px-4 py-4 text-sm'>
+        {report.reported_note ? <ReportedNoteQuote note={report.reported_note} /> : null}
+        {report.note ?? (report.reported_note ? null : '-')}
       </td>
-      <td className='px-6 py-4 text-sm text-xs'>
+      <td className='px-4 py-4 text-sm text-xs'>
         {report.resolved_by_id
           ? getUserLabel(
               {

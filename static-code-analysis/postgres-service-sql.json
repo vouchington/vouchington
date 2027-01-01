@@ -2,7 +2,6 @@
   "lateral": [
     "backend/services/activitypub-delivery/publishable-post.mts:60#1",
     "backend/services/classifier-runs/usage-report-runs.mts:78#1",
-    "backend/services/comments/descendant-probe.mts:95#1",
     "backend/services/communities/ban-evasion/history-page.mts:42#1",
     "backend/services/communities/membership-limits.mts:56#1",
     "backend/services/communities/publications/get.mts:84#1",
@@ -18,6 +17,7 @@
     "backend/services/copyright-notices/enforcement-recovery.mts:29#1",
     "backend/services/copyright-notices/form-screenings.mts:42#1",
     "backend/services/copyright-notices/operational-retention-email-intake-operations.mts:13#1",
+    "backend/services/copyright-notices/participant-notice-head.mts:25#1",
     "backend/services/copyright-notices/placement-adapters/surface.mts:50#1",
     "backend/services/copyright-notices/placement-resolution.mts:136#1",
     "backend/services/copyright-notices/read-models-eu-settlements.mts:109#1",
@@ -178,7 +178,6 @@
   ],
   "materialized": [
     "backend/services/account-data-requests/stream-entity-votes.mts:50#1",
-    "backend/services/comments/descendant-probe.mts:95#1",
     "backend/services/communities/applications/questions.mts:82#1",
     "backend/services/communities/ban-evasion/history-page.mts:42#1",
     "backend/services/communities/ban-evasion/history.mts:43#1",

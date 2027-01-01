@@ -1,6 +1,11 @@
 import './index.mts'
 import { describe, expect, it, onTestFinished } from 'vitest'
-import { createTestPost, createTestTopic, createTestUser } from '@voucha/test-helpers'
+import {
+  createTestPost,
+  createTestTopic,
+  createTestUser,
+  insertTestList,
+} from '@voucha/test-helpers'
 import { insertTestRssFeedDirect } from '@voucha/test-helpers/entities/rss-feeds'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { getEntityRelationMetadataOrThrow } from '@services/entity-relations/metadata'
@@ -13,6 +18,7 @@ const relations = [
   ['follow', 'topic', 'follow_topic'],
   ['follow', 'rss_feed', 'follow_rss_feed'],
   ['follow', 'post', 'follow_post'],
+  ['follow', 'list', 'follow_list'],
   ['subscribe', 'user', 'subscribe_user'],
   ['subscribe', 'post', 'subscribe_post'],
   ['subscribe', 'rss_feed', 'subscribe_rss_feed'],
@@ -37,6 +43,12 @@ describe('follow and subscription limits', () => {
             return createTestPost()
           case 'rss_feed':
             return insertTestRssFeedDirect({})
+          case 'list':
+            return insertTestList({
+              ownerUserId: (await createTestUser()).id,
+              name: `Limit list ${crypto.randomUUID()}`,
+              visibility: 'public',
+            })
         }
       }
       const [first, second] = await Promise.all([createObject(), createObject()])

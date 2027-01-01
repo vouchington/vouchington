@@ -1,6 +1,6 @@
 'use client'
 
-import { startTransition, useState } from 'react'
+import { startTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { openModmailThreadForReport } from '@/lib/api/client/modmail'
 import {
@@ -27,14 +27,13 @@ export function useModQueueReportActions({
 }) {
   const t = useTranslations()
   const router = useRouter()
-  const [sendingModmail, setSendingModmail] = useState<string | null>(null)
   const claims = useModerationActions()
   const escalations = useModerationActions()
   const discussions = useModerationActions()
+  const modmails = useModerationActions()
 
   async function handleSendModmail(report: CommunityModerationReport) {
-    if (sendingModmail === report.id) return
-    setSendingModmail(report.id)
+    if (!modmails.begin(report.id, 'modmail')) return
     try {
       const { conversation } = await openModmailThreadForReport(communitySlug, report.id)
       router.push(messagesHref(conversation))
@@ -44,7 +43,7 @@ export function useModQueueReportActions({
         tags: { action: 'send-modmail', communitySlug },
       })
     } finally {
-      setSendingModmail(null)
+      modmails.finish(report.id)
     }
   }
 
@@ -147,7 +146,7 @@ export function useModQueueReportActions({
     handleEscalate,
     handleRelease,
     handleSendModmail,
-    sendingModmail,
+    modmails: modmails.loading,
   }
 }
 

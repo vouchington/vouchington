@@ -1,4 +1,4 @@
-import { read, write, writePool, withTransactionOptions } from '@data-stores/psql'
+import { beginTransaction, read, write, writePool, withTransactionOptions } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import type { TransactionQuery } from '@data-stores/psql/types'
 import { reconcileDeliveryRepairMarkers } from '../../services/media-delivery-safety/delivery-repair-markers.mts'
@@ -110,6 +110,12 @@ export async function advanceTestDeliveryPlacementRevision(
   `,
   )
   return rows[0]!.revision
+}
+
+export async function withholdTestMediaPlacement(placementId: string): Promise<void> {
+  await using transaction = await beginTransaction()
+  await advanceTestDeliveryPlacementRevision(transaction, placementId)
+  await transaction.commit()
 }
 
 /** Invokes the production exact-marker primitive using only a persisted owned fixture. */

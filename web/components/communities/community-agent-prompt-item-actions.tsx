@@ -36,7 +36,7 @@ export function CommunityAgentPromptItemActions({
   onDelete,
 }: Props) {
   return (
-    <div className='flex flex-wrap gap-1 shrink-0'>
+    <div className='flex min-w-0 flex-wrap gap-1'>
       {isEditing ? (
         <>
           <UnsavedChangesGuard dirty={hasUnsavedEdit} />

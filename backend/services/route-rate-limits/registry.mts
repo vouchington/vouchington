@@ -131,6 +131,12 @@ export const ROUTE_REGISTRY: Record<string, RouteRateLimitEntry> = {
   'DELETE:/api/v1/agent-moderations/:id/vote': { category: 'write', multiplier: 0.5 },
   'DELETE:/api/v1/users/:id/vouch-vote': { category: 'write', multiplier: 0.5 },
 
+  // Marking content read — follows reading, so it gets the read threshold. Follows and vouches on the
+  // same bookmark route keep the write threshold.
+  'PUT:/api/v1/bookmarks/batch': { category: 'read' },
+  'PUT:/api/v1/bookmarks/:entityType/:entityId/read': { category: 'read' },
+  'DELETE:/api/v1/bookmarks/:entityType/:entityId/read': { category: 'read' },
+
   // Moderation reports — sensitive: rate-limit submissions to 10/hour per tier3 user
   'POST:/api/v1/reports': { category: 'sensitive', ttlSeconds: 3600 },
   'GET:/api/v1/reports': { category: 'read' },

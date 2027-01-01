@@ -36,7 +36,7 @@ describe('signed-out HTML', () => {
     expect(response.headers.has('cache-tag')).toBe(false)
   })
 
-  it('requires a valid placeholder and status 200', async () => {
+  it('requires a valid placeholder and rejects partial HTML', async () => {
     const missing = await finalizeCachedOriginResponse(documentResponse(), { ...input, env: {} })
     const partial = await finalizeCachedOriginResponse(documentResponse({}, 206), input)
     expect(missing.headers.get('cache-control')).toContain('no-store')

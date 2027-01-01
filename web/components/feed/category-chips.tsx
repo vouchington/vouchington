@@ -37,7 +37,7 @@ export function CategoryChips({ categories, inline = false, tab }: CategoryChips
           topic={topic}
           tab={tab}
           variant='outline'
-          className='shrink-0 text-xs hover:bg-accent'
+          className='max-w-full shrink-0 text-xs wrap-anywhere hover:bg-accent'
         />,
       ]
     }
@@ -48,7 +48,7 @@ export function CategoryChips({ categories, inline = false, tab }: CategoryChips
       <Badge
         key={cat.category_text}
         variant='outline'
-        className='shrink-0 whitespace-nowrap text-xs'
+        className='max-w-full text-xs wrap-anywhere'
       >
         {cat.category_text}
       </Badge>,
@@ -59,7 +59,7 @@ export function CategoryChips({ categories, inline = false, tab }: CategoryChips
   return (
     <div
       data-pw='category-chips'
-      className='flex gap-1 overflow-x-auto scrollbar-hide'
+      className='flex flex-wrap gap-1'
     >
       {chips}
     </div>

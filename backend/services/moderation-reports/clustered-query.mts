@@ -8,7 +8,7 @@ import { getModerationReportsWorkLimit } from './work-limits.mts'
 import { BAN_EVASION_SYSTEM_USERNAME } from '@services/users/constants'
 import type { ModerationReportStatus } from './config.mts'
 import type { PendingModerationReport } from './pending-moderation-report.mts'
-import { enrichClusteredReports } from './clustered-report-enrichment.mts'
+import { enrichModerationReports } from './enrich-reports.mts'
 import { reportAutomaticJudgementEnabledSql } from './automatic-judgement-eligibility.mts'
 import {
   appendReportTargetColumns,
@@ -153,6 +153,7 @@ export async function selectReportsByCluster(
   query.append(sql`,
       r.reason,
       r.note,
+      r.reported_note,
       r.status,
       r.resolved_by_id,
       resolver_profile.username AS resolver_username,
@@ -182,7 +183,7 @@ export async function selectReportsByCluster(
   const clusterById = new Map(
     clusters.map(cluster => [`${cluster.entity_type}:${cluster.entity_id}`, cluster]),
   )
-  const enriched = await enrichClusteredReports(rows)
+  const enriched = await enrichModerationReports(rows)
   return groupReportsByCluster(
     enriched.map(report => {
       const cluster = clusterById.get(`${report.entity_type}:${report.entity_id}`)!

@@ -32,10 +32,10 @@ import {
   getVisiblePostStoryIdsByStoryIds,
 } from '@services/stories'
 import { indexById } from '@modules/utils'
-import { rssItemResponse } from '@voucha/api/rss-response'
+import { rssFeedItemResponse } from '@services/rss-feed-items/item-response'
 import { proxyThumbnailUrls } from '@services/rss-feed-items'
 import { resolveHashtagTopicSearch } from '@services/search-params'
-import { getRssFeedPageContent } from '@services/markdown/rss-feed-items'
+import { renderRssFeedItemContentHtml } from '@services/markdown/rss-feed-items'
 import { parseBooleanish } from '@ts-shared/utils/query'
 import {
   VALID_COMMUNITY_NEWS_FEED_TYPES,
@@ -102,7 +102,6 @@ app.route('/api/v1/communities/:idOrSlug/news').get(async (ctx: Context) => {
     ? await getCommunityNewsIdsCached(options)
     : await getRssFeedItemFeedIds(currentUser, options)
   const rssFeedItemIds = result.results.map(r => r.entity_id)
-  const includeContent = parseBooleanish(ctx.query.include_content)
   const sharedByUserIds = [
     ...new Set(result.results.flatMap(r => (r.shared_by_id ? [r.shared_by_id] : []))),
   ]
@@ -134,14 +133,14 @@ app.route('/api/v1/communities/:idOrSlug/news').get(async (ctx: Context) => {
   )
 
   const output: Record<string, unknown> = {
-    ...getRssFeedPageContent(itemsPromise, rssFeedItemIds, includeContent),
+    rss_feed_item_content_html: itemsPromise.then(renderRssFeedItemContentHtml),
     results: result.results,
     page_info: result.page_info,
     stories: indexById(storiesArr),
     story_member_pages: storyMemberPages,
     story_post_ids: relatedPostsPromise.then(r => r.story_post_ids),
     rss_feed_items: itemsPromise.then(items =>
-      indexById(items.map(item => (item == null ? item : rssItemResponse(item)))),
+      indexById(items.map(item => (item == null ? item : rssFeedItemResponse(item)))),
     ),
     rss_feed_item_thumbnail_url: itemsPromise.then(items =>
       proxyThumbnailUrls(items.filter((item): item is NonNullable<typeof item> => item != null)),

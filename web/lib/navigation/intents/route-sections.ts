@@ -136,6 +136,7 @@ const SECTION_ROUTES: Partial<Record<NavIntentId, readonly string[]>> = {
 
 /** Pages with no section of their own. Their sidebar is the default one. */
 const NO_SECTION_ROUTES = [
+  '/[...unmatched]',
   '/auth/callback',
   '/email/unsubscribe',
   '/healthz',

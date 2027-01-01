@@ -6,6 +6,12 @@ import {
   seedUuidAtTimestamp,
 } from './common.mts'
 
+export const HELD_PRUNED_SEND_COUNT = 100
+
+export function heldPrunedSendId(index: number): string {
+  return seedUuidAtTimestamp(postSeedTimestampMs(0) - 1_000, 660_000 + index)
+}
+
 /** Four failed-but-delivered actions per sender, amid a substantial unrelated sender cohort. */
 export async function seedFollowerDistributions(): Promise<void> {
   await using transaction = await beginTransaction()
@@ -74,6 +80,33 @@ export async function seedFollowerDistributions(): Promise<void> {
       history.map((_, index) => seedUuidAtTimestamp(postSeedTimestampMs(index), 650_000 + index)),
       history,
     ],
+  )
+  // Sends whose notes a pruned notification still holds. They sort before the bulk
+  // distributions, so each retention run walks past them.
+  const held = Array.from({ length: HELD_PRUNED_SEND_COUNT }, (_, index) => heldPrunedSendId(index))
+  const holder = seedUuid(19_998, '01')
+  const sender = seedUuid(10_001, '01')
+  await transaction(
+    `/* seedExplainData */ INSERT INTO follower_distributions
+      (id, sender_user_id, action, audience, post_id, note, completed_at)
+     SELECT id, $1, 'post_send', 'all_followers', $2, 'Seeded note', CURRENT_TIMESTAMP
+     FROM unnest($3::uuid[]) AS held(id) ON CONFLICT DO NOTHING`,
+    [sender, seedUuid(0, '05'), held],
+  )
+  await transaction(
+    `/* seedExplainData */ INSERT INTO follower_distribution_deliveries
+       (distribution_id, recipient_user_id, delivery_id)
+     SELECT id, $1, id FROM unnest($2::uuid[]) AS held(id) ON CONFLICT DO NOTHING`,
+    [holder, held],
+  )
+  await transaction(
+    `/* seedExplainData */ INSERT INTO notifications
+       (user_id, id, entity_type, kind, post_id, delivery_type, sent_by_id, target_path,
+        deleted_at, delete_reason)
+     SELECT $1, id, 'post', 'post_manual_send', $2, 'manual_send', $3, '/posts/explain-held',
+       CURRENT_TIMESTAMP, 'system_pruned'
+     FROM unnest($4::uuid[]) AS held(id) ON CONFLICT DO NOTHING`,
+    [holder, seedUuid(0, '05'), sender, held],
   )
   await transaction.commit()
 }

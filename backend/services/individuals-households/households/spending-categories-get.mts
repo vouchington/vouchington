@@ -85,16 +85,6 @@ export async function getHouseholdSpendingCategoriesByUserId(
     client: options.client,
     query: options.query,
   }
-  const { rows: accessibleHouseholds } = await query<{ id: string }>(
-    sql`
-    /* getAccessibleHouseholdsForSpendingCategories */
-    SELECT id FROM households WHERE owner_user_id = ${user.id}
-    UNION
-    SELECT household_id FROM household_members WHERE individual_id = ${individualId}
-  `,
-    queryOptions,
-  )
-  const householdIds = accessibleHouseholds.map(household => household.id)
   const entryFilters = {
     spendingCategoryTopicId: options.spending_category_topic_id,
     entryId: options.entry_id,
@@ -118,7 +108,7 @@ export async function getHouseholdSpendingCategoriesByUserId(
     SELECT hh.id, hh.spending_category_topic_id, hh.amount_minor_units, hh.currency_code,
       hh.spending_frequency, hh.note, hh.individual_id, hh.household_id,
       hh.spending_category_name, hh.spending_category_slug
-    FROM UNNEST(${householdIds}::uuid[]) AS accessible_household(household_id)
+    FROM accessible_households accessible_household
     CROSS JOIN LATERAL (
       SELECT se.id, se.spending_category_topic_id, se.amount_minor_units, se.currency_code,
         se.spending_frequency, se.note, se.individual_id, se.household_id,
@@ -133,7 +123,11 @@ export async function getHouseholdSpendingCategoriesByUserId(
   householdEntries.append(sql` ORDER BY se.id ASC LIMIT ${limit + 1}
     ) hh`)
 
-  const spendingEntriesQuery = sql`/* getHouseholdSpendingCategoriesByUserId */ WITH visible_entries AS ((`
+  const spendingEntriesQuery = sql`/* getHouseholdSpendingCategoriesByUserId */ WITH accessible_households AS (
+    SELECT id AS household_id FROM households WHERE owner_user_id = ${user.id}
+    UNION
+    SELECT household_id FROM household_members WHERE individual_id = ${individualId}
+  ), visible_entries AS ((`
   spendingEntriesQuery.append(personalEntries)
   spendingEntriesQuery.append(sql`) UNION ALL (`)
   spendingEntriesQuery.append(householdEntries)

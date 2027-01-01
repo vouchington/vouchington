@@ -12,9 +12,9 @@ read from code and configuration.
   reads go through the Valkey entity-cache getters, and logged-out list or search uses the cached
   search wrappers. Authenticated users get fresh personalized results.
 - **Get-or-create on identity-backed lookup tables reads first.** Read existing rows (replica lag
-  permitting) and write only what is missing. When the primary must reconcile, use `MERGE` or an
-  advisory-locked re-check rather than conflict-heavy `INSERT ... ON CONFLICT`, because
-  existing-row conflicts still advance identity sequences.
+  permitting) and write only what is missing. When the primary must reconcile, use `MERGE` or a
+  conditional write rather than conflict-heavy `INSERT ... ON CONFLICT`, because existing-row
+  conflicts still advance identity sequences.
 
 ## Personal follows and subscriptions
 

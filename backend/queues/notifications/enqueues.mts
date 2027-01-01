@@ -25,17 +25,7 @@ import { NOTIFICATIONS_DEDUPLICATION_TTL_MS } from './config.mts'
 const FIVE_MINUTES_MS = 5 * 60 * 1000
 type FollowNotificationData = { followeeId: string; followerId: string }
 
-export {
-  enqueueReplayMediaDeliveryRegistry,
-  enqueueContinueMediaDeliveryRegistryStaging,
-  enqueueBulkApplyMediaDeliveryRegistryRecords,
-  enqueueReconcileMediaDeliveryRegistry,
-  enqueueContinueMediaDeliveryRegistryReconciliation,
-} from './enqueues/media-delivery-registry.mts'
-export type {
-  ReplayMediaDeliveryRegistryData,
-  ReconcileMediaDeliveryRegistryData,
-} from './enqueues/media-delivery-registry.mts'
+export * from './enqueues/media-delivery-registry.mts'
 export { enqueueCheckCopyrightReviewTarget } from './enqueues/copyright-review-target.mts'
 export { enqueueCopyrightCasePurgeAdmission } from './enqueues/copyright-case-purge-admission.mts'
 export {

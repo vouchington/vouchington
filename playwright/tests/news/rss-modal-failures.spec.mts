@@ -3,14 +3,17 @@
  *
  * The RSS item dialog (`?rss_item=`) is the only dialog whose open state is a URL. Its openers are
  * the news, video, podcast and followed-feed lists, topic news and latest, community news and a
- * user's item lists. All mount the same `RssFeedItemModal`, so the matrix runs through `/news` only.
+ * user's item lists. All mount the same `RssFeedItemModal`. Lists that carry the article text step
+ * without a request, so the matrix runs through the saved items, where every step loads an article.
  * Other dialogs are held in component state, with no route transition to fail, and are out of scope.
  */
 import { createHash } from 'node:crypto'
 import { randomSuffix } from '@vouchington/playwright'
 
 import { insertTestRssFeedItem } from '../../../backend/test-helpers/entities/rss-feed-items.mts'
+import { createTestUser } from '../../../backend/test-helpers/index.mts'
 import { newUnreadableEmbedItemId } from '../../../backend/test-helpers/rss-embed-read-fault.mts'
+import { loginAsUser } from '../../helpers/auth.mts'
 import { navigateTo } from '../../helpers/hydration.mts'
 import { insertTestRssFeed } from '../../helpers/insert-test-rss-feed.mts'
 import { insertTestTopic } from '../../helpers/insert-test-topic.mts'
@@ -19,14 +22,15 @@ import {
   cleanupTestRssFeedFixture,
   upsertTestArticleUrl,
 } from '../../helpers/rss-article-fixture.mts'
-import { searchNews } from '../../helpers/search-news.mts'
+import { saveTestArticles } from '../../helpers/save-test-articles.mts'
 import { expect, protectPlaywrightHookTimeouts, test, type Page } from '../../helpers/test.mts'
 
 // Old enough that no other test meets these articles at the top of /news.
 const PUBLISHED = Date.now() - 45 * 24 * 60 * 60 * 1000
+const EXCERPT = 'Article excerpt'
 const ERROR = 'An error occurred. Please try again.'
 
-let search = ''
+let readerId = ''
 let feedId = ''
 let topicId = ''
 const items: Array<{ id: string; urlId: string; title: string }> = []
@@ -42,7 +46,6 @@ test.describe('RSS item dialog failures', () => {
   test.beforeAll(async () => {
     protectPlaywrightHookTimeouts(test.info())
     const suffix = randomSuffix()
-    search = `#pw-dialog-faults-${suffix}`
     const topic = await insertTestTopic(`Dialog Faults ${suffix}`, `pw-dialog-faults-${suffix}`)
     topicId = topic.id
     const feed = await insertTestRssFeed(topic.id, `dialog-faults-${suffix}`)
@@ -66,11 +69,23 @@ test.describe('RSS item dialog failures', () => {
         rssFeedId: feed.id,
         urlId,
         guid,
-        itemData: { title, link: url, guid, isoDate: published.toISOString() },
+        itemData: {
+          title,
+          description: EXCERPT,
+          link: url,
+          guid,
+          isoDate: published.toISOString(),
+        },
         contentSha256: createHash('sha256').update(guid).digest(),
       })
       items.push({ id, urlId, title })
     }
+    const reader = await createTestUser()
+    readerId = reader.id
+    await saveTestArticles(
+      reader,
+      items.map(item => item.id),
+    )
   })
 
   test.afterAll(async () => {
@@ -91,11 +106,11 @@ test.describe('RSS item dialog failures', () => {
     page
       .getByTestId('news-item-card')
       .filter({ hasText: items[index]!.title })
-      .getByTestId('news-item-show-more-link')
+      .getByRole('link', { name: EXCERPT, exact: true })
 
   async function openItem(page: Page, index: number) {
-    await navigateTo(page, '/news')
-    await searchNews(page, search)
+    await loginAsUser(page, readerId)
+    await navigateTo(page, '/my/news-items/saved')
     await opener(page, index).click()
     const dialog = page.getByTestId('rss-feed-item-modal')
     await expect(dialog).toContainText(items[index]!.title)

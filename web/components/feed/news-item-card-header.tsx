@@ -6,15 +6,16 @@ import Link from 'next/link'
 import dynamic from 'next/dynamic'
 import { ExternalLinkIcon } from 'lucide-react'
 import { CardHeader } from '@/components/ui/card'
+import { AddToListMenuItem } from '@/components/lists/add-to-list-menu-item'
 import { SharedByline } from '@/components/shared/shared-byline'
 import { NewsItemHeader } from '@/components/news/news-item-header'
-import { HackerNewsReferenceLabel } from '@/components/hacker-news/hacker-news-reference-label'
 import { RssFeedItemTitle } from '@/components/rss-feed-items/rss-feed-item-title'
 import type { RssFeedItem } from '@/types/rss-feed-items'
 import type { PublicUser } from '@/types/user'
 import type { ReportMenuItem as ReportMenuItemComponent } from '@/components/shared/report-menu-item'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { ManageCategoriesMenuItem } from './manage-categories-menu-item'
+import type { ReportedNote } from '@/components/shared/reported-note'
 
 // ast-grep-ignore: no-dynamic-server-components -- target component has 'use client'
 const FollowerShareActions = dynamic(() =>
@@ -36,6 +37,7 @@ export function NewsItemCardHeader({
   outboundUrl,
   authoredTitle,
   onOpen,
+  inline = false,
 }: {
   item: Pick<
     RssFeedItem,
@@ -44,13 +46,16 @@ export function NewsItemCardHeader({
   badge?: ReactNode
   sharedByUser?: Pick<PublicUser, 'id' | 'username' | 'account_type'>
   sharedAt?: string
-  shareNote?: string
+  shareNote?: ReportedNote
   isAuthenticated: boolean
   outboundUrl: string
   authoredTitle: string | null
   onOpen?: () => void
+  /** The inline reading view: a larger heading title. */
+  inline?: boolean
 }) {
   const t = useTranslations()
+  const TitleWrapper = inline ? 'h2' : 'div'
   return (
     <CardHeader className='gap-2 pb-2'>
       <div className={isAuthenticated ? 'space-y-1 pr-12' : 'space-y-1'}>
@@ -60,27 +65,28 @@ export function NewsItemCardHeader({
           shareNote={shareNote}
         />
         {badge}
-        <Link
-          href={outboundUrl}
-          {...articleLink(item.id)}
-          onClick={onOpen}
-          target='_blank'
-          rel='nofollow noopener noreferrer'
-          prefetch={false}
-          className='text-base font-semibold leading-tight hover:underline'
-          data-pw='news-item-title-link'
-          data-shortcut-item=''
-        >
-          <RssFeedItemTitle
-            title={authoredTitle}
-            detectedLanguage={item.lingua_rs_detected_language}
-            fallback={t('shared.sourceKind.untitled')}
-          />{' '}
-          <ExternalLinkIcon className='inline-block h-3 w-3 shrink-0 align-baseline text-muted-foreground' />
-        </Link>
+        <TitleWrapper>
+          <Link
+            href={outboundUrl}
+            {...articleLink(item.id)}
+            onClick={onOpen}
+            target='_blank'
+            rel='nofollow noopener noreferrer'
+            prefetch={false}
+            className={`font-semibold leading-tight hover:underline ${inline ? 'text-xl' : 'text-base'}`}
+            data-pw='news-item-title-link'
+            data-shortcut-item=''
+          >
+            <RssFeedItemTitle
+              title={authoredTitle}
+              detectedLanguage={item.lingua_rs_detected_language}
+              fallback={t('shared.sourceKind.untitled')}
+            />
+            <ExternalLinkIcon className='-mr-4 ml-1 inline-block h-3 w-3 shrink-0 align-baseline text-muted-foreground' />
+          </Link>
+        </TitleWrapper>
       </div>
       <NewsItemHeader item={item} />
-      <HackerNewsReferenceLabel entityId={item.id} />
       <FollowerShareActions
         entityType='rss_feed_item'
         entityId={item.id}
@@ -88,6 +94,12 @@ export function NewsItemCardHeader({
         className='absolute right-2 top-2'
         menuLeadingItems={
           <>
+            {isAuthenticated && (
+              <AddToListMenuItem
+                itemType='rss_feed_item'
+                entityId={item.id}
+              />
+            )}
             {isAuthenticated && <ManageCategoriesMenuItem entityId={item.id} />}
             {isAuthenticated && (
               <ReportMenuItem

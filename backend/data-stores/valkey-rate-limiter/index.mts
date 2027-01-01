@@ -3,4 +3,4 @@ import '@data-stores/valkey-core/shutdown'
 
 export { type RateLimiterWindow } from 'valkyries'
 export { RateLimiter } from 'valkyries/rate-limiter'
-export { loadScript, rateLimiterValkeyClient, registerScript } from 'valkyries'
+export { rateLimiterValkeyClient } from 'valkyries'

@@ -6,6 +6,7 @@ import { translatedNoIndexMetadata } from '@/lib/seo/translated-metadata'
 import { PageWithAside } from '@/components/page-with-aside'
 import { PostsDiscoveryAside } from '@/components/asides/posts-discovery-aside'
 import { getTranslations } from '@/lib/i18n/get-translations'
+import { PathBreadcrumbs } from '@/components/shared/path-breadcrumbs'
 
 export const dynamic = 'force-dynamic'
 export const generateMetadata = translatedNoIndexMetadata(
@@ -23,6 +24,7 @@ export default async function CreateBlogPostPage() {
       showFooter={false}
     >
       <div className='max-w-2xl space-y-4'>
+        <PathBreadcrumbs title={t('extracted.create.page.newBlogPost_8dad9dbc')} />
         <h1 className='text-2xl font-bold'>{t('extracted.create.page.newBlogPost_8dad9dbc')}</h1>
         <PostForm postType='blog_post' />
       </div>

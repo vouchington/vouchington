@@ -1,4 +1,4 @@
-import { navigateTo } from '../../helpers/hydration.mts'
+import { navigateTo, reloadPage } from '../../helpers/hydration.mts'
 import { test, expect, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
 import { AUTH_STATE } from '../../helpers/auth-state.mts'
 import { MOBILE_VIEWPORTS, randomSuffix } from '@vouchington/playwright'
@@ -165,6 +165,36 @@ test.describe('List detail page — items', () => {
     await expect(page.getByTestId('list-items')).toBeVisible()
     await expect(page.getByTestId('list-item-row')).toBeVisible()
   })
+})
+
+test('following a public list stays active after reload', async ({ page }) => {
+  await withCleanUser(page)
+  const owner = await createTestUser()
+  const list = await insertTestList({
+    ownerUserId: owner.id,
+    name: `PW Follow Reload ${randomSuffix()}`,
+    visibility: 'public',
+  })
+
+  await navigateTo(page, `/list/${list.id}`)
+  const followButton = page.getByTestId('list-follow-button')
+  await expect(page.getByTestId('list-rss-link')).toBeVisible()
+  await expect(followButton).toHaveAttribute('aria-pressed', 'false')
+  await expect(followButton).toBeEnabled()
+  await followButton.click()
+  await expect(followButton).toHaveAttribute('aria-pressed', 'true')
+  await expect(followButton).toBeEnabled()
+
+  await reloadPage(page)
+  await expect(page.getByTestId('list-follow-button')).toHaveAttribute('aria-pressed', 'true')
+
+  // The follow is also visible in the reader's My Lists view after the refreshed page.
+  await page.getByTestId('sidebar-nav-my-lists').first().click()
+  const followedLists = page.getByTestId('followed-lists')
+  await expect(followedLists).toBeVisible()
+  await expect(
+    followedLists.getByTestId('followed-list-row').filter({ hasText: list.name }),
+  ).toBeVisible()
 })
 
 // --- list pagination continuation ---

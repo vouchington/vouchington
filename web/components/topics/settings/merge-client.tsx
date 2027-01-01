@@ -94,7 +94,7 @@ export function MergeClient({ topic }: { topic: Topic }) {
   return (
     <section
       data-pw='topic-settings-merge'
-      className='bg-card p-6 shadow-sm dark:shadow-none sm:rounded-lg'
+      className='bg-card p-4 shadow-sm dark:shadow-none sm:rounded-lg'
     >
       <h2 className='mb-2 text-xl font-semibold text-foreground'>
         {t('extracted.settings.mergeClient.mergeTopic_8f07ac0c')}

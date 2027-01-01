@@ -3,7 +3,10 @@ import { createTestUser } from '@voucha/test-helpers'
 import { createMyLandingPage } from './create.mts'
 import { listLandingPagesForUser } from './list.mts'
 import { setMyLandingPageDefault } from './set-default.mts'
-import { insertTestLandingPagesInPromotionOrder } from '@voucha/test-helpers/landing-page-default'
+import {
+  clearTestLandingPageDefault,
+  insertTestLandingPagesInPromotionOrder,
+} from '@voucha/test-helpers/landing-page-default'
 
 describe('setMyLandingPageDefault', () => {
   it('promotes a heap row preceding the current default without a unique-index collision', async () => {
@@ -15,6 +18,27 @@ describe('setMyLandingPageDefault', () => {
     const pages = await listLandingPagesForUser(user.id)
     expect(pages.find(page => page.id === defaultId)?.is_default).toBe(false)
     expect(pages.filter(page => page.is_default).map(page => page.id)).toEqual([targetId])
+  })
+
+  it('promotes a page when no default is currently set', async () => {
+    const user = await createTestUser()
+    const page = await createMyLandingPage(user.id, { title: 'Only', slug: 'only' })
+    await clearTestLandingPageDefault(user.id)
+    const updated = await setMyLandingPageDefault(user.id, page.id)
+    expect(updated.id).toBe(page.id)
+    expect(updated.is_default).toBe(true)
+    const pages = await listLandingPagesForUser(user.id)
+    expect(pages.filter(row => row.is_default).map(row => row.id)).toEqual([page.id])
+  })
+
+  it('keeps the target as default when it is already the current default', async () => {
+    const user = await createTestUser()
+    const page = await createMyLandingPage(user.id, { title: 'Current', slug: 'current' })
+    const updated = await setMyLandingPageDefault(user.id, page.id)
+    expect(updated.id).toBe(page.id)
+    expect(updated.is_default).toBe(true)
+    const pages = await listLandingPagesForUser(user.id)
+    expect(pages.filter(row => row.is_default).map(row => row.id)).toEqual([page.id])
   })
 
   it('keeps the current default when the requested page belongs to another user', async () => {

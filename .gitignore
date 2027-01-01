@@ -52,7 +52,9 @@ Claude.md
 # Wrangler
 **/.wrangler/
 
-# Written when Next.js, Vitest or Storybook starts (web/generate-route-selectors.mts)
+# Written when Next.js, Vitest or Storybook starts (web/generate-*.mts)
+web/lib/i18n/error-page-messages.generated.mts
+web/lib/i18n/error-page-messages.generated.mts.*.tmp
 web/lib/i18n/route-selectors.generated.mts
 web/lib/i18n/route-selectors.generated.mts.*.tmp
 

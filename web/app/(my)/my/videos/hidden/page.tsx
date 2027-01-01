@@ -30,7 +30,6 @@ export default async function MyVideosHiddenPage({ searchParams: searchParamsPro
         searchParams={searchParams}
         mediaType='video'
         showHeading={false}
-        modalPathname='/my/videos/hidden'
       />
     </div>
   )

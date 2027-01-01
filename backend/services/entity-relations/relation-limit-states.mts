@@ -12,6 +12,25 @@ export type LimitGroup = {
 export type SubjectLimitGroup = LimitGroup & { subjectId: string }
 export type RelationAdmission = { ids: Set<string>; state: LimitState | null }
 
+function activeRows(table: string, subjectId: string) {
+  // Both deletion paths mark lists removed. Probe the list key before the
+  // capacity LIMIT in the same primary snapshot. Hidden lists still count.
+  if (table === 'relation__user__follow__list') {
+    return sql`SELECT 1 FROM relation__user__follow__list follow
+      CROSS JOIN LATERAL (
+        SELECT 1 FROM user_lists WHERE id = follow.object_id AND removed_at IS NULL LIMIT 1
+      ) live_list
+      WHERE follow.subject_id = ${subjectId} AND follow.deleted_at IS NULL`
+  }
+  // Identifiers are accepted only by the fixed config table allowlist.
+  const rows = sql`SELECT 1 FROM `
+    .append(table)
+    .append(sql` WHERE subject_id = ${subjectId} AND deleted_at IS NULL`)
+  if (table === 'relation__post__related__url')
+    rows.append(' ORDER BY created_at DESC, object_id DESC')
+  return rows
+}
+
 export async function readRelationLimitStates(
   groups: readonly SubjectLimitGroup[],
   admitted: ReadonlyMap<string, RelationAdmission> | undefined,
@@ -32,12 +51,8 @@ export async function readRelationLimitStates(
       ...new Set([...group.objectIds.map(id => id.toLowerCase()), ...(previous?.ids ?? [])]),
     ]
     query.append(sql`SELECT ${table}::text AS table_name, ${subjectId}::uuid AS subject_id, ${group.limit}::int AS relation_limit,
-      (SELECT count(*)::int FROM (SELECT 1 FROM `)
-    // Identifiers are accepted only by the fixed config table allowlist.
-    query.append(table)
-    query.append(sql` WHERE subject_id = ${subjectId} AND deleted_at IS NULL`)
-    if (table === 'relation__post__related__url')
-      query.append(' ORDER BY created_at DESC, object_id DESC')
+      (SELECT count(*)::int FROM (`)
+    query.append(activeRows(table, subjectId))
     query.append(sql` LIMIT ${group.limit}) capped) AS active_count,
       ARRAY(SELECT existing.object_id
         FROM unnest(${ids}::uuid[]) requested(object_id)

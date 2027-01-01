@@ -119,14 +119,36 @@ describe('buildBreadcrumbs', () => {
     })
   })
 
-  describe('collapse: authed on the intent landing page', () => {
-    it('authed on /web-search: intent === leaf path → returns []', () => {
+  describe('authed on the intent landing page', () => {
+    it('authed on /web-search: intent === leaf path → starts from Home', () => {
       const result = buildBreadcrumbs({
         intent: makeIntent(),
         isAuthenticated: true,
         tail: [{ name: 'Web Search', path: '/web-search' }],
       })
-      expect(result).toEqual([])
+      expect(result).toEqual([HOME, { name: 'Web Search', path: '/web-search' }])
+    })
+
+    it('keepIntentCrumb: the landing page and its sibling tab show the same section crumb', () => {
+      const section = { nameKey: 'Web Search' as MessageKey, path: '/web-search' }
+      const trailFor = (path: string) =>
+        buildBreadcrumbs({
+          intent: makeIntent(),
+          isAuthenticated: true,
+          tail: [{ name: 'Results', path }],
+          keepIntentCrumb: true,
+        })
+      expect(trailFor('/web-search')).toEqual([section, { name: 'Results', path: '/web-search' }])
+      expect(trailFor('/web-search/images')).toEqual([
+        section,
+        { name: 'Results', path: '/web-search/images' },
+      ])
+    })
+
+    it('the home page itself has no trail', () => {
+      expect(
+        buildBreadcrumbs({ isAuthenticated: true, tail: [{ name: 'Home', path: '/' }] }),
+      ).toEqual([])
     })
 
     it('anon on /web-search: [Home, Web Search] → 2 crumbs → kept', () => {

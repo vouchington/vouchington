@@ -55,7 +55,9 @@ describe('Shared profile page', () => {
     expect(get).toHaveBeenCalledWith('/api/v1/users/alice/shares', {
       searchParams: { after: 'prev' },
     })
-    expect(screen.getByRole('article').textContent).toContain('Worth reading')
+    // The note keeps its own unknown language and direction, whatever the reader's locale.
+    expect(screen.getByText('Worth reading')).toHaveAttribute('dir', 'auto')
+    expect(screen.getByText('Worth reading')).toHaveAttribute('lang', '')
     expect(screen.getAllByRole('link').map(link => link.getAttribute('href'))).toEqual([
       '/rss/users/u/shared',
       '/post/p',
@@ -102,5 +104,20 @@ describe('Shared profile page', () => {
     fireEvent.click(button)
     await waitFor(() => expect(refresh).toHaveBeenCalled())
     expect(remove).toHaveBeenCalledWith('s')
+  })
+
+  it('shows the next page link instead of the empty state when an empty page has more', async () => {
+    viewer.mockResolvedValue(null)
+    get.mockResolvedValue({
+      shares_visibility: 'everyone',
+      results: [],
+      page_info: { has_next_page: true, end_cursor: 'next' },
+    })
+    render(await SharedPage({ params, searchParams: Promise.resolve({}) }))
+    expect(screen.queryByText('No items yet')).toBeNull()
+    expect(screen.getByRole('link', { name: 'Next page' })).toHaveAttribute(
+      'href',
+      '/user/alice/shared?after=next',
+    )
   })
 })

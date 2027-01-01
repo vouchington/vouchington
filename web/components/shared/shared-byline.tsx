@@ -7,11 +7,12 @@ import type { PublicUser } from '@/types/user'
 import { UserAccountBadge } from '@/components/shared/user-account-badge'
 import { userHref } from '@/lib/links/entity-href'
 import { useTranslations } from '@/lib/i18n/use-translations'
+import type { ReportedNote } from '@/components/shared/reported-note'
 
 export interface ShareAttribution {
   sharedByUser?: Pick<PublicUser, 'id' | 'username' | 'account_type'>
   sharedAt?: string
-  shareNote?: string
+  shareNote?: ReportedNote
 }
 
 interface SharedBylineProps extends ShareAttribution {
@@ -24,7 +25,8 @@ export function SharedByline({ sharedByUser, sharedAt, shareNote, className }: S
 
   return (
     <div className={className}>
-      <div className='flex items-center gap-1 text-xs text-muted-foreground'>
+      {/* The 28px row centres on the 44px card menu, which sits 8px above the card's padding. */}
+      <div className='flex min-h-7 items-center gap-1 text-xs text-muted-foreground'>
         <span data-pw='shared-byline-label'>
           {t('extracted.shared.sharedByline.sharedBy_09e58975')}
         </span>
@@ -39,19 +41,23 @@ export function SharedByline({ sharedByUser, sharedAt, shareNote, className }: S
         <UserAccountBadge accountType={sharedByUser.account_type} />
         {sharedAt ? <span>· {formatUtcDate(sharedAt)}</span> : null}
         {shareNote && (
-          <ReportMenuKebab
-            entityType='user'
-            entityId={sharedByUser.id}
-            initialNote={shareNote}
-          />
+          <span className='-my-2 flex'>
+            <ReportMenuKebab
+              entityType='user'
+              entityId={sharedByUser.id}
+              reportedNote={shareNote}
+            />
+          </span>
         )}
       </div>
       {shareNote && (
         <p
           className='whitespace-pre-wrap wrap-anywhere text-sm'
           data-pw='share-note'
+          lang=''
+          dir='auto'
         >
-          {shareNote}
+          {shareNote.text}
         </p>
       )}
     </div>

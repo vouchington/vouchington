@@ -20,18 +20,18 @@ describe('AppSidebar', () => {
       expect(screen.getByText('Browse')).toBeInTheDocument()
     })
 
-    it('hides My News Feed for unauthenticated users', () => {
+    it('hides News Feed for unauthenticated users', () => {
       renderSidebar()
-      expect(screen.queryByRole('link', { name: /^My News Feed$/i })).toBeNull()
+      expect(screen.queryByRole('link', { name: /^News Feed$/i })).toBeNull()
     })
 
-    it('shows My News Feed for authenticated users with correct href', () => {
+    it('shows News Feed for authenticated users with correct href', () => {
       renderSidebar({ id: 'u1', roles: ['user'] } as User)
-      const link = screen.getByRole('link', { name: /^My News Feed$/i })
+      const link = screen.getByRole('link', { name: /^News Feed$/i })
       expect(link.getAttribute('href')).toBe('/feed/news')
     })
 
-    it('My News Feed appears before All News Sources in DOM for authenticated users', () => {
+    it('News Feed appears before All News Sources in DOM for authenticated users', () => {
       const { container } = renderSidebar({ id: 'u1', roles: ['user'] } as User)
       const links = [...container.querySelectorAll('a[href]')]
       const hrefs = links.map(a => a.getAttribute('href'))
@@ -84,23 +84,23 @@ describe('AppSidebar', () => {
       expect(link.getAttribute('href')).toBe('/my/landing-pages')
     })
 
-    it('shows Referral Programs and hides My Referral Link Feed for unauthenticated users', () => {
+    it('shows Referral Programs and hides Referral Links Feed for unauthenticated users', () => {
       setMockPathname('/referral-programs')
       renderSidebar()
       expect(screen.getByRole('link', { name: /^Referral Programs$/i }).getAttribute('href')).toBe(
         '/referral-programs',
       )
-      expect(screen.queryByRole('link', { name: /^My Referral Link Feed$/i })).toBeNull()
+      expect(screen.queryByRole('link', { name: /^Referral Links Feed$/i })).toBeNull()
     })
 
-    it('shows My Referral Link Feed for authenticated users on referral-links intent', () => {
+    it('shows Referral Links Feed for authenticated users on referral-links intent', () => {
       setMockPathname('/referral-programs')
       renderSidebar({ id: 'u1', roles: ['user'] } as User)
-      const link = screen.getByRole('link', { name: /^My Referral Link Feed$/i })
+      const link = screen.getByRole('link', { name: /^Referral Links Feed$/i })
       expect(link.getAttribute('href')).toBe('/feed/referral-links')
     })
 
-    it('shows My Referral Link Feed before Referral Programs for authenticated users', () => {
+    it('shows Referral Links Feed before Referral Programs for authenticated users', () => {
       setMockPathname('/referral-programs')
       const { container } = renderSidebar({ id: 'u1', roles: ['user'] } as User)
       const links = Array.from(container.querySelectorAll('a[href]'))
