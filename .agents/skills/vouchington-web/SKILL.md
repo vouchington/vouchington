@@ -55,7 +55,7 @@ When a pressed button disappears or is disabled, the browser drops the focus to 
 
 A user can start a second row before the first row's request finishes.
 
-- Either disable every row while one request runs (`disabled={deletingId !== null}`), or track each row with `useLoadingIds` and use `loadingIds.has(row.id)`. One id cannot track two rows: the second start unlocks the first row, and the first finish clears the second. The `web-row-request-tracks-each-row` ast-grep rule reports `disabled={deletingId === row.id}`; it cannot see an id compared in a child component or a reducer, so check those by hand.
+- Either disable every row while one request runs (`disabled={deletingId !== null}`), or track each row with `useLoadingIds` and use `loadingIds.has(row.id)`. One id cannot track two rows: the second start unlocks the first row, and the first finish clears the second. The `web-row-request-tracks-each-row` ast-grep rule reports `disabled={deletingId === row.id}`; it finds running ids by name (`deletingId`, `savingKey`, `actionSlug`), so check by hand an id with another name, such as `sendingModmail`, and one compared in a child component or a reducer.
 - When rows can overlap, test it: start two, finish the second, and expect the first to stay disabled.
 
 ## Phones
