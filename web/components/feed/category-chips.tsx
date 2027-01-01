@@ -59,7 +59,7 @@ export function CategoryChips({ categories, inline = false, tab }: CategoryChips
   return (
     <div
       data-pw='category-chips'
-      className='flex gap-1 overflow-x-auto scrollbar-hide'
+      className='flex flex-wrap gap-1'
     >
       {chips}
     </div>

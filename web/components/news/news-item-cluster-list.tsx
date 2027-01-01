@@ -15,7 +15,8 @@ import { useNewsItemClusters } from './use-news-item-clusters'
 import type { NewsCommunityDiscussionTarget } from './community-discussion-types'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { HackerNewsReferencesProvider } from '@/components/hacker-news/hacker-news-references-context'
-import { InlineNewsList } from './inline-news-list'
+import { InlineReadingProvider } from './inline-reading-provider'
+import { useOptionalAuth } from '@/lib/auth/context'
 
 interface NewsItemClusterListProps {
   inline?: boolean
@@ -32,11 +33,18 @@ interface NewsItemClusterListProps {
 const EMPTY_PAGE_PARAMS: PaginatedListParams = {}
 
 export function NewsItemClusterList(props: NewsItemClusterListProps) {
-  if (props.inline) return <InlineNewsList {...props} />
-  return <ArticleCardClusters {...props} />
+  const viewerId = useOptionalAuth()?.currentUser?.id
+  // Inline reading starts over for another viewer, so nothing read carries across accounts.
+  return (
+    <ArticleCardClusters
+      key={props.inline ? (viewerId ?? 'anonymous') : 'cards'}
+      {...props}
+    />
+  )
 }
 
 export function ArticleCardClusters({
+  inline,
   impressions,
   data,
   nextPageEndpoint = '',
@@ -47,6 +55,7 @@ export function ArticleCardClusters({
   communityDiscussionTarget,
 }: NewsItemClusterListProps) {
   const t = useTranslations()
+  const viewerId = useOptionalAuth()?.currentUser?.id
   const { feedStyle } = useFeedStyle()
   const news = useNewsItemClusters(data, nextPageEndpoint, nextPageParams)
   const observeList = useReaderImpressions(
@@ -66,6 +75,35 @@ export function ArticleCardClusters({
     ) : (
       emptyState
     )
+
+  const rows = (
+    <div
+      ref={observeList}
+      className='space-y-4'
+    >
+      {news.visibleClusters.map(cluster => (
+        <NewsItemClusterListRow
+          key={cluster.primaryResult.id}
+          allBookmarks={news.allBookmarks}
+          allElectionVotes={news.allElectionVotes}
+          allElections={news.allElections}
+          allPosts={news.allPosts}
+          allRelatedPostsByUrlId={news.allRelatedPostsByUrlId}
+          allStories={news.allStories}
+          allStoryPostIds={news.allStoryPostIds}
+          allThumbnailUrls={news.allThumbnailUrls}
+          allEmbeds={news.allEmbeds}
+          allUsers={news.allUsers}
+          cluster={cluster}
+          communityDiscussionTarget={communityDiscussionTarget}
+          expandedStoryIds={news.expandedStoryIds}
+          feedStyle={feedStyle}
+          onExpandedStoryIdsChange={news.handleExpandedStoryIdsChange}
+          onLoadStoryMore={news.handleLoadStoryMore}
+        />
+      ))}
+    </div>
+  )
 
   return (
     <RssItemNavProvider
@@ -88,32 +126,19 @@ export function ArticleCardClusters({
         emptyState={emptyContent}
       >
         <HackerNewsReferencesProvider references={news.allHackerNewsReferences}>
-          <div
-            ref={observeList}
-            className='space-y-4'
-          >
-            {news.visibleClusters.map(cluster => (
-              <NewsItemClusterListRow
-                key={cluster.primaryResult.id}
-                allBookmarks={news.allBookmarks}
-                allElectionVotes={news.allElectionVotes}
-                allElections={news.allElections}
-                allPosts={news.allPosts}
-                allRelatedPostsByUrlId={news.allRelatedPostsByUrlId}
-                allStories={news.allStories}
-                allStoryPostIds={news.allStoryPostIds}
-                allThumbnailUrls={news.allThumbnailUrls}
-                allEmbeds={news.allEmbeds}
-                allUsers={news.allUsers}
-                cluster={cluster}
-                communityDiscussionTarget={communityDiscussionTarget}
-                expandedStoryIds={news.expandedStoryIds}
-                feedStyle={feedStyle}
-                onExpandedStoryIdsChange={news.handleExpandedStoryIdsChange}
-                onLoadStoryMore={news.handleLoadStoryMore}
-              />
-            ))}
-          </div>
+          {inline ? (
+            <InlineReadingProvider
+              viewerId={viewerId}
+              batchLimit={data.bookmark_batch_limit}
+              clusters={news.visibleClusters}
+              expandedStoryIds={news.expandedStoryIds}
+              contentHtml={news.allContentHtml}
+            >
+              {rows}
+            </InlineReadingProvider>
+          ) : (
+            rows
+          )}
         </HackerNewsReferencesProvider>
       </InfiniteScroll>
       {modal === undefined ? children : modal}

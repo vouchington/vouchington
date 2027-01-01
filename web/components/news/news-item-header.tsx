@@ -11,11 +11,9 @@ interface NewsItemHeaderProps {
   item: Pick<RssFeedItem, 'published_at' | 'rss_feed' | 'categories'>
   /** Rendered right after the date, e.g. the Hacker News references menu. */
   trailing?: ReactNode
-  /** Wraps the source, date and tags instead of scrolling them, for views with room. */
-  wrap?: boolean
 }
 
-export function NewsItemHeader({ item, trailing, wrap = false }: NewsItemHeaderProps) {
+export function NewsItemHeader({ item, trailing }: NewsItemHeaderProps) {
   const uiLocale = useUiLocale()
   const sourceName = item.rss_feed.title
   const publishedAt = formatUtcDate(item.published_at, uiLocale)
@@ -24,7 +22,7 @@ export function NewsItemHeader({ item, trailing, wrap = false }: NewsItemHeaderP
   return (
     <div
       data-pw='news-item-header'
-      className={`flex min-w-0 items-center gap-2 text-xs text-muted-foreground ${wrap ? 'flex-wrap' : 'overflow-x-auto scrollbar-hide'}`}
+      className='flex min-w-0 flex-wrap items-center gap-2 text-xs text-muted-foreground'
     >
       <TopicLabel
         topic={sourceTopic}

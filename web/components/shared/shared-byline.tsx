@@ -24,7 +24,8 @@ export function SharedByline({ sharedByUser, sharedAt, shareNote, className }: S
 
   return (
     <div className={className}>
-      <div className='flex items-center gap-1 text-xs text-muted-foreground'>
+      {/* The 28px row centres on the 44px card menu, which sits 8px above the card's padding. */}
+      <div className='flex min-h-7 items-center gap-1 text-xs text-muted-foreground'>
         <span data-pw='shared-byline-label'>
           {t('extracted.shared.sharedByline.sharedBy_09e58975')}
         </span>
@@ -39,11 +40,13 @@ export function SharedByline({ sharedByUser, sharedAt, shareNote, className }: S
         <UserAccountBadge accountType={sharedByUser.account_type} />
         {sharedAt ? <span>· {formatUtcDate(sharedAt)}</span> : null}
         {shareNote && (
-          <ReportMenuKebab
-            entityType='user'
-            entityId={sharedByUser.id}
-            initialNote={shareNote}
-          />
+          <span className='-my-2 flex'>
+            <ReportMenuKebab
+              entityType='user'
+              entityId={sharedByUser.id}
+              initialNote={shareNote}
+            />
+          </span>
         )}
       </div>
       {shareNote && (

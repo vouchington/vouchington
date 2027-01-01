@@ -2,7 +2,6 @@
 
 import { useId, useState, type ReactNode } from 'react'
 import { Badge } from '@/components/ui/badge'
-import { NewsItemCard } from '@/components/feed/news-item-card'
 import { NewsItemActions } from '@/components/news/news-item-actions'
 import type { RssFeedItem, RssFeedItemElection, Story } from '@/types/rss-feed-items'
 import type { ElectionVote, Post } from '@/types/posts'
@@ -10,6 +9,7 @@ import type { FeedStyle } from '@/lib/preferences/shared'
 import type { PublicUser } from '@/types/user'
 import { getPostPath } from '@/lib/post-helpers'
 import { getPostSlugFromType } from '@/lib/route-configs'
+import { ClusterArticle } from './cluster-article'
 import { NewsItemStoryCard } from './news-item-cluster-story-card'
 import type { NewsItemActionContext, RenderActionsParams } from './news-item-cluster-related-items'
 import type { NewsCommunityDiscussionTarget } from './community-discussion-types'
@@ -152,7 +152,7 @@ export function NewsItemCluster({
   const hasStoryHeader = !!(story?.title || story?.published_at || story?.cluster_reason)
   if (storyItems.length === 0 && !hasStoryHeader && !hasMoreStoryItems) {
     return (
-      <NewsItemCard
+      <ClusterArticle
         initialRead={viewerBookmarks?.read === true}
         item={primary}
         view={view}

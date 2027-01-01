@@ -28,6 +28,7 @@ interface NewsItemModalFooterActionsProps {
   hasStoryPost?: boolean
   itemTitle?: string | null
   vote: ReactNode
+  readAction?: ReactNode
 }
 
 export function NewsItemModalFooterActions({
@@ -41,6 +42,7 @@ export function NewsItemModalFooterActions({
   hasStoryPost,
   itemTitle,
   vote,
+  readAction,
 }: NewsItemModalFooterActionsProps) {
   const { isAuthenticated: isLoggedIn } = useAuth()
   const resetKey = `${bookmarkProps.entityId}:${initialHidden}:${initialSaved}`
@@ -76,7 +78,8 @@ export function NewsItemModalFooterActions({
   )
 
   return (
-    <div className='flex min-w-0 items-center justify-center gap-1'>
+    // A narrow modal has no room for the Discuss label, and a centred row clips at both ends.
+    <div className='@container flex min-w-0 items-center justify-center gap-1'>
       {vote}
       {/* Unified discuss menu — visible on all screen sizes */}
       <NewsDiscussMenu
@@ -87,6 +90,7 @@ export function NewsItemModalFooterActions({
         communityDiscussionUrls={communityDiscussionUrls}
         itemTitle={itemTitle}
         startDiscussionAction={startDiscussionAction}
+        iconOnlyWhenNarrow
       />
       {/* Mobile: single ... with Hide/Save/ManageCategories/Report */}
       {isLoggedIn && (
@@ -172,6 +176,7 @@ export function NewsItemModalFooterActions({
           )}
         </div>
       )}
+      {readAction}
     </div>
   )
 }

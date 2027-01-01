@@ -60,6 +60,10 @@ vi.mock(import('@/components/feed/manage-categories-menu-item'), () => ({
   ),
 }))
 
+vi.mock(import('@/components/lists/add-to-list-menu-item'), () => ({
+  AddToListMenuItem: () => <span hidden />,
+}))
+
 vi.mock(import('@/components/shared/report-menu-item'), () => ({
   ReportMenuItem: ({ entityType, entityId }: { entityType: string; entityId: string }) => (
     <button

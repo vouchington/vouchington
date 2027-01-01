@@ -1,15 +1,17 @@
 'use client'
 
+import { useContext } from 'react'
 import { ListContinuation } from '@/components/shared/list-continuation'
 import { ChevronDown, ChevronUp } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { NewsItemCard } from '@/components/feed/news-item-card'
 import { useDidHydrate } from '@/hooks/use-did-hydrate'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import type { FeedStyle } from '@/lib/preferences/shared'
 import type { ElectionVote, Post } from '@/types/posts'
 import type { RssFeedItem, RssFeedItemElection } from '@/types/rss-feed-items'
 import type { UrlEmbed } from '@/types/api-responses/posts-topics-and-feeds'
+import { ClusterArticle } from './cluster-article'
+import { InlineReadingContext } from './inline-reading-context'
 
 export interface NewsItemActionContext {
   election?: RssFeedItemElection | null
@@ -63,6 +65,8 @@ export function NewsItemClusterRelatedItems({
 }: NewsItemClusterRelatedItemsProps) {
   const isHydrated = useDidHydrate()
   const t = useTranslations()
+  // Inline reading mounts an article only while it is open, so hidden text is never tracked as read.
+  const renderItems = !useContext(InlineReadingContext) || isExpanded
 
   return (
     <div className='border-t border-border/50'>
@@ -96,14 +100,14 @@ export function NewsItemClusterRelatedItems({
         hidden={!isExpanded}
         data-pw='news-item-cluster-related-panel'
       >
-        {storyItems.map(item => {
+        {(renderItems ? storyItems : []).map(item => {
           const context = storyItemActionContexts[item.id]
           return (
             <div
               key={item.id}
               className='border-t border-border/50'
             >
-              <NewsItemCard
+              <ClusterArticle
                 initialRead={context?.viewerBookmarks?.read === true}
                 item={item}
                 view={view}

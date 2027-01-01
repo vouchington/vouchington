@@ -51,6 +51,10 @@ vi.mock(import('@/components/shared/follower-share-actions'), () => ({
   FollowerShareActions: () => null,
 }))
 
+vi.mock(import('@/components/lists/add-to-list-menu-item'), () => ({
+  AddToListMenuItem: () => <span hidden />,
+}))
+
 vi.mock(import('@/components/shared/report-menu-item'), () => ({
   ReportMenuItem: () => <span hidden />,
 }))

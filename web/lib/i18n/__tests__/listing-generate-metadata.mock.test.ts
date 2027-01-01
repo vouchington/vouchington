@@ -26,6 +26,10 @@ vi.mock(import('@/components/rss-feed-items/rss-feed-item-modal'), () => ({
 vi.mock(import('@/components/shared/follower-share-actions'), () => ({
   FollowerShareActions: () => createElement('span', { hidden: true }),
 }))
+vi.mock(import('@/components/lists/add-to-list-menu-item'), () => ({
+  AddToListMenuItem: () => createElement('span', { hidden: true }),
+}))
+
 vi.mock(import('@/components/shared/report-menu-item'), () => ({
   ReportMenuItem: () => createElement('span', { hidden: true }),
   ReportInlineButton: () => createElement('span', { hidden: true }),

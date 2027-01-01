@@ -1,4 +1,5 @@
 import '@/test-helpers/i18n/mock-json-messages'
+import '@/test-helpers/components/news/card-menu-mocks.mock-support'
 import { act, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {

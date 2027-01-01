@@ -84,6 +84,7 @@ export function NewsItemActions({
         initialSaved={viewerBookmarks?.save === true}
         hasStoryPost={hasStoryPost}
         itemTitle={item.data.title}
+        readAction={readAction}
         vote={
           sharedVoteProps ? (
             <ScoreVote

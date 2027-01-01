@@ -67,16 +67,18 @@ export function renderRssArticle({
           communityDiscussionUrls={[{ id: item.url.id, url: item.url.url }]}
           viewerBookmarks={viewerBookmarks}
           variant='modal-footer'
+          readAction={
+            <OpenedReadBookmark
+              key={item.id}
+              type='rss_feed_item'
+              id={item.id}
+              initialRead={viewerBookmarks?.read === true}
+            />
+          }
         />
       }
     >
       <div className='min-w-0 space-y-4'>
-        <OpenedReadBookmark
-          key={item.id}
-          type='rss_feed_item'
-          id={item.id}
-          initialRead={viewerBookmarks?.read === true}
-        />
         <NewsItemHeader
           item={item}
           trailing={

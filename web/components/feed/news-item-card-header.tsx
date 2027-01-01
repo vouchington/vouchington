@@ -1,7 +1,7 @@
 'use client'
 
 import { articleLink } from '@/lib/api/client/reader-click'
-import { Fragment, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import Link from 'next/link'
 import dynamic from 'next/dynamic'
 import { ExternalLinkIcon } from 'lucide-react'
@@ -56,11 +56,11 @@ export function NewsItemCardHeader({
   outboundUrl: string
   authoredTitle: string | null
   onOpen?: () => void
-  /** The inline reading view: a larger heading title and tags that wrap. */
+  /** The inline reading view: a larger heading title. */
   inline?: boolean
 }) {
   const t = useTranslations()
-  const TitleWrapper = inline ? 'h2' : Fragment
+  const TitleWrapper = inline ? 'h2' : 'div'
   return (
     <CardHeader className='gap-2 pb-2'>
       <div className={isAuthenticated ? 'space-y-1 pr-12' : 'space-y-1'}>
@@ -91,10 +91,7 @@ export function NewsItemCardHeader({
           </Link>
         </TitleWrapper>
       </div>
-      <NewsItemHeader
-        item={item}
-        wrap={inline}
-      />
+      <NewsItemHeader item={item} />
       <HackerNewsReferenceLabel entityId={item.id} />
       <FollowerShareActions
         entityType='rss_feed_item'

@@ -1,4 +1,5 @@
 import { act, render, screen, within } from '@testing-library/react'
+import '@/test-helpers/components/news/card-menu-mocks.mock-support'
 import { RSS_ITEM_HIDDEN_EVENT } from '@/lib/rss-item-modal'
 import { describe, expect, it, vi } from 'vitest'
 import { makeRssFeedItem } from '@/test-helpers/api-responses'

@@ -113,7 +113,7 @@ function InlineNewsPages({
         >
           <div
             ref={observeImpressions}
-            className='space-y-5'
+            className='space-y-4'
           >
             {[...rows.values()].map(({ page, result }) => (
               <InlineNewsItem

@@ -47,13 +47,22 @@ vi.mock(
   import('@/components/posts/post-detail-actions'),
   () =>
     ({
-      PostDetailActions: ({ initialSubscribed }: { initialSubscribed?: boolean }) => (
-        <button
-          type='button'
-          aria-pressed={initialSubscribed}
-        >
-          Subscribe
-        </button>
+      PostDetailActions: ({
+        initialSubscribed,
+        readAction,
+      }: {
+        initialSubscribed?: boolean
+        readAction?: React.ReactNode
+      }) => (
+        <>
+          <button
+            type='button'
+            aria-pressed={initialSubscribed}
+          >
+            Subscribe
+          </button>
+          {readAction}
+        </>
       ),
     }) as unknown as typeof import('@/components/posts/post-detail-actions'),
 )

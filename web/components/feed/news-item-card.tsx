@@ -18,7 +18,7 @@ import { NewsItemCardMedia } from './news-item-card-media'
 import { MarkUnreadButton } from '@/components/shared/read-bookmark'
 import { useReadBookmark } from '@/components/shared/use-read-bookmark'
 
-interface NewsItemCardProps {
+export interface NewsItemCardProps {
   item: Pick<
     RssFeedItem,
     | 'id'
