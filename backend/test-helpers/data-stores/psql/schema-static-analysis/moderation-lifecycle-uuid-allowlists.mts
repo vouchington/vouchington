@@ -35,6 +35,10 @@ export const MODERATION_LIFECYCLE_UUID_COLUMNS_WITHOUT_KEYS = new Map<string, st
     'Lifecycle ownership FK; survives moderator deletion as audit record.',
   ],
   [
+    'review_disputes.lifecycle_revision_token',
+    'Opaque revision checked only for this dispute. The corresponding audit event can expire independently.',
+  ],
+  [
     'review_disputes.resolved_by_id',
     'Lifecycle ownership FK; survives moderator deletion as audit record.',
   ],
