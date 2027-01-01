@@ -17,6 +17,7 @@ export async function removeUrlVouches(currentUser: PrivateUser, urlId: string):
   const batchSize = getBookmarksWorkLimit('url_vouch_removal_batch_size')
   /* oxlint-disable no-await-in-loop -- Each batch reads what the previous batch left. */
   while (true) {
+    // no-mistakes-disable-next-line query-reached-per-item: page loop, not per item; each iteration reads one bounded batch, and the next needs its removal committed.
     const { rows } = await write<{ id: string }>(
       `/* findOwnUrlVouches */
       SELECT address.id
@@ -30,6 +31,7 @@ export async function removeUrlVouches(currentUser: PrivateUser, urlId: string):
       LIMIT $3`,
       [urlId, currentUser.id, batchSize],
     )
+    // no-mistakes-disable-next-line query-reached-per-item: one statement removes the whole batch, so the next read returns other rows.
     await softDeleteEntityRelation(currentUser, relation, currentUser, rows)
     if (rows.length < batchSize) return
   }
