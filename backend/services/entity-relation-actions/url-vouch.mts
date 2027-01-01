@@ -19,14 +19,19 @@ export async function admitUrlVouch(currentUser: PrivateUser): Promise<void> {
   })
 }
 
+/** A scheme such as `mailto:`, but not the port in `example.com:8080/page`. */
+const SCHEME = /^[a-z][a-z0-9+.-]*:(?!\d+(?:[/?#]|$))/i
+/** `alice@example.com` would otherwise vouch for example.com. */
+const HAS_USER = /^https?:\/\/[^/?#]*@/i
+
 /** Vouches for a link by address, adding the URL when it is new. Returns the canonical URL's id. */
 export async function vouchForLink(
   currentUser: PrivateUser,
   address: string,
 ): Promise<{ url_id: string }> {
   const trimmed = address.trim()
-  const href = /^[a-z][a-z0-9+.-]*:/i.test(trimmed) ? trimmed : `https://${trimmed}`
-  assert(validateHttpUrl(href), 422, 'Enter a valid web address')
+  const href = SCHEME.test(trimmed) ? trimmed : `https://${trimmed}`
+  assert(validateHttpUrl(href) && !HAS_USER.test(href), 422, 'Enter a valid web address')
   // Admission runs first: adding the URL calls a paid safety check and stores a row.
   await admitUrlVouch(currentUser)
   const url = await addUrl(currentUser.id, href)

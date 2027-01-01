@@ -43,7 +43,7 @@ app.route('/api/v1/web-search').get(async (ctx: Context) => {
   )
 
   const scope = (ctx.query.scope ?? 'web') as WebSearchScope
-  ctx.assert(scope !== 'following' || currentUser, 401, 'Authentication required')
+  ctx.assert(scope !== 'following' || currentUser, 401, 'Unauthorized')
   if (scope === 'web' && !canSearchWeb(query)) {
     setAnonymousPublicCacheHeaders(ctx, currentUser)
     ctx.json({ results: [], page_info: EMPTY_PAGE_INFO })

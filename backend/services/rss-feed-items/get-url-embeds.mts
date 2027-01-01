@@ -112,7 +112,7 @@ export async function getUrlEmbedsByUrlIds(
             OR EXISTS (
               SELECT 1 FROM jsonb_each(COALESCE(c.meta_tags, '{}'::jsonb)) AS tag(key, value)
               WHERE LOWER(tag.key) IN ('og:image', 'twitter:image', 'og:audio', 'og:title',
-                'twitter:title', 'description', 'og:description', 'twitter:description', 'og:site_name')
+                'twitter:title', 'og:description', 'twitter:description', 'og:site_name')
                 AND jsonb_typeof(tag.value) = 'string' AND NULLIF(TRIM(tag.value #>> '{}'), '') IS NOT NULL
             )
             OR c.embed_oembed_resolved_at IS NOT NULL

@@ -156,9 +156,10 @@ export async function getBookmarkActionsForEntity(
 }
 
 /**
- * Removes one bookmark-class relation. It checks no target visibility on purpose: a viewer must be
- * able to clear a bookmark on an entity that has since become hidden, and the removal reads or
- * discloses nothing about it, so a delegated credential needs no private-content grant either.
+ * Removes one bookmark-class relation. For a URL vouch it removes the viewer's vouches on every
+ * address of the page. It checks no target visibility on purpose: a viewer must be able to clear a
+ * bookmark on an entity that has since become hidden, and the removal reads or discloses nothing
+ * about it, so a delegated credential needs no private-content grant either.
  */
 export async function deleteBookmarkAction(currentUser: PrivateUser, input: BookmarkActionInput) {
   assertNotSuspended(currentUser)

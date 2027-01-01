@@ -102,13 +102,24 @@ describe('POST /api/v1/my/url-vouches', () => {
     expect(summaries.get(page.urlId)).toEqual({ count: 1, viewer_vouch_url_id: null })
   })
 
-  it.each(['not a link', 'ftp://example.com/file', 'http://localhost/x'])(
-    'refuses %s',
-    async url => {
-      const request = await signIn(await createTestUser())
-      await request.post('/api/v1/my/url-vouches').send({ url }).expect(422)
-    },
-  )
+  it('reads a port after the host as part of the address', async () => {
+    const request = await signIn(await createTestUser())
+    const url = `new-${randomUUID()}.com:8080/page`
+    await request.post('/api/v1/my/url-vouches').send({ url }).expect(201)
+  })
+
+  it.each([
+    'not a link',
+    'ftp://example.com/file',
+    'http://localhost/x',
+    'mailto:alice@example.com',
+    'mailto:42@example.com',
+    'alice@example.com',
+    'https://alice@example.com/page',
+  ])('refuses %s', async url => {
+    const request = await signIn(await createTestUser())
+    await request.post('/api/v1/my/url-vouches').send({ url }).expect(422)
+  })
 
   it('refuses a blocked site', async () => {
     const [request, link] = await Promise.all([createTestUser().then(signIn), createLink(true)])

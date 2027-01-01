@@ -19,11 +19,6 @@ import onError from '@/lib/on-error'
 
 const URL_MAX_LENGTH = 2083
 
-/** People type `example.com/page` as often as they paste a full address. */
-function withScheme(address: string): string {
-  return /^[a-z][a-z\d+.-]*:\/\//iu.test(address) ? address : `https://${address}`
-}
-
 export function VouchLinkForm({ onChange }: { onChange?: (urlId: string) => void }) {
   const [saved, setSaved] = useState<UrlVouchResponseBody | null>(null)
   const t = useTranslations()
@@ -39,7 +34,7 @@ export function VouchLinkForm({ onChange }: { onChange?: (urlId: string) => void
     if (!trimmed || isSaving) return
     setIsSaving(true)
     try {
-      const result = await vouchForLink(withScheme(trimmed))
+      const result = await vouchForLink(trimmed)
       setSaved(result)
       publish(result)
     } catch (err) {
