@@ -32,26 +32,27 @@ export function PageHeader({
   const defaultTitleSize = hasBaseTitleSize(titleClassName) ? 'text-2xl' : 'text-2xl sm:text-3xl'
 
   return (
-    <div>
-      <div
-        className={actions ? 'flex flex-wrap items-center justify-between gap-3 pr-12' : undefined}
+    <div
+      className={
+        actions ? 'sm:grid sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:gap-x-3' : undefined
+      }
+    >
+      <h1
+        data-pw={dataPw}
+        className={cn(defaultTitleSize, 'font-bold', titleClassName)}
       >
-        <h1
-          data-pw={dataPw}
-          className={cn(defaultTitleSize, 'font-bold', titleClassName)}
-        >
-          {title}
-        </h1>
-        {actions}
-      </div>
+        {title}
+      </h1>
+
       {description && (
         <p
           data-pw='page-header-description'
-          className='mt-1 text-sm text-muted-foreground'
+          className='mt-1 text-sm text-muted-foreground sm:col-span-2'
         >
           {description}
         </p>
       )}
+      {actions && <div className='mt-3 sm:col-start-2 sm:row-start-1 sm:mt-0'>{actions}</div>}
     </div>
   )
 }
