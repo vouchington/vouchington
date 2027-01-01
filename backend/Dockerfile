@@ -206,6 +206,7 @@ RUN ["/app/backend/worker-io", "cli-smoke.mts"]
 # Distroless: no shell, no apt, no package managers.
 FROM builder AS probe-assets
 RUN mkdir -p /probe/node_modules && cp -LR backend/services/images/node_modules/mediainfo.js /probe/node_modules/ && cp backend/services/images/probe-child.mts /probe/ && cp /usr/local/bin/node /probe/
+RUN cp -L /usr/lib/*-linux-gnu/libatomic.so.1 /probe/libatomic.so.1
 
 FROM runtime-base AS worker-cpu
 COPY --from=probe-assets /probe/ /app/probe/
@@ -227,7 +228,7 @@ COPY --link --from=builder --chown=65532:65532 /out/lib/ /app/backend/lib/
 COPY --link --from=builder --chown=65532:65532 /app/localization/catalog.sqlite /app/localization/catalog.sqlite
 COPY --link --from=builder --chown=65532:65532 /out/worker-cpu /app/backend/worker-cpu
 
-ENV LD_LIBRARY_PATH=/app/backend/lib
+ENV LD_LIBRARY_PATH=/app/backend/lib:/app/probe
 ENV LOCALIZATION_SQLITE_PATH=/app/localization/catalog.sqlite
 
 ENTRYPOINT ["/app/backend/worker-cpu"]
@@ -236,6 +237,8 @@ CMD ["serve.mts"]
 # Proves the worker-cpu image runs the same sort and comm binaries as nonroot
 # through the typed wrapper. It inherits the CLI tree and TMPDIR from worker-cpu.
 FROM worker-cpu AS worker-cpu-cli-smoke
+COPY --from=builder /app/backend/services/images/fixtures/silent.mp4 /app/probe/silent.mp4
+RUN ["/app/probe/node", "--permission", "--allow-fs-read=/app/probe", "--max-old-space-size=64", "--wasm-max-mem-pages=2048", "/app/probe/probe-child.mts", "/app/probe/silent.mp4"]
 WORKDIR /app
 RUN ["/app/backend/worker-cpu", "cli-smoke.mts"]
 

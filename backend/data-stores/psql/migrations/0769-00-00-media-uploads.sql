@@ -1,6 +1,8 @@
 CREATE TYPE media_upload_statuses AS ENUM ('pending', 'processing', 'complete', 'failed', 'deleted');
 CREATE TYPE media_upload_content_types AS ENUM ('video/mp4', 'video/quicktime', 'audio/mpeg', 'audio/mp4', 'audio/wav');
 
+CREATE TYPE media_upload_failure_reasons AS ENUM ('expired','conversion_failed','invalid_length','invalid_tracks','too_long','invalid_dimensions');
+
 CREATE TABLE media_uploads (
   id uuid DEFAULT uuidv7() CONSTRAINT pk_media_uploads PRIMARY KEY,
   user_id uuid CONSTRAINT fk_media_uploads__user REFERENCES users(id) ON DELETE SET NULL,
@@ -9,7 +11,7 @@ CREATE TABLE media_uploads (
     CHECK (content_length BETWEEN 1 AND 1073741824),
   status media_upload_statuses NOT NULL DEFAULT 'pending',
   sha256 bytea,
-  failure_reason text,
+  failure_reason media_upload_failure_reasons,
   submitted_at timestamptz,
   conversion_job_id text,
   created_at timestamptz GENERATED ALWAYS AS (uuid_extract_timestamp(id)) VIRTUAL,

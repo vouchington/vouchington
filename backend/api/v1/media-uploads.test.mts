@@ -72,7 +72,7 @@ describe('private uploads', () => {
     'claims %s once (case %#) and returns no storage fields',
     async (content_type, signature) => {
       const bytes = await readFile(
-        new URL(`../../services/images/__tests__/fixtures/${signature}`, import.meta.url),
+        new URL(`../../services/images/fixtures/${signature}`, import.meta.url),
       )
       const { request, path, id } = await start({ content_type, content_length: bytes.length })
       await request.post(`${path}/completions`).expect(200)
@@ -107,7 +107,7 @@ describe('private uploads', () => {
   )
   it('reads the frame beyond a 128 KiB ID3 tag split across chunks', async () => {
     const mp3 = await readFile(
-      new URL('../../services/images/__tests__/fixtures/silent.mp3', import.meta.url),
+      new URL('../../services/images/fixtures/silent.mp3', import.meta.url),
     )
     const tag = Buffer.alloc(131082)
     tag.write('ID3')
@@ -140,7 +140,7 @@ describe('private uploads', () => {
   })
   async function runningConversion() {
     const bytes = await readFile(
-      new URL('../../services/images/__tests__/fixtures/silent.mp4', import.meta.url),
+      new URL('../../services/images/fixtures/silent.mp4', import.meta.url),
     )
     const { request, path, id } = await start({
       content_type: 'audio/mp4',

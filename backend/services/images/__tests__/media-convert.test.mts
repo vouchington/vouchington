@@ -11,13 +11,17 @@ import { conversionJob, submitConversion, conversionStatus } from '../media-conv
 
 describe('private media conversion', () => {
   it('distinguishes generic MP4 audio and rejects excessive duration', async () => {
-    const path = fileURLToPath(new URL('./fixtures/silent.mp4', import.meta.url))
+    const path = fileURLToPath(new URL('../fixtures/silent.mp4', import.meta.url))
     expect(await probeMedia(path, 'audio/mp4', 10)).toMatchObject({
       audio: true,
       type: 'audio/mp4',
     })
     expect(await probeMedia(path, 'video/mp4', 10)).toBe('invalid_tracks')
     expect(await probeMedia(path, 'audio/mp4', 0.1)).toBe('too_long')
+  })
+  it('rejects videos whose phone output would fall below 32 pixels', async () => {
+    const path = fileURLToPath(new URL('../fixtures/wide.mp4', import.meta.url))
+    expect(await probeMedia(path, 'video/mp4', 10)).toBe('invalid_dimensions')
   })
   it('keeps portrait outputs within the source and encodes single pass', () => {
     const job = conversionJob(
@@ -77,7 +81,7 @@ describe('provider boundary', () => {
     ['silent.mp4', 'audio/mp4'],
     ['silent.wav', 'audio/wav'],
   ])('extracts tracks from %s', async (file, type) => {
-    const path = fileURLToPath(new URL(`./fixtures/${file}`, import.meta.url))
+    const path = fileURLToPath(new URL(`../fixtures/${file}`, import.meta.url))
     expect(await inspectMedia(path)).toMatchObject({
       type,
       audio: true,
@@ -85,7 +89,7 @@ describe('provider boundary', () => {
     })
   })
   it('fails closed when the child cannot read the input', async () => {
-    const path = fileURLToPath(new URL('./fixtures/missing', import.meta.url))
-    expect(await probeMedia(path, 'audio/mp4', 10)).toBe('probe_failed')
+    const path = fileURLToPath(new URL('../fixtures/missing', import.meta.url))
+    await expect(probeMedia(path, 'audio/mp4', 10)).rejects.toMatchObject({ reason: 'exit' })
   })
 })
