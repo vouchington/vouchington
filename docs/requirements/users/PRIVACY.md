@@ -103,6 +103,14 @@ surfaces remain owner/admin-only unless a separate product change adds public pr
   and items the viewer may not see now. Retention bounds how far back it goes
   (`profile_share_retention_days`, a
   [runtime setting](../../overview/architecture/dynamic-config.md)).
+- **Notes on sends**: A note on something sent to followers is kept for at least 7 days, and after
+  that while a recipient still has the notification. When the system hides a notification, for
+  example because the item stops being visible, the note is kept up to
+  `pruned_send_note_retention_days` (default 90, a
+  [runtime setting](../../overview/architecture/dynamic-config.md)) from when it was hidden, so a
+  restored notification still has it. A notification the recipient dismissed, or one belonging to a
+  recipient who deleted their account, does not keep the note. The sender's account deletion erases
+  their notes.
 - **Post creation**: New posts default to the user's `default_post_broadcast` and `default_post_privacy` settings
 - **Consent and processing controls**: `should_receive_third_party_marketing` is exported with account data and
   used as the marketing-consent source. `processing_restricted_at` preserves the user row while

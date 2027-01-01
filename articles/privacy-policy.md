@@ -199,6 +199,7 @@ Each of these providers has their own privacy policy. We select providers who ma
 - **Account data and content** — retained while your account is active
 - **Deleted account content** — posts are reassigned to a [deleted] tombstone; personal identifying information (email, phone, social logins, passkeys) is removed upon account deletion
 - **Recently viewed data** — 30-day rolling retention
+- **Notes on things you send followers** — kept for at least 7 days, and after that while a recipient still has the notification. If we hide that notification, for example because the item is no longer visible, we keep the note for up to 90 days so it can come back with the notification. Deleting your account erases your notes.
 - **Referral clicks** — landing URLs and campaign tracking fields are removed after 90 days; the remaining attribution record is removed after 24 months
 - **Vote and activity data** — older votes are deleted after they have been superseded for 90 days, while your most recent vote is kept; pending federation activity may remain through its supported replay period. Daily anonymous totals of removed post votes remain for engagement metrics.
 - **Billing records** — retained as required by financial regulations (typically 7 years); the email address associated with your Stripe customer record is redacted when you delete your account

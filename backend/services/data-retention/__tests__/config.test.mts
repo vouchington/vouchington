@@ -10,13 +10,16 @@ import {
   getClassifierRetentionDays,
   getCopyrightTrustedFlaggerChangeRetentionDays,
   getDataRetentionLimits,
-  getProfileShareRetentionDays,
   getLongWindowLockRetryLimit,
   getMcpCallAuditRetentionDays,
   getSesBounceRetentionDays,
   getStripeLeftBillingReportRetentionDays,
   readDataRetentionField,
 } from '../config.mts'
+import {
+  getProfileShareRetentionDays,
+  getPrunedSendNoteRetentionDays,
+} from '../follower-retention-windows.mts'
 
 describe('getDataRetentionLimits', () => {
   it('bounds the profile share history without shortening delivery retention', () => {
@@ -28,6 +31,16 @@ describe('getDataRetentionLimits', () => {
     overrideDynamicConfigFieldsForTest(dataRetentionConfig, { profile_share_retention_days: 731 })
     expect(getProfileShareRetentionDays()).toBe(365)
   })
+  it('keeps a pruned send note for at least the delivery window', () => {
+    expect(getPrunedSendNoteRetentionDays()).toBe(90)
+    overrideDynamicConfigFieldsForTest(dataRetentionConfig, { pruned_send_note_retention_days: 1 })
+    expect(getPrunedSendNoteRetentionDays()).toBe(7)
+    overrideDynamicConfigFieldsForTest(dataRetentionConfig, {
+      pruned_send_note_retention_days: 366,
+    })
+    expect(getPrunedSendNoteRetentionDays()).toBe(90)
+  })
+
   it('never shortens classifier retention below the owner window', () => {
     overrideDynamicConfigFieldsForTest(dataRetentionConfig, { classifier_retention_days: 1 })
     expect(getClassifierRetentionDays()).toBe(90)

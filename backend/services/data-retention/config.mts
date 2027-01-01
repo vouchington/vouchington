@@ -20,10 +20,9 @@ export type DataRetentionLimits = {
 
 const DATA_RETENTION_CONFIG_KEY = 'data-retention-config'
 
-export const FOLLOWER_DELIVERY_RETENTION_DAYS = 7
-
 const NUMERIC_DEFAULTS = {
   profile_share_retention_days: 365,
+  pruned_send_note_retention_days: 90,
   batch_size: 500,
   ai_usage_raw_retention_days: AI_USAGE_RAW_RETENTION.default,
   ai_rerun_retention_days: 90,
@@ -58,6 +57,7 @@ export type DataRetentionConfig = Record<keyof typeof NUMERIC_DEFAULTS, number>
 
 export const DATA_RETENTION_MAX_VALUES: DataRetentionConfig = {
   profile_share_retention_days: 730,
+  pruned_send_note_retention_days: 365,
   batch_size: 5_000,
   ai_usage_raw_retention_days: AI_USAGE_RAW_RETENTION.maximum,
   ai_rerun_retention_days: 365,
@@ -105,13 +105,6 @@ export function getDataRetentionLimits(): DataRetentionLimits {
     batchSize: readDataRetentionField('batch_size'),
     maxBatches: readDataRetentionField('max_batches_per_run'),
   }
-}
-
-export function getProfileShareRetentionDays(): number {
-  return Math.max(
-    FOLLOWER_DELIVERY_RETENTION_DAYS,
-    readDataRetentionField('profile_share_retention_days'),
-  )
 }
 
 export function getLegalRecordRetentionWindows() {
