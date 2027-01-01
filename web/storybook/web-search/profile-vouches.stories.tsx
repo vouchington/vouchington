@@ -4,7 +4,7 @@ import { ProfileVouches } from '@/components/web-search/profile-vouches'
 const meta = {
   title: 'WebSearch/ProfileVouches',
   component: ProfileVouches,
-  args: { rows: [], returnHref: '/user/alice/vouched' },
+  args: { authorId: 'author', rows: [], returnHref: '/user/alice/vouched' },
 } satisfies Meta<typeof ProfileVouches>
 export default meta
 type Story = StoryObj<typeof meta>

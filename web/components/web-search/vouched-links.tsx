@@ -80,6 +80,7 @@ export function VouchedLinks({ initialData, query, sort }: Props) {
         actions={
           <VouchLinkButton
             onChange={urlId => {
+              setNotes(({ [urlId]: _saved, ...remaining }) => remaining)
               setRevision(value => value + 1)
               setRemoved(previous => previous.filter(item => item.id !== urlId))
             }}

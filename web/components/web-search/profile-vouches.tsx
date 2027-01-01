@@ -1,5 +1,6 @@
 'use client'
 
+import { PublicVouchNote } from './public-vouch-note'
 import type { VouchedLink, UrlVouchSummary } from '@/types/api-responses'
 import { LinkPreview } from './web-search-result-item'
 import { useLinkVouches } from './use-link-vouches'
@@ -7,8 +8,10 @@ import { LinkVouchButton } from './link-vouch-button'
 
 export function ProfileVouches({
   rows,
+  authorId,
   returnHref,
 }: {
+  authorId: string
   rows: (VouchedLink & { vouches: UrlVouchSummary })[]
   returnHref: string
 }) {
@@ -27,7 +30,12 @@ export function ProfileVouches({
             hostname={row.hostname}
             description={row.description}
           />
-          {row.note && <p className='whitespace-pre-wrap wrap-anywhere'>{row.note}</p>}
+          {row.note && row.note_id && (
+            <PublicVouchNote
+              authorId={authorId}
+              note={{ id: row.note_id, text: row.note }}
+            />
+          )}
           <LinkVouchButton
             linkName={row.title ?? row.url}
             vouch={vouchFor(results[index]!)}

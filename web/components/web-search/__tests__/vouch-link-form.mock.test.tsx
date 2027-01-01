@@ -185,16 +185,16 @@ describe('VouchLinkButton', () => {
     expect(field).toHaveValue('example.com/a')
     expect(vouchForLink).toHaveBeenCalledOnce()
   })
-})
 
-it.each([
-  [{ code: 'MODERATION_VIOLATION' }, 'This note violates our guidelines. Edit it and try again.'],
-  [{ status: 503 }, 'We couldn’t check your note. Try again later.'],
-] as const)('keeps a draft after %o', async (failure, message) => {
-  vi.mocked(vouchForLink).mockRejectedValueOnce(failure)
-  render(<VouchLinkButton />)
-  submit('example.com', 'My reason')
-  expect(await screen.findByText(message)).toBeVisible()
-  expect(vouchForLink).toHaveBeenCalledWith('https://example.com', 'My reason')
-  expect(screen.getByLabelText('Public note (optional)')).toHaveValue('My reason')
+  it.each([
+    [{ code: 'MODERATION_VIOLATION' }, 'This note violates our guidelines. Edit it and try again.'],
+    [{ status: 503 }, 'We couldn’t check your note. Try again later.'],
+  ] as const)('keeps a draft after %o', async (failure, message) => {
+    vi.mocked(vouchForLink).mockRejectedValueOnce(failure)
+    render(<VouchLinkButton />)
+    submit('example.com', 'My reason')
+    expect(await screen.findByText(message)).toBeVisible()
+    expect(vouchForLink).toHaveBeenCalledWith('https://example.com', 'My reason')
+    expect(screen.getByLabelText('Public note (optional)')).toHaveValue('My reason')
+  })
 })

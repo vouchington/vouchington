@@ -1,5 +1,6 @@
 'use client'
 
+import { Textarea } from '@/components/ui/textarea'
 import { vouchNoteError } from './vouch-note-error'
 import Link from 'next/link'
 import { unbookmarkEntity } from '@/lib/api/client/bookmarks'
@@ -9,6 +10,7 @@ import { useRouter } from 'next/navigation'
 import { useId, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { UnsavedChangesGuard } from '@/components/shared/unsaved-changes-guard'
 import { Label } from '@/components/ui/label'
 import { vouchForLink } from '@/lib/api/client/url-vouches'
 import {
@@ -125,46 +127,45 @@ export function VouchLinkForm({ onChange }: { onChange?: (urlId: string) => void
       onSubmit={submit}
       data-pw='vouch-link-form'
     >
+      <UnsavedChangesGuard dirty={note.trim() !== '' && !isSaving} />
       <fieldset
         disabled={isSaving}
-        className='min-w-0 space-y-1'
+        className='min-w-0 space-y-2'
       >
         <Label htmlFor={inputId}>{t('shared.webSearch.vouch.address')}</Label>
-        <div className='flex flex-col gap-2 sm:flex-row'>
-          <Input
-            ref={focusIfLost}
-            id={inputId}
-            name='url'
-            inputMode='url'
-            autoComplete='off'
-            autoCapitalize='none'
-            spellCheck={false}
-            required
-            maxLength={URL_MAX_LENGTH}
-            placeholder='https://example.com/page'
-            value={address}
-            onChange={event => setAddress(event.target.value)}
-            className='min-w-0 sm:flex-1'
-            data-pw='vouch-link-input'
-          />
-          <Button
-            type='submit'
-            loading={isSaving}
-            disabled={isSaving || address.trim() === ''}
-            data-pw='vouch-link-submit'
-          >
-            {isSaving ? t('shared.webSearch.vouch.saving') : t('shared.webSearch.vouch.action')}
-          </Button>
-        </div>
-        <Label htmlFor={inputId + '-note'}>{t('shared.webSearch.vouch.note')}</Label>
-        <textarea
-          id={inputId + '-note'}
+        <Input
+          ref={focusIfLost}
+          id={inputId}
+          name='url'
+          inputMode='url'
+          autoComplete='off'
+          autoCapitalize='none'
+          spellCheck={false}
+          required
+          maxLength={URL_MAX_LENGTH}
+          placeholder='https://example.com/page'
+          value={address}
+          onChange={event => setAddress(event.target.value)}
+          className='w-full min-w-0'
+          data-pw='vouch-link-input'
+        />
+        <Label htmlFor={`${inputId}-note`}>{t('shared.webSearch.vouch.note')}</Label>
+        <Textarea
+          id={`${inputId}-note`}
           className='w-full rounded-md border p-2'
           value={note}
           onChange={event => setNote(event.target.value)}
           data-pw='vouch-link-note'
         />
         {error && <p role='alert'>{error}</p>}
+        <Button
+          type='submit'
+          loading={isSaving}
+          disabled={isSaving || address.trim() === ''}
+          data-pw='vouch-link-submit'
+        >
+          {isSaving ? t('shared.webSearch.vouch.saving') : t('shared.webSearch.vouch.action')}
+        </Button>
       </fieldset>
     </form>
   )

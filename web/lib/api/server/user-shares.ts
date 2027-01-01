@@ -26,12 +26,13 @@ export const getUserShares = cache(async (id: string, after?: string) =>
 
 export const getUserVouchedLinks = cache(async (id: string, after?: string) =>
   returnNullForMissingEntity(
-    serverApi.get<{ results: (VouchedLink & { vouches: UrlVouchSummary })[]; page_info: PageInfo }>(
-      `/api/v1/users/${encodeURIComponent(id)}/vouched-links`,
-      {
-        searchParams: { after },
-      },
-    ),
+    serverApi.get<{
+      author_id: string
+      results: (VouchedLink & { vouches: UrlVouchSummary })[]
+      page_info: PageInfo
+    }>(`/api/v1/users/${encodeURIComponent(id)}/vouched-links`, {
+      searchParams: { after },
+    }),
     UNKNOWN_IDENTIFIER,
   ),
 )

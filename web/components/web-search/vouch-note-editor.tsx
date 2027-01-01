@@ -1,5 +1,8 @@
 'use client'
 
+import { UnsavedChangesGuard } from '@/components/shared/unsaved-changes-guard'
+import { Label } from '@/components/ui/label'
+import { Textarea } from '@/components/ui/textarea'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { editVouchNote } from '@/lib/api/client/url-vouches'
@@ -53,18 +56,19 @@ export function VouchNoteEditor({
         }
       }}
     >
+      <UnsavedChangesGuard dirty={draft !== (note ?? '') && !saving} />
       <fieldset
         disabled={disabled || saving}
         className='min-w-0 space-y-2'
       >
-        <label>
+        <Label>
           {t('shared.webSearch.vouch.note')}
-          <textarea
+          <Textarea
             className='w-full rounded-md border p-2'
             value={draft}
             onChange={event => setDraft(event.target.value)}
           />
-        </label>
+        </Label>
         {error && <p role='alert'>{error}</p>}
         <Button
           type='submit'

@@ -2,7 +2,7 @@ export * from './topic-hrefs'
 export * from './list-hrefs'
 import { createTopicPathname } from './topic-hrefs'
 
-export type UserTab = 'reviews' | 'discussions' | 'comments' | 'landing'
+export type UserTab = 'reviews' | 'discussions' | 'comments' | 'landing' | 'vouched'
 
 type UserHrefInput = { username?: string | null; id: string }
 type SlugInput = { slug: string }

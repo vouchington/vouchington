@@ -30,6 +30,7 @@ export default async function VouchedPage({
         <p>{t('extracted.communities.communityListItemsList.noItemsYet_2e5bdbbd')}</p>
       )}
       <ProfileVouches
+        authorId={page.author_id}
         rows={page.results}
         returnHref={pathname}
       />
