@@ -102,29 +102,45 @@ describe('private participant statement projection', () => {
     ).toBeNull()
   })
 
-  it('reads viewer role and jurisdiction from the primary in one statement without opening a transaction', async () => {
-    const claimant = await createTestUser()
-    const notice = await createSignedInCopyrightForm(1, { claimant })
+  it('reads notice head from the primary outside a transaction and opens one transaction for a participant', async () => {
+    const [poster, claimant, stranger, staff] = await Promise.all([
+      createTestUser(),
+      createTestUser(),
+      createTestUser(),
+      createTestUser({ extraRoles: ['moderator'] }),
+    ])
+    const notice = await createSignedInCopyrightForm(1, { poster, claimant })
     await reviewCopyrightFormIntake({
       intakeId: notice.intake.id,
-      currentUser: await createTestUser({ extraRoles: ['moderator'] }),
+      currentUser: staff,
       is_accepted: true,
       rationale: 'Complete notice.',
     })
+    const caseId = notice.intake.copyright_notice_id
     const { result, pools } = await observeTestPostgresQueryPools(
-      '/* getCopyrightNoticeViewerRole */',
-      () => getCopyrightParticipantNoticeDetail(notice.intake.copyright_notice_id, claimant),
+      '/* getCopyrightParticipantNoticeDetail:notice */',
+      () => getCopyrightParticipantNoticeDetail(caseId, claimant),
     )
     expect(result).toMatchObject({
       jurisdiction: 'us_dmca',
       viewer_role: 'claimant',
     })
     expect(pools).toEqual(['write'])
+
     const clientObserved = await observeTestPostgresClientQueries(() =>
-      getCopyrightParticipantNoticeDetail(notice.intake.copyright_notice_id, claimant),
+      getCopyrightParticipantNoticeDetail(caseId, claimant),
     )
     expect(
-      clientObserved.queries.filter(query => query.text.includes('getCopyrightNoticeViewerRole')),
+      clientObserved.queries.filter(query =>
+        query.text.includes('getCopyrightParticipantNoticeDetail:notice'),
+      ),
     ).toEqual([])
+    expect(clientObserved.queries.filter(query => query.text.includes('BEGIN'))).toHaveLength(1)
+
+    const strangerObserved = await observeTestPostgresClientQueries(() =>
+      getCopyrightParticipantNoticeDetail(caseId, stranger),
+    )
+    expect(strangerObserved.result).toBeNull()
+    expect(strangerObserved.queries).toEqual([])
   })
 })

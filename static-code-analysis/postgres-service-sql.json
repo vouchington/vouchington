@@ -16,6 +16,7 @@
     "backend/services/copyright-notices/enforcement-recovery.mts:29#1",
     "backend/services/copyright-notices/form-screenings.mts:42#1",
     "backend/services/copyright-notices/operational-retention-email-intake-operations.mts:13#1",
+    "backend/services/copyright-notices/participant-notice-head.mts:25#1",
     "backend/services/copyright-notices/placement-adapters/surface.mts:50#1",
     "backend/services/copyright-notices/placement-resolution.mts:136#1",
     "backend/services/copyright-notices/read-models-eu-settlements.mts:109#1",

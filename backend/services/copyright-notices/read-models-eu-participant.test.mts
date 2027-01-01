@@ -8,6 +8,10 @@ import {
 import { readTestCopyrightStatementIntents } from '@voucha/test-helpers/copyright-statement-notices'
 import { useCopyrightIntakeEnvironment } from '@voucha/test-helpers/services/copyright-notices/intake-environment'
 import { useCopyrightSwitches } from '@voucha/test-helpers/services/copyright-notices/launch-switches'
+import {
+  observeTestPostgresClientQueries,
+  observeTestPostgresQueryPools,
+} from '@voucha/test-helpers/postgres-query-pool-observer'
 import { copyrightConfig } from './config.mts'
 import {
   claimCopyrightDeliveryIntent,
@@ -229,5 +233,36 @@ describe('EU participant read model', () => {
       .expect(200)
     expect(response.body.copyright_notice.eu.outcome).toBe('no_action')
     expect(JSON.stringify(response.body)).not.toContain('Staff-only rationale')
+  })
+
+  it('uses one primary head read and one transaction for EU participants, and zero transactions for non-participants', async () => {
+    const scene = await createTestEuParticipantCase('restrict')
+    const noticeId = scene.receipt.notice_id
+    const { result, pools } = await observeTestPostgresQueryPools(
+      '/* getCopyrightParticipantNoticeDetail:notice */',
+      () => getCopyrightParticipantNoticeDetail(noticeId, scene.notifier),
+    )
+    expect(result).toMatchObject({
+      jurisdiction: 'eu_dsa',
+      viewer_role: 'claimant',
+      eu: { outcome: 'restrict' },
+    })
+    expect(pools).toEqual(['write'])
+
+    const claimantObserved = await observeTestPostgresClientQueries(() =>
+      getCopyrightParticipantNoticeDetail(noticeId, scene.notifier),
+    )
+    expect(claimantObserved.queries.filter(query => query.text.includes('BEGIN'))).toHaveLength(1)
+    expect(
+      claimantObserved.queries.filter(query =>
+        query.text.includes('getCopyrightParticipantNoticeDetail:notice'),
+      ),
+    ).toEqual([])
+
+    const strangerObserved = await observeTestPostgresClientQueries(() =>
+      getCopyrightParticipantNoticeDetail(noticeId, scene.stranger),
+    )
+    expect(strangerObserved.result).toBeNull()
+    expect(strangerObserved.queries).toEqual([])
   })
 })
