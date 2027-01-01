@@ -1,6 +1,6 @@
 import { validateTopicSearchTerms } from '@services/search-params'
 import { newsFeedResponse } from '../../../news-feed-response.mts'
-import { feedBookmarks } from '../../../feed-bookmarks.mts'
+import { feedBookmarks } from '../../../feed-bookmarks-response.mts'
 import { streamJsonObject, type Context } from '@jongleberry/api-server'
 import { indexById } from '@modules/utils'
 import { getUserPublicByAnyCachedBatch } from '@services/entity-fetch'

@@ -12,7 +12,7 @@ type Result = Awaited<ReturnType<typeof getUserShares>> & { success: true }
 const tool: MergedToolSource<Input, Result> = {
   schema: {
     description:
-      'Read a user’s visible shares and notes, newest first. Private sends are excluded.',
+      'Read a user’s visible shares and notes, newest first. Private sends are excluded. A page may return fewer items than limit, or none, while page_info.has_next_page is true; continue with page_info.end_cursor.',
     parameters: {
       type: 'object',
       properties: {
