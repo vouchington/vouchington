@@ -8,3 +8,12 @@ export async function ageMediaGrant(id: string) {
   ).rows[0]!.id
   return old
 }
+
+export async function insertTestMediaUpload(userId: string) {
+  const { rows } = await write<{ id: string }>(
+    `/* insertTestMediaUpload */
+ INSERT INTO media_uploads(user_id,content_type,content_length) VALUES($1,'audio/wav',1024) RETURNING id`,
+    [userId],
+  )
+  return rows[0]!.id
+}

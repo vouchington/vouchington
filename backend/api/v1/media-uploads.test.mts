@@ -34,9 +34,9 @@ async function signedIn() {
   await request.authenticateAs(user)
   return { request, user }
 }
-async function start() {
+async function start(grant = input) {
   const { request, user } = await signedIn()
-  const { body } = await request.post(url).send(input).expect(201)
+  const { body } = await request.post(url).send(grant).expect(201)
   const id = body.upload.id
   return { request, user, id, path: `/api/v1/media/${id}` }
 }
@@ -52,15 +52,23 @@ describe('private uploads', () => {
   beforeEach(() => {
     vi.clearAllMocks()
   })
-  it('claims once and returns no storage fields', async () => {
-    const { request, path, id } = await start()
+  it.each([
+    ['audio/wav', 'RIFF0000WAVE'],
+    ['audio/mpeg', '\xff\xfb\x90\x64'.padEnd(417, '\x00')],
+    ['audio/mp4', '\x00\x00\x00\x10ftypM4A 0000'],
+    ['video/mp4', '\x00\x00\x00\x10ftypisom0000'],
+    ['video/quicktime', '\x00\x00\x00\x10ftypqt  0000'],
+  ] as const)('claims %s once and returns no storage fields', async (content_type, signature) => {
+    const bytes = Buffer.from(signature, 'latin1')
+    const { request, path, id } = await start({ content_type, content_length: bytes.length })
     await request.post(`${path}/completions`).expect(200)
     await request.post(`${path}/completions`).expect(200)
     expect(enqueue).toHaveBeenCalledTimes(1)
     expect(storage.readMediaObject).not.toHaveBeenCalled()
     storage.readMediaObject.mockResolvedValueOnce({
       Body: (async function* () {
-        yield Buffer.from('RIFF0000WAVE')
+        yield bytes.subarray(0, 3)
+        yield bytes.subarray(3)
       })(),
     })
     await processMediaUpload(id)

@@ -744,6 +744,11 @@
     "warm": 1,
     "isolation": { "owned": "Authenticated fixture user ID" }
   },
+  "GET /api/v1/media/:id": {
+    "cold": 2,
+    "warm": 1,
+    "isolation": { "owned": "Private upload owned by the authenticated actor" }
+  },
   "GET /api/v1/membership-verifications/:verificationId": {
     "exempt": "Requires a purchase verification in progress",
     "isolation": { "global": "No request is made for this exempt route" }
