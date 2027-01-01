@@ -24,7 +24,9 @@ export async function applyImageBatchUpdates(filePath: string): Promise<string[]
   // The batch ID array keeps a single images_pkey scan at the 1,000-row
   // ingestion limit. A plain join probed the index once per staged row.
   const { rows } = await query<{ id: string }>(
-    `/* applyImageBatchUpdates */ UPDATE images
+    `/* applyImageBatchUpdates */
+      -- no-mistakes-bound postgres-bounded-statements rows<=1000: ingestResultFiles writes at most 1000 rows per COPY file. Each staged ID can match only one images primary key.
+      UPDATE images
       SET gemini_embedding_2_embedding = u.embedding,
         gemini_embedding_2_embedding_created_at = NOW()
       FROM temp_image_embedding_updates u
