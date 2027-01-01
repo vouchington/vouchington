@@ -10,8 +10,12 @@ export const SEMANTIC_POST_SEARCH_SETTINGS = {
 export async function executePostSearchQuery<Row extends object = Record<string, unknown>>(
   query: SQLStatement,
   hasSemanticSearch: boolean,
-  options: Pick<QueryOptions, 'query'> = {},
+  options: Pick<QueryOptions, 'query'> & { firstVectorWindowOnly?: boolean } = {},
 ) {
   if (!hasSemanticSearch) return read<Row>(query, options)
-  return readWithHnswSettings<Row>(query, SEMANTIC_POST_SEARCH_SETTINGS, options.query)
+  // Suggestions may underfill. Avoid resuming the scan through thousands of distant rows.
+  const settings = options.firstVectorWindowOnly
+    ? { ...SEMANTIC_POST_SEARCH_SETTINGS, 'hnsw.iterative_scan': 'off' as const }
+    : SEMANTIC_POST_SEARCH_SETTINGS
+  return readWithHnswSettings<Row>(query, settings, options.query)
 }

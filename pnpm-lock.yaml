@@ -11846,9 +11846,15 @@ importers:
       '@services/communities':
         specifier: workspace:^
         version: link:../communities
+      '@services/embeddings':
+        specifier: workspace:^
+        version: link:../embeddings
       '@services/entity-fetch':
         specifier: workspace:^
         version: link:../entity-fetch
+      '@services/feature-flags':
+        specifier: workspace:^
+        version: link:../feature-flags
       '@services/lists':
         specifier: workspace:^
         version: link:../lists

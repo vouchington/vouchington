@@ -3,6 +3,7 @@ import { DynamicConfig } from '@data-stores/valkey'
 export const featureFlagsConfig = new DynamicConfig({
   key: 'feature-flags',
   fieldTypes: {
+    semanticOmnisearch: 'boolean',
     memberships: 'boolean',
     membershipStripeBilling: 'boolean',
     fediverse: 'boolean',
@@ -11,6 +12,7 @@ export const featureFlagsConfig = new DynamicConfig({
     reportIntegrityDetection: 'boolean',
   },
   defaultFields: {
+    semanticOmnisearch: false,
     memberships: false,
     membershipStripeBilling: false,
     fediverse: false,
