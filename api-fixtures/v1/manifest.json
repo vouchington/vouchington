@@ -128024,7 +128024,7 @@
       "path": "/api/v1/membership-verifications",
       "requestBody": {
         "evidence": {
-          "signed_transaction": "fixture-signed-transaction"
+          "signed_transaction_info": "fixture-signed-transaction"
         },
         "idempotency_key": "00000000-0000-7000-8000-000000000807",
         "provider": "apple_app_store",
@@ -128033,6 +128033,68 @@
       "responseSchema": {
         "hash": "08ac2e8bfabfed6d229f110120c54edbed04354659d4a4b7e9f39ebdcfcef2e4",
         "key": "native.memberships.verification.pending.default"
+      },
+      "route": {
+        "routeTemplate": "/api/v1/membership-verifications"
+      },
+      "source": {
+        "caseFile": "backend/test-helpers/api-fixtures/native-membership-cases.mts"
+      },
+      "status": 202
+    },
+    {
+      "auth": "fixture-user",
+      "backendResponseContractKey": "POST:/api/v1/membership-verifications",
+      "bodyFile": "responses/native.memberships.verification.pending.google.json",
+      "consumers": [],
+      "id": "native.memberships.verification.pending.google",
+      "method": "POST",
+      "migratedFrom": ["predecessor-issue#7880"],
+      "path": "/api/v1/membership-verifications",
+      "requestBody": {
+        "evidence": {
+          "purchase_token": "fixture-play-purchase-token"
+        },
+        "idempotency_key": "00000000-0000-7000-8000-000000000824",
+        "provider": "google_play",
+        "purchase_intent_id": "00000000-0000-7000-8000-000000000804"
+      },
+      "responseSchema": {
+        "hash": "08ac2e8bfabfed6d229f110120c54edbed04354659d4a4b7e9f39ebdcfcef2e4",
+        "key": "native.memberships.verification.pending.google"
+      },
+      "route": {
+        "routeTemplate": "/api/v1/membership-verifications"
+      },
+      "source": {
+        "caseFile": "backend/test-helpers/api-fixtures/native-membership-cases.mts"
+      },
+      "status": 202
+    },
+    {
+      "auth": "fixture-user",
+      "backendResponseContractKey": "POST:/api/v1/membership-verifications",
+      "bodyFile": "responses/native.memberships.verification.pending.microsoft.json",
+      "consumers": [],
+      "id": "native.memberships.verification.pending.microsoft",
+      "method": "POST",
+      "migratedFrom": ["predecessor-issue#7880"],
+      "path": "/api/v1/membership-verifications",
+      "requestBody": {
+        "evidence": {
+          "collections_store_id_key": "fixture-collections-store-id-key",
+          "product_id": "9NBLGGH4V0Q1",
+          "publisher_user_id": "00000000-0000-7000-8000-000000000001",
+          "purchase_store_id_key": "fixture-purchase-store-id-key",
+          "sku_id": "0010"
+        },
+        "idempotency_key": "00000000-0000-7000-8000-000000000825",
+        "provider": "microsoft_store",
+        "purchase_intent_id": "00000000-0000-7000-8000-000000000805"
+      },
+      "responseSchema": {
+        "hash": "08ac2e8bfabfed6d229f110120c54edbed04354659d4a4b7e9f39ebdcfcef2e4",
+        "key": "native.memberships.verification.pending.microsoft"
       },
       "route": {
         "routeTemplate": "/api/v1/membership-verifications"

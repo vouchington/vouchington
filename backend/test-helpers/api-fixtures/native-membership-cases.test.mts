@@ -3,6 +3,68 @@ import { describe, expect, it } from 'vitest'
 import { nativeMembershipApiFixtureCases } from './native-membership-cases.mts'
 
 describe('native membership fixtures', () => {
+  it.each([
+    {
+      name: 'apple',
+      id: 'native.memberships.verification.pending.default',
+      evidence: { signed_transaction_info: 'fixture-signed-transaction' },
+    },
+    {
+      name: 'google',
+      id: 'native.memberships.verification.pending.google',
+      evidence: { purchase_token: 'fixture-play-purchase-token' },
+    },
+    {
+      name: 'microsoft',
+      id: 'native.memberships.verification.pending.microsoft',
+      evidence: {
+        collections_store_id_key: 'fixture-collections-store-id-key',
+        purchase_store_id_key: 'fixture-purchase-store-id-key',
+        publisher_user_id: '00000000-0000-7000-8000-000000000001',
+        product_id: '9NBLGGH4V0Q1',
+        sku_id: '0010',
+      },
+    },
+  ])('pairs $name evidence with the corresponding purchase launch', ({ name, id, evidence }) => {
+    const intent = nativeMembershipApiFixtureCases.find(
+      row => row.id === `native.memberships.purchase-intent.${name}.default`,
+    )!.body as { purchase_intent: { id: string; provider: string } }
+    const fixture = nativeMembershipApiFixtureCases.find(row => row.id === id)!
+    const { provider, id: purchaseIntentId } = intent.purchase_intent
+    expect(fixture).toMatchObject({
+      method: 'POST',
+      path: '/api/v1/membership-verifications',
+      auth: 'fixture-user',
+      status: 202,
+      body: { verification: { provider, status: 'pending' } },
+    })
+    expect(fixture.requestBody).toEqual({
+      provider,
+      purchase_intent_id: purchaseIntentId,
+      idempotency_key: expect.any(String),
+      evidence,
+    })
+  })
+
+  it('uses the Microsoft launch product and service ticket publisher', () => {
+    const microsoft = nativeMembershipApiFixtureCases.find(
+      row => row.id === 'native.memberships.verification.pending.microsoft',
+    )!
+    const intent = nativeMembershipApiFixtureCases.find(
+      row => row.id === 'native.memberships.purchase-intent.microsoft.default',
+    )!
+    const tickets = nativeMembershipApiFixtureCases.find(
+      row => row.id === 'native.memberships.microsoft.service-tickets.default',
+    )!
+    const { evidence } = microsoft.requestBody as { evidence: Record<string, string> }
+    expect(intent.body).toMatchObject({
+      purchase_intent: { launch: { product_id: evidence.product_id, sku_id: evidence.sku_id } },
+    })
+    expect(tickets.body).toMatchObject({
+      service_tickets: { publisher_user_id: evidence.publisher_user_id },
+    })
+  })
+
   it('publishes provider-neutral membership contracts', () => {
     const plans = nativeMembershipApiFixtureCases.find(
       fixture => fixture.id === 'native.memberships.plans.default',
@@ -142,6 +204,8 @@ describe('native membership fixtures', () => {
       'native.memberships.purchase-intent.microsoft.default',
       'native.memberships.purchase-intent.stripe.default',
       'native.memberships.verification.pending.default',
+      'native.memberships.verification.pending.google',
+      'native.memberships.verification.pending.microsoft',
       'native.memberships.verification-status.conflict.default',
       'native.memberships.verification-status.pending.default',
       'native.memberships.verification-status.rejected.default',
