@@ -23,7 +23,7 @@ export async function raceCopyrightCompensationWithLateHold<Compensation, Hold>(
             typeof statement === 'string' ? (parameters ?? []) : (statement.values ?? [])
           if (
             !paused &&
-            text.includes('/* lockImageDeliveryMutation:lockPlacements */') &&
+            text.includes('/* lockCopyrightPlacementTransitions */') &&
             values.some(value => Array.isArray(value) && value.includes(input.placementId))
           ) {
             paused = true
