@@ -40,6 +40,28 @@ describe('ReportDialog', () => {
     )
   })
 
+  it('reports a vouch note by its stable id', async () => {
+    mockSubmitReport.mockResolvedValue({ report: { id: 'report', status: 'pending' } })
+    render(
+      <ReportDialog
+        {...defaultProps}
+        entityType='user'
+        entityId='author'
+        reportedNote={{ vouchNoteId: 'note-id', text: 'Public note' }}
+      />,
+    )
+    fireEvent.click(screen.getByRole('radio', { name: 'Spam' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Submit report' }))
+    expect(await screen.findByText(/report submitted/i)).toBeVisible()
+    expect(mockSubmitReport).toHaveBeenCalledWith(
+      expect.objectContaining({
+        entityId: 'author',
+        vouchNoteId: 'note-id',
+        deliveryId: undefined,
+      }),
+    )
+  })
+
   it('keeps a second note from the same sender reportable', async () => {
     mockSubmitReport.mockResolvedValue({ report: { id: 'report', status: 'pending' } })
     const dialog = (deliveryId: string) => (

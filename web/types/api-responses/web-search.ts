@@ -30,7 +30,7 @@ export interface UrlVouchSummary {
 export interface LinkEndorsement {
   signal: 'vouched' | 'posted' | 'upvoted' | 'shared' | 'listed'
   /** Followed people, five at most; empty outside the following scope. */
-  users: { id: string; username: string | null }[]
+  users: { id: string; username: string | null; vouch_note?: { id: string; text: string } }[]
 }
 
 export interface WebSearchResultItem {

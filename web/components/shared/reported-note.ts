@@ -1,7 +1,8 @@
 /** A sender's note on one of the reader's own notifications or shared feed entries. */
 export interface ReportedNote {
   /** Id of the notification or feed entry that shows the note. */
-  deliveryId: string
+  deliveryId?: string
+  vouchNoteId?: string
   text: string
 }
 

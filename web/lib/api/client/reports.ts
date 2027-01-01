@@ -45,6 +45,7 @@ export async function submitReport(input: {
   note?: string
   /** Reports the sender note on this notification or feed entry. */
   deliveryId?: string
+  vouchNoteId?: string
   cf_turnstile_response?: string
 }): Promise<SubmitReportResponse> {
   return clientApi.post('/api/v1/reports', input)
@@ -94,4 +95,8 @@ export function getCommunityPendingModerationReportsClient(
     `/api/v1/communities/${encodeURIComponent(idOrSlug)}/reports/pending`,
     { searchParams: options },
   )
+}
+
+export function removeReportedVouchNote(id: string): Promise<void> {
+  return clientApi.delete(`/api/v1/reports/${id}/vouch-note`)
 }

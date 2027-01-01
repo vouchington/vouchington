@@ -29,7 +29,7 @@ export function ReportMenuItem({ entityType, entityId, reportedNote }: ItemProps
   const { canFlagForProof, canReportOrdinary } = useAvailableReportReasons(
     entityType,
     entityId,
-    reportedNote?.deliveryId,
+    reportedNote?.deliveryId ?? reportedNote?.vouchNoteId,
   )
   const reported = !canFlagForProof && !canReportOrdinary
   /* c8 ignore next -- icon alias is covered by Vitest; selected browser coverage does not visit report menu */

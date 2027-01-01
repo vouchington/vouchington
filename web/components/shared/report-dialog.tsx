@@ -33,7 +33,7 @@ interface Props {
 }
 
 export function ReportDialog(props: Props) {
-  const deliveryId = props.reportedNote?.deliveryId
+  const deliveryId = props.reportedNote?.deliveryId ?? props.reportedNote?.vouchNoteId
   const availability = useAvailableReportReasons(props.entityType, props.entityId, deliveryId)
   return (
     <ViewerReportDialog
@@ -90,6 +90,7 @@ function ViewerReportDialog({
         reason: visibleReason,
         note: note.trim() || undefined,
         deliveryId: reportedNote?.deliveryId,
+        vouchNoteId: reportedNote?.vouchNoteId,
         cf_turnstile_response: turnstile.token ?? undefined,
       })
       markReportSubmitted(
@@ -97,7 +98,7 @@ function ViewerReportDialog({
         entityType,
         entityId,
         visibleReason === 'proof',
-        reportedNote?.deliveryId,
+        reportedNote?.deliveryId ?? reportedNote?.vouchNoteId,
       )
       keepFormOpen = false
       setSuccess(true)

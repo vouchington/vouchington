@@ -1,5 +1,6 @@
 'use client'
 
+import { PublicVouchNote } from './public-vouch-note'
 import { Fragment } from 'react'
 import type { MessageKey } from '@ts-shared/ui-messages'
 import { UserLink } from '@/components/users/user-link'
@@ -37,8 +38,15 @@ export function LinkEndorsements({ endorsements }: { endorsements: LinkEndorseme
                   {index > 0 && ', '}
                   <UserLink
                     user={user}
+                    tab={signal === 'vouched' ? 'vouched' : undefined}
                     className='font-medium text-foreground hover:underline'
                   />
+                  {signal === 'vouched' && user.vouch_note && (
+                    <PublicVouchNote
+                      authorId={user.id}
+                      note={user.vouch_note}
+                    />
+                  )}
                 </Fragment>
               ))}
         </li>
