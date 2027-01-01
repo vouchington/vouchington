@@ -26,7 +26,9 @@ export function resolvePublicLocalizationBatch(request: LocalizationRequest): Lo
       bounds: DEFAULT_LOCALIZATION_BOUNDS,
     })
   // The web app and the backend deploy separately, so a newer page can ask for copy that this
-  // catalog lacks. Send what there is, and let the client ask again soon.
+  // catalog lacks. Send what there is, and let the client ask again soon. A label that is missing
+  // from a selector this catalog does know is not reported: it stays blank until the client's copy
+  // expires or the client restarts.
   console.warn('localization_selectors_unknown', {
     consumer: request.consumer,
     revision: database.revision,
