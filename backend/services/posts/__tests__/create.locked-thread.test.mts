@@ -100,6 +100,31 @@ describe('create: locked thread enforcement', () => {
     expect(reads[1]!.values).toEqual([post.id])
   })
 
+  it('uses the delegated anonymous root without a second scope read and honors its lock', async () => {
+    const rootId = await insertTestPost({
+      title: 'Anonymous question',
+      slug: makeSlug(),
+      createdById: creator.id,
+      markdown: 'Can anyone help?',
+      isAnonymous: true,
+    })
+    const reply = () =>
+      preparePostWithCommunityReviews(
+        commenter,
+        WEB_PROVENANCE,
+        { post_type: 'comment', parent_post_id: rootId, markdown: 'Yes, I can help.' },
+        null,
+        { delegated: true },
+      )
+    const { result: prepared, queries } = await withCapturedTestQueries(reply)
+    const { post } = await prepared.finalize()
+    expect(post).toMatchObject({ root_post_id: rootId, parent_post_id: rootId })
+    expect(queries.filter(q => q.text.includes('/* resolveCommentScope'))).toHaveLength(0)
+
+    await lockPost(rootId, creator.id)
+    await expect(reply()).rejects.toMatchObject({ status: 403, code: 'POST_THREAD_LOCKED' })
+  })
+
   it('rejects reply when the immediate parent comment is locked', async () => {
     const root = await createPost(creator, WEB_PROVENANCE, {
       title: 'Root for parent comment lock test',
