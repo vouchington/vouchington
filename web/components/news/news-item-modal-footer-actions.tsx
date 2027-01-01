@@ -78,8 +78,8 @@ export function NewsItemModalFooterActions({
   )
 
   return (
-    // A narrow modal drops the Discuss label. A row that still overflows scrolls from its start.
-    <div className='@container flex min-w-0 items-center justify-center-safe gap-1 overflow-x-auto scrollbar-hide'>
+    // A narrow modal drops the Discuss label. A row that still does not fit wraps.
+    <div className='@container flex min-w-0 flex-wrap items-center justify-center gap-1'>
       {vote}
       {/* Unified discuss menu — visible on all screen sizes */}
       <NewsDiscussMenu
