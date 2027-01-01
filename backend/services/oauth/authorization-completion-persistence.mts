@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import type { QueryExecutor, TransactionQuery } from '@data-stores/psql'
 import { hashToken } from '@modules/token-secrets'
 import createHttpError from 'http-errors'
@@ -12,6 +13,23 @@ import type {
   PersistedOAuthAuthorizationCompletion,
   StoredOAuthAuthorizationCompletion,
 } from './authorization-completion-types.mts'
+
+const getAuthorizationForCompletionSql = readFileSync(
+  new URL('./get-authorization-for-completion.sql', import.meta.url),
+  'utf8',
+)
+const readAuthorizationForCompletionSql = readFileSync(
+  new URL('./read-authorization-for-completion.sql', import.meta.url),
+  'utf8',
+)
+const expireUncompletedAuthorizationSql = readFileSync(
+  new URL('./expire-uncompleted-authorization.sql', import.meta.url),
+  'utf8',
+)
+const persistCompletionResultSql = readFileSync(
+  new URL('./persist-completion-result.sql', import.meta.url),
+  'utf8',
+)
 
 export { getAuthorizationAccount }
 
@@ -32,14 +50,10 @@ export async function getAuthorizationForCompletion(
   readyAt?: Date,
 ): Promise<CompletionRow | null> {
   // lock-reason: prevents: two completions attaching an account or issuing sessions from one ready flow; writer: competing completeOAuthAuthorizationTransaction calls
-  const { rows } = await query<CompletionRow>(
-    `/* getAuthorizationForCompletion */ SELECT *
-     FROM view_oauth_authorization_current_records
-     WHERE id = $1
-       AND ($2::timestamptz IS NULL OR (status = 'completion_ready' AND expires_at > $2))
-     FOR UPDATE`,
-    [flowId, readyAt ?? null],
-  )
+  const { rows } = await query<CompletionRow>(getAuthorizationForCompletionSql, [
+    flowId,
+    readyAt ?? null,
+  ])
   const row = rows[0]
   if (!row && !readyAt) throw createHttpError(404, 'OAuth authorization not found')
   return row ?? null
@@ -49,11 +63,7 @@ export async function readAuthorizationForCompletion(
   flowId: string,
   query: QueryExecutor,
 ): Promise<CompletionRow> {
-  const { rows } = await query(
-    `/* readAuthorizationForCompletion */ SELECT *
-     FROM view_oauth_authorization_current_records WHERE id = $1`,
-    [flowId],
-  )
+  const { rows } = await query(readAuthorizationForCompletionSql, [flowId])
   const authorization = rows[0] as CompletionRow | undefined
   if (!authorization) throw createHttpError(404, 'OAuth authorization not found')
   return authorization
@@ -116,15 +126,7 @@ export async function expireUncompletedAuthorization(
   decisionAt: Date,
   query: TransactionQuery,
 ): Promise<void> {
-  await query(
-    `/* expireUncompletedOAuthAuthorization */ UPDATE oauth_authorizations
-     SET expired_at = CASE WHEN rejected_at IS NULL THEN COALESCE(expired_at, clock_timestamp()) ELSE expired_at END,
-         callback_code_ciphertext = NULL,
-         completion_token_ciphertext = NULL,
-         exchange_claim_id = NULL
-     WHERE id = $1 AND expires_at <= $2 AND status <> 'completed'`,
-    [authorizationId, decisionAt],
-  )
+  await query(expireUncompletedAuthorizationSql, [authorizationId, decisionAt])
 }
 
 export async function persistCompletionResult(
@@ -135,18 +137,14 @@ export async function persistCompletionResult(
   const deviceId = result.kind === 'authenticated' ? result.deviceId : null
   const sessionId = result.kind === 'authenticated' ? result.sessionId : null
   const loginAttemptId = result.kind === 'mfa_required' ? result.loginAttemptId : null
-  const { rowCount } = await query(
-    `/* persistCompletionResult */ UPDATE oauth_authorizations
-     SET result_kind = $2,
-         result_user_id = $3,
-         result_device_id = $4,
-         result_session_id = $5,
-         login_attempt_id = $6,
-         completion_token_ciphertext = NULL,
-         completed_at = CURRENT_TIMESTAMP
-     WHERE id = $1 AND status = 'completion_ready'`,
-    [flowId, result.kind, result.userId, deviceId, sessionId, loginAttemptId],
-  )
+  const { rowCount } = await query(persistCompletionResultSql, [
+    flowId,
+    result.kind,
+    result.userId,
+    deviceId,
+    sessionId,
+    loginAttemptId,
+  ])
   if (rowCount !== 1) throw createHttpError(409, 'OAuth authorization could not be completed')
 }
 

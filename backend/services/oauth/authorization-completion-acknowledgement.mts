@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { beginTransaction } from '@data-stores/psql'
 import createHttpError from 'http-errors'
 import { assertCompletionCaller } from './authorization-completion-persistence.mts'
@@ -5,6 +6,15 @@ import type {
   CompletionRow,
   OAuthAuthorizationCompletionOptions,
 } from './authorization-completion-types.mts'
+
+const acknowledgeAuthorizationCompletionSql = readFileSync(
+  new URL('./acknowledge-authorization-completion.sql', import.meta.url),
+  'utf8',
+)
+const readAuthorizationCompletionAcknowledgementSql = readFileSync(
+  new URL('./read-authorization-completion-acknowledgement.sql', import.meta.url),
+  'utf8',
+)
 
 export async function acknowledgeOAuthAuthorizationCompletion(
   options: OAuthAuthorizationCompletionOptions,
@@ -20,13 +30,10 @@ export async function acknowledgeOAuthAuthorizationCompletion(
     throw createHttpError(409, 'OAuth authorization completion is not ready to acknowledge')
   }
 
-  const { rows } = await query<{ expires_at: Date }>(
-    `/* acknowledgeOAuthAuthorizationCompletion */ UPDATE oauth_authorizations
-       SET completion_token_hash = NULL
-       WHERE id = $1 AND status = 'completed' AND completion_token_hash = $2
-       RETURNING expires_at`,
-    [authorization.id, authorization.completion_token_hash],
-  )
+  const { rows } = await query<{ expires_at: Date }>(acknowledgeAuthorizationCompletionSql, [
+    authorization.id,
+    authorization.completion_token_hash,
+  ])
   const written = rows[0]
   // The read above passed the caller, status and expiry checks. Only an acknowledgement clears the
   // token hash of a completed row, so a missed UPDATE means a concurrent acknowledgement consumed
@@ -37,11 +44,9 @@ export async function acknowledgeOAuthAuthorizationCompletion(
   await query.commit()
 
   async function readAcknowledgement(): Promise<CompletionRow> {
-    const { rows: current } = await query(
-      `/* readOAuthAuthorizationCompletionAcknowledgement */ SELECT *
-       FROM view_oauth_authorization_current_records WHERE id = $1`,
-      [options.flowId],
-    )
+    const { rows: current } = await query(readAuthorizationCompletionAcknowledgementSql, [
+      options.flowId,
+    ])
     const row = current[0] as CompletionRow | undefined
     if (!row) throw createHttpError(404, 'OAuth authorization not found')
     return row

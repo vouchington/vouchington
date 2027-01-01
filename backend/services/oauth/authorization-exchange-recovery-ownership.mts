@@ -1,4 +1,10 @@
+import { readFileSync } from 'node:fs'
 import type { OwnedTransaction } from '@data-stores/psql'
+
+const retainedUnarmedExchangeClaimsSql = readFileSync(
+  new URL('./retained-unarmed-exchange-claims.sql', import.meta.url),
+  'utf8',
+)
 
 export type RetainedOAuthExchangeClaim = (
   authorizationId: string,
@@ -14,11 +20,7 @@ export async function getRetainedUnarmedOAuthExchangeClaims(
 ): Promise<{ id: string; claimId: string }[]> {
   if (!retainedClaim) return []
   const { rows } = await transaction<{ id: string; exchange_claim_id: string }>(
-    `/* getRetainedUnarmedOAuthExchangeClaims */ SELECT id, exchange_claim_id
-     FROM view_oauth_authorization_current_records
-     WHERE id = ANY($1::uuid[]) AND status = 'exchanging'
-       AND exchange_started_at < clock_timestamp() - make_interval(secs => $2)
-       AND expires_at > CURRENT_TIMESTAMP`,
+    retainedUnarmedExchangeClaimsSql,
     [candidateIds, staleSeconds],
   )
   const receipts = await Promise.allSettled(

@@ -11,6 +11,7 @@ export const REPO_ROOT = resolve(import.meta.dirname, '../../..')
 // the program (`FIXED_MIGRATION_MODULES`, `config-driven-generators.mts`), never by path.
 const RUNTIME_FILE_GLOBS = [
   'backend/**/scripts/*.lua',
+  'backend/services/**/*.sql',
   'backend/data-stores/psql/migrations/*.{sql,mts}',
   'backend/data-stores/psql/views/*.sql',
   'backend/data-stores/psql/config-driven/*.{sql,mts}',

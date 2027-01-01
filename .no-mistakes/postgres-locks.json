@@ -338,6 +338,7 @@
 {"key":"86e074aa29f451e9fbd45faa017fa522#1","file":"backend/services/data-retention/cleanup-unlinked-friend-edges.mts","category":"for-update"}
 {"file":"backend/services/copyright-notices/action-delivery-state.mts","key":"872c23a4db7f89516ea382f3eb17b7df#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/user-referral-program-links/get.mts","key":"876ad026bf6aee9c56e7e95601a4bf8f#1","reason":"executor SQL could not be resolved","count":1}
+{"key":"88477f39d28555072ac8753aa58ff876#1","file":"backend/services/oauth/lock-authorization.sql","category":"nowait"}
 {"key":"886adf6107313123161f37147f7c8043#1","file":"backend/services/data-retention/cleanup-operational-tombstone-candidates.mts","category":"for-update"}
 {"file":"backend/services/stripe/membership-provider-facts.mts","key":"88913515b92be94e9b88c91751504cd7#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/entity-relations/upsert-helpers.mts","key":"88998910f9c77ff16be7c1609ab0bc5e#1","reason":"executor SQL could not be resolved","count":1}
@@ -402,6 +403,7 @@
 {"key":"9a26fbf0b6c3d304a8e413e4a1e7d6df#1","file":"backend/services/data-retention/cleanup-operational-tombstone-candidates.mts","category":"skip-locked"}
 {"file":"backend/services/topics/get-batch.mts","key":"9a46d0257538137cab346f96c32d35e8#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/individuals-households/individuals/rewards-program-point-valuations.mts","key":"9a8535468ec6ee10d04ae1a46e50ad4e#1","reason":"executor SQL alternatives are incomplete","count":1}
+{"key":"9a92094c04e39039c20adea5dc7eb084#1","file":"backend/services/oauth/get-authorization-for-completion.sql","category":"for-update"}
 {"file":"backend/services/oauth/provider-reauth-challenge.mts","key":"9ad22f8da7e4609ccf15c29dd713e7d8#1","reason":"executor SQL could not be resolved","count":1}
 {"key":"9b28458d61f9f009bdbeffe7e21f7bef#1","file":"backend/services/data-retention/cleanup-auth-session-candidates.mts","category":"for-update"}
 {"key":"9b4abdbf55dd6a79174c3e8ca33f1600#1","file":"backend/services/data-retention/cleanup-oauth-friend-edges.mts","category":"for-update"}
@@ -439,6 +441,7 @@
 {"file":"backend/services/crawl-chunks/create.mts","key":"a45892ffdd288aa2909489eb13c3df8c#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/classifier-runs/run-reservation.mts","key":"a515cdefa98bed8ff1f892d7c50ec6e2#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/moderation-appeals/get.mts","key":"a56af7515ed44f29c0b4204e8cecdad6#1","reason":"executor SQL could not be resolved","count":1}
+{"key":"a5748442632bc2ccea8557799d544a2a#1","file":"backend/services/oauth/lock-authorization.sql","category":"for-update"}
 {"key":"a57c73b23c810471f9cee9ad93e87f40#1","file":"backend/services/media-delivery-safety/delivery-registry-claims.mts","category":"for-update"}
 {"file":"backend/services/communities/search.mts","key":"a57ebb4974e2ff654319efcec34e6a74#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/communities/search.mts","key":"a57ebb4974e2ff654319efcec34e6a74#2","reason":"executor SQL could not be resolved","count":1}

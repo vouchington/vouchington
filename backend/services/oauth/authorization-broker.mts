@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { lockActiveAccountSession } from '@services/mfa/active-account-session'
 import {
   assertBeginOwnership,
@@ -23,6 +24,15 @@ import {
   getProviderClientId,
 } from './authorization-provider-url.mts'
 import { getPkceVerifierPurpose, hashOAuthAuthorizationState } from './authorization-secrets.mts'
+
+const beginAuthorizationSql = readFileSync(
+  new URL('./begin-authorization.sql', import.meta.url),
+  'utf8',
+)
+const supersedeWebAuthenticationSql = readFileSync(
+  new URL('./supersede-web-authentication.sql', import.meta.url),
+  'utf8',
+)
 
 const AUTHORIZATION_TTL_MS = 10 * 60 * 1000
 
@@ -93,37 +103,20 @@ export async function beginOAuthAuthorization(options: {
           query,
         )
       : undefined
-  await query(
-    `/* beginOAuthAuthorization */ INSERT INTO oauth_authorizations (
-        id,
-        provider,
-        purpose,
-        callback_mode,
-        initiating_user_id,
-        initiating_device_id,
-        initiating_session_id,
-        redirect_uri,
-        state_hash,
-        pkce_verifier_ciphertext,
-        completion_proof_challenge,
-        expires_at
-      )
-      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
-    [
-      id,
-      options.provider,
-      options.purpose,
-      options.callbackMode,
-      options.currentUserId ?? null,
-      options.deviceId,
-      options.sessionId,
-      redirectUri,
-      hashOAuthAuthorizationState(state),
-      encryptSecret(codeVerifier, getPkceVerifierPurpose(id)),
-      options.completionProofChallenge ?? null,
-      expiresAt,
-    ],
-  )
+  await query(beginAuthorizationSql, [
+    id,
+    options.provider,
+    options.purpose,
+    options.callbackMode,
+    options.currentUserId ?? null,
+    options.deviceId,
+    options.sessionId,
+    redirectUri,
+    hashOAuthAuthorizationState(state),
+    encryptSecret(codeVerifier, getPkceVerifierPurpose(id)),
+    options.completionProofChallenge ?? null,
+    expiresAt,
+  ])
   await query.commit()
 
   return {
@@ -146,19 +139,5 @@ async function supersedeWebAuthentication(
   sessionId: string,
   query: TransactionQuery,
 ): Promise<void> {
-  await query(
-    `/* supersedeWebAuthentication */ UPDATE oauth_authorizations
-     SET rejected_at = COALESCE(rejected_at, clock_timestamp()),
-         callback_error = 'authorization_superseded',
-         callback_code_ciphertext = NULL,
-         completion_token_hash = NULL,
-         completion_token_ciphertext = NULL,
-         exchange_claim_id = NULL
-     WHERE callback_mode = 'web'
-       AND purpose = 'authenticate'
-       AND initiating_device_id = $1
-       AND initiating_session_id = $2
-       AND status IN ('pending', 'callback_received', 'exchanging', 'completion_ready')`,
-    [deviceId, sessionId],
-  )
+  await query(supersedeWebAuthenticationSql, [deviceId, sessionId])
 }
