@@ -122,8 +122,8 @@ importers:
         specifier: ^6
         version: 6.58.0
       no-mistakes:
-        specifier: ^0.121.0
-        version: 0.121.0(vitest@5.1.2)
+        specifier: ^0.122.0
+        version: 0.122.0(vitest@5.1.2)
       oxlint:
         specifier: ^1.99.0
         version: 1.99.0
@@ -150,7 +150,7 @@ importers:
         version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0(@noble/hashes@2.4.0))(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
       vouchington-tooling:
         specifier: ^11.0.0
-        version: 11.0.0(@vouchington/postgres@0.14.0)(@vouchington/worker-runtime@0.5.0(@aws-sdk/client-sqs@3.1197.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2))(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))(no-mistakes@0.121.0(vitest@5.1.2))(supports-color@10.2.2)(tsrs@7.1.0)(vitest@5.1.2)
+        version: 11.0.0(@vouchington/postgres@0.14.0)(@vouchington/worker-runtime@0.5.0(@aws-sdk/client-sqs@3.1197.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2))(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))(no-mistakes@0.122.0(vitest@5.1.2))(supports-color@10.2.2)(tsrs@7.1.0)(vitest@5.1.2)
       yaml:
         specifier: ^2.9.1
         version: 2.9.1
@@ -1461,14 +1461,14 @@ importers:
         version: 2.2.2
     devDependencies:
       no-mistakes:
-        specifier: ^0.121.0
-        version: 0.121.0(vitest@5.1.2)
+        specifier: ^0.122.0
+        version: 0.122.0(vitest@5.1.2)
       oxfmt:
         specifier: ^0.84.0
         version: 0.84.0
       vouchington-tooling:
         specifier: ^11.0.0
-        version: 11.0.0(@vouchington/postgres@0.14.0)(@vouchington/worker-runtime@0.5.0(@aws-sdk/client-sqs@3.1197.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2))(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))(no-mistakes@0.121.0(vitest@5.1.2))(supports-color@10.2.2)(tsrs@7.1.0)(vitest@5.1.2)
+        version: 11.0.0(@vouchington/postgres@0.14.0)(@vouchington/worker-runtime@0.5.0(@aws-sdk/client-sqs@3.1197.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2))(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))(no-mistakes@0.122.0(vitest@5.1.2))(supports-color@10.2.2)(tsrs@7.1.0)(vitest@5.1.2)
 
   backend/data-stores/valkey:
     dependencies:
@@ -13755,8 +13755,8 @@ importers:
         specifier: ^6.3.1
         version: 6.3.1
       no-mistakes:
-        specifier: ^0.121.0
-        version: 0.121.0(vitest@5.1.2)
+        specifier: ^0.122.0
+        version: 0.122.0(vitest@5.1.2)
       openai:
         specifier: ^7.82.1
         version: 7.82.1(@aws-sdk/credential-provider-node@3.973.2)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.1(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7)
@@ -13786,7 +13786,7 @@ importers:
         version: 1.1.0
       vouchington-tooling:
         specifier: ^11.0.0
-        version: 11.0.0(@vouchington/postgres@0.14.0)(@vouchington/worker-runtime@0.5.0(@aws-sdk/client-sqs@3.1197.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2))(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))(no-mistakes@0.121.0(vitest@5.1.2))(supports-color@10.2.2)(tsrs@7.1.0)(vitest@5.1.2)
+        version: 11.0.0(@vouchington/postgres@0.14.0)(@vouchington/worker-runtime@0.5.0(@aws-sdk/client-sqs@3.1197.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2))(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))(no-mistakes@0.122.0(vitest@5.1.2))(supports-color@10.2.2)(tsrs@7.1.0)(vitest@5.1.2)
     devDependencies:
       '@apple/app-store-server-library':
         specifier: ^4.0.0
@@ -16020,8 +16020,8 @@ importers:
         specifier: ^3.3.1
         version: 3.3.1
       no-mistakes:
-        specifier: ^0.121.0
-        version: 0.121.0(vitest@5.1.2)
+        specifier: ^0.122.0
+        version: 0.122.0(vitest@5.1.2)
       picomatch:
         specifier: ^4.0.4
         version: 4.0.7
@@ -16042,7 +16042,7 @@ importers:
         version: 11.0.5
       vouchington-tooling:
         specifier: ^11.0.0
-        version: 11.0.0(@vouchington/postgres@0.14.0)(@vouchington/worker-runtime@0.5.0(@aws-sdk/client-sqs@3.1197.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2))(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))(no-mistakes@0.121.0(vitest@5.1.2))(supports-color@10.2.2)(tsrs@7.1.0)(vitest@5.1.2)
+        version: 11.0.0(@vouchington/postgres@0.14.0)(@vouchington/worker-runtime@0.5.0(@aws-sdk/client-sqs@3.1197.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2))(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))(no-mistakes@0.122.0(vitest@5.1.2))(supports-color@10.2.2)(tsrs@7.1.0)(vitest@5.1.2)
     devDependencies:
       '@types/picomatch':
         specifier: ^4.0.3
@@ -16311,11 +16311,11 @@ importers:
         specifier: ^8.20.0
         version: 8.20.0
       no-mistakes:
-        specifier: ^0.121.0
-        version: 0.121.0(vitest@5.1.2)
+        specifier: ^0.122.0
+        version: 0.122.0(vitest@5.1.2)
       vouchington-tooling:
         specifier: ^11.0.0
-        version: 11.0.0(@vouchington/postgres@0.14.0)(@vouchington/worker-runtime@0.5.0(@aws-sdk/client-sqs@3.1197.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2))(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))(no-mistakes@0.121.0(vitest@5.1.2))(supports-color@10.2.2)(tsrs@7.1.0)(vitest@5.1.2)
+        version: 11.0.0(@vouchington/postgres@0.14.0)(@vouchington/worker-runtime@0.5.0(@aws-sdk/client-sqs@3.1197.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2))(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))(no-mistakes@0.122.0(vitest@5.1.2))(supports-color@10.2.2)(tsrs@7.1.0)(vitest@5.1.2)
       yaml:
         specifier: ^2.9.1
         version: 2.9.1
@@ -23777,30 +23777,30 @@ packages:
       sass:
         optional: true
 
-  no-mistakes-darwin-arm64@0.121.0:
-    resolution: {integrity: sha512-Xqc3xAtvrGZtkp02n3JX/A8zAyZd/Mxn9vcny9qQ7X93u1fw/u6p8iMhaggSa8S0FB4i7/zCJXj01nBTSHZehA==}
+  no-mistakes-darwin-arm64@0.122.0:
+    resolution: {integrity: sha512-5Pi2JRDVWqElfLr3TMGuCWII80Cm4spVV41O1Nutc9S/YU3qdIZ5Jt/TrbQ9eF/9fj7iFQbDTtu/7zC74ELr7w==}
     cpu: [arm64]
     os: [darwin]
 
-  no-mistakes-linux-arm64-gnu@0.121.0:
-    resolution: {integrity: sha512-Zh706RH19nQQRK1S6zw/5kV7P4/UzJSAfHAGOFiOF/So4UyVND24JrX84j2IhK8ekGEFh8olhfBQoYaJPUBOjQ==}
+  no-mistakes-linux-arm64-gnu@0.122.0:
+    resolution: {integrity: sha512-kQPfZnp5h9TJX+aXK8scWrM7GkS3gyGovQst2fFn0ssWNYWAhQGvfd6p+jWPMwg0bIS8kGNAy/dMS3pn4sVsKg==}
     cpu: [arm64]
     os: [linux]
     libc: [glibc]
 
-  no-mistakes-linux-x64-gnu@0.121.0:
-    resolution: {integrity: sha512-ue6CJuE6qR1c7/RuHXgZ7RCDRJZ2Qri7JKCCZJ52WxS3AfL0jnXtVzA47KAJCdpnuhgSZsjlIvAAN2FyOdyziw==}
+  no-mistakes-linux-x64-gnu@0.122.0:
+    resolution: {integrity: sha512-QdejkJPNHiQ4K4psTvRCkWJT6GjBMY4pAQ4b33rrtgDwgNd3yBsqBiRoWAxdF0SRGR9BBMAKloUUSu/W0oXhcQ==}
     cpu: [x64]
     os: [linux]
     libc: [glibc]
 
-  no-mistakes-win32-x64-msvc@0.121.0:
-    resolution: {integrity: sha512-xc2q6AsKQrUJgg6iWRHNDAi/+VwZiJOvTzbDV21g9J3iH0m0svtVeGHhUn+531IxqH1J+ACM1iDf+U8tIh5jqg==}
+  no-mistakes-win32-x64-msvc@0.122.0:
+    resolution: {integrity: sha512-PJ/q6jN8KvxoWi1s0F2k3RNc5M5rskQD1vW4zfT3+KlWzlv8FZr3BIwsYUQ+Fyez2pvB9ki8hc24NaZQg7KQ5Q==}
     cpu: [x64]
     os: [win32]
 
-  no-mistakes@0.121.0:
-    resolution: {integrity: sha512-uBut1s1YKJrhKDStqGO2lm9aj6C/JWvX4r7/zLt8heIbRjclUu5WcN3ScPnfOx9gTwxAqgjN/MqwcXt4rFIsKA==}
+  no-mistakes@0.122.0:
+    resolution: {integrity: sha512-k9EyoS+knrnohF7jHuwAg0m+IlpRZfiWIZh57izWxujc19g9ycSUrNiuCjeyw02C3emlzR/JLYOqmANZZq8D/Q==}
     hasBin: true
     peerDependencies:
       vitest: ^5.0.3
@@ -32126,24 +32126,24 @@ snapshots:
       - '@types/node'
       - babel-plugin-macros
 
-  no-mistakes-darwin-arm64@0.121.0:
+  no-mistakes-darwin-arm64@0.122.0:
     optional: true
 
-  no-mistakes-linux-arm64-gnu@0.121.0:
+  no-mistakes-linux-arm64-gnu@0.122.0:
     optional: true
 
-  no-mistakes-linux-x64-gnu@0.121.0:
+  no-mistakes-linux-x64-gnu@0.122.0:
     optional: true
 
-  no-mistakes-win32-x64-msvc@0.121.0:
+  no-mistakes-win32-x64-msvc@0.122.0:
     optional: true
 
-  no-mistakes@0.121.0(vitest@5.1.2):
+  no-mistakes@0.122.0(vitest@5.1.2):
     optionalDependencies:
-      no-mistakes-darwin-arm64: 0.121.0
-      no-mistakes-linux-arm64-gnu: 0.121.0
-      no-mistakes-linux-x64-gnu: 0.121.0
-      no-mistakes-win32-x64-msvc: 0.121.0
+      no-mistakes-darwin-arm64: 0.122.0
+      no-mistakes-linux-arm64-gnu: 0.122.0
+      no-mistakes-linux-x64-gnu: 0.122.0
+      no-mistakes-win32-x64-msvc: 0.122.0
       vitest: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0(@noble/hashes@2.4.0))(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
 
   node-app-attest@2.2.0:
@@ -33679,7 +33679,7 @@ snapshots:
     transitivePeerDependencies:
       - msw
 
-  vouchington-tooling@11.0.0(@vouchington/postgres@0.14.0)(@vouchington/worker-runtime@0.5.0(@aws-sdk/client-sqs@3.1197.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2))(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))(no-mistakes@0.121.0(vitest@5.1.2))(supports-color@10.2.2)(tsrs@7.1.0)(vitest@5.1.2):
+  vouchington-tooling@11.0.0(@vouchington/postgres@0.14.0)(@vouchington/worker-runtime@0.5.0(@aws-sdk/client-sqs@3.1197.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2))(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))(no-mistakes@0.122.0(vitest@5.1.2))(supports-color@10.2.2)(tsrs@7.1.0)(vitest@5.1.2):
     dependencies:
       '@types/mdast': 4.0.4
       '@typescript-eslint/parser': 8.77.0(@typescript/typescript6@6.0.2)(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))(supports-color@10.2.2)(tsrs@7.1.0)
@@ -33694,7 +33694,7 @@ snapshots:
       '@typescript/typescript6': 6.0.2
       '@vouchington/postgres': 0.14.0
       '@vouchington/worker-runtime': 0.5.0(@aws-sdk/client-sqs@3.1197.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
-      no-mistakes: 0.121.0(vitest@5.1.2)
+      no-mistakes: 0.122.0(vitest@5.1.2)
       vitest: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0(@noble/hashes@2.4.0))(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
     transitivePeerDependencies:
       - '@typescript/native'
