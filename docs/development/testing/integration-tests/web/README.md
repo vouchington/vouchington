@@ -9,7 +9,7 @@ Fetch-based tests of the built application along `client -> Cloudflare Worker ->
 
 ## Compare native Bun with Vitest
 
-CI runs the web integration suite with native Bun. The local `pnpm run test:integration:web` command still uses Vitest. To compare both runners, start in an initialized web worktree with its local test environment loaded and the worktree database migrated. Build the assets once and run the engines sequentially. Both runs reserve local ports and temporarily replace the same Worker configuration.
+CI runs the web integration suite with native Bun. The local `pnpm run test:integration:web` command also uses Bun. To compare both runners, start in an initialized web worktree with its local test environment loaded and the worktree database migrated. Build the assets once and run the engines sequentially. Both runs reserve local ports and temporarily replace the same Worker configuration.
 
 ```bash
 pnpm run test:integration:web:setup

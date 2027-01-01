@@ -16,6 +16,7 @@ const RUN_SUMMARY_PATTERN = /Test Files\s|^Ran \d+ tests? across \d+ files?\./m
 export type ToolingHangOutputStream = 'stderr' | 'stdout'
 
 export type ToolingHangWatchdogState = {
+  projectGroup?: boolean
   coverageEnabled: boolean
   lastOutputAt: number
   pendingByStream: { stderr: string; stdout: string }
@@ -36,6 +37,7 @@ export type ToolingHangWatchdogDeps = {
 }
 
 export type ToolingHangWatchdogOptions = {
+  projectGroup?: boolean
   coverageEnabled?: boolean
   wallClock?: boolean
 }
@@ -45,7 +47,8 @@ export function shouldKillToolingHang(state: ToolingHangWatchdogState, now: numb
   if (state.terminateWorkerAt !== null && now - state.terminateWorkerAt >= TOOLING_HANG_GRACE_MS) {
     return true
   }
-  if (state.coverageEnabled) return false
+  // A Bun project summary can precede minutes of quiet work in the next project.
+  if (state.projectGroup || state.coverageEnabled) return false
   return (
     state.sawRunSummary &&
     now - state.lastOutputAt >= TOOLING_TEARDOWN_TIMEOUT_MS + TOOLING_HANG_GRACE_MS
@@ -81,6 +84,7 @@ export function startToolingHangWatchdog(
   stop: () => void
 } {
   let state: ToolingHangWatchdogState = {
+    projectGroup: options.projectGroup === true,
     coverageEnabled: options.coverageEnabled === true,
     lastOutputAt: deps.now(),
     pendingByStream: { stderr: '', stdout: '' },
