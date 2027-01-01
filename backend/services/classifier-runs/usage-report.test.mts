@@ -1,3 +1,7 @@
+import {
+  acquireTestAiUsageDateReservation,
+  type TestAiUsageDateReservation,
+} from '@voucha/test-helpers'
 import { createClassifierDecisionCall } from '@voucha/test-helpers/data-stores/psql/classifier-fixture-operations'
 import {
   createSyntheticFixture,
@@ -26,7 +30,7 @@ import {
 } from '@voucha/test-helpers/data-stores/psql/post-classifier/execution'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { classifierRunsWorkConfig as config } from './work-limits.mts'
-import { afterAll, beforeAll, describe, expect, it, onTestFinished } from 'vitest'
+import { afterAll, afterEach, beforeAll, describe, expect, it, onTestFinished } from 'vitest'
 import { startClassifierProviderAttempt } from './run-attempt.mts'
 import { supersedeStaleClassifierRun } from './run-supersession.mts'
 import { readClassifierRunUsage } from './usage-report-runs.mts'
@@ -41,17 +45,32 @@ const questionCount = (setup: PostClassifierExecutionFixture) =>
   setup.lease.resolved.configuration.remote.questions.length
 describe('classifier usage report: remote runs (real PG)', () => {
   let release: (() => Promise<void>) | undefined
+  let reservation: TestAiUsageDateReservation | undefined
   beforeAll(async () => {
     release = await initializePostClassifierExecutionTests()
+  })
+  afterEach(async () => {
+    // onTestFinished would run after the fork leak check, which then counts checked-out
+    // advisoryLock pool connections as growth.
+    await reservation?.release()
+    reservation = undefined
   })
   afterAll(async () => {
     await release?.()
   })
 
+  async function billCall(
+    setup: PostClassifierExecutionFixture,
+    options: Parameters<typeof recordBilledCall>[2],
+  ) {
+    reservation ??= await acquireTestAiUsageDateReservation({ notBefore: new Date() })
+    return recordBilledCall(setup, reservation, options)
+  }
+
   it('reports one billed call that decided every candidate, in one batch', async () => {
     const setup = await createPostClassifierExecutionFixture(['self-promotion', 'marketplace'])
     await startProviderAttempts(setup, 1)
-    await recordBilledCall(setup, { latencyMs: 250 })
+    await billCall(setup, { latencyMs: 250 })
     await completeRunWithoutTags(setup)
 
     const run = await usageOf(setup)
@@ -85,7 +104,7 @@ describe('classifier usage report: remote runs (real PG)', () => {
   it('counts the billed retry once and the attempt with no recorded response once', async () => {
     const setup = await createPostClassifierExecutionFixture()
     await startProviderAttempts(setup, 2)
-    await recordBilledCall(setup, { latencyMs: 90 })
+    await billCall(setup, { latencyMs: 90 })
     await completeRunWithoutTags(setup)
 
     expect(await usageOf(setup)).toMatchObject({
@@ -99,8 +118,8 @@ describe('classifier usage report: remote runs (real PG)', () => {
   it('keeps every billed response of a run that never decided, priced or not', async () => {
     const setup = await createPostClassifierExecutionFixture()
     await startProviderAttempts(setup, 2)
-    await recordBilledCall(setup, { latencyMs: 100 })
-    await recordBilledCall(setup, { latencyMs: 300, unpriced: true })
+    await billCall(setup, { latencyMs: 100 })
+    await billCall(setup, { latencyMs: 300, unpriced: true })
 
     expect(await usageOf(setup)).toMatchObject({
       outcome: 'incomplete',
@@ -123,8 +142,8 @@ describe('classifier usage report: remote runs (real PG)', () => {
   it('counts repeated billed calls separately', async () => {
     const setup = await createPostClassifierExecutionFixture()
     await startProviderAttempts(setup, 1)
-    await recordBilledCall(setup, { latencyMs: 80 })
-    await recordBilledCall(setup, { latencyMs: 999 })
+    await billCall(setup, { latencyMs: 80 })
+    await billCall(setup, { latencyMs: 999 })
 
     expect(await usageOf(setup)).toMatchObject({
       providerCalls: 2,
@@ -157,10 +176,10 @@ describe('classifier usage report: remote runs (real PG)', () => {
   it('counts every shard of one batch with one provider call each', async () => {
     const setup = await createPostClassifierExecutionFixture()
     await startProviderAttempts(setup, 1)
-    await recordBilledCall(setup, { latencyMs: 40 })
+    await billCall(setup, { latencyMs: 40 })
     await completeRunWithoutTags(setup)
     await createClassifierDecisionCall(setup.lease.decisionBatchId!, 1)
-    await recordBilledCall(setup, { latencyMs: 60 })
+    await billCall(setup, { latencyMs: 60 })
 
     expect(await usageOf(setup)).toMatchObject({
       shardCount: 2,
@@ -175,7 +194,7 @@ describe('classifier usage report: remote runs (real PG)', () => {
   it('selects runs by reservation time, and still counts a retry billed after the window', async () => {
     const setup = await createPostClassifierExecutionFixture()
     await startProviderAttempts(setup, 1)
-    await recordBilledCall(setup, { latencyMs: 10 })
+    await billCall(setup, { latencyMs: 10 })
     const at = reservedAtMs(setup.run.runId)
     const runIds = async (from: number, to: number) =>
       (await readClassifierRunUsage({ from: new Date(from), to: new Date(to) })).map(r => r.runId)
