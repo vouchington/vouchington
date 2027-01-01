@@ -1,4 +1,5 @@
 import type { Context } from '@jongleberry/api-server'
+import { getOptionalRequestClientInfo } from '@modules/request-client-info'
 import { getTrustedClientJa4 } from '@modules/request-client-info/cloudflare-signals'
 import { resolveEventSession } from '@services/jwt-session'
 import app from '../app.mts'
@@ -71,7 +72,7 @@ app.route('/api/v1/events').post(async (ctx: Context) => {
   )
   if (valid.length) {
     try {
-      await ingestEvents(sid, uid ?? null, valid, requestStartedAt)
+      await ingestEvents(sid, uid ?? null, valid, requestStartedAt, getOptionalRequestClientInfo())
     } catch (err) {
       onError(err instanceof Error ? err : new Error(String(err)))
     }

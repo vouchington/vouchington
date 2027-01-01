@@ -218,6 +218,43 @@ describe('POST /api/v1/events', () => {
     }
   })
 
+  it.each([
+    { client: 'web', platform: 'web', app_version: 'a1b2c3d' },
+    { client: 'swift', platform: 'ios', app_version: '1.4.0' },
+    { client: 'swift', platform: 'android', app_version: '1.4.0' },
+  ])('stores the $platform client on every kind of event', async expected => {
+    const sid = v7()
+    const request = await sessionRequest(sid)
+    request.setClientInfo({
+      'x-voucha-client': expected.client,
+      'x-voucha-platform': expected.platform,
+      'x-voucha-app-version': expected.app_version,
+    })
+    const page = { page_kind: 'rss_feed_item', page_id: v7() }
+    const events = [
+      { type: 'page_view', ...page },
+      { type: 'click', ...page, target_kind: 'article_url' },
+      { type: 'open', target_kind: 'rss_feed_item', target_id: page.page_id },
+      {
+        type: 'impression',
+        list_kind: 'news',
+        item_kind: 'rss_feed_item',
+        item_id: page.page_id,
+        position: 0,
+      },
+    ]
+    await request.post('/api/v1/events').send({ events }).expect(200, { accepted: 4, rejected: 0 })
+    await flushTestAnalytics()
+    for (const table of [
+      'web_page_view',
+      'web_click',
+      'web_interaction',
+      'web_impression',
+    ] as const) {
+      expect(await readAnalyticsRows(table, { session_id: sid })).toMatchObject([expected])
+    }
+  })
+
   it('honors GPC for the whole batch', async () => {
     const sid = v7()
     const request = await sessionRequest(sid)

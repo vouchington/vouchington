@@ -1,9 +1,8 @@
 import { emit, type WebPageViewRecord } from '@data-stores/analytics'
+import { eventClientFields, type EventViewer } from './event-viewer.mts'
 
-interface PageViewOptions {
+interface PageViewOptions extends EventViewer {
   pageId: string
-  sessionId: string
-  userId?: string
   referrer?: string
   utmSource?: string
   utmMedium?: string
@@ -30,5 +29,6 @@ export function recordPageView(
     utm_medium: opts.utmMedium,
     utm_campaign: opts.utmCampaign,
     utm_content: opts.utmContent,
+    ...eventClientFields(opts.client),
   })
 }

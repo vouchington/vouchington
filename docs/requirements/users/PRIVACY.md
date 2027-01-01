@@ -8,6 +8,9 @@ Global Privacy Control disables first-party analytics events and their recently 
 updates. These events otherwise run independently of cookie consent. Google Tag Manager
 waits for cookie consent.
 
+Each page view, click, interaction and impression also records which app sent it: the
+client, the platform (web, iOS, iPadOS, macOS, Android or Windows) and the app version.
+
 When you follow an external RSS title, including a podcast or video, we record the
 RSS item ID and link kind. We can use that ID to look up the URL and media type in
 analytics. For an RSS article linked from a post or a Hacker News story or comment,
