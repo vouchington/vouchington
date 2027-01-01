@@ -1,4 +1,3 @@
-import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { getCurrentUser } from '@/lib/auth/get-current-user'
 import { getUserShares } from '@/lib/api/server/user-shares'
@@ -33,6 +32,13 @@ export default async function SharedPage({
   const owner = isProfileOwner(viewer, profile.user)
   const rss = `/rss/users/${profile.user.id}/shared`
   const { has_next_page, end_cursor } = page.page_info
+  const nextPageHref =
+    has_next_page && end_cursor
+      ? {
+          pathname: createUserPathname(idOrUsername, '/shared'),
+          query: { after: end_cursor },
+        }
+      : null
   return (
     <section className='space-y-4'>
       {page.shares_visibility === 'everyone' && (
@@ -55,17 +61,9 @@ export default async function SharedPage({
         items={page.results}
         owner={owner}
         emptyMessage={t('extracted.communities.communityListItemsList.noItemsYet_2e5bdbbd')}
+        nextPageHref={nextPageHref}
+        nextPageLabel={t('extracted.admin.reportsClient.nextPage_c08ac736')}
       />
-      {has_next_page && end_cursor && (
-        <Link
-          href={{
-            pathname: createUserPathname(idOrUsername, '/shared'),
-            query: { after: end_cursor },
-          }}
-        >
-          {t('extracted.admin.reportsClient.nextPage_c08ac736')}
-        </Link>
-      )}
     </section>
   )
 }

@@ -14,10 +14,14 @@ export function SharedItems({
   items,
   owner,
   emptyMessage,
+  nextPageHref,
+  nextPageLabel,
 }: {
   items: SharesPage['results']
   owner: boolean
   emptyMessage: string
+  nextPageHref: { pathname: string; query: { after: string } } | null
+  nextPageLabel: string
 }) {
   const t = useTranslations()
   const router = useRouter()
@@ -45,7 +49,7 @@ export function SharedItems({
       ref={listFocus}
       className='space-y-4'
     >
-      {visible.length === 0 && (
+      {visible.length === 0 && !nextPageHref && (
         <p
           data-focus-fallback
           tabIndex={-1}
@@ -95,6 +99,14 @@ export function SharedItems({
           )}
         </article>
       ))}
+      {nextPageHref && (
+        <Link
+          data-focus-fallback
+          href={nextPageHref}
+        >
+          {nextPageLabel}
+        </Link>
+      )}
     </div>
   )
 }
