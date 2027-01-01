@@ -6,10 +6,8 @@ describe('canUseCache', () => {
     expect(canUseCache(new Request('https://example.com/', { method: 'GET' }), 'cache')).toBe(true)
   })
 
-  it('returns false for HEAD requests in cache mode (would share the GET entry)', () => {
-    expect(canUseCache(new Request('https://example.com/', { method: 'HEAD' }), 'cache')).toBe(
-      false,
-    )
+  it('returns true for HEAD requests in cache mode', () => {
+    expect(canUseCache(new Request('https://example.com/', { method: 'HEAD' }), 'cache')).toBe(true)
   })
 
   it('returns false for POST requests even in cache mode', () => {

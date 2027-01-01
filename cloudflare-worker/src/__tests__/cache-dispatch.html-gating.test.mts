@@ -192,4 +192,29 @@ describe('dispatchToCachedOrigin HTML content-type gating', () => {
 
     expect(response.headers.get('cache-control')).toBeNull()
   })
+
+  it('cancels HEAD HTML after dropping validators for the placeholder bytes', async () => {
+    const cancel = vi.fn<() => void>()
+    const context = buildContext(
+      async () =>
+        new Response(new ReadableStream({ cancel }), {
+          headers: { 'content-type': 'text/html', 'content-length': '123', etag: '"placeholder"' },
+        }),
+    )
+    const response = await dispatchToCachedOrigin(
+      baseInput({
+        method: 'HEAD',
+        context,
+        target: 'web',
+        dispatchUrl: new URL('https://voucha.ai/about'),
+        env: { CACHE_PLACEHOLDER_NONCE: 'placeholder-secret-at-least-32-chars' },
+      }),
+    )
+    expect(response.status).toBe(200)
+    expect(response.body).toBeNull()
+    expect(response.headers.has('content-length')).toBe(false)
+    expect(response.headers.has('etag')).toBe(false)
+    expect(response.headers.get('cache-control')).toContain('no-store')
+    await vi.waitFor(() => expect(cancel).toHaveBeenCalledOnce())
+  })
 })

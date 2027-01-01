@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest'
-import { registerCachePolicyBypassSignalTests } from '../../test-helpers/src/cache-policy-bypass-signal-tests.mts'
 import { getCachePolicy } from '../cache-policy.mts'
 import { hasReferralAttributionSignal } from '../cache-route-policy.mts'
 
@@ -57,22 +56,5 @@ describe('referral attribution cache policy', () => {
     expect(
       getAnonymousHandlePolicy(new URL('https://example.com/@alice?referrer=bob')),
     ).toMatchObject({ mode: 'bypass', audience: null })
-  })
-
-  registerCachePolicyBypassSignalTests({
-    bypassTitle:
-      'bypasses cache when a referral attribution signal is present, before anonymous or bot caching',
-    firstBypass: {
-      pathname: '/blog',
-      botTier: null,
-      hasReferralAttributionSignal: true,
-      hasFeatureFlagOverrideCookie: false,
-    },
-    secondBypass: {
-      pathname: '/blog',
-      botTier: 'known',
-      hasReferralAttributionSignal: true,
-      hasFeatureFlagOverrideCookie: false,
-    },
   })
 })

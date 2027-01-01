@@ -10,6 +10,8 @@ import {
   restoreClientVary,
   ANONYMOUS_BACKEND_CLIENT_VARY,
   conditionalLocalizationResponse,
+  discardBody,
+  forClientMethod,
 } from './cache-headers.mts'
 import {
   edgeErrorResponse,
@@ -121,7 +123,8 @@ export async function dispatchToCachedOrigin(input: CacheDispatchInput): Promise
   }
   if (input.canaryFault) dispatchHeaders.set(INTERNAL_CANARY_FAULT_HEADER, input.canaryFault)
   const dispatchRequest = new Request(input.dispatchUrl.toString(), {
-    method: input.method,
+    // A cold HEAD must populate the full representation for subsequent GETs.
+    method: 'GET',
     headers: dispatchHeaders,
     // Fetcher.fetch() (the RPC call below) follows redirects like a normal
     // fetch() by default. Without this, a 3xx CachedOrigin returns (e.g. a
@@ -153,7 +156,8 @@ export async function dispatchToCachedOrigin(input: CacheDispatchInput): Promise
   if (
     isInvalidWebDocumentResponse(responseWithClientVary, input.target, input.dispatchUrl.pathname)
   ) {
-    return edgeErrorResponse(502, 'Bad Gateway', 'BAD_GATEWAY')
+    discardBody(responseWithClientVary, input.context)
+    return forClientMethod(edgeErrorResponse(502, 'Bad Gateway', 'BAD_GATEWAY'), input)
   }
 
   // Only web HTML carries a nonce to rewrite. `rewritePlaceholderNonce` decodes and transforms
@@ -186,5 +190,8 @@ export async function dispatchToCachedOrigin(input: CacheDispatchInput): Promise
     input.dispatchUrl.pathname === '/api/v1/localization'
       ? conditionalLocalizationResponse(responseForClient, input.ifNoneMatch, input.context)
       : responseForClient
-  return withEdgeSessionCookies(selected, input.edgeSession, input.isProduction)
+  return forClientMethod(
+    withEdgeSessionCookies(selected, input.edgeSession, input.isProduction),
+    input,
+  )
 }

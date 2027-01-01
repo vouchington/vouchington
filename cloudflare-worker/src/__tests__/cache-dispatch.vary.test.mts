@@ -152,11 +152,12 @@ describe('dispatchToCachedOrigin Vary restoration', () => {
 
 describe('localization validators', () => {
   it.each([
-    ['"current"', 304],
-    ['"old", W/"current"', 304],
-    ['"changed"', 200],
-    [null, 200],
-  ] as const)('checks %s after fetching the full representation', async (ifNoneMatch, status) => {
+    ['"current"', 304, 'GET'],
+    ['"current"', 304, 'HEAD'],
+    ['"old", W/"current"', 304, 'GET'],
+    ['"changed"', 200, 'GET'],
+    [null, 200, 'GET'],
+  ] as const)('checks %s for status %i on %s', async (ifNoneMatch, status, method) => {
     const context = buildContext(request => {
       expect(request.headers.has('if-none-match')).toBe(false)
       return Promise.resolve(
@@ -166,6 +167,7 @@ describe('localization validators', () => {
     const response = await dispatchToCachedOrigin(
       baseInput({
         context,
+        method,
         ifNoneMatch,
         dispatchUrl: new URL('https://voucha.ai/api/v1/localization?consumer=web&locales=en'),
       }),
