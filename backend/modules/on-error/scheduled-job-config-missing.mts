@@ -1,4 +1,5 @@
 import Sentry from './sentry.mts'
+import { logger } from '@ts-shared/utils/logger'
 import { hourlyConsoleWarning } from './should-log-to-console.mts'
 import { consoleContext } from './console-format.mts'
 
@@ -17,10 +18,10 @@ const shouldWarn = hourlyConsoleWarning()
  */
 export function recordScheduledJobConfigMissing(jobName: string, missingEnvVar: string): void {
   if (shouldWarn(`${jobName}:${missingEnvVar}`)) {
-    console.warn(
-      '[scheduled-job] skipping run, missing required config',
-      consoleContext({ jobName, missingEnvVar }),
-    )
+    logger.warn('Skipping scheduled job run, missing required config', {
+      event: 'scheduled_job_config_missing',
+      ...consoleContext({ jobName, missingEnvVar }),
+    })
   }
   Sentry.captureMessage('scheduled_job_config_missing', {
     level: 'warning',

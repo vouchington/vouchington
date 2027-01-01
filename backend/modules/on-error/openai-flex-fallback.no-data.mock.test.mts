@@ -88,8 +88,8 @@ describe('recordOpenAiFlexFallback', () => {
       recordOpenAiFlexFallback(streamContext)
 
       expect(consoleWarn).toHaveBeenCalledWith(
-        '[openai-utils] flex capacity unavailable, resending on the default tier',
-        streamContext,
+        'Flex capacity unavailable, resending on the default tier',
+        { event: 'openai_flex_fallback', ...streamContext },
       )
     } finally {
       consoleWarn.mockRestore()

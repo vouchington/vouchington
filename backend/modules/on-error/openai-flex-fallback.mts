@@ -1,4 +1,5 @@
 import Sentry from './sentry.mts'
+import { logger } from '@ts-shared/utils/logger'
 import { shouldLogToConsole } from './should-log-to-console.mts'
 import { consoleContext } from './console-format.mts'
 
@@ -26,9 +27,9 @@ export type OpenAiFlexFallbackContext = {
 export function recordOpenAiFlexFallback(context: OpenAiFlexFallbackContext): void {
   const capture = shouldCaptureSentryMessage(context)
   if (shouldLogToConsole(capture)) {
-    console.warn(
-      '[openai-utils] flex capacity unavailable, resending on the default tier',
-      consoleContext(
+    logger.warn('Flex capacity unavailable, resending on the default tier', {
+      event: 'openai_flex_fallback',
+      ...consoleContext(
         {
           provider: context.provider,
           model: context.model,
@@ -36,7 +37,7 @@ export function recordOpenAiFlexFallback(context: OpenAiFlexFallbackContext): vo
         },
         context,
       ),
-    )
+    })
   }
   Sentry.addBreadcrumb({
     category: 'openai',

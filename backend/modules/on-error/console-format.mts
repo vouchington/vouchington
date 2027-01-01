@@ -1,9 +1,7 @@
+import { useFullConsoleOutput } from '@ts-shared/utils/logger'
+
 const SAFE_CODE = /^[A-Za-z0-9_.:-]{1,64}$/
 const SAFE_CLASS = /^[A-Za-z_$][A-Za-z0-9_$]{0,63}$/
-
-export function useFullConsoleOutput(): boolean {
-  return (process.env.NODE_ENV || 'development') === 'development' || !!process.env.CI
-}
 
 const CREDENTIAL =
   /sk-|AIza|bearer\s|authorization|api[_ -]?key\s*[:=]|key provided:|access_token|x-api-key\s+\S+|[A-Za-z0-9_-]{40}\.[A-Za-z0-9_-]{10}/i
@@ -111,7 +109,8 @@ export class EvalProviderFailure extends Error {
   }
 }
 
-export function formatConsoleError(error: Error): string {
+/** The only parts of an error a deployed console may show: never its message. */
+export function projectConsoleError(error: Error): Record<string, unknown> {
   try {
     const projection = projectError(error, 0)
     const diagnostics = error instanceof EvalProviderFailure ? error.consoleFields() : undefined
@@ -125,9 +124,9 @@ export function formatConsoleError(error: Error): string {
     const frames = (stack.startsWith(heading) ? stack.slice(heading.length) : '')
       .split('\n')
       .filter(line => /^\s+at\s(?:.+ \()?[^()\r\n]+:\d+:\d+\)?$/.test(line))
-    return `${projection.name}: ${JSON.stringify({ ...projection, ...diagnostics, frames })}`
+    return { ...projection, ...diagnostics, frames }
   } catch {
-    return 'Error: [Unavailable error metadata]'
+    return { name: 'Error', unavailable: true }
   }
 }
 

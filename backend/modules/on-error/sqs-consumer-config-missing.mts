@@ -1,4 +1,5 @@
 import Sentry from './sentry.mts'
+import { logger } from '@ts-shared/utils/logger'
 import { shouldLogToConsole } from './should-log-to-console.mts'
 import { consoleContext } from './console-format.mts'
 
@@ -16,10 +17,10 @@ import { consoleContext } from './console-format.mts'
  */
 export function recordSqsConsumerConfigMissing(queueName: string, missingEnvVar: string): void {
   if (shouldLogToConsole()) {
-    console.warn(
-      '[sqs-consumer] skipping consumer, missing required config',
-      consoleContext({ queueName, missingEnvVar }),
-    )
+    logger.warn('Skipping SQS consumer, missing required config', {
+      event: 'sqs_consumer_config_missing',
+      ...consoleContext({ queueName, missingEnvVar }),
+    })
   }
   Sentry.captureMessage('sqs_consumer_config_missing', {
     level: 'warning',

@@ -79,10 +79,10 @@ describe('recordSpendCapBreach', () => {
       const { recordSpendCapBreach } = await import('./spend-cap-breach.mts')
       recordSpendCapBreach(breachContext)
 
-      expect(consoleWarn).toHaveBeenCalledWith(
-        '[ai-usage] daily AI spend cap breached',
-        breachContext,
-      )
+      expect(consoleWarn).toHaveBeenCalledWith('Daily AI spend cap breached', {
+        event: 'ai_spend_cap_breach',
+        ...breachContext,
+      })
     } finally {
       consoleWarn.mockRestore()
       vi.unstubAllEnvs()
@@ -97,10 +97,10 @@ describe('recordSpendCapBreach', () => {
       const { recordSpendCapBreach } = await import('./spend-cap-breach.mts')
       recordSpendCapBreach(breachContext)
 
-      expect(consoleWarn).toHaveBeenCalledWith(
-        '[ai-usage] daily AI spend cap breached',
-        breachContext,
-      )
+      expect(consoleWarn).toHaveBeenCalledWith('Daily AI spend cap breached', {
+        event: 'ai_spend_cap_breach',
+        ...breachContext,
+      })
     } finally {
       consoleWarn.mockRestore()
       vi.unstubAllEnvs()

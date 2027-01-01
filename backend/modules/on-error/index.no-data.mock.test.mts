@@ -70,19 +70,16 @@ describe('onError console logging', () => {
     flush.mockReset()
     flush.mockResolvedValue(true)
   })
-  it('logs to console in development', () => {
-    process.env.NODE_ENV = 'development'
-    delete process.env.CI
+  it.each([
+    ['development', undefined],
+    ['production', 'true'],
+  ])('logs the full error to console in %s with CI=%s', (environment, ci) => {
+    process.env.NODE_ENV = environment
+    if (ci) process.env.CI = ci
+    else delete process.env.CI
     const err = new Error('something went wrong')
     onError(err)
-    expect(consoleSpy).toHaveBeenCalledWith(err)
-  })
-  it('logs to console in CI', () => {
-    process.env.NODE_ENV = 'production'
-    process.env.CI = 'true'
-    const err = new Error('ci failure')
-    onError(err)
-    expect(consoleSpy).toHaveBeenCalledWith(err)
+    expect(consoleSpy).toHaveBeenCalledWith('Error reported', err, { event: 'error_reported' })
   })
   it('omits IP and device identifiers from structured console logs', () => {
     process.env.NODE_ENV = 'development'
@@ -102,7 +99,8 @@ describe('onError console logging', () => {
       () => onError(err),
     )
 
-    expect(consoleSpy).toHaveBeenCalledWith(err, {
+    expect(consoleSpy).toHaveBeenCalledWith('Error reported', err, {
+      event: 'error_reported',
       request_interface: 'rest',
       request_credential: 'session',
       client: 'swift',
@@ -131,7 +129,11 @@ describe('onError console logging', () => {
     delete process.env.CI
     const err = new Error('prod error')
     onError(err)
-    expect(consoleSpy).toHaveBeenCalledExactlyOnceWith(expect.stringContaining(`${err.name}:`))
+    expect(consoleSpy).toHaveBeenCalledOnce()
+    expect(JSON.parse(consoleSpy.mock.calls[0]![0] as string)).toMatchObject({
+      event: 'error_reported',
+      err: { name: err.name },
+    })
   })
   it('drops deployed console private fields while retaining the original Sentry error', () => {
     process.env.NODE_ENV = 'production'

@@ -1,4 +1,5 @@
 import Sentry from './sentry.mts'
+import { logger } from '@ts-shared/utils/logger'
 import { shouldLogToConsole } from './should-log-to-console.mts'
 import { consoleContext } from './console-format.mts'
 
@@ -23,9 +24,9 @@ type SpendCapBreachContext = {
 export function recordSpendCapBreach(context: SpendCapBreachContext): void {
   const capture = shouldCaptureSentryMessage()
   if (shouldLogToConsole(capture)) {
-    console.warn(
-      '[ai-usage] daily AI spend cap breached',
-      consoleContext(
+    logger.warn('Daily AI spend cap breached', {
+      event: 'ai_spend_cap_breach',
+      ...consoleContext(
         {
           agentJobName: context.agentJobName,
           dailyTotalMicrounits: context.dailyTotalMicrounits,
@@ -34,7 +35,7 @@ export function recordSpendCapBreach(context: SpendCapBreachContext): void {
         },
         context,
       ),
-    )
+    })
   }
   if (!capture) return
   Sentry.captureMessage('ai_spend_cap_breach', {

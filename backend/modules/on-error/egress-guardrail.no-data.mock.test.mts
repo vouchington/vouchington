@@ -53,11 +53,12 @@ describe('recordOffAllowlistEgress', () => {
     const consoleWarn = vi.spyOn(console, 'warn').mockImplementation(() => {})
     try {
       recordOffAllowlistEgress('api.stripe.com', { path: '/v1/charges', method: 'POST' })
-      expect(consoleWarn).toHaveBeenCalledWith(
-        '[egress-guardrail] off-allowlist API egress',
-        'api.stripe.com',
-        { path: '/v1/charges', method: 'POST' },
-      )
+      expect(consoleWarn).toHaveBeenCalledWith('Off-allowlist API egress', {
+        event: 'off_allowlist_egress',
+        host: 'api.stripe.com',
+        path: '/v1/charges',
+        method: 'POST',
+      })
     } finally {
       consoleWarn.mockRestore()
       vi.unstubAllEnvs()
@@ -69,10 +70,14 @@ describe('recordOffAllowlistEgress', () => {
     const consoleWarn = vi.spyOn(console, 'warn').mockImplementation(() => {})
     try {
       recordOffAllowlistEgress('private-host', { path: 'private-path', method: 'POST' })
-      expect(consoleWarn).toHaveBeenCalledExactlyOnceWith(
-        '[egress-guardrail] off-allowlist API egress',
-        { method: 'POST' },
-      )
+      expect(consoleWarn).toHaveBeenCalledOnce()
+      expect(JSON.parse(consoleWarn.mock.calls[0]![0] as string)).toEqual({
+        timestamp: expect.any(String),
+        level: 'warn',
+        message: 'Off-allowlist API egress',
+        event: 'off_allowlist_egress',
+        method: 'POST',
+      })
       expect(JSON.stringify(consoleWarn.mock.calls)).not.toContain('private-host')
       expect(JSON.stringify(consoleWarn.mock.calls)).not.toContain('private-path')
     } finally {

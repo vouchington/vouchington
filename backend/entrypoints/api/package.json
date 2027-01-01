@@ -46,6 +46,7 @@
     "@services/valkey-admin": "workspace:^",
     "@ts-shared/deploy-environment": "workspace:^",
     "@ts-shared/env-contract": "workspace:^",
+    "@ts-shared/utils": "workspace:^",
     "@voucha/api": "workspace:^",
     "@voucha/rss": "workspace:^",
     "cookie": "^2.0.2",

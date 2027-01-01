@@ -37,7 +37,7 @@ for i in $(seq 1 "$STARTUP_POLL_ATTEMPTS"); do
   fi
 
   # Check for error patterns in output (fail fast on initialization errors)
-  if grep -qE "(Error:|is required|Cannot find module|ENOENT|EACCES)" "$SERVER_OUTPUT_LOG" 2>/dev/null; then
+  if grep -qE "(Error:|\"level\":\"error\"|is required|Cannot find module|ENOENT|EACCES)" "$SERVER_OUTPUT_LOG" 2>/dev/null; then
     echo "✗ Error: Server failed during initialization. Output:"
     cat "$SERVER_OUTPUT_LOG"
     kill $SERVER_PID 2>/dev/null || true
@@ -45,7 +45,7 @@ for i in $(seq 1 "$STARTUP_POLL_ATTEMPTS"); do
   fi
 
   # Check for success message
-  if grep -q "API Server: serving at" "$SERVER_OUTPUT_LOG"; then
+  if grep -q "API Server: serving" "$SERVER_OUTPUT_LOG"; then
     echo "✓ Server loaded successfully"
     break
   fi

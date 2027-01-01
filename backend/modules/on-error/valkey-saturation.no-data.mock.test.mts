@@ -58,7 +58,12 @@ describe('recordValkeySaturation console privacy', () => {
 
     recordValkeySaturation(context)
 
-    expect(consoleWarn).toHaveBeenCalledExactlyOnceWith('[valkey] inflight saturation retry', {
+    expect(consoleWarn).toHaveBeenCalledOnce()
+    expect(JSON.parse(consoleWarn.mock.calls[0]![0] as string)).toEqual({
+      timestamp: expect.any(String),
+      level: 'warn',
+      message: 'Valkey inflight saturation retry',
+      event: 'valkey_inflight_saturation',
       client: 'glide-mq',
       command: 'HGETALL',
       attempt: 2,
@@ -86,7 +91,12 @@ describe('recordValkeySaturation console privacy', () => {
 
     recordValkeySaturation({ client: 'Bearer private-client-secret', command: 'GET', attempt: 1 })
 
-    expect(consoleWarn).toHaveBeenCalledExactlyOnceWith('[valkey] inflight saturation retry', {
+    expect(consoleWarn).toHaveBeenCalledOnce()
+    expect(JSON.parse(consoleWarn.mock.calls[0]![0] as string)).toEqual({
+      timestamp: expect.any(String),
+      level: 'warn',
+      message: 'Valkey inflight saturation retry',
+      event: 'valkey_inflight_saturation',
       command: 'GET',
       attempt: 1,
     })
@@ -104,9 +114,9 @@ describe('recordValkeySaturation console privacy', () => {
 
     recordValkeySaturation(context)
 
-    expect(consoleWarn).toHaveBeenCalledExactlyOnceWith(
-      '[valkey] inflight saturation retry',
-      context,
-    )
+    expect(consoleWarn).toHaveBeenCalledExactlyOnceWith('Valkey inflight saturation retry', {
+      event: 'valkey_inflight_saturation',
+      ...context,
+    })
   })
 })

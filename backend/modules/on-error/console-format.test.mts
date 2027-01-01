@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { formatConsoleError, consoleContext } from './console-format.mts'
+import { projectConsoleError, consoleContext } from './console-format.mts'
+
+const written = (error: Error) => JSON.stringify(projectConsoleError(error))
 
 describe('deployed console error privacy', () => {
   afterEach(() => vi.unstubAllEnvs())
@@ -8,7 +10,7 @@ describe('deployed console error privacy', () => {
     'provider failed {"access_token":"synthetic-console-secret"}',
     'Incorrect API key provided: synthetic-console-secret',
   ])('omits credentials echoed in provider error text: %s', message => {
-    expect(formatConsoleError(new Error(message))).not.toContain('synthetic-console-secret')
+    expect(written(new Error(message))).not.toContain('synthetic-console-secret')
   })
 
   it('prints class, numeric statuses, validated code and frames, without message or custom fields', () => {
@@ -21,9 +23,9 @@ describe('deployed console error privacy', () => {
         config: { authorization: 'private-header' },
       },
     )
-    const output = formatConsoleError(error)
+    const output = written(error)
 
-    expect(output).toContain('TypeError:')
+    expect(output).toContain('"name":"TypeError"')
     expect(output).toContain('console-format.test.mts')
     expect(output).toContain('"code":"UND_ERR_CONNECT_TIMEOUT"')
     expect(output).toContain('"status":503')
@@ -36,9 +38,9 @@ describe('deployed console error privacy', () => {
   it.each(['Bearer private-code', 'private-code\nsecret', 'x'.repeat(65), 42])(
     'omits an invalid diagnostic code %s',
     code => {
-      expect(
-        formatConsoleError(Object.assign(new Error('private-message'), { code })),
-      ).not.toContain('"code":')
+      expect(written(Object.assign(new Error('private-message'), { code }))).not.toContain(
+        '"code":',
+      )
     },
   )
 
@@ -50,7 +52,7 @@ describe('deployed console error privacy', () => {
       code: 'DEPTH_1',
       token: 'private-token',
     })
-    const output = formatConsoleError(new Error('private-top', { cause: first }))
+    const output = written(new Error('private-top', { cause: first }))
 
     expect(output).toContain('DEPTH_1')
     expect(output).toContain('DEPTH_2')
@@ -61,13 +63,13 @@ describe('deployed console error privacy', () => {
 
   it('removes multiline message frames before selecting actual stack locations', () => {
     const error = new Error('private-message\n    at private-secret (/fake/file:1:2)')
-    const output = formatConsoleError(error)
+    const output = written(error)
 
     expect(output).not.toContain('private-secret')
     expect(output).not.toContain('/fake/file')
     expect(output).toContain('console-format.test.mts')
     error.stack = 'unexpected-private-header\n    at private-frame (/fake/file:1:2)'
-    expect(formatConsoleError(error)).not.toContain('private-frame')
+    expect(written(error)).not.toContain('private-frame')
   })
 
   it('keeps deployed recorder counts and selected identifiers but omits free-form text', () => {
@@ -112,6 +114,6 @@ describe('deployed console error privacy', () => {
         throw new Error('private-stack-failure')
       },
     })
-    expect(formatConsoleError(error)).toBe('Error: [Unavailable error metadata]')
+    expect(projectConsoleError(error)).toEqual({ name: 'Error', unavailable: true })
   })
 })

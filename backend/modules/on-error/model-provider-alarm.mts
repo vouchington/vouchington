@@ -1,4 +1,5 @@
 import Sentry from './sentry.mts'
+import { logger } from '@ts-shared/utils/logger'
 import { shouldLogToConsole } from './should-log-to-console.mts'
 import { consoleContext } from './console-format.mts'
 
@@ -31,10 +32,10 @@ export function recordModelProviderAlarm(context: ModelProviderAlarmContext): vo
   const { kind, provider, service, status } = context
   const capture = shouldCapture(`${kind}:${provider}`)
   if (shouldLogToConsole(capture)) {
-    console.warn(
-      '[model-providers] provider alarm',
-      consoleContext({ kind, provider, service, status }, context),
-    )
+    logger.warn('Model provider alarm', {
+      event: 'model_provider_alarm',
+      ...consoleContext({ kind, provider, service, status }, context),
+    })
   }
   if (!capture) return
   Sentry.captureMessage('model_provider_alarm', {

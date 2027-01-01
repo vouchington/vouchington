@@ -13,6 +13,7 @@ import {
   paginationProbes,
 } from './oxlint-pagination-fixtures.mts'
 import { keyboardProbes, metaChord } from './oxlint-keyboard-fixtures.mts'
+import { consoleProbes, freeTextLog } from './oxlint-console-fixtures.mts'
 
 const execFile = promisify(execFileCallback)
 
@@ -110,6 +111,7 @@ const simpleRules = [
   voidedLocator,
   metaChord,
   pagination,
+  freeTextLog,
   ...slowRegexes,
 ]
 const env = 'forbidden-member-chains: process.env.ENVIRONMENT'
@@ -156,6 +158,7 @@ const probes: Array<[path: string, source: string, expected: string[]]> = [
   ...backendProbes,
   ...keyboardProbes,
   ...paginationProbes,
+  ...consoleProbes,
   ['backend/services/probe/status.mts', enumSource, [unsafeEnum]],
   ['web/lib/status.ts', enumSource, [unsafeEnum]],
   ['backend/services/probe/sdk.mts', sdkSource, [sdk, sdk]],

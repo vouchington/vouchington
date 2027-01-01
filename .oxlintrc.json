@@ -2989,6 +2989,70 @@
       }
     },
     {
+      // Deployed backend code logs one JSON record per line through @ts-shared/utils/logger.
+      // The nested crawler-rss and agents configs repeat this ban in their own rules.
+      "files": ["**/backend/**/*.{ts,mts,cts}"],
+      "excludeFiles": [
+        "**/*.{test,spec}.{ts,mts}",
+        "**/{__tests__,test-helpers}/**",
+        "**/backend/{scripts,test-helpers}/**",
+        // Command-line tools whose stdout or stderr is their output.
+        "**/backend/dev.mts",
+        "**/backend/entrypoints/api/run-migration-task.mts",
+        "**/backend/entrypoints/api/seed-golden-evals.mts",
+        "**/backend/entrypoints/api/valkey-admin-command.mts",
+        "**/backend/entrypoints/api/verify-ipv6-egress-*.mts",
+        "**/backend/entrypoints/worker-cpu/check-native-addons.mts",
+        "**/backend/modules/utils/image-smoke.mts",
+        "**/backend/modules/utils/local-healthcheck.mts",
+        "**/backend/services/localization/compile-catalog.mts",
+        "**/backend/services/localization/compile-cli.mts",
+        "**/backend/services/totp/staging-code.mts",
+        "**/backend/services/users/local-email-code-log.mts"
+      ],
+      "rules": {
+        "no-restricted-globals": [
+          "error",
+          {
+            "name": "console",
+            "message": "Use the logger from @ts-shared/utils/logger: a fixed message with fields (structured-logging skill)."
+          }
+        ]
+      }
+    },
+    {
+      // Not yet converted to the structured logger; follow-up pull requests convert these files.
+      // This list only shrinks: new code uses the logger.
+      "files": [
+        "**/backend/api/app-origin-guard.mts",
+        "**/backend/api/app.mts",
+        "**/backend/data-stores/analytics/create-missing-tables.mts",
+        "**/backend/data-stores/psql/migration-runner/monthly-partitions.mts",
+        "**/backend/data-stores/psql/query-error-context.mts",
+        "**/backend/entrypoints/worker-cpu/native-addon-shutdown.mts",
+        "**/backend/services/activitypub-delivery/deliver-current-activity.mts",
+        "**/backend/services/activitypub-delivery/distribution.mts",
+        "**/backend/services/browser-crawl/adblocker-cache.mts",
+        "**/backend/services/captcha/config.mts",
+        "**/backend/services/copyright-notices/email-threading.mts",
+        "**/backend/services/crawls/crawl-url/content.mts",
+        "**/backend/services/data-retention/cleanup-histories.mts",
+        "**/backend/services/data-retention/cleanup-soft-deleted-user.mts",
+        "**/backend/services/embeddings/single/request.mts",
+        "**/backend/services/jwt-session/verify.mts",
+        "**/backend/services/localization/resolve.mts",
+        "**/backend/services/memberships/pause-collection/sync.mts",
+        "**/backend/services/notifications-push/push-intent-delivery-runner.mts",
+        "**/backend/worker-runtime/observability.mts",
+        "**/backend/workers/activitypub/processors/inbox-delivery.mts",
+        "**/backend/workers/crawl-browser/processors.mts",
+        "**/backend/workers/ses-inbound-sqs/processors.mts"
+      ],
+      "rules": {
+        "no-restricted-globals": "off"
+      }
+    },
+    {
       "files": ["**/localization/catalog/**"],
       "rules": {
         "max-lines": "off"

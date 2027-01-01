@@ -1,4 +1,5 @@
 import Sentry from './sentry.mts'
+import { logger } from '@ts-shared/utils/logger'
 import { shouldLogToConsole, hourlyConsoleWarning } from './should-log-to-console.mts'
 import { consoleContext } from './console-format.mts'
 
@@ -132,7 +133,10 @@ export function recordClassifierRunAlarm(context: ClassifierRunAlarmContext): vo
   const periodic = PERIODIC_KINDS.has(kind)
   const capture = !periodic || shouldCapturePeriodic(key)
   if (periodic ? shouldLogToConsole(capture) : shouldWarn(key)) {
-    console.warn('[classifier-runs] run alarm', consoleContext({ kind, ...extra }, context))
+    logger.warn('Classifier run alarm', {
+      event: 'classifier_run_alarm',
+      ...consoleContext({ kind, ...extra }, context),
+    })
   }
   if (!capture) return
   Sentry.captureMessage('classifier_run_alarm', {

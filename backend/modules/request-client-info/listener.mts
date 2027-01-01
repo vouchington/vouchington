@@ -6,6 +6,7 @@ import {
   type RequestClientInfo,
 } from '@ts-shared/request-client-info'
 import { verifyDeviceJwt } from '@ts-shared/session-jwt'
+import { logInvalidClientInfo } from './log-invalid-client-info.mts'
 import { mintUuidv7 as mintUUIDv7 } from '@vouchington/session-jwt'
 import { ClientInfoValidationError } from '@vouchington/utils/request-client-info'
 import {
@@ -189,12 +190,4 @@ function writeInvalidClientInfo(res: ServerResponse, req: IncomingMessage, error
       ...(requestId ? { request_id: requestId } : {}),
     }),
   )
-}
-
-function logInvalidClientInfo(path: string, error: unknown): void {
-  if (process.env.NODE_ENV === 'test') return
-  console.warn('Invalid request client information observed', {
-    path,
-    reason: error instanceof Error ? error.message : 'unknown',
-  })
 }

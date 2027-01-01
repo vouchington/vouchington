@@ -18,6 +18,14 @@
     "node"
   ],
   "rules": {
+    // Keep equal to the root override: deployed code logs through the structured logger.
+    "no-restricted-globals": [
+      "error",
+      {
+        "name": "console",
+        "message": "Use the logger from @ts-shared/utils/logger: a fixed message with fields (structured-logging skill)."
+      }
+    ],
     // Keep the backend rate-limit policy in sync with the root override.
     "no-mistakes/restricted-api-usage": [
       "error",

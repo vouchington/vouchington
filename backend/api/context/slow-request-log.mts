@@ -2,6 +2,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http'
 import { performance } from 'node:perf_hooks'
 import onError from '@modules/on-error'
 import { isProductionEnvironment } from '@ts-shared/deploy-environment'
+import { logger, type LogFields } from '@ts-shared/utils/logger'
 import { startRequestQueryStats } from '@modules/utils/request-context'
 import type { RequestQueryStats } from '@modules/utils/request-query-stats'
 import { isSSEResponse } from '../sse-helpers.mts'
@@ -15,12 +16,12 @@ const LOGGED_QUERY_ANNOTATIONS = 5
 export type SlowRequestLogOptions = {
   thresholdMs?: number
   now?: () => number
-  log?: (line: string) => void
+  log?: (message: string, fields: LogFields) => void
 }
 
 /**
- * Logs one line for each request that took at least the threshold, measured until the response
- * closed so that streamed work counts. The line carries the route pattern and query annotation
+ * Logs one record for each request that took at least the threshold, measured until the response
+ * closed so that streamed work counts. The record carries the route pattern and query annotation
  * names only: never the path, query string, ids, caller or SQL. Event streams stay open by design
  * and are never logged. Runs inside the request context store.
  *
@@ -34,7 +35,7 @@ export function createSlowRequestLogListener<Result>(
   const {
     thresholdMs = SLOW_REQUEST_THRESHOLD_MS,
     now = () => performance.now(),
-    log = line => console.log(line),
+    log = logger.info,
   } = options
 
   const sendServerTiming = !isProductionEnvironment()
@@ -58,7 +59,8 @@ export function createSlowRequestLogListener<Result>(
         if (totalMs < thresholdMs) return
         if (isSSEResponse(res)) return
         log(
-          formatSlowRequestLine({
+          'Slow API request',
+          slowRequestFields({
             method: req.method ?? 'GET',
             route: getRoutePattern(req) ?? 'unmatched',
             status: res.headersSent ? res.statusCode : undefined,
@@ -76,7 +78,7 @@ export function createSlowRequestLogListener<Result>(
   }
 }
 
-function formatSlowRequestLine(request: {
+function slowRequestFields(request: {
   method: string
   route: string
   status: number | undefined
@@ -84,22 +86,24 @@ function formatSlowRequestLine(request: {
   totalMs: number
   firstByteMs: number | undefined
   stats: RequestQueryStats | undefined
-}): string {
+}): LogFields {
   const queries = [...(request.stats ?? [])]
   const queryCount = queries.reduce((sum, [, query]) => sum + query.count, 0)
   const summedQueryMs = queries.reduce((sum, [, query]) => sum + query.summedMs, 0)
   const slowest = queries
     .toSorted(([, a], [, b]) => b.summedMs - a.summedMs)
     .slice(0, LOGGED_QUERY_ANNOTATIONS)
-    .map(([name, { count, summedMs }]) => `${name}:${count}x:${Math.round(summedMs)}ms`)
-  return [
-    `[slow-request] ${request.method} ${request.route}`,
-    `status=${request.status ?? '-'}`,
-    ...(request.aborted ? ['client_aborted=true'] : []),
-    `total_ms=${Math.round(request.totalMs)}`,
-    `first_byte_ms=${request.firstByteMs === undefined ? '-' : Math.round(request.firstByteMs)}`,
-    `queries=${queryCount}`,
-    `summed_query_ms=${Math.round(summedQueryMs)}`,
-    `slowest_queries=${slowest.join(',') || '-'}`,
-  ].join(' ')
+    .map(([name, { count, summedMs }]) => ({ name, count, summed_ms: Math.round(summedMs) }))
+  return {
+    event: 'slow_api_request',
+    method: request.method,
+    route: request.route,
+    status: request.status ?? null,
+    client_aborted: request.aborted,
+    total_ms: Math.round(request.totalMs),
+    first_byte_ms: request.firstByteMs === undefined ? null : Math.round(request.firstByteMs),
+    queries: queryCount,
+    summed_query_ms: Math.round(summedQueryMs),
+    slowest_queries: slowest,
+  }
 }

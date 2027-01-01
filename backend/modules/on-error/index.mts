@@ -1,7 +1,8 @@
 import Sentry from './sentry.mts'
 import { isExpectedCrawlerOperationalError } from './expected-crawler-operational-error.mts'
 import { shouldLogToConsole } from './should-log-to-console.mts'
-import { formatConsoleError, useFullConsoleOutput } from './console-format.mts'
+import { projectConsoleError } from './console-format.mts'
+import { logger, useFullConsoleOutput } from '@ts-shared/utils/logger'
 import {
   getOptionalRequestClientInfo,
   getOptionalRequestOrigin,
@@ -53,7 +54,7 @@ export default function onError(err: Error) {
 
 /** Fatal failures always have one console record, even when ordinary reporting filters them. */
 export function onFatalError(err: Error): void {
-  console.error(useFullConsoleOutput() ? err : formatConsoleError(err))
+  logger.error('Fatal error', { event: 'fatal_error', err: consoleErrorValue(err) })
   reportError(err, false)
 }
 
@@ -81,16 +82,21 @@ function reportError(err: Error, logToConsole: boolean): void {
     ? { client_device_id: clientInfo.deviceId, client_ip_address: clientInfo.ipAddress }
     : undefined
   if (logToConsole) {
-    console.error(
-      useFullConsoleOutput() ? err : formatConsoleError(err),
-      ...(requestTags ? [requestTags] : []),
-    )
+    logger.error('Error reported', {
+      event: 'error_reported',
+      err: consoleErrorValue(err),
+      ...requestTags,
+    })
   }
 
   Sentry.captureException(err, {
     ...((requestTags || extendedErr.tags) && { tags: { ...requestTags, ...extendedErr.tags } }),
     ...((clientExtra || extendedErr.extra) && { extra: { ...clientExtra, ...extendedErr.extra } }),
   })
+}
+
+function consoleErrorValue(err: Error) {
+  return useFullConsoleOutput() ? err : projectConsoleError(err)
 }
 
 // The request's origin always accompanies its client information, so a request without an origin
