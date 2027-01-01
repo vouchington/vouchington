@@ -5,6 +5,15 @@ import { render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import WebSearchPage from './page'
 
+vi.mock(
+  import('next/navigation'),
+  async original =>
+    ({
+      ...(await original()),
+      useRouter: () => ({ push: vi.fn<() => void>() }),
+    }) as unknown as typeof import('next/navigation'),
+)
+
 const mockGetWebSearch = vi.hoisted(() => vi.fn<VitestLooseMock>())
 const mockIsListSearchErrorResult = vi.hoisted(() => vi.fn<VitestLooseMock>())
 const mockGetListSearchErrorMessage = vi.hoisted(() => vi.fn<VitestLooseMock>())
@@ -111,6 +120,31 @@ describe('WebSearchPage', () => {
     mockGetWebSearch.mockResolvedValue({ results: [], page_info: makePageInfo() })
   })
 
+  it.each([
+    ['community', 'most_vouched', 'Most vouched'],
+    ['following', 'recent', 'Recent'],
+    ['web', 'trusted', 'Most trusted'],
+    ['web', 'relevance', 'Best match'],
+  ])('shows %s order %s', async (scope, sort, label) => {
+    mockGetCurrentUser.mockResolvedValue({ roles: [] })
+    render(await WebSearchPage({ searchParams: Promise.resolve({ scope, query: 'tea', sort }) }))
+    expect(screen.getByRole('combobox')).toHaveTextContent(label)
+  })
+  it('keeps the order between member tabs and drops it on All pages', async () => {
+    render(
+      await WebSearchPage({
+        searchParams: Promise.resolve({ scope: 'community', sort: 'most_vouched', query: 'tea' }),
+      }),
+    )
+    expect(screen.getByText('People I follow').closest('a')).toHaveAttribute(
+      'href',
+      '/web-search?scope=following&query=tea&sort=most_vouched',
+    )
+    expect(screen.getByText('All pages').closest('a')).toHaveAttribute(
+      'href',
+      '/web-search?query=tea',
+    )
+  })
   it('renders the Web Search heading', async () => {
     const ui = await WebSearchPage({ searchParams: Promise.resolve({}) })
     render(ui)
@@ -120,6 +154,8 @@ describe('WebSearchPage', () => {
   it('shows empty state when no query is given', async () => {
     const ui = await WebSearchPage({ searchParams: Promise.resolve({}) })
     render(ui)
+    expect(screen.queryByText('Surprise me')).toBeNull()
+    expect(screen.queryByRole('combobox')).toBeNull()
     expect(screen.getByText('Search the web')).toBeInTheDocument()
   })
 

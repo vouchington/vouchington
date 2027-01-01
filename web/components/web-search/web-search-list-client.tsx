@@ -5,7 +5,7 @@ import { EmptyState } from '@/components/shared/empty-state'
 import { usePaginatedList } from '@/hooks/use-paginated-list'
 import { useLinkVouches } from './use-link-vouches'
 import { WebSearchResultItem } from './web-search-result-item'
-import { webSearchHref } from './web-search-href'
+import { webSearchHref, type SearchSort } from './web-search-href'
 import type {
   WebSearchResponseBody,
   WebSearchResultItem as WebSearchResult,
@@ -16,13 +16,15 @@ import { useTranslations } from '@/lib/i18n/use-translations'
 interface WebSearchListClientProps {
   initialData: WebSearchResponseBody
   query: string
+  sort?: SearchSort
   scope: WebSearchScope
 }
 
-export function WebSearchListClient({ initialData, query, scope }: WebSearchListClientProps) {
+export function WebSearchListClient({ initialData, query, scope, sort }: WebSearchListClientProps) {
   const t = useTranslations()
   const { pages, hasNextPage, endCursor, loadMore, loadingMore, fetchError, clearError, resetKey } =
     usePaginatedList(initialData, '/api/v1/web-search', {
+      ...(sort && { sort }),
       ...(query && { query }),
       ...(scope !== 'web' && { scope }),
     })
@@ -73,7 +75,7 @@ export function WebSearchListClient({ initialData, query, scope }: WebSearchList
               key={result.url.id}
               result={result}
               vouch={linkVouch(result)}
-              returnHref={webSearchHref(scope, query)}
+              returnHref={webSearchHref(scope, query, sort)}
             />
           ))}
         </div>

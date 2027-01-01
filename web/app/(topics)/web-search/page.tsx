@@ -9,7 +9,11 @@ import { ListSearchError } from '@/components/shared/list-search-error'
 import { WebSearchListClient } from '@/components/web-search/web-search-list-client'
 import { VouchLinkButton } from '@/components/web-search/vouch-link-button'
 import { WebSearchTabs } from '@/components/web-search/web-search-tabs'
-import { parseWebSearchScope, webSearchHref } from '@/components/web-search/web-search-href'
+import {
+  parseSearchSort,
+  parseWebSearchScope,
+  webSearchHref,
+} from '@/components/web-search/web-search-href'
 import { Button } from '@/components/ui/button'
 import { buildLoginHref } from '@/lib/auth/login-url'
 import { getWebSearch } from '@/lib/api/server/web-search'
@@ -43,6 +47,7 @@ export default async function WebSearchPage({ searchParams }: PageProps) {
   const query = typeof params.query === 'string' ? params.query.trim() : ''
   const scope = parseWebSearchScope(params.scope)
 
+  const sort = parseSearchSort(scope, params.sort)
   const translations = getTranslations()
   const viewer = getCurrentUser()
   // Links from followed people need a signed-in viewer, so only that scope waits for the session.
@@ -51,6 +56,7 @@ export default async function WebSearchPage({ searchParams }: PageProps) {
     !needsSignIn && (scope !== 'web' || query.length >= 3)
       ? getWebSearch({
           searchParams: {
+            ...(sort && { sort }),
             ...(query && { query }),
             ...(scope !== 'web' && { scope }),
           },
@@ -86,7 +92,7 @@ export default async function WebSearchPage({ searchParams }: PageProps) {
         <PageHeader
           actions={
             <VouchLinkButton
-              loginReturnHref={currentUser ? undefined : webSearchHref(scope, query)}
+              loginReturnHref={currentUser ? undefined : webSearchHref(scope, query, sort)}
             />
           }
           title={t('extracted.webSearch.page.webSearch_d04fc7d7')}
@@ -101,6 +107,8 @@ export default async function WebSearchPage({ searchParams }: PageProps) {
         />
         <p className='text-xs text-muted-foreground'>{t('shared.webSearch.siteHint')}</p>
         <WebSearchTabs
+          sort={sort}
+          needsSignIn={needsSignIn}
           scope={scope}
           query={query}
         />
@@ -113,7 +121,10 @@ export default async function WebSearchPage({ searchParams }: PageProps) {
             >
               <Button asChild>
                 <Link
-                  href={buildLoginHref({ next: webSearchHref(scope, query), intent: 'follow' })}
+                  href={buildLoginHref({
+                    next: webSearchHref(scope, query, sort),
+                    intent: 'follow',
+                  })}
                   prefetch={false}
                   data-pw='web-search-following-login'
                 >
@@ -140,7 +151,8 @@ export default async function WebSearchPage({ searchParams }: PageProps) {
                   />
                 ) : (
                   <WebSearchListClient
-                    key={`${scope}:${query}`}
+                    sort={sort}
+                    key={webSearchHref(scope, query, sort)}
                     initialData={result}
                     query={query}
                     scope={scope}

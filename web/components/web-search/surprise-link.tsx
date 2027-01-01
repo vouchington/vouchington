@@ -1,0 +1,112 @@
+'use client'
+
+import { useRef, useState } from 'react'
+import { Button } from '@/components/ui/button'
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from '@/components/ui/dialog'
+import { getRandomLink } from '@/lib/api/client/random-link'
+import { useOptionalAuth } from '@/lib/auth/context'
+import { useTranslations } from '@/lib/i18n/use-translations'
+import type { WebSearchResultItem as Result } from '@/types/api-responses'
+import { WebSearchResultItem } from './web-search-result-item'
+import { useLinkVouches } from './use-link-vouches'
+import { VouchLinkButton } from './vouch-link-button'
+
+interface Props {
+  scope: 'community' | 'following'
+  query: string
+  returnHref: string
+}
+
+export function SurpriseLink({ scope, query, returnHref }: Props) {
+  const t = useTranslations()
+  const signedIn = useOptionalAuth()?.isAuthenticated
+  const [result, setResult] = useState<Result | null>(null)
+  const [status, setStatus] = useState<'loading' | 'error' | 'ready'>('loading')
+  const request = useRef(0)
+  const vouch = useLinkVouches(result ? [result] : [])
+  async function pick() {
+    const id = ++request.current
+    setStatus('loading')
+    try {
+      const response = await getRandomLink(scope, query, result?.url.id)
+      if (request.current !== id) return
+      setResult(response.result)
+      setStatus('ready')
+    } catch {
+      if (request.current === id) setStatus('error')
+    }
+  }
+  return (
+    <Dialog
+      onOpenChange={open => {
+        if (open) void pick()
+        else request.current++
+      }}
+    >
+      <DialogTrigger asChild>
+        <Button
+          variant='outline'
+          data-pw='web-search-surprise'
+        >
+          {t('shared.webSearch.surprise.action')}
+        </Button>
+      </DialogTrigger>
+      <DialogContent aria-describedby={undefined}>
+        <DialogHeader>
+          <DialogTitle>{t('shared.webSearch.surprise.action')}</DialogTitle>
+        </DialogHeader>
+        <div
+          className='min-w-0'
+          aria-live='polite'
+        >
+          {status === 'loading' ? (
+            t('common.loading')
+          ) : status === 'error' ? (
+            <p role='alert'>{t('shared.webSearch.surprise.error')}</p>
+          ) : result ? (
+            <WebSearchResultItem
+              result={result}
+              returnHref={returnHref}
+              vouch={vouch(result)}
+            />
+          ) : (
+            <div className='space-y-3'>
+              <p>{t('shared.webSearch.surprise.empty')}</p>
+              <VouchLinkButton loginReturnHref={signedIn ? undefined : returnHref} />
+            </div>
+          )}
+        </div>
+        <div className='flex flex-wrap gap-2'>
+          {status === 'ready' && result && (
+            <Button asChild>
+              <a
+                data-pw='web-search-open-link'
+                href={result.url.url}
+                target='_blank'
+                rel='nofollow noopener noreferrer'
+              >
+                {t('shared.webSearch.surprise.open')}
+              </a>
+            </Button>
+          )}
+          <Button
+            variant='outline'
+            data-pw='web-search-another'
+            aria-disabled={status === 'loading'}
+            onClick={() => {
+              if (status !== 'loading') void pick()
+            }}
+          >
+            {t('shared.webSearch.surprise.next')}
+          </Button>
+        </div>
+      </DialogContent>
+    </Dialog>
+  )
+}

@@ -16,3 +16,6 @@ export const AllPages: Story = {
 export const PeopleIFollow: Story = {
   args: { scope: 'following', query: '' },
 }
+
+export const Community: Story = { args: { scope: 'community', query: '', sort: 'most_vouched' } }
+export const Trusted: Story = { args: { scope: 'web', query: 'travel', sort: 'trusted' } }
