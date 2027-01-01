@@ -92,7 +92,7 @@ Run the self-contained check with `bun --no-env-file test-helpers/bun-test/run.m
 From an initialized backend worktree on Linux with its test database, Valkey and test environment ready, pass explicit paths from the backend-data-stores project and a new report directory.
 
 ```sh
-node test-helpers/bun-test/data-stores.mts --reports /tmp/store-results backend/data-stores/psql/cursors.test.mts
+bun --no-env-file test-helpers/bun-test/data-stores.mts --reports /tmp/store-results backend/data-stores/psql/cursors.test.mts
 ```
 
 The diagnostic starts the data stores and AWS and GCS emulators once. It closes each file’s setup stores after the final queue drain. It runs up to 16 files at a time with two isolated Bun workers, then replaces the workers to limit memory growth. On a host with more memory, add `--workers 3` to run batches of 24 files. Both modes budget eight files per worker on average. Larger batches reduce process starts but retain more memory before each restart. Each numbered subdirectory contains its own JUnit and LCOV files by default. Set `VITEST_COVERAGE_ENABLED=false` to collect JUnit alone. A failed batch stops the run. Use a fresh directory when repeating it.

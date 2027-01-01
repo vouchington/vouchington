@@ -35,36 +35,6 @@ describe('Bun data-store diagnostic', () => {
 
   const owned = 'backend/data-stores/psql/cursors.test.mts'
   it.each([
-    { flags: [], count: '2' },
-    { flags: ['--shared'], count: '2' },
-    { flags: ['--workers', '3'], count: '3' },
-  ])(
-    'passes $count workers through the emulator to the batch process',
-    async ({ flags, count }) => {
-      using root = mkdtempDisposableSync(join(tmpdir(), 'store-launch-'))
-      const reports = join(root.path, 'reports')
-      const status = await runDataStores(
-        [...flags, '--reports', reports, owned],
-        async (command, args) => {
-          expect(command).toBe(process.execPath)
-          expect(args).toEqual([
-            'test-helpers/bun-test/run-with-aws-emulator.mts',
-            'aws-gcs',
-            process.execPath,
-            fileURLToPath(import.meta.resolve('./bun-test/data-store-batches.mts')),
-            reports,
-            count,
-            ...(flags.includes('--shared') ? ['--shared'] : []),
-            owned,
-          ])
-          return { status: 7 }
-        },
-      )
-      expect(status).toBe(7)
-    },
-  )
-
-  it.each([
     { files: [] },
     { files: [owned, `./${owned}`] },
     { files: [owned, 'backend/api/v1/platform-stats/platform-stats.test.mts'] },

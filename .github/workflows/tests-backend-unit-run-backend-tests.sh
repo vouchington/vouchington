@@ -188,7 +188,7 @@ vitest_status=0
       if (( ${#stores[@]} )); then
         mkdir -p coverage-bun
         status=0
-        node test-helpers/bun-test/data-stores.mts --shared --workers 3 --reports "coverage-bun/$project" "${stores[@]}" || status=$?
+        bun --no-env-file test-helpers/bun-test/data-stores.mts --shared --workers 3 --reports "coverage-bun/$project" "${stores[@]}" || status=$?
         python3 "$GITHUB_WORKSPACE/.github/workflows/backend-unit/merge.py" 0 "$project" "${stores[@]}" || exit 1
         if (( status )); then exit "$status"; fi
         mixed=1

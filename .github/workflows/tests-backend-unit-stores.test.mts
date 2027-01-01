@@ -37,6 +37,14 @@ function runTrial(directory: string, mode: string) {
           case "$1" in
             --input-type=module) echo 3 ;;
             */backend-bun.mts) command node "$@" ;;
+            */data-stores.mts) return 9 ;;
+            *) echo "profile $*" ;;
+          esac
+        }
+        bun() {
+          [[ "$1" == --no-env-file ]] || return 9
+          shift
+          case "$1" in
             */data-stores.mts)
               [[ "$2" == --shared && "$7" == "$FIRST" && "$8" == "$SECOND" && "$#" == 8 ]] || return 9
               for i in 1 2; do
@@ -53,7 +61,7 @@ function runTrial(directory: string, mode: string) {
                   printf 'SF:%s\\nend_of_record' "$file" > "$6/$i/lcov.info"
                 fi
               done ;;
-            *) echo "profile $*" ;;
+            *) return 9 ;;
           esac
         }
         psql() { echo "open_legal_holds|0"; }
