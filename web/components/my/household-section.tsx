@@ -13,7 +13,7 @@ interface Props {
   onCancelRemove: () => void
   onConfirmRemove: (section: HouseholdSection, membership: HouseholdMembership) => void
   onRequestRemove: (requestKey: string) => void
-  /** The member's own latest choice for this owner; it replaces the loaded state. */
+  /** The member's latest choice overrides the loaded state. Null means unconfirmed. */
   financialAccess?: boolean | null
   onFinancialAccessChange: (granted: boolean | null) => void
   /** This section replaced the button the person has just used, so its heading takes the focus. */

@@ -67,7 +67,7 @@ export function EntityBookmarkButton({
   if (!resolvedPredicate || !resolvedActiveLabel || !resolvedInactiveLabel) {
     throw new Error('EntityBookmarkButton requires a preset or predicate and labels.')
   }
-  const { isActive, isPending, canToggle, handleToggle } = useEntityBookmarkState({
+  const { isActive, isPending, canToggle, handleToggle, retryBlockRead } = useEntityBookmarkState({
     entityType,
     entityId,
     resolvedPredicate,
@@ -76,6 +76,21 @@ export function EntityBookmarkButton({
     onChange,
     onResolved,
   })
+  if (retryBlockRead) {
+    return (
+      <Button
+        type='button'
+        size={size}
+        variant='outline'
+        loading={isPending}
+        disabled={isPending}
+        onClick={retryBlockRead}
+        data-pw={dataPw}
+      >
+        {t('shared.blockUnconfirmed')}
+      </Button>
+    )
+  }
   const buttonLabel = isActive ? resolvedActiveLabel : resolvedInactiveLabel
   const buttonVariant = isActive ? 'secondary' : resolvedVariant
   const Icon = iconKey ? EntityActionIcons[iconKey] : undefined

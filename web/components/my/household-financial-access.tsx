@@ -82,7 +82,7 @@ export function HouseholdFinancialAccess({ householdId, isOwner, granted, onChan
         data-pw='household-financial-access-status'
       >
         {granted === null
-          ? t('settings.householdFinancialAccess.updateFailed')
+          ? t('settings.householdFinancialAccess.unconfirmed')
           : granted
             ? t('settings.householdFinancialAccess.youAllowed')
             : t('settings.householdFinancialAccess.youNotAllowed')}

@@ -1,5 +1,6 @@
 'use client'
 
+import { startTransition, useOptimistic } from 'react'
 import { mayHaveCommitted } from '@/lib/api/write-outcome'
 import { useRouter } from 'next/navigation'
 import { useSettingsEdits } from './use-settings-edits'
@@ -49,7 +50,11 @@ function PrivacyFields({ initialUser }: { initialUser: PrivacyFormInitialUser })
   const router = useRouter()
   const userId = initialUser.id
 
-  const { settings, pending, save } = useSettingsEdits(initialUser, {
+  const {
+    settings,
+    pending: writing,
+    save,
+  } = useSettingsEdits(initialUser, {
     cards_visibility: initialUser.cards_visibility ?? 'everyone',
     rewards_program_statuses_visibility:
       initialUser.rewards_program_statuses_visibility ?? 'everyone',
@@ -70,6 +75,11 @@ function PrivacyFields({ initialUser }: { initialUser: PrivacyFormInitialUser })
 
   type SettingsKey = keyof typeof settings
 
+  // Keep only the affected fields locked until the refreshed route commits.
+  const [pending, markRefreshing] = useOptimistic(writing, (fields, field: SettingsKey) =>
+    new Set(fields).add(field),
+  )
+
   async function updatePrivacySetting(field: SettingsKey, value: string | boolean) {
     if (value === settings[field] || pending.has(field)) return
     try {
@@ -78,7 +88,12 @@ function PrivacyFields({ initialUser }: { initialUser: PrivacyFormInitialUser })
       if (field === 'shares_visibility') router.refresh()
       onSuccess(t('extracted.my.privacyForm.privacySettingUpdated_3c09f089'))
     } catch (err) {
-      if (mayHaveCommitted(err)) router.refresh()
+      if (mayHaveCommitted(err)) {
+        startTransition(() => {
+          markRefreshing(field)
+          router.refresh()
+        })
+      }
       onError(err, {
         fallback: t('extracted.my.privacyForm.failedToUpdatePrivacySetting_d08bc692'),
         tags: { form: 'my-privacy', field },

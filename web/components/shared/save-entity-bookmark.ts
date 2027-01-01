@@ -19,6 +19,7 @@ export async function saveEntityBookmark(
       Sentry.captureException(err_)
       return undefined
     })
-    if (!current || (current.bookmarks.block === true) !== active) throw err
+    if (!current) return 'unconfirmed' as const
+    if ((current.bookmarks.block === true) !== active) throw err
   }
 }

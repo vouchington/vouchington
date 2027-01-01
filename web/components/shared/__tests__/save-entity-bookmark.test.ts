@@ -24,10 +24,10 @@ describe('Confirming a user block after a lost reply', () => {
     mockGetEntityBookmarks.mockResolvedValueOnce({ bookmarks: {} })
     await expect(saveEntityBookmark('user', 'member', 'block', true)).rejects.toBe(failure)
   })
-  it('preserves the write failure if checking the saved block fails', async () => {
+  it('distinguishes an unconfirmed block from a refused write', async () => {
     const failure = new Error('No reply')
     mockBookmarkEntity.mockRejectedValueOnce(failure)
     mockGetEntityBookmarks.mockRejectedValueOnce(new Error('Read failed'))
-    await expect(saveEntityBookmark('user', 'member', 'block', true)).rejects.toBe(failure)
+    await expect(saveEntityBookmark('user', 'member', 'block', true)).resolves.toBe('unconfirmed')
   })
 })
