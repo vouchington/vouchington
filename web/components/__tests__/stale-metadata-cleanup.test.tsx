@@ -80,12 +80,18 @@ async function loadPage(navigateOnMount = false, unclaimed = '') {
   })
 }
 
+function sorted(values: string[]) {
+  return values.toSorted((a, b) => a.localeCompare(b))
+}
+
 function tags() {
-  return Array.from(
-    document.querySelectorAll(
-      'title, meta[name="description"], meta[name="robots"], link[rel="canonical"]',
+  return sorted(
+    Array.from(
+      document.querySelectorAll(
+        'title, meta[name="description"], meta[name="robots"], link[rel="canonical"]',
+      ),
+      tag => String(tag.textContent || tag.getAttribute('content') || tag.getAttribute('href')),
     ),
-    tag => tag.textContent || tag.getAttribute('content') || tag.getAttribute('href'),
   )
 }
 
@@ -95,8 +101,8 @@ async function clickToNavigate(page: string) {
   )
 }
 
-const pageA = ['index', 'title a', 'description a', 'https://example.test/a']
-const pageB = ['index', 'title b', 'description b']
+const pageA = sorted(['index', 'title a', 'description a', 'https://example.test/a'])
+const pageB = sorted(['index', 'title b', 'description b'])
 
 describe('StaleMetadataCleanup', () => {
   afterEach(async () => {
@@ -108,19 +114,19 @@ describe('StaleMetadataCleanup', () => {
   it('removes the server tags when a navigation comes before they hydrate', async () => {
     await loadPage(true)
     // The surviving boundary lost its server tag too, and rendered a new one when it hydrated.
-    expect(tags().toSorted()).toEqual(pageB.toSorted())
+    expect(tags()).toEqual(pageB)
   })
 
   it('leaves the removal of hydrated tags to React', async () => {
     await loadPage()
-    expect(tags().toSorted()).toEqual(pageA.toSorted())
+    expect(tags()).toEqual(pageA)
     await clickToNavigate('b')
-    expect(tags().toSorted()).toEqual(pageB.toSorted())
+    expect(tags()).toEqual(pageB)
     // React removes a hydrated tag it kept across a navigation, and throws if someone else did.
     await clickToNavigate('c')
-    expect(tags().toSorted()).toEqual(['description c', 'title c'])
+    expect(tags()).toEqual(sorted(['description c', 'title c']))
     await clickToNavigate('a')
-    expect(tags().toSorted()).toEqual(pageA.toSorted())
+    expect(tags()).toEqual(pageA)
   })
 
   it('removes nothing for a title React does not own', async () => {
