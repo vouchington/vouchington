@@ -23,8 +23,8 @@ import {
 } from '@/lib/posts/time-range'
 
 interface PostTimeRangeSelectProps {
-  /** Ranges offered, in display order. Defaults to every range. */
   preserveDefault?: boolean
+  /** Ranges offered, in display order. Defaults to every range. */
   options?: readonly PostTimeRange[]
   /** Overrides the range read from the URL. */
   value?: PostTimeRange

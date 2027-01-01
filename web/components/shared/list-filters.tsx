@@ -25,7 +25,7 @@ interface ListFiltersProps<T extends string = string, U extends string = T> {
   placeholder?: string
   defaultSort: T
   sortOptions: SortOption<T>[]
-  searchOnlySortOptions?: SortOption<U>[] // Only shown when the search field has text
+  searchOnlySortOptions?: SortOption<U>[] // Shown when the search field has text, or when selected
   searchDefaultSort?: NoInfer<U> // Auto-selected sort when search starts (must be in searchOnlySortOptions)
   searchLabel?: string
   showSearch?: boolean

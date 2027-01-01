@@ -1,12 +1,6 @@
 'use client'
 
 import { useHackerNewsConfig } from '@/components/hacker-news/hacker-news-config-context'
-
-/**
- * Post filters component
- * Horizontal scrollable filter chips for mobile-friendly filtering
- */
-
 import { HACKER_NEWS_FILTER_PARAM } from '@/components/hacker-news/hacker-news-filter-param'
 import { hackerNewsPostTimeRange, POST_TIME_RANGES } from '@/lib/posts/time-range'
 import { useFilterForm } from '@/components/shared/filter-form-context'
