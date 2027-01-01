@@ -12,6 +12,7 @@ import { PostsDiscoveryAside } from '@/components/asides/posts-discovery-aside'
 import { getEligibleCommunityPostOptions } from '@/components/posts/post-form/community-options'
 import { isPlatformAccount } from '@/lib/auth/account-type'
 import { getTranslations } from '@/lib/i18n/get-translations'
+import { PathBreadcrumbs } from '@/components/shared/path-breadcrumbs'
 
 export const dynamic = 'force-dynamic'
 export const generateMetadata = translatedNoIndexMetadata(
@@ -55,6 +56,7 @@ export default async function CreateReviewPage({ searchParams }: CreateReviewPag
       showFooter={false}
     >
       <div className='max-w-2xl space-y-4'>
+        <PathBreadcrumbs title={t('extracted.create.page.newReview_629540a6')} />
         <h1
           className='text-2xl font-bold'
           data-pw='new-review-heading'

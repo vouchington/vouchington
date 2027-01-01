@@ -116,7 +116,7 @@ describe('web static SEO tests', () => {
         'Restrictions confirmed under EU or UK notices also count.',
       )
       expect(document.body.textContent).toContain('that incident no longer counts.')
-      expect(document.querySelectorAll('main li')).toHaveLength(10)
+      expect(document.querySelectorAll('main ul > li')).toHaveLength(10)
     })
     it('robots.txt contains required directives', async () => {
       const response = await client.request('/robots.txt')

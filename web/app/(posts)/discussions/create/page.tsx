@@ -11,6 +11,7 @@ import { PageWithAside } from '@/components/page-with-aside'
 import { PostsDiscoveryAside } from '@/components/asides/posts-discovery-aside'
 import { getEligibleCommunityPostOptions } from '@/components/posts/post-form/community-options'
 import { getTranslations } from '@/lib/i18n/get-translations'
+import { PathBreadcrumbs } from '@/components/shared/path-breadcrumbs'
 
 export const dynamic = 'force-dynamic'
 export const generateMetadata = translatedNoIndexMetadata(
@@ -57,6 +58,7 @@ export default async function CreateDiscussionPage({ searchParams }: CreateDiscu
       showFooter={false}
     >
       <div className='max-w-2xl space-y-4'>
+        <PathBreadcrumbs title={t('extracted.create.page.newDiscussion_639bd43d')} />
         <h1 className='text-2xl font-bold'>{t('extracted.create.page.newDiscussion_639bd43d')}</h1>
         {isGated ? (
           <ContributionGatedCta

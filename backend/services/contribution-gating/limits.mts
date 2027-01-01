@@ -1,11 +1,4 @@
-import {
-  loadScript,
-  RateLimiter,
-  rateLimiterValkeyClient,
-  registerScript,
-} from '@data-stores/valkey-rate-limiter'
-import { randomUUID } from 'node:crypto'
-import { retrySaturationError } from 'valkyries'
+import { RateLimiter, type RateLimiterWindow } from '@data-stores/valkey-rate-limiter'
 import type { BasicUser } from '@voucha/types/entities/user'
 import { getNewAccountWaitEnd } from './account-age.mts'
 import { getContributionLimitValue, getContributionLimitWindowSeconds } from './limits-config.mts'
@@ -29,9 +22,6 @@ const DAILY_PREFIX = 'contribution-action-daily'
 
 const shortLimiter = new RateLimiter({ prefix: SHORT_PREFIX, ttlSeconds: 60 })
 const dailyLimiter = new RateLimiter({ prefix: DAILY_PREFIX, ttlSeconds: 86_400 })
-const consumeActionWindowsScript = registerScript(
-  loadScript('consume-action-windows.lua', import.meta.url),
-)
 
 export function getContributionLimitTier(
   currentUser: BasicUser,
@@ -58,30 +48,28 @@ export async function assertWithinContributionActionLimit(
     throw createContributionLimitExceededError()
   }
 
-  const key = limitKey(currentUser.id, action)
-  const keys: string[] = []
-  const args: string[] = [randomUUID()]
+  const id = limitKey(currentUser.id, action)
+  const windows: RateLimiterWindow[] = []
   if (shortLimit > 0) {
-    keys.push(shortLimiter.getKey(key))
-    args.push(String(getContributionLimitWindowSeconds(action, tier, 'short')), String(shortLimit))
+    windows.push({
+      prefix: SHORT_PREFIX,
+      id,
+      threshold: shortLimit + 1,
+      ttlSeconds: getContributionLimitWindowSeconds(action, tier, 'short'),
+    })
   }
   if (dailyLimit > 0) {
-    keys.push(dailyLimiter.getKey(key))
-    args.push(String(getContributionLimitWindowSeconds(action, tier, 'daily')), String(dailyLimit))
+    windows.push({
+      prefix: DAILY_PREFIX,
+      id,
+      threshold: dailyLimit + 1,
+      ttlSeconds: getContributionLimitWindowSeconds(action, tier, 'daily'),
+    })
   }
-  if (keys.length === 0) return
 
-  const results = await retrySaturationError(() =>
-    rateLimiterValkeyClient.invokeScript(consumeActionWindowsScript, {
-      keys,
-      args,
-    }),
-  )
-  if (!Array.isArray(results)) {
-    throw new Error('Unexpected contribution action limit result')
-  }
-  if (Number(results[0]) === 1) {
-    throw createContributionLimitExceededError(retryAfterSecondsFromMs(Number(results[1])))
+  const { limited, retryAfterMs } = await RateLimiter.consumeWindows(windows)
+  if (limited) {
+    throw createContributionLimitExceededError(retryAfterSecondsFromMs(retryAfterMs))
   }
 }
 

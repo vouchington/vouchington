@@ -70,7 +70,6 @@ app.route('/api/v1/feeds/rss_feed_items/:feed_type').get(async (ctx: Context) =>
   }
 
   const result = await getRssFeedItemFeedIds(currentUser, options)
-  const includeContent = parseBooleanish(ctx.query.include_content)
   const rssFeedItemIds = result.results.map(r => r.entity_id)
   const storyIds = [
     ...new Set(result.results.flatMap(r => (r.story_id !== null ? [r.story_id] : []))),
@@ -92,13 +91,7 @@ app.route('/api/v1/feeds/rss_feed_items/:feed_type').get(async (ctx: Context) =>
     ...new Set(result.results.flatMap(r => (r.shared_by_id ? [r.shared_by_id] : []))),
   ]
 
-  const news = newsFeedResponse(
-    currentUser,
-    rssFeedItemIds,
-    includeContent,
-    allItemIds,
-    storyPostIds,
-  )
+  const news = newsFeedResponse(currentUser, allItemIds, storyPostIds)
   const output: Record<string, unknown> = {
     ...news,
     ...feedBookmarks(currentUser, { rss_feed_items: news.rss_feed_items }),

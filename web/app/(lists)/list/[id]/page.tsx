@@ -17,6 +17,7 @@ import { UnreadFilter } from '@/components/shared/unread-filter'
 import { RssFeedLink } from '@/components/shared/rss-feed-link'
 import nextDynamic from 'next/dynamic'
 import type { EntityBookmarkButtonProps } from '@/components/shared/entity-bookmark-button'
+import { PathBreadcrumbs } from '@/components/shared/path-breadcrumbs'
 
 const EntityBookmarkButton = nextDynamic<EntityBookmarkButtonProps>(() =>
   import('@/components/shared/entity-bookmark-button').then(mod => mod.EntityBookmarkButton),
@@ -84,6 +85,7 @@ export default async function ListPage({
 
   return (
     <div className='space-y-4'>
+      <PathBreadcrumbs title={list.name} />
       <div className='flex flex-wrap items-start justify-between gap-4 pr-12'>
         <div
           className='wrap-anywhere'

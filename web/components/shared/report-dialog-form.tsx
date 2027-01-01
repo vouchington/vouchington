@@ -1,6 +1,6 @@
 'use client'
 
-import type { Dismissal } from '@/hooks/use-guarded-dismissal'
+import type { Dismissal } from '@vouchington/react-unsaved-changes'
 import { Button } from '@/components/ui/button'
 import { DialogFooter } from '@/components/ui/dialog'
 import { Label } from '@/components/ui/label'

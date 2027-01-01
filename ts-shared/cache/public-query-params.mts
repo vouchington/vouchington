@@ -31,7 +31,6 @@ export const PUBLIC_QUERY_PARAMS: ReadonlySet<string> = new Set([
   'hostname',
   'ids',
   'include_bio',
-  'include_content',
   'include_descendants',
   'integration_status',
   'is_blocked',

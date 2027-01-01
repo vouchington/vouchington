@@ -56,13 +56,12 @@ export function FollowedListsFeed({
       data={initialData}
       manual
       nextPageEndpoint='/api/v1/lists/feed'
-      nextPageParams={{ limit, ...(inline && { include_content: true }) }}
+      nextPageParams={{ limit }}
       fetchPage={(endpoint, params) =>
         loadVisibleFeed(
           after => getPaginatedPage<ListsFeedResponseBody>(endpoint, { ...params, after }),
           typeof params.after === 'string' ? params.after : undefined,
           maxPages,
-          inline,
         )
       }
       emptyState={

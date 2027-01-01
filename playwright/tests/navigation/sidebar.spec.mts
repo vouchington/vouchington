@@ -177,15 +177,13 @@ test.describe('Sidebar section order', () => {
     await expect(sidebar.getByTestId('sidebar-nav-my-referrals')).toBeVisible()
   })
 
-  test('authenticated: My Referral Link Feed visible in referral-links intent', async ({
-    page,
-  }) => {
+  test('authenticated: Referral Links Feed visible in referral-links intent', async ({ page }) => {
     await navigateTo(page, '/feed/referral-links')
     const sidebar = await ensureSidebarOpen(page)
     await expect(sidebar.getByTestId('sidebar-nav-my-referral-link-feed')).toBeVisible()
   })
 
-  test('unauthenticated: My Referral Link Feed not visible in referral-links intent', async ({
+  test('unauthenticated: Referral Links Feed not visible in referral-links intent', async ({
     page,
   }) => {
     await page.context().clearCookies()

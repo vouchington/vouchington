@@ -17,6 +17,8 @@ import type { Env } from './types.mts'
 import { isHtmlResponse, isInvalidWebDocumentResponse } from './web-document-response.mts'
 import { isCachePlaceholderNonceValid } from './env-validation.mts'
 
+const SHORT_PUBLIC_STATUSES = [301, 302, 307, 308, 404, 410]
+
 export const finalizeCachedOriginResponse = async (
   originResponse: Response,
   input: {
@@ -30,10 +32,11 @@ export const finalizeCachedOriginResponse = async (
   if (isInvalidWebDocumentResponse(originResponse, input.target, input.pathname)) {
     return edgeErrorResponse(502, 'Bad Gateway', 'BAD_GATEWAY')
   }
+  const shortLived = SHORT_PUBLIC_STATUSES.includes(originResponse.status)
   const html = input.target === 'web' && isHtmlResponse(originResponse)
   if (
     html &&
-    (originResponse.status !== 200 ||
+    ((originResponse.status !== 200 && !shortLived) ||
       !isCachePlaceholderNonceValid(input.env.CACHE_PLACEHOLDER_NONCE) ||
       !originResponse.headers
         .get('cache-control')
@@ -42,14 +45,13 @@ export const finalizeCachedOriginResponse = async (
   ) {
     return withHeaders(originResponse, NO_STORE_HEADERS)
   }
-  const ttlSeconds = getCacheTtlSecondsForAudience(
-    input.audience,
-    input.pathname,
-    WORKER_REQUEST_CONFIG,
-  )
+  const ttlSeconds = shortLived
+    ? 30
+    : getCacheTtlSecondsForAudience(input.audience, input.pathname, WORKER_REQUEST_CONFIG)
   return finalizeEdgeCachedOriginResponse(originResponse, {
+    additionalPublicStatuses: SHORT_PUBLIC_STATUSES,
     cacheControl:
-      html && input.audience === 'anon'
+      shortLived || (html && input.audience === 'anon')
         ? { staleWhileRevalidateFactor: 0, staleIfErrorSeconds: 0 }
         : undefined,
     ttlSeconds,

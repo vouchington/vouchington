@@ -10,6 +10,7 @@ import Link from 'next/link'
 import { copyrightCaseLabel } from '@/components/copyright/copyright-case-label'
 import { EmptyState } from '@/components/shared/empty-state'
 import { AdminPageHeader } from '@/components/admin/admin-page-header'
+import { CopyrightBreadcrumbs } from '@/components/copyright/copyright-breadcrumbs'
 export const dynamic = 'force-dynamic'
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations()
@@ -29,6 +30,7 @@ export default async function CopyrightNoticesPage({
   ])
   return (
     <div className='max-w-3xl space-y-5'>
+      <CopyrightBreadcrumbs title={t('copyright.pageTitle.notices')} />
       <AdminPageHeader title='Accepted copyright notices' />
       <p className='text-muted-foreground'>
         Case records show a claimant&apos;s current public profile. They exclude private legal

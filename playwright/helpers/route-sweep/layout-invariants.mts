@@ -1,5 +1,6 @@
 import { expect, type Locator, type Page } from '@playwright/test'
 import { SHORT_WAIT_TIMEOUT_MS } from '../timeouts.mts'
+import { assertBreadcrumbTrail } from './breadcrumb-trail.mts'
 import type { RouteSweepPersona } from './catalog.mts'
 import { readToggleOverlaps } from './toggle-overlap.mts'
 
@@ -84,6 +85,10 @@ export async function assertRouteLayout(
   route: { path: string; pattern: string },
   width: string,
 ): Promise<void> {
+  await assertBreadcrumbTrail(page, {
+    pattern: route.pattern,
+    label: `[${persona}] ${route.path} (${width})`,
+  })
   await expect
     .poll(() => readLayoutViolations(page.locator('main')), {
       message: `[${persona}] ${route.path} (${width}): layout defect`,

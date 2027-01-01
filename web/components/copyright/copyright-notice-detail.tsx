@@ -15,6 +15,7 @@ import {
 } from './copyright-timeline-event-label'
 import { TextLink } from '@/components/ui/text-link'
 import { copyrightCaseLabel } from './copyright-case-label'
+import { CopyrightBreadcrumbs } from './copyright-breadcrumbs'
 
 const EMPTY_STATEMENTS: CopyrightParticipantNoticeDetail['statements'] = []
 
@@ -33,6 +34,7 @@ export function CopyrightNoticeDetailView({
 }) {
   return (
     <section className='space-y-5'>
+      <CopyrightBreadcrumbs title={t('shared.pageTitle.copyrightNotice')} />
       <div>
         <p className='text-sm text-muted-foreground'>{copyrightCaseLabel(notice, t)}</p>
         <h1 className='text-3xl font-bold'>Copyright notice</h1>

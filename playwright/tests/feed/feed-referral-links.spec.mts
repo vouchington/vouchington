@@ -14,7 +14,7 @@ test.describe('/feed/referral-links', () => {
 
   test('renders with referral link feed cards', async ({ page }) => {
     await navigateTo(page, '/feed/referral-links')
-    await expect(page.getByRole('heading', { level: 1 })).toContainText('My Referral Link Feed')
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('Referral Links Feed')
     await expect(page.getByTestId('feed-title-dropdown-trigger')).toBeVisible()
     await expect(page.getByTestId('referral-link-feed-card').first()).toBeVisible()
     await expect(page.getByTestId('referral-link-feed-card-user-link').first()).toBeVisible()
@@ -33,7 +33,7 @@ test.describe('/feed/referral-links', () => {
 
   test('mutual sub-filter is accessible directly', async ({ page }) => {
     await navigateTo(page, '/feed/referral-links/mutual')
-    await expect(page.getByRole('heading', { level: 1 })).toContainText('My Referral Link Feed')
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('Referral Links Feed')
     await expectActiveFeedSubFilter(page, 'Mutual Friends')
   })
 
@@ -53,7 +53,7 @@ test.describe('/feed/referral-links empty state', () => {
   test('shows empty state when the viewer has no follows', async ({ page }) => {
     await withCleanUser(page)
     await navigateTo(page, '/feed/referral-links')
-    await expect(page.getByRole('heading', { level: 1 })).toContainText('My Referral Link Feed')
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('Referral Links Feed')
     // Clean user has no follows → empty state; feed card should not appear
     await expect(page.getByTestId('referral-link-feed-card')).toHaveCount(0)
     await expect(page.getByTestId('feed-referral-links-list-page-find-friends')).toBeVisible()

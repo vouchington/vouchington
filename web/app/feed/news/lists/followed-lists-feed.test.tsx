@@ -13,7 +13,7 @@ function feed(page: ListsFeedResponseBody, inline = false) {
   return (
     <FeedStyleProvider>
       <FollowedListsFeed
-        initialData={projectListCards(page, inline)}
+        initialData={projectListCards(page)}
         inline={inline}
         limit={10}
         maxPages={2}
@@ -74,7 +74,6 @@ describe('FollowedListsFeed', () => {
     expect(getPaginatedPage).toHaveBeenLastCalledWith('/api/v1/lists/feed', {
       after: 'cursor-3',
       limit: 10,
-      include_content: true,
     })
   })
 

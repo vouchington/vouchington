@@ -35923,7 +35923,7 @@
     },
     "GET:/api/v1/lists/feed": {
       "bodyKind": "content",
-      "hash": "d4813cbb33316ce11748698fe700b1ce7138748df1a2210fbb1d04fe541794a2",
+      "hash": "7fdbd8f6fa97ffb24ea10141ce3f3b1248a7a5a86fa370037e60f3ad6e35a95d",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "GET",
@@ -36210,7 +36210,7 @@
               }
             },
             "rss_feed_item_content_html": {
-              "required": false,
+              "required": true,
               "schema": {
                 "additionalProperties": {
                   "type": "string"
@@ -129537,7 +129537,7 @@
       "migratedFrom": ["web/lib/api/server/lists.ts"],
       "path": "/api/v1/lists/feed",
       "responseSchema": {
-        "hash": "d03e824abdd4a446d79f036e36d10436977f639399c74399c397ae52b1861b88",
+        "hash": "99c631979dc7212754a2f8a4504fd49546a77e5f2daaa2970f1d432b97551b8a",
         "key": "native.followed-list-feed.default"
       },
       "route": {

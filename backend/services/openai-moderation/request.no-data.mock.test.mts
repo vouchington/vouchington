@@ -66,6 +66,14 @@ describe('request', () => {
     )
   })
 
+  it('keeps the provider error for background checks, whose workers act on its status', async () => {
+    const providerError = Object.assign(new Error('rate limited'), { status: 429 })
+    requestOpenAIModeration.mockReset()
+    requestOpenAIModeration.mockRejectedValueOnce(providerError)
+
+    await expect(createOpenAIModeration(['only text'])).rejects.toBe(providerError)
+  })
+
   it('marks an API safety check for the shorter request deadline', async () => {
     await createOpenAIModeration(['only text'], undefined, { apiSafetyCheck: true })
 

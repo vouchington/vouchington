@@ -3,7 +3,7 @@ import type { MediaListing } from './media-listing'
 
 // The list ranks entries by addition time. A story must not pull a different article
 // into the list, or collapse two articles that a curator added separately.
-export function projectListCards(page: ListsFeedResponseBody, inline: boolean) {
+export function projectListCards(page: ListsFeedResponseBody) {
   const entries = page.results.flatMap(({ id }) => {
     const item = page.list_items[id]
     if (!item) return []
@@ -42,7 +42,7 @@ export function projectListCards(page: ListsFeedResponseBody, inline: boolean) {
       ...page.post_hacker_news_references,
       ...page.rss_feed_item_hacker_news_references,
     },
-    ...(inline && { rss_feed_item_content_html: page.rss_feed_item_content_html }),
+    rss_feed_item_content_html: page.rss_feed_item_content_html,
     related_posts_by_url_id: page.related_posts_by_url_id,
     posts: page.posts,
     posts_metrics: page.posts_metrics,

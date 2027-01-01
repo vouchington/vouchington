@@ -105,14 +105,14 @@ describe('News Lists continuation', () => {
     expect(screen.getByRole('button', { name: 'Mark unread' }).closest('a')).toBeNull()
   })
 
-  it('requests full bodies only in inline view', async () => {
+  it('uses the inline page size and displays the full article body', async () => {
     vi.stubEnv('READER_INLINE_PAGE_SIZE', '4')
     const page = listsPage(['article'])
     page.rss_feed_item_content_html = { article: '<p>Full text</p>' }
     get.mockResolvedValueOnce(page)
     await renderSection(true)
     expect(get).toHaveBeenCalledWith('/api/v1/lists/feed', {
-      searchParams: { after: undefined, limit: 4, include_content: true },
+      searchParams: { after: undefined, limit: 4 },
     })
     expect(screen.getByText('Full text')).toBeVisible()
     expect(screen.queryByRole('link', { name: 'Show more' })).toBeNull()

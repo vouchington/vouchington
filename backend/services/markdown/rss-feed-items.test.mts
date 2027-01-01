@@ -1,7 +1,7 @@
 import { getContentFromHtml } from '@jongleberry/vurst-html'
 import { describe, expect, it } from 'vitest'
 import { sentryCaptureExceptionMock } from '../../test-helpers/vitest.setup.sentry-mock.mts'
-import { getRssFeedPageContent, renderRssFeedItemContentHtml } from './rss-feed-items.mts'
+import { renderRssFeedItemContentHtml } from './rss-feed-items.mts'
 
 async function crawlAndRender(html: string): Promise<string> {
   const { content } = await getContentFromHtml(Buffer.from(html), {
@@ -12,16 +12,6 @@ async function crawlAndRender(html: string): Promise<string> {
 }
 
 describe('renderRssFeedItemContentHtml', () => {
-  it('includes primary article bodies only when requested for a page', async () => {
-    const items = Promise.resolve([
-      { id: 'primary', data: { markdown: 'Full article' } },
-      { id: 'preview', data: { markdown: 'Story preview' } },
-    ])
-    expect(getRssFeedPageContent(items, ['primary'], false)).toEqual({})
-    await expect(
-      getRssFeedPageContent(items, ['primary'], true).rss_feed_item_content_html,
-    ).resolves.toEqual({ primary: '<p>Full article</p>' })
-  })
   // The crawler stores feed HTML as Markdown. If text is not escaped on the way in, or the renderer
   // reads more syntax than the converter escapes, a feed can put markup on the page.
   it.each([

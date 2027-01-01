@@ -5,7 +5,7 @@ import { ShareAudience } from './share-audience'
 
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
-import { useGuardedDismissal } from '@/hooks/use-guarded-dismissal'
+import { useGuardedDismissal } from '@vouchington/react-unsaved-changes'
 import { UnsavedChangesGuard } from './unsaved-changes-guard'
 import { Textarea } from '@/components/ui/textarea'
 import { useContentLimits } from '@/hooks/use-content-limits'

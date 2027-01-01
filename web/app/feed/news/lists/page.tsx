@@ -54,10 +54,7 @@ export default async function FollowedListsPage({
       />
       <SessionSuspense fallback={<ListsFeedSkeleton />}>
         <FollowedListsSection inline={inline}>
-          <RssFeedItemModal
-            pathname='/feed/news/lists'
-            searchParams={params}
-          />
+          <RssFeedItemModal searchParams={params} />
         </FollowedListsSection>
       </SessionSuspense>
     </div>

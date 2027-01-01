@@ -39,6 +39,17 @@ describe('PodcastMiniPlayer', () => {
     mockFetchPodcastEpisodeChapters.mockResolvedValue({ chapters: [] })
   })
 
+  it('says when the episode cannot be loaded, until it loads again', () => {
+    const { audioRef } = renderPlayer()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+
+    fireEvent.error(audioRef.current!)
+    expect(screen.getByRole('alert')).toHaveTextContent("This episode couldn't be loaded.")
+
+    fireEvent.loadStart(audioRef.current!)
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
   it('renders visible chapter jump buttons after fetch', async () => {
     mockFetchPodcastEpisodeChapters.mockResolvedValueOnce({
       chapters: [

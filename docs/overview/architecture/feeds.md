@@ -4,7 +4,7 @@ Personalized post and RSS feed item feeds for logged-in users. Feeds are filtere
 
 ## News reading views
 
-The [compact view](news-compact.png) opens articles in a modal. The [inline view](news-inline.png) requests article bodies with each page. Where a list groups stories (news, video and podcast lists), it shows each source of a story in full, and fetches their text in a second request when the related articles are opened; topic pages only link to the other sources. The browser remembers the selected view.
+Feed, topic and community lists return the text of every article they list, in every view. The [compact view](news-compact.png) opens articles in a modal and the [inline view](news-inline.png) shows them in full, both from that data, so reading never waits for another article request. A reader's own lists (saved, hidden, viewed) carry no text, so their modal loads each article. Where a list groups stories (news, video and podcast lists), the inline view shows each source of a story in full; topic pages only link to the other sources. The browser remembers the selected view.
 
 Only inline reading saves read marks as the reader scrolls past article ends. Mark unread stops tracking that article until the reader opens it again. Pending marks are sent when leaving the view, with the original viewer ID checked against the authenticated session.
 

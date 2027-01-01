@@ -19,3 +19,18 @@ page without an entry, on an entry without a page, and on a sidebar link that op
   resolves it before it renders the sidebar.
 - A section that needs an account is not forced on a public page: signed-out visitors keep the default
   sidebar there. The section's `requiresAuth` decides, so no page list is kept for this.
+
+## Breadcrumbs
+
+Every page shows where it sits, so a visitor who arrives from a search result or a shared link can
+move up. A trail holds the page's section, any pages in between, and the page itself as its last
+entry.
+
+- A trail never has a single entry. When the page is the one its section opens on, the section and the
+  page would be the same link, so the trail starts at Home instead.
+- A feed page keeps its section in the trail on every tab, so switching between Following and Mutual
+  Friends does not change it.
+- Pages outside the site sections have no trail: the home page, sign-in and redirect steps, public
+  landing pages, and `/plans`. The list, with a reason for each, is in
+  [`breadcrumb-trail.mts`](../../../playwright/helpers/route-sweep/breadcrumb-trail.mts). The route
+  sweep and the accessibility checks fail on any other page without a trail.

@@ -97,6 +97,7 @@ export function useNewsItemClusters<T extends MediaListing>(
   return {
     ...pagination,
     ...sidecars,
+    allItems,
     expandedStoryIds: currentExpansion.ids,
     handleExpandedStoryIdsChange: setExpandedStoryIds,
     handleLoadMore: pagination.loadMore,

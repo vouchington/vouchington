@@ -1,13 +1,40 @@
 import { describe, expect, it, onTestFinished } from 'vitest'
 import { randomUUID } from 'node:crypto'
 import { createTestUser, insertTestPost } from '@voucha/test-helpers'
+import { createRequestQueryProfile } from '@voucha/test-helpers/query-profiles'
+import { waitForRealGlideEvent } from '@voucha/test-helpers/real-glide-terminal-deadline'
 import { caches } from '@services/entity-cache/caches'
 import { getPostsByAnyBatch } from '@services/posts/get-batch'
 import { updatePost } from '@services/posts/update'
 import { getPostsWithRootsByAnyCached } from './get-cached-with-roots.mts'
-import { getPostsWithRootsByAnyBatch } from './get-with-roots-batch.mts'
 import type { Post } from './types.mts'
 import { valkeyEvents } from 'valkyries'
+
+function observePostCacheCalls() {
+  let count = 0
+  const onCall = (event: { cacheName: string }) => {
+    if (event.cacheName === caches.posts.prefix) count += 1
+  }
+  valkeyEvents.on('cache:call', onCall)
+  const close = () => {
+    valkeyEvents.off('cache:call', onCall)
+  }
+  onTestFinished(close)
+  return { count: () => count, close }
+}
+
+function observePostCacheEvent(eventName: 'cache:set' | 'cache:set-skipped', key: string) {
+  const seen = Promise.withResolvers<void>()
+  const onEvent = (event: { cacheName: string; keys: string[] }) => {
+    if (event.cacheName === caches.posts.prefix && event.keys.includes(key)) seen.resolve()
+  }
+  valkeyEvents.on(eventName, onEvent)
+  const close = () => {
+    valkeyEvents.off(eventName, onEvent)
+  }
+  onTestFinished(close)
+  return { promise: seen.promise, close }
+}
 
 describe('getPostsWithRootsByAnyCached', () => {
   it('fences a prefetched root invalidated before a later cache fill begins', async () => {
@@ -27,32 +54,138 @@ describe('getPostsWithRootsByAnyCached', () => {
       slug: `fenced-child-${randomUUID()}`,
       markdown: 'Child content',
     })
-    const prefetched = await getPostsWithRootsByAnyBatch([commentId])
-    const root = prefetched.get(rootId)
+    onTestFinished(async () => {
+      await caches.posts.delete(rootId, commentId)
+    })
+    const [root] = await getPostsByAnyBatch([rootId])
     if (!root) throw new Error('Expected root')
     await updatePost(user, root, { title: 'After invalidation' })
-    const skipped = Promise.withResolvers<void>()
-    const observe = (event: { cacheName: string; keys: string[] }) => {
-      if (event.cacheName === caches.posts.prefix && event.keys.includes(rootId)) skipped.resolve()
-    }
-    valkeyEvents.on('cache:set-skipped', observe)
-    const close = () => {
-      valkeyEvents.off('cache:set-skipped', observe)
-    }
-    onTestFinished(close)
+    const skipped = observePostCacheEvent('cache:set-skipped', rootId)
     try {
-      // Reproduce the review's ordering: the cache operation begins after invalidation,
-      // then its miss callback supplies the earlier SQL snapshot.
       const getRoots = caches.posts.cacheGetByAnyBatch<Post>(async ids =>
-        ids.map(id => prefetched.get(id) ?? null),
+        ids.map(id => (id === rootId ? root : null)),
       )
       expect(await getRoots([rootId])).toMatchObject([{ title: 'Before invalidation' }])
-      await skipped.promise
+      await waitForRealGlideEvent(skipped.promise, 'cache:set-skipped event')
       expect(await caches.posts.getBatch([rootId])).toEqual([null])
       const current = await getPostsWithRootsByAnyCached([commentId])
       expect(current.roots).toMatchObject([{ id: rootId, title: 'After invalidation' }])
     } finally {
-      close()
+      skipped.close()
+    }
+  })
+
+  it('makes one cache read for fully cached posts and two when roots are needed', async () => {
+    const user = await createTestUser()
+    const rootId = await insertTestPost({
+      createdById: user.id,
+      title: 'Warm root',
+      slug: `warm-root-${randomUUID()}`,
+      markdown: 'Root content',
+    })
+    const commentId = await insertTestPost({
+      createdById: user.id,
+      postType: 'comment',
+      rootId,
+      parentId: rootId,
+      title: 'Warm comment',
+      slug: `warm-comment-${randomUUID()}`,
+      markdown: 'Comment content',
+    })
+    const [rootPost, commentPost] = await getPostsByAnyBatch([rootId, commentId])
+    if (!rootPost || !commentPost) throw new Error('Expected created posts')
+    await caches.posts.setBatch([
+      { key: rootId, value: rootPost },
+      { key: commentId, value: commentPost },
+    ])
+    onTestFinished(async () => {
+      await caches.posts.delete(rootId, commentId)
+    })
+
+    const emptyObserver = observePostCacheCalls()
+    const emptyProfile = createRequestQueryProfile()
+    try {
+      const empty = await emptyProfile.run(() => getPostsWithRootsByAnyCached([]))
+      expect(empty).toEqual({ posts: [], roots: [] })
+      expect(emptyObserver.count()).toBe(0)
+      expect(emptyProfile.summarize().totalQueries).toBe(0)
+    } finally {
+      emptyObserver.close()
+    }
+
+    const rootOnlyObserver = observePostCacheCalls()
+    const rootOnlyProfile = createRequestQueryProfile()
+    try {
+      const result = await rootOnlyProfile.run(() => getPostsWithRootsByAnyCached([rootId]))
+      expect(result.posts.map(post => post?.id)).toEqual([rootId])
+      expect(result.roots).toEqual([])
+      expect(rootOnlyObserver.count()).toBe(1)
+      expect(rootOnlyProfile.summarize().totalQueries).toBe(0)
+    } finally {
+      rootOnlyObserver.close()
+    }
+
+    const commentWithRootObserver = observePostCacheCalls()
+    const commentWithRootProfile = createRequestQueryProfile()
+    try {
+      const result = await commentWithRootProfile.run(() =>
+        getPostsWithRootsByAnyCached([commentId, rootId]),
+      )
+      expect(result.posts.map(post => post?.id)).toEqual([commentId, rootId])
+      expect(result.roots).toEqual([])
+      expect(commentWithRootObserver.count()).toBe(1)
+      expect(commentWithRootProfile.summarize().totalQueries).toBe(0)
+    } finally {
+      commentWithRootObserver.close()
+    }
+
+    const commentOnlyObserver = observePostCacheCalls()
+    const commentOnlyProfile = createRequestQueryProfile()
+    try {
+      const result = await commentOnlyProfile.run(() => getPostsWithRootsByAnyCached([commentId]))
+      expect(result.posts.map(post => post?.id)).toEqual([commentId])
+      expect(result.roots.map(post => post?.id)).toEqual([rootId])
+      expect(commentOnlyObserver.count()).toBe(2)
+      expect(commentOnlyProfile.summarize().totalQueries).toBe(0)
+    } finally {
+      commentOnlyObserver.close()
+    }
+  })
+
+  it('coalesces expiring and missing posts into one SQL query in one lookup', async () => {
+    const user = await createTestUser()
+    const staleId = await insertTestPost({
+      createdById: user.id,
+      title: 'Stale post',
+      slug: `stale-post-${randomUUID()}`,
+      markdown: 'Stale content',
+    })
+    const coldId = await insertTestPost({
+      createdById: user.id,
+      title: 'Cold post',
+      slug: `cold-post-${randomUUID()}`,
+      markdown: 'Cold content',
+    })
+    const [stalePost] = await getPostsByAnyBatch([staleId])
+    if (!stalePost) throw new Error('Expected stale post')
+    await caches.posts.set(staleId, stalePost, 60)
+    onTestFinished(async () => {
+      await caches.posts.delete(staleId, coldId)
+    })
+
+    const [staleSerializedKey] = caches.posts.getPhysicalCacheKeys([staleId]).serializedKeys
+    if (!staleSerializedKey) throw new Error('Expected stale post cache key')
+    const refreshed = observePostCacheEvent('cache:set', staleSerializedKey)
+
+    const profile = createRequestQueryProfile()
+    try {
+      const result = await profile.run(() => getPostsWithRootsByAnyCached([staleId, coldId]))
+      await waitForRealGlideEvent(refreshed.promise, 'stale post cache:set event')
+      expect(result.posts.map(post => post?.id)).toEqual([staleId, coldId])
+      expect(result.roots).toEqual([])
+      expect(profile.summarize()).toMatchObject({ totalQueries: 1, repeats: [] })
+    } finally {
+      refreshed.close()
     }
   })
   it('invalidates warmed slug and id entries after a canonical post update', async () => {
@@ -102,7 +235,7 @@ describe('getPostsWithRootsByAnyCached', () => {
     expect(result.roots.map(post => post?.id)).toEqual([rootId])
   })
 
-  it('combines misses with roots discovered from cache hits and preserves negative hits', async () => {
+  it('loads roots for cached and cold comments and preserves negative hits', async () => {
     const user = await createTestUser()
     const cachedRootId = await insertTestPost({
       createdById: user.id,

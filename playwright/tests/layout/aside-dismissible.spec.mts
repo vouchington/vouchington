@@ -49,7 +49,7 @@ test.describe('Dismissible asides', () => {
     await navbar.getByTestId('intent-switcher-trigger').click()
     await page.getByTestId('intent-switcher-item-news').click()
     await expect(page).toHaveURL('/feed/news')
-    await expect(page.getByTestId('feed-page-heading')).toContainText('My News Feed')
+    await expect(page.getByTestId('feed-page-heading')).toContainText('News Feed')
 
     await expect(
       page.locator('main aside').getByTestId('connect-social-aside-content'),

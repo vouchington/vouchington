@@ -327,6 +327,18 @@
     "routes": ["PUT /api/v1/posts/:id/vote"]
   },
   {
+    "annotation": "getPostsByAnyBatch",
+    "maxCount": 2,
+    "reason": "When a comment and its root are both uncached, getPostsWithRootsByAnyCached fills the post first and then looks up the missing root by ID in a second cached read (accepted trade-off in #11458).",
+    "permanent": true,
+    "code": "backend/services/posts/get-cached-with-roots.mts:47",
+    "routes": [
+      "DELETE /api/v1/posts/:idOrSlug",
+      "GET /api/v1/posts/:idOrSlug",
+      "GET /api/v1/posts/:idOrSlug/descendants"
+    ]
+  },
+  {
     "annotation": "getPrivateUserByAny",
     "maxCount": 2,
     "reason": "First verified native attestation reads the current actor before accepting hardware proof, then rereads under the session authority lock before replacing its SID so deletion or factor changes committed during proof verification cannot authorize the upgrade.",

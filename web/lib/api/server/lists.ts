@@ -33,11 +33,10 @@ export const getListItems = cache(
   },
 )
 
-export const getFollowedFeed = cache(
-  async (after: string | undefined, limit: number, inline: boolean) =>
-    serverApi.get<ListsFeedResponseBody>('/api/v1/lists/feed', {
-      searchParams: { after, limit, ...(inline && { include_content: true }) },
-    }),
+export const getFollowedFeed = cache(async (after: string | undefined, limit: number) =>
+  serverApi.get<ListsFeedResponseBody>('/api/v1/lists/feed', {
+    searchParams: { after, limit },
+  }),
 )
 
 export const getMyLists = cache(

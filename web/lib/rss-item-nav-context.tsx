@@ -1,6 +1,7 @@
 'use client'
 
 import { createContext, use } from 'react'
+import type { RssFeedItemResponseBody } from '@/types/api-responses'
 
 export interface RssItemNavContextValue {
   orderedItemIds: string[]
@@ -9,6 +10,8 @@ export interface RssItemNavContextValue {
   resetKey?: symbol
   loadingMore: boolean
   loadMore: () => void | Promise<void | boolean>
+  /** The article from the loaded list. Lists that do not carry full articles leave it out. */
+  getArticle?: (id: string) => RssFeedItemResponseBody | undefined
 }
 
 export const RssItemNavContext = createContext<RssItemNavContextValue | null>(null)

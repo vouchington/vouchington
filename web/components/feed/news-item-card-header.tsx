@@ -9,7 +9,6 @@ import { CardHeader } from '@/components/ui/card'
 import { AddToListMenuItem } from '@/components/lists/add-to-list-menu-item'
 import { SharedByline } from '@/components/shared/shared-byline'
 import { NewsItemHeader } from '@/components/news/news-item-header'
-import { HackerNewsReferenceLabel } from '@/components/hacker-news/hacker-news-reference-label'
 import { RssFeedItemTitle } from '@/components/rss-feed-items/rss-feed-item-title'
 import type { RssFeedItem } from '@/types/rss-feed-items'
 import type { PublicUser } from '@/types/user'
@@ -87,7 +86,6 @@ export function NewsItemCardHeader({
         </TitleWrapper>
       </div>
       <NewsItemHeader item={item} />
-      <HackerNewsReferenceLabel entityId={item.id} />
       <FollowerShareActions
         entityType='rss_feed_item'
         entityId={item.id}

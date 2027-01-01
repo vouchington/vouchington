@@ -81,8 +81,8 @@ export async function seedFollowerDistributions(): Promise<void> {
       history,
     ],
   )
-  // Sends whose notes a pruned notification still holds. They sort before every other
-  // distribution, so each retention run walks past them.
+  // Sends whose notes a pruned notification still holds. They sort before the bulk
+  // distributions, so each retention run walks past them.
   const held = Array.from({ length: HELD_PRUNED_SEND_COUNT }, (_, index) => heldPrunedSendId(index))
   const holder = seedUuid(19_998, '01')
   const sender = seedUuid(10_001, '01')

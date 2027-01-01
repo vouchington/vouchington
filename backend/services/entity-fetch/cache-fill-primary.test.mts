@@ -151,7 +151,7 @@ describe('shared cache fills read the primary', () => {
     ['posts: a batch miss', 'getPostsByAnyBatch', (id: string) => getPostByAnyCachedBatch([id])],
     [
       'posts: a miss with roots',
-      'getPostsWithRootsByAnyBatch',
+      'getPostsByAnyBatch',
       (id: string) => getPostsWithRootsByAnyCached([id]),
     ],
     [

@@ -2,12 +2,7 @@ import { streamJsonObject, type Context } from '@jongleberry/api-server'
 import { prepareQueryForValidation } from '@modules/pagination/prepare-query'
 import { searchFollowedFeed } from '@services/lists'
 import { isAdminUser } from '@services/users'
-import {
-  defineQueryContract,
-  queryBoolean,
-  queryInteger,
-  queryString,
-} from '@vouchington/pagination'
+import { defineQueryContract, queryInteger, queryString } from '@vouchington/pagination'
 import { newsFeedResponse } from '../../news-feed-response.mts'
 import { feedBookmarks } from '../../feed-bookmarks.mts'
 import { postFeedResponse } from '../../post-feed-response.mts'
@@ -18,7 +13,6 @@ import { requireAuth, validateRequestContract } from '../../response-helpers.mts
 
 const feedQuery = defineQueryContract({
   after: queryString(),
-  include_content: queryBoolean(),
   limit: queryInteger({ minimum: 1, maximum: 100 }),
 })
 
@@ -38,7 +32,7 @@ app.route('/api/v1/lists/feed').get(async (ctx: Context) => {
     item.item_type === 'rss_feed_item' ? [item.entity_id] : [],
   )
   const posts = postFeedResponse(currentUser, postIds)
-  const news = newsFeedResponse(currentUser, newsIds, query.include_content === true)
+  const news = newsFeedResponse(currentUser, newsIds)
   ctx.setType('json')
   await ctx.pipeline(
     streamJsonObject<Record<string, unknown>>({

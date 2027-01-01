@@ -48,12 +48,12 @@ describe('GET /api/v1/lists/feed', () => {
     await writer.post(`/api/v1/lists/${list.id}/items/posts`).send({ post_id: comment }).expect(201)
     const topic = await createTestTopic()
     const feed = await createTestRssFeedWithTiming(topic.id)
-    const item = await createTestRssFeedItemWithUrl(feed)
+    const item = await createTestRssFeedItemWithUrl(feed, { markdown: 'A **good** read' })
     await writer
       .post(`/api/v1/lists/${list.id}/items/rss-feed-items`)
       .send({ rss_feed_item_id: item.id })
       .expect(201)
-    const page = await reader.get('/api/v1/lists/feed').query({ include_content: true }).expect(200)
+    const page = await reader.get('/api/v1/lists/feed').expect(200)
     const path = `/article/${root}/comment/${comment}`
     expect(page.headers['cache-control']).toContain('no-store')
     expect(
@@ -67,7 +67,9 @@ describe('GET /api/v1/lists/feed', () => {
       id: item.id,
       data: { title: item.title },
     })
-    expect(page.body.rss_feed_item_content_html).toEqual({})
+    expect(page.body.rss_feed_item_content_html).toEqual({
+      [item.id]: '<p>A <strong>good</strong> read</p>',
+    })
     const readFeed = () =>
       callStructuredMcpTool(
         { ...viewer, membership_plan: null },
@@ -86,7 +88,7 @@ describe('GET /api/v1/lists/feed', () => {
     await disableTestRssFeed(feed)
     const restricted = await reader.get('/api/v1/lists/feed').expect(200)
     expect(restricted.body.rss_feed_items).toEqual({})
-    expect(restricted.body.rss_feed_item_content_html).toBeUndefined()
+    expect(restricted.body.rss_feed_item_content_html).toEqual({})
     expect(Object.values(restricted.body.list_items)).toMatchObject([{ entity_id: comment }])
     expect(await readFeed()).toMatchObject({
       results: [{ entity_id: comment }],

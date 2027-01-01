@@ -1,10 +1,10 @@
 import * as Sentry from '@sentry/nextjs'
-import { interceptHistory } from './hooks/guard-history'
+import { installHistoryGuard } from '@vouchington/react-unsaved-changes'
 import { disableSentryClient, startConsentGatedSentryClient } from './sentry-client-consent'
 
 // Chromium delivers native window popstate events in registration order, even
 // with capture. Register before Next installs its router during hydration.
-window.addEventListener('popstate', interceptHistory, true)
+installHistoryGuard({ onError: error => Sentry.captureException(error) })
 
 startConsentGatedSentryClient({
   init: options => Sentry.init(options),

@@ -18,13 +18,11 @@ export async function renderTopicLatestPage({
   stream,
   id,
   topicId,
-  pathname,
   searchParams,
 }: {
   stream?: boolean
   id: string
   topicId?: string
-  pathname: string
   searchParams: Record<string, string | string[] | undefined>
 }) {
   const inline = isInlineNewsReading(searchParams)
@@ -42,15 +40,12 @@ export async function renderTopicLatestPage({
   const renderList = (data: Awaited<typeof request>) => (
     <NewsItemList
       impressions={{ list_kind: 'topic_news', list_id: topicId }}
-      data={projectMediaListing(data, inline)}
+      data={projectMediaListing(data)}
       inline={inline}
       nextPageEndpoint='/api/v1/rss-feed-items'
       nextPageParams={queryParams}
     >
-      <RssFeedItemModal
-        pathname={pathname}
-        searchParams={searchParams}
-      />
+      <RssFeedItemModal searchParams={searchParams} />
     </NewsItemList>
   )
   const [viewer, t] = stream ? await Promise.all([viewerRequest, getTranslations()]) : [null, null]

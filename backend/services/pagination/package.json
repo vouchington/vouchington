@@ -24,7 +24,7 @@
     "@modules/pagination": "workspace:^",
     "@modules/search-utils": "workspace:^",
     "@vouchington/pagination": "^0.0.5",
-    "valkyries": "^1.0.1"
+    "valkyries": "^1.1.0"
   },
   "devDependencies": {
     "@voucha/test-helpers": "workspace:^"

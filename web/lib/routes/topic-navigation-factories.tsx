@@ -82,7 +82,6 @@ function createTopicSectionPage({
           stream: streamsTopicLists(slug),
           id,
           topicId: topicData.topic.id,
-          pathname: `/${slug}/${id}/${path}`,
           searchParams: resolvedSearchParams,
         })}
       </>

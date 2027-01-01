@@ -29,7 +29,6 @@ export default async function MyVideosSavedPage({ searchParams: searchParamsProm
         idOrUsername={currentUser.id}
         searchParams={searchParams}
         mediaType='video'
-        modalPathname='/my/videos/saved'
       />
     </div>
   )

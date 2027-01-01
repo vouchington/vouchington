@@ -8,6 +8,7 @@ import { PageWithAside } from '@/components/page-with-aside'
 import { getTranslations } from '@/lib/i18n/get-translations'
 import { topicRecommendationHref } from '@/lib/links/entity-href'
 import { isUUID } from '@ts-shared/utils/validation-core'
+import { PathBreadcrumbs } from '@/components/shared/path-breadcrumbs'
 
 export const dynamic = 'force-dynamic'
 export const generateMetadata = translatedNoIndexMetadata(
@@ -45,6 +46,15 @@ export default async function EditTopicRecommendationPage({
   return (
     <PageWithAside showFooter={false}>
       <div className='max-w-4xl space-y-4'>
+        <PathBreadcrumbs
+          title={t('extracted.edit.page.editTopicRecommendation_8b5d2924')}
+          parents={[
+            {
+              nameKey: 'extracted.topicRecommendations.page.newTopicRecommendations_a28b10d9',
+              path: '/topic-recommendations',
+            },
+          ]}
+        />
         <div>
           <h1 className='text-3xl font-semibold tracking-tight'>
             {t('extracted.edit.page.editTopicRecommendation_8b5d2924')}

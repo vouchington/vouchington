@@ -2,6 +2,7 @@ import type { OpenAI } from '@modules/openai-utils'
 import { requestOpenAIModeration } from '@modules/openai-utils/moderate'
 import { trackAIModerationCall } from '@services/analytics'
 import { buildModerationInput } from '@vouchington/utils/ai-moderation'
+import createHttpError from 'http-errors'
 
 interface CreateOpenAIModerationOptions {
   apiSafetyCheck?: true
@@ -46,6 +47,11 @@ export const createOpenAIModeration = async (
       success: false,
       errorType: errorMessage,
     })
+    // A person is waiting on this check. The provider's status and message describe our account with
+    // it, not their request, and a 4xx would reach them as is and skip error reporting.
+    if (options?.apiSafetyCheck) {
+      throw createHttpError(503, 'Content moderation is unavailable', { cause: err })
+    }
     throw err
   }
 }

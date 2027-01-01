@@ -32,7 +32,6 @@ export default async function MyPodcastEpisodesHiddenPage({
         searchParams={searchParams}
         mediaType='audio'
         showHeading={false}
-        modalPathname='/my/podcast-episodes/hidden'
       />
     </div>
   )

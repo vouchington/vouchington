@@ -1,3 +1,4 @@
+import '@/test-helpers/components/path-breadcrumbs.mock-support'
 import { defaultTranslator } from '@/test-helpers/i18n/default-translator'
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
@@ -58,6 +59,22 @@ describe('CopyrightEuNoticeDetail', () => {
     expect(
       screen.queryByRole('link', { name: 'Complain about this decision' }),
     ).not.toBeInTheDocument()
+  })
+
+  it('leaves the claimant out of the heading while the notice has none', () => {
+    render(
+      <CopyrightEuNoticeDetail
+        t={defaultTranslator}
+        uiLocale='en-US'
+        notice={{
+          ...makeCopyrightEuParticipantNotice(),
+          claimant: null,
+          received_at: '2026-10-01T12:00:00Z',
+        }}
+      />,
+    )
+    expect(screen.getByText('EU DSA · 2026-10-01')).toBeInTheDocument()
+    expect(screen.queryByText(/Claimant unavailable/)).not.toBeInTheDocument()
   })
 
   it('shows the hosted use link and full complaint decision rationale', () => {

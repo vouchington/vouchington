@@ -16,7 +16,7 @@ export async function FollowedListsSection({
   const maxPages = readerEmptyPageLimit(process.env.READER_EMPTY_PAGE_LIMIT)
   const limit = readerPageSize(inline)
   const [page, config] = await Promise.all([
-    loadVisibleFeed(after => getFollowedFeed(after, limit, inline), undefined, maxPages, inline),
+    loadVisibleFeed(after => getFollowedFeed(after, limit), undefined, maxPages),
     getHackerNewsConfig(),
   ])
   return (

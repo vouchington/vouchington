@@ -51,3 +51,30 @@ export async function withRepeatableReadPostgresTransactionForTest<Result>(
 export async function assignPostgresTransactionIdForTest(query: TransactionQuery): Promise<void> {
   await query('/* assignTestPostgresTransactionId */ SELECT pg_current_xact_id()')
 }
+
+/** Wrap a borrowed TransactionQuery to count queries and peak concurrency in flight. */
+export function trackTransactionQueriesForTest(query: TransactionQuery): {
+  query: TransactionQuery
+  getStats: () => { queryCount: number; maxInFlight: number }
+} {
+  let inFlight = 0
+  let maxInFlight = 0
+  let queryCount = 0
+  const tracked = Object.assign(
+    async (input: Parameters<TransactionQuery>[0], values?: Parameters<TransactionQuery>[1]) => {
+      inFlight += 1
+      queryCount += 1
+      maxInFlight = Math.max(maxInFlight, inFlight)
+      try {
+        return await query(input, values)
+      } finally {
+        inFlight -= 1
+      }
+    },
+    { client: query.client },
+  ) as TransactionQuery
+  return {
+    query: tracked,
+    getStats: () => ({ queryCount, maxInFlight }),
+  }
+}

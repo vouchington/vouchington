@@ -12,6 +12,7 @@ import type { GrowthMetrics } from '@/types/growth-metrics'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { useUiLocale } from '@/lib/i18n/ui-locale-context'
 import { formatUtcDate } from '@ts-shared/utils/format'
+import { PathBreadcrumbs } from '@/components/shared/path-breadcrumbs'
 
 interface Props {
   metrics: GrowthMetrics
@@ -25,6 +26,7 @@ export default function GrowthDashboard({ metrics }: Props) {
       className='space-y-8'
       data-pw='localization-growth-dashboard'
     >
+      <PathBreadcrumbs title={t('extracted.growth.growthDashboard.growthDashboard_5f95c2d1')} />
       <div className='flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between pr-12'>
         <div>
           <h1

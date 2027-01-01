@@ -12,14 +12,12 @@ import {
 } from '@services/entity-fetch'
 import { labelAndMaskPosts } from '@services/content-provenance'
 import { getPostIdsByUrlIds } from '@services/posts/search/get-posts-by-url-ids'
-import { getRssFeedPageContent } from '@services/markdown/rss-feed-items'
+import { renderRssFeedItemContentHtml } from '@services/markdown/rss-feed-items'
 import type { PrivateUser } from '@services/users/types'
 
 export function newsFeedResponse(
   currentUser: PrivateUser,
-  rssFeedItemIds: string[],
-  includeContent: boolean | undefined,
-  allItemIds = rssFeedItemIds,
+  allItemIds: string[],
   storyPostIds: Record<string, string> = {},
 ) {
   const itemsPromise = getRssFeedItemByIdCachedBatch(allItemIds)
@@ -46,7 +44,7 @@ export function newsFeedResponse(
   })
   return {
     election_votes,
-    ...getRssFeedPageContent(itemsPromise, rssFeedItemIds, includeContent),
+    rss_feed_item_content_html: itemsPromise.then(renderRssFeedItemContentHtml),
     rss_feed_items: itemsPromise.then(items =>
       indexById(items.map(item => (item == null ? item : rssItemResponse(item)))),
     ),

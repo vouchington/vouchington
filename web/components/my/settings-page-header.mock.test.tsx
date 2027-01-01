@@ -20,8 +20,10 @@ describe('SettingsPageHeader', () => {
     )
 
     const title = screen.getByRole('heading', { level: 1, name: 'Display' })
-    const nav = screen.getByRole('navigation')
-    expect(title.compareDocumentPosition(nav) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    const trail = screen.getByRole('navigation', { name: 'breadcrumb' })
+    const tabs = screen.getAllByRole('navigation').find(nav => nav !== trail)!
+    expect(trail.compareDocumentPosition(title) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(title.compareDocumentPosition(tabs) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(screen.getByText('Customize your browsing experience')).toBeInTheDocument()
   })
 
@@ -30,6 +32,6 @@ describe('SettingsPageHeader', () => {
     render(<SettingsPageHeader title='Lists' />)
 
     expect(screen.getByRole('heading', { level: 1, name: 'Lists' })).toBeInTheDocument()
-    expect(screen.queryByRole('navigation')).toBeNull()
+    expect(screen.getByRole('navigation')).toHaveAccessibleName('breadcrumb')
   })
 })

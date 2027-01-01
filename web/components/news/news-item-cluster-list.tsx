@@ -12,6 +12,7 @@ import { EmptyState } from '@/components/shared/empty-state'
 import { useFeedStyle } from '@/lib/preferences/use-feed-style'
 import type { PaginatedListParams } from '@/hooks/use-paginated-list'
 import type { MediaListing } from '@/lib/view-models/media-listing'
+import { listedArticle } from '@/lib/view-models/listed-article'
 import { RssItemNavProvider } from '@/lib/rss-item-nav-provider'
 import { NewsItemClusterListRow } from './news-item-cluster-list-row'
 import { useNewsItemClusters, type NewsItemClusterData } from './use-news-item-clusters'
@@ -135,26 +136,38 @@ export function ArticleCardClusters<T extends MediaListing>({
       resetKey={news.resetKey}
       loadingMore={news.loadingMore}
       onLoadMore={news.handleLoadMore}
+      getArticle={id =>
+        listedArticle(
+          {
+            rss_feed_items: news.allItems,
+            rss_feed_item_elections: news.allElections,
+            rss_feed_item_content_html: news.allContentHtml,
+            rss_feed_item_thumbnail_url: news.allThumbnailUrls,
+            rss_feed_item_embeds: news.allEmbeds,
+            election_votes: news.allElectionVotes,
+            bookmarks: news.allBookmarks,
+          },
+          id,
+        )
+      }
     >
-      <InfiniteScroll
-        manual={manual}
-        hasNextPage={canLoadMore}
-        endCursor={news.endCursor}
-        onLoadMore={news.handleLoadMore}
-        loadingMore={news.loadingMore}
-        fetchError={news.fetchError}
-        clearError={news.clearError}
-        resetKey={news.resetKey}
-        itemCount={cards.length}
-        emptyState={reachedEnd ? null : emptyContent}
-      >
-        <HackerNewsReferencesProvider references={news.allHackerNewsReferences}>
+      <HackerNewsReferencesProvider references={news.allHackerNewsReferences}>
+        <InfiniteScroll
+          manual={manual}
+          hasNextPage={canLoadMore}
+          endCursor={news.endCursor}
+          onLoadMore={news.handleLoadMore}
+          loadingMore={news.loadingMore}
+          fetchError={news.fetchError}
+          clearError={news.clearError}
+          resetKey={news.resetKey}
+          itemCount={cards.length}
+          emptyState={reachedEnd ? null : emptyContent}
+        >
           {inline ? (
             <InlineReadingProvider
               viewerId={viewerId}
               batchLimit={data.bookmark_batch_limit}
-              clusters={news.visibleClusters}
-              expandedStoryIds={news.expandedStoryIds}
               contentHtml={news.allContentHtml}
             >
               {rows}
@@ -162,12 +175,12 @@ export function ArticleCardClusters<T extends MediaListing>({
           ) : (
             rows
           )}
-        </HackerNewsReferencesProvider>
-      </InfiniteScroll>
-      {reachedEnd && (
-        <p className='py-4 text-center text-sm text-muted-foreground'>{t('shared.listEnd')}</p>
-      )}
-      {modal === undefined ? children : modal}
+        </InfiniteScroll>
+        {reachedEnd && (
+          <p className='py-4 text-center text-sm text-muted-foreground'>{t('shared.listEnd')}</p>
+        )}
+        {modal === undefined ? children : modal}
+      </HackerNewsReferencesProvider>
     </RssItemNavProvider>
   )
 }

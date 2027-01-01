@@ -1,7 +1,7 @@
 'use client'
 
 import onError, { onSuccess } from '@/lib/on-error'
-import { requestNavigation } from '@/hooks/use-unsaved-changes'
+import { requestNavigation } from '@vouchington/react-unsaved-changes'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'

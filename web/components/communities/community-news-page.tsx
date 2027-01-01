@@ -60,7 +60,6 @@ export async function CommunityNewsPage({ filter, params, searchParams }: Commun
   const nextPageParams = {
     limit: readerPageSize(inline),
     feed_type: filter.feedType,
-    ...(inline ? { include_content: true } : {}),
     ...(resolvedSearchParams.unread === '1' ? { read: false } : {}),
     ...(q ? { q } : {}),
   }
@@ -75,7 +74,6 @@ export async function CommunityNewsPage({ filter, params, searchParams }: Commun
 
   const { community } = communityData
   const basePath = createCommunityPathname(community, '/news')
-  const pathname = filter.segment ? `${basePath}/${filter.segment}` : basePath
   const canDiscussInCommunity = Boolean(
     currentUser &&
     !community.archived_at &&
@@ -94,7 +92,6 @@ export async function CommunityNewsPage({ filter, params, searchParams }: Commun
 
   const modal = (
     <RssFeedItemModal
-      pathname={pathname}
       searchParams={resolvedSearchParams}
       communityDiscussionTarget={communityDiscussionTarget}
     />
@@ -134,7 +131,7 @@ export async function CommunityNewsPage({ filter, params, searchParams }: Commun
                 ? { list_kind: 'community_news', list_id: community.id }
                 : undefined
             }
-            data={projectMediaListing(newsData, inline)}
+            data={projectMediaListing(newsData)}
             inline={inline}
             nextPageEndpoint={`/api/v1/communities/${encodeURIComponent(community.slug)}/news`}
             nextPageParams={nextPageParams}
