@@ -1,4 +1,5 @@
-// The import rules need the uncommitted route selector module to exist.
+// The import rules need the uncommitted generated modules to exist.
+require('./generate-error-page-messages.mts')
 require('./generate-route-selectors.mts')
 
 /**
