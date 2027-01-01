@@ -62,19 +62,4 @@ if [ "$CI_SHARD" = budget ]; then
   exit "$status"
 fi
 
-read -r -a project_args <<<"$(node ci/forward-clock.mts project-args "$JOB")"
-shard_args=()
-case "$CI_SHARD" in
-  1/1) ;;
-  *) shard_args=(--shard "$CI_SHARD") ;;
-esac
-
-if [ "$JOB" = test-backend-unit ]; then
-  # Same worker split the regular backend-unit run uses.
-  export VITEST_BACKEND_MAX_WORKERS=3
-  unset VITEST_MAX_WORKERS
-fi
-
-# Date.now() reads the shifted CLOCK_REALTIME; the monotonic clock stays real so timers and
-# timeouts keep their real duration. The preload is exported above, before the migration.
-pnpm exec ./ci/with-node-test-options vitest run "${project_args[@]}" --config ci/forward-clock.vitest.config.mts "${shard_args[@]+"${shard_args[@]}"}"
+exec node ci/forward-clock-unit.mts "$CI_SHARD" "$VITEST_JUNIT_OUTPUT_FILE"
