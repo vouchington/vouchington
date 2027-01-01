@@ -3,6 +3,9 @@ import {
   countCapturedQueriesByAnnotation,
   withCapturedTestQueries,
   createTestPost,
+  createTestRssFeedItemWithUrl,
+  createTestRssFeedWithTiming,
+  createTestTopic,
   createTestUrlWithHostname,
   createTestUser,
   deleteTestPost,
@@ -37,6 +40,30 @@ describe('bookmark target authorization', () => {
     ])
     expect(queries).toHaveLength(1)
     expect(countCapturedQueriesByAnnotation(queries, 'getActiveUserIds')).toBe(1)
+  })
+
+  it('matches article bookmark targets by id in any case and keeps input order', async () => {
+    const viewer = await createTestUser()
+    const topic = await createTestTopic({
+      name: `Bookmark feed ${crypto.randomUUID()}`,
+      slug: `bookmark-feed-${crypto.randomUUID()}`,
+    })
+    const article = await createTestRssFeedItemWithUrl(await createTestRssFeedWithTiming(topic.id))
+    const upper = article.id.toUpperCase()
+    const inputs = [crypto.randomUUID(), upper, article.id].map(entityId => ({
+      entityType: 'rss_feed_item',
+      entityId,
+      predicate: 'save',
+    }))
+    const { result, queries } = await withCapturedTestQueries(() =>
+      prepareBookmarkActions(viewer, { kind: 'first_party' }, inputs),
+    )
+    expect(result).toMatchObject([
+      { status: 'rejected', reason: { status: 404 } },
+      { status: 'fulfilled', value: { targetId: upper } },
+      { status: 'fulfilled', value: { targetId: article.id } },
+    ])
+    expect(countCapturedQueriesByAnnotation(queries, 'getViewableRssFeedItemIds')).toBe(1)
   })
 
   it('checks delegated posts once and preserves duplicate positions and individual refusals', async () => {

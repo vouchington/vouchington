@@ -32,6 +32,52 @@ export async function filterRssFeedItemIdsByMediaType(
   return new Set(rows.map(row => row.id))
 }
 
+/**
+ * The ids `getRssFeedItemsByIdBatch` would return a row for, lowercased, without building the rows.
+ * Mirrors the row-dropping conditions of `view_rss_feed_items`: the item is live, and its primary
+ * source feed exists and has a live, unmerged owning topic (required by `view_rss_feeds` through
+ * `view_embedded_topics`). The primary feed is picked first, in the view's order, and only then
+ * checked, so a lower-ranked feed with a live topic never stands in.
+ */
+export async function getViewableRssFeedItemIds(
+  ids: string[],
+  options: QueryOptions = {},
+): Promise<Set<string>> {
+  if (ids.length === 0) return new Set()
+
+  for (const id of ids) {
+    if (!isUUID(id)) {
+      throw createError(422, `Invalid RSS feed item ID: ${id}`)
+    }
+  }
+
+  const { rows } = await read<{ id: string }>(
+    `/* getViewableRssFeedItemIds */
+    SELECT rss_feed_items.id
+    FROM rss_feed_items
+    WHERE rss_feed_items.id = ANY($1::uuid[])
+      AND rss_feed_items.deleted_at IS NULL
+      -- No source feed yields NULL, which rejects the item like a dead owning topic.
+      AND (
+        SELECT t.deleted_at IS NULL AND t.merged_into_topic_id IS NULL
+        FROM rss_feed_item_sources rfis
+        JOIN rss_feeds rf ON rf.id = rfis.rss_feed_id
+        JOIN topics t ON t.id = rf.topic_id
+        WHERE rfis.rss_feed_item_id = rss_feed_items.id
+          AND rf.deleted_at IS NULL
+        ORDER BY
+          rf.is_enabled DESC,
+          rf.is_discoverable DESC,
+          t.votes_score_sort DESC,
+          rfis.created_at ASC
+        LIMIT 1
+      )`,
+    [ids],
+    options,
+  )
+  return new Set(rows.map(row => row.id))
+}
+
 export const getRssFeedItemsByIdBatch = async (
   ids: string[],
   options: QueryOptions = {},

@@ -1,13 +1,40 @@
 import { randomUUID } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
 import {
+  addRssFeedItemSource,
   createTestRssFeedItemWithUrl,
   createTestRssFeedWithTiming,
   createTestTopic,
+  createTestUser,
+  deleteRssFeedsByIds,
   setRssFeedItemMediaType,
 } from '@voucha/test-helpers'
+import { mergeTopicForTest } from '@voucha/test-helpers/entities/topics/deletion'
+import { markTestTopicInactiveKeepingAliases } from '@voucha/test-helpers/publication-test-queries'
+import {
+  softDeleteTestRssFeed,
+  softDeleteTestRssFeedItem,
+} from '@voucha/test-helpers/entities/url-ranking'
 import { getRssFeedItemById } from './get.mts'
-import { filterRssFeedItemIdsByMediaType, getRssFeedItemsByIdBatch } from './get-batch.mts'
+import {
+  filterRssFeedItemIdsByMediaType,
+  getRssFeedItemsByIdBatch,
+  getViewableRssFeedItemIds,
+} from './get-batch.mts'
+
+async function createFeed() {
+  const topic = await createTestTopic({
+    name: `RSS viewable ${randomUUID()}`,
+    slug: `rss-viewable-${randomUUID()}`,
+  })
+  return { topicId: topic.id, feedId: await createTestRssFeedWithTiming(topic.id) }
+}
+
+async function createFeedItem() {
+  const feed = await createFeed()
+  const { id } = await createTestRssFeedItemWithUrl(feed.feedId)
+  return { ...feed, id }
+}
 
 describe('get-batch', () => {
   it('getRssFeedItemsByIdBatch returns empty array for empty input', async () => {
@@ -77,5 +104,64 @@ describe('filterRssFeedItemIdsByMediaType', () => {
     await expect(
       filterRssFeedItemIdsByMediaType([article.id, audio.id], 'article'),
     ).resolves.toEqual(new Set([article.id]))
+  })
+})
+
+describe('getViewableRssFeedItemIds', () => {
+  it('accepts exactly the items the full hydration returns', async () => {
+    const [live, deletedItem, noSource, deletedFeed, deletedTopic, mergedTopic] = await Promise.all(
+      [
+        createFeedItem(),
+        createFeedItem(),
+        createFeedItem(),
+        createFeedItem(),
+        createFeedItem(),
+        createFeedItem(),
+      ],
+    )
+    // The primary feed is chosen before its topic is checked: a later live feed never stands in.
+    const deadPrimary = await createFeedItem()
+    const deletedPrimary = await createFeedItem()
+    const [backup, survivor, destination, admin] = await Promise.all([
+      createFeed(),
+      createFeed(),
+      createFeed(),
+      createTestUser({ administrator: true }),
+    ])
+    await addRssFeedItemSource(backup.feedId, deadPrimary.id)
+    await addRssFeedItemSource(survivor.feedId, deletedPrimary.id)
+
+    await softDeleteTestRssFeedItem(deletedItem.id)
+    await deleteRssFeedsByIds([noSource.feedId])
+    await softDeleteTestRssFeed(deletedFeed.feedId)
+    await softDeleteTestRssFeed(deletedPrimary.feedId)
+    await markTestTopicInactiveKeepingAliases(deletedTopic.topicId)
+    await markTestTopicInactiveKeepingAliases(deadPrimary.topicId)
+    await mergeTopicForTest(mergedTopic.topicId, destination.topicId, admin.id)
+
+    const ids = [
+      live,
+      deletedItem,
+      noSource,
+      deletedFeed,
+      deletedTopic,
+      mergedTopic,
+      deadPrimary,
+      deletedPrimary,
+    ].map(item => item.id)
+    const [viewable, hydrated] = await Promise.all([
+      getViewableRssFeedItemIds([...ids, randomUUID()]),
+      getRssFeedItemsByIdBatch(ids),
+    ])
+
+    expect(viewable).toEqual(new Set([live.id, deletedPrimary.id]))
+    expect(new Set(hydrated.flatMap(item => (item ? [item.id] : [])))).toEqual(viewable)
+  })
+
+  it('returns an empty set for an empty id list and rejects an invalid id', async () => {
+    await expect(getViewableRssFeedItemIds([])).resolves.toEqual(new Set())
+    await expect(getViewableRssFeedItemIds(['not-a-uuid'])).rejects.toThrow(
+      'Invalid RSS feed item ID: not-a-uuid',
+    )
   })
 })
