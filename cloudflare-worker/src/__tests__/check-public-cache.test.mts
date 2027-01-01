@@ -1,7 +1,46 @@
 import { describe, expect, it, vi } from 'vitest'
 import metadata from '../../package.json' with { type: 'json' }
-import { checkPublicCache } from '../../scripts/sample-public-cache.mts'
+import { checkPublicCache, findStagingReview } from '../../scripts/sample-public-cache.mts'
 import { cacheResult } from '../cache-headers.mts'
+
+describe('staging review discovery', () => {
+  it('samples the returned review slug for both audiences without including it in reports', async () => {
+    const slug = await findStagingReview(async () =>
+      Response.json({ posts: { first: { post_type: 'review', slug: 'private-slug' } } }),
+    )
+    const send = vi.fn<typeof fetch>(async () => new Response(null, { status: 503 }))
+    const samples = await checkPublicCache(new URL('https://staging.voucha.ai'), send, slug)
+    expect(
+      send.mock.calls.filter(
+        ([url]) => url instanceof URL && url.pathname === '/review/private-slug',
+      ),
+    ).toHaveLength(4)
+    expect(
+      samples.filter(sample => sample.route === 'review').map(sample => sample.audience),
+    ).toEqual(['anon', 'bot'])
+    expect(JSON.stringify(samples)).not.toContain('private-slug')
+  })
+
+  it.each([
+    ['empty list', () => Response.json({ posts: {} })],
+    ['missing posts', () => Response.json({})],
+    [
+      'another type',
+      () => Response.json({ posts: { first: { post_type: 'discussion', slug: 'news' } } }),
+    ],
+    [
+      'invalid segment',
+      () => Response.json({ posts: { first: { post_type: 'review', slug: '../login' } } }),
+    ],
+    ['gate error', () => new Response('private', { status: 403 })],
+    [
+      'malformed response',
+      () => new Response('private', { headers: { 'content-type': 'application/json' } }),
+    ],
+  ] as const)('skips discovery on %s', async (_reason, response) => {
+    expect(await findStagingReview(async () => response())).toBeNull()
+  })
+})
 
 describe('deployed cache monitor', () => {
   it.each(['HIT', 'MISS', 'REJECTED', 'BYPASS', 'UNKNOWN', 'ERROR'])(
