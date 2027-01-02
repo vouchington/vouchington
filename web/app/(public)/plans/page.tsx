@@ -6,6 +6,8 @@ import { getCurrentUser } from '@/lib/auth/get-current-user'
 import { AboutVouchaAside } from '@/components/asides/about-voucha-aside'
 import { createPageMetadata } from '@/lib/seo/metadata'
 import { PageWithAside } from '@/components/page-with-aside'
+import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert'
+import { Button } from '@/components/ui/button'
 import { PlanCards } from '@/components/memberships/plan-cards'
 import { PlanComparisonTable } from '@/components/memberships/plan-comparison-table'
 import { PlanFAQ } from '@/components/memberships/plan-faq'
@@ -61,11 +63,31 @@ export default async function PlansPage() {
         <p className='mb-8 text-muted-foreground'>
           {t('extracted.plans.page.freeToJoinAndExploreGo_8729d09a')}
         </p>
-        <PlanCards
-          benefitCatalog={benefitCatalog}
-          plans={plans}
-          membership={membership}
-        />
+        {currentUser && membershipResult === null ? (
+          <Alert>
+            <AlertTitle>{t('extracted.membership.page.membership_9feceb93')}</AlertTitle>
+            <AlertDescription>{t('shared.section.loadFailed')}</AlertDescription>
+            <form
+              action='/plans'
+              method='get'
+              className='mt-3'
+            >
+              <Button
+                type='submit'
+                variant='outline'
+                data-pw='plans-retry-membership'
+              >
+                {t('extracted.app.error.tryAgain_d8b8392e')}
+              </Button>
+            </form>
+          </Alert>
+        ) : (
+          <PlanCards
+            benefitCatalog={benefitCatalog}
+            plans={plans}
+            membership={membership}
+          />
+        )}
         <div className='mt-12 space-y-10'>
           <PlanComparisonTable
             benefitCatalog={benefitCatalog}
