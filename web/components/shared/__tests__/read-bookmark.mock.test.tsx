@@ -15,6 +15,10 @@ import { OpenedReadBookmark } from '../read-bookmark'
 import { UnreadFilter } from '../unread-filter'
 import { AuthContext } from '@/lib/auth/context'
 import { toClientAuthUser } from '@/lib/auth/client-auth-user'
+import { Navigation } from '@/components/rss-feed-items/rss-item-navigation-context'
+import { RssFeedItemModalShell } from '@/components/rss-feed-items/rss-feed-item-modal-shell'
+import { PostDetailInEnglish } from '@/test-helpers/components/posts/post-detail-in-english'
+import { basePost } from '@/test-helpers/components/posts/post-detail-rendering-fixture'
 
 const nav = createNavMock()
 vi.mock(import('next/navigation'), () => navMockModule)
@@ -36,7 +40,6 @@ describe('read bookmarks', () => {
   it.each([
     ['card', 0],
     ['list row', 1],
-    ['detail view', 2],
   ] as const)('keeps focus in the %s when all copies lose Mark unread', async (_, index) => {
     mockBookmarkEntity.mockResolvedValue({})
     mockUnbookmarkEntity.mockResolvedValue({})
@@ -56,16 +59,11 @@ describe('read bookmarks', () => {
             entity_label: 'Saved article',
           }}
         />
-        <article
-          data-read-focus=''
-          tabIndex={-1}
-        >
-          <OpenedReadBookmark
-            type='rss_feed_item'
-            id='article'
-            initialRead={false}
-          />
-        </article>
+        <OpenedReadBookmark
+          type='rss_feed_item'
+          id='article'
+          initialRead={false}
+        />
       </AuthContext>,
     )
     const buttons = await screen.findAllByRole('button', { name: 'Mark unread' })
@@ -81,6 +79,47 @@ describe('read bookmarks', () => {
     await waitFor(() => expect(container).toHaveFocus())
     expect(mockUnbookmarkEntity).toHaveBeenCalledExactlyOnceWith('rss_feed_item', 'article', 'read')
   })
+
+  it.each(['post', 'rss_feed_item'] as const)(
+    'returns focus to the %s detail after Mark unread',
+    async type => {
+      mockUnbookmarkEntity.mockResolvedValue({})
+      render(
+        <AuthContext value={viewer}>
+          {type === 'post' ? (
+            <PostDetailInEnglish
+              post={basePost}
+              html='<p>Post</p>'
+              initialRead
+            />
+          ) : (
+            <Navigation value={{ push: nav.push }}>
+              <RssFeedItemModalShell
+                currentItemId='article'
+                closeUrl='/'
+                title='Article'
+                actions={
+                  <OpenedReadBookmark
+                    type={type}
+                    id='article'
+                    initialRead
+                  />
+                }
+              >
+                Article content
+              </RssFeedItemModalShell>
+            </Navigation>
+          )}
+        </AuthContext>,
+      )
+      const button = screen.getByRole('button', { name: 'Mark unread' })
+      const detail = button.closest('[data-read-focus]')
+      button.focus()
+      fireEvent.click(button)
+      await waitFor(() => expect(button).not.toBeInTheDocument())
+      await waitFor(() => expect(detail).toHaveFocus())
+    },
+  )
 
   it.each(['post', 'rss_feed_item'] as const)('skips %s writes during suspension', type => {
     const currentUser = toClientAuthUser({

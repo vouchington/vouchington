@@ -15,8 +15,9 @@ export function useInlineReadBatches(viewerId: string | undefined, batchLimit?: 
   const { read_batch_size, read_delay_ms } = useContentLimits()?.reader ?? DEFAULT_READER_LIMITS
   const [marked, setMarked] = useState<ReadonlySet<string>>(new Set())
   const add = useRef<((id: string) => void) | null>(null)
-  const reportError = useEffectEvent((err: unknown) => {
+  const reportError = useEffectEvent((err: unknown, disposed: boolean) => {
     onError(err, {
+      display: disposed ? 'inline' : 'toast',
       fallback: t('extracted.api.errorHelpers.anErrorOccurredPleaseTryAgain_9c170dda'),
     })
   })
@@ -51,7 +52,7 @@ export function useInlineReadBatches(viewerId: string | undefined, batchLimit?: 
       const ids = [...pending].slice(0, batchSize)
       for (const id of ids) pending.delete(id)
       return saveInlineReadBatch(viewerId, ids).catch((err: unknown) => {
-        if (!disposed) reportError(err)
+        reportError(err, disposed)
       })
     }
 

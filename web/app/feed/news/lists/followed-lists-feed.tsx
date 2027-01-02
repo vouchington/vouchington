@@ -2,6 +2,8 @@
 
 import { useState, type ReactNode } from 'react'
 import Link from 'next/link'
+import { useSearchParams } from 'next/navigation'
+import { parseRssItemId, RSS_ITEM_PARAM } from '@/lib/rss-item-modal'
 import { ListIcon } from 'lucide-react'
 import { formatUtcDate } from '@ts-shared/utils/format'
 import { EmptyState } from '@/components/shared/empty-state'
@@ -49,6 +51,9 @@ export function FollowedListsFeed({
   children?: ReactNode
 }) {
   const t = useTranslations()
+  // The open article counts cursor requests itself, including pages containing only posts.
+  // Leave the multi-page scan to the list's own Load more button.
+  const article = parseRssItemId(useSearchParams()?.get(RSS_ITEM_PARAM))
   const [hiddenPostIds, setHiddenPostIds] = useState(() => new Set<string>())
   return (
     <NewsItemClusterList
@@ -61,7 +66,7 @@ export function FollowedListsFeed({
         loadVisibleFeed(
           after => getPaginatedPage<ListsFeedResponseBody>(endpoint, { ...params, after }),
           typeof params.after === 'string' ? params.after : undefined,
-          maxPages,
+          article ? 1 : maxPages,
         )
       }
       emptyState={

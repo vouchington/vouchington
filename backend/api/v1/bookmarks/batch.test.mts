@@ -43,6 +43,37 @@ describe('PUT /api/v1/bookmarks/batch', () => {
     for (const listing of listings) expect(listing.body.bookmark_batch_limit).toBe(1)
   })
 
+  it('reloads unconfirmed items as unread if a page closed before retrying a lowered limit', async () => {
+    const [reader, topic] = await Promise.all([createTestUser(), createTestTopic()])
+    const feedId = await createTestRssFeedWithTiming(topic.id)
+    const [first, second] = await Promise.all([
+      createTestRssFeedItemWithUrl(feedId),
+      createTestRssFeedItemWithUrl(feedId),
+    ])
+    const request = createRequest()
+    await request.authenticateAs(reader)
+    const load = () =>
+      request.get(`/api/v1/rss-feed-items?media_type=article&topics=${topic.id}`).expect(200)
+    const mark = (ids: string[]) =>
+      request.put(ENDPOINT).set('X-Expected-Viewer-Id', reader.id).send(readBatch(ids))
+    expect((await load()).body.bookmark_batch_limit).toBeGreaterThanOrEqual(2)
+    onTestFinished(
+      overrideDynamicConfigFieldsForTest(bookmarksWorkConfig, { set_bookmark_max_targets: 1 }),
+    )
+    await mark([first.id, second.id]).expect(422).expect('X-Bookmark-Batch-Limit', '1')
+    const { body } = await load()
+    expect(body.bookmark_batch_limit).toBe(1)
+    for (const id of [first.id, second.id]) {
+      expect(body.rss_feed_items[id]).toBeDefined()
+      expect(body.bookmarks[id]?.read).toBeFalsy()
+    }
+    await mark([first.id]).expect(200)
+    await mark([second.id]).expect(200)
+    const saved = await load()
+    expect(saved.body.bookmarks[first.id].read).toBe(true)
+    expect(saved.body.bookmarks[second.id].read).toBe(true)
+  })
+
   it('sets two read bookmarks in one batch and skips an unavailable item', async () => {
     const [reader, topic] = await Promise.all([createTestUser(), createTestTopic()])
     const feedId = await createTestRssFeedWithTiming(topic.id)

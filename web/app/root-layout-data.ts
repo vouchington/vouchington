@@ -25,8 +25,8 @@ export async function loadRootLayoutData() {
     headers(),
     getResolvedUiLocale(),
     getGlobalServerFeatureFlags(),
-    // Forms only use these caps to warn early; the server enforces them on every write, so a
-    // failed read degrades to no client-side cap instead of failing the page.
+    // If this read fails, forms skip early warnings and the client reader uses defaults.
+    // The server still enforces write limits.
     getContentLimits().catch((err: unknown) => {
       Sentry.captureException(err)
       return null
