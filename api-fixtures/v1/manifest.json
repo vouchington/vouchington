@@ -36580,7 +36580,7 @@
     },
     "GET:/api/v1/lists/:id/items": {
       "bodyKind": "content",
-      "hash": "ad25d0972de9799e7c2e53fa538854526ffc80500de5e7c368fdded443ae39bd",
+      "hash": "ed7098698b4b5d4ef6a0361116c1cae7234a07c2ada47741de12663cc799469b",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "GET",
@@ -36666,12 +36666,6 @@
                 "required": true,
                 "schema": {
                   "type": "number"
-                }
-              },
-              "path": {
-                "required": true,
-                "schema": {
-                  "type": "string"
                 }
               }
             },
@@ -36942,7 +36936,7 @@
     },
     "GET:/api/v1/lists/feed": {
       "bodyKind": "content",
-      "hash": "7fdbd8f6fa97ffb24ea10141ce3f3b1248a7a5a86fa370037e60f3ad6e35a95d",
+      "hash": "d634eb5df0270f7633d41b9a394edbe41252c1c16ee0dbac33d252e602757fb3",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "GET",
@@ -37034,12 +37028,6 @@
                 "required": true,
                 "schema": {
                   "type": "number"
-                }
-              },
-              "path": {
-                "required": true,
-                "schema": {
-                  "type": "string"
                 }
               }
             },
@@ -128797,7 +128785,7 @@
       "migratedFrom": ["web/lib/api/server/lists.ts"],
       "path": "/api/v1/lists/feed",
       "responseSchema": {
-        "hash": "9fc72b91b23922cc5657f473b498254990763fc2b49a21699d05ccdf84d786f5",
+        "hash": "7ae91c6c9db94eddb36371d0ac8aefa369435813ccec13e3cf4b13cd6274262e",
         "key": "native.followed-list-feed.default"
       },
       "route": {
@@ -128821,7 +128809,7 @@
         "limit": "25"
       },
       "responseSchema": {
-        "hash": "88665294e9e480ab246ddcecbfef6795fd464bcf6af78863658c36de4569b070",
+        "hash": "97e552cf4d306b74bb6e18126d09a0684551637759d35d02bf0ba2d24d19abfe",
         "key": "native.list-items.default"
       },
       "route": {

@@ -1,6 +1,7 @@
 import { notFound } from 'next/navigation'
 import { getCurrentUser } from '@/lib/auth/get-current-user'
 import { getUserShares } from '@/lib/api/server/user-shares'
+import { projectShares } from '@/lib/view-models/list-cards'
 import { getUserProfile, GET_USER_PROFILE_WITH_BIO } from '@/lib/api/server/users'
 import { generateUserSubpageMetadata } from '@/lib/users/user-subpage-metadata'
 import { getTranslations } from '@/lib/i18n/get-translations'
@@ -73,7 +74,7 @@ export default async function SharedPage({
       </div>
       <HackerNewsConfigProvider initialConfig={config}>
         <SharedItems
-          page={page}
+          page={projectShares(page, owner)}
           sharer={{
             id: profile.user.id,
             username: profile.user.username,

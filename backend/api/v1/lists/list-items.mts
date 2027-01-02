@@ -1,5 +1,4 @@
-import { mixedFeedResponse } from '../../mixed-feed-response.mts'
-import { getPostPagePath, getPostCommentPagePath } from '@ts-shared/utils/post-paths'
+import { listCardsResponse } from '../../mixed-feed-response.mts'
 import { setAnonymousPublicCacheHeaders } from '../../cache-headers.mts'
 import { clampAnonLimit, getPaginationLimits } from '@services/pagination'
 import app from '../../app.mts'
@@ -64,28 +63,12 @@ app.route('/api/v1/lists/:id/items').get(async (ctx: Context) => {
     ...(read !== undefined && currentUser ? { read } : {}),
   })
 
-  const feed = mixedFeedResponse(currentUser, result.results)
-  const listItems = feed.posts.then(posts =>
-    Object.fromEntries(
-      result.results.map(({ root_post_type, ...item }) => {
-        const post = posts[item.entity_id]
-        const path =
-          item.item_type === 'rss_feed_item'
-            ? `/news?rss_item=${item.entity_id}`
-            : post?.post_type === 'comment' && post.root_post_id && root_post_type
-              ? getPostCommentPagePath(root_post_type, post.root_post_id, item.entity_id)
-              : getPostPagePath(root_post_type ?? 'discussion', item.entity_id)
-        return [item.id, { ...item, path }]
-      }),
-    ),
-  )
   ctx.setType('json')
   await ctx.pipeline(
     streamJsonObject<Record<string, unknown>>({
       results: result.results.map(i => ({ __entity_type: 'list_item' as const, id: i.id })),
       page_info: result.page_info,
-      list_items: listItems,
-      ...feed,
+      ...listCardsResponse(currentUser, result.results),
     }),
   )
 })

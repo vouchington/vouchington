@@ -5,10 +5,17 @@ import {
   createOpenAIModerationResponse,
   createTestUser,
   createTestPost,
+  createTestTopic,
+  createTestRssFeedWithTiming,
+  createTestRssFeedItemWithUrl,
 } from '@voucha/test-helpers'
 import { optionArgs, callStructuredMcpTool } from '@voucha/test-helpers/mcp-tool-contract'
 import { createRequest } from '@voucha/test-helpers/api/server'
-import { sharePostWithFollowers, deleteShare } from '@services/follower-distributions'
+import {
+  sharePostWithFollowers,
+  shareRssFeedItemWithFollowers,
+  deleteShare,
+} from '@services/follower-distributions'
 
 describe('read_users.shares', () => {
   it('returns only the distribution, date and wrapped note when the author blocks the sharer', async () => {
@@ -40,9 +47,12 @@ describe('read_users.shares', () => {
     ])
   })
 
-  it('returns the same public share as REST and immediately drops a withdrawn share', async () => {
+  it('returns the same public targets as REST and immediately drops a withdrawn share', async () => {
     const [owner, reader] = await Promise.all([createTestUser(), createTestUser()])
-    const post = await createTestPost({ user: reader, privacy: 'public' })
+    const post = await createTestPost({ user: reader, privacy: 'public', post_type: 'article' })
+    const topic = await createTestTopic()
+    const item = await createTestRssFeedItemWithUrl(await createTestRssFeedWithTiming(topic.id))
+    await shareRssFeedItemWithFollowers(owner, item.id)
     const { distribution_id } = await sharePostWithFollowers(owner, post.id)
     const readShares = () =>
       callStructuredMcpTool(
@@ -52,12 +62,21 @@ describe('read_users.shares', () => {
         ['users:read'],
       )
     const page = await createRequest().get(`/api/v1/users/${owner.id}/shares`).expect(200)
-    expect(page.body.results).toHaveLength(1)
-    expect(await readShares()).toMatchObject({
-      success: true,
-      results: [{ id: page.body.results[0].id, entity_id: post.id, note: null }],
-    })
+    const targets = [
+      {
+        id: distribution_id,
+        entity_id: post.id,
+        entity_type: 'post',
+        post_type: 'article',
+        note: null,
+      },
+      { entity_id: item.id, entity_type: 'rss_feed_item', note: null },
+    ]
+    expect(page.body.results).toMatchObject(targets)
+    const tool = await readShares()
+    expect(tool).toMatchObject({ success: true, results: targets })
+    for (const row of tool.results as unknown[]) expect(row).not.toHaveProperty('path')
     await deleteShare(owner.id, distribution_id)
-    expect(await readShares()).toMatchObject({ success: true, results: [] })
+    expect(await readShares()).toMatchObject({ success: true, results: [targets[1]] })
   })
 })

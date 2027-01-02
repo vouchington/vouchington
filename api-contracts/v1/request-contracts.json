@@ -57262,16 +57262,39 @@
                   "entity_id",
                   "entity_type",
                   "title",
-                  "path"
+                  "post_type"
                 ],
                 "properties": {
                   "id": { "type": "string", "format": "uuid" },
                   "shared_at": { "type": "string", "format": "date-time" },
                   "note": { "anyOf": [{ "type": "string" }, { "type": "null" }] },
                   "entity_id": { "type": "string", "format": "uuid" },
-                  "entity_type": { "enum": ["post", "rss_feed_item"] },
+                  "entity_type": { "const": "post" },
                   "title": { "type": "string" },
-                  "path": { "type": "string" }
+                  "post_type": {
+                    "enum": [
+                      "article",
+                      "blog_post",
+                      "discussion",
+                      "experience",
+                      "link",
+                      "review",
+                      "story"
+                    ]
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["id", "shared_at", "note", "entity_id", "entity_type", "title"],
+                "properties": {
+                  "id": { "type": "string", "format": "uuid" },
+                  "shared_at": { "type": "string", "format": "date-time" },
+                  "note": { "anyOf": [{ "type": "string" }, { "type": "null" }] },
+                  "entity_id": { "type": "string", "format": "uuid" },
+                  "entity_type": { "const": "rss_feed_item" },
+                  "title": { "type": "string" }
                 }
               },
               {

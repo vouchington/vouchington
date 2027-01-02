@@ -3,7 +3,7 @@ import { prepareQueryForValidation } from '@modules/pagination/prepare-query'
 import { searchFollowedFeed } from '@services/lists'
 import { isAdminUser } from '@services/users'
 import { defineQueryContract, queryInteger, queryString } from '@vouchington/pagination'
-import { mixedFeedResponse } from '../../mixed-feed-response.mts'
+import { listCardsResponse } from '../../mixed-feed-response.mts'
 import { setPrivateNoStoreCacheHeaders } from '../../cache-headers.mts'
 import { apiQuery } from '../../api-query-contract.mts'
 import app from '../../app.mts'
@@ -29,9 +29,8 @@ app.route('/api/v1/lists/feed').get(async (ctx: Context) => {
   await ctx.pipeline(
     streamJsonObject<Record<string, unknown>>({
       results: page.results.map(({ id }) => ({ __entity_type: 'list_item', id })),
-      list_items: Object.fromEntries(page.results.map(item => [item.id, item])),
       page_info: page.page_info,
-      ...mixedFeedResponse(currentUser, page.results),
+      ...listCardsResponse(currentUser, page.results),
     }),
   )
 })

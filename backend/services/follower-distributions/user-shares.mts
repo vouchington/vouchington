@@ -9,7 +9,7 @@ import { visibleRssText } from '@modules/utils'
 import { clampLimit, clampAnonLimit } from '@services/pagination'
 import { visibleSharerQuery } from '@services/users/visible-sharer'
 import type { BasicUser, UserPrivacyAudience } from '@services/users/types'
-import { getPostPagePath } from '@ts-shared/utils/post-paths'
+import type { PostType } from '@services/posts/types'
 import createError from 'http-errors'
 import sql from 'sql-template-strings'
 import { getFollowerDistributionsWorkLimit } from './work-limits.mts'
@@ -20,7 +20,7 @@ type Row = {
   shared_at: Date | null
   note: string | null
   entity_id: string | null
-  post_type: string | null
+  post_type: Exclude<PostType, 'comment' | 'topic_recommendation'> | null
   title: string | null
   is_owner: boolean | null
   has_older_after_limit: boolean | null
@@ -124,11 +124,10 @@ export async function getUserShares(
     return {
       ...share,
       entity_id: row.entity_id,
-      entity_type: row.post_type ? ('post' as const) : ('rss_feed_item' as const),
+      ...(row.post_type
+        ? { entity_type: 'post' as const, post_type: row.post_type }
+        : { entity_type: 'rss_feed_item' as const }),
       title: (row.post_type ? row.title.trim() : visibleRssText(row.title)) || row.entity_id,
-      path: row.post_type
-        ? getPostPagePath(row.post_type, row.entity_id)
-        : `/news?rss_item=${row.entity_id}`,
     }
   })
   const hasNextPage = visible.length > limit || stoppedAt !== undefined

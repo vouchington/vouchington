@@ -19,8 +19,7 @@
       "list_id": "list-1",
       "list_name": "Reading",
       "media_type": "article",
-      "order_index": 0,
-      "path": "/news?rss_item=item-1"
+      "order_index": 0
     }
   },
   "page_info": {

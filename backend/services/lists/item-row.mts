@@ -1,6 +1,25 @@
 import type { ListItem, ListItemType } from './types.mts'
 import assert from 'node:assert/strict'
 import { generateExcerpt } from '@vouchington/utils/format'
+import type { PostType } from '@voucha/types/entities/post'
+
+// Both list queries already join the root. Enrich only the visible, hydrated
+// replies, without changing cached posts or adding rows to either response.
+export function withListCommentRoots<T extends { post_type: PostType }>(
+  posts: Record<string, T>,
+  items: { entity_id: string; root_post_type?: PostType }[],
+): Record<string, T & { root_post_type?: PostType }> {
+  const roots = new Map(items.map(item => [item.entity_id, item.root_post_type]))
+  return Object.fromEntries(
+    Object.entries(posts).map(([id, post]) => {
+      const root_post_type = roots.get(id)
+      return [
+        id,
+        post.post_type === 'comment' && root_post_type ? { ...post, root_post_type } : post,
+      ]
+    }),
+  )
+}
 
 export function rowToListItem(row: Record<string, unknown>, itemType: ListItemType): ListItem {
   const entityLabel = row.entity_label

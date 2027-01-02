@@ -1,19 +1,15 @@
 import { getUserShares } from '@services/follower-distributions/user-shares'
 import { wrapExternalContent, sanitizePromptInjection } from '@jongleberry/vurst-prompt'
-import { outcomeSchema, objectSchema } from '@vouchington/mcp-server/schema'
+import { outcomeSchema, routePropertySchema } from '@vouchington/mcp-server/schema'
 import type { MergedToolSource } from './create-merged-tool.mts'
 import { userReferenceSchema } from './entity-reference-schema.mts'
-import { pageInputProperties, pageProperties } from './mcp-read-output.mts'
-import { componentSchema } from './route-response-schema.mts'
+import { pageInputProperties, pageInfoSchema } from './mcp-read-output.mts'
+import { componentSchema, routeResponseSchema } from './route-response-schema.mts'
 
 type Input = { user_id: string; limit?: number; after?: string }
 type Result = Awaited<ReturnType<typeof getUserShares>> & { success: true }
 
-const shareFields = {
-  id: { type: 'string' },
-  shared_at: { type: 'string' },
-  note: { type: ['string', 'null'] },
-}
+const API = { method: 'GET', path: '/api/v1/users/:idOrSlug/shares' } as const
 
 const tool: MergedToolSource<Input, Result> = {
   schema: {
@@ -33,21 +29,11 @@ const tool: MergedToolSource<Input, Result> = {
     title: 'Read user shares',
     requiredScopes: ['users:read'],
     annotations: { readOnlyHint: true },
-    api: [{ method: 'GET', path: '/api/v1/users/:idOrSlug/shares' }],
+    api: [API],
     outputSchema: outcomeSchema('success', {
       shares_visibility: componentSchema('UserPrivacyAudience'),
-      ...pageProperties({
-        oneOf: [
-          objectSchema({
-            ...shareFields,
-            entity_id: { type: 'string' },
-            entity_type: { enum: ['post', 'rss_feed_item'] },
-            title: { type: 'string' },
-            path: { type: 'string' },
-          }),
-          objectSchema({ ...shareFields, unavailable: { const: true } }),
-        ],
-      }),
+      results: routePropertySchema(routeResponseSchema(API), 'results'),
+      page_info: pageInfoSchema(),
     }),
   },
   function:

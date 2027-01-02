@@ -36,7 +36,6 @@ export const MixedReadingList: Story = {
             item_type: 'rss_feed_item',
             entity_id: newsItems[0]!.id,
             order_index: 0,
-            path: '/news',
           },
           discussion: {
             ...shared,
@@ -44,7 +43,6 @@ export const MixedReadingList: Story = {
             item_type: 'post',
             entity_id: posts[0]!.id,
             order_index: 1,
-            path: '/posts',
           },
         },
       },

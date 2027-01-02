@@ -93,7 +93,6 @@ describe('list item mutation label protection — real DB', () => {
       ...added.list_item,
       entity_label: title,
       is_read: false,
-      path: `/discussion/${postId}`,
     })
   })
 })

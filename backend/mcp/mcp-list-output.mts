@@ -117,7 +117,6 @@ export const mcpFeedItemSchema = () =>
     {
       ...pickProperties('ListItem', LIST_ITEM_FIELDS),
       list_name: { type: 'string' },
-      path: { type: 'string' },
     },
     ['is_read'],
   )

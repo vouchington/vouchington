@@ -8,10 +8,9 @@ import { NewsItemClusterList } from '@/components/news/news-item-cluster-list'
 import { PostCard } from '@/components/posts/post-card'
 import { useUiLocale } from '@/lib/i18n/ui-locale-context'
 import { listHref } from '@/lib/links/entity-href'
-import type { ListCardsPage, projectShares } from '@/lib/view-models/list-cards'
-import type { ProfileShare } from '@/lib/api/server/user-shares'
+import type { ListCardsPage, SharedCardsPage } from '@/lib/view-models/list-cards'
 
-type CardsPage = ListCardsPage | ReturnType<typeof projectShares>
+type CardsPage = ListCardsPage | SharedCardsPage
 
 function ListByline({ entry }: { entry: ListCardsPage['entries'][number] }) {
   const locale = useUiLocale()
@@ -37,7 +36,7 @@ type Props<T extends CardsPage> = Omit<
   ComponentProps<typeof NewsItemClusterList<T>>,
   'renderRows'
 > & {
-  renderShare?: (share: ProfileShare) => ReactNode
+  renderShare?: (share: SharedCardsPage['entries'][number]) => ReactNode
   detail?: boolean
 }
 
@@ -54,11 +53,11 @@ export function MixedCardList<T extends CardsPage>({ renderShare, detail, ...pro
         for (const page of pages) {
           for (const entry of page.entries) {
             // A profile can have distinct shares of one item. Each has its own withdrawal action.
-            const key = 'share' in entry ? entry.id : `${entry.item_type}:${entry.entity_id}`
+            const key = 'shared_at' in entry ? entry.id : `${entry.item_type}:${entry.entity_id}`
             if (seen.has(key)) continue
             seen.add(key)
             const attribution =
-              'share' in entry ? renderShare?.(entry.share) : <ListByline entry={entry} />
+              'shared_at' in entry ? renderShare?.(entry) : <ListByline entry={entry} />
             let card: ReactNode
             if (entry.item_type === 'unavailable') {
               card = attribution
@@ -75,7 +74,7 @@ export function MixedCardList<T extends CardsPage>({ renderShare, detail, ...pro
                   key={key}
                   attribution={attribution}
                   post={post}
-                  commentHref={post.post_type === 'comment' ? entry.commentHref : undefined}
+                  commentHref={'commentHref' in entry ? entry.commentHref : undefined}
                   priority={cards.length === 0}
                   metrics={page.posts_metrics[id]}
                   election={page.post_elections?.[id]}

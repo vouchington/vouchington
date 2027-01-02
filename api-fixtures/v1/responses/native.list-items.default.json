@@ -18,8 +18,7 @@
       "item_type": "rss_feed_item",
       "list_id": "list-1",
       "media_type": "article",
-      "order_index": 0,
-      "path": "/news?rss_item=item-1"
+      "order_index": 0
     },
     "list-item-2": {
       "__entity_type": "list_item",
@@ -31,8 +30,7 @@
       "item_type": "post",
       "list_id": "list-1",
       "media_type": null,
-      "order_index": 1,
-      "path": "/discussion/post-1"
+      "order_index": 1
     }
   },
   "page_info": {
