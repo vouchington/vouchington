@@ -4,8 +4,9 @@ import { PageHeader } from '@/components/shared/page-header'
 import { PageWithAside } from '@/components/page-with-aside'
 import { Button } from '@/components/ui/button'
 import { getMyMessages } from '@/lib/api/server/messages'
+import type { DirectConversation } from '@/types/messages'
 import { translatedNoIndexMetadata } from '@/lib/seo/translated-metadata'
-import { MessagesInboxClient } from './messages-inbox-client'
+import { MessagesInboxClient, type MessagesInboxConversation } from './messages-inbox-client'
 import { getCurrentUser } from '@/lib/auth/get-current-user'
 import { buildBreadcrumbsForPath } from '@/lib/navigation/breadcrumbs'
 import { getTranslations } from '@/lib/i18n/get-translations'
@@ -15,14 +16,23 @@ export const generateMetadata = translatedNoIndexMetadata(
   'extracted.messages.page.messages_04d7b483',
 )
 
+function projectInboxConversation(conversation: DirectConversation): MessagesInboxConversation {
+  return {
+    id: conversation.id,
+    title: conversation.title,
+    updated_at: conversation.updated_at,
+    participant_usernames: conversation.participant_usernames ?? [],
+  }
+}
+
 export default async function MessagesPage() {
   const [t, currentUser] = await Promise.all([getTranslations(), getCurrentUser()])
-  let initialConversations: Awaited<ReturnType<typeof getMyMessages>>['results'] = []
+  let initialConversations: MessagesInboxConversation[] = []
   let initialHasMore = false
   let initialEndCursor: string | null = null
   try {
     const response = await getMyMessages()
-    initialConversations = response.results
+    initialConversations = response.results.map(projectInboxConversation)
     initialHasMore = response.page_info.has_next_page
     initialEndCursor = response.page_info.end_cursor
   } catch {
