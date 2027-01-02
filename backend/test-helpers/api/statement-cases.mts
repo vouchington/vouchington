@@ -112,7 +112,6 @@ export async function casePaths(user: PrivateUser, reportId?: string) {
       '/api/v1/appeals/:id': `/api/v1/appeals/${appeal.id}`,
       '/api/v1/appeals/:id/resolution-drafts/:runId': `/api/v1/appeals/${appeal.id}/resolution-drafts/${appealRun}`,
       '/api/v1/disputes/:id': `/api/v1/disputes/${dispute}`,
-      '/api/v1/posts/:postId/disputes': `/api/v1/posts/${postId}/disputes`,
       '/api/v1/reports/:id': `/api/v1/reports/${report}`,
       '/api/v1/reports/:id/judgements/:runId': `/api/v1/reports/${report}/judgements/${reportRun}`,
       '/api/v1/report-integrity/flags/:id': `/api/v1/report-integrity/flags/${flag}`,

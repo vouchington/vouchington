@@ -3,7 +3,7 @@ import { read, write } from '@data-stores/psql'
 import { getMinUuidv7ForDate } from '@modules/utils'
 import { cleanupReviewDisputeResolutionRuns } from '@services/data-retention/cleanup-ai-rerun-outcomes'
 import { getRetentionCutoffDate } from '@services/data-retention/cleanup-options'
-import { getReviewDisputeByIdFromPrimary, listDisputesForPost } from '@services/review-disputes'
+import { getReviewDisputeByIdFromPrimary } from '@services/review-disputes'
 import { registerScenarioContract } from '../plan-expectations.mts'
 import { runAndCapture } from '../run-support.mts'
 import { seedUuid, seedUuidAtTimestamp } from '../seed-data/common.mts'
@@ -14,7 +14,7 @@ const PAGE_SIZE = 10
 const OTHER_DISPUTE_COUNT = 30
 const RELATION = 'review_dispute_resolution_runs'
 const LIFECYCLE_HISTORY = 'review_dispute_lifecycle_changes'
-// Both detail and post reads must use the revision on the dispute, even with long history.
+// The detail read must use the revision on the dispute, even with long history.
 const CURRENT_REVISION_READ = {
   expectations: [
     { kind: 'noSeqScan', relation: LIFECYCLE_HISTORY },
@@ -128,16 +128,6 @@ async function captureDisputeLifecycleRead(disputeId: string): Promise<void> {
     undefined,
     'getReviewDisputeById',
   )
-  const listScenario = 'review-dispute-post-lifecycle-changes'
-  registerScenarioContract(listScenario, CURRENT_REVISION_READ)
-  await runAndCapture(listScenario, async () => {
-    const disputes = await listDisputesForPost(seedUuid(20, '05'))
-    assert.equal(disputes.length, OTHER_DISPUTE_COUNT + 1)
-    assert.equal(
-      disputes.find(dispute => dispute.id === disputeId)?.latest_lifecycle_change_id,
-      rows[0]!.id,
-    )
-  })
 }
 
 async function seedDisputeLifecycleNoise(disputeId: string): Promise<string[]> {

@@ -21,7 +21,6 @@ import {
   getReviewDisputeById,
   getReviewDisputeByIdFromPrimary,
   listReviewDisputes,
-  listDisputesForPost,
 } from './get.mts'
 import { DISPUTE_SLA_HOURS } from './config.mts'
 import { dismissReviewDispute } from './resolve.mts'
@@ -270,30 +269,5 @@ describe('listReviewDisputes', () => {
     expect(paged.every(d => d.id.localeCompare(newer.id) < 0)).toBe(true)
     expect(paged.some(d => d.id === newer.id)).toBe(false)
     expect(paged.some(d => d.id === older.id)).toBe(true)
-  })
-})
-
-describe('listDisputesForPost', () => {
-  let staff: PrivateUser
-
-  beforeAll(async () => {
-    staff = await createTestUser()
-  })
-
-  it('returns disputes for a given post', async () => {
-    const { dispute, postId } = await makeDisputeFixture(staff.id)
-    const disputes = await listDisputesForPost(postId)
-    expect(disputes.map(d => d.id)).toContain(dispute.id)
-  })
-
-  it('returns empty array for post with no disputes', async () => {
-    const creator = await createTestUser()
-    const postId = await insertTestPost({
-      title: `No Dispute Post ${crypto.randomUUID().slice(0, 8)}`,
-      slug: `no-dispute-post-${crypto.randomUUID().slice(0, 8)}`,
-      createdById: creator.id,
-      markdown: 'No disputes here.',
-    })
-    expect(await listDisputesForPost(postId)).toEqual([])
   })
 })

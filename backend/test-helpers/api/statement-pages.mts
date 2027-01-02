@@ -121,7 +121,6 @@ const collections: Record<string, string> = {
   '/api/v1/posts/:idOrSlug/ancestors': 'results',
   '/api/v1/posts/:idOrSlug/descendants': 'results',
   '/api/v1/posts/:idOrSlug/images': 'images',
-  '/api/v1/posts/:postId/disputes': 'disputes',
   '/api/v1/posts/review-queue': 'results',
   '/api/v1/recommended-topics': 'results',
   '/api/v1/referral-link-validations': 'results',

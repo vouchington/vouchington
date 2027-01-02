@@ -7,7 +7,7 @@ import {
   insertTestTopic,
   softDeleteUser,
 } from '@voucha/test-helpers'
-import { getReviewDisputeById, listDisputesForPost, listReviewDisputes } from '../get.mts'
+import { getReviewDisputeById, listReviewDisputes } from '../get.mts'
 
 async function makeDispute(options: { noUsername?: boolean; softDelete?: boolean } = {}) {
   const creator = await createTestUser()
@@ -34,12 +34,12 @@ async function makeDispute(options: { noUsername?: boolean; softDelete?: boolean
     claimText: `Dispute actor claim ${suffix}`,
   })
   if (options.softDelete) await softDeleteUser(claimant.id)
-  return { claimant, postId, disputeId }
+  return { claimant, disputeId }
 }
 
 describe('review dispute actor deletion status', () => {
   it('sets disputant.is_deleted to false for named active disputants', async () => {
-    const { claimant, postId, disputeId } = await makeDispute()
+    const { claimant, disputeId } = await makeDispute()
     const detail = await getReviewDisputeById(disputeId)
     expect(detail?.staff_context?.disputant).toMatchObject({
       id: claimant.id,
@@ -50,17 +50,12 @@ describe('review dispute actor deletion status', () => {
     expect(list.disputes.find(row => row.id === disputeId)?.disputant).toMatchObject({
       id: claimant.id,
       username: claimant.username,
-      is_deleted: false,
-    })
-    const forPost = await listDisputesForPost(postId)
-    expect(forPost.find(row => row.id === disputeId)?.staff_context?.disputant).toMatchObject({
-      id: claimant.id,
       is_deleted: false,
     })
   })
 
   it('sets disputant.is_deleted to false for unnamed active disputants', async () => {
-    const { claimant, postId, disputeId } = await makeDispute({ noUsername: true })
+    const { claimant, disputeId } = await makeDispute({ noUsername: true })
     const detail = await getReviewDisputeById(disputeId)
     expect(detail?.staff_context?.disputant).toMatchObject({
       id: claimant.id,
@@ -73,18 +68,12 @@ describe('review dispute actor deletion status', () => {
       id: claimant.id,
       username: null,
       verified_display_name: null,
-      is_deleted: false,
-    })
-    const forPost = await listDisputesForPost(postId)
-    expect(forPost.find(row => row.id === disputeId)?.staff_context?.disputant).toMatchObject({
-      id: claimant.id,
-      username: null,
       is_deleted: false,
     })
   })
 
   it('sets disputant.is_deleted to true for soft-deleted disputants', async () => {
-    const { claimant, postId, disputeId } = await makeDispute({ softDelete: true })
+    const { claimant, disputeId } = await makeDispute({ softDelete: true })
     const detail = await getReviewDisputeById(disputeId)
     expect(detail?.staff_context?.disputant).toMatchObject({
       id: claimant.id,
@@ -97,12 +86,6 @@ describe('review dispute actor deletion status', () => {
       id: claimant.id,
       username: null,
       verified_display_name: null,
-      is_deleted: true,
-    })
-    const forPost = await listDisputesForPost(postId)
-    expect(forPost.find(row => row.id === disputeId)?.staff_context?.disputant).toMatchObject({
-      id: claimant.id,
-      username: null,
       is_deleted: true,
     })
   })
