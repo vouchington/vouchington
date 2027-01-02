@@ -31482,6 +31482,19 @@
           "required": ["follow", "save"],
           "type": "object"
         },
+        "bookmarks_capped": {
+          "additionalProperties": false,
+          "properties": {
+            "follow": {
+              "type": "boolean"
+            },
+            "save": {
+              "type": "boolean"
+            }
+          },
+          "required": ["follow", "save"],
+          "type": "object"
+        },
         "count": {
           "additionalProperties": false,
           "properties": {
@@ -31495,6 +31508,19 @@
           "required": ["children", "descendants"],
           "type": "object"
         },
+        "count_capped": {
+          "additionalProperties": false,
+          "properties": {
+            "children": {
+              "type": "boolean"
+            },
+            "descendants": {
+              "type": "boolean"
+            }
+          },
+          "required": ["children", "descendants"],
+          "type": "object"
+        },
         "id": {
           "type": "string"
         },
@@ -31502,7 +31528,15 @@
           "type": "string"
         }
       },
-      "required": ["__entity_type", "bookmarks", "count", "id", "updated_at"],
+      "required": [
+        "__entity_type",
+        "bookmarks",
+        "bookmarks_capped",
+        "count",
+        "count_capped",
+        "id",
+        "updated_at"
+      ],
       "type": "object"
     },
     "PostModerationContext": {

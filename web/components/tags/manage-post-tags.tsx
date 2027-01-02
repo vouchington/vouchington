@@ -88,6 +88,7 @@ export function ManagePostTags({
                   ? null
                   : (postData.post_metrics?.count.descendants ?? 0)
               }
+              commentCountCapped={postData.post_metrics?.count_capped.descendants ?? false}
               postType={slug}
               postId={postIdOrSlug}
               isAuthenticated

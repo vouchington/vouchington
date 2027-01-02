@@ -47,6 +47,8 @@ export function completePostMetrics(postId: string, index: number) {
     count: { descendants: index + 1, children: index },
     updated_at: timestamp,
     bookmarks: { follow: 0, save: 0 },
+    count_capped: { descendants: false, children: false },
+    bookmarks_capped: { follow: false, save: false },
   }
 }
 

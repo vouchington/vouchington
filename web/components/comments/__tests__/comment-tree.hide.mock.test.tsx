@@ -108,7 +108,9 @@ describe('comment collapse for a signed-in viewer', () => {
     const data = {
       ...makeData([parent]),
       bookmarks: { '1': { hide: true } },
-      posts_metrics: { '1': { id: '1', count: { children: 1 } } },
+      posts_metrics: {
+        '1': { id: '1', count: { children: 1 }, count_capped: { children: false } },
+      },
     } as unknown as PostsResponseBody
     vi.mocked(fetchPostDescendants).mockResolvedValueOnce({
       ...makeData([child]),

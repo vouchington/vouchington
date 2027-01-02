@@ -178,6 +178,7 @@ export function PostCard({
             election={election}
             electionVote={electionVote}
             commentCount={metrics?.count.descendants || 0}
+            commentCountCapped={metrics?.count_capped.descendants ?? false}
             hideDownCount={hideDownCount}
             moderations={moderations}
             moderationElections={moderationElections}

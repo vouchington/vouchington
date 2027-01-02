@@ -117,7 +117,7 @@ async function sendPostList(ctx: Context, query: Context['query']): Promise<void
     lines.push(`- **Type**: ${post.post_type}`)
     lines.push(`- **Created**: ${new Date(post.created_at as unknown as string).toISOString()}`)
     if (m) {
-      lines.push(`- **Comments**: ${m.count.descendants}`)
+      lines.push(`- **Comments**: ${m.count.descendants}${m.count_capped.descendants ? '+' : ''}`)
     }
     lines.push('')
   }

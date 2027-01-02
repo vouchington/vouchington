@@ -161,6 +161,8 @@ export const communityPostsBody = {
       __entity_type: 'post_metrics',
       id: communityPost.id,
       bookmarks: { follow: 1, save: 0 },
+      count_capped: { descendants: false, children: false },
+      bookmarks_capped: { follow: false, save: false },
       count: { children: 0, descendants: 0 },
       updated_at: timestamp,
     },

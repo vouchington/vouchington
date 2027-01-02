@@ -1,9 +1,14 @@
 import { read } from '@data-stores/psql'
 import type { QueryOptions } from '@data-stores/psql/types'
 import { buildPublicPostEligibilityFilter } from '@modules/feed-query-builders'
-import { isUUID, isSlug } from '@modules/utils'
+import { getProfileCountCap, profileCountProbeLimit } from '@services/users/profile-count-cap'
+import {
+  normalizePostInputs,
+  toPostMetrics,
+  type NormalizedPostInput,
+  type PostMetricsRow,
+} from './metrics-batch-rows.mts'
 import type { PostMetrics } from './types.mts'
-import createError from 'http-errors'
 import sql from 'sql-template-strings'
 
 export const getPostMetricsByAnyBatch = async (
@@ -14,59 +19,38 @@ export const getPostMetricsByAnyBatch = async (
     return []
   }
 
-  const normalizedInputs = idsOrSlugs.map((input, index) => {
-    const trimmed = input.trim()
-    const normalized = trimmed.toLowerCase()
-
-    if (isUUID(trimmed)) {
-      return { value: trimmed, isId: true, index }
-    } else if (isSlug(normalized)) {
-      return { value: normalized, isId: false, index }
-    }
-    throw createError(422, `Invalid post identifier: ${input}`)
-  })
-
-  // Separate UUIDs and slugs
-  const idInputs = normalizedInputs.filter(i => i.isId)
-  const slugInputs = normalizedInputs.filter(i => !i.isId)
-
-  const query = buildPostMetricsBatchQuery(idInputs, slugInputs)
-  const { rows } = await read<{
-    id: string
-    input_order: number
-    count__descendants: string
-    count__children: string
-    updated_at: Date
-    bookmarks__follow: string
-    bookmarks__save: string
-  }>(query.text, query.values, options)
+  const inputs = normalizePostInputs(idsOrSlugs)
+  const cap = getProfileCountCap()
+  const query = buildPostMetricsBatchQuery(
+    inputs.filter(input => input.isId),
+    inputs.filter(input => !input.isId),
+    profileCountProbeLimit(cap),
+  )
+  const { rows } = await read<PostMetricsRow>(query.text, query.values, options)
 
   const results: Array<PostMetrics | null> = new Array(idsOrSlugs.length).fill(null)
-
-  for (const row of rows) {
-    const { input_order, ...metricsData } = row
-
-    results[input_order] = {
-      __entity_type: 'post_metrics',
-      id: metricsData.id,
-      count: {
-        descendants: Number(metricsData.count__descendants) || 0,
-        children: Number(metricsData.count__children) || 0,
-      },
-      updated_at: metricsData.updated_at,
-      bookmarks: {
-        follow: Number(metricsData.bookmarks__follow) || 0,
-        save: Number(metricsData.bookmarks__save) || 0,
-      },
-    }
-  }
-
+  for (const row of rows) results[row.input_order] = toPostMetrics(row, cap)
   return results
 }
 
-type NormalizedInput = { value: string; isId: boolean; index: number }
-
-function buildPostMetricsBatchQuery(idInputs: NormalizedInput[], slugInputs: NormalizedInput[]) {
+/**
+ * Each count stops once it finds `probeLimit` (the cap plus one) visible rows for one requested
+ * post, so it is exact up to the cap and capped above it. Held or removed replies are skipped, not
+ * counted toward that limit: a thread with many of them reads past the cap to fill the window.
+ *
+ * The reply windows read newest first. On a full window `updated_at` covers only the post and that
+ * window, so editing an older reply does not move it. The only web reader is the discussion-tab
+ * delta, which is off when capped, and native apps only decode the field.
+ *
+ * A comment always has its thread's root as `root_post_id` (`resolveCommentScope`; no constraint
+ * enforces it), so a root post whose descendant window is not full already holds all of its direct
+ * replies, and the separate reply read runs only for comments and full windows.
+ */
+function buildPostMetricsBatchQuery(
+  idInputs: NormalizedPostInput[],
+  slugInputs: NormalizedPostInput[],
+  probeLimit: number,
+) {
   const query = sql`/* getPostMetricsByAnyBatch */
     WITH id_input AS (
       SELECT unnest(${idInputs.map(i => i.value)}::uuid[]) AS input_value,
@@ -77,92 +61,109 @@ function buildPostMetricsBatchQuery(idInputs: NormalizedInput[], slugInputs: Nor
              unnest(${slugInputs.map(i => i.index)}::int[]) AS input_order
     ),
     id_lookups AS (
-      SELECT p.id, p.updated_at, id_input.input_order
+      SELECT p.id, p.root_post_id, p.updated_at, id_input.input_order
       FROM posts p
       JOIN id_input ON p.id = id_input.input_value
     ),
     slug_lookups AS (
-      SELECT p.id, p.updated_at, slug_input.input_order
+      SELECT p.id, p.root_post_id, p.updated_at, slug_input.input_order
       FROM posts p
       JOIN post_slugs ps ON ps.post_id = p.id
       JOIN slug_input ON ps.slug = slug_input.input_value
     ),
     combined_posts AS (
-      SELECT id, updated_at, input_order FROM id_lookups
+      SELECT id, root_post_id, updated_at, input_order FROM id_lookups
       UNION
-      SELECT id, updated_at, input_order FROM slug_lookups
+      SELECT id, root_post_id, updated_at, input_order FROM slug_lookups
     ),
     requested_posts AS (
-      SELECT DISTINCT id, updated_at FROM combined_posts
+      SELECT DISTINCT id, root_post_id FROM combined_posts
     ),
-    metric_candidates AS MATERIALIZED (
+    post_counts AS (
       SELECT
-        candidate_post.id,
-        candidate_post.root_post_id,
-        candidate_post.parent_post_id,
-        candidate_post.post_type,
-        candidate_post.updated_at
-      FROM posts candidate_post
-      JOIN posts root_post ON root_post.id = COALESCE(candidate_post.root_post_id, candidate_post.id)
-      WHERE (
-        candidate_post.root_post_id = ANY(ARRAY(SELECT id FROM requested_posts))
-        OR candidate_post.parent_post_id = ANY(ARRAY(SELECT id FROM requested_posts))
-      )
-        AND candidate_post.id > (SELECT id FROM requested_posts ORDER BY id LIMIT 1)
-        AND `
+        requested.id,
+        descendant_metrics.count AS count__descendants,
+        CASE WHEN replies.in_window THEN descendant_metrics.replies ELSE child_metrics.count END
+          AS count__children,
+        follow_counts.count AS bookmarks__follow,
+        save_counts.count AS bookmarks__save,
+        GREATEST(descendant_metrics.updated_at, child_metrics.updated_at) AS comments_updated_at
+      FROM requested_posts requested
+      CROSS JOIN LATERAL (
+        SELECT
+          COUNT(*) AS count,
+          COUNT(*) FILTER (WHERE bounded.direct_reply) AS replies,
+          MAX(bounded.updated_at) AS updated_at
+        FROM (
+          SELECT
+            candidate_post.updated_at,
+            candidate_post.parent_post_id = requested.id
+              AND candidate_post.post_type = 'comment' AS direct_reply
+          FROM posts candidate_post
+          JOIN posts root_post ON root_post.id = requested.id
+          WHERE candidate_post.root_post_id = requested.id
+            AND candidate_post.id > requested.id
+            AND `
   query.append(buildPublicPostEligibilityFilter('candidate_post', 'root_post'))
   query.append(sql`
-    ),
-    descendant_metrics AS (
-      SELECT
-        requested.id,
-        COUNT(*)::bigint AS count,
-        MAX(candidate_post.updated_at) AS updated_at
-      FROM requested_posts requested
-      JOIN metric_candidates candidate_post
-        ON candidate_post.root_post_id = requested.id
-       AND candidate_post.id > requested.id
-      GROUP BY requested.id
-    ),
-    child_metrics AS (
-      SELECT
-        requested.id,
-        COUNT(*)::bigint AS count,
-        MAX(candidate_post.updated_at) AS updated_at
-      FROM requested_posts requested
-      JOIN metric_candidates candidate_post
-        ON candidate_post.parent_post_id = requested.id
-       AND candidate_post.post_type = 'comment'
-       AND candidate_post.id > requested.id
-      GROUP BY requested.id
+          ORDER BY candidate_post.id DESC
+          LIMIT ${probeLimit}
+        ) bounded
+      ) descendant_metrics
+      CROSS JOIN LATERAL (
+        SELECT requested.root_post_id IS NULL
+          AND descendant_metrics.count < ${probeLimit}::int AS in_window
+      ) replies
+      CROSS JOIN LATERAL (
+        SELECT
+          COUNT(*) AS count,
+          MAX(bounded.updated_at) AS updated_at
+        FROM (
+          SELECT candidate_post.updated_at
+          FROM posts candidate_post
+          JOIN posts root_post ON root_post.id = COALESCE(requested.root_post_id, requested.id)
+          WHERE NOT replies.in_window
+            AND candidate_post.parent_post_id = requested.id
+            AND candidate_post.id > requested.id
+            AND candidate_post.post_type = 'comment'
+            AND `)
+  query.append(buildPublicPostEligibilityFilter('candidate_post', 'root_post'))
+  query.append(sql`
+          ORDER BY candidate_post.id DESC
+          LIMIT ${probeLimit}
+        ) bounded
+      ) child_metrics
+      CROSS JOIN LATERAL (
+        SELECT COUNT(*) AS count
+        FROM (
+          SELECT 1
+          FROM relation__user__follow__post relation
+          WHERE relation.object_id = requested.id
+            AND relation.deleted_at IS NULL
+          LIMIT ${probeLimit}
+        ) bounded
+      ) follow_counts
+      CROSS JOIN LATERAL (
+        SELECT COUNT(*) AS count
+        FROM (
+          SELECT 1
+          FROM relation__user__save__post relation
+          WHERE relation.object_id = requested.id
+            AND relation.deleted_at IS NULL
+          LIMIT ${probeLimit}
+        ) bounded
+      ) save_counts
     )
     SELECT
       cp.id,
       cp.input_order,
-      COALESCE(descendant_metrics.count, 0)::bigint AS count__descendants,
-      COALESCE(child_metrics.count, 0)::bigint AS count__children,
-      COALESCE(follow_counts.count, 0)::bigint AS bookmarks__follow,
-      COALESCE(save_counts.count, 0)::bigint AS bookmarks__save,
-      GREATEST(
-        cp.updated_at,
-        COALESCE(descendant_metrics.updated_at, cp.updated_at),
-        COALESCE(child_metrics.updated_at, cp.updated_at)
-      ) AS updated_at
+      post_counts.count__descendants,
+      post_counts.count__children,
+      post_counts.bookmarks__follow,
+      post_counts.bookmarks__save,
+      GREATEST(cp.updated_at, post_counts.comments_updated_at) AS updated_at
     FROM combined_posts cp
-    LEFT JOIN descendant_metrics ON descendant_metrics.id = cp.id
-    LEFT JOIN child_metrics ON child_metrics.id = cp.id
-    LEFT JOIN LATERAL (
-      SELECT COUNT(*)::bigint AS count
-      FROM relation__user__follow__post relation
-      WHERE relation.object_id = cp.id
-        AND relation.deleted_at IS NULL
-    ) follow_counts ON TRUE
-    LEFT JOIN LATERAL (
-      SELECT COUNT(*)::bigint AS count
-      FROM relation__user__save__post relation
-      WHERE relation.object_id = cp.id
-        AND relation.deleted_at IS NULL
-    ) save_counts ON TRUE
+    JOIN post_counts ON post_counts.id = cp.id
     ORDER BY cp.input_order
   `)
   return query

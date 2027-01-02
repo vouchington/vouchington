@@ -150,6 +150,22 @@ describe('PostCardFooter', () => {
     )
   })
 
+  it('shows a capped comment count as a minimum', () => {
+    render(
+      <PostCardFooter
+        post={post}
+        routePath='discussion'
+        commentCount={1000}
+        commentCountCapped
+        hideDownCount={false}
+        initialSaved={false}
+        initialHidden={false}
+      />,
+    )
+
+    expect(screen.getByRole('link', { name: '1K+ comments' })).toBeInTheDocument()
+  })
+
   it('links the comment count to the post slug, not the UUID', () => {
     render(
       <PostCardFooter

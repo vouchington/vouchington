@@ -141,11 +141,14 @@ export type PostMetrics = {
     descendants: number
     children: number
   }
+  // True: more visible comments exist than the cap, so the number is a minimum.
+  count_capped: { descendants: boolean; children: boolean }
   updated_at: Date
   bookmarks: {
     follow: number
     save: number
   }
+  bookmarks_capped: { follow: boolean; save: boolean }
 }
 
 export type PostElection = {

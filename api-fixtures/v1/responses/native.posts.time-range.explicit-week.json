@@ -69,9 +69,17 @@
         "follow": 0,
         "save": 0
       },
+      "bookmarks_capped": {
+        "follow": false,
+        "save": false
+      },
       "count": {
         "children": 0,
         "descendants": 1
+      },
+      "count_capped": {
+        "children": false,
+        "descendants": false
       },
       "id": "profile-review-1",
       "updated_at": "2026-11-07T12:00:00.000Z"

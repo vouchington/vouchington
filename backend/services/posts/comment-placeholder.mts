@@ -88,6 +88,7 @@ export function maskPlaceholderMetrics(
       ? {
           ...metric,
           bookmarks: { follow: 0, save: 0 },
+          bookmarks_capped: { follow: false, save: false },
         }
       : metric,
   )

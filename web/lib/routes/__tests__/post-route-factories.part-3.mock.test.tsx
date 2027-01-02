@@ -126,6 +126,8 @@ const basePostResponse = {
     id: 'post-1',
     count: { descendants: 0, children: 0 },
     bookmarks: { follow: 0, save: 0 },
+    count_capped: { descendants: false, children: false },
+    bookmarks_capped: { follow: false, save: false },
     updated_at: '2026-01-01T00:00:00.000Z',
   },
   post_election: null,

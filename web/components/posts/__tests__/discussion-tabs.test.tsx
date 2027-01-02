@@ -121,4 +121,21 @@ describe('DiscussionTabs', () => {
     render(discussion(null))
     expect(screen.queryByText(/Comments/)).toBeNull()
   })
+
+  it('keeps a capped total as a minimum after this viewer deletes a reply', () => {
+    render(
+      <DiscussionTabs
+        audience={{ privacy: 'public', broadcast: 'everyone', archived_at: null }}
+        snapshot={{ count: 1000, capped: true, updatedAt: '2026-02-01' }}
+        postType='discussion'
+        postId='root'
+        isAuthenticated
+      >
+        <PublishedReply id='first' />
+      </DiscussionTabs>,
+    )
+    expect(screen.getByText('Comments (1K+)')).toBeVisible()
+    fireEvent.click(screen.getByText('first'))
+    expect(screen.getByText('Comments (1K+)')).toBeVisible()
+  })
 })

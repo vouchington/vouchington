@@ -34,6 +34,7 @@ export function buildInteractionStats(
   if (!election && !metrics) return undefined
   return {
     upvotes: election?.votes_count_up,
-    commentCount: metrics?.count.descendants,
+    // A capped count is only a minimum, which structured data cannot say.
+    commentCount: metrics?.count_capped.descendants ? undefined : metrics?.count.descendants,
   }
 }

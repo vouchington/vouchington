@@ -60,9 +60,17 @@
         "follow": 0,
         "save": 0
       },
+      "bookmarks_capped": {
+        "follow": false,
+        "save": false
+      },
       "count": {
         "children": 0,
         "descendants": 1
+      },
+      "count_capped": {
+        "children": false,
+        "descendants": false
       },
       "id": "01950000-0000-7000-8000-000000000020",
       "updated_at": "2026-01-01T00:00:00Z"

@@ -86,6 +86,8 @@ export const postsResponse: PostsResponseBody = {
         id: post.id,
         count: { descendants: 3 + index, children: 2, shares: index },
         bookmarks: { follow: 7 + index },
+        count_capped: { descendants: false, children: false },
+        bookmarks_capped: { follow: false, save: false },
       },
     ]),
   ),

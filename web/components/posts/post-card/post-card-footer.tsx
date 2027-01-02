@@ -18,6 +18,8 @@ import { userTabForPostType } from '@/lib/links/entity-href'
 import { getPostPath } from '@/lib/post-helpers'
 import { useAuth } from '@/lib/auth/context'
 import { useTranslations } from '@/lib/i18n/use-translations'
+import { useUiLocale } from '@/lib/i18n/ui-locale-context'
+import { formatCappedCount } from '@/lib/users/format-capped-count'
 import { ReportMenuKebab } from '@/components/shared/report-menu-item'
 import type AdminModerationButtonComponent from '@/components/admin/admin-moderation-button'
 import type { AgentModeration, AgentModerationElection } from '@/types/agents'
@@ -34,6 +36,7 @@ export function PostCardFooter({
   election,
   electionVote,
   commentCount,
+  commentCountCapped = false,
   hideDownCount,
   moderations,
   moderationElections,
@@ -49,6 +52,7 @@ export function PostCardFooter({
   election?: PostElection
   electionVote?: ElectionVote
   commentCount: number
+  commentCountCapped?: boolean
   hideDownCount: boolean
   moderations?: AgentModeration[]
   moderationElections?: Record<string, AgentModerationElection>
@@ -61,6 +65,7 @@ export function PostCardFooter({
   const { currentUser, isAuthenticated } = useAuth()
   const currentUserId = currentUser?.id ?? null
   const t = useTranslations()
+  const uiLocale = useUiLocale()
   const CommentCountIcon = EntityActionIcons.commentCount
   return (
     <div
@@ -103,7 +108,15 @@ export function PostCardFooter({
         className='flex items-center gap-1 hover:text-foreground'
       >
         <CommentCountIcon className='h-3 w-3' />
-        <span>{t('shared.countLabel.format', { count: commentCount, unit: 'comment' })}</span>
+        <span>
+          {commentCountCapped
+            ? t('shared.countLabel.formatted', {
+                count: commentCount,
+                formattedCount: formatCappedCount(commentCount, true, uiLocale),
+                unit: 'comment',
+              })
+            : t('shared.countLabel.format', { count: commentCount, unit: 'comment' })}
+        </span>
       </Link>
       {post.created_by?.username || post.created_by?.display_account?.name ? (
         <UserLink

@@ -79,6 +79,8 @@ describe('PostCard', () => {
       follow: 2,
       save: 1,
     },
+    count_capped: { descendants: false, children: false },
+    bookmarks_capped: { follow: false, save: false },
   }
 
   const mockElection: PostElection = {

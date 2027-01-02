@@ -64,6 +64,8 @@ function continuationMetrics(id: string) {
     count: replyCounts[id],
     updated_at: timestamp,
     bookmarks: { follow: 0, save: 0 },
+    count_capped: { descendants: false, children: false },
+    bookmarks_capped: { follow: false, save: false },
   }
 }
 function pageBody(ids: string[], firstInspected: string | null, nextCursor: string | null) {
