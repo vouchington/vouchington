@@ -14,8 +14,8 @@
   dynamic config override instead of seeding past it. Volume and plan-scale checks belong in EXPLAIN ANALYZE
   scenarios (`backend/scripts/explain-analyze`), never in the shared test database, where large
   fixtures slow unrelated tests.
-- Git: run each git command alone: plain `git` in the checkout you are in, `git -C <path>` only for
-  another one (Claude's sandbox blocks that form from pushing), never `cd <path> &&`. Rebase with
+- Git: run each git command alone: plain `git` in your checkout, `git -C <path>` for another
+  (Claude can't push with it), never `cd`. Rebase with
   `./dev/rebase-onto-main` (`--stack` for a stack); agy, which must ask before running it, runs
   `git fetch origin main` then `git rebase origin/main`. Recover with `git rebase --abort`, not
   `git reset --hard`.

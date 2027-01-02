@@ -54,6 +54,8 @@ const EXTERNAL_WORKFLOW_ENV_ALLOWLIST = new Set([
   // Read by createReporter in @vouchington/playwright/config, whose source is outside the
   // repository inventory; the Playwright workflows pass it directly.
   'PLAYWRIGHT_JUNIT_OUTPUT_FILE',
+  // Read by the config helpers in @vouchington/playwright/config, also outside the inventory.
+  'PLAYWRIGHT_MAX_WORKERS',
   // Standard env var (https://no-color.org) read by wrangler itself, not repo TypeScript code; keeps
   // the deploy step's Current Version ID scrape free of ANSI escape codes.
   'NO_COLOR',
