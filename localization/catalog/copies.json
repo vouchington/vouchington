@@ -7960,6 +7960,8 @@
 {"descriptor":null,"id":"copy.shared.moderation.approvalConflict"},
 {"descriptor":null,"id":"copy.shared.moderation.deletedCommunity"},
 {"descriptor":null,"id":"copy.shared.moderation.deletedContent"},
+{"descriptor":null,"id":"copy.shared.moderation.federationAllowed"},
+{"descriptor":null,"id":"copy.shared.moderation.federationBlocked"},
 {"descriptor":null,"id":"copy.shared.moderation.privateContent"},
 {"descriptor":null,"id":"copy.shared.modmail.replyRejected"},
 {"descriptor":null,"id":"copy.shared.navigation.community"},

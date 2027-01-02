@@ -7954,6 +7954,8 @@
 {"id":"copy.shared.moderation.approvalConflict","value":"A resposta mudou ou já foi aprovada. Revise novamente a resposta atual."},
 {"id":"copy.shared.moderation.deletedCommunity","value":"Comunidade excluída"},
 {"id":"copy.shared.moderation.deletedContent","value":"Conteúdo excluído"},
+{"id":"copy.shared.moderation.federationAllowed","value":"Federação permitida"},
+{"id":"copy.shared.moderation.federationBlocked","value":"Federação bloqueada"},
 {"id":"copy.shared.moderation.privateContent","value":"Conteúdo privado"},
 {"id":"copy.shared.modmail.replyRejected","value":"Esta conversa foi resolvida. Sua resposta não foi enviada."},
 {"id":"copy.shared.navigation.community","value":"Navegação da comunidade"},

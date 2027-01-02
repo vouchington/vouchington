@@ -7960,6 +7960,8 @@
 {"id":"copy.shared.moderation.approvalConflict","value":"The response changed or was already approved. Review the current response again."},
 {"id":"copy.shared.moderation.deletedCommunity","value":"Deleted community"},
 {"id":"copy.shared.moderation.deletedContent","value":"Deleted content"},
+{"id":"copy.shared.moderation.federationAllowed","value":"Federation allowed"},
+{"id":"copy.shared.moderation.federationBlocked","value":"Federation blocked"},
 {"id":"copy.shared.moderation.privateContent","value":"Private content"},
 {"id":"copy.shared.modmail.replyRejected","value":"This thread was resolved. Your reply was not sent."},
 {"id":"copy.shared.navigation.community","value":"Community navigation"},
