@@ -57,7 +57,7 @@ describe('warmNewsFeedConnections', () => {
     await warmNewsFeedConnections(connectionsPerPool())
     const warmed = statements.take()
 
-    await createRequest().get(`/api/v1/rss-feed-items?rss_feed_id=${feed.id}&limit=25`).expect(200)
+    await createRequest().get(`/api/v1/rss-feed-items?rss_feeds=${feed.id}&limit=25`).expect(200)
     const issued = statements.take()
 
     for (const [pool, annotation] of [
