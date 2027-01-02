@@ -2,7 +2,7 @@
 
 Run the cheap before-push commands that the `commit-msg` hook prints, then push. GitHub Actions is the full gate. See [ci.md](ci.md) for CI workflow, config, and coverage details.
 
-DB-backed commands need `source .env` after `./dev/initialize`, which writes `.env` but does not export it.
+`./dev/initialize` writes `.env` but does not export it. Vitest's DB-backed projects and `pnpm run no-mistakes` load it when `DATABASE_URL` is unset. Other DB-backed commands need `source .env` in the same shell command.
 
 ## Test suite rules
 
