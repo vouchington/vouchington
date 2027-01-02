@@ -1,0 +1,68 @@
+{
+  "page_info": {
+    "end_cursor": null,
+    "has_next_page": false,
+    "start_cursor": "00000000-0000-7000-8000-000000009107"
+  },
+  "results": [
+    {
+      "candidate_snapshot": [
+        {
+          "body": "Mentions train travel",
+          "key": "a",
+          "ruleQuestion": "breaks",
+          "title": ""
+        }
+      ],
+      "expected_labels": ["a"],
+      "id": "00000000-0000-7000-8000-000000009107",
+      "input_snapshot": {
+        "body": "The train leaves at nine.",
+        "title": ""
+      },
+      "pilot_available": true,
+      "priority": "medium",
+      "required": true,
+      "skip_reason": null,
+      "source_deleted_at": null,
+      "source_visibility": "custom"
+    },
+    {
+      "candidate_snapshot": [
+        {
+          "body": "Mentions train travel",
+          "key": "a",
+          "ruleQuestion": "breaks",
+          "title": ""
+        }
+      ],
+      "expected_labels": ["a"],
+      "id": "00000000-0000-7000-8000-000000009106",
+      "input_snapshot": {
+        "body": "The train leaves at nine.",
+        "title": ""
+      },
+      "pilot_available": true,
+      "priority": "medium",
+      "required": true,
+      "skip_reason": "rule_action_changed",
+      "source_deleted_at": null,
+      "source_visibility": "custom"
+    },
+    {
+      "candidate_snapshot": [],
+      "expected_labels": ["a"],
+      "id": "00000000-0000-7000-8000-000000009105",
+      "input_snapshot": {
+        "body": "[source deleted]",
+        "title": "[source deleted]"
+      },
+      "pilot_available": true,
+      "priority": "medium",
+      "required": true,
+      "skip_reason": "source_deleted",
+      "source_deleted_at": "2026-06-01T10:00:00.000Z",
+      "source_visibility": "public"
+    }
+  ]
+}
