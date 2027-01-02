@@ -66,6 +66,7 @@ export const PUBLIC_ROUTES: Readonly<Record<string, readonly string[]>> = {
     'GET /api/v1/communities/:idOrSlug/posts',
     'GET /api/v1/search',
     'GET /api/v1/web-search',
+    'GET /api/v1/web-search/random',
     'GET /api/v1/fediverse/search',
     'GET /api/v1/fediverse/instances',
     'GET /api/v1/fediverse/instances/:id',

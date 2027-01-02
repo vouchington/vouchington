@@ -1,0 +1,48 @@
+'use client'
+
+import { Fragment } from 'react'
+import type { MessageKey } from '@ts-shared/ui-messages'
+import { UserLink } from '@/components/users/user-link'
+import { useTranslations } from '@/lib/i18n/use-translations'
+import type { LinkEndorsement } from '@/types/api-responses'
+
+const SIGNAL_LABELS: Record<LinkEndorsement['signal'], MessageKey> = {
+  vouched: 'shared.webSearch.signals.vouched',
+  posted: 'shared.webSearch.signals.posted',
+  upvoted: 'shared.webSearch.signals.upvoted',
+  shared: 'shared.webSearch.signals.shared',
+  listed: 'shared.webSearch.signals.listed',
+}
+
+/** Says why a link is listed. Only followed people are named. */
+export function LinkEndorsements({ endorsements }: { endorsements: LinkEndorsement[] }) {
+  const t = useTranslations()
+  if (endorsements.length === 0) return null
+
+  return (
+    <ul
+      className='flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground'
+      data-pw='link-endorsements'
+    >
+      {endorsements.map(({ signal, users }) => (
+        <li
+          key={signal}
+          className='wrap-anywhere'
+        >
+          {t(SIGNAL_LABELS[signal])}{' '}
+          {users.length === 0
+            ? t('shared.webSearch.signals.members')
+            : users.map((user, index) => (
+                <Fragment key={user.id}>
+                  {index > 0 && ', '}
+                  <UserLink
+                    user={user}
+                    className='font-medium text-foreground hover:underline'
+                  />
+                </Fragment>
+              ))}
+        </li>
+      ))}
+    </ul>
+  )
+}

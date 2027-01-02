@@ -3,6 +3,7 @@ import { withRelationLimitAdmission } from '@services/entity-relations/relation-
 import assert from 'http-assert'
 import { isUUID } from '@modules/utils'
 import { getBookmarksForEntity } from '@services/bookmarks/get'
+import { removeUrlVouches } from '@services/bookmarks/remove-url-vouches'
 import { bookmarkEntities, unbookmarkEntity } from '@services/bookmarks/upsert'
 import { requireEntityId } from '@services/entity-references'
 import type {
@@ -14,6 +15,7 @@ import type { PrivateUser } from '@services/users/types'
 import { visibleBookmarkTargets, type BookmarkActionInput } from './authorization.mts'
 import type { EntityRelationActionAuthority } from './create.mts'
 import { loadPostTargetGuards } from './post-target-access.mts'
+import { admitUrlVouch } from './url-vouch.mts'
 
 /** Resolve and authorize each input independently for callers reporting per-target errors. */
 export async function prepareBookmarkActions(
@@ -56,6 +58,7 @@ export async function upsertPreparedBookmarkActions(
     403,
     'Forbidden',
   )
+  if (prepared.some(item => item.predicate === 'vouch')) await admitUrlVouch(currentUser)
   const groups = new Map<string, AuthorizedBookmarkAction[]>()
   for (const item of prepared) {
     const group = groups.get(item.relation.table_name) ?? []
@@ -153,13 +156,16 @@ export async function getBookmarkActionsForEntity(
 }
 
 /**
- * Removes one bookmark-class relation. It checks no target visibility on purpose: a viewer must be
- * able to clear a bookmark on an entity that has since become hidden, and the removal reads or
- * discloses nothing about it, so a delegated credential needs no private-content grant either.
+ * Removes one bookmark-class relation. For a URL vouch it removes the viewer's vouches on every
+ * address of the page. It checks no target visibility on purpose: a viewer must be able to clear a
+ * bookmark on an entity that has since become hidden, and the removal reads or discloses nothing
+ * about it, so a delegated credential needs no private-content grant either.
  */
 export async function deleteBookmarkAction(currentUser: PrivateUser, input: BookmarkActionInput) {
   assertNotSuspended(currentUser)
   const targetId = await requireEntityId(input.entityType, input.entityId)
+  if (input.entityType === 'url' && input.predicate === 'vouch')
+    return removeUrlVouches(currentUser, targetId)
   await unbookmarkEntity(
     currentUser,
     input.entityType as EntityRelationEntityType,

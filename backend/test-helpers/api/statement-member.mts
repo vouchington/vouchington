@@ -145,6 +145,7 @@ export async function memberPaths(user: PrivateUser): Promise<Record<string, str
   const urlId = await insertTestUrl({ hostnameId, url: `https://${hostname}/article` })
   await insertEntityRelation('relation__user__save__rss_feed_item', user.id, item.id)
   await insertEntityRelation('relation__user__save__url', user.id, urlId)
+  await insertEntityRelation('relation__user__vouch__url', user.id, urlId)
   await insertEntityRelation('relation__user__block__url_hostname', user.id, hostnameId)
   const { id: crawlId } = await insertTestCrawl({
     urlId,

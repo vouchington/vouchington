@@ -68,6 +68,60 @@ Post search is always bounded by time, so a request reads a recent window of the
 
 The URL search endpoint (`GET /api/v1/urls?query=`) requires a minimum query length after trimming (`backend/services/urls/search.mts`). Shorter queries return a 400 error. The trimmed query is matched as a literal substring: `%`, `_`, and `\` are escaped before the `ILIKE`, so wildcard-only input such as `%%%` cannot bypass the minimum length or match every URL.
 
+## Web Search Scopes
+
+Web search reads one of three sets of links:
+
+| Scope       | Links                                       | Default order   | Who sees it |
+| ----------- | ------------------------------------------- | --------------- | ----------- |
+| `web`       | Crawled pages and known addresses           | Relevance       | Everyone    |
+| `community` | Links any member endorsed publicly          | Newest activity | Everyone    |
+| `following` | Links endorsed by people the viewer follows | Newest activity | The viewer  |
+
+Most vouched compares distinct people who vouched within the scope window,
+then newest activity and URL ID. Each person counts once across addresses of a canonical
+page. The displayed total includes all time and all members, even in People I follow.
+
+Most trusted takes up to `chunk_cap` matching chunks, keeping the best chunk per address.
+It also takes up to `chunk_cap` newest matching addresses and up to `chunk_cap` matching
+addresses ordered by their page's newest live vouch. Discovery inspects only the newest
+`vouch_scan_cap` undeleted vouches across all sites (default 1,000), before checking the
+voucher and search filters. An older page outside the newest address and content matches
+can be missed if all its vouches fall outside that window. Scoring still counts all live
+vouches for a match, regardless of age. A vouch on any address of the
+canonical page qualifies. Both address sets exclude content matches. The search removes
+duplicate addresses before scoring and applies the cursor only after scoring.
+It scores each match as `vouch_weight × distinct page vouchers + site_weight × votes_score_net`.
+The defaults in `web-search-config` give two points per person and one per net site vote.
+Ties use relevance, including content before address matches, then descending URL ID.
+
+Surprise me draws uniformly from up to `random_cap` recent eligible pages
+(default 200). A previous pick falls behind every alternative before the cap and the draw.
+The viewer's own vouches exclude all addresses of that page.
+
+All scopes read the title and up to 500 characters of description together from the latest
+successful crawl. The RSS embed extractor prefers embed metadata, then Open Graph, Twitter
+and plain description tags. Results show matching text in place of the description when available.
+MCP wraps both fields and titles as external text.
+
+An endorsement is a vouch, a post that holds the link, an upvote, a share with followers, or an
+entry in a public list. Each result says which of these put it there. Saves, reads, hides, private
+sends and clicks are private, so they never count, and an anonymous post never names its author.
+Following applies each person's `likes_visibility` and `shares_visibility`. Community names nobody,
+its list entries come only from public communities' link lists, and it counts a share only when the
+sender's `shares_visibility` is `everyone`. It also ignores a post, and every signal from it,
+while the post's net vote score is negative. People I follow has no such filter.
+
+Community reads stored vote totals instead of every vote, so an upvote is dated by the post's creation
+or the article's publication. A new upvote does not move an older link up or bring back one from
+before the window. People I follow dates each upvote by when it was cast.
+
+Both endorsement scopes read a time window from `web-search-config`, and accept an empty query.
+`site:example.com` keeps one site and its subdomains in every scope.
+
+The `search_web` MCP tool has no `following` scope: a credential that can search the web must not
+reveal whom its owner follows.
+
 ## Hashtag Filter Dimensions
 
 Post-search hashtag terms are ANDed together. Linked hashtags become topic terms, so aliases

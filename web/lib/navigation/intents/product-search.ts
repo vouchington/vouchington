@@ -52,6 +52,12 @@ export const WEB_SEARCH_INTENT: NavIntent = {
           requiresAuth: true,
         },
         {
+          label: 'shared.webSearch.vouch.list',
+          href: '/my/urls/vouched',
+          dataPw: 'sidebar-nav-my-urls-vouched',
+          requiresAuth: true,
+        },
+        {
           label: 'extracted.intents.productSearch.mutedDomains_94510a32',
           href: '/my/domains/muted',
           dataPw: 'sidebar-nav-my-domains-muted',

@@ -445,11 +445,11 @@
       },
       "search_web": {
         "measured": {
-          "list": 1945,
-          "core": 606
+          "list": 2483,
+          "core": 901
         },
         "max": {
-          "list": 2000,
+          "list": 3000,
           "core": 1000
         }
       },

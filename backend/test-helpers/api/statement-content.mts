@@ -68,7 +68,8 @@ export async function contentPaths(): Promise<Record<string, string>> {
 
   return {
     '/api/v1/search': `/api/v1/search?q=${term}`,
-    '/api/v1/web-search': await webSearchPath(author.id.replaceAll('-', '')),
+    '/api/v1/web-search': await webSearchPath(author.id),
+    '/api/v1/web-search/random': `/api/v1/web-search/random?query=${author.id.replaceAll('-', '')}`,
     '/api/v1/posts': `/api/v1/posts?creator=${author.id}`,
     '/api/v1/posts/:idOrSlug': `/api/v1/posts/${postId}`,
     '/api/v1/posts/:idOrSlug/ancestors': `/api/v1/posts/${commentId}/ancestors`,
@@ -92,10 +93,12 @@ export async function contentPaths(): Promise<Record<string, string>> {
   }
 }
 
-async function webSearchPath(token: string) {
+async function webSearchPath(authorId: string) {
+  const token = authorId.replaceAll('-', '')
   const hostname = `search-${token}.example.com`
   const hostnameId = await insertTestUrlHostname({ hostname, is_crawlable: true })
   const urlId = await insertTestUrl({ hostnameId, url: `https://${hostname}/article` })
+  await insertEntityRelation('relation__user__vouch__url', authorId, urlId)
   const markdown = `Discussion of ${token}`
   const { id: crawlId } = await insertTestCrawl({ urlId, statusCode: 200, markdown })
   await insertTestCrawlChunksBulk([

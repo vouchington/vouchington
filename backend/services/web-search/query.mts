@@ -1,20 +1,7 @@
 import sql from 'sql-template-strings'
-
-export type WebSearchQueryParams = {
-  query: string
-  likeQuery: string
-  recentCrawlCutoffId: string
-  /** Matching chunks ranked before the best chunk per URL is chosen. */
-  chunkCap: number
-  /** Page size plus the has-more probe row. */
-  fetchLimit: number
-  /** Resume after this content row; null starts at the first content row. */
-  contentScore: number | null
-  contentId: string | null
-  /** A URL-tier cursor skips content, which precedes every URL-only match. */
-  skipContent: boolean
-  urlCursorId: string | null
-}
+import { trustedPage } from './trusted.mts'
+import type { WebSearchQueryParams } from './query-types.mts'
+import { addressFilters, siteFilterSql } from './site-filter.mts'
 
 /**
  * Content matches come from the top `chunkCap` chunks by rank, then the best chunk per URL.
@@ -39,7 +26,9 @@ export function buildWebSearchQuery(params: WebSearchQueryParams) {
       JOIN urls ON urls.id = crawls.url_id
       JOIN url_hostnames ON url_hostnames.id = urls.hostname_id
       WHERE NOT url_hostnames.is_blocked
-        AND url_hostnames.is_crawlable
+        AND url_hostnames.is_crawlable`
+    .append(siteFilterSql(params.reversedSite))
+    .append(sql`
         AND crawls.embeddings_generated_at IS NOT NULL
         AND crawls.response_status_code = 200
         AND crawls.completed_at IS NOT NULL
@@ -55,7 +44,11 @@ export function buildWebSearchQuery(params: WebSearchQueryParams) {
       FROM ranked_chunks
       ORDER BY url_id, rank DESC, crawl_id DESC, order_index DESC
     ),
-    content_page AS (
+    `)
+    .append(
+      params.trusted
+        ? sql``
+        : sql`content_page AS (
       SELECT url_id, rank, chunk_markdown
       FROM content
       WHERE NOT ${params.skipContent}::boolean
@@ -66,29 +59,33 @@ export function buildWebSearchQuery(params: WebSearchQueryParams) {
       ORDER BY rank DESC, url_id DESC
       LIMIT ${fetchLimit}
     ),
-    url_match AS (
+    `,
+    )
+    .append(sql`url_match AS (
       SELECT urls.id AS url_id
-      FROM urls
-      JOIN url_hostnames ON url_hostnames.id = urls.hostname_id
-      WHERE urls.url ILIKE ${params.likeQuery}
-        AND NOT url_hostnames.is_blocked
-        AND url_hostnames.is_crawlable
-        AND (${params.urlCursorId}::uuid IS NULL OR urls.id < ${params.urlCursorId}::uuid)
-        AND NOT EXISTS (
-          SELECT 1 FROM content WHERE content.url_id = urls.id
-        )
-      ORDER BY urls.id DESC
+      FROM urls`)
+    .append(addressFilters(params))
+    .append(
+      params.trusted || params.urlCursorId === null
+        ? sql``
+        : sql` AND urls.id < ${params.urlCursorId}::uuid`,
+    )
+    .append(
+      params.trusted
+        ? trustedPage(params)
+        : sql` ORDER BY urls.id DESC
       LIMIT ${fetchLimit}
     ),
     merged AS (
-      SELECT url_id, rank, chunk_markdown, (rank IS NULL) AS rank_is_null FROM content_page
+      SELECT 0::float8 AS trust, url_id, rank, chunk_markdown, (rank IS NULL) AS rank_is_null FROM content_page
       UNION ALL
-      SELECT url_id, NULL::float4, NULL::text, true AS rank_is_null FROM url_match
+      SELECT 0::float8, url_id, NULL::float4, NULL::text, true AS rank_is_null FROM url_match
       ORDER BY rank_is_null, rank DESC NULLS LAST, url_id DESC
       LIMIT ${fetchLimit}
-    )
+    )`,
+    ).append(sql`
     SELECT
-      view_urls.*,
+      view_urls.*, merged.trust AS cursor_trust,
       merged.rank AS cursor_score,
       CASE WHEN merged.chunk_markdown IS NOT NULL
         THEN ts_headline(
@@ -128,6 +125,5 @@ export function buildWebSearchQuery(params: WebSearchQueryParams) {
     JOIN view_urls ON view_urls.id = merged.url_id
     /* outer ORDER BY re-applies the same sort after the view_urls JOIN; do not remove — it
        ensures deterministic output even though merged already limits and sorts internally */
-    ORDER BY merged.rank_is_null, merged.rank DESC NULLS LAST, merged.url_id DESC
-  `
+    ORDER BY merged.trust DESC, merged.rank_is_null, merged.rank DESC NULLS LAST, merged.url_id DESC`)
 }

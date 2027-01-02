@@ -61,7 +61,33 @@ export function createNonWebMembershipEndpointRegistry(
         provider: 'apple_app_store',
         purchase_intent_id: '00000000-0000-7000-8000-000000000803',
         idempotency_key: '00000000-0000-7000-8000-000000000807',
-        evidence: { signed_transaction: 'fixture-signed-transaction' },
+        evidence: { signed_transaction_info: 'fixture-signed-transaction' },
+      },
+    },
+    'native.memberships.verification.pending.google': {
+      method: 'POST',
+      path: '/api/v1/membership-verifications',
+      requestBody: {
+        provider: 'google_play',
+        purchase_intent_id: '00000000-0000-7000-8000-000000000804',
+        idempotency_key: '00000000-0000-7000-8000-000000000824',
+        evidence: { purchase_token: 'fixture-play-purchase-token' },
+      },
+    },
+    'native.memberships.verification.pending.microsoft': {
+      method: 'POST',
+      path: '/api/v1/membership-verifications',
+      requestBody: {
+        provider: 'microsoft_store',
+        purchase_intent_id: '00000000-0000-7000-8000-000000000805',
+        idempotency_key: '00000000-0000-7000-8000-000000000825',
+        evidence: {
+          collections_store_id_key: 'fixture-collections-store-id-key',
+          purchase_store_id_key: 'fixture-purchase-store-id-key',
+          publisher_user_id: '00000000-0000-7000-8000-000000000001',
+          product_id: '9NBLGGH4V0Q1',
+          sku_id: '0010',
+        },
       },
     },
     'native.memberships.verification-status.pending.default': {

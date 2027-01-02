@@ -16,6 +16,14 @@ const mockUrl = {
   },
 }
 
+function vouch(count: number) {
+  return {
+    vouches: { count, viewer_vouch_url_id: null },
+    isSaving: false,
+    handleToggle: () => Promise.resolve(),
+  }
+}
+
 const meta = {
   title: 'WebSearch/WebSearchResultItem',
   component: WebSearchResultItem,
@@ -26,8 +34,14 @@ type Story = StoryObj<typeof meta>
 
 export const ContentMatch: Story = {
   args: {
+    returnHref: '/web-search?query=travel',
+    vouch: vouch(0),
     result: {
       url: mockUrl,
+      title: null,
+      description: null,
+      vouches: { count: 0, viewer_vouch_url_id: null },
+      endorsements: [],
       snippet: 'An article about ⟦MARK⟧travel⟦/MARK⟧ destinations in Europe.',
       match_type: 'content',
     },
@@ -36,10 +50,35 @@ export const ContentMatch: Story = {
 
 export const UrlMatch: Story = {
   args: {
+    returnHref: '/web-search?query=travel',
+    vouch: vouch(0),
     result: {
       url: mockUrl,
+      title: null,
+      description: null,
+      vouches: { count: 0, viewer_vouch_url_id: null },
+      endorsements: [],
       snippet: null,
       match_type: 'url',
+    },
+  },
+}
+
+export const VouchedByPeopleIFollow: Story = {
+  args: {
+    returnHref: '/web-search?scope=following',
+    vouch: vouch(12),
+    result: {
+      url: mockUrl,
+      title: 'Ten quiet places to visit in Europe',
+      description: 'A guide to quiet mountain villages and coastal walks.',
+      snippet: null,
+      match_type: null,
+      vouches: { count: 12, viewer_vouch_url_id: null },
+      endorsements: [
+        { signal: 'vouched', users: [] },
+        { signal: 'posted', users: [] },
+      ],
     },
   },
 }

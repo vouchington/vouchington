@@ -29,6 +29,7 @@ export const TAIL_SEEDED_ROWS_BY_RELATION: Readonly<Record<string, number>> = {
   relation__user__proxy_follow__community: 101 + rss.RSS_FEED_WEEKLY_PROXY_NOISE_FOLLOW_COUNT,
   relation__user__proxy_mute__community: 200,
   relation__user__save__post: 5_000,
+  relation__user__vouch__url: 20_000,
   topic_metrics: 5_000,
   user_phone_numbers: 0,
   user_referral_program_links: 13_002,

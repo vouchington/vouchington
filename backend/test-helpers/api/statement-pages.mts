@@ -115,6 +115,7 @@ const collections: Record<string, string> = {
   '/api/v1/my/rewards-program-statuses': 'results',
   '/api/v1/my/spending-categories': 'results',
   '/api/v1/my/topic-claims': 'results',
+  '/api/v1/my/url-vouches': 'results',
   '/api/v1/my/warnings': 'warnings',
   '/api/v1/posts': 'results',
   '/api/v1/posts/:id/votes': 'results',

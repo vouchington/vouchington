@@ -1035,6 +1035,11 @@
     "warm": 1,
     "isolation": { "owned": "Authenticated fixture user ID" }
   },
+  "GET /api/v1/my/url-vouches": {
+    "cold": 2,
+    "warm": 1,
+    "isolation": { "owned": "Authenticated fixture user ID" }
+  },
   "GET /api/v1/my/warnings": {
     "cold": 2,
     "warm": 1,
@@ -1499,8 +1504,13 @@
     "isolation": { "global": "No request is made for this exempt route" }
   },
   "GET /api/v1/web-search": {
-    "cold": 2,
-    "warm": 1,
+    "cold": 4,
+    "warm": 3,
+    "isolation": { "global": "Search token derived from the fixture author UUID" }
+  },
+  "GET /api/v1/web-search/random": {
+    "cold": 6,
+    "warm": 3,
     "isolation": { "global": "Search token derived from the fixture author UUID" }
   },
   "GET /api/v1/websub/subscriptions/:id": {

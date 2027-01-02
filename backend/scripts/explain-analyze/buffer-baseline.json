@@ -1598,5 +1598,45 @@
   "web-search-common-term|0|searchWeb:force_generic_plan|force_generic_plan": {
     "measured": 752,
     "reason": "A common term yields many matches whose search ranks must be compared before selecting the result page."
+  },
+  "web-search-following-most-vouched|0|searchCommunityLinks:force_custom_plan|force_custom_plan": {
+    "measured": 914,
+    "reason": "Distinct eligible voters and the latest activity for ties must be aggregated across the viewer's 1,000 follows before paging."
+  },
+  "web-search-following-most-vouched|0|searchCommunityLinks:force_generic_plan|force_generic_plan": {
+    "measured": 2203,
+    "reason": "Distinct eligible voters and the latest activity for ties must be aggregated across the viewer's 1,000 follows before paging."
+  },
+  "web-search-following|0|searchCommunityLinks:force_custom_plan|force_custom_plan": {
+    "measured": 913,
+    "reason": "The heavy viewer follows 1,000 people. Visibility, blocks and the year's activity must be resolved before ranking canonical links."
+  },
+  "web-search-following|0|searchCommunityLinks:force_generic_plan|force_generic_plan": {
+    "measured": 2203,
+    "reason": "The heavy viewer follows 1,000 people. Visibility, blocks and the year's activity must be resolved before ranking canonical links."
+  },
+  "web-search-random-community|0|searchCommunityLinks:force_custom_plan|force_custom_plan": {
+    "measured": 1277,
+    "reason": "One draw pays for grouping the month's eligible vouches by canonical page and excluding the viewer's own pages before sampling."
+  },
+  "web-search-random-community|0|searchCommunityLinks:force_generic_plan|force_generic_plan": {
+    "measured": 1383,
+    "reason": "One draw pays for grouping the month's eligible vouches by canonical page and excluding the viewer's own pages before sampling."
+  },
+  "web-search-random-following|0|searchCommunityLinks:force_custom_plan|force_custom_plan": {
+    "measured": 15493,
+    "reason": "One draw checks likes visibility for 1,000 follows and resolves their 5,000 vouches to canonical pages before excluding the viewer's own pages."
+  },
+  "web-search-random-following|0|searchCommunityLinks:force_generic_plan|force_generic_plan": {
+    "measured": 25238,
+    "reason": "One draw checks likes visibility for 1,000 follows and resolves their 5,000 vouches to canonical pages before excluding the viewer's own pages."
+  },
+  "web-search-trusted|0|searchWeb:force_custom_plan|force_custom_plan": {
+    "measured": 1132,
+    "reason": "The common term ranks 1,500 chunks. The query also maps recent vouches to addresses and counts distinct eligible people across all aliases of matching pages before paging."
+  },
+  "web-search-trusted|0|searchWeb:force_generic_plan|force_generic_plan": {
+    "measured": 1827,
+    "reason": "The common term ranks 1,500 chunks. The query also maps recent vouches to addresses and counts distinct eligible people across all aliases of matching pages before paging."
   }
 }

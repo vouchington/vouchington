@@ -1,9 +1,11 @@
+import { createTestUser } from '@voucha/test-helpers'
+import { insertTestMediaUpload } from '@voucha/test-helpers/entities/media-uploads'
 import { mkdir, mkdtemp, rm, stat, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import yauzl from 'yauzl'
-import { zipDir } from '../export.mts'
+import { zipDir, writeExportFiles } from '../export.mts'
 
 interface ZipContents {
   entries: string[]
@@ -38,6 +40,25 @@ async function readZip(zipPath: string): Promise<ZipContents> {
 }
 
 describe('zipDir', () => {
+  it('exports private upload metadata in the account archive', async () => {
+    const user = await createTestUser()
+    const id = await insertTestMediaUpload(user.id)
+    const parent = await mkdtemp(join(tmpdir(), 'voucha-export-'))
+    try {
+      const dir = join(parent, 'export')
+      const archive = join(parent, 'out.zip')
+      await writeExportFiles(user.id, dir)
+      await zipDir(dir, archive)
+      const { files } = await readZip(archive)
+      expect(files['media-uploads.csv']).toMatch(
+        new RegExp(
+          `^id,content_type,content_length,status,created_at\n${id},audio/wav,1024,pending,[0-9]{13}\n$`,
+        ),
+      )
+    } finally {
+      await rm(parent, { recursive: true, force: true })
+    }
+  })
   it('creates a zip with all top-level files at the archive root', async () => {
     const parent = await mkdtemp(join(tmpdir(), 'voucha-zipdir-test-'))
     const sourceDir = join(parent, 'src')

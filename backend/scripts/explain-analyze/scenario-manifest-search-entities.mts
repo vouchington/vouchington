@@ -3,6 +3,7 @@ import { RSS_SEARCH_SCENARIOS } from './rss-search-scenarios.mts'
 import { RELATION_SCENARIOS } from './relation-scenarios.mts'
 import { SIGNED_OUT_SEARCH_ENTITY_IDS } from './signed-out-search-scenario-ids.mts'
 import { LIST_SCENARIO_IDS } from './list-scenario-ids.mts'
+import { WEB_SEARCH_SCENARIOS } from './web-search-scenario-ids.mts'
 
 export const SEARCH_ENTITIES_SCENARIO_IDS: readonly string[] = [
   'active-community-agent-prompts',
@@ -159,7 +160,7 @@ export const SEARCH_ENTITIES_SCENARIO_IDS: readonly string[] = [
   'search-experiences-topic-new',
   'search-experiences-vertical-best',
   'search-experiences-vertical-hot',
-  'web-search-common-term',
+  ...WEB_SEARCH_SCENARIOS,
   'search-hostnames-trust',
   'search-hostnames-trust-by-topic',
   'search-hostnames-topic-match-all',

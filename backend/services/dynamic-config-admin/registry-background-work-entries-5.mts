@@ -136,6 +136,8 @@ export const backgroundWorkRegistryEntries5 = {
       bloom_batch_size: 'Bloom batch size for bookmarks processing.',
       bloom_lookup_batch_size: 'Bloom lookup batch size for bookmarks processing.',
       set_bookmark_max_targets: 'Maximum targets admitted by one MCP or REST bookmark batch.',
+      url_vouch_removal_batch_size:
+        'Vouches removed per query when a member takes back a vouch on every address of a page.',
     },
   }),
   'mcp-tools-work-config': defineBoundedWorkNamespace({

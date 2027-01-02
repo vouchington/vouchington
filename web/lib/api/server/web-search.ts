@@ -1,6 +1,10 @@
 import { cache } from 'react'
 import { serverApi } from './instance'
-import type { WebSearchResponseBody } from '@/types/api-responses'
+import type { VouchedLinksPage, WebSearchResponseBody } from '@/types/api-responses'
+
+export const getVouchedLinks = cache((query: string, sort: 'newest' | 'oldest') =>
+  serverApi.get<VouchedLinksPage>('/api/v1/my/url-vouches', { searchParams: { query, sort } }),
+)
 
 interface GetOptions {
   searchParams?: Record<string, string | number | boolean | undefined>

@@ -1,3 +1,4 @@
+import { seedUrlVouches } from './url-vouches.mts'
 import { seedIneligibleCollectionPages } from './ineligible-collection-pages.mts'
 import { seedLandingPageCandidates } from './landing-page-candidates.mts'
 import { seedSessionLimits } from './session-limits.mts'
@@ -12,6 +13,7 @@ import { seedCopyrightAssociationBackgroundNotices } from './admin-review-and-gu
 /** Finish the standalone workload cohorts before the seed runner analyzes every relation. */
 export async function seedFinalExplainFixtures(): Promise<void> {
   await seedUploadCleanup()
+  await seedUrlVouches()
   await seedLandingPageCandidates()
   await seedSessionLimits()
   await seedIneligibleCollectionPages()
