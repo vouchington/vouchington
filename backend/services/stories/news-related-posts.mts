@@ -9,7 +9,7 @@ const getRelatedIdsCached = createSearchCache(
   ({ urlIds }: { urlIds: string[] }) => getPostIdsByUrlIds(null, urlIds),
 )
 
-/** The URL lookup starts with the items; only the post ids wait for the story post lookup. */
+/** The URL lookup starts with the items; the whole result waits for the story post lookup. */
 export async function loadNewsRelatedPosts(
   currentUser: PrivateUser | null,
   itemsPromise: ReturnType<typeof getRssFeedItemByIdCachedBatch>,
