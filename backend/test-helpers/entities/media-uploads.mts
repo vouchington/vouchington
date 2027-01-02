@@ -71,12 +71,23 @@ export async function readTestMediaTranscript(id: string) {
     transcript_segments: unknown
     transcript_completed_at: Date | null
     duration_seconds: number | null
+    next_attempt_at: Date | null
   }>(
-    `/* readTestMediaTranscript */ SELECT transcript_segments,transcript_completed_at,duration_seconds
+    `/* readTestMediaTranscript */ SELECT transcript_segments,transcript_completed_at,duration_seconds,next_attempt_at
      FROM media_uploads WHERE id=$1`,
     [id],
   )
   return result.rows[0]
+}
+
+export async function resetTestMediaTranscript(id: string) {
+  await write(
+    `/* resetTestMediaTranscript */ UPDATE media_uploads
+     SET transcript_segments=NULL, transcript_requested_at=NULL, transcript_completed_at=NULL,
+         transcript_attempts=0, next_attempt_at=now()
+     WHERE id=$1`,
+    [id],
+  )
 }
 
 export async function readTestUploadWithheld(id: string) {

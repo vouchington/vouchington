@@ -16,6 +16,8 @@ import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { probeMedia } from './probe-media.mts'
 import { transcribeMediaUpload } from './media-transcript.mts'
+import { removeStagedMediaTranscript } from './media-transcript-gcs.mts'
+import { retireTranscriptSpend } from './media-transcript-spend.mts'
 
 async function verify(id: string, input: MediaInput) {
   const dir = await mkdtemp(join(tmpdir(), 'upload-'))
@@ -79,6 +81,7 @@ export async function processMediaUpload(id: string) {
   }
   if ((deleting || row.submitted_at) && !(await purgeDerived(id))) return
   if (deleting) {
+    await removeStagedMediaTranscript(id)
     await removeMediaObject(id)
     await acknowledgeMediaRemoval(id, 'deleted')
     return
@@ -123,6 +126,7 @@ export async function processMediaUpload(id: string) {
     [id, reason, row.submitted_at],
   )
   if (failed.rowCount) {
+    await removeStagedMediaTranscript(id)
     await removeMediaObject(id)
     await acknowledgeMediaRemoval(id, 'failed')
   }
@@ -145,6 +149,7 @@ async function acknowledgeMediaRemoval(id: string, status: 'failed' | 'deleted')
 
 export async function recoverMediaUploads() {
   const limit = getImagesWorkLimit('cleanup_batch_size')
+  await retireTranscriptSpend(limit)
   const { rows } = await write<{ id: string }>(
     `/* recoverMediaUploads */
  WITH due AS (

@@ -99,6 +99,15 @@ export async function deleteMediaUpload(userId: string, id: string) {
   await dispatchMediaUpload(id)
 }
 
+export async function wakeMediaUpload(id: string) {
+  await write(
+    `/* wakeMediaUpload */ UPDATE media_uploads SET next_attempt_at=now()
+     WHERE id=$1 AND status='complete'`,
+    [id],
+  )
+  await dispatchMediaUpload(id)
+}
+
 // A failed handoff leaves a due row for the hourly sweep.
 export async function dispatchMediaUpload(id: string) {
   try {

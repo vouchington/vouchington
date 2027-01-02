@@ -41,6 +41,20 @@ export async function uploadGcsMedia(
   if (!response.ok) throw new Error('Could not stage media for transcription')
 }
 
+const VERTEX_CLEANUP_ENVIRONMENT = [
+  'VERTEX_BATCH_BUCKET',
+  'VERTEX_LOCATION',
+  'VERTEX_PROJECT_NUMBER',
+  'VERTEX_WIF_POOL_ID',
+  'VERTEX_WIF_PROVIDER_ID',
+  'VERTEX_SERVICE_ACCOUNT_EMAIL',
+] as const
+
+export async function removeStagedMediaTranscript(id: string) {
+  if (VERTEX_CLEANUP_ENVIRONMENT.some(name => !process.env[name]?.trim())) return
+  await deleteGcsObject(`media-transcripts/${id}`)
+}
+
 /* no-mistakes: integration=gcs */
 export async function deleteGcsObject(key: string) {
   const bucket = requireVertexEnvironment('VERTEX_BATCH_BUCKET')

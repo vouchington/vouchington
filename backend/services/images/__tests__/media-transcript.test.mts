@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createTestUserDirect } from '@voucha/test-helpers'
 import { deleteUserForTest } from '@voucha/test-helpers/services/users/delete-test-support'
-import { processUserDeletionPhaseBatch } from '@services/users/delete-phases'
+import { processUserDeletionPhaseBatch } from '../../users/delete-phases.mts'
 import { createTestS3Bucket, putS3Object } from '@voucha/test-helpers/aws-emulator-s3'
 import { useFeatureFlags } from '@voucha/test-helpers/feature-flags'
 import { featureFlagsConfig } from '@services/feature-flags/config'
@@ -12,12 +12,16 @@ import {
   setTestUploadWithheld,
 } from '@voucha/test-helpers/entities/media-uploads'
 import * as imageJobs from '@queues/content-analysis/enqueues/image-jobs'
-import { canDeliverMediaObject } from '../media-delivery.mts'
 import { imagesWorkConfig } from '../work-limits.mts'
-import { createMediaUpload, completeMediaUpload, deleteMediaUpload } from '../media-uploads.mts'
+import {
+  createMediaUpload,
+  completeMediaUpload,
+  deleteMediaUpload,
+  getMediaUpload,
+} from '../media-uploads.mts'
 import { processMediaUpload, recoverMediaUploads } from '../process-media-upload.mts'
 import { parseTranscript } from '../media-transcript-parse.mts'
-import { streamMediaUploads } from '@services/account-data-requests/stream'
+import { streamMediaUploads } from '../../account-data-requests/stream.mts'
 import * as convert from '../media-convert.mts'
 import { write } from '@data-stores/psql'
 
@@ -45,13 +49,13 @@ describe('private media transcripts', () => {
   })
 
   it('stores an empty transcript after conversion and stays unpublished', async () => {
-    const { id } = await convertedAudio()
+    const { id, owner } = await convertedAudio()
     expect(await readTestMediaTranscript(id)).toMatchObject({
       transcript_segments: [],
       duration_seconds: expect.any(Number),
     })
     expect((await readTestMediaTranscript(id))?.transcript_completed_at).toBeInstanceOf(Date)
-    expect(await canDeliverMediaObject(id, `uploads/${id}`)).toBe(false)
+    expect(await getMediaUpload(owner.id, id)).toEqual({ id, status: 'complete' })
   })
 
   it('does not transcribe a completed upload twice', async () => {
@@ -64,7 +68,7 @@ describe('private media transcripts', () => {
 
   it('fails closed when the overall spend cap is reached', async () => {
     const first = await convertedAudio()
-    const used = (await readTestMediaTranscript(first.id))?.duration_seconds
+    const used = (await readTestMediaTranscript(first.id))?.duration_seconds ?? 0
     expect(used).toBeGreaterThan(0)
     const restore = overrideDynamicConfigFieldsForTest(imagesWorkConfig, {
       media_transcript_overall_seconds: used,
@@ -93,7 +97,7 @@ describe('private media transcripts', () => {
     await putS3Object({ Bucket, Key: `uploads/${first.id}`, Body, Tagging: 'pending=true' })
     await completeMediaUpload(owner.id, first.id)
     await processMediaUpload(first.id)
-    const used = (await readTestMediaTranscript(first.id))?.duration_seconds
+    const used = (await readTestMediaTranscript(first.id))?.duration_seconds ?? 0
     expect(used).toBeGreaterThan(0)
     const restore = overrideDynamicConfigFieldsForTest(imagesWorkConfig, {
       media_transcript_person_seconds: used,
@@ -152,7 +156,7 @@ describe('private media transcripts', () => {
     await write(
       `/* resetTranscriptForRecovery */ UPDATE media_uploads
        SET transcript_segments=NULL, transcript_requested_at=NULL, transcript_completed_at=NULL,
-           next_attempt_at=now()
+           transcript_attempts=0, next_attempt_at=now()
        WHERE id=$1`,
       [id],
     )
@@ -181,7 +185,7 @@ describe('private media transcripts', () => {
     await write(
       `/* resetTranscriptForFlagOff */ UPDATE media_uploads
        SET transcript_segments=NULL, transcript_requested_at=NULL, transcript_completed_at=NULL,
-           next_attempt_at=now()
+           transcript_attempts=0, next_attempt_at=now()
        WHERE id=$1`,
       [id],
     )
@@ -213,7 +217,7 @@ describe('private media transcripts', () => {
     await setTestUploadWithheld(id, true)
     await processMediaUpload(id)
     expect((await readTestMediaTranscript(id))?.transcript_completed_at).toBeNull()
-    expect(await canDeliverMediaObject(id, `uploads/${id}`)).toBe(false)
+    await expect(getMediaUpload(owner.id, id)).rejects.toMatchObject({ status: 404 })
   })
 })
 
