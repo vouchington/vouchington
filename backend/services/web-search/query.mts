@@ -5,7 +5,8 @@ import { addressFilters, siteFilterSql } from './site-filter.mts'
 
 /**
  * Content matches come from the top `chunkCap` chunks by rank, then the best chunk per URL.
- * URL-only matches follow them and exclude URLs already matched through that capped set.
+ * URL-only matches exclude URLs already matched through that capped set. They follow content
+ * matches, except in trusted mode, which orders both by trust first.
  */
 export function buildWebSearchQuery(params: WebSearchQueryParams) {
   const { recentCrawlCutoffId, chunkCap, fetchLimit } = params

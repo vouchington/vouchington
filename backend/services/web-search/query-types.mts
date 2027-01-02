@@ -14,7 +14,7 @@ export type WebSearchQueryParams = {
   /** Resume after this content row; null starts at the first content row. */
   contentScore: number | null
   contentId: string | null
-  /** A URL-tier cursor skips content, which precedes every URL-only match. */
+  /** In relevance order, a URL-tier cursor skips content, which precedes every URL-only match. */
   skipContent: boolean
   urlCursorId: string | null
 }
@@ -33,7 +33,7 @@ export type CommunityLinksQueryParams = {
   cutoff: Date
   cutoffId: string
   fetchLimit: number
-  /** Resume after this link: microseconds of its newest activity, then its URL id. */
+  /** Resume after this link: `cursorCount` first when `mostVouched`, then microseconds of its newest activity, then its URL id. */
   cursorActivity: string | null
   cursorId: string | null
 }
