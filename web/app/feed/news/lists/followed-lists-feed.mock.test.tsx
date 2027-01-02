@@ -3,11 +3,17 @@ import '@/test-helpers/components/news/news-item-cluster-list.mock-support'
 import { listsPage } from '@/test-helpers/app/lists-feed'
 import { getPaginatedPage } from '@/lib/api/client'
 import { act, fireEvent, render, screen } from '@testing-library/react'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import type { ListsFeedResponseBody } from '@/types/api-responses'
 import { FeedStyleProvider } from '@/lib/preferences/feed-style-context'
 import { projectListCards } from '@/lib/view-models/list-cards'
 import { FollowedListsFeed } from './followed-lists-feed'
+import { ContentLimitsContext } from '@/components/content-limits/content-limits-context'
+import { Navigation } from '@/components/rss-feed-items/rss-item-navigation-context'
+import { RssFeedItemModalShell } from '@/components/rss-feed-items/rss-feed-item-modal-shell'
+import { createNavMock } from '@/test-helpers/next-navigation-mock'
+import type { ContentLimitsResponse } from '@/lib/content-limits'
+import { DEFAULT_READER_LIMITS } from '@ts-shared/utils/reader-limits'
 
 vi.mock(import('@/components/admin/admin-moderation-button'), () => ({ default: () => <div /> }))
 vi.mock(import('@/components/rss-feed-items/stepped-rss-article'), () => ({
@@ -28,6 +34,60 @@ function feed(page: ListsFeedResponseBody, inline = false) {
 }
 
 describe('FollowedListsFeed', () => {
+  it('shares one hidden-page budget per Next and continues from the last cursor', async () => {
+    const nav = createNavMock()
+    onTestFinished(nav.reset)
+    const id = crypto.randomUUID()
+    const first = listsPage(['article'], 'cursor-1')
+    first.rss_feed_items[id] = { ...first.rss_feed_items.article!, id }
+    first.list_items.article!.entity_id = id
+    const reader = { ...DEFAULT_READER_LIMITS, empty_page_limit: 2 }
+    vi.mocked(getPaginatedPage)
+      .mockResolvedValueOnce(listsPage([], 'cursor-2'))
+      .mockResolvedValueOnce(listsPage([], 'cursor-3'))
+      .mockResolvedValueOnce(listsPage([], 'cursor-4'))
+      .mockResolvedValueOnce(listsPage(['article-next']))
+    nav.setSearchParams(`rss_item=${id}`)
+    const push = vi.fn<(url: string) => void>()
+    render(
+      <ContentLimitsContext value={{ reader } as ContentLimitsResponse}>
+        <FeedStyleProvider>
+          <FollowedListsFeed
+            initialData={projectListCards(first)}
+            inline={false}
+            limit={10}
+            maxPages={2}
+          >
+            <Navigation value={{ push }}>
+              <RssFeedItemModalShell
+                currentItemId={id}
+                title='Article'
+                closeUrl='/'
+              >
+                Article content
+              </RssFeedItemModalShell>
+            </Navigation>
+          </FollowedListsFeed>
+        </FeedStyleProvider>
+      </ContentLimitsContext>,
+    )
+    const next = screen.getByRole('button', { name: 'Next' })
+    await act(async () => {
+      fireEvent.click(next)
+    })
+    expect(getPaginatedPage).toHaveBeenCalledTimes(2)
+    expect(push).not.toHaveBeenCalled()
+    expect(next).toBeEnabled()
+    await act(async () => {
+      fireEvent.click(next)
+    })
+    expect(getPaginatedPage).toHaveBeenNthCalledWith(3, '/api/v1/lists/feed', {
+      after: 'cursor-3',
+      limit: 10,
+    })
+    expect(push).toHaveBeenCalledWith(expect.stringContaining('rss_item=article-next'), 'button')
+  })
+
   it('keeps mixed cards in list order and retains later pages on modal navigation', async () => {
     const first = listsPage(['article one', 'post two', 'article three'], 'cursor-1')
     const next = listsPage(['older', 'post four'])

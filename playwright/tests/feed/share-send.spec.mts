@@ -176,7 +176,9 @@ test.describe('Feed Share And Send', () => {
     await withMonitoredPage(async followerPage => {
       await loginAsUser(followerPage, followerId)
       await navigateTo(followerPage, '/my/notifications')
-      await followerPage.getByTestId('inbox-open-button').click()
+      const inbox = followerPage.getByTestId('inbox-open-button')
+      await expect(inbox).toBeEnabled()
+      await inbox.click()
       await expect(followerPage.getByTestId('notification-row-note').first()).toHaveText(
         'Start with the second section.',
       )

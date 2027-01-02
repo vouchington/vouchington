@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, render, renderHook, screen } from '@testing-library/react'
 import { authRecoveryFetch } from '@/lib/api/client/auth-recovery-fetch'
 import { markRssItemsRead } from '@/lib/api/client/bookmarks'
+import onError from '@/lib/on-error'
 import { NearViewportMedia } from '@/components/rss-feed-items/near-viewport-media'
 import { setupInfiniteScrollObserverHarness } from '@/test-helpers/infinite-scroll-observer-harness'
 import { useInlineReadBatches } from '../use-inline-read-batches'
@@ -10,6 +11,7 @@ import { useInlineReadTracking } from '../use-inline-read-tracking'
 vi.mock(import('@/lib/api/client/auth-recovery-fetch'), () => ({
   authRecoveryFetch: vi.fn<typeof authRecoveryFetch>(),
 }))
+vi.mock(import('@/lib/on-error'), () => ({ default: vi.fn<typeof onError>() }))
 
 describe('inline reading', () => {
   const observer = setupInfiniteScrollObserverHarness()
@@ -71,6 +73,35 @@ describe('inline reading', () => {
     )
     expect([...result.current.marked]).toEqual(['first'])
   })
+
+  it.each([false, true])(
+    'flushes pending reads on pagehide with a lowered cap of one: %s',
+    async lowered => {
+      const request = vi.mocked(authRecoveryFetch)
+      if (lowered) {
+        request
+          .mockResolvedValueOnce(
+            new Response(null, { status: 422, headers: { 'X-Bookmark-Batch-Limit': '1' } }),
+          )
+          .mockResolvedValueOnce(Response.json({ entity_ids: ['first'] }))
+          .mockResolvedValueOnce(Response.json({ entity_ids: ['second'] }))
+      } else request.mockResolvedValueOnce(Response.json({ entity_ids: ['first', 'second'] }))
+      const { result } = renderHook(() => useInlineReadBatches('viewer', 3))
+      result.current.enqueue('first')
+      result.current.enqueue('second')
+      await act(async () => {
+        window.dispatchEvent(new Event('pagehide'))
+        expect(request).toHaveBeenCalledTimes(1)
+      })
+      expect(request).toHaveBeenCalledTimes(lowered ? 3 : 1)
+      for (const [, init] of request.mock.calls) {
+        expect(init?.keepalive).toBe(true)
+        expect(init?.headers).toMatchObject({ 'X-Expected-Viewer-Id': 'viewer' })
+      }
+      expect([...result.current.marked]).toEqual(['first', 'second'])
+      expect(onError).not.toHaveBeenCalled()
+    },
+  )
 
   it('does not treat a failed batch as read', async () => {
     vi.mocked(authRecoveryFetch).mockResolvedValueOnce(new Response(null, { status: 503 }))

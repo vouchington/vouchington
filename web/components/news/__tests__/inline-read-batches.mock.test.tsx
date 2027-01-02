@@ -68,6 +68,37 @@ describe('inline read delivery', () => {
     expect(save).toHaveBeenCalledTimes(3)
   })
 
+  it('reports a failed single read after unmount without a toast', async () => {
+    const failure = new Error('offline')
+    vi.mocked(bookmarkEntity).mockRejectedValueOnce(failure)
+    const { result, unmount } = renderHook(() => useReadBookmark('post', 'post-1', false), {
+      wrapper: ({ children }) => <AuthContext value={viewer}>{children}</AuthContext>,
+    })
+    const write = result.current.setRead(true)
+    unmount()
+    await write
+    expect(onError).toHaveBeenCalledExactlyOnceWith(
+      failure,
+      expect.objectContaining({ display: 'inline' }),
+    )
+  })
+
+  it('reports a failed batch after switching accounts without a toast', async () => {
+    const request = Promise.withResolvers<string[]>()
+    vi.mocked(markRssItemsRead).mockReturnValueOnce(request.promise)
+    const { result, rerender } = renderHook((id: string) => useInlineReadBatches(id), {
+      initialProps: 'alice',
+    })
+    result.current.enqueue('old')
+    rerender('bob')
+    const failure = new Error('offline')
+    await act(async () => request.reject(failure))
+    expect(onError).toHaveBeenCalledExactlyOnceWith(
+      failure,
+      expect.objectContaining({ display: 'inline' }),
+    )
+  })
+
   it('flushes a delayed write for the old viewer on account change and does not replay it', async () => {
     vi.useFakeTimers()
     vi.mocked(markRssItemsRead).mockResolvedValue(['a'])

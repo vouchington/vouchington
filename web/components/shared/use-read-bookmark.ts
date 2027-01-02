@@ -19,22 +19,30 @@ export function useReadBookmark(type: ReadEntity, id: string, initialRead: boole
   const canMarkRead = !!currentUser && !currentUser.isSuspended
   const [local, setLocal] = useState<ReadChange>()
   const pending = useRef(false)
+  const subscription = useRef<symbol | null>(null)
   const changed = local?.viewerId === viewerId && local?.type === type && local.id === id
   const read = !!currentUser && (changed ? local.read : initialRead)
 
   useEffect(() => {
-    return subscribeReadBookmarks(change => {
+    subscription.current = Symbol('read bookmark')
+    const unsubscribe = subscribeReadBookmarks(change => {
       if (change.viewerId === viewerId && change.type === type && change.id === id) setLocal(change)
     })
+    return () => {
+      subscription.current = null
+      unsubscribe()
+    }
   }, [viewerId, type, id])
 
   async function setRead(next: boolean) {
     if (!currentUser || (next && !canMarkRead) || pending.current || read === next) return
+    const owner = subscription.current
     pending.current = true
     try {
       await saveReadBookmark({ viewerId: currentUser.id, type, id, read: next })
     } catch (err) {
       onError(err, {
+        display: owner && subscription.current === owner ? 'toast' : 'inline',
         fallback: t('extracted.api.errorHelpers.anErrorOccurredPleaseTryAgain_9c170dda'),
       })
     } finally {

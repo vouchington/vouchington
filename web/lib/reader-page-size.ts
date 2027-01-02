@@ -4,7 +4,7 @@ import { DEFAULT_READER_LIMITS } from '@ts-shared/utils/reader-limits'
 import { getContentLimits } from './api/server/content-limits'
 
 export async function getReaderLimits() {
-  // The root layout reports failures of this shared read and renders with defaults.
+  // The root layout reports its own failed read. A later failure here silently uses defaults.
   const limits = await getContentLimits().catch(() => null)
   return limits?.reader ?? DEFAULT_READER_LIMITS
 }
