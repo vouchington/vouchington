@@ -3418,6 +3418,180 @@
         kind: yaml-string-selector
         key: 'backendResponseContracts.["POST:/api/v1/posts#experience"].schema.definitions.StaffContentProvenance.properties.created_via.schema.variants.[].value'
         minSize: 2
+      - name: 'StripePurchaseCollisionReviewRow.winning_plan'
+        file: 'backend/services/memberships/ineligible-stripe-purchase-reversal/collision-review-page.mts'
+        kind: 'ts-literal-union'
+        target: 'StripePurchaseCollisionReviewRow'
+        property: 'winning_plan'
+        minSize: 2
+      - name: 'GET:/api/v1/admin/membership-stripe-purchase-collision-reviews results.[].winning_plan'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: 'yaml-string-selector'
+        key: 'backendResponseContracts.["GET:/api/v1/admin/membership-stripe-purchase-collision-reviews"].schema.root.properties.results.schema.items.properties.winning_plan.schema.variants.[].value'
+        minSize: 2
+      - name: 'StripePurchaseCollisionReviewRow.winning_source_kind'
+        file: 'backend/services/memberships/ineligible-stripe-purchase-reversal/collision-review-page.mts'
+        kind: 'ts-literal-union'
+        target: 'StripePurchaseCollisionReviewRow'
+        property: 'winning_source_kind'
+        minSize: 2
+      - name: 'GET:/api/v1/admin/membership-stripe-purchase-collision-reviews results.[].winning_source_kind'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: 'yaml-string-selector'
+        key: 'backendResponseContracts.["GET:/api/v1/admin/membership-stripe-purchase-collision-reviews"].schema.root.properties.results.schema.items.properties.winning_source_kind.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/admin/membership-stripe-purchase-collision-reviews/:id winning_plan'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: 'yaml-string-selector'
+        key: 'backendResponseContracts.["GET:/api/v1/admin/membership-stripe-purchase-collision-reviews/:id"].schema.root.properties.winning_plan.schema.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/admin/membership-stripe-purchase-collision-reviews/:id winning_source_kind'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: 'yaml-string-selector'
+        key: 'backendResponseContracts.["GET:/api/v1/admin/membership-stripe-purchase-collision-reviews/:id"].schema.root.properties.winning_source_kind.schema.variants.[].value'
+        minSize: 2
+      - name: 'CommunityAiAgentEntitlement.reason'
+        file: 'backend/services/moderation/community-agent-entitlements.mts'
+        kind: 'ts-literal-union'
+        target: 'CommunityAiAgentEntitlement'
+        property: 'reason'
+        ignoreNull: true
+        minSize: 2
+      - name: 'GET:/api/v1/communities/:communitySlug/ai-agents CommunityAiAgentEntitlement.reason'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: 'yaml-string-selector'
+        key: 'backendResponseContracts.["GET:/api/v1/communities/:communitySlug/ai-agents"].schema.definitions.CommunityAiAgentEntitlement.properties.reason.schema.variants.[].value'
+        minSize: 2
+      - name: 'ModerationResultsResponse.platform_moderation.status'
+        file: 'backend/api/v1/communities/moderation-results.mts'
+        kind: 'ts-literal-union'
+        target: 'ModerationResultsResponse'
+        property: 'platform_moderation.status'
+        minSize: 2
+      - name: 'GET:/api/v1/communities/:communitySlug/posts/:postId/moderation-results ModerationResultsResponse.platform_moderation.status'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: 'yaml-string-selector'
+        key: 'backendResponseContracts.["GET:/api/v1/communities/:communitySlug/posts/:postId/moderation-results"].schema.definitions.ModerationResultsResponse.properties.platform_moderation.schema.properties.status.schema.variants.[].value'
+        minSize: 2
+      - name: 'MembershipBenefitValue.access'
+        file: 'ts-shared/utils/membership-benefit-catalog.mts'
+        kind: 'ts-literal-union'
+        target: 'MembershipBenefitValue'
+        property: 'access'
+        variant:
+          property: 'kind'
+          value: 'access'
+        minSize: 2
+      - name: 'GET:/api/v1/memberships/plans MembershipBenefitValue.#0.access'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: 'yaml-string-selector'
+        key: 'backendResponseContracts.["GET:/api/v1/memberships/plans"].schema.definitions.MembershipBenefitValue.variants.0.properties.access.schema.variants.[].value'
+        minSize: 2
+      - name: 'MembershipBenefitValue.level'
+        file: 'ts-shared/utils/membership-benefit-catalog.mts'
+        kind: 'ts-literal-union'
+        target: 'MembershipBenefitValue'
+        property: 'level'
+        variant:
+          property: 'kind'
+          value: 'level'
+        minSize: 2
+      - name: 'GET:/api/v1/memberships/plans MembershipBenefitValue.#2.level'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: 'yaml-string-selector'
+        key: 'backendResponseContracts.["GET:/api/v1/memberships/plans"].schema.definitions.MembershipBenefitValue.variants.2.properties.level.schema.variants.[].value'
+        minSize: 2
+      - name: 'PostExperienceFacts.occurred_precision'
+        file: 'backend/types/entities/experience.mts'
+        kind: 'ts-literal-union'
+        target: 'PostExperienceFacts'
+        property: 'occurred_precision'
+        ignoreNull: true
+        minSize: 2
+      - name: 'GET:/api/v1/posts PostExperienceFacts.occurred_precision'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: 'yaml-string-selector'
+        key: 'backendResponseContracts.["GET:/api/v1/posts"].schema.definitions.PostExperienceFacts.properties.occurred_precision.schema.variants.[].value'
+        minSize: 2
+      - name: 'PasskeyRegistrationOptions.attestation'
+        file: 'backend/services/passkeys/types.mts'
+        kind: 'ts-literal-union'
+        target: 'PasskeyRegistrationOptions'
+        property: 'attestation'
+        ignoreUndefined: true
+        minSize: 2
+      - name: 'POST:/api/v1/auth/passkeys/registration/options options.attestation'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: 'yaml-string-selector'
+        key: 'backendResponseContracts.["POST:/api/v1/auth/passkeys/registration/options"].schema.root.properties.options.schema.properties.attestation.schema.variants.[].value'
+        minSize: 2
+      - name: 'PasskeyRegistrationOptions.attestationFormats.[]'
+        file: 'backend/services/passkeys/types.mts'
+        kind: 'ts-literal-union'
+        target: 'PasskeyRegistrationOptions'
+        property: 'attestationFormats.[]'
+        ignoreUndefined: true
+        minSize: 2
+      - name: 'POST:/api/v1/auth/passkeys/registration/options options.attestationFormats.[]'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: 'yaml-string-selector'
+        key: 'backendResponseContracts.["POST:/api/v1/auth/passkeys/registration/options"].schema.root.properties.options.schema.properties.attestationFormats.schema.items.variants.[].value'
+        minSize: 2
+      - name: 'PasskeyAuthenticatorSelection.authenticatorAttachment'
+        file: 'backend/services/passkeys/types.mts'
+        kind: 'ts-literal-union'
+        target: 'PasskeyAuthenticatorSelection'
+        property: 'authenticatorAttachment'
+        ignoreUndefined: true
+        minSize: 2
+      - name: 'POST:/api/v1/auth/passkeys/registration/options options.authenticatorSelection.authenticatorAttachment'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: 'yaml-string-selector'
+        key: 'backendResponseContracts.["POST:/api/v1/auth/passkeys/registration/options"].schema.root.properties.options.schema.properties.authenticatorSelection.schema.properties.authenticatorAttachment.schema.variants.[].value'
+        minSize: 2
+      - name: 'PasskeyAuthenticatorSelection.residentKey'
+        file: 'backend/services/passkeys/types.mts'
+        kind: 'ts-literal-union'
+        target: 'PasskeyAuthenticatorSelection'
+        property: 'residentKey'
+        ignoreUndefined: true
+        minSize: 2
+      - name: 'POST:/api/v1/auth/passkeys/registration/options options.authenticatorSelection.residentKey'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: 'yaml-string-selector'
+        key: 'backendResponseContracts.["POST:/api/v1/auth/passkeys/registration/options"].schema.root.properties.options.schema.properties.authenticatorSelection.schema.properties.residentKey.schema.variants.[].value'
+        minSize: 2
+      - name: 'PasskeyAuthenticatorSelection.userVerification'
+        file: 'backend/services/passkeys/types.mts'
+        kind: 'ts-literal-union'
+        target: 'PasskeyAuthenticatorSelection'
+        property: 'userVerification'
+        ignoreUndefined: true
+        minSize: 2
+      - name: 'POST:/api/v1/auth/passkeys/registration/options options.authenticatorSelection.userVerification'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: 'yaml-string-selector'
+        key: 'backendResponseContracts.["POST:/api/v1/auth/passkeys/registration/options"].schema.root.properties.options.schema.properties.authenticatorSelection.schema.properties.userVerification.schema.variants.[].value'
+        minSize: 2
+      - name: 'RefundReconciliationResult.cancellationStatus'
+        file: 'backend/services/memberships/refund-reconciliation/types.mts'
+        kind: 'ts-literal-union'
+        target: 'RefundReconciliationResult'
+        property: 'cancellationStatus'
+        variant:
+          property: 'outcome'
+          value: 'completed'
+        minSize: 2
+      - name: 'POST:/api/v1/memberships/refunds#completed cancellation_status'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: 'yaml-string-selector'
+        key: 'backendResponseContracts.["POST:/api/v1/memberships/refunds#completed"].schema.root.properties.cancellation_status.schema.variants.[].value'
+        minSize: 2
+      - name: 'PUT:/api/v1/communities/:communitySlug/ai-agents/:agentSlug CommunityAiAgentEntitlement.reason'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: 'yaml-string-selector'
+        key: 'backendResponseContracts.["PUT:/api/v1/communities/:communitySlug/ai-agents/:agentSlug"].schema.definitions.CommunityAiAgentEntitlement.properties.reason.schema.variants.[].value'
+        minSize: 2
     comparisons:
       - left: 'CrawlBasic ResolvedEmbed.kind'
         right: 'GET:/api/v1/urls/:id#privileged ResolvedEmbed.kind'
@@ -4517,3 +4691,35 @@
         right: 'POST:/api/v1/posts#experience RecommendationStatus'
       - left: 'contentCreationChannels'
         right: 'POST:/api/v1/posts#experience StaffContentProvenance.created_via'
+      - left: 'StripePurchaseCollisionReviewRow.winning_plan'
+        right: 'GET:/api/v1/admin/membership-stripe-purchase-collision-reviews results.[].winning_plan'
+      - left: 'StripePurchaseCollisionReviewRow.winning_source_kind'
+        right: 'GET:/api/v1/admin/membership-stripe-purchase-collision-reviews results.[].winning_source_kind'
+      - left: 'StripePurchaseCollisionReviewRow.winning_plan'
+        right: 'GET:/api/v1/admin/membership-stripe-purchase-collision-reviews/:id winning_plan'
+      - left: 'StripePurchaseCollisionReviewRow.winning_source_kind'
+        right: 'GET:/api/v1/admin/membership-stripe-purchase-collision-reviews/:id winning_source_kind'
+      - left: 'CommunityAiAgentEntitlement.reason'
+        right: 'GET:/api/v1/communities/:communitySlug/ai-agents CommunityAiAgentEntitlement.reason'
+      - left: 'ModerationResultsResponse.platform_moderation.status'
+        right: 'GET:/api/v1/communities/:communitySlug/posts/:postId/moderation-results ModerationResultsResponse.platform_moderation.status'
+      - left: 'MembershipBenefitValue.access'
+        right: 'GET:/api/v1/memberships/plans MembershipBenefitValue.#0.access'
+      - left: 'MembershipBenefitValue.level'
+        right: 'GET:/api/v1/memberships/plans MembershipBenefitValue.#2.level'
+      - left: 'PostExperienceFacts.occurred_precision'
+        right: 'GET:/api/v1/posts PostExperienceFacts.occurred_precision'
+      - left: 'PasskeyRegistrationOptions.attestation'
+        right: 'POST:/api/v1/auth/passkeys/registration/options options.attestation'
+      - left: 'PasskeyRegistrationOptions.attestationFormats.[]'
+        right: 'POST:/api/v1/auth/passkeys/registration/options options.attestationFormats.[]'
+      - left: 'PasskeyAuthenticatorSelection.authenticatorAttachment'
+        right: 'POST:/api/v1/auth/passkeys/registration/options options.authenticatorSelection.authenticatorAttachment'
+      - left: 'PasskeyAuthenticatorSelection.residentKey'
+        right: 'POST:/api/v1/auth/passkeys/registration/options options.authenticatorSelection.residentKey'
+      - left: 'PasskeyAuthenticatorSelection.userVerification'
+        right: 'POST:/api/v1/auth/passkeys/registration/options options.authenticatorSelection.userVerification'
+      - left: 'RefundReconciliationResult.cancellationStatus'
+        right: 'POST:/api/v1/memberships/refunds#completed cancellation_status'
+      - left: 'CommunityAiAgentEntitlement.reason'
+        right: 'PUT:/api/v1/communities/:communitySlug/ai-agents/:agentSlug CommunityAiAgentEntitlement.reason'
