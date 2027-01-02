@@ -15,6 +15,8 @@ import {
 import { addDomainsToBloomFilter } from '@services/urls-domains-blacklist/bloom-filter'
 import type { PrivateUser } from '@services/users/types'
 import { getUrlVouchSummaries } from '@services/web-search'
+import { webSearchConfig } from '@services/web-search/config'
+import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 
 async function signIn(user: PrivateUser) {
   const request = createRequest()
@@ -75,7 +77,11 @@ describe('POST /api/v1/my/url-vouches', () => {
 
     const created = await request.post('/api/v1/my/url-vouches').send({ url: address }).expect(201)
     const { url_id: urlId } = created.body
-    expect(created.body.vouches).toEqual({ count: 1, viewer_vouch_url_id: urlId })
+    expect(created.body.vouches).toEqual({
+      count: 1,
+      count_capped: false,
+      viewer_vouch_url_id: urlId,
+    })
     const again = await request
       .post('/api/v1/my/url-vouches')
       .send({ url: `https://${address}` })
@@ -102,7 +108,40 @@ describe('POST /api/v1/my/url-vouches', () => {
     await request.delete(`/api/v1/bookmarks/url/${variant.urlId}/vouch`).expect(204)
 
     const summaries = await getUrlVouchSummaries(user.id, [page.urlId])
-    expect(summaries.get(page.urlId)).toEqual({ count: 1, viewer_vouch_url_id: null })
+    expect(summaries.get(page.urlId)).toEqual({
+      count: 1,
+      count_capped: false,
+      viewer_vouch_url_id: null,
+    })
+  })
+
+  it('stops counting at the cap, and still finds the viewer’s vouch on another address', async () => {
+    const [viewer, page] = await Promise.all([createTestUser(), createLink()])
+    const variant = await createLink(false, page.urlId)
+    const others = await Promise.all([createTestUser(), createTestUser()])
+    for (const { id } of others)
+      await insertEntityRelation('relation__user__vouch__url', id, page.urlId)
+    await insertEntityRelation('relation__user__vouch__url', viewer.id, variant.urlId)
+    await webSearchConfig.waitForInitialization()
+    const summaryAt = async (vouch_count_cap: number) => {
+      const restore = overrideDynamicConfigFieldsForTest(webSearchConfig, { vouch_count_cap })
+      try {
+        return (await getUrlVouchSummaries(viewer.id, [page.urlId])).get(page.urlId)
+      } finally {
+        restore()
+      }
+    }
+
+    expect(await summaryAt(1)).toEqual({
+      count: 1,
+      count_capped: true,
+      viewer_vouch_url_id: variant.urlId,
+    })
+    expect(await summaryAt(3)).toEqual({
+      count: 3,
+      count_capped: false,
+      viewer_vouch_url_id: variant.urlId,
+    })
   })
 
   it('reads a port after the host as part of the address', async () => {

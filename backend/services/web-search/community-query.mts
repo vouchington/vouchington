@@ -147,18 +147,22 @@ function hidesAnonymousAuthorSql(): SQLStatement {
   return sql`(NOT post.is_anonymous OR post.created_by_id IS DISTINCT FROM signal.user_id) AND `
 }
 
-/** Matches the address, or the text of a crawled page. */
+/** Matches any address of the page, or the text of a crawl of any of them. */
 function textFilterSql({ text, likeQuery }: CommunityLinksQueryParams): SQLStatement {
-  return sql` AND (
-    urls.url ILIKE ${likeQuery}
-    OR EXISTS (
-      SELECT 1
-      FROM crawls
-      JOIN crawl_chunks ON crawl_chunks.crawl_id = crawls.id
-      WHERE crawls.url_id = urls.id
-        AND crawls.response_status_code = 200
-        AND crawls.network_error IS NULL
-        AND crawl_chunks.search_vector @@ websearch_to_tsquery('voucha_english', ${text})
-    )
+  return sql` AND EXISTS (
+    SELECT 1 FROM urls address
+    WHERE (address.id = urls.id OR address.canonical_url_id = urls.id)
+      AND (
+        address.url ILIKE ${likeQuery}
+        OR EXISTS (
+          SELECT 1
+          FROM crawls
+          JOIN crawl_chunks ON crawl_chunks.crawl_id = crawls.id
+          WHERE crawls.url_id = address.id
+            AND crawls.response_status_code = 200
+            AND crawls.network_error IS NULL
+            AND crawl_chunks.search_vector @@ websearch_to_tsquery('voucha_english', ${text})
+        )
+      )
   )`
 }

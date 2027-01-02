@@ -8245,6 +8245,7 @@
 {"id":"copy.shared.webSearch.vouch.address","value":"Dirección web"},
 {"id":"copy.shared.webSearch.vouch.another","value":"Avalar otro enlace"},
 {"id":"copy.shared.webSearch.vouch.count","value":{"one":"{count} persona lo avaló","other":"{count} personas lo avalaron"}},
+{"id":"copy.shared.webSearch.vouch.countCapped","value":{"one":"{count}+ persona lo avaló","other":"{count}+ personas lo avalaron"}},
 {"id":"copy.shared.webSearch.vouch.explanation","value":"Avalar un enlace lo recomienda a otras personas."},
 {"id":"copy.shared.webSearch.vouch.failed","value":"No se guardó el cambio. Inténtalo de nuevo."},
 {"id":"copy.shared.webSearch.vouch.formLabel","value":"Avalar un enlace"},

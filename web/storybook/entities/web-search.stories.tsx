@@ -34,7 +34,7 @@ const contentItem: WebSearchResultItemType = {
   match_type: 'content',
   title: null,
   description: null,
-  vouches: { count: 0, viewer_vouch_url_id: null },
+  vouches: { count: 0, count_capped: false, viewer_vouch_url_id: null },
   endorsements: [],
 }
 
@@ -57,7 +57,7 @@ const urlItem: WebSearchResultItemType = {
   match_type: 'url',
   title: null,
   description: null,
-  vouches: { count: 0, viewer_vouch_url_id: null },
+  vouches: { count: 0, count_capped: false, viewer_vouch_url_id: null },
   endorsements: [],
 }
 

@@ -23,6 +23,8 @@ export type WebSearchScope = 'web' | 'community' | 'following'
 
 export interface UrlVouchSummary {
   count: number
+  /** More people may have vouched than `count` says. */
+  count_capped: boolean
   /** The URL the viewer's own vouch is on; pass it to remove the vouch. */
   viewer_vouch_url_id: string | null
 }

@@ -47,7 +47,7 @@ describe('VouchLinkButton', () => {
     vi.mocked(vouchForLink).mockResolvedValue({
       url_id: 'page',
       title: 'Example',
-      vouches: { count: 1, viewer_vouch_url_id: 'page' },
+      vouches: { count: 1, count_capped: false, viewer_vouch_url_id: 'page' },
     })
     mockRefresh.mockReset()
   })

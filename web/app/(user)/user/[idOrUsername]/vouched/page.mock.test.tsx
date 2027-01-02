@@ -37,7 +37,7 @@ describe('profile vouches', () => {
           created_at: '2026-01-01T00:00:00Z',
           note: 'A local guide',
           note_id: 'id',
-          vouches: { count: 1, viewer_vouch_url_id: null },
+          vouches: { count: 1, count_capped: false, viewer_vouch_url_id: null },
         },
       ],
     })

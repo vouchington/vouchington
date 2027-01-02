@@ -62,7 +62,7 @@ const DATA_WITH_RESULTS: WebSearchResponseBody = {
       description: null,
       snippet: null,
       match_type: 'content',
-      vouches: { count: 0, viewer_vouch_url_id: null },
+      vouches: { count: 0, count_capped: false, viewer_vouch_url_id: null },
       endorsements: [],
     },
   ],
@@ -138,7 +138,10 @@ describe('WebSearchListClient', () => {
     fireEvent(
       window,
       new CustomEvent('url-vouch-changed', {
-        detail: { url_id: 'canonical', vouches: { count: 1, viewer_vouch_url_id: 'canonical' } },
+        detail: {
+          url_id: 'canonical',
+          vouches: { count: 1, count_capped: false, viewer_vouch_url_id: 'canonical' },
+        },
       }),
     )
     expect(screen.getByText(later.url.url)).toHaveAttribute('data-count', '1')

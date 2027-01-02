@@ -18,7 +18,7 @@ const mockUrl = {
 
 function vouch(count: number) {
   return {
-    vouches: { count, viewer_vouch_url_id: null },
+    vouches: { count, count_capped: false, viewer_vouch_url_id: null },
     isSaving: false,
     handleToggle: () => Promise.resolve(),
   }
@@ -40,7 +40,7 @@ export const ContentMatch: Story = {
       url: mockUrl,
       title: null,
       description: null,
-      vouches: { count: 0, viewer_vouch_url_id: null },
+      vouches: { count: 0, count_capped: false, viewer_vouch_url_id: null },
       endorsements: [],
       snippet: 'An article about ⟦MARK⟧travel⟦/MARK⟧ destinations in Europe.',
       match_type: 'content',
@@ -56,7 +56,7 @@ export const UrlMatch: Story = {
       url: mockUrl,
       title: null,
       description: null,
-      vouches: { count: 0, viewer_vouch_url_id: null },
+      vouches: { count: 0, count_capped: false, viewer_vouch_url_id: null },
       endorsements: [],
       snippet: null,
       match_type: 'url',
@@ -74,7 +74,7 @@ export const VouchedByPeopleIFollow: Story = {
       description: 'A guide to quiet mountain villages and coastal walks.',
       snippet: null,
       match_type: null,
-      vouches: { count: 12, viewer_vouch_url_id: null },
+      vouches: { count: 12, count_capped: false, viewer_vouch_url_id: null },
       endorsements: [
         { signal: 'vouched', users: [] },
         { signal: 'posted', users: [] },

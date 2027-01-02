@@ -8251,6 +8251,7 @@
 {"descriptor":null,"id":"copy.shared.webSearch.vouch.address"},
 {"descriptor":null,"id":"copy.shared.webSearch.vouch.another"},
 {"descriptor":{"kind":"plural","numberParameters":["count"],"valueParameter":"count"},"id":"copy.shared.webSearch.vouch.count"},
+{"descriptor":{"kind":"plural","numberParameters":["count"],"valueParameter":"count"},"id":"copy.shared.webSearch.vouch.countCapped"},
 {"descriptor":null,"id":"copy.shared.webSearch.vouch.explanation"},
 {"descriptor":null,"id":"copy.shared.webSearch.vouch.failed"},
 {"descriptor":null,"id":"copy.shared.webSearch.vouch.formLabel"},

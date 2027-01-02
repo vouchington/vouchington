@@ -21,7 +21,7 @@ import {
 import { getUrlVouchSummaries } from './url-vouches.mts'
 
 const MAX_NAMED_USERS = 5
-const NO_VOUCHES: UrlVouchSummary = { count: 0, viewer_vouch_url_id: null }
+const NO_VOUCHES: UrlVouchSummary = { count: 0, count_capped: false, viewer_vouch_url_id: null }
 
 const findCommunityLinksCached = createSearchCache(
   'web_search_community_anon',

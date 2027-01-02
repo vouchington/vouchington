@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto'
+import { randomBytes, randomUUID } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
 import { createRequest } from '@voucha/test-helpers/api/server'
 import {
@@ -12,6 +12,7 @@ import {
   insertEntityRelation,
   insertRssFeedItemVote,
   insertTestCrawl,
+  insertTestCrawlChunksBulk,
   insertTestList,
   insertTestPostVote,
   saveTestListPost,
@@ -67,7 +68,7 @@ describe('GET /api/v1/web-search?scope=following', () => {
     expect(results[0]).toMatchObject({
       title: 'A page title',
       description: 'x'.repeat(500),
-      vouches: { count: 2, viewer_vouch_url_id: null },
+      vouches: { count: 2, count_capped: false, viewer_vouch_url_id: null },
     })
   })
 
@@ -225,6 +226,33 @@ describe('GET /api/v1/web-search?scope=following', () => {
     )
     expect(ids(await following(viewer, { query: `blog site:${host}` }))).toEqual([sub.urlId])
   })
+
+  it('finds a page once by the address or the text of another of its addresses', async () => {
+    const { viewer, friend } = await createPair()
+    const page = await createLink()
+    const variant = await createLink(undefined, page.urlId)
+    const markdown = `word${randomUUID().replaceAll('-', '')}`
+    const { id: crawlId } = await insertTestCrawl({
+      urlId: variant.urlId,
+      statusCode: 200,
+      markdown,
+    })
+    await insertTestCrawlChunksBulk([
+      {
+        urlId: variant.urlId,
+        crawlId,
+        orderIndex: 0,
+        markdown,
+        contentSha256: randomBytes(32).toString('hex'),
+      },
+    ])
+    await insertEntityRelation(VOUCH, friend.id, page.urlId)
+
+    for (const query of [markdown, variant.host, page.host]) {
+      const results = await following(viewer, { query })
+      expect(results.map(result => result.url.id)).toEqual([page.urlId])
+    }
+  })
 })
 
 describe('GET /api/v1/web-search?scope=community', () => {
@@ -236,7 +264,11 @@ describe('GET /api/v1/web-search?scope=community', () => {
     const { results } = await search(null, { scope: 'community', query: `site:${link.host}` })
 
     expect(endorsementsOf(results, link.urlId)).toEqual([['vouched', []]])
-    expect(results[0]!.vouches).toEqual({ count: 1, viewer_vouch_url_id: null })
+    expect(results[0]!.vouches).toEqual({
+      count: 1,
+      count_capped: false,
+      viewer_vouch_url_id: null,
+    })
   })
 
   it('includes posted links', async () => {

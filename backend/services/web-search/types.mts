@@ -43,6 +43,8 @@ export type WebSearchResponse = {
 /** People who vouched for the page, and the URL the viewer's own vouch is on. */
 export type UrlVouchSummary = {
   count: number
+  /** More people may have vouched than `count` says: counting stopped at the cap. */
+  count_capped: boolean
   /** Pass it to remove the vouch. */
   viewer_vouch_url_id: string | null
 }
