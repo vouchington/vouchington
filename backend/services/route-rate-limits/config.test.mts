@@ -1,7 +1,36 @@
 import { describe, expect, it } from 'vitest'
+import { ROUTE_REGISTRY } from './registry.mts'
 import { getRouteConfig } from './config.mts'
 
 describe('route rate-limit registry', () => {
+  it('pairs read mutations with an article budget unless explicitly exempt', () => {
+    const exceptions = new Set([
+      'POST:/api/v1/auth/oauth/authorizations/:flowId/complete',
+      'PATCH:/api/v1/session',
+      'POST:/api/v1/email-unsubscribe/preview',
+      'PUT:/api/v1/bookmarks/:entityType/:entityId/read',
+      'DELETE:/api/v1/bookmarks/:entityType/:entityId/read',
+    ])
+    const articleBudgets = new Map([
+      ['PUT:/api/v1/bookmarks/batch', 'PUT:/api/v1/bookmarks/batch/articles'],
+    ])
+    for (const [batch, budget] of articleBudgets) {
+      expect(ROUTE_REGISTRY[batch]?.category).toBe('read')
+      expect(ROUTE_REGISTRY[budget]?.category).toBe('read')
+    }
+    const covered = new Set([...exceptions, ...articleBudgets.keys(), ...articleBudgets.values()])
+    const uncovered = Object.entries(ROUTE_REGISTRY)
+      .filter(
+        ([route, entry]) =>
+          entry.category === 'read' &&
+          !route.startsWith('GET:') &&
+          !route.startsWith('HEAD:') &&
+          !covered.has(route),
+      )
+      .map(([route]) => route)
+    expect(uncovered).toEqual([])
+  })
+
   it('classifies authorization-server routes as sensitive', () => {
     const routes = [
       'GET:/authorize',

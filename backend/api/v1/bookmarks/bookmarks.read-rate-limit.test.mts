@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it, onTestFinished } from 'vitest'
-import { bookmarksWorkMaxValues } from '@services/bookmarks/work-limits'
+import { bookmarksWorkConfig, bookmarksWorkMaxValues } from '@services/bookmarks/work-limits'
 import { routeRateLimitConfig } from '@services/route-rate-limits/config'
 import { rateLimitConfig } from '@services/user-rate-limits/config'
 import {
@@ -18,9 +18,11 @@ const tiers = (category: 'read' | 'write', threshold: number) =>
 describe('bookmark rate limits', () => {
   beforeAll(async () => {
     await Promise.all([
+      bookmarksWorkConfig.waitForInitialization(),
       routeRateLimitConfig.waitForInitialization(),
       rateLimitConfig.waitForInitialization(),
     ])
+    bookmarksWorkConfig.unsubscribe()
     routeRateLimitConfig.unsubscribe()
     rateLimitConfig.unsubscribe()
     overrideDynamicConfigFieldsForTest(routeRateLimitConfig, { enabled: true })
@@ -31,7 +33,11 @@ describe('bookmark rate limits', () => {
   })
 
   afterAll(async () => {
-    await closeScopedDynamicConfigContext([routeRateLimitConfig, rateLimitConfig])
+    await closeScopedDynamicConfigContext([
+      bookmarksWorkConfig,
+      routeRateLimitConfig,
+      rateLimitConfig,
+    ])
   })
 
   it('keeps marking articles read after follows have used up the write limit', async () => {
@@ -58,6 +64,25 @@ describe('bookmark rate limits', () => {
     const batch = { entity_type: 'rss_feed_item', predicate: 'read', entity_ids: [itemId] }
     await request.put('/api/v1/bookmarks/batch').send(batch).expect(200)
     await request.put('/api/v1/bookmarks/batch').send(batch).expect(200)
+  })
+
+  it('reports a lowered cap without spending article allowance', async () => {
+    onTestFinished(overrideDynamicConfigFieldsForTest(rateLimitConfig, tiers('read', 4)))
+    onTestFinished(
+      overrideDynamicConfigFieldsForTest(bookmarksWorkConfig, { set_bookmark_max_targets: 10 }),
+    )
+    const request = createRequest()
+    await request.authenticateAs(await createTestUser())
+    const put = (count: number) =>
+      request.put('/api/v1/bookmarks/batch').send({
+        entity_type: 'rss_feed_item',
+        predicate: 'read',
+        entity_ids: Array.from({ length: count }, () => crypto.randomUUID()),
+      })
+
+    await put(11).expect(422).expect('X-Bookmark-Batch-Limit', '10')
+    await put(10).expect(200)
+    await put(11).expect(422).expect('X-Bookmark-Batch-Limit', '10')
   })
 
   it('refuses a batch once its articles pass the account limit, and charges nothing for it', async () => {

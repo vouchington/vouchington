@@ -2,6 +2,8 @@ import { it, expect, describe } from 'vitest'
 import { getPostFeedIds } from '../get-ids.mts'
 import {
   followUser,
+  followTopic,
+  insertTestCommunityBan,
   createTestUser,
   createTestPost,
   createTestTopic,
@@ -50,7 +52,7 @@ describe('getPostFeedIds', () => {
     expect(new Set(results.map(row => row.id)).size).toBe(results.length)
   })
 
-  it('includes posts tagged with topics from a proxy_follow community list', async () => {
+  it('stops community topic follows after a public ban but keeps direct follows', async () => {
     const user = await createTestUser()
     const owner = await createTestUser()
     const community = await insertTestCommunity({ createdById: owner.id })
@@ -67,7 +69,19 @@ describe('getPostFeedIds', () => {
 
     const result = await getPostFeedIds(user, { feed_type: 'follow_topics', limit: 100 })
 
-    expect(result.results.some(r => r.entity_id === post!.id)).toBe(true)
+    expect(result.results.map(row => row.entity_id)).toContain(post.id)
+
+    const directTopic = await createTestTopic()
+    await followTopic(user, directTopic)
+    const direct = await createTestPost({ user: owner })
+    await insertScoredPostTopicCategoryRelation(direct.id, directTopic.id, owner.id)
+    await insertTestCommunityBan({
+      communityId: community.id,
+      userId: user.id,
+      bannedById: owner.id,
+    })
+    const banned = await getPostFeedIds(user, { feed_type: 'follow_topics', limit: 100 })
+    expect(banned.results.map(row => row.entity_id)).toEqual([direct.id])
   })
 
   it('scopes posts to topics in the selected community list', async () => {
@@ -109,13 +123,22 @@ describe('getPostFeedIds', () => {
       itemType: 'topic',
       entityId: topic.id,
     })
-    await insertTestProxyMuteCommunity(user.id, community.id)
 
     const post = await createTestPost({ user: owner })
     await insertScoredPostTopicCategoryRelation(post!.id, topic.id, owner.id)
 
-    const result = await getPostFeedIds(user, { feed_type: 'follow_users', limit: 100 })
-
-    expect(result.results.some(r => r.entity_id === post!.id)).toBe(false)
+    const followedPosts = async () =>
+      (await getPostFeedIds(user, { feed_type: 'follow_users', limit: 100 })).results.map(
+        row => row.entity_id,
+      )
+    expect(await followedPosts()).toContain(post.id)
+    await insertTestProxyMuteCommunity(user.id, community.id)
+    expect(await followedPosts()).not.toContain(post.id)
+    await insertTestCommunityBan({
+      communityId: community.id,
+      userId: user.id,
+      bannedById: owner.id,
+    })
+    expect(await followedPosts()).not.toContain(post.id)
   })
 })
