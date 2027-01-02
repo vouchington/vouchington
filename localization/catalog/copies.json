@@ -5685,6 +5685,8 @@
 {"descriptor":null,"id":"copy.native.mcpFacts.financialProfile.statedIncomeRange"},
 {"descriptor":null,"id":"copy.native.mcpFacts.financialProfile.totalCreditLimit"},
 {"descriptor":null,"id":"copy.native.mcpFacts.financialProfile.yearsOfCreditHistory"},
+{"descriptor":null,"id":"copy.native.mcpFacts.reference.countries"},
+{"descriptor":null,"id":"copy.native.mcpFacts.reference.currencies"},
 {"descriptor":null,"id":"copy.native.mcpFacts.repeatInfringers.incident"},
 {"descriptor":null,"id":"copy.native.mcpFacts.repeatInfringers.incidents"},
 {"descriptor":null,"id":"copy.native.mcpFacts.repeatInfringers.openReview"},
