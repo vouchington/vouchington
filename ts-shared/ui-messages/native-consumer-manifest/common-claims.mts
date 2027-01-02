@@ -73,4 +73,5 @@ export const COMMON_CLAIMS = [
   { key: 'nav.settings', consumers: ['dotnet'] },
   { key: 'nav.sources', consumers: ['swift'] },
   { key: 'shared.countLabel.format', consumers: ['dotnet', 'swift'] },
+  { key: 'shared.countLabel.formatted', consumers: ['dotnet', 'swift'], pending: true },
 ] as const satisfies readonly NativeConsumerManifestEntry[]
