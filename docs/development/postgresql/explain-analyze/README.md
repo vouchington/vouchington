@@ -18,13 +18,13 @@ Plan-only probes store planner settings, total cost and scan facts without the a
 Only executed captures need permission to set `track_functions`.
 
 For a non-main worktree using the default local login, `./dev/initialize backend` checks
-this permission and requests it if missing. On Linux the default cluster uses `sudo`
+this permission and the two that lock-wait tests need, and requests them if any is missing. On Linux the default cluster uses `sudo`
 to connect as `postgres` over the local socket. If that fails, run this once on the
 development host as the developer who runs the tests.
 
 ```bash
 sudo -u postgres psql -X -d postgres -v login="$(id -un)" <<'SQL'
-GRANT SET ON PARAMETER track_functions TO :"login";
+GRANT SET ON PARAMETER track_functions, log_lock_waits, deadlock_timeout TO :"login";
 SQL
 ```
 

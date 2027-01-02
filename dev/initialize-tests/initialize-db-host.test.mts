@@ -35,7 +35,7 @@ async function runWithDbStubs(
 }
 
 describe('initialize database host handling', () => {
-  it('requests only SET on track_functions for the local Linux login when missing', async () => {
+  it('requests only the SET privileges the tests need for the local Linux login when any is missing', async () => {
     const output = await runWithDbStubs(
       'feature-explain',
       `
@@ -44,7 +44,7 @@ describe('initialize database host handling', () => {
     uname() { echo Linux; }
     id() { echo developer; }
     sudo() { echo "$*" >> "$record"; cat >> "$record"; }
-    ensure_explain_privilege voucha-feature-explain
+    ensure_parameter_privileges voucha-feature-explain
     `,
       stubPsql(answerPsql([['has_parameter_privilege', 't']])),
     )
@@ -52,7 +52,7 @@ describe('initialize database host handling', () => {
     expect(output).toContain('-u postgres /usr/bin/psql')
     expect(output).toContain('login=developer')
     expect(output.split('\n').slice(1)).toEqual([
-      'GRANT SET ON PARAMETER track_functions TO :"login";',
+      'GRANT SET ON PARAMETER track_functions, log_lock_waits, deadlock_timeout TO :"login";',
     ])
   })
 
@@ -62,7 +62,7 @@ describe('initialize database host handling', () => {
       `
     unset PGPORT PGUSER
     DATABASE_URL=postgres://localhost/voucha-other
-    ensure_explain_privilege voucha-feature-explain
+    ensure_parameter_privileges voucha-feature-explain
     `,
     )
 
