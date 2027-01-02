@@ -59,7 +59,19 @@ function unread(name: string, count: number, capped: boolean) {
   }
 }
 
+function markAll(name: string, marked: number, hasMore: boolean) {
+  return {
+    id: `native.mcp.mark-notifications-read.all-${name}`,
+    tool: 'mark_notifications_read',
+    arguments: { option: 'all', arguments: {} },
+    structuredContent: { success: true, marked_read: marked, has_more: hasMore },
+  }
+}
+
 export const notificationMcpResultCases = [
+  markAll('empty', 0, false),
+  markAll('complete', 2, false),
+  markAll('queued', 100, true),
   unread('empty', 0, false),
   unread('exact', 1, false),
   unread('capped', 99, true),

@@ -40,6 +40,16 @@ export const MCP_CLAIMS = [
   { key: 'native.mcpFacts.financialProfile.statedIncomeRange', consumers: ['dotnet', 'swift'] },
   { key: 'native.mcpFacts.financialProfile.totalCreditLimit', consumers: ['dotnet', 'swift'] },
   { key: 'native.mcpFacts.financialProfile.yearsOfCreditHistory', consumers: ['dotnet', 'swift'] },
+  {
+    key: 'native.mcpFacts.notifications.continuationQueued',
+    consumers: ['dotnet', 'swift'],
+    pending: true,
+  },
+  {
+    key: 'native.mcpFacts.notifications.markedThisCall',
+    consumers: ['dotnet', 'swift'],
+    pending: true,
+  },
   { key: 'native.mcpFacts.notifications.unread', consumers: ['dotnet', 'swift'], pending: true },
   { key: 'native.mcpFacts.reference.countries', consumers: ['dotnet', 'swift'], pending: true },
   { key: 'native.mcpFacts.reference.currencies', consumers: ['dotnet', 'swift'], pending: true },
