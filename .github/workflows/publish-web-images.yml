@@ -60,7 +60,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@e3f1927c88a7b36a27195303e40361a0d4e47452 # v11.0.0
+      - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@c5b84d15fb3f88878b1961d86f15f33e41bd8090 # v11.0.1
         timeout-minutes: 2
         with:
           install-filters: |-
@@ -80,7 +80,7 @@ jobs:
           sentry-source-map-upload: ${{ github.event_name == 'merge_group' && secrets.SENTRY_AUTH_TOKEN != '' && 'true' || 'false' }}
           sentry-release: ${{ github.event_name == 'merge_group' && github.sha || '' }}
 
-      - uses: vouchington/vouchington-tooling/.github/actions/setup-aws@e3f1927c88a7b36a27195303e40361a0d4e47452 # v11.0.0
+      - uses: vouchington/vouchington-tooling/.github/actions/setup-aws@c5b84d15fb3f88878b1961d86f15f33e41bd8090 # v11.0.1
         timeout-minutes: 2
         with:
           role-arn: ${{ secrets.AWS_TEST_ROLE_ARN }}
