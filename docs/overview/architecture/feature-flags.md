@@ -54,6 +54,16 @@ Disabling it returns 404 for both POSTs. Owner reads, deletion and cleanup conti
    GET `/api/v1/media/:id` returns the same private projection, `upload.id` and
    `upload.status` (pending, processing, complete or failed). Complete means the worker
    verified the byte count and tracks, computed SHA-256 and confirmed conversion.
+   After conversion the worker stores a timestamped transcript of speech and on-screen
+   text. An empty transcript is a valid result. Deployed workers read the Gemini model
+   from MEDIA_TRANSCRIPT_MODEL and stage files larger than the inline limit through
+   VERTEX_BATCH_BUCKET. images-work-config holds the per-person and overall
+   transcription spend caps and the paid attempt limit. The spend cap counts
+   every paid attempt in the last 24 hours, including failed attempts and
+   attempts whose upload was later deleted. Reaching a cap or the attempt
+   limit leaves the upload unpublished.
+   Nothing delivers this media today. GET returns the upload id and status.
+   There is no object download route, and media cannot be attached to a post.
    It conveys no playback or attachment permission.
 3. DELETE `/api/v1/media/:id` hides the row immediately. Cleanup removes the object.
    Account exports include metadata in media-uploads.csv. Account erasure detaches

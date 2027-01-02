@@ -17,10 +17,23 @@ function processAccountDataBatchOnce(userId: string, requestId: string, batchSiz
         SELECT id FROM media_uploads WHERE user_id = ${userId} ORDER BY id LIMIT ${batchSize}
       )
       UPDATE media_uploads SET user_id = NULL, status = 'deleted', sha256 = NULL,
-        next_attempt_at = CURRENT_TIMESTAMP
+        duration_seconds = NULL, transcript_segments = NULL, transcript_requested_at = NULL,
+        transcript_completed_at = NULL, next_attempt_at = CURRENT_TIMESTAMP
       FROM candidates WHERE media_uploads.id = candidates.id AND user_id = ${userId}
     `)
     if (media.rowCount) return { hasMore: true }
+
+    const paidAttempts = await query(sql`/* clearTranscriptPaidAttemptOwners */
+      WITH candidates AS (
+        SELECT id FROM media_transcript_paid_attempts
+        WHERE user_id = ${userId} ORDER BY id LIMIT ${batchSize}
+      )
+      UPDATE media_transcript_paid_attempts SET user_id = NULL
+      FROM candidates
+      WHERE media_transcript_paid_attempts.id = candidates.id
+        AND media_transcript_paid_attempts.user_id = ${userId}
+    `)
+    if (paidAttempts.rowCount) return { hasMore: true }
 
     const vouchNotes = await query(eraseVouchNotesQuery(userId, batchSize))
     if (vouchNotes.rowCount) return { hasMore: true }

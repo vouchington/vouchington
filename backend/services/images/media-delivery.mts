@@ -1,18 +1,10 @@
 import { write } from '@data-stores/psql'
-import { isFeatureFlagEnabled } from '@services/feature-flags'
 
-/** Private object eligibility only. Caller still owns viewer authorization. */
-export async function canDeliverMediaObject(id: string, key: string): Promise<boolean> {
-  if (key !== `uploads/${id}`) {
-    const prefix = `derived/${id}/`
-    if (!key.startsWith(prefix)) return false
-    const parts = key.slice(prefix.length).split('/')
-    if (parts.some(part => !part || part === '.' || part === '..')) return false
-  }
-  if (!(await isFeatureFlagEnabled('privateMediaUploads'))) return false
+/** Owner reads stay available while publication checks are unfinished. */
+export async function mediaPlacementAllowsOwnerRead(id: string): Promise<boolean> {
   // Primary read prevents a lagging replica from allowing withheld or deleted objects.
   const result = await write(
-    `/* canDeliverMediaObject */
+    `/* mediaPlacementAllows */
     SELECT 1 FROM media_uploads upload
     JOIN users owner ON owner.id = upload.user_id AND owner.deleted_at IS NULL
     JOIN media_placements placement ON placement.id = upload.id

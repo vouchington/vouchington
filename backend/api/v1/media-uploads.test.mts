@@ -1,4 +1,3 @@
-import { canDeliverMediaObject } from '@services/images/media-delivery'
 import * as convert from '@services/images/media-convert'
 import { readFile } from 'node:fs/promises'
 import { deleteUserForTest } from '@voucha/test-helpers/services/users/delete-test-support'
@@ -92,22 +91,15 @@ describe('private uploads', () => {
       await processMediaUpload(id)
       const { body } = await request.get(path).expect(200)
       expect(body).toEqual({ upload: { id, status: 'complete' } })
-      const original = `uploads/${id}`
-      const poster = `derived/${id}/poster.jpg`
-      expect(await canDeliverMediaObject(id, original)).toBe(true)
-      expect(await canDeliverMediaObject(id, poster)).toBe(true)
-      expect(await canDeliverMediaObject(id, `derived/${id}0/poster.jpg`)).toBe(false)
       await setTestUploadWithheld(id, true)
       await request.post(`${path}/completions`).expect(404)
       await request.get(path).expect(404)
-      expect(await canDeliverMediaObject(id, original)).toBe(false)
-      expect(await canDeliverMediaObject(id, poster)).toBe(false)
-      expect(await canDeliverMediaObject(id, `derived/${id}/later/audio.mp4`)).toBe(false)
       await setTestUploadWithheld(id, false)
-      await request.get(path).expect(200)
-      expect(await canDeliverMediaObject(id, poster)).toBe(true)
+      expect((await request.get(path).expect(200)).body).toEqual({
+        upload: { id, status: 'complete' },
+      })
       await request.delete(path).expect(204)
-      expect(await canDeliverMediaObject(id, poster)).toBe(false)
+      await request.get(path).expect(404)
     },
   )
   it('reads the frame beyond a 128 KiB ID3 tag split across chunks', async () => {

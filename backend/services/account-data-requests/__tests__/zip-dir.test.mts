@@ -52,7 +52,7 @@ describe('zipDir', () => {
       const { files } = await readZip(archive)
       expect(files['media-uploads.csv']).toMatch(
         new RegExp(
-          `^id,content_type,content_length,status,created_at\n${id},audio/wav,1024,pending,[0-9]{13}\n$`,
+          `^id,content_type,content_length,status,created_at,transcript_segments\n${id},audio/wav,1024,pending,[0-9]{13},\n$`,
         ),
       )
     } finally {

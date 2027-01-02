@@ -17,7 +17,6 @@ import {
 import { useFeatureFlags } from '@voucha/test-helpers/feature-flags'
 import * as imageJobs from '@queues/content-analysis/enqueues/image-jobs'
 import * as convert from '../media-convert.mts'
-import { canDeliverMediaObject } from '../media-delivery.mts'
 import {
   createMediaUpload,
   completeMediaUpload,
@@ -51,19 +50,19 @@ describe('private conversion under takedown', () => {
     vi.unstubAllEnvs()
   })
   it('waits for restoration before claiming an upload', async () => {
-    const { id, submit, original } = await processingVideo()
+    const { id, owner, submit } = await processingVideo()
     const read = vi.spyOn(storage, 'readMediaObject')
     await setTestUploadWithheld(id, true)
     await processMediaUpload(id)
     expect(read).not.toHaveBeenCalled()
     await processMediaUpload(id)
     expect(submit).not.toHaveBeenCalled()
-    expect(await canDeliverMediaObject(id, original)).toBe(false)
+    expect(await getMediaUpload(owner.id, id)).toEqual({ id, status: 'processing' })
     await setTestUploadWithheld(id, false)
     await processMediaUpload(id)
     expect(submit).toHaveBeenCalledTimes(1)
     expect(read).toHaveBeenCalledTimes(1)
-    expect(await canDeliverMediaObject(id, original)).toBe(true)
+    expect(await getMediaUpload(owner.id, id)).toEqual({ id, status: 'complete' })
   })
   it('waits for an in-flight takedown and rechecks the placement', async () => {
     const { id, submit } = await processingVideo()
@@ -109,9 +108,7 @@ describe('private conversion under takedown', () => {
     await putS3Object({ Bucket, Key: poster, Body: Buffer.from('poster') })
     await processMediaUpload(id)
     await expect(getMediaUpload(owner.id, id)).rejects.toMatchObject({ status: 404 })
-    expect(await canDeliverMediaObject(id, original)).toBe(false)
     await expect(completeMediaUpload(owner.id, id)).rejects.toMatchObject({ status: 404 })
-    expect(await canDeliverMediaObject(id, poster)).toBe(false)
     await deleteMediaUpload(owner.id, id)
     await processMediaUpload(id)
     expect(await s3ObjectExists(Bucket, poster)).toBe(false)
@@ -127,7 +124,7 @@ describe('private conversion under takedown', () => {
       [poster, video].map(Key => putS3Object({ Bucket, Key, Body: Buffer.from('late') })),
     )
     await processMediaUpload(id)
-    expect(await canDeliverMediaObject(id, video)).toBe(false)
+    await expect(getMediaUpload(owner.id, id)).rejects.toMatchObject({ status: 404 })
     expect(await s3ObjectExists(Bucket, poster)).toBe(false)
     expect(await s3ObjectExists(Bucket, video)).toBe(false)
   })

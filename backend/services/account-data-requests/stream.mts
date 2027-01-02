@@ -123,7 +123,7 @@ export function streamPasskeys(userId: string) {
 
 export function streamMediaUploads(userId: string) {
   return createAsyncGeneratorFromCursor(sql`/* streamMediaUploads */
-    SELECT id, content_type, content_length, status, created_at
+    SELECT id, content_type, content_length, status, created_at, transcript_segments
     FROM media_uploads WHERE user_id = ${userId} AND status <> 'deleted' ORDER BY id
   `)
 }

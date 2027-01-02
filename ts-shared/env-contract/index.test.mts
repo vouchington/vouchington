@@ -88,6 +88,7 @@ describe('environment contract', () => {
         'STRIPE_EVENTS_SQS_QUEUE_URL',
         'MEDIA_EVENTS_SQS_QUEUE_URL',
         'MEDIA_CONVERT_ROLE',
+        'MEDIA_TRANSCRIPT_MODEL',
       ]),
     )
     expect(envNamesForSurface('ecs-backend-rollout-secret')).toEqual([

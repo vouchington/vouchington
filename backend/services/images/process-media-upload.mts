@@ -15,6 +15,9 @@ import { mkdtemp, rm, open } from 'node:fs/promises'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { probeMedia } from './probe-media.mts'
+import { transcribeMediaUpload } from './media-transcript.mts'
+import { removeStagedMediaTranscript } from './media-transcript-gcs.mts'
+import { retireTranscriptSpend } from './media-transcript-spend.mts'
 
 async function verify(id: string, input: MediaInput) {
   const dir = await mkdtemp(join(tmpdir(), 'upload-'))
@@ -64,11 +67,21 @@ export async function processMediaUpload(id: string) {
   const row = result.rows[0]
   if (!row) return
   const deleting = !row.active || row.status === 'deleted'
-  if (row.status === 'complete' && !deleting) return
-  if (row.submitted_at && !(await reconcileConversion(id, row, deleting))) return
+  if (row.status === 'complete' && !deleting) {
+    await transcribeMediaUpload(id)
+    return
+  }
+  if (row.submitted_at && !(await reconcileConversion(id, row, deleting))) {
+    const finished = await write<{ status: string }>(
+      `/* readMediaStatus */ SELECT status FROM media_uploads WHERE id=$1`,
+      [id],
+    )
+    if (finished.rows[0]?.status === 'complete' && !deleting) await transcribeMediaUpload(id)
+    return
+  }
   if ((deleting || row.submitted_at) && !(await purgeDerived(id))) return
   if (deleting) {
-    await removeMediaObject(id)
+    await removeMediaFiles(id)
     await acknowledgeMediaRemoval(id, 'deleted')
     return
   }
@@ -85,7 +98,7 @@ export async function processMediaUpload(id: string) {
       // sees the old allow in the statement snapshot. Release before provider I/O.
       const claimed = await write(
         `/* claimMediaConversion */ UPDATE media_uploads
-       SET submitted_at=date_trunc('milliseconds',now()),sha256=$2,next_attempt_at=now()+interval '10 minutes'
+       SET submitted_at=date_trunc('milliseconds',now()),sha256=$2,duration_seconds=$3,next_attempt_at=now()+interval '10 minutes'
        WHERE id=$1 AND status='processing' AND submitted_at IS NULL AND EXISTS
        (SELECT 1 FROM users WHERE id=media_uploads.user_id AND deleted_at IS NULL)
        AND EXISTS (
@@ -98,7 +111,7 @@ export async function processMediaUpload(id: string) {
            AND decision.completed_at IS NOT NULL
          FOR SHARE OF placement
        )`,
-        [id, verified.digest],
+        [id, verified.digest, Math.max(1, Math.ceil(verified.probe.seconds))],
       )
       if (!claimed.rowCount) return
       const job = await submitConversion(id, verified.probe)
@@ -107,14 +120,19 @@ export async function processMediaUpload(id: string) {
     }
   }
   const failed = await write(
-    `/* failMediaUpload */ UPDATE media_uploads SET status='failed',sha256=NULL,failure_reason=coalesce(failure_reason,$2),next_attempt_at=now()+interval '10 minutes'
+    `/* failMediaUpload */ UPDATE media_uploads SET status='failed',sha256=NULL,duration_seconds=NULL,transcript_segments=NULL,transcript_requested_at=NULL,transcript_completed_at=NULL,failure_reason=coalesce(failure_reason,$2),next_attempt_at=now()+interval '10 minutes'
  WHERE id=$1 AND submitted_at IS NOT DISTINCT FROM $3::timestamptz AND (status IN ('processing','failed') OR (status='pending' AND id < fn_min_uuidv7(now()-interval '1 hour')))`,
     [id, reason, row.submitted_at],
   )
   if (failed.rowCount) {
-    await removeMediaObject(id)
+    await removeMediaFiles(id)
     await acknowledgeMediaRemoval(id, 'failed')
   }
+}
+
+async function removeMediaFiles(id: string) {
+  await removeStagedMediaTranscript(id)
+  await removeMediaObject(id)
 }
 
 // Keep the grant in the rolling quota until its original deadline. A concurrent
@@ -134,6 +152,7 @@ async function acknowledgeMediaRemoval(id: string, status: 'failed' | 'deleted')
 
 export async function recoverMediaUploads() {
   const limit = getImagesWorkLimit('cleanup_batch_size')
+  await retireTranscriptSpend(limit)
   const { rows } = await write<{ id: string }>(
     `/* recoverMediaUploads */
  WITH due AS (
@@ -168,7 +187,7 @@ async function reconcileConversion(id: string, row: Work, deleting: boolean) {
   if (state !== 'COMPLETE') return false
   if (deleting || row.status !== 'processing') return true
   await write(
-    `/* finishMediaConversion */ UPDATE media_uploads SET status='complete',conversion_job_id=NULL,submitted_at=NULL,next_attempt_at=NULL
+    `/* finishMediaConversion */ UPDATE media_uploads SET status='complete',conversion_job_id=NULL,submitted_at=NULL,next_attempt_at=now()
     WHERE id=$1 AND status='processing' AND conversion_job_id=$2 AND EXISTS
     (SELECT 1 FROM users WHERE id=media_uploads.user_id AND deleted_at IS NULL)`,
     [id, row.conversion_job_id],

@@ -1,6 +1,5 @@
 import { completedUpload } from '@voucha/test-helpers/entities/copyright-uploads'
 import { createTestUserDirect } from '@voucha/test-helpers'
-import { canDeliverMediaObject } from '@services/images/media-delivery'
 import { useFeatureFlags } from '@voucha/test-helpers/feature-flags'
 import { randomBytes } from 'node:crypto'
 import { runWithCapturedQueries } from '@data-stores/psql/query-capture'
@@ -24,6 +23,7 @@ import {
 } from '@voucha/test-helpers/copyright-restoration-hold-fixtures'
 import { openHeldCounterNoticeRestore } from '@voucha/test-helpers/copyright-restoration-hold-scene'
 import { getCopyrightNoticePrivateAggregate } from '@voucha/test-helpers/services/copyright-notices/private-aggregate'
+import { readTestUploadWithheld } from '@voucha/test-helpers/entities/media-uploads'
 
 describe('copyright notice restoration holds', () => {
   let edge: ReturnType<typeof installTestMediaDeliveryEdge>
@@ -272,10 +272,6 @@ describe('copyright notice restoration holds', () => {
         .filter(target => target.placement_id !== uploadId)
         .map(target => getImagePlacementForCopyright(target.placement_id)),
     )
-    const uploadAllowed = uploadId
-      ? await canDeliverMediaObject(uploadId, `uploads/${uploadId}`)
-      : undefined
-    expect(uploadAllowed).toBe(mixed ? false : undefined)
     const activationChunks = captured.queries
       .filter(query => query.text.includes('activateLateCopyrightLegalHoldRestrictions'))
       .map(query => query.values?.[0] as string[])
@@ -290,6 +286,9 @@ describe('copyright notice restoration holds', () => {
     ).toHaveLength(3)
     expect(placements.map(placement => placement?.withheld)).toEqual(
       mixed ? [true, true] : [true, true, true],
+    )
+    expect(uploadId ? await readTestUploadWithheld(uploadId) : undefined).toBe(
+      mixed ? true : undefined,
     )
   })
 })

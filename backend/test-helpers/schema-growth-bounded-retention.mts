@@ -145,4 +145,8 @@ export const RETENTION_BOUNDED_TABLES = new Map<string, string>([
     'notification_push_intent_retention_cursors',
     'A checked singleton tracks the bounded pending-intent sweep.',
   ],
+  [
+    'media_transcript_paid_attempts',
+    'Paid transcription attempts retire after 24 hours through bounded media upload recovery deletes.',
+  ],
 ])
