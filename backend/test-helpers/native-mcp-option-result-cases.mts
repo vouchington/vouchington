@@ -1,3 +1,4 @@
+import { notificationMcpResultCases } from './native-mcp-notification-result-cases.mts'
 import { emailPreferencesFixture } from './api-fixtures/swift-email-cases.mts'
 
 /** Structured MCP results consumed by native clients. The catalog validates each case. */
@@ -169,4 +170,5 @@ export const optionMcpResultCases: readonly McpResultFixtureCase[] = [
     },
     structuredContent: { success: true },
   },
+  ...notificationMcpResultCases,
 ]
