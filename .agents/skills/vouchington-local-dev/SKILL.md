@@ -103,8 +103,11 @@ worker:
 
 ```bash
 ./dev/stop-services --keep-valkey
-PLAYWRIGHT_MAX_WORKERS=1 pnpm run test:playwright
+pnpm run test:playwright --workers=1
 ```
+
+Pass the worker count as a flag. With a variable in front, Claude runs the command inside its sandbox,
+where the tests cannot reach Valkey or PostgreSQL.
 
 ## Test Locally
 
