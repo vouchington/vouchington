@@ -121,6 +121,14 @@ for (const [title, path, width, viewer, filter] of [
           )
           await view.document.fonts.ready
           await painted()
+          // The frame has a first style before its stylesheets load, so loading them slides the navbar
+          // logo into place. A slow frame makes that slide jump far enough to count as a shift.
+          await Promise.allSettled(
+            view.document
+              .getAnimations()
+              .filter(animation => animation instanceof view.CSSTransition)
+              .map(transition => transition.finished),
+          )
           start = view.performance.now()
         }
         written = cut
