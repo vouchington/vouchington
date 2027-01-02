@@ -1,5 +1,6 @@
 import { copyrightMcpResultCases } from './native-mcp-copyright-result-cases.mts'
 import { hackerNewsMcpResultCases } from './native-mcp-hacker-news-result-cases.mts'
+import { deleteNotificationMcpResult } from './native-mcp-notification-result-cases.mts'
 import {
   optionMcpResultCases,
   type McpResultFixtureCase,
@@ -42,6 +43,7 @@ export const financialMcpResultCases: readonly McpResultFixtureCase[] = [
 export const nativeMcpResultCases = [
   ...financialMcpResultCases,
   ...optionMcpResultCases,
+  deleteNotificationMcpResult,
   ...hackerNewsMcpResultCases,
   ...copyrightMcpResultCases,
 ]

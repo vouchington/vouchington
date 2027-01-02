@@ -75,4 +75,18 @@ export const notificationMcpResultCases = [
   unread('empty', 0, false),
   unread('exact', 1, false),
   unread('capped', 99, true),
+  {
+    id: 'native.mcp.mark-notifications-read.one',
+    tool: 'mark_notifications_read',
+    arguments: { option: 'one', arguments: { notification_id: idFor(100) } },
+    structuredContent: { success: true },
+  },
 ]
+
+// Acknowledges queueing only. Repeated requests may refer to the same pending job.
+export const deleteNotificationMcpResult = {
+  id: 'native.mcp.delete-notification',
+  tool: 'delete_notification',
+  arguments: { notification_id: idFor(100) },
+  structuredContent: { success: true },
+}

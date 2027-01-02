@@ -46,10 +46,16 @@ export const MCP_CLAIMS = [
     pending: true,
   },
   {
+    key: 'native.mcpFacts.notifications.deletionQueued',
+    consumers: ['dotnet', 'swift'],
+    pending: true,
+  },
+  {
     key: 'native.mcpFacts.notifications.markedThisCall',
     consumers: ['dotnet', 'swift'],
     pending: true,
   },
+  { key: 'native.mcpFacts.notifications.read', consumers: ['dotnet', 'swift'], pending: true },
   { key: 'native.mcpFacts.notifications.unread', consumers: ['dotnet', 'swift'], pending: true },
   { key: 'native.mcpFacts.reference.countries', consumers: ['dotnet', 'swift'], pending: true },
   { key: 'native.mcpFacts.reference.currencies', consumers: ['dotnet', 'swift'], pending: true },

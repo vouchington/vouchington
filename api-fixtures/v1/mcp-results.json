@@ -888,6 +888,29 @@
       }
     },
     {
+      "id": "native.mcp.mark-notifications-read.one",
+      "tool": "mark_notifications_read",
+      "arguments": {
+        "option": "one",
+        "arguments": {
+          "notification_id": "0198ffff-0000-7000-8000-000000000100"
+        }
+      },
+      "structuredContent": {
+        "success": true
+      }
+    },
+    {
+      "id": "native.mcp.delete-notification",
+      "tool": "delete_notification",
+      "arguments": {
+        "notification_id": "0198ffff-0000-7000-8000-000000000100"
+      },
+      "structuredContent": {
+        "success": true
+      }
+    },
+    {
       "id": "native.mcp.read-posts.hacker-news-search",
       "tool": "read_posts",
       "arguments": {
