@@ -10,7 +10,11 @@ import {
 } from '@voucha/test-helpers'
 import { isUuidv7 as isUUIDv7 } from '@vouchington/session-jwt'
 import { bookmarkEntity } from '@services/bookmarks/upsert'
-import { createCommunityPostFixture } from '@voucha/test-helpers/services/posts/test-support'
+import { setPinnedPosts } from '@services/communities/publications/pinned'
+import {
+  createCommunityPostFixture,
+  createCommunityWithApprovedPosts,
+} from '@voucha/test-helpers/services/posts/test-support'
 
 describe('Community Posts Routes', () => {
   describe('POST /api/v1/communities/:slug/posts', () => {
@@ -90,6 +94,38 @@ describe('Community Posts Routes', () => {
 
       expect(response.body.bookmarks?.[postId]?.save).toBe(true)
       expect(response.headers['cache-control']).toBe('private, no-store')
+    })
+
+    it.each([6, 11])('rejects %i hashtags before resolving them', async count => {
+      const user = await createTestUser()
+      const random = createRandomString(8)
+      const community = await insertTestCommunity({
+        createdById: user.id,
+        slug: `posts-hashtag-cap-${count}-${random}`,
+        visibility: 'public',
+      })
+      const tags = Array.from({ length: count }, (_, index) => `#posts-cap-${index}`).join(' ')
+
+      const response = await createRequest()
+        .get(`/api/v1/communities/${community.slug}/posts`)
+        .query({ q: tags })
+        .expect(400)
+
+      expect(response.body.message).toContain('Too many hashtag topic identifiers (max 5)')
+    })
+
+    it('suppresses pinned posts when filtering by an unknown hashtag', async () => {
+      const user = await createTestUser()
+      const { community, postIds } = await createCommunityWithApprovedPosts(user, 1)
+      await setPinnedPosts(user, community.id, [postIds[0]!])
+
+      const response = await createRequest()
+        .get(`/api/v1/communities/${community.slug}/posts`)
+        .query({ q: `#missing-${createRandomString(10).toLowerCase()}` })
+        .expect(200)
+
+      expect(response.body.pinned_post_ids).toEqual([])
+      expect(response.body.results).toEqual([])
     })
   })
 

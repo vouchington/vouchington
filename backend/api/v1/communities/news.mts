@@ -35,7 +35,7 @@ import {
 import { indexById } from '@modules/utils'
 import { rssFeedItemResponse } from '@services/rss-feed-items/item-response'
 import { proxyThumbnailUrls } from '@services/rss-feed-items'
-import { resolveHashtagTopicSearch } from '@services/search-params'
+import { resolveHashtagTopicSearch, validateTopicSearchTerms } from '@services/search-params'
 import { renderRssFeedItemContentHtml } from '@services/markdown/rss-feed-items'
 import { parseBooleanish } from '@ts-shared/utils/query'
 import {
@@ -81,6 +81,7 @@ app.route('/api/v1/communities/:idOrSlug/news').get(async (ctx: Context) => {
       feedType,
     ),
   })
+  validateTopicSearchTerms(ctx.query, [], true)
   const hashtagSearchOptions = await resolveHashtagTopicSearch(ctx.query.q, {
     anonymous: !currentUser,
   })
