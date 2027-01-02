@@ -8,6 +8,7 @@ import {
   insertTestTopic,
 } from '@voucha/test-helpers'
 import { mergeTopicForTest } from '@voucha/test-helpers/entities/topics/deletion'
+import { invalidateTestTopics } from '@voucha/test-helpers/entities/topics/invalidate'
 import { createTestUserDirect } from '@voucha/test-helpers/entities/users'
 import { enableQueryCapture, stopTestQueryCapture } from '@voucha/test-helpers/query-capture'
 
@@ -104,6 +105,9 @@ describe('entity relation identifiers', () => {
 
     it('looks a topic up once by id or slug, and a post id not at all', async () => {
       const subject = await insertTopic('ident-lookup')
+      // Another process's topic listing can cache this topic by id. Invalidating it blocks every
+      // process from caching it again for a minute, so each lookup below reaches the database.
+      await invalidateTestTopics(subject.id)
       const postId = await insertTestPost({
         title: 'Ident lookup post',
         slug: `ident-lookup-post-${crypto.randomUUID().slice(0, 8)}`,
