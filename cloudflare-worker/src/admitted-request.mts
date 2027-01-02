@@ -126,13 +126,10 @@ export async function routeAdmittedRequest({
       : await ensureSession(cookies, sessionCachePayload, devicePayload, sessionPayload, env)
   const isProduction = isProductionMode(env)
 
-  const stripReferral =
-    !RSS_ROUTE_RE.test(pathname) && botTier !== null && url.searchParams.has('referrer')
-  const originUrl = canonicalSitemapUrl ?? (stripReferral ? new URL(url) : url)
-  if (stripReferral) originUrl.searchParams.delete('referrer')
+  const originUrl = getBotOriginUrl(url, botTier)
 
   if (canDispatchToCache && cachePolicy.audience) {
-    const dispatchUrl = getCacheDispatchUrl(originUrl)
+    const dispatchUrl = getCacheDispatchUrl(canonicalSitemapUrl ?? originUrl)
     const dispatchedResponse = await dispatchToCachedOrigin({
       audience: cachePolicy.audience,
       botTier,
@@ -169,10 +166,19 @@ export async function routeAdmittedRequest({
     ip,
     isEffectivelyFullyCachedRoute,
     isProduction,
-    request: stripReferral ? new Request(originUrl, request) : request,
+    request: originUrl === url ? request : new Request(originUrl, request),
     requestId,
     target,
     url,
     webCsp,
   })
+}
+
+// RSS needs the original query on bypass. On cache fills we record any change to the URL.
+function getBotOriginUrl(url: URL, botTier: BotTier | null): URL {
+  if (botTier === null || RSS_ROUTE_RE.test(url.pathname) || !url.searchParams.has('referrer'))
+    return url
+  const origin = new URL(url)
+  origin.searchParams.delete('referrer')
+  return origin
 }
