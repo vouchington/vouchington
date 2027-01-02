@@ -44,7 +44,7 @@ module.exports = [
     name: 'no-data-stores-imports-entrypoint-api',
     comment:
       'backend/entrypoints/api/ may only import @data-stores/graceful-shutdown, ' +
-      '@data-stores/psql/migrate and @data-stores/analytics/create-missing-tables (ECS ' +
+      '@data-stores/psql/migrate and @data-stores/analytics/migrate-tables (ECS ' +
       'migration task entry) and the @data-stores/psql index (ECS staging schema reset task entry).',
     severity: 'error',
     from: {
@@ -56,7 +56,7 @@ module.exports = [
         '^backend/data-stores/graceful-shutdown',
         '^backend/data-stores/psql/migrate',
         '^backend/data-stores/psql/index\\.mts$',
-        '^backend/data-stores/analytics/create-missing-tables\\.mts$',
+        '^backend/data-stores/analytics/migrate-tables\\.mts$',
       ],
     },
   },

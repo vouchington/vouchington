@@ -12,11 +12,16 @@ The app owns each table's columns. A definition sits beside its record type in
 difference; `tsc` also fails once that difference is gone. Infrastructure owns the table bucket, the
 namespace, permissions and the Firehose streams, and still manages the tables that exist today.
 
-The one-off deploy migration task creates missing tables, partitioned by `event_date`, after the
-PostgreSQL migrations succeed and when `ANALYTICS_TABLE_BUCKET_ARN` is set. API and worker startup
-never do. It never alters or drops a table. A column difference on an existing table is logged and
-fails the task; so does any other error in this step, although the PostgreSQL migrations have
-already applied. A missing partition is only logged.
+The one-off deploy migration task creates missing tables, partitioned by `event_date`, and adds
+missing optional columns to existing ones. It does this after the PostgreSQL migrations succeed and
+when `ANALYTICS_TABLE_BUCKET_ARN` is set. API and worker startup never do. It never drops a table or
+a column. Any other column difference leaves that table unchanged, is logged and fails the task; so
+does any other error in this step, although the PostgreSQL migrations have already applied. A
+missing partition is only logged.
+
+A new column must be optional: existing rows keep their data and hold null in it. Never add a column
+by changing the schema of a table in infrastructure code, because the AWS provider replaces the
+table and deletes its rows.
 
 To add a table:
 
@@ -29,8 +34,8 @@ Do not set `ANALYTICS_TABLE_BUCKET_ARN` in any environment until these are settl
 
 - Infrastructure sets encryption, compaction and snapshot retention on each table it manages. A table
   the app creates gets none of them, so bucket defaults or this step must supply them.
-- The migration task needs permission to list, create and read tables, including reading and writing
-  each table's metadata. No other task should have it.
+- The migration task needs permission to list, create, read and update tables, including reading and
+  writing each table's metadata. No other task should have it.
 
 ## Reader events
 
