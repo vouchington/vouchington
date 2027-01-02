@@ -81,7 +81,6 @@ export function SharedItems({
         renderShare={item => {
           const action = owner && (
             <Button
-              data-focus-return
               type='button'
               variant='ghost'
               size='sm'

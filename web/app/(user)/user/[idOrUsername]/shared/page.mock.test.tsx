@@ -8,6 +8,7 @@ import { loadJsonMessages } from '@/lib/i18n/load-json-messages'
 import { mergeMessages } from '@/lib/i18n/use-translations'
 import { formatUtcDate } from '@ts-shared/utils/format'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { userEvent } from 'storybook/test'
 import { describe, expect, it, vi } from 'vitest'
 import SharedPage, { generateMetadata } from './page'
 
@@ -90,13 +91,14 @@ describe('Shared profile page', () => {
     expect(screen.queryByRole('button', { name: 'Remove' })).toBeNull()
   })
 
-  it('moves keyboard focus to the next removal action, then to the empty state', async () => {
+  it('focuses the next card after each removal, including an unavailable share', async () => {
     viewer.mockResolvedValue({ id: 'u' })
     get.mockResolvedValue({
-      ...listsPage(['Science']),
+      ...listsPage(['Science', 'Nature']),
       shares_visibility: 'followers',
       results: [
         share,
+        { ...share, id: 'second', entity_id: 'Nature', title: 'Nature', path: '/post/n' },
         { id: 'another', unavailable: true, note: 'بالعربية', shared_at: share.shared_at },
       ],
       page_info: { has_next_page: false },
@@ -105,15 +107,21 @@ describe('Shared profile page', () => {
     render(await SharedPage({ params, searchParams: Promise.resolve({}) }))
     expect(screen.getByText('Item unavailable')).toBeVisible()
     expect(screen.getByText('بالعربية')).toHaveAttribute('dir', 'auto')
-    const first = screen.getAllByRole('button', { name: 'Remove' })[0]!
-    first.focus()
-    fireEvent.click(first)
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Remove' })).toHaveFocus())
-    const last = screen.getByRole('button', { name: 'Remove' })
-    last.focus()
-    fireEvent.click(last)
-    await waitFor(() => expect(screen.getByText('No items yet')).toHaveFocus())
-    expect(screen.queryByRole('article')).toBeNull()
+    const [first, second] = screen.getAllByRole('button', { name: 'Remove' })
+    const available = screen.getByRole('link', { name: 'Nature' }).closest('[data-focus-row]')
+    const unavailable = screen.getByText('Item unavailable').closest('[data-focus-row]')
+    first!.focus()
+    await userEvent.keyboard('{Enter}')
+    await waitFor(() => expect(available).toHaveFocus())
+    await userEvent.keyboard('{Enter}')
+    expect(remove).toHaveBeenCalledExactlyOnceWith('s')
+    second!.focus()
+    await userEvent.keyboard('{Enter}')
+    await waitFor(() => expect(unavailable).toHaveFocus())
+    await userEvent.keyboard('{Enter}')
+    expect(remove).toHaveBeenCalledTimes(2)
+    expect(remove).toHaveBeenNthCalledWith(2, 'second')
+    expect(screen.getByRole('button', { name: 'Remove' })).not.toHaveFocus()
   })
 
   it('lets the owner remove an unavailable share without a source link', async () => {
@@ -132,7 +140,7 @@ describe('Shared profile page', () => {
     const first = buttons[0]!
     first.focus()
     fireEvent.click(first)
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Remove' })).toHaveFocus())
+    await waitFor(() => expect(first).not.toBeInTheDocument())
     expect(screen.getByText('Item unavailable')).toBeInTheDocument()
     const card = within(screen.getByRole('article'))
     expect(card.getByText('Shared by')).toBeVisible()

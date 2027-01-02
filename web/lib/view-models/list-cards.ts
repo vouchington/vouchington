@@ -6,10 +6,14 @@ import type { MediaListing } from './media-listing'
 // The list ranks entries by addition time. A story must not pull a different article
 // into the list, or collapse two articles that a curator added separately.
 export function projectListCards(page: ListsFeedResponseBody) {
-  return projectListItems(page, id => page.list_items[id]!.list_name)
+  return projectListItems(page, id => page.list_items[id]!.list_name, 'feed')
 }
 
-export function projectListItems(page: ListItemsResponseBody, listName: (id: string) => string) {
+export function projectListItems(
+  page: ListItemsResponseBody,
+  listName: (id: string) => string,
+  surface: 'detail' | 'feed' = 'detail',
+) {
   const entries = page.results.flatMap(({ id }) => {
     const item = page.list_items[id]
     if (!item) return []
@@ -17,7 +21,8 @@ export function projectListItems(page: ListItemsResponseBody, listName: (id: str
     const list_name = listName(id)
     const post = item_type === 'post' ? page.posts[entity_id] : undefined
     if (item_type === 'post' ? !post : !page.rss_feed_items[entity_id]) return []
-    if (page.bookmarks?.[entity_id]?.hide && post?.post_type !== 'comment') return []
+    if (surface === 'feed' && page.bookmarks?.[entity_id]?.hide && post?.post_type !== 'comment')
+      return []
     const commentHref = post?.post_type === 'comment' ? item.path : undefined
     return [{ id, entity_id, item_type, list_id, list_name, created_at, commentHref }]
   })

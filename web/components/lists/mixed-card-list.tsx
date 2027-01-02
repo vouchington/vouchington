@@ -46,6 +46,7 @@ export function MixedCardList<T extends CardsPage>({ renderShare, detail, ...pro
   return (
     <NewsItemClusterList<T>
       {...props}
+      keepHiddenItems={detail}
       renderRows={(pages, clusters, renderArticle, view) => {
         const articles = new Map(clusters.map(cluster => [cluster.primary.id, cluster]))
         const seen = new Set<string>()
@@ -86,7 +87,11 @@ export function MixedCardList<T extends CardsPage>({ renderShare, detail, ...pro
                   initialSaved={bookmarks?.save}
                   initialHidden={bookmarks?.hide}
                   initialRead={bookmarks?.read}
-                  onHide={postId => setHiddenPostIds(current => new Set(current).add(postId))}
+                  onHide={
+                    detail
+                      ? undefined
+                      : postId => setHiddenPostIds(current => new Set(current).add(postId))
+                  }
                 />
               )
             }
@@ -96,6 +101,8 @@ export function MixedCardList<T extends CardsPage>({ renderShare, detail, ...pro
                 <div
                   key={key}
                   data-focus-row={entry.id}
+                  data-focus-return
+                  tabIndex={-1}
                 >
                   {card}
                 </div>,

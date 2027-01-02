@@ -142,6 +142,19 @@ describe('ListPage', () => {
     expect(rows[1]).toHaveTextContent('discussion')
   })
 
+  it('keeps hidden articles and posts on the owner’s own list', async () => {
+    const list = makeList()
+    mockGetCurrentUser.mockResolvedValue({ id: list.owner_user_id })
+    mockGetList.mockResolvedValue({ list })
+    mockGetListItems.mockResolvedValue({
+      ...listsPage(['article one', 'discussion']),
+      bookmarks: { 'article one': { hide: true }, discussion: { hide: true } },
+    })
+    render(await ListPage({ params: Promise.resolve({ id: list.id }) }))
+    expect(screen.getByText('article one')).toBeVisible()
+    expect(screen.getByText('discussion')).toBeVisible()
+  })
+
   it('renders tabs navigation', async () => {
     mockGetList.mockResolvedValue({ list: makeList() })
     mockGetListItems.mockResolvedValue(emptyItemsResponse)

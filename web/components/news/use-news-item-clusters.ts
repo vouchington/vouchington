@@ -24,11 +24,12 @@ export function useNewsItemClusters<T extends MediaListing>(
   nextPageEndpoint: string,
   nextPageParams: PaginatedListParams,
   fetchPage?: PaginatedPageFetcher<T>,
+  keepHiddenItems = false,
 ) {
   const pagination = usePaginatedList(data, nextPageEndpoint, nextPageParams, { fetchPage })
   const { pages } = pagination
   const viewerId = useAuth().currentUser?.id ?? null
-  const hiddenItemIds = useHiddenNewsItems()
+  const hiddenItemIds = useHiddenNewsItems(keepHiddenItems)
 
   const allFeedItems = mergeRecords(pages, page => page.rss_feed_items)
   const candidates = selectFirstStoryPages(pages, allFeedItems)
