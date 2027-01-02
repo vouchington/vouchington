@@ -1,6 +1,21 @@
 import type { NativeConsumerManifestEntry } from './types.mts'
 
 export const MEDIA_CLAIMS = [
+  {
+    key: 'extracted.feed.feedViewToggle.card_be3702e3',
+    consumers: ['dotnet', 'swift'],
+    pending: true,
+  },
+  {
+    key: 'extracted.feed.feedViewToggle.compact_99452646',
+    consumers: ['dotnet', 'swift'],
+    pending: true,
+  },
+  {
+    key: 'extracted.shared.viewModeDropdown.view_dcc839a4',
+    consumers: ['dotnet', 'swift'],
+    pending: true,
+  },
   { key: 'native.dotnet.mediaPlayback.chapters', consumers: ['dotnet'] },
   { key: 'native.dotnet.mediaPlayback.couldNotLoadChapters', consumers: ['dotnet'] },
   { key: 'native.dotnet.mediaPlayback.couldNotLoadPlayback', consumers: ['dotnet'] },
