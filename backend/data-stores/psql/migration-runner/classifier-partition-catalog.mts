@@ -83,20 +83,14 @@ export async function assertDefaultsFitRange(
   toId: string,
   maxDefaultRows: number,
 ): Promise<void> {
+  const samples = CLASSIFIER_RESULT_TABLES.map(
+    (table, index) => `SELECT '${table}'::text${index === 0 ? ' AS parent_table' : ''}, batch_id
+      FROM (SELECT batch_id FROM ONLY ${table}__default ORDER BY batch_id LIMIT $1) AS sample`,
+  )
   const { rows } = await query<DefaultSample>(
     `/* assertDefaultsFitRange */
     WITH samples AS (
-      SELECT 'topic_classifier_results'::text AS parent_table, batch_id
-      FROM (SELECT batch_id FROM ONLY topic_classifier_results__default ORDER BY batch_id LIMIT $1) AS sample
-      UNION ALL
-      SELECT 'story_classifier_results'::text, batch_id
-      FROM (SELECT batch_id FROM ONLY story_classifier_results__default ORDER BY batch_id LIMIT $1) AS sample
-      UNION ALL
-      SELECT 'community_prompt_classifier_results'::text, batch_id
-      FROM (SELECT batch_id FROM ONLY community_prompt_classifier_results__default ORDER BY batch_id LIMIT $1) AS sample
-      UNION ALL
-      SELECT 'classifier_decision_batch_candidates'::text, batch_id
-      FROM (SELECT batch_id FROM ONLY classifier_decision_batch_candidates__default ORDER BY batch_id LIMIT $1) AS sample
+      ${samples.join('\n      UNION ALL\n      ')}
     )
     SELECT parent_table, count(*)::int AS row_count,
       bool_or(batch_id < $2::uuid OR batch_id >= $3::uuid) AS outside_range
