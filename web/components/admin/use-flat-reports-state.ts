@@ -29,7 +29,26 @@ export type FlatReportsClientProps = (
   clusterMode?: 'entity' | 'none'
 }
 
-export function useFlatReportsState({ canBulkRemove, data, viewerTier }: FlatReportsClientProps) {
+function pendingReportsAfterActions(
+  reports: AdminModerationReport[],
+  resolvedIds: ReadonlySet<string>,
+) {
+  // The total includes other pages. Subtract only actions still present in this server snapshot.
+  const removed = new Map<string, number>()
+  for (const report of reports) {
+    if (report.status !== 'pending' || !resolvedIds.has(report.id)) continue
+    const key = `${report.entity_type}:${report.entity_id}`
+    removed.set(key, (removed.get(key) ?? 0) + 1)
+  }
+  return reports.flatMap(report => {
+    if (resolvedIds.has(report.id)) return []
+    const count = removed.get(`${report.entity_type}:${report.entity_id}`)
+    return [count ? { ...report, report_count: report.report_count - count } : report]
+  })
+}
+
+export function useFlatReportsState(props: FlatReportsClientProps) {
+  const { canBulkRemove, data, viewerTier, statusFilter } = props
   const t = useTranslations()
   const router = useRouter()
   const [resolvedIds, setResolvedIds] = useState<ReadonlySet<string>>(() => new Set())
@@ -40,10 +59,13 @@ export function useFlatReportsState({ canBulkRemove, data, viewerTier }: FlatRep
   const [bulkMessage, setBulkMessage] = useState<string | null>(null)
   const [bulkLoading, setBulkLoading] = useState(false)
   const [isRefreshing, startRefreshTransition] = useTransition()
-  const reports = useMemo(
-    () => data.results.filter(report => !resolvedIds.has(report.id)),
-    [data.results, resolvedIds],
-  )
+  const reports = useMemo(() => {
+    // Staff requests default to pending. All-status totals still include resolved reports.
+    if (viewerTier === 'staff' && statusFilter !== 'all' && resolvedIds.size > 0) {
+      return pendingReportsAfterActions(data.results, resolvedIds)
+    }
+    return data.results.filter(report => !resolvedIds.has(report.id))
+  }, [data.results, resolvedIds, statusFilter, viewerTier])
   const {
     pendingRerunEntities,
     pollingTimedOut,
@@ -76,13 +98,7 @@ export function useFlatReportsState({ canBulkRemove, data, viewerTier }: FlatRep
     }
   }
 
-  function handleWarn(reportId: string) {
-    if (rerunPending(reportId)) return
-    // The backend already resolved the report as 'actioned'; just remove it from the list.
-    setResolvedIds(current => new Set(current).add(reportId))
-  }
-
-  function handleBanEvasionAction(reportId: string) {
+  function handleResolvedAction(reportId: string) {
     if (rerunPending(reportId)) return
     setResolvedIds(current => new Set(current).add(reportId))
   }
@@ -159,11 +175,11 @@ export function useFlatReportsState({ canBulkRemove, data, viewerTier }: FlatRep
     bulkAction,
     bulkLoading,
     bulkMessage,
-    handleBanEvasionAction,
+    handleBanEvasionAction: handleResolvedAction,
     handleBulkConfirm,
     handleRerun,
     handleResolve,
-    handleWarn,
+    handleWarn: handleResolvedAction,
     isRefreshing,
     loadingId,
     pendingRerunEntities,
