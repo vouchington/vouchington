@@ -19,9 +19,9 @@ STARTUP_POLL_ATTEMPTS=$((STARTUP_TIMEOUT_SECONDS * 2))
 # error check below matches. API_EXECUTABLE runs a Bun-compiled API executable instead of the
 # TypeScript entrypoint; the caller then exports the S3 test bucket names the preload would set.
 if [ -n "${API_EXECUTABLE:-}" ]; then
-  CI= NODE_ENV=test PORT="$PORT" "$API_EXECUTABLE" serve.mts > "$SERVER_OUTPUT_LOG" 2>&1 &
+  CI='' NODE_ENV=test PORT="$PORT" "$API_EXECUTABLE" serve.mts > "$SERVER_OUTPUT_LOG" 2>&1 &
 else
-  CI= NODE_ENV=test PORT="$PORT" bun --no-env-file --preload ./test-helpers/s3-test-environment.mts entrypoints/api/serve.mts > "$SERVER_OUTPUT_LOG" 2>&1 &
+  CI='' NODE_ENV=test PORT="$PORT" bun --no-env-file --preload ./test-helpers/s3-test-environment.mts entrypoints/api/serve.mts > "$SERVER_OUTPUT_LOG" 2>&1 &
 fi
 SERVER_PID=$!
 
