@@ -72,11 +72,32 @@ The URL search endpoint (`GET /api/v1/urls?query=`) requires a minimum query len
 
 Web search reads one of three sets of links:
 
-| Scope       | Links                                       | Order           | Who sees it |
+| Scope       | Links                                       | Default order   | Who sees it |
 | ----------- | ------------------------------------------- | --------------- | ----------- |
 | `web`       | Crawled pages and known addresses           | Relevance       | Everyone    |
 | `community` | Links any member endorsed publicly          | Newest activity | Everyone    |
 | `following` | Links endorsed by people the viewer follows | Newest activity | The viewer  |
+
+Most vouched compares distinct people who vouched within the scope window,
+then newest activity and URL ID. Each person counts once across addresses of a canonical
+page. The displayed total includes all time and all members, even in People I follow.
+
+Most trusted takes up to `chunk_cap` matching chunks, keeping the best chunk per address.
+It also takes up to `chunk_cap` newest matching addresses and up to `chunk_cap` matching
+addresses ordered by their page's newest live vouch. Discovery inspects only the newest
+`vouch_scan_cap` undeleted vouches across all sites (default 1,000), before checking the
+voucher and search filters. An older page outside the newest address and content matches
+can be missed if all its vouches fall outside that window. Scoring still counts all live
+vouches for a match, regardless of age. A vouch on any address of the
+canonical page qualifies. Both address sets exclude content matches. The search removes
+duplicate addresses before scoring and applies the cursor only after scoring.
+It scores each match as `vouch_weight × distinct page vouchers + site_weight × votes_score_net`.
+The defaults in `web-search-config` give two points per person and one per net site vote.
+Ties use relevance, including content before address matches, then descending URL ID.
+
+Surprise me draws uniformly from up to `random_cap` recent eligible pages
+(default 200). A previous pick falls behind every alternative before the cap and the draw.
+The viewer's own vouches exclude all addresses of that page.
 
 All scopes read the title and up to 500 characters of description together from the latest
 successful crawl. The RSS embed extractor prefers embed metadata, then Open Graph, Twitter

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { registerScenarioContract } from '../plan-expectations.mts'
 import { heavyFollowUser, runAndCapture, seedUser } from '../run-support.mts'
-import { listVouchedLinks, searchLinks, searchWeb } from '../run-services.mts'
+import { findCommunityLinks, listVouchedLinks, searchLinks, searchWeb } from '../run-services.mts'
 
 const PAGE_LIMIT = 25
 
@@ -34,19 +34,39 @@ export async function runWebSearchScenarios(): Promise<void> {
   })
 
   // Signed-in viewers, so no result comes from the signed-out cache.
-  const scenarios = [
-    ['web-search-site-only', seedUser, 'web', 'site:seed-host-1.example.com'],
-    ['web-search-community', seedUser, 'community', ''],
-    ['web-search-community-text', seedUser, 'community', 'seed-host-7'],
-    ['web-search-following', heavyFollowUser, 'following', ''],
-  ] as const
-  for (const [id, viewer, scope, query] of scenarios) {
+  for (const scope of ['community', 'following'] as const) {
+    const id = `web-search-random-${scope}`
     registerScenarioContract(id, {
       expectations: [{ kind: 'queryBinds', token: 'LIMIT' }],
       crossPartition: CRAWL_PARTITIONS,
     })
     await runAndCapture(id, async () => {
-      const page = await searchLinks(viewer, scope, { query, limit: PAGE_LIMIT })
+      // Only the pick: the page it lands on may have no title, and the scenarios below read titles.
+      const page = await findCommunityLinks(
+        heavyFollowUser,
+        scope,
+        { query: '', limit: 1 },
+        { previous: null },
+      )
+      assert.equal(page.rows.length, 1)
+    })
+  }
+  const scenarios = [
+    ['web-search-trusted', seedUser, 'web', 'seed', 'trusted'],
+    ['web-search-most-vouched', seedUser, 'community', '', 'most_vouched'],
+    ['web-search-following-most-vouched', heavyFollowUser, 'following', '', 'most_vouched'],
+    ['web-search-site-only', seedUser, 'web', 'site:seed-host-1.example.com'],
+    ['web-search-community', seedUser, 'community', ''],
+    ['web-search-community-text', seedUser, 'community', 'seed-host-7'],
+    ['web-search-following', heavyFollowUser, 'following', ''],
+  ] as const
+  for (const [id, viewer, scope, query, sort] of scenarios) {
+    registerScenarioContract(id, {
+      expectations: [{ kind: 'queryBinds', token: 'LIMIT' }],
+      crossPartition: CRAWL_PARTITIONS,
+    })
+    await runAndCapture(id, async () => {
+      const page = await searchLinks(viewer, scope, { sort, query, limit: PAGE_LIMIT })
       assert.ok(page.results.length > 0)
     })
   }

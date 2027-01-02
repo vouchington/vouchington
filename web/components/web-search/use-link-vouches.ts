@@ -70,7 +70,11 @@ export function useLinkVouches(
           vouchedUrlId === null
             ? { count: vouches.count + 1, viewer_vouch_url_id: result.url.id }
             : { count: Math.max(0, vouches.count - 1), viewer_vouch_url_id: null }
-        setSaved(previous => new Map(previous).set(key, { from, current }))
+        window.dispatchEvent(
+          new CustomEvent<UrlVouchResponseBody>('url-vouch-changed', {
+            detail: { title: result.title, url_id: key, vouches: current },
+          }),
+        )
       } catch (err) {
         if (isEmailVerificationRequired(err)) emailRecovery?.openEmailVerificationRecovery()
         else onError(err, { fallback: t('shared.webSearch.vouch.failed') })

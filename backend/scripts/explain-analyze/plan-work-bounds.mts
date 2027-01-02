@@ -41,6 +41,9 @@ export const PLAN_WORK_BOUNDS: Readonly<Record<string, Readonly<Record<string, n
   'web-search-community-text|0|searchCommunityLinks:force_custom_plan|force_custom_plan': {
     'hashed:users': 55_000,
   },
+  'web-search-most-vouched|0|searchCommunityLinks:force_custom_plan|force_custom_plan': {
+    'hashed:users': 55_000,
+  },
   'ai-usage-totals-page|0|getCommunityAiCostTotals:force_custom_plan|force_custom_plan': {
     'hashed:ai_usage_records': 100_000,
   },

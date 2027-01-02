@@ -25,7 +25,7 @@ type Row = {
 
 export async function listVouchedLinks(
   userId: string,
-  options: WebSearchOptions & { sort: 'newest' | 'oldest' },
+  options: Omit<WebSearchOptions, 'sort'> & { sort: 'newest' | 'oldest' },
 ) {
   const { text, site } = parseWebSearchQuery(options.query)
   const scope = getCommunityLinksCursorScope(`vouches:${userId}:${options.sort}`, options.query)
@@ -76,7 +76,8 @@ export async function listVouchedLinks(
   // Opening this list immediately after adding or removing a vouch must reflect that write.
   const { rows } = await write<Row>(statement)
   const { window, hasMore } = sliceRawKeysetPage(rows, limit)
-  const cursorFor = ({ activity, id }: Row) => encodeCommunityLinksCursor({ activity, id }, scope)
+  const cursorFor = ({ activity, id }: Row) =>
+    encodeCommunityLinksCursor({ count: 0, activity, id }, scope)
   return {
     results: window.map(({ activity: _activity, ...row }) => row),
     page_info: {

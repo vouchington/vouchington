@@ -1,3 +1,4 @@
+import { link } from '@/test-helpers/components/web-search-link'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { bookmarkEntity, unbookmarkEntity } from '@/lib/api/client/bookmarks'
@@ -21,31 +22,6 @@ vi.mock(
 )
 
 const openRecovery = vi.fn<() => void>()
-
-function link(
-  id: string,
-  viewerVouchUrlId: string | null,
-  count: number,
-  canonicalUrlId: string | null = null,
-): WebSearchResultItem {
-  return {
-    url: {
-      __entity_type: 'url',
-      id,
-      url: `https://example.com/${id}`,
-      pathname: `/${id}`,
-      search_params: {},
-      canonical_url_id: canonicalUrlId,
-      hostname: null,
-    },
-    title: id,
-    description: null,
-    snippet: null,
-    match_type: 'url',
-    vouches: { count, viewer_vouch_url_id: viewerVouchUrlId },
-    endorsements: [],
-  }
-}
 
 function list(...results: WebSearchResultItem[]) {
   const initialData: WebSearchResponseBody = {

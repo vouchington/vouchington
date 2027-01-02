@@ -47,6 +47,7 @@ export const PUBLIC_QUERY_PARAMS: ReadonlySet<string> = new Set([
   'parents_after',
   'positiveNetVoteScore',
   'post_types',
+  'previous',
   'providers',
   'publisher_type',
   'publisher_type_match',

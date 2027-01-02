@@ -50913,7 +50913,18 @@
             "default": "web",
             "enum": ["web", "community", "following"],
             "type": "string"
-          }
+          },
+          "sort": { "enum": ["relevance", "trusted", "recent", "most_vouched"], "type": "string" }
+        },
+        "type": "object"
+      }
+    },
+    "GET:/api/v1/web-search/random": {
+      "query": {
+        "properties": {
+          "previous": { "format": "uuid", "type": "string" },
+          "query": { "type": "string" },
+          "scope": { "default": "community", "enum": ["community", "following"], "type": "string" }
         },
         "type": "object"
       }

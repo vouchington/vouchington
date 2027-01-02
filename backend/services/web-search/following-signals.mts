@@ -1,14 +1,16 @@
+import { blockedPeople } from './block-filter.mts'
+import type { CommunityLinksQueryParams } from './query-types.mts'
 import type { BasicUser } from '@services/users/types'
 import sql, { type SQLStatement } from 'sql-template-strings'
 
 /** Follow limits bound the people; each person's rows are read newest first inside the window. */
 export function followingSignals(
   currentUser: BasicUser,
-  { cutoff, cutoffId }: { cutoff: Date; cutoffId: string },
+  { cutoff, cutoffId, random }: CommunityLinksQueryParams,
 ): SQLStatement {
   const viewer = currentUser.id
   const isAdministrator = currentUser.roles.includes('administrator')
-  return sql`
+  const direct = sql`
     followed AS MATERIALIZED (
       SELECT follows.object_id AS id, EXISTS (
         SELECT 1 FROM relation__user__follow__user reverse
@@ -22,9 +24,15 @@ export function followingSignals(
     people AS MATERIALIZED (
       SELECT person.id,
         (${isAdministrator} OR person.likes_visibility IN ('everyone', 'users', 'followers')
-          OR (person.likes_visibility = 'mutual_followers' AND followed.is_mutual)) AS shows_likes,
+          OR (person.likes_visibility = 'mutual_followers' AND followed.is_mutual)) AS shows_likes`
+    .append(
+      random
+        ? sql``
+        : sql`,
         (${isAdministrator} OR person.shares_visibility IN ('everyone', 'users', 'followers')
-          OR (person.shares_visibility = 'mutual_followers' AND followed.is_mutual)) AS shows_shares
+          OR (person.shares_visibility = 'mutual_followers' AND followed.is_mutual)) AS shows_shares`,
+    )
+    .append(sql`
       FROM followed
       JOIN users person ON person.id = followed.id
       WHERE person.deleted_at IS NULL
@@ -32,13 +40,8 @@ export function followingSignals(
           SELECT 1 FROM user_suspensions
           WHERE user_id = person.id AND lifted_at IS NULL
         )
-        AND NOT EXISTS (
-          SELECT 1 FROM relation__user__block__user
-          WHERE deleted_at IS NULL AND (
-            (subject_id = ${viewer} AND object_id = person.id)
-            OR (subject_id = person.id AND object_id = ${viewer})
-          )
-        )
+        AND person.id NOT IN (`)
+    .append(blockedPeople(viewer)).append(sql`)
     ),
     direct_signals AS (
       SELECT vouch.object_id AS url_id, people.id AS user_id, 'vouched' AS signal,
@@ -46,7 +49,10 @@ export function followingSignals(
       FROM people
       JOIN relation__user__vouch__url vouch ON vouch.subject_id = people.id
       WHERE people.shows_likes AND vouch.deleted_at IS NULL AND vouch.created_at >= ${cutoff}
-    ),
+    )
+`)
+  if (random) return direct
+  return direct.append(sql`,
     post_signals AS (
       SELECT post.id AS post_id, people.id AS user_id, 'posted' AS signal, post.created_at AS at
       FROM people
@@ -118,5 +124,5 @@ export function followingSignals(
       JOIN user_list_rss_feed_items entry ON entry.user_list_id = list.id
       WHERE list.visibility = 'public' AND list.removed_at IS NULL
         AND entry.removed_at IS NULL AND entry.id >= ${cutoffId}
-    )`
+    )`)
 }

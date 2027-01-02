@@ -3,6 +3,10 @@ import { clampAnonLimit, clampLimit } from '@services/pagination'
 import type { Context } from '@jongleberry/api-server'
 import app from '../../app.mts'
 import {
+  WEB_SEARCH_SORTS,
+  validWebSearchSort,
+  randomLink,
+  type WebSearchSort,
   canSearchWeb,
   searchLinks,
   WEB_SEARCH_SCOPES,
@@ -15,7 +19,13 @@ import {
   validateRequestContract,
 } from '../../response-helpers.mts'
 import { apiQuery } from '../../api-query-contract.mts'
-import { defineQueryContract, queryEnum, queryInteger, queryString } from '@vouchington/pagination'
+import {
+  defineQueryContract,
+  queryEnum,
+  queryInteger,
+  queryUuid,
+  queryString,
+} from '@vouchington/pagination'
 import { prepareQueryForValidation } from '@modules/pagination/prepare-query'
 import { DEFAULT_LIMIT } from '@modules/search-utils'
 
@@ -24,6 +34,7 @@ const webSearchQuery = defineQueryContract({
     description: 'Search text. `site:example.com` keeps one site and its subdomains.',
   }),
   scope: queryEnum(WEB_SEARCH_SCOPES, { default: 'web' }),
+  sort: queryEnum(WEB_SEARCH_SORTS),
   after: queryString({ description: 'Opaque cursor from page_info.end_cursor.' }),
   limit: queryInteger({ minimum: 1, maximum: 100, default: DEFAULT_LIMIT }),
 })
@@ -43,6 +54,8 @@ app.route('/api/v1/web-search').get(async (ctx: Context) => {
   )
 
   const scope = (ctx.query.scope ?? 'web') as WebSearchScope
+  const sort = ctx.query.sort as WebSearchSort | undefined
+  ctx.assert(validWebSearchSort(scope, sort), 422, 'Invalid sort for scope')
   ctx.assert(scope !== 'following' || currentUser, 401, 'Unauthorized')
   if (scope === 'web' && !canSearchWeb(query)) {
     setAnonymousPublicCacheHeaders(ctx, currentUser)
@@ -53,6 +66,7 @@ app.route('/api/v1/web-search').get(async (ctx: Context) => {
   const after = typeof ctx.query.after === 'string' ? ctx.query.after : undefined
   const { results, page_info } = await searchLinks(currentUser, scope, {
     query,
+    sort,
     limit,
     after,
   })
@@ -68,4 +82,33 @@ app.route('/api/v1/web-search').get(async (ctx: Context) => {
   setAnonymousPublicCacheHeaders(ctx, currentUser)
 
   ctx.json({ results: publicResults, page_info })
+})
+
+const randomQuery = defineQueryContract({
+  scope: queryEnum(['community', 'following'] as const, { default: 'community' }),
+  query: queryString(),
+  previous: queryUuid(),
+})
+app.route('/api/v1/web-search/random').get(async (ctx: Context) => {
+  apiQuery('GET:/api/v1/web-search/random', randomQuery)
+  const viewer = await getOptionalAuthAndRateLimit(ctx, 'GET:/api/v1/web-search/random')
+  validateRequestContract(ctx, 'GET:/api/v1/web-search/random', {
+    query: prepareQueryForValidation(ctx.query, randomQuery.queryContract),
+  })
+  const result = await randomLink(
+    viewer,
+    ctx.query.scope === 'following' ? 'following' : 'community',
+    String(ctx.query.query ?? '').trim(),
+    typeof ctx.query.previous === 'string' ? ctx.query.previous : null,
+  )
+  ctx.set('Cache-Control', 'private, no-store')
+  ctx.json({
+    result: result && {
+      ...result,
+      url: {
+        ...result.url,
+        hostname: result.url.hostname ? toPublicViewHostname(result.url.hostname) : null,
+      },
+    },
+  })
 })

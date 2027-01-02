@@ -14,8 +14,6 @@ import {
   insertTestCrawl,
   insertTestList,
   insertTestPostVote,
-  insertTestUrl,
-  insertTestUrlHostname,
   saveTestListPost,
   setTestListVisibility,
   suspendTestUser,
@@ -26,57 +24,21 @@ import {
   shareRssFeedItemWithFollowers,
 } from '@services/follower-distributions'
 import type { PrivateUser } from '@services/users/types'
-
-type Result = {
-  url: { id: string }
-  title: string | null
-  vouches: { count: number; viewer_vouch_url_id: string | null }
-  endorsements: { signal: string; users: { id: string }[] }[]
-}
-
-const VOUCH = 'relation__user__vouch__url'
-
-async function createLink(host = `link-${randomUUID()}.com`, canonicalUrlId?: string) {
-  const hostnameId = await insertTestUrlHostname({ hostname: host, is_crawlable: true })
-  const urlId = await insertTestUrl({
-    url: `https://${host}/${randomUUID()}`,
-    hostnameId,
-    canonicalUrlId,
-  })
-  return { host, urlId }
-}
-
-async function search(viewer: PrivateUser | null, params: Record<string, string>) {
-  const request = createRequest()
-  if (viewer) await request.authenticateAs(viewer)
-  const response = await request
-    .get(`/api/v1/web-search?${new URLSearchParams(params).toString()}`)
-    .expect(200)
-  return response.body as {
-    results: Result[]
-    page_info: { has_next_page: boolean; end_cursor: string | null }
-  }
-}
-
-const following = async (viewer: PrivateUser, params: Record<string, string> = {}) =>
-  (await search(viewer, { scope: 'following', ...params })).results
-
-async function createPair() {
-  const [viewer, friend] = await Promise.all([createTestUser(), createTestUser()])
-  await followUser(viewer, friend)
-  return { viewer, friend }
-}
+import {
+  type Result,
+  VOUCH,
+  createLink,
+  search,
+  following,
+  createPair,
+  endorsementsOf,
+} from '@voucha/test-helpers/api/web-search-links'
 
 async function setPrivacy(user: PrivateUser, settings: Record<string, string>) {
   const request = createRequest()
   await request.authenticateAs(user)
   await request.patch(`/api/v1/users/${user.id}`).send(settings).expect(200)
 }
-
-const endorsementsOf = (results: Result[], urlId: string) =>
-  results
-    .find(result => result.url.id === urlId)
-    ?.endorsements.map(({ signal, users }) => [signal, users.map(user => user.id)])
 
 describe('GET /api/v1/web-search?scope=following', () => {
   it('requires sign-in', async () => {

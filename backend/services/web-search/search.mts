@@ -18,6 +18,7 @@ import { parseWebSearchQuery, reverseHostnameLabels } from './site-operator.mts'
 import type { WebSearchOptions, WebSearchResponse, WebSearchResult } from './types.mts'
 
 type WebSearchRow = ViewUrl & {
+  cursor_trust: number
   cursor_score: number | null
   snippet: string | null
   match_type: 'content' | 'url'
@@ -44,13 +45,15 @@ export async function searchWeb(options: WebSearchOptions): Promise<WebSearchRes
   const { text, site } = parseWebSearchQuery(options.query)
   assert(canSearchWeb(options.query), 400, 'Web search query must be at least 3 characters')
 
-  const scope = getWebSearchCursorScope(options.query.trim())
+  const scope = getWebSearchCursorScope(options.query.trim(), options.sort)
   const cursor = options.after === undefined ? null : decodeWebSearchCursor(options.after, scope)
   const recentCrawlCutoffId = getMinUuidv7ForDate(new Date(Date.now() - 30 * 24 * 60 * 60 * 1000))
   const safeLimit = Math.trunc(clampLimit(options.limit, 100))
 
   const { rows } = await read(
     buildWebSearchQuery({
+      trusted: options.sort === 'trusted',
+      trust: cursor?.trust ?? null,
       query: text,
       likeQuery: text ? toLikeQuery(text) : null,
       reversedSite: site && reverseHostnameLabels(site),
@@ -66,7 +69,7 @@ export async function searchWeb(options: WebSearchOptions): Promise<WebSearchRes
 
   const { window, hasMore } = sliceRawKeysetPage(rows as WebSearchRow[], safeLimit)
   const results: WebSearchResult[] = window.map(
-    ({ cursor_score: _score, snippet, match_type, ...url }) => ({
+    ({ cursor_trust: _trust, cursor_score: _score, snippet, match_type, ...url }) => ({
       url: url as ViewUrl,
       snippet,
       match_type,
@@ -86,8 +89,8 @@ export async function searchWeb(options: WebSearchOptions): Promise<WebSearchRes
 
 function toCursor(row: WebSearchRow): WebSearchCursor {
   return row.match_type === 'content' && row.cursor_score !== null
-    ? { tier: 'content', score: row.cursor_score, id: row.id }
-    : { tier: 'url', id: row.id }
+    ? { trust: row.cursor_trust, tier: 'content', score: row.cursor_score, id: row.id }
+    : { trust: row.cursor_trust, tier: 'url', id: row.id }
 }
 
 // Fills from the read replica on purpose: see "Search/List Cache" in the Tier 3 cache reference.

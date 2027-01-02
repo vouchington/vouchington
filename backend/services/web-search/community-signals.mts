@@ -1,3 +1,6 @@
+import type { BasicUser } from '@services/users/types'
+import { blockedPeople } from './block-filter.mts'
+import type { CommunityLinksQueryParams } from './query-types.mts'
 import sql, { type SQLStatement } from 'sql-template-strings'
 
 /**
@@ -5,16 +8,13 @@ import sql, { type SQLStatement } from 'sql-template-strings'
  * they are dated by the post's creation or the article's publication. This scope is public, so a
  * share counts only when its sender shows shares to everyone.
  */
-export function communitySignals({
-  cutoff,
-  cutoffId,
-}: {
-  cutoff: Date
-  cutoffId: string
-}): SQLStatement {
-  return sql`
+export function communitySignals(
+  viewer: BasicUser | null,
+  { cutoff, cutoffId, random }: CommunityLinksQueryParams,
+): SQLStatement {
+  const direct = sql`
     direct_signals AS (
-      SELECT vouch.object_id AS url_id, NULL::uuid AS user_id, 'vouched' AS signal,
+      SELECT vouch.object_id AS url_id, voucher.id AS user_id, 'vouched' AS signal,
         vouch.created_at AS at
       FROM relation__user__vouch__url vouch
       JOIN users voucher ON voucher.id = vouch.subject_id
@@ -24,6 +24,11 @@ export function communitySignals({
           SELECT 1 FROM user_suspensions
           WHERE user_id = voucher.id AND lifted_at IS NULL
         )
+`.append(
+    viewer ? sql` AND voucher.id NOT IN (`.append(blockedPeople(viewer.id)).append(')') : sql``,
+  )
+  if (random) return direct.append(')')
+  return direct.append(sql`
       UNION ALL
       SELECT entry.url_id, NULL, 'listed', entry.created_at
       FROM community_list_urls entry
@@ -48,8 +53,9 @@ export function communitySignals({
         )
       GROUP BY share.post_id, share.rss_feed_item_id
     ),
-    post_links AS (
-      SELECT post.id AS post_id, NULL::uuid AS user_id, reason.signal, post.created_at AS at,
+    -- Resolve each link once before joining the viewer and root-post eligibility checks.
+    post_links AS MATERIALIZED (
+      SELECT post.id AS post_id, COALESCE(post.root_post_id, post.id) AS root_id, NULL::uuid AS user_id, reason.signal, post.created_at AS at,
         link.url_id
       FROM (
         -- Most posts hold no link, so the walk starts from the ones that do.
@@ -71,7 +77,7 @@ export function communitySignals({
       ) reason
       WHERE post.votes_score_net >= 0
       UNION ALL
-      SELECT post.id, NULL, 'shared', share.at, link.url_id
+      SELECT post.id, COALESCE(post.root_post_id, post.id), NULL, 'shared', share.at, link.url_id
       FROM shares share
       JOIN posts post ON post.id = share.post_id
       CROSS JOIN LATERAL (
@@ -93,5 +99,5 @@ export function communitySignals({
       SELECT share.rss_feed_item_id, NULL, 'shared', share.at
       FROM shares share
       WHERE share.rss_feed_item_id IS NOT NULL
-    )`
+    )`)
 }

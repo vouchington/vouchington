@@ -17,7 +17,7 @@ async function insertVouchedLink() {
   const voucher = await createTestUser({ username: `pw-voucher-${randomSuffix()}` })
   if (!voucher) throw new Error('Failed to create the vouching user')
   await insertEntityRelation('relation__user__vouch__url', voucher.id, urlId)
-  return { host, voucher }
+  return { host, voucher, urlId }
 }
 
 test.describe('Web search link vouches', () => {
@@ -65,7 +65,7 @@ test.describe('Web search link vouches', () => {
     await expect(page.getByTestId('vouch-link-open')).toBeFocused()
 
     const main = page.getByRole('main')
-    await main.getByTestId('client-search-input').fill(`site:${host}`)
+    await main.getByTestId('client-search-input').pressSequentially(`site:${host}`)
     await main.getByTestId('client-search-submit').click()
     await expect(page).toHaveURL(
       url =>
@@ -81,7 +81,9 @@ test.describe('Web search link vouches', () => {
     const host = `pw-manage-${randomSuffix()}.example.com`
     await withCleanUser(page)
     await navigateTo(page, '/')
-    await page.getByTestId('navbar').getByTestId('intent-switcher-trigger').click()
+    const intents = page.getByTestId('navbar').getByTestId('intent-switcher-trigger')
+    await expect(intents).toBeEnabled()
+    await intents.click()
     await page.getByTestId('intent-switcher-item-web-search').click()
     await expect(page).toHaveURL('/web-search')
     await waitForBelowFoldHydration(page)
@@ -139,7 +141,7 @@ test.describe('Web search link vouches', () => {
     await navigateTo(page, '/web-search')
     const main = page.getByRole('main')
     // The unique site keeps this read clear of results another test cached.
-    await main.getByTestId('client-search-input').fill(`site:${host}`)
+    await main.getByTestId('client-search-input').pressSequentially(`site:${host}`)
     await main.getByTestId('client-search-submit').click()
     const item = page.getByTestId('web-search-result-item')
     await expect(item).toHaveCount(1)
@@ -158,5 +160,75 @@ test.describe('Web search link vouches', () => {
     )
     await page.getByTestId('web-search-tab-web').click()
     await expect(page).toHaveURL(url => !url.searchParams.has('scope'))
+  })
+
+  test('sorts followed links by most vouched and keeps the order on Community', async ({
+    page,
+  }) => {
+    const viewer = await withCleanUser(page)
+    const popular = await insertVouchedLink()
+    const second = await insertVouchedLink()
+    await followUser(viewer, popular.voucher)
+    await followUser(viewer, second.voucher)
+    await insertEntityRelation('relation__user__vouch__url', second.voucher.id, popular.urlId)
+    const latest = await insertVouchedLink()
+    await followUser(viewer, latest.voucher)
+    await navigateTo(page, '/')
+    const intents = page.getByTestId('navbar').getByTestId('intent-switcher-trigger')
+    await expect(intents).toBeEnabled()
+    await intents.click()
+    await page.getByTestId('intent-switcher-item-web-search').click()
+    await page.getByTestId('web-search-tab-following').click()
+    await expect(page.getByTestId('web-search-result-item').first()).toContainText(latest.host)
+    await waitForBelowFoldHydration(page)
+    await page.getByTestId('list-filters-sort-trigger').click()
+    await page.getByTestId('list-filters-sort-option-most_vouched').click()
+    await expect(page.getByTestId('web-search-result-item').first()).toContainText(popular.host)
+    await page.getByTestId('web-search-tab-community').click()
+    await expect(page).toHaveURL('/web-search?scope=community&sort=most_vouched')
+    const main = page.getByRole('main')
+    await main.getByTestId('client-search-input').pressSequentially(`site:${popular.host}`)
+    await main.getByTestId('client-search-submit').click()
+    await expect(page).toHaveURL(
+      url =>
+        url.searchParams.get('sort') === 'most_vouched' &&
+        url.searchParams.get('query') === `site:${popular.host}`,
+    )
+    await page.setViewportSize({ width: 320, height: 640 })
+    await expect(page.getByTestId('list-filters-sort-trigger')).toBeInViewport()
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
+  })
+
+  test('previews a surprise and keeps keyboard focus through another pick and close', async ({
+    page,
+  }) => {
+    const viewer = await withCleanUser(page)
+    const a = await insertVouchedLink()
+    const b = await insertVouchedLink()
+    await followUser(viewer, a.voucher)
+    await followUser(viewer, b.voucher)
+    await navigateTo(page, '/')
+    const intents = page.getByTestId('navbar').getByTestId('intent-switcher-trigger')
+    await expect(intents).toBeEnabled()
+    await intents.click()
+    await page.getByTestId('intent-switcher-item-web-search').click()
+    await page.getByTestId('web-search-tab-following').click()
+    await expect(page.getByTestId('web-search-result-item')).toHaveCount(2)
+    await waitForBelowFoldHydration(page)
+    const trigger = page.getByTestId('web-search-surprise')
+    await trigger.click()
+    const link = page.getByTestId('web-search-open-link')
+    await expect(link).toBeVisible()
+    const first = await link.getAttribute('href')
+    const next = page.getByTestId('web-search-another')
+    await next.focus()
+    await next.press('Enter')
+    await expect(link).toHaveAttribute(
+      'href',
+      first === `https://${a.host}/page` ? `https://${b.host}/page` : `https://${a.host}/page`,
+    )
+    await expect(next).toBeFocused()
+    await page.keyboard.press('Escape')
+    await expect(trigger).toBeFocused()
   })
 })

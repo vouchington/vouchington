@@ -20,6 +20,7 @@ const DAY_MS = 24 * 60 * 60 * 1000
 export type CommunityLinkRow = {
   url_id: string
   activity: string
+  count: number
   signals: { signal: LinkSignal; user_id: string | null }[]
 }
 export type CommunityLinkPage = { rows: CommunityLinkRow[]; page_info: PageInfo }
@@ -29,9 +30,10 @@ export async function findCommunityLinks(
   currentUser: BasicUser | null,
   scope: 'community' | 'following',
   options: WebSearchOptions,
+  random?: { previous: string | null },
 ): Promise<CommunityLinkPage> {
   const { text, site } = parseWebSearchQuery(options.query)
-  const cursorScope = getCommunityLinksCursorScope(scope, options.query.trim())
+  const cursorScope = getCommunityLinksCursorScope(scope, options.query.trim(), options.sort)
   const cursor =
     options.after === undefined ? null : decodeCommunityLinksCursor(options.after, cursorScope)
   const limit = Math.trunc(clampLimit(options.limit, 100))
@@ -41,6 +43,9 @@ export async function findCommunityLinks(
   const { rows } = await run<CommunityLinkRow>(
     buildCommunityLinksQuery(currentUser, {
       scope,
+      random,
+      mostVouched: options.sort === 'most_vouched',
+      cursorCount: cursor?.count ?? null,
       text,
       likeQuery: toLikeQuery(text),
       reversedSite: site && reverseHostnameLabels(site),
@@ -53,7 +58,10 @@ export async function findCommunityLinks(
   )
   const { window, hasMore } = sliceRawKeysetPage(rows, limit)
   const cursorFor = (row: CommunityLinkRow) =>
-    encodeCommunityLinksCursor({ activity: row.activity, id: row.url_id }, cursorScope)
+    encodeCommunityLinksCursor(
+      { count: row.count, activity: row.activity, id: row.url_id },
+      cursorScope,
+    )
   return {
     rows: window,
     page_info: {

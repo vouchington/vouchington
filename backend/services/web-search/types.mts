@@ -8,7 +8,20 @@ export type WebSearchScope = (typeof WEB_SEARCH_SCOPES)[number]
 export const LINK_SIGNALS = ['vouched', 'posted', 'upvoted', 'shared', 'listed'] as const
 export type LinkSignal = (typeof LINK_SIGNALS)[number]
 
+export const WEB_SEARCH_SORTS = ['relevance', 'trusted', 'recent', 'most_vouched'] as const
+export type WebSearchSort = (typeof WEB_SEARCH_SORTS)[number]
+
+export function validWebSearchSort(scope: WebSearchScope, sort: WebSearchSort | undefined) {
+  return (
+    sort === undefined ||
+    (scope === 'web'
+      ? sort === 'trusted' || sort === 'relevance'
+      : sort === 'recent' || sort === 'most_vouched')
+  )
+}
+
 export type WebSearchOptions = {
+  sort?: WebSearchSort
   /** May hold one `site:example.com` term. */
   query: string
   limit?: number
