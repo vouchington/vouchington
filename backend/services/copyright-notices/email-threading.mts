@@ -7,6 +7,7 @@ import {
   normalizedCopyrightEmailReplyValues,
   type CopyrightEmailReplyHeaders,
 } from './email-thread-references.mts'
+import { logger } from '@ts-shared/utils/logger'
 
 export type CopyrightEmailThreadMatch = Exclude<
   Awaited<ReturnType<typeof findOutboundCopyrightEmailThreadMatch>>,
@@ -34,8 +35,9 @@ export async function matchCopyrightEmailReply(
   `)
   if (!rowCount) return null
   await transaction.commit()
-  console.info('copyright_email_outbound_reply_matched', {
-    sesDomainStripped: copyrightSesMessageId(match.matchedReference) !== match.matchedReference,
+  logger.info('Matched a copyright email reply to an outbound message', {
+    event: 'copyright_email_outbound_reply_matched',
+    ses_domain_stripped: copyrightSesMessageId(match.matchedReference) !== match.matchedReference,
   })
   return match
 }

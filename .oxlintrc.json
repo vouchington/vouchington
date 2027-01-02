@@ -2989,9 +2989,10 @@
       }
     },
     {
-      // Deployed backend code logs one JSON record per line through @ts-shared/utils/logger.
-      // The nested crawler-rss and agents configs repeat this ban in their own rules.
-      "files": ["**/backend/**/*.{ts,mts,cts}"],
+      // Deployed backend, Worker and image Lambda code logs one JSON record per line through
+      // @ts-shared/utils/logger. The nested cloudflare-worker, crawler-rss and agents configs repeat
+      // this ban in their own rules.
+      "files": ["**/backend/**/*.{ts,mts,cts}", "**/lambdas/image-resize/**/*.{ts,mts}"],
       "excludeFiles": [
         "**/*.{test,spec}.{ts,mts}",
         "**/{__tests__,test-helpers}/**",
@@ -3011,35 +3012,11 @@
         "**/backend/services/localization/compile-cli.mts",
         "**/backend/services/totp/staging-code.mts",
         "**/backend/services/users/local-email-code-log.mts",
-        // Not yet converted to the structured logger; follow-up pull requests convert these files.
-        // This list only shrinks: new code uses the logger.
-        "**/backend/api/app-origin-guard.mts",
-        "**/backend/api/app.mts",
-        "**/backend/data-stores/psql/migrate.mts",
-        "**/backend/data-stores/psql/migration-runner/monthly-partitions.mts",
-        "**/backend/data-stores/psql/query-error-context.mts",
-        "**/backend/entrypoints/worker-cpu/native-addon-shutdown.mts",
+        // These print lines that vouchington-infra log queries read as plain text, so they change
+        // only together with those queries. This list only shrinks: new code uses the logger.
+        "**/backend/entrypoints/api/serve.mts",
         "**/backend/entrypoints/worker-cpu/serve.mts",
-        "**/backend/entrypoints/worker-io/serve.mts",
-        "**/backend/services/activitypub-delivery/deliver-current-activity.mts",
-        "**/backend/services/activitypub-delivery/distribution.mts",
-        "**/backend/services/browser-crawl/adblocker-cache.mts",
-        "**/backend/services/captcha/config.mts",
-        "**/backend/services/copyright-notices/email-threading.mts",
-        "**/backend/services/crawls/crawl-url/content.mts",
-        "**/backend/services/data-retention/cleanup-histories.mts",
-        "**/backend/services/data-retention/cleanup-soft-deleted-user.mts",
-        "**/backend/services/embeddings/single/request.mts",
-        "**/backend/services/jwt-session/verify.mts",
-        "**/backend/services/localization/resolve.mts",
-        "**/backend/services/memberships/pause-collection/sync.mts",
-        "**/backend/services/notifications-push/push-intent-delivery-runner.mts",
-        "**/backend/worker-runtime/observability.mts",
-        "**/backend/workers/activitypub/processors/inbox-delivery.mts",
-        "**/backend/workers/crawl-browser/processors.mts",
-        "**/backend/workers/ses-inbound-sqs/processors.mts",
-        // Patch coverage rejects any change to this process entrypoint: no unit test can import it.
-        "**/backend/entrypoints/api/serve.mts"
+        "**/backend/entrypoints/worker-io/serve.mts"
       ],
       "rules": {
         "no-restricted-globals": [

@@ -5047,6 +5047,9 @@ importers:
       '@modules/on-error':
         specifier: workspace:^
         version: link:../../modules/on-error
+      '@ts-shared/utils':
+        specifier: workspace:^
+        version: link:../../../ts-shared/utils
       '@vouchington/browser-crawl':
         specifier: ^0.1.0
         version: 0.1.0(playwright-core@1.66.1)
@@ -6307,6 +6310,9 @@ importers:
       '@services/users':
         specifier: workspace:^
         version: link:../users
+      '@ts-shared/utils':
+        specifier: workspace:^
+        version: link:../../../ts-shared/utils
       '@voucha/types':
         specifier: workspace:^
         version: link:../../types
@@ -6935,6 +6941,9 @@ importers:
       '@services/bloom-filter-config':
         specifier: workspace:^
         version: link:../bloom-filter-config
+      '@ts-shared/utils':
+        specifier: workspace:^
+        version: link:../../../ts-shared/utils
       '@voucha/types':
         specifier: workspace:^
         version: link:../../types
@@ -8358,6 +8367,9 @@ importers:
       '@ts-shared/session-jwt':
         specifier: workspace:^
         version: link:../../../ts-shared/session-jwt
+      '@ts-shared/utils':
+        specifier: workspace:^
+        version: link:../../../ts-shared/utils
       '@valkey/valkey-glide':
         specifier: ^2.7.0
         version: 2.7.0
@@ -8539,6 +8551,9 @@ importers:
 
   backend/services/localization:
     dependencies:
+      '@ts-shared/utils':
+        specifier: workspace:^
+        version: link:../../../ts-shared/utils
       '@vouchington/localization':
         specifier: ^0.4.0
         version: 0.4.0(react@19.3.1)
@@ -9650,6 +9665,9 @@ importers:
       '@services/notifications':
         specifier: workspace:^
         version: link:../notifications
+      '@ts-shared/utils':
+        specifier: workspace:^
+        version: link:../../../ts-shared/utils
       '@vouchington/postgres':
         specifier: ^0.14.1
         version: 0.14.1
@@ -13983,6 +14001,9 @@ importers:
       '@ts-shared/deploy-environment':
         specifier: workspace:^
         version: link:../../ts-shared/deploy-environment
+      '@ts-shared/utils':
+        specifier: workspace:^
+        version: link:../../ts-shared/utils
       '@vouchington/server-utils':
         specifier: ^0.2.0
         version: 0.2.0
@@ -14059,6 +14080,9 @@ importers:
       '@services/ap-inbox-activities':
         specifier: workspace:^
         version: link:../../services/ap-inbox-activities
+      '@ts-shared/utils':
+        specifier: workspace:^
+        version: link:../../../ts-shared/utils
       '@vouchington/queue-errors':
         specifier: ^0.2.1
         version: 0.2.1(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))
@@ -14775,6 +14799,9 @@ importers:
       '@services/urls-domains-robots':
         specifier: workspace:^
         version: link:../../services/urls-domains-robots
+      '@ts-shared/utils':
+        specifier: workspace:^
+        version: link:../../../ts-shared/utils
       '@voucha/config':
         specifier: workspace:^
         version: link:../../config
@@ -15957,6 +15984,9 @@ importers:
       '@ts-shared/ses-inbound-contract':
         specifier: workspace:^
         version: link:../../../ts-shared/ses-inbound-contract
+      '@ts-shared/utils':
+        specifier: workspace:^
+        version: link:../../../ts-shared/utils
       '@vouchington/worker-runtime':
         specifier: ^0.5.0
         version: 0.5.0(@aws-sdk/client-sqs@3.1197.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
@@ -16350,6 +16380,9 @@ importers:
       '@ts-shared/url-signing':
         specifier: workspace:^
         version: link:../../ts-shared/url-signing
+      '@ts-shared/utils':
+        specifier: workspace:^
+        version: link:../../ts-shared/utils
       '@vouchington/image-resize':
         specifier: ^0.2.0
         version: 0.2.0(@types/node@26.6.12)

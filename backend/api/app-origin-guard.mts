@@ -5,6 +5,7 @@ import { markAuthenticatedOriginRequest } from '@modules/request-client-info/aut
 import { isDbscCeremonyRequest } from '@modules/request-client-info/browser-session-protocol'
 import { getRequestPath } from './app-guard-helpers.mts'
 import { BACKEND_BASELINE_RAW_SECURITY_HEADERS } from './security-header-helpers.mts'
+import { logger } from '@ts-shared/utils/logger'
 
 // Every entry here bypasses Cloudflare's worker-secret check, so it must be a caller that
 // cannot supply the secret (an AWS-signed webhook, a health check) — see
@@ -45,7 +46,6 @@ function rejectInvalidWorkerSecret(
   secretHash: Buffer | null,
 ): boolean {
   if (!secretHash) return false
-  const method = req.method ?? 'GET'
   const pathOnly = getRequestPath(req.url ?? '/')
   if (WORKER_SECRET_EXEMPT_PATHS.has(pathOnly)) return false
 
@@ -58,9 +58,7 @@ function rejectInvalidWorkerSecret(
     return false
   }
   logGuardRejectedRequest(req, 'invalid worker secret', {
-    path: pathOnly,
-    method,
-    hasHeader: typeof headerVal === 'string',
+    has_header: typeof headerVal === 'string',
   })
   writeForbidden(res)
   return true
@@ -81,7 +79,7 @@ function logGuardRejectedRequest(
 ): void {
   if (process.env.NODE_ENV === 'test') return
   /* v8 ignore next -- production-only diagnostic side effect. */
-  console.error('Origin validation failed — request rejected', {
+  logger.error('Origin validation failed — request rejected', {
     reason,
     path: getRequestPath(req.url ?? '/'),
     method: req.method ?? 'GET',

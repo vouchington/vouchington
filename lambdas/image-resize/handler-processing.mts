@@ -10,6 +10,7 @@ import {
   putImageToCache as defaultPutImageToCache,
 } from './s3/index.mts'
 import { transformImage as defaultTransformImage, transformImageFile } from './transform/index.mts'
+import { logger } from '@ts-shared/utils/logger'
 
 export interface ImageRequestDependencies {
   createS3Client: typeof defaultCreateS3Client
@@ -86,7 +87,7 @@ export async function processImageRequest(
         origin.etag,
       )
     } catch (err: unknown) {
-      console.error(`Failed to write image cache key ${cacheKey}`, err)
+      logger.error('Failed to write image cache entry', { cache_key: cacheKey, err })
       dependencies.captureCacheWriteError(err)
     }
 

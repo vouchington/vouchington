@@ -23,6 +23,7 @@ describe('jwt', () => {
   }
 
   afterEach(() => {
+    vi.unstubAllEnvs()
     vi.restoreAllMocks()
   })
 
@@ -166,6 +167,7 @@ describe('jwt', () => {
     })
 
     it('logs verification errors only once when JWT env config is invalid', async () => {
+      vi.stubEnv('CI', '')
       const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
       const { verifyBackendSessionTokens: verifyWithFreshModule } = await importJwt()
       const did = mintUUIDv7()
@@ -206,6 +208,7 @@ describe('jwt', () => {
     })
 
     it('fails closed to production JWT verification mode when PRODUCTION is ambiguous', async () => {
+      vi.stubEnv('CI', '')
       const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
       const { verifyBackendSessionTokens: verifyWithFreshModule } = await importJwt()
       const did = mintUUIDv7()
@@ -224,6 +227,7 @@ describe('jwt', () => {
     })
 
     it('logs non-Error verification rejections as strings', async () => {
+      vi.stubEnv('CI', '')
       const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
       const { verifyBackendSessionTokens: verifyWithFreshModule } = await importJwt()
       const did = mintUUIDv7()

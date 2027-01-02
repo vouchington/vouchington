@@ -23,6 +23,7 @@ describe('rate limiting', () => {
   })
 
   afterEach(() => {
+    vi.unstubAllEnvs()
     restoreGlobals()
     vi.restoreAllMocks()
   })
@@ -154,6 +155,7 @@ describe('rate limiting', () => {
   })
 
   it('POST /monitoring skips session JWT cache classification before reaching Sentry', async () => {
+    vi.stubEnv('CI', '')
     const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
     const sentryFetch = vi.fn<VitestLooseMock>(() =>
       Promise.resolve(new Response('accepted', { status: 200 })),

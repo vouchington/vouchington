@@ -20,6 +20,7 @@
     "./*/__tests__/*": null
   },
   "dependencies": {
+    "@ts-shared/utils": "workspace:^",
     "@vouchington/localization": "^0.4.0",
     "@vouchington/localization-compiler": "^0.4.0"
   }

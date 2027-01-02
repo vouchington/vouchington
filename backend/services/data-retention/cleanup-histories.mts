@@ -19,6 +19,7 @@ import { historyRunCutoff, type HistoryCleanupResult } from './cleanup-history-r
 import { getLongWindowLockRetryLimit } from './config.mts'
 import { assertPositiveInteger, normalizePositiveInteger } from './normalize-positive-integer.mts'
 import { retryOnLockContention } from './retry-lock-contention.mts'
+import { logBudgetDeferral } from './cleanup-history-budget-log.mts'
 export type { HistoryKind } from './cleanup-histories-candidates.mts'
 /** Every family gets an independent persisted raw-row cursor and a fixed end for each pass. */
 export async function cleanupHistories(
@@ -84,9 +85,7 @@ async function cleanupHistory(kind: HistoryKind, options: HistoryCleanupOptions)
     /* oxlint-enable no-await-in-loop */
   } finally {
     // A retry resumes past committed pages even if a later checkpoint fails.
-    if (deferred > 0) {
-      console.info('review_dispute_history_budget_exceeded', { limit, deferred })
-    }
+    logBudgetDeferral(limit, deferred)
   }
   return { scanned, changed, hasMore, ...(limit ? { noticeBudget: { limit, deferred } } : {}) }
 }

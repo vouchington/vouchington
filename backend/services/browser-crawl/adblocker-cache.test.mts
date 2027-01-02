@@ -14,6 +14,7 @@ async function loadFreshCrawl(options: { unwritable?: boolean } = {}) {
   vi.resetModules()
   const playwright = await import('playwright-core')
   const adblocker = await import('@ghostery/adblocker-playwright')
+  const { logger } = await import('@ts-shared/utils/logger')
   const adblockerCache = await import('./adblocker-cache.mts')
   const crawl = await import('./crawl.mts')
   const connect = vi.spyOn(playwright.chromium, 'connectOverCDP')
@@ -30,7 +31,7 @@ async function loadFreshCrawl(options: { unwritable?: boolean } = {}) {
     enableBlocking.mockRestore()
   })
   connect.mockResolvedValue(makeMockBrowser(makeMockPage()) as never)
-  return { adblocker, adblockerCache, cachePath, crawl, download, enableBlocking }
+  return { adblocker, adblockerCache, cachePath, crawl, download, enableBlocking, logger }
 }
 
 describe('adblocker disk cache', () => {
@@ -95,7 +96,7 @@ describe('adblocker fetch failures', () => {
     process.env.LIGHTPANDA_CDP_URL = 'wss://uswest.cloud.lightpanda.io/ws'
     process.env.LIGHTPANDA_TOKEN = 'test-token'
     f.download.mockRejectedValue(new Error('adblocker fetch timed out after 30000ms'))
-    const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const consoleSpy = vi.spyOn(f.logger, 'error').mockImplementation(() => {})
     onTestFinished(() => consoleSpy.mockRestore())
     await f.crawl.crawlWithBrowser('https://example.com')
     await f.crawl.crawlWithBrowser('https://example.com')
@@ -103,7 +104,7 @@ describe('adblocker fetch failures', () => {
     expect(f.enableBlocking).not.toHaveBeenCalled()
     expect(consoleSpy).toHaveBeenCalledWith(
       'Failed to load adblocker filter list; crawling without ad-blocking',
-      new Error('adblocker fetch timed out after 30000ms'),
+      { err: new Error('adblocker fetch timed out after 30000ms') },
     )
   })
 
@@ -111,15 +112,14 @@ describe('adblocker fetch failures', () => {
     f = await loadFreshCrawl({ unwritable: true })
     process.env.LIGHTPANDA_CDP_URL = 'wss://uswest.cloud.lightpanda.io/ws'
     process.env.LIGHTPANDA_TOKEN = 'test-token'
-    const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const consoleSpy = vi.spyOn(f.logger, 'error').mockImplementation(() => {})
     onTestFinished(() => consoleSpy.mockRestore())
     const result = await f.crawl.crawlWithBrowser('https://example.com')
     expect(result.statusCode).toBe(200)
     expect(f.enableBlocking).toHaveBeenCalledTimes(1)
-    expect(consoleSpy).toHaveBeenCalledWith(
-      'Failed to write adblocker cache',
-      expect.objectContaining({ code: 'ENOENT' }),
-    )
+    expect(consoleSpy).toHaveBeenCalledWith('Failed to write adblocker cache', {
+      err: expect.objectContaining({ code: 'ENOENT' }),
+    })
   })
 
   it('returns null when the adblocker download reaches its 30s timeout', async () => {
@@ -131,12 +131,12 @@ describe('adblocker fetch failures', () => {
       queueMicrotask(() => vi.advanceTimersByTime(30_000))
       return new Promise(() => {})
     })
-    const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const consoleSpy = vi.spyOn(f.logger, 'error').mockImplementation(() => {})
     onTestFinished(() => consoleSpy.mockRestore())
     await expect(f.adblockerCache.getBlocker()).resolves.toBeNull()
     expect(consoleSpy).toHaveBeenCalledWith(
       'Failed to load adblocker filter list; crawling without ad-blocking',
-      new Error('adblocker fetch timed out after 30000ms'),
+      { err: new Error('adblocker fetch timed out after 30000ms') },
     )
   })
 })

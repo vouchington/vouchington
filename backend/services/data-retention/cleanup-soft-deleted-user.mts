@@ -19,6 +19,7 @@ import onError from '@modules/on-error'
 import { invalidate } from '@services/entity-cache/invalidate'
 import type { CuratedAsideType } from '@voucha/types/entities/curated-aside-item'
 import { isEligibleSoftDeletedUserForFinalPurge } from './final-purge-eligibility.mts'
+import { logger } from '@ts-shared/utils/logger'
 
 export async function cleanupSoftDeletedUser(
   targetId: string,
@@ -104,7 +105,10 @@ export async function cleanupSoftDeletedUser(
     return await run()
   } catch (err) {
     if (!ownershipPage || !isSerializationFailure(err)) throw err
-    console.info('data_retention_user_purge_serialization_deferred', { deferredPages: 1 })
+    logger.info('Deferred a user purge page after a serialization failure', {
+      event: 'data_retention_user_purge_serialization_deferred',
+      deferred_pages: 1,
+    })
     return {
       deleted: 0,
       hasMore: true,

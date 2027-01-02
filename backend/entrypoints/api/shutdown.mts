@@ -13,6 +13,7 @@ import {
   waitForNativeAddonWorkToDrain as defaultWaitForNativeAddonWorkToDrain,
 } from '@jongleberry/vurst-runtime'
 import { isDeployedEnvironment } from '@ts-shared/deploy-environment'
+import { logger } from '@ts-shared/utils/logger'
 import { apiTrafficDrainSeconds } from '@voucha/config'
 import type http from 'node:http'
 import { setTimeout as delay } from 'node:timers/promises'
@@ -112,7 +113,7 @@ export function registerProductionApiShutdownCallbacks(
     addDrainCallback = defaultAddGracefulShutdownDrainCallback,
     beginNativeShutdown = defaultBeginNativeAddonShutdown,
     waitForNativeDrain = defaultWaitForNativeAddonWorkToDrain,
-    log = () => {},
+    log = message => logger.info(message),
     deployed = isDeployedEnvironment(),
     setTrafficDrain = defaultSetGracefulShutdownTrafficDrain,
   }: ApiShutdownBootstrapDeps = {},

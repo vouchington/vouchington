@@ -19,6 +19,20 @@
   ],
   "overrides": [
     {
+      // Repeats the root console ban (nested configs lose it).
+      "files": ["src/**/*.{ts,mts}"],
+      "excludeFiles": ["**/*.{test,spec}.{ts,mts}", "**/{__tests__,test-helpers}/**"],
+      "rules": {
+        "no-restricted-globals": [
+          "error",
+          {
+            "name": "console",
+            "message": "Use the logger from @ts-shared/utils/logger: a fixed message with fields (structured-logging skill)."
+          }
+        ]
+      }
+    },
+    {
       // Repeats the root override (nested configs lose it).
       "files": ["**/src/**/*.mts"],
       "excludeFiles": ["**/*.{test,spec}.{ts,tsx,mts}", "**/{__tests__,test-helpers}/**"],

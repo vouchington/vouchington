@@ -17,6 +17,7 @@ import {
   type RecipientInbox,
 } from './recipient-inboxes.mts'
 import type { PostActivityType } from './types.mts'
+import { logger } from '@ts-shared/utils/logger'
 
 /** `cursor` is that of the last row read, and `hasMore` says whether another page is due. */
 type DistributionPage<TRow> = { rows: TRow[]; hasMore: boolean; cursor?: string }
@@ -152,7 +153,10 @@ export async function settleDeparturePage(
 async function giveUpOnServers(userIds: string[], limit: number): Promise<void> {
   const removed = await removeRecipientInboxBatch(userIds, limit)
   if (removed > 0) {
-    console.info(JSON.stringify({ event: 'activitypub_departure_deliveries_abandoned', removed }))
+    logger.info('Abandoned ActivityPub departure deliveries', {
+      event: 'activitypub_departure_deliveries_abandoned',
+      removed,
+    })
   }
 }
 

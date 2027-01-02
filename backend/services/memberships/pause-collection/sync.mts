@@ -11,6 +11,7 @@ import {
   scheduleMembershipPauseCollectionRetry,
   type PauseCollectionClaim,
 } from './work.mts'
+import { logger } from '@ts-shared/utils/logger'
 
 const TERMINAL_SUBSCRIPTION_STATUSES = new Set(['canceled', 'incomplete_expired'])
 
@@ -146,10 +147,10 @@ function logPauseCollectionStripeFailure(
   attemptCount: number,
   stripeCode: string | null,
 ): void {
-  console.error('Stripe pause collection update failed', {
-    userId: input.userId,
-    requestedAt: input.requestedAt,
-    attemptCount,
-    stripeErrorCode: stripeCode,
+  logger.error('Stripe pause collection update failed', {
+    user_id: input.userId,
+    requested_at: input.requestedAt,
+    attempt_count: attemptCount,
+    stripe_error_code: stripeCode,
   })
 }

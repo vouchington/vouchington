@@ -18,6 +18,7 @@ import type { EdgeExecutionContext, Env } from './types.mts'
 import { CACHE_PURGE_SECRET_HEADER, MAX_TAGS_PER_REQUEST } from '@ts-shared/cache/purge'
 import { isValidCacheTag } from '@vouchington/utils/cache-tags'
 import type { StagingCanaryFault } from './staging-canary.mts'
+import { logger } from '@ts-shared/utils/logger'
 
 // Cloudflare fails an entire purge batch when any single tag is over-long or carries a byte
 // outside printable ASCII, and reports it only as a generic rejection. Rejecting such a batch
@@ -77,7 +78,7 @@ export async function handleCachePurgeRequest(
     result = await context.exports.CachedOrigin.purge(tags)
   } catch (err) {
     captureWorkerException(err, { routeTarget: 'cache-purge' }, { cacheTags: tags })
-    console.error('Cache purge threw:', err)
+    logger.error('Cache purge threw', { err })
     return edgeErrorResponse(502, 'Cache purge failed', 'BAD_GATEWAY')
   }
   if (!result.success) {
@@ -91,7 +92,7 @@ export async function handleCachePurgeRequest(
           : [],
       },
     )
-    console.error('Cache purge rejected:', result.errors)
+    logger.error('Cache purge rejected', { purge_errors: result.errors })
     return edgeErrorResponse(502, 'Cache purge failed', 'BAD_GATEWAY')
   }
 

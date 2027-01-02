@@ -18,6 +18,7 @@ describe('localization service', () => {
     return context
   }
   afterEach(() => {
+    vi.unstubAllEnvs()
     for (const context of contexts.splice(0)) context.close()
     vi.unstubAllEnvs()
     vi.restoreAllMocks()
@@ -77,6 +78,7 @@ describe('localization service', () => {
 
   it('sends known copy with a short lifetime and logs when a selector is unknown', async () => {
     const context = await useSampleCatalog()
+    vi.stubEnv('CI', '')
     const warn = vi.spyOn(console, 'warn').mockReturnValue(undefined)
     const resolve = (selectors: string[]) =>
       context.resolver.resolvePublicLocalizationBatch({
@@ -92,10 +94,13 @@ describe('localization service', () => {
     expect(incomplete.messages).toEqual({ 'nav.home': 'Home' })
     expect(incomplete.ttlSeconds).toBe(30)
     expect(incomplete.ttlSeconds).toBeLessThan(complete.ttlSeconds)
-    expect(warn).toHaveBeenCalledExactlyOnceWith('localization_selectors_unknown', {
+    expect(warn).toHaveBeenCalledOnce()
+    expect(JSON.parse(String(warn.mock.calls[0]![0]))).toMatchObject({
+      message: 'Unknown localization selectors',
+      event: 'localization_selectors_unknown',
       consumer: 'web',
       revision: context.database.revision,
-      unknownSelectors: ['web.route.newer'],
+      unknown_selectors: ['web.route.newer'],
     })
   })
 

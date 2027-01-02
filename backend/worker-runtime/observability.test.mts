@@ -1,7 +1,8 @@
 import { EventEmitter } from 'node:events'
-import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi, type Mock } from 'vitest'
 import { sentryCaptureExceptionMock as captureException } from '../test-helpers/vitest.setup.sentry-mock.mts'
 import { CrawlerTimeoutError } from '@modules/on-error/errors'
+import { logger } from '@ts-shared/utils/logger'
 
 vi.stubEnv('NODE_ENV', 'test')
 vi.stubEnv('ENVIRONMENT', 'test')
@@ -25,17 +26,14 @@ type ReportedError = Error & {
 
 describe('worker observability wiring', () => {
   let consoleError: Mock
-  let consoleLog: Mock
 
   beforeEach(() => {
     captureException.mockClear()
     consoleError = vi.spyOn(console, 'error').mockReturnValue(undefined) as Mock
-    consoleLog = vi.spyOn(console, 'log').mockReturnValue(undefined) as Mock
   })
 
   afterEach(() => {
     consoleError.mockRestore()
-    consoleLog.mockRestore()
   })
 
   it('reports a failed job with the app-redacted job data and keeps safe values', () => {
@@ -84,12 +82,17 @@ describe('worker observability wiring', () => {
   })
 
   it('logs completed jobs under test so the image smoke test can see them', () => {
+    const info = vi.spyOn(logger, 'info').mockImplementation(() => {})
+    onTestFinished(() => info.mockRestore())
     const worker = new FakeNamedEmitter('heartbeat')
     addWorkerEventListeners(worker as never)
 
     worker.emit('completed', { name: 'heartbeat', id: 'job-1', processedOn: 200, finishedOn: 215 })
 
-    expect(consoleLog).toHaveBeenCalledWith('job completed: %s (%dms)', 'heartbeat', 15)
+    expect(info).toHaveBeenCalledWith('Worker job completed', {
+      job_name: 'heartbeat',
+      duration_ms: 15,
+    })
   })
 
   it('reports SQS consumer failures tagged with the queue and message id', () => {

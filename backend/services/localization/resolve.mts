@@ -11,6 +11,7 @@ import {
 import { resolveLocalizationBatch, unknownExactSelectors } from '@vouchington/localization-compiler'
 import { getLocalizationDatabase } from './database.mts'
 import { queryValues } from './query.mts'
+import { logger } from '@ts-shared/utils/logger'
 
 /** How long a client may keep a batch that lacks copy for a selector it asked for. */
 const INCOMPLETE_BATCH_TTL_SECONDS = 30
@@ -29,10 +30,11 @@ export function resolvePublicLocalizationBatch(request: LocalizationRequest): Lo
   // catalog lacks. Send what there is, and let the client ask again soon. A label that is missing
   // from a selector this catalog does know is not reported: it stays blank until the client's copy
   // expires or the client restarts.
-  console.warn('localization_selectors_unknown', {
+  logger.warn('Unknown localization selectors', {
+    event: 'localization_selectors_unknown',
     consumer: request.consumer,
     revision: database.revision,
-    unknownSelectors,
+    unknown_selectors: unknownSelectors,
   })
   return resolveLocalizationBatch(database, request, {
     bounds: DEFAULT_LOCALIZATION_BOUNDS,

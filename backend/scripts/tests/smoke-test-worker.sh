@@ -98,7 +98,7 @@ if [ "$WORKER" = worker-io ]; then
 
   JOB_TIMEOUT=15
   for i in $(seq 1 $JOB_TIMEOUT); do
-    if grep -q "job completed: runMigrations" "$WORKER_OUTPUT_LOG"; then
+    if grep -qE "Worker job completed.*job_name\"?: ?[\"']runMigrations" "$WORKER_OUTPUT_LOG"; then
       echo "✓ Migration job completed successfully"
       break
     fi

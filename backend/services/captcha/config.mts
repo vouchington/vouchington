@@ -1,6 +1,7 @@
 import { DynamicConfig } from '@data-stores/valkey'
 import onError from '@modules/on-error'
 import { getDeployEnvironment, type DeployEnvironmentSource } from '@ts-shared/deploy-environment'
+import { logger } from '@ts-shared/utils/logger'
 
 export type TurnstileConfig = {
   always_approve: boolean
@@ -51,11 +52,8 @@ export function logTurnstileAlwaysApproveSkip(): void {
   if (loggedAlwaysApproveSkip) return
   loggedAlwaysApproveSkip = true
   if (process.env.NODE_ENV === 'test') return
-  console.info(
-    JSON.stringify({
-      msg: 'Turnstile always-approve skip is active',
-      namespace: TURNSTILE_CONFIG_KEY,
-      environment: 'staging',
-    }),
-  )
+  logger.info('Turnstile always-approve skip is active', {
+    namespace: TURNSTILE_CONFIG_KEY,
+    environment: 'staging',
+  })
 }

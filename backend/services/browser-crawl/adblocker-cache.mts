@@ -2,6 +2,7 @@ import path from 'node:path'
 import fs from 'node:fs/promises'
 import { PlaywrightBlocker } from '@ghostery/adblocker-playwright'
 import onError from '@modules/on-error'
+import { logger } from '@ts-shared/utils/logger'
 
 const ADBLOCKER_CACHE_PATH =
   process.env.ADBLOCKER_CACHE_PATH ??
@@ -54,7 +55,7 @@ async function fetchAndCacheBlocker(): Promise<PlaywrightBlocker | null> {
     ])
   } catch (err) {
     blockerFetchFailedAt = Date.now()
-    console.error('Failed to load adblocker filter list; crawling without ad-blocking', err)
+    logger.error('Failed to load adblocker filter list; crawling without ad-blocking', { err })
     return null
   } finally {
     clearTimeout(fetchTimeoutHandle)
@@ -70,7 +71,7 @@ async function writeBlockerToDisk(blocker: PlaywrightBlocker) {
     await fs.writeFile(tmpPath, blocker.serialize())
     await fs.rename(tmpPath, ADBLOCKER_CACHE_PATH)
   } catch (err: unknown) {
-    console.error('Failed to write adblocker cache', err)
+    logger.error('Failed to write adblocker cache', { err })
     await fs.unlink(tmpPath).catch(onError)
   }
 }

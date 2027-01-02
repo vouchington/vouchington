@@ -11,6 +11,7 @@ import type { PrivateUser } from '@services/users/types'
 import { crawlUrl } from '../crawl-url.mts'
 import type { CrawlUrlOptions } from '../crawl-url/types.mts'
 import { searchCrawlsForUrl } from '../search.mts'
+import { logger } from '@ts-shared/utils/logger'
 
 let user: PrivateUser
 
@@ -33,7 +34,7 @@ async function prepareCrawlFixture(
     }),
     responseSignal: new AbortController().signal,
   })
-  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+  const warn = vi.spyOn(logger, 'warn').mockImplementation(() => {})
   onTestFinished(() => {
     fetchSpy.mockRestore()
     warn.mockRestore()
@@ -78,8 +79,9 @@ describe('non-browser crawl parser refusal and text responses', () => {
     const { crawl, warn } = await crawlResponse(html, 'text/html; charset=utf-8')
 
     expect(crawl).toMatchObject({ title: null, markdown: '' })
-    expect(warn).toHaveBeenCalledWith('crawl_html_refused', {
-      crawlId: crawl.id,
+    expect(warn).toHaveBeenCalledWith('Refused crawled HTML', {
+      event: 'crawl_html_refused',
+      crawl_id: crawl.id,
       reason: 'parser_returned_nothing',
     })
   })
@@ -88,7 +90,7 @@ describe('non-browser crawl parser refusal and text responses', () => {
     const { crawl, warn } = await crawlResponse('', 'text/html; charset=utf-8')
 
     expect(crawl).toMatchObject({ title: null, markdown: '' })
-    expect(warn).not.toHaveBeenCalledWith('crawl_html_refused', expect.anything())
+    expect(warn).not.toHaveBeenCalledWith('Refused crawled HTML', expect.anything())
   })
 
   it('does not log a refusal for normal HTML', async () => {
@@ -99,14 +101,14 @@ describe('non-browser crawl parser refusal and text responses', () => {
 
     expect(crawl.title).toBe('Normal page')
     expect(crawl.markdown).toContain('Hello world')
-    expect(warn).not.toHaveBeenCalledWith('crawl_html_refused', expect.anything())
+    expect(warn).not.toHaveBeenCalledWith('Refused crawled HTML', expect.anything())
   })
 
   it('skips unsupported non-HTML/non-text responses without logging a refusal', async () => {
     const { crawl, warn } = await crawlResponse('{"ok":true}', 'application/json')
 
     expect(crawl).toMatchObject({ title: null, markdown: '' })
-    expect(warn).not.toHaveBeenCalledWith('crawl_html_refused', expect.anything())
+    expect(warn).not.toHaveBeenCalledWith('Refused crawled HTML', expect.anything())
   })
 
   it('saves text/markdown responses as cleaned Markdown with chunks and no HTML snapshot', async () => {
@@ -121,7 +123,7 @@ describe('non-browser crawl parser refusal and text responses', () => {
       html_sha256: null,
     })
     expect((await getCrawlChunks(url.id, crawl.id)).length).toBeGreaterThan(0)
-    expect(warn).not.toHaveBeenCalledWith('crawl_html_refused', expect.anything())
+    expect(warn).not.toHaveBeenCalledWith('Refused crawled HTML', expect.anything())
   })
 
   it('saves text/plain responses as cleaned Markdown with no HTML snapshot', async () => {
@@ -132,7 +134,7 @@ describe('non-browser crawl parser refusal and text responses', () => {
       markdown: 'Plain text\uFFFDentry',
       html_sha256: null,
     })
-    expect(warn).not.toHaveBeenCalledWith('crawl_html_refused', expect.anything())
+    expect(warn).not.toHaveBeenCalledWith('Refused crawled HTML', expect.anything())
   })
 
   it('stores empty markdown and no chunks when text/markdown has X-Robots-Tag: noindex', async () => {
@@ -144,7 +146,7 @@ describe('non-browser crawl parser refusal and text responses', () => {
 
     expect(crawl).toMatchObject({ title: null, markdown: '', html_sha256: null })
     expect(await getCrawlChunks(url.id, crawl.id)).toHaveLength(0)
-    expect(warn).not.toHaveBeenCalledWith('crawl_html_refused', expect.anything())
+    expect(warn).not.toHaveBeenCalledWith('Refused crawled HTML', expect.anything())
   })
 
   it.each(['text/markdown; charset=utf-8', 'text/plain; charset=utf-8'])(

@@ -1,6 +1,7 @@
 import { DelayedError, type Job } from 'glide-mq'
 import { processDurableActivityPubInboxDelivery } from '@services/ap-inbox-activities'
 import type { ActivityPubInboxDeliveryJob } from '@queues/activitypub/types'
+import { logger } from '@ts-shared/utils/logger'
 
 export async function processDelivery(
   data: ActivityPubInboxDeliveryJob,
@@ -16,13 +17,12 @@ export async function processDelivery(
   } catch (err) {
     if (err instanceof DelayedError) throw err
     if (isTerminalProtocolError(err)) {
-      console.info(
-        JSON.stringify({
-          event: 'activitypub_inbox_delivery_rejected',
-          requestDigest: data.requestDigest,
-          message: err instanceof Error ? err.message : String(err),
-        }),
-      )
+      const { status, statusCode } = err as { status?: unknown; statusCode?: unknown }
+      logger.info('Rejected ActivityPub inbox delivery', {
+        event: 'activitypub_inbox_delivery_rejected',
+        request_digest: data.requestDigest,
+        status: status ?? statusCode,
+      })
       return
     }
     throw err

@@ -23,9 +23,11 @@ type WarnerEnv = {
 function installConsoleErrorSpy(): ConsoleErrorSpy {
   let errorSpy: MockInstance<typeof console.error> | undefined
   beforeEach(() => {
+    vi.stubEnv('CI', '')
     errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
   })
   afterEach(() => {
+    vi.unstubAllEnvs()
     vi.restoreAllMocks()
   })
   return () => {
@@ -51,12 +53,12 @@ describe('warnIfProductionValueInvalid', () => {
   const errorSpy = installConsoleErrorSpy()
 
   it.each([
-    ['1', "PRODUCTION is set to '1'"],
-    ['yes', "PRODUCTION is set to 'yes'"],
-    ['on', "PRODUCTION is set to 'on'"],
-  ] as const)("warns for ambiguous value '%s'", async (value, message) => {
+    ['1', '"production_value":"1"'],
+    ['yes', '"production_value":"yes"'],
+    ['on', '"production_value":"on"'],
+  ] as const)("warns for ambiguous value '%s'", async (value, field) => {
     await runEnvErrorWarner('warnIfProductionValueInvalid', [{ PRODUCTION: value }])
-    expect(errorSpy()).toHaveBeenCalledWith(expect.stringContaining(message))
+    expect(errorSpy()).toHaveBeenCalledWith(expect.stringContaining(field))
   })
 
   it.each(['true', 'false'] as const)("does not warn for '%s'", async value => {
@@ -155,10 +157,12 @@ describe('warnIfSentryConfigurationInvalid', () => {
   let warnSpy: MockInstance<typeof console.warn>
 
   beforeEach(() => {
+    vi.stubEnv('CI', '')
     warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {})
   })
 
   afterEach(() => {
+    vi.unstubAllEnvs()
     vi.restoreAllMocks()
   })
 
@@ -169,7 +173,9 @@ describe('warnIfSentryConfigurationInvalid', () => {
 
     expect(warnSpy).toHaveBeenCalledTimes(1)
     expect(warnSpy).toHaveBeenCalledWith(
-      'Sentry is disabled because its required DSN configuration is missing or invalid.',
+      expect.stringContaining(
+        'Sentry is disabled because its required DSN configuration is missing or invalid.',
+      ),
     )
   })
 
@@ -189,7 +195,9 @@ describe('warnIfSentryConfigurationInvalid', () => {
     })
 
     expect(warnSpy).toHaveBeenCalledWith(
-      'Sentry tunnel rotation overlap is disabled because the previous browser DSN is invalid.',
+      expect.stringContaining(
+        'Sentry tunnel rotation overlap is disabled because the previous browser DSN is invalid.',
+      ),
     )
     expect(warnSpy).not.toHaveBeenCalledWith(expect.stringContaining('invalid-retiring-value'))
   })

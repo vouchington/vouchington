@@ -22,6 +22,7 @@ import {
   runMigrations,
   runViews,
 } from './migrate.mts'
+import { migrationLogger } from './migration-runner/migration-logger.mts'
 
 describe('FIXED_MIGRATION_MODULES', () => {
   it('holds every fixed .mts migration, so compiled executables never import one by path', () => {
@@ -33,7 +34,7 @@ describe('FIXED_MIGRATION_MODULES', () => {
     const run = vi.fn<(folder: string, options?: object) => Promise<void>>().mockResolvedValue()
     await runMigrations({ runMigrations: run })
     expect(run).toHaveBeenCalledExactlyOnceWith(join(import.meta.dirname, 'migrations'), {
-      logger: console,
+      logger: migrationLogger,
       migrationModules: FIXED_MIGRATION_MODULES,
     })
   })

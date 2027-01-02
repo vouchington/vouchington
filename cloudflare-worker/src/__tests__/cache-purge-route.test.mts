@@ -3,6 +3,7 @@ import { handleCachePurgeRequest } from '../cache-purge-route.mts'
 import type { EdgeExecutionContext, Env } from '../types.mts'
 import { CACHE_PURGE_SECRET_HEADER } from '@ts-shared/cache/purge'
 import { MAX_CACHE_TAG_BYTES } from '@vouchington/utils/cache-tags'
+import { logger } from '@ts-shared/utils/logger'
 
 const SECRET = 'shared-worker-secret'
 
@@ -202,7 +203,7 @@ describe('handleCachePurgeRequest', () => {
     const context = buildContext(() =>
       mockPurge({ success: false, errors: purgeErrors }),
     ) as EdgeExecutionContext
-    const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const consoleErrorSpy = vi.spyOn(logger, 'error').mockImplementation(() => {})
 
     const response = await handleCachePurgeRequest(
       buildRequest({ tags: ['post:abc'] }, { [CACHE_PURGE_SECRET_HEADER]: SECRET }),
@@ -211,7 +212,9 @@ describe('handleCachePurgeRequest', () => {
     )
 
     expect(response.status).toBe(502)
-    expect(consoleErrorSpy).toHaveBeenCalledWith('Cache purge rejected:', purgeErrors)
+    expect(consoleErrorSpy).toHaveBeenCalledWith('Cache purge rejected', {
+      purge_errors: purgeErrors,
+    })
     consoleErrorSpy.mockRestore()
   })
 
@@ -219,7 +222,7 @@ describe('handleCachePurgeRequest', () => {
     const env: Env = { CF_WORKER_SECRET: SECRET }
     const rpcError = new Error('RPC unavailable')
     const context = buildContext(() => Promise.reject(rpcError)) as EdgeExecutionContext
-    const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const consoleErrorSpy = vi.spyOn(logger, 'error').mockImplementation(() => {})
 
     const response = await handleCachePurgeRequest(
       buildRequest({ tags: ['post:abc'] }, { [CACHE_PURGE_SECRET_HEADER]: SECRET }),
@@ -230,7 +233,7 @@ describe('handleCachePurgeRequest', () => {
     expect(response.status).toBe(502)
     expect(response.headers.get('cache-control')).toContain('no-store')
     expect(await response.json()).toEqual({ message: 'Cache purge failed', code: 'BAD_GATEWAY' })
-    expect(consoleErrorSpy).toHaveBeenCalledWith('Cache purge threw:', rpcError)
+    expect(consoleErrorSpy).toHaveBeenCalledWith('Cache purge threw', { err: rpcError })
     consoleErrorSpy.mockRestore()
   })
 })

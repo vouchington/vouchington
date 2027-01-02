@@ -11,6 +11,7 @@ import {
 } from './push-intent-results.mts'
 import { renewNotificationPushIntentLease, type NotificationPushIntent } from './push-intents.mts'
 import { buildNotificationPushPayload, type PushPayloadNotification } from './push-payload.mts'
+import { logger } from '@ts-shared/utils/logger'
 
 export type PushDeliveryRun = {
   outcomes: NotificationPushEndpointOutcome[]
@@ -109,8 +110,9 @@ async function sendSubscription(
   } catch (err) {
     if (isBlockedEndpointError(err)) {
       // The id and code only: the endpoint is a capability URL, and the message repeats it.
-      console.warn('notification_push_delivery_blocked', {
-        subscriptionId: subscription.id,
+      logger.warn('Blocked push notification delivery', {
+        event: 'notification_push_delivery_blocked',
+        subscription_id: subscription.id,
         code: (err as { code?: string }).code,
       })
     }

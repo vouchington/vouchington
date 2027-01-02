@@ -22,6 +22,7 @@ import type {
   CrawlUrlOptions,
   CrawlUrlRecord,
 } from './types.mts'
+import { logger } from '@ts-shared/utils/logger'
 
 export async function persistCrawlContent(params: {
   crawlId: string
@@ -70,8 +71,9 @@ export async function persistCrawlContent(params: {
   })
 
   if (isCrawlHtmlParserRefusal(htmlResult.content, htmlResult.htmlFile)) {
-    console.warn('crawl_html_refused', {
-      crawlId,
+    logger.warn('Refused crawled HTML', {
+      event: 'crawl_html_refused',
+      crawl_id: crawlId,
       reason: 'parser_returned_nothing',
     })
   }

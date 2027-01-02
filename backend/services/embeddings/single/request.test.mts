@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { estimateTokens } from '@modules/utils'
 import { MockAgent, withMockAgentDefaultFetchForTest } from '@voucha/test-helpers/provider-http'
 import { buildEmbeddingContent, createEmbedding } from './request.mts'
+import { logger } from '@ts-shared/utils/logger'
 
 const vector = new Array(1536).fill(0.125)
 
@@ -171,7 +172,7 @@ describe('Vertex embedding HTTP boundary', () => {
     const agent = new MockAgent()
     agent.disableNetConnect()
     mockVertexIdentity(agent)
-    const warning = vi.spyOn(console, 'warn')
+    const warning = vi.spyOn(logger, 'warn')
     const body = '漢字🙂'.repeat(2_500)
     agent
       .get('https://aiplatform.us.rep.googleapis.com')
@@ -191,7 +192,8 @@ describe('Vertex embedding HTTP boundary', () => {
           }),
         ).resolves.toEqual({ embedding: vector, tokens: 8192 })
       })
-      expect(warning).toHaveBeenCalledExactlyOnceWith('vertex_embedding_input_truncated', {
+      expect(warning).toHaveBeenCalledExactlyOnceWith('Truncated embedding input', {
+        event: 'vertex_embedding_input_truncated',
         model: 'gemini-embedding-2',
         entity_type: 'post',
         invocation: 'single',

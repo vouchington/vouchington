@@ -13,6 +13,7 @@ import {
 } from '@ts-shared/ses-inbound-contract'
 import { processSesInboundSqsMessage } from '../processors.mts'
 import { waitForEmitterEvent } from '../../../test-helpers/real-glide-terminal-deadline.mts'
+import { logger } from '@ts-shared/utils/logger'
 
 // This file intentionally exercises real glide-mq rather than mocking it; the passthrough only
 // exists because the .real-glide.mock.test.mts filename (required for backend-real-glide-mq
@@ -150,7 +151,7 @@ describe('processSesInboundSqsMessage', () => {
     ])
     const deleteCalls: string[] = []
     const port = createOneShotPort([message], deleteCalls)
-    const log = vi.spyOn(console, 'info').mockImplementation(() => {})
+    const log = vi.spyOn(logger, 'info').mockImplementation(() => {})
 
     try {
       const consumer = createSqsConsumer({
@@ -169,7 +170,8 @@ describe('processSesInboundSqsMessage', () => {
       })
       expect(await background.getJob(legacyJobId)).toBeNull()
       expect(log).toHaveBeenCalledExactlyOnceWith(
-        JSON.stringify({ bucket: BUCKET, objectKey: legacyKey }),
+        'Ignored SES inbound object outside the copyright prefix',
+        { bucket: BUCKET, object_key: legacyKey },
       )
     } finally {
       log.mockRestore()

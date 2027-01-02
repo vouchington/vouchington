@@ -18,6 +18,7 @@ import {
 import { stripStagingControlHeaders } from './staging-control-headers.mts'
 import { getCloudflareBotScore } from './cloudflare-bot-score.mts'
 import { VOUCHA_BOT_SCORE_HEADER } from '@ts-shared/utils/bot-challenge'
+import { logger } from '@ts-shared/utils/logger'
 
 type OriginRequestOptions = {
   canonicalSitemapUrl: URL | null
@@ -155,7 +156,7 @@ export async function fetchWorkerOriginResponse(
         countryCode: metadata.countryCode,
         requestId: metadata.requestId,
       })
-      console.error('Origin fetch failed:', error)
+      logger.error('Origin fetch failed', { err: error })
     },
   })
 }

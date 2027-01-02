@@ -6,6 +6,7 @@ import {
   setupMemoryCaches,
 } from '../../test-helpers/src/mock-env.mts'
 import type { Env } from '../types.mts'
+import { logger } from '@ts-shared/utils/logger'
 
 describe('configuration errors', () => {
   beforeEach(() => {
@@ -75,7 +76,7 @@ describe('configuration errors', () => {
   })
 
   it('returns 502 when origin fetch throws', async () => {
-    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const errorSpy = vi.spyOn(logger, 'error').mockImplementation(() => {})
     globalThis.fetch = vi.fn<VitestLooseMock>(() =>
       Promise.reject(new Error('origin unavailable')),
     ) as unknown as typeof fetch
@@ -92,9 +93,8 @@ describe('configuration errors', () => {
     )
 
     expect(response.status).toBe(502)
-    expect(errorSpy).toHaveBeenCalledWith(
-      'Origin fetch failed:',
-      expect.objectContaining({ message: 'origin unavailable' }),
-    )
+    expect(errorSpy).toHaveBeenCalledWith('Origin fetch failed', {
+      err: expect.objectContaining({ message: 'origin unavailable' }),
+    })
   })
 })

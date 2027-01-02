@@ -8,6 +8,7 @@ import {
 import { isDeployedEnvironment } from '@ts-shared/deploy-environment'
 import { decodeJwt } from 'jose'
 import type { VerifyDeviceAndSessionTokenResult } from './types.mts'
+import { logger } from '@ts-shared/utils/logger'
 
 let edgeAnonPublicKeysMissingLogged = false
 
@@ -177,7 +178,7 @@ function logMissingEdgeAnonPublicKeys(sessionToken: string): void {
     return
   }
 
-  console.error(
+  logger.error(
     'VOUCHA_EDGE_ANON_SESSION_JWT_PUBLIC_KEYS_B64 is not set; edge-anon session tokens cannot be verified. Set the edge-anon public key env before enabling worker edge-anon minting.',
   )
   edgeAnonPublicKeysMissingLogged = true

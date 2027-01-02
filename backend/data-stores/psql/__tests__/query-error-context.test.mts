@@ -5,6 +5,7 @@ import {
   queryContextSuccess,
   rejectApplicationQueryError,
 } from '@voucha/test-helpers/postgres-query-error-context'
+import { logger } from '@ts-shared/utils/logger'
 
 describe('production PostgreSQL failure context', () => {
   afterEach(() => vi.restoreAllMocks())
@@ -20,24 +21,27 @@ describe('production PostgreSQL failure context', () => {
   ] as const)(
     'reports safe context for server-raised %s and preserves its identity',
     async (kind, code, category) => {
-      const report = vi.spyOn(console, 'error').mockImplementation(() => {})
+      const report = vi.spyOn(logger, 'error').mockImplementation(() => {})
       const { original, observed } = await captureQueryErrorContext(kind)
       expect(observed).toBe(original)
       expect(observed).toMatchObject({ code })
       expect(report.mock.calls).toEqual([
-        [`[pg-query-error-context] code=${code} category=${category}`],
+        ['PostgreSQL query error context', { event: 'pg_query_error_context', code, category }],
       ])
-      expect(report.mock.calls.flat().join('')).not.toContain('private')
+      expect(JSON.stringify(report.mock.calls)).not.toContain('private')
     },
   )
 
   it.each(['read', 'write', 'query', 'transaction'] as const)(
     'reports a direct %s failure without a supplied executor',
     async operation => {
-      const report = vi.spyOn(console, 'error').mockImplementation(() => {})
+      const report = vi.spyOn(logger, 'error').mockImplementation(() => {})
       await expect(failQueryErrorContext(operation)).rejects.toMatchObject({ code: '57014' })
       expect(report.mock.calls).toEqual([
-        ['[pg-query-error-context] code=57014 category=statement_timeout'],
+        [
+          'PostgreSQL query error context',
+          { event: 'pg_query_error_context', code: '57014', category: 'statement_timeout' },
+        ],
       ])
     },
   )
@@ -45,14 +49,14 @@ describe('production PostgreSQL failure context', () => {
   it.each(['read', 'write', 'query'] as const)(
     'retains a successful %s result without reporting',
     async operation => {
-      const report = vi.spyOn(console, 'error').mockImplementation(() => {})
+      const report = vi.spyOn(logger, 'error').mockImplementation(() => {})
       expect((await queryContextSuccess(operation)).rows).toEqual([{ value: 1 }])
       expect(report).not.toHaveBeenCalled()
     },
   )
 
   it('preserves the original native error even if synchronous reporting throws', async () => {
-    vi.spyOn(console, 'error').mockImplementation(() => {
+    vi.spyOn(logger, 'error').mockImplementation(() => {
       throw new Error('Reporter unavailable')
     })
     const { original, observed } = await captureQueryErrorContext('timeout')
@@ -61,7 +65,7 @@ describe('production PostgreSQL failure context', () => {
   })
 
   it('does not report routine or application errors that happen to carry the same code', async () => {
-    const report = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const report = vi.spyOn(logger, 'error').mockImplementation(() => {})
     const { original, observed } = await captureQueryErrorContext('division')
     expect(observed).toBe(original)
     expect(observed).toMatchObject({ code: '22012' })

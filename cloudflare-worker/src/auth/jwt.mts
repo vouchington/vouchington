@@ -8,6 +8,7 @@ import {
 } from '@ts-shared/session-jwt'
 import { isDeployedWorkerEnvironment } from '../production-mode.mts'
 import type { Env } from '../types.mts'
+import { logger } from '@ts-shared/utils/logger'
 
 let sessionJwtVerificationErrorLogged = false
 
@@ -95,9 +96,10 @@ export const verifyBackendSessionTokens = async (
     }
   } catch (err) {
     if (!sessionJwtVerificationErrorLogged) {
-      console.error(
-        `Session JWT verification failed: ${err instanceof Error ? err.message : String(err)}`,
-      )
+      // The message alone: a JWT library error carries the decoded payload as its cause.
+      logger.error('Session JWT verification failed', {
+        error_message: err instanceof Error ? err.message : String(err),
+      })
       sessionJwtVerificationErrorLogged = true
     }
     return { devicePayload: null, sessionPayload: null, sessionCachePayload: null }

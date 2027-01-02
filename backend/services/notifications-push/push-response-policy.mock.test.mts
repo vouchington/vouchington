@@ -11,6 +11,7 @@ import { createFollowNotification } from '@services/notifications/create-follow-
 import { upsertWebPushSubscription } from '@services/notifications/push-subscriptions'
 import { deliverClaimedNotificationPushIntent } from './push-intent-delivery.mts'
 import { claimNotificationPushIntent } from './push-intents.mts'
+import { logger } from '@ts-shared/utils/logger'
 
 vi.mock<typeof import('@modules/web-push')>(import('@modules/web-push'), async importActual => {
   const actual = await importActual()
@@ -74,7 +75,7 @@ describe('notification push response policy', () => {
 
   it('terminalizes a null-routed host, keeps its endpoint and logs no endpoint', async () => {
     const { notificationId, recipient, subscription } = await createDelivery('null-route')
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const warn = vi.spyOn(logger, 'warn').mockImplementation(() => {})
     vi.mocked(sendWebPushNotification).mockRejectedValueOnce(
       Object.assign(new Error(`null route ${subscription.endpoint}`), {
         code: DNS_NULL_ROUTE_CODE,
@@ -89,8 +90,9 @@ describe('notification push response policy', () => {
     await expect(getTestWebPushSubscription(recipient.id, subscription.id)).resolves.toMatchObject({
       deleted_at: null,
     })
-    expect(warn).toHaveBeenCalledWith('notification_push_delivery_blocked', {
-      subscriptionId: subscription.id,
+    expect(warn).toHaveBeenCalledWith('Blocked push notification delivery', {
+      event: 'notification_push_delivery_blocked',
+      subscription_id: subscription.id,
       code: DNS_NULL_ROUTE_CODE,
     })
     warn.mockRestore()

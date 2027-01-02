@@ -3,6 +3,7 @@ import { trackAIEmbeddingCall } from '@services/analytics'
 import { estimateTokens } from '@modules/utils'
 import { GEMINI_EMBEDDING_2_MODEL_NAME } from '../config.mts'
 import { vertexRequest } from '@modules/vertex'
+import { logger } from '@ts-shared/utils/logger'
 
 const MAX_EMBEDDING_INPUT_TOKENS = 8_192
 const EMBEDDING_TOKEN_SAFETY_MARGIN = 512
@@ -148,7 +149,8 @@ async function requestEmbedding(
     throw new Error('Vertex embedding response did not include values')
   const usage = 'usageMetadata' in result ? result.usageMetadata : null
   if ('truncated' in result && result.truncated === true) {
-    console.warn('vertex_embedding_input_truncated', {
+    logger.warn('Truncated embedding input', {
+      event: 'vertex_embedding_input_truncated',
       model: GEMINI_EMBEDDING_2_MODEL_NAME,
       entity_type: options?.entityType ?? 'unknown',
       invocation: 'single',
