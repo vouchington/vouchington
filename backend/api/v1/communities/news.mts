@@ -13,6 +13,7 @@ import { setPublicCacheHeaders } from '../../cache-headers.mts'
 import { hydrateNewsItems } from '@services/stories/news-item-hydration'
 import { apiQuery } from '../../api-query-contract.mts'
 import { getOptionalAuthAndRateLimit, validateRequestContract } from '../../response-helpers.mts'
+import { awaitLookups } from '../../public-stream-helpers.mts'
 import { getRssFeedItemFeedIds } from '@services/feeds'
 import createHttpError from 'http-errors'
 import {
@@ -176,12 +177,7 @@ app.route('/api/v1/communities/:idOrSlug/news').get(async (ctx: Context) => {
     })
   }
 
-  if (cachePublicNews) {
-    // A failure after streaming starts cuts off a response already marked public, so these fail
-    // before the headers are sent. The other lookups need handlers in case one of these rejects.
-    void Promise.allSettled(Object.values(output))
-    await Promise.all([storiesPromise, storyMemberPages, storyPostIds])
-  }
+  if (cachePublicNews) await awaitLookups(output, storiesPromise, storyMemberPages, storyPostIds)
 
   ctx.setType('json')
   await ctx.pipeline(streamJsonObject(output))

@@ -17,6 +17,7 @@ import {
 import { createPostStory } from '@services/stories/update'
 import { makeTestPostPrivate } from '@voucha/test-helpers/post-write-context'
 import { caches } from '@services/entity-cache/caches'
+import { withPostgresPoolQueryFailureForTest } from '@voucha/test-helpers/postgres-pool-query-failure'
 import { isolateAnonymousCache } from '@voucha/test-helpers/api/capture-route-queries'
 import { countCapturedQueriesByAnnotation } from '@voucha/test-helpers/query-capture'
 
@@ -108,5 +109,26 @@ describe('anonymous story post mapping routes', () => {
     await caches.posts.invalidateCacheGetByAny(postId)
     const after = await request.get(newsPath).expect(200)
     expect(after.body.posts[postId]?.privacy).not.toBe('private')
+  })
+
+  it('returns an uncacheable 500 when the discussion post lookup fails on RSS items', async () => {
+    const feedId = await createTestRssFeedWithTiming((await createTestTopic()).id)
+    const item = await createTestRssFeedItemWithUrl(feedId)
+    const story = await insertTestStory({ title: 'Failed story mapping' })
+    await setTestItemStoryId(item.id, story.id)
+
+    // The fault targets one request ID, which only a request with a verified device carries.
+    const request = createRequest()
+    await request.patch('/api/v1/session').send({}).expect(200)
+    const requestId = crypto.randomUUID()
+    const { result } = await withPostgresPoolQueryFailureForTest(
+      '/* getVisiblePostStoryIdsByStoryIds */',
+      () =>
+        request.get(`/api/v1/rss-feed-items?rss_feeds=${feedId}`).set('x-request-id', requestId),
+      { requestId },
+    )
+
+    expect(result.status).toBe(500)
+    expect(result.headers['cache-control']).toBe('private, no-store')
   })
 })

@@ -10,6 +10,7 @@ import app from '../../app.mts'
 import { setPublicCacheHeaders } from '../../cache-headers.mts'
 import { streamJsonObject, type Context } from '@jongleberry/api-server'
 import { getOptionalAuthAndRateLimit, validateRequestContract } from '../../response-helpers.mts'
+import { awaitLookups } from '../../public-stream-helpers.mts'
 import { searchRssFeedItems, proxyThumbnailUrls } from '@services/rss-feed-items'
 import { rssFeedItemResponse } from '@services/rss-feed-items/item-response'
 import { renderRssFeedItemContentHtml } from '@services/markdown/rss-feed-items'
@@ -93,7 +94,7 @@ app.route('/api/v1/rss-feed-items').get(async (ctx: Context) => {
   const storyIds = [
     ...new Set(searchResult.results.flatMap(r => (r.story_id ? [r.story_id as string] : []))),
   ]
-  // Nothing below awaits: each lookup streams as it settles, and only its dependents wait for it.
+  // Each lookup starts once its inputs are ready, and only its dependents wait for it.
   const storyMemberPagesPromise =
     storyIds.length === 0
       ? Promise.resolve({})
@@ -149,7 +150,6 @@ app.route('/api/v1/rss-feed-items').get(async (ctx: Context) => {
       }
     })
 
-    // Look up related discussion posts by URL IDs from RSS feed items
     const relatedByUrlIdPromise = itemsPromise.then(
       async (items): Promise<Record<string, string[]>> => {
         const urlIds = [...new Set(items.flatMap(item => (item?.url?.id ? [item.url.id] : [])))]
@@ -191,6 +191,8 @@ app.route('/api/v1/rss-feed-items').get(async (ctx: Context) => {
     output.rss_feed_bookmarks = bookmarkGroupsPromise.then(({ feedIds, maps: [, bookmarks] }) =>
       feedIds.length > 0 && Object.keys(bookmarks).length > 0 ? bookmarks : {},
     )
+  } else {
+    await awaitLookups(output, storyMemberPagesPromise, storyPostIdsPromise)
   }
 
   ctx.setType('json')
