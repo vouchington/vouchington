@@ -69,7 +69,9 @@ describe('forward-clock backend unit shards', () => {
         expect(args).toContain('--forward-clock')
         expect(args).not.toContain('--shard')
         if (args.includes(mock)) return 0
-        const stores = command === 'node'
+        expect(command).toBe('bun')
+        expect(args[0]).toBe('--no-env-file')
+        const stores = args[1] === 'test-helpers/bun-test/data-stores.mts'
         const file = stores ? store : glide
         expect(args.at(-1)).toBe(file)
         const xml = stores

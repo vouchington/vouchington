@@ -66,9 +66,10 @@ describe('local project groups', () => {
   it('keeps each store file in exactly one bounded invocation with a fresh report directory', () => {
     const files = Array.from({ length: 994 }, (_, i) => `file-${i}.test.mts`)
     const commands = localProjectCommands('backend-data-stores', files, 'stores', false)
-    expect(commands.map(({ args }) => args[5])).toEqual(['stores-0', 'stores-496', 'stores-992'])
-    expect(commands.flatMap(({ args }) => args.slice(6))).toEqual(files)
-    expect(commands[0]?.args.slice(0, 5)).toEqual([
+    expect(commands.map(({ args }) => args[6])).toEqual(['stores-0', 'stores-496', 'stores-992'])
+    expect(commands.flatMap(({ args }) => args.slice(7))).toEqual(files)
+    expect(commands[0]?.args.slice(0, 6)).toEqual([
+      '--no-env-file',
       'test-helpers/bun-test/data-stores.mts',
       '--shared',
       '--workers',
@@ -82,9 +83,9 @@ describe('local project groups', () => {
     const cli = 'test-helpers/bun-test/platform-stats.mts'
     expect(
       localProjectCommands('backend-platform-stats-cache', [budget], 'reports', false),
-    ).toEqual([{ command: 'node', args: [cli, budget] }])
+    ).toEqual([{ command: 'bun', args: ['--no-env-file', cli, budget] }])
     expect(localProjectCommands('backend-platform-stats-cache', [], 'reports', true)).toEqual([
-      { command: 'node', args: [cli, '--batch', 'reports', '--coverage'] },
+      { command: 'bun', args: ['--no-env-file', cli, '--batch', 'reports', '--coverage'] },
     ])
   })
 

@@ -25,9 +25,13 @@ export function localProjectCommands(
 ): Command[] {
   if (project === 'backend-platform-stats-cache') {
     const cli = 'test-helpers/bun-test/platform-stats.mts'
-    if (files.length) return files.map(file => ({ command: 'node', args: [cli, file] }))
+    if (files.length)
+      return files.map(file => ({ command: 'bun', args: ['--no-env-file', cli, file] }))
     return [
-      { command: 'node', args: [cli, '--batch', directory, ...(coverage ? ['--coverage'] : [])] },
+      {
+        command: 'bun',
+        args: ['--no-env-file', cli, '--batch', directory, ...(coverage ? ['--coverage'] : [])],
+      },
     ]
   }
   if (project === 'backend-data-stores') {
@@ -37,8 +41,9 @@ export function localProjectCommands(
     const commands: Command[] = []
     for (let i = 0; i < stores.length; i += 496) {
       commands.push({
-        command: 'node',
+        command: 'bun',
         args: [
+          '--no-env-file',
           'test-helpers/bun-test/data-stores.mts',
           '--shared',
           '--workers',

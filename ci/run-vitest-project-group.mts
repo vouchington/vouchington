@@ -184,7 +184,9 @@ export function propagateVitestChildCompletion(
 async function main(): Promise<void> {
   const [group, ...forwardedArgs] = process.argv.slice(2)
   if (group === undefined) {
-    throw new Error('Usage: node ci/run-vitest-project-group.mts <group> [--] [vitest args...]')
+    throw new Error(
+      'Usage: bun --no-env-file ci/run-vitest-project-group.mts <group> [--] [vitest args...]',
+    )
   }
   const result = await runVitestProjectGroup(group, forwardedArgs)
   propagateVitestChildCompletion(result)
