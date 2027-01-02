@@ -8,12 +8,14 @@ import {
 } from '@aws-sdk/client-mediaconvert'
 import { isDeployedEnvironment } from '@ts-shared/deploy-environment'
 import type { Probe } from './probe-media.mts'
+import { getImagesWorkLimit, imagesWorkConfig } from './work-limits.mts'
 
 export function conversionJob(
   id: string,
   probe: Probe,
   bucket: string,
   role: string,
+  frameCaptures = 1,
 ): CreateJobCommandInput {
   const audio: Output['AudioDescriptions'] = probe.audio
     ? [
@@ -66,8 +68,8 @@ export function conversionJob(
               Codec: 'FRAME_CAPTURE',
               FrameCaptureSettings: {
                 FramerateNumerator: 1,
-                FramerateDenominator: 1,
-                MaxCaptures: 1,
+                FramerateDenominator: Math.max(1, Math.ceil(probe.seconds / frameCaptures)),
+                MaxCaptures: frameCaptures,
                 Quality: 85,
               },
             },
@@ -106,8 +108,11 @@ export async function submitConversion(id: string, probe: Probe) {
   const bucket = process.env.S3_BUCKET_PRIVATE_MEDIA
   const role = process.env.MEDIA_CONVERT_ROLE
   if (!bucket || !role) throw new Error('Missing conversion configuration')
+  await imagesWorkConfig.waitForInitialization()
   const response = await getMediaConvertClient().send(
-    new CreateJobCommand(conversionJob(id, probe, bucket, role)),
+    new CreateJobCommand(
+      conversionJob(id, probe, bucket, role, getImagesWorkLimit('media_moderation_frames')),
+    ),
     { abortSignal: AbortSignal.timeout(20000) },
   )
   if (!response.Job?.Id) throw new Error('Missing job id')

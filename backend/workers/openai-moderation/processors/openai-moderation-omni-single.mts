@@ -4,6 +4,7 @@ import {
   OPENAI_MODERATION_BACKFILL_POSTS_JOB,
   OPENAI_MODERATION_DELETE_FLAGGED_HASH_JOB,
   OPENAI_MODERATION_IMAGE_JOB,
+  OPENAI_MODERATION_MEDIA_JOB,
   OPENAI_MODERATION_POST_JOB,
   OPENAI_MODERATION_RECONCILE_IMAGE_QUARANTINES_JOB,
   OPENAI_MODERATION_RECONCILE_POST_MODERATION_JOB,
@@ -17,6 +18,7 @@ import {
   type BackfillIdPage,
   reconcilePendingImageQuarantines,
 } from '@services/openai-moderation'
+import { moderateMediaUpload } from '@services/openai-moderation/media'
 import { processFlaggedImageHashPage } from '@services/openai-moderation/delete-flagged'
 import { getPostModerationInput } from '@services/posts/moderation-input'
 import type { Job } from 'glide-mq'
@@ -58,6 +60,11 @@ export async function handleOpenAIModerationOmniSingleJob(
           enqueueContinuation: enqueueDeleteFlaggedImageHashPage,
         })
         return { success: true, ...result }
+      }
+      case OPENAI_MODERATION_MEDIA_JOB.name: {
+        if (!job.data.id) throw new Error('Media job requires id in job.data')
+        await moderateMediaUpload(job.data.id)
+        return { success: true }
       }
       case OPENAI_MODERATION_BACKFILL_POSTS_JOB.name:
         return await runBackfillPage(job.data.afterId, {

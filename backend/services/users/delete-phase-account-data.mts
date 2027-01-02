@@ -18,7 +18,9 @@ function processAccountDataBatchOnce(userId: string, requestId: string, batchSiz
       )
       UPDATE media_uploads SET user_id = NULL, status = 'deleted', sha256 = NULL,
         duration_seconds = NULL, transcript_segments = NULL, transcript_requested_at = NULL,
-        transcript_completed_at = NULL, next_attempt_at = CURRENT_TIMESTAMP
+        transcript_completed_at = NULL, moderation_results = NULL, moderation_requested_at = NULL,
+        moderation_completed_at = NULL, moderation_flagged_at = NULL,
+        next_attempt_at = CURRENT_TIMESTAMP
       FROM candidates WHERE media_uploads.id = candidates.id AND user_id = ${userId}
     `)
     if (media.rowCount) return { hasMore: true }

@@ -44,8 +44,26 @@ describe('private media conversion', () => {
         },
       },
       { VideoDescription: { Width: 426, Height: 640 } },
-      { VideoDescription: { CodecSettings: { Codec: 'FRAME_CAPTURE' } } },
+      {
+        VideoDescription: {
+          CodecSettings: { Codec: 'FRAME_CAPTURE', FrameCaptureSettings: { MaxCaptures: 1 } },
+        },
+      },
     ])
+    const sampled = conversionJob(
+      'upload',
+      { type: 'video/mp4', audio: true, width: 720, height: 1080, seconds: 9 },
+      'bucket',
+      'role',
+      3,
+    )
+    expect(sampled.Settings?.OutputGroups?.[0]?.Outputs?.at(-1)).toMatchObject({
+      VideoDescription: {
+        CodecSettings: {
+          FrameCaptureSettings: { FramerateDenominator: 3, MaxCaptures: 3 },
+        },
+      },
+    })
   })
 })
 

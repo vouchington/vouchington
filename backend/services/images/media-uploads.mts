@@ -91,6 +91,7 @@ export async function deleteMediaUpload(userId: string, id: string) {
   const result = await write(
     `/* deleteMediaUpload */ UPDATE media_uploads SET status='deleted',sha256=NULL,
    duration_seconds=NULL,transcript_segments=NULL,transcript_requested_at=NULL,transcript_completed_at=NULL,
+   moderation_results=NULL,moderation_requested_at=NULL,moderation_completed_at=NULL,moderation_flagged_at=NULL,
    next_attempt_at=now()
  WHERE id=$1 AND user_id=$2 AND status <> 'deleted'`,
     [id, userId],

@@ -6,6 +6,7 @@ import {
   OPENAI_MODERATION_BACKFILL_POSTS_JOB,
   OPENAI_MODERATION_DELETE_FLAGGED_HASH_JOB,
   OPENAI_MODERATION_IMAGE_JOB,
+  OPENAI_MODERATION_MEDIA_JOB,
   OPENAI_MODERATION_POST_JOB,
   OPENAI_MODERATION_RECONCILE_IMAGE_QUARANTINES_JOB,
   OPENAI_MODERATION_RECONCILE_POST_MODERATION_JOB,
@@ -21,6 +22,17 @@ import {
 const ONE_MINUTE_MS = 60_000
 
 const enqueueCreateImageModerationJob = createBackgroundEnqueue(OPENAI_MODERATION_IMAGE_JOB)
+const enqueueCreateMediaModerationJob = createBackgroundEnqueue(OPENAI_MODERATION_MEDIA_JOB)
+
+export const enqueueCreateMediaModeration = (id: string) => {
+  return enqueueCreateMediaModerationJob({ id }, {
+    priority: PRIORITY_TASK,
+    deduplication: {
+      id: `media_moderation_${id}`,
+      mode: 'debounce',
+    },
+  } satisfies Partial<JobOptions>)
+}
 
 /** One durable job per moderation version. A repeated add with this id is a no-op. */
 export const enqueueBulkCreatePostModeration = createBackgroundBulkEnqueue(

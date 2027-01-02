@@ -10,12 +10,12 @@ import {
   retainMediaObject,
 } from './media-storage.mts'
 import { getImagesWorkLimit } from './work-limits.mts'
-
 import { mkdtemp, rm, open } from 'node:fs/promises'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { probeMedia } from './probe-media.mts'
 import { transcribeMediaUpload } from './media-transcript.mts'
+import { enqueueCreateMediaModeration } from '@queues/openai-moderation/enqueues'
 import { removeStagedMediaTranscript } from './media-transcript-gcs.mts'
 import { retireTranscriptSpend } from './media-transcript-spend.mts'
 
@@ -69,6 +69,7 @@ export async function processMediaUpload(id: string) {
   const deleting = !row.active || row.status === 'deleted'
   if (row.status === 'complete' && !deleting) {
     await transcribeMediaUpload(id)
+    await enqueueCreateMediaModeration(id)
     return
   }
   if (row.submitted_at && !(await reconcileConversion(id, row, deleting))) {
@@ -76,7 +77,10 @@ export async function processMediaUpload(id: string) {
       `/* readMediaStatus */ SELECT status FROM media_uploads WHERE id=$1`,
       [id],
     )
-    if (finished.rows[0]?.status === 'complete' && !deleting) await transcribeMediaUpload(id)
+    if (finished.rows[0]?.status === 'complete' && !deleting) {
+      await transcribeMediaUpload(id)
+      await enqueueCreateMediaModeration(id)
+    }
     return
   }
   if ((deleting || row.submitted_at) && !(await purgeDerived(id))) return
@@ -120,7 +124,7 @@ export async function processMediaUpload(id: string) {
     }
   }
   const failed = await write(
-    `/* failMediaUpload */ UPDATE media_uploads SET status='failed',sha256=NULL,duration_seconds=NULL,transcript_segments=NULL,transcript_requested_at=NULL,transcript_completed_at=NULL,failure_reason=coalesce(failure_reason,$2),next_attempt_at=now()+interval '10 minutes'
+    `/* failMediaUpload */ UPDATE media_uploads SET status='failed',sha256=NULL,duration_seconds=NULL,transcript_segments=NULL,transcript_requested_at=NULL,transcript_completed_at=NULL,moderation_results=NULL,moderation_requested_at=NULL,moderation_completed_at=NULL,moderation_flagged_at=NULL,failure_reason=coalesce(failure_reason,$2),next_attempt_at=now()+interval '10 minutes'
  WHERE id=$1 AND submitted_at IS NOT DISTINCT FROM $3::timestamptz AND (status IN ('processing','failed') OR (status='pending' AND id < fn_min_uuidv7(now()-interval '1 hour')))`,
     [id, reason, row.submitted_at],
   )

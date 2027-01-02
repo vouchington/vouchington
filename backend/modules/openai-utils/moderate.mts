@@ -6,7 +6,7 @@ const MODERATION_ATTEMPT_TIMEOUT_MS = 5_000
 const MODERATION_OVERALL_TIMEOUT_MS = 10_000
 const MODERATION_MAX_RETRIES = 1
 
-export type OpenAIModerationRequestOptions = { apiSafetyCheck?: true }
+export type OpenAIModerationRequestOptions = { apiSafetyCheck?: true; timeoutMs?: number }
 
 function getModerationClient(): OpenAI {
   if (!moderationClient) {
@@ -27,14 +27,15 @@ export async function requestOpenAIModeration(
   options?: OpenAIModerationRequestOptions,
 ) {
   const openai = getModerationClient()
-  const { apiSafetyCheck } = options ?? {}
+  const { apiSafetyCheck, timeoutMs } = options ?? {}
+  const timeout = apiSafetyCheck ? MODERATION_ATTEMPT_TIMEOUT_MS : timeoutMs
   return openai.moderations.create(
     { input, model },
-    apiSafetyCheck
+    timeout
       ? {
-          maxRetries: MODERATION_MAX_RETRIES,
-          timeout: MODERATION_ATTEMPT_TIMEOUT_MS,
-          signal: AbortSignal.timeout(MODERATION_OVERALL_TIMEOUT_MS),
+          maxRetries: apiSafetyCheck ? MODERATION_MAX_RETRIES : 0,
+          timeout,
+          signal: AbortSignal.timeout(apiSafetyCheck ? MODERATION_OVERALL_TIMEOUT_MS : timeout),
         }
       : {},
   )
