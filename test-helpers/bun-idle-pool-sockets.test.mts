@@ -1,7 +1,9 @@
 import { EventEmitter, once } from 'node:events'
+import { Agent, createServer as createHttpServer, get, type IncomingMessage } from 'node:http'
 import { connect, createServer, type Socket } from 'node:net'
 import { describe, expect, it } from 'vitest'
 import { createForkLeakDetector } from '@vouchington/vitest/diagnostics'
+import { trackAwsEmulatorAgents } from '../backend/test-helpers/aws-emulator-idle-sockets.mts'
 import {
   idleBunPoolSockets,
   readBunPoolSocketHandles,
@@ -63,7 +65,55 @@ describe('idleBunPoolSockets', () => {
         : { message: 'Bun fork leak checks require Linux procfs' }
     expect(await observeIdle().catch((err: unknown) => err)).toMatchObject(expected)
   })
+
+  it('names emulator connections kept for reuse, not unread responses or other servers', async () => {
+    const expected =
+      process.platform === 'linux'
+        ? { unread: 0, read: 1, otherServer: 1 }
+        : { message: 'Bun fork leak checks require Linux procfs' }
+    expect(await observeIdleEmulator().catch((err: unknown) => err)).toMatchObject(expected)
+  })
 })
+
+async function observeIdleEmulator() {
+  const keepSocketAlive = Agent.prototype.keepSocketAlive
+  const servers = [0, 1].map(() => createHttpServer((_, response) => response.end('ok')))
+  const agent = new Agent({ keepAlive: true })
+  try {
+    const [emulator, other] = await Promise.all(
+      servers.map(async server => {
+        server.listen(0, '127.0.0.1')
+        await once(server, 'listening')
+        const address = server.address()
+        if (!address || typeof address === 'string') throw new Error('HTTP server has no address')
+        return `http://127.0.0.1:${address.port}`
+      }),
+    )
+    trackAwsEmulatorAgents(emulator!)
+    const open = async (url: string): Promise<IncomingMessage> =>
+      (await once(get(url, { agent }), 'response'))[0]
+    const finish = async (response: IncomingMessage) => {
+      const freed = once(agent, 'free')
+      response.resume()
+      await freed
+    }
+    const idle = () => idleBunPoolSockets(readBunPoolSocketHandles().active)?.size
+
+    const response = await open(emulator!)
+    const unread = idle()
+    await finish(response)
+    const read = idle()
+    await finish(await open(other!))
+    return { unread, read, otherServer: idle() }
+  } finally {
+    Agent.prototype.keepSocketAlive = keepSocketAlive
+    agent.destroy()
+    for (const server of servers) {
+      server.closeAllConnections()
+      server.close()
+    }
+  }
+}
 
 async function observeIdle() {
   const idle: { client: object }[] = []

@@ -2,6 +2,7 @@ import { createRequire } from 'node:module'
 import { vi } from 'vitest'
 import { trustAwsEmulatorCertificate } from '@vouchington/aws/testing'
 import { testAwsConnection } from './aws-emulator-connection.mts'
+import { trackAwsEmulatorAgents } from './aws-emulator-idle-sockets.mts'
 
 // Every AWS SDK client in a test talks to the AWS Emulator started by
 // `vitest.setup.aws-emulator-server.mts`: requests, signatures, presigned URLs and stored state are
@@ -14,6 +15,8 @@ if (!emulator) {
 }
 
 trustAwsEmulatorCertificate(emulator.caPem)
+// Only the Bun fork leak check reads these.
+if (process.versions.bun) trackAwsEmulatorAgents(emulator.endpoint)
 process.env.AWS_ENDPOINT_URL = emulator.endpoint
 // A sourced local web environment pins S3 separately, ahead of the global endpoint.
 if (process.env.LOCAL_S3 === 'emulator') process.env.AWS_ENDPOINT_URL_S3 = emulator.endpoint

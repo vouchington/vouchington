@@ -2,6 +2,7 @@ import { readlinkSync } from 'node:fs'
 import { Socket } from 'node:net'
 import type { EventEmitter } from 'node:events'
 import { readBunForkResources } from '../../test-helpers/bun-test/fork-leak.mts'
+import { idleAwsEmulatorSockets } from './aws-emulator-idle-sockets.mts'
 
 // Bun does not emit TCPWRAP async hooks. Keep one identity per live TCP inode
 // even if pg only recognizes the connection on a later handshake turn.
@@ -85,6 +86,10 @@ export function readBunPoolSocketHandles() {
     if (!identity || bunSocketInode(stream) !== socket.inode) continue
     owned.add(identity)
     if (isIdle(socket)) idle.add(identity)
+  }
+  for (const stream of idleAwsEmulatorSockets()) {
+    const identity = active.get(bunSocketInode(stream) ?? '')
+    if (identity) idle.add(identity)
   }
   const sample = { active: new Set(active.values()), owned }
   registry.idle.set(sample.active, idle)
