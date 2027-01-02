@@ -148,16 +148,13 @@ assets, route handlers and event streams are not logged.
 An API call's `route` is only its resource family, such as `/api/v1/posts`: the web server has no
 API route patterns, and the rest of a path can hold ids or slugs.
 
-A server-rendered page forwards its `request_id` on its API calls, so one query over both the web
-and API log groups in Logs Insights returns the page record and its slow API records:
+To join a slow page to its slow API requests, query both the web and API log groups in Logs
+Insights. API requests under the threshold are not logged.
 
 ```text
-fields @timestamp, event, route, total_ms
-| filter request_id = "5f2c9a41-7d0e-4c62-9a6f-2f7b1c0d8e33"
-| sort @timestamp asc
+filter request_id = "5f2c9a41-7d0e-4c62-9a6f-2f7b1c0d8e33"
+| fields @timestamp, event, route, total_ms
 ```
-
-Only API calls that took long enough to be logged appear.
 
 Outside production, page responses also carry `Server-Timing`, covering calls finished when the
 response headers were written. Streamed calls that finish later appear only in the record.
