@@ -229,6 +229,7 @@
       .github/workflows/public-cache.yml: [production, staging]
       .github/workflows/publish-backend-images.yml: [build, publish]
       .github/workflows/publish-web-images.yml: [build, publish]
+      .github/workflows/staging-availability.yml: [staging]
       .github/workflows/static-code-analysis.yml:
         [no-mistakes, static-code-analysis, static-oxlint, static-types-backend, static-types-web]
       .github/workflows/static.yml:
@@ -472,6 +473,8 @@
       .github/workflows/forward-clock.yml:
         { pending: coalesce-latest, cancellation: retain-running, scope: [fixed-resource] }
       .github/workflows/public-cache.yml:
+        { pending: coalesce-latest, cancellation: retain-running, scope: [fixed-resource] }
+      .github/workflows/staging-availability.yml:
         { pending: coalesce-latest, cancellation: retain-running, scope: [fixed-resource] }
       .github/workflows/ghcr-cleanup.yml:
         { pending: coalesce-latest, cancellation: retain-running, scope: [fixed-resource] }
@@ -740,6 +743,7 @@
       .github/workflows/public-cache.yml: []
       .github/workflows/publish-backend-images.yml: []
       .github/workflows/publish-web-images.yml: []
+      .github/workflows/staging-availability.yml: []
       .github/workflows/static-code-analysis.yml: []
       .github/workflows/static.yml: []
       .github/workflows/storybook.yml: []
@@ -781,6 +785,7 @@
         - S3_BUCKET_IMAGE_UPLOADS
       .github/workflows/pnpm-dedupe.yml#dedupe: [CI_PUSH_TOKEN]
       .github/workflows/public-cache.yml#staging: [STAGING_PROBE_BASIC_AUTH_CREDENTIALS]
+      .github/workflows/staging-availability.yml#staging: [STAGING_PROBE_BASIC_AUTH_CREDENTIALS]
       .github/workflows/publish-backend-images.yml#build: [AWS_TEST_ROLE_ARN]
       .github/workflows/publish-web-images.yml#build: [AWS_TEST_ROLE_ARN, SENTRY_AUTH_TOKEN]
       .github/workflows/tests-backend-credentialed.yml#backend-credentialed-tests:

@@ -50,7 +50,7 @@ export const SECRET_INVENTORY = {
     provisioned: true,
     requiredEnvironment: 'staging',
     notes:
-      'Staging login for the hourly public cache check (main-only staging environment secret).',
+      'Staging login for the hourly public cache check and the manual availability probe (main-only staging environment secret).',
   },
   AWS_TEST_ROLE_ARN: {
     provisioned: true,

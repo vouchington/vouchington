@@ -130,3 +130,29 @@ errors as availability failures and verify connectivity first.
 Use the [probe contract](../overview/infrastructure/cloudflare-worker/reference-caching.md#checking-real-cache-reuse)
 to interpret results. Dispatch alone proves no reuse. Keep request identifiers, URLs, response
 bodies, cookies and credentials out of reports. The synthetic canary exercises a separate path.
+
+## Availability during a deploy
+
+The **Staging availability during a deploy** workflow shows whether signed-out requests fail while a
+deploy replaces the API. It sends about five read-only requests a second and fails if any request
+fails. It shares the `STAGING_CACHE_PROBE_ENABLED` opt-in and login of the
+[public cache check](#public-cache-reuse), and is skipped while that variable is unset.
+
+Run it from `main`, wait for the "Sending" log line, then start the deploy. Pick a duration that
+covers the whole replacement: 2, 5 or 8 minutes. The job is limited to 10 minutes, so a longer
+deploy needs a second run, and requests sent between runs are not measured. Match the listed UTC
+timestamps against the deploy timeline.
+
+Half the requests are pages for a topic or community that never existed, so the web server must ask
+the API over ECS Service Connect each time. A 404 is success, and a failed API call makes the page
+a 500. The rest read the API through the load balancer or call `/infra/ping`. A run with any 401 or
+429 is invalid: the probe was refused and tested nothing.
+
+A clean run does not cover:
+
+- reads whose failure the page hides, such as the layout's feature flags and content limits
+- writes, signed-in requests, streamed sections and WebSockets
+- errors less frequent than the run can catch: judge several replacements, not one
+
+Every API route it reads allows 180 anonymous requests a minute for each address. The probe uses at
+most 120, so do not lower `anon_read` below that while measuring.

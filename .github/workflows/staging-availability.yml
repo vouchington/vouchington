@@ -1,0 +1,62 @@
+name: Staging availability during a deploy
+
+on:
+  workflow_dispatch:
+    inputs:
+      duration_minutes:
+        description: How long to send traffic. Start the run, then the deploy.
+        type: choice
+        options: ['2', '5', '8']
+        default: '5'
+
+concurrency:
+  group: staging-availability
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  GIT_HTTP_LOW_SPEED_LIMIT: '1000'
+  GIT_HTTP_LOW_SPEED_TIME: '15'
+
+jobs:
+  staging:
+    # Shares the staging probe opt-in: same login, same environment, same kind of traffic.
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      github.repository == 'vouchington/vouchington' &&
+      vars.STAGING_CACHE_PROBE_ENABLED == '1'
+    # GitHub evaluates job conditions before matrix expansion. While disabled, no job resolves
+    # an environment name that could create an unprotected environment.
+    strategy:
+      matrix:
+        target: [staging]
+    environment: ${{ matrix.target }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - id: checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+        continue-on-error: true
+        timeout-minutes: 1
+      - name: Retry checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+        if: steps.checkout.outcome != 'success'
+        timeout-minutes: 1
+      - name: Set up Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        timeout-minutes: 2
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - name: Send steady signed-out traffic and count failures
+        timeout-minutes: 9
+        env:
+          DURATION_MINUTES: ${{ inputs.duration_minutes }}
+          STAGING_PROBE_BASIC_AUTH_CREDENTIALS: ${{ secrets.STAGING_PROBE_BASIC_AUTH_CREDENTIALS }}
+        run: node ci/staging-availability.mts
