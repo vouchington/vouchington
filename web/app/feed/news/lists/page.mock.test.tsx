@@ -84,25 +84,28 @@ describe('News Lists continuation', () => {
     expect(screen.getByTestId('post-card-root')).toHaveAttribute('data-read', 'true')
   })
 
-  it('continues past hidden items to a comment with its root post links', async () => {
-    const hidden = listsPage(['article', 'post'], 'next')
-    hidden.bookmarks = { article: { hide: true }, post: { hide: true } }
-    const next = listsPage(['reply'])
-    next.posts.reply!.post_type = 'comment'
-    next.posts.reply!.root_post_id = 'root'
-    next.list_items.reply!.path = '/discussion/root/comment/reply'
-    get.mockResolvedValueOnce(hidden).mockResolvedValueOnce(next)
-    await renderSection()
-    expect(screen.getByRole('link', { name: 'Weekend' })).toBeVisible()
-    expect(screen.getByRole('link', { name: 'reply' })).toHaveAttribute(
-      'href',
-      '/discussion/root/comment/reply',
-    )
-    expect(screen.getByRole('link', { name: '0 comments' })).toHaveAttribute(
-      'href',
-      '/discussion/root/comment/reply',
-    )
-  })
+  it.each(['discussion', 'review'] as const)(
+    'links a comment under its %s after hidden items',
+    async root => {
+      const hidden = listsPage(['article', 'post'], 'next')
+      hidden.bookmarks = { article: { hide: true }, post: { hide: true } }
+      const next = listsPage(['reply'])
+      next.posts.reply!.post_type = 'comment'
+      next.posts.reply!.root_post_id = 'root'
+      next.posts.reply!.root_post_type = root
+      get.mockResolvedValueOnce(hidden).mockResolvedValueOnce(next)
+      await renderSection()
+      expect(screen.getByRole('link', { name: 'Weekend' })).toBeVisible()
+      expect(screen.getByRole('link', { name: 'reply' })).toHaveAttribute(
+        'href',
+        `/${root}/root/comment/reply`,
+      )
+      expect(screen.getByRole('link', { name: '0 comments' })).toHaveAttribute(
+        'href',
+        `/${root}/root/comment/reply`,
+      )
+    },
+  )
 
   it('opens an article over the Lists tab so closing it returns here', async () => {
     createNavMock().setPathname('/feed/news/lists')

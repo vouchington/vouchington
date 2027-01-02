@@ -1,4 +1,5 @@
 import { searchFollowedFeed } from '@services/lists'
+import { withListCommentRoots } from '@services/lists/item-row'
 import { getRssFeedItemByIdCachedBatch } from '@services/entity-fetch'
 import { indexById } from '@modules/utils'
 import { mcpPostSchema, toMcpPosts, type McpPost } from './mcp-post-output.mts'
@@ -22,8 +23,8 @@ import { clampToolLimit } from './search-system.mts'
 
 type Args = { after?: string; limit?: number }
 type Result =
-  | (McpPage<McpListItem & { list_name: string; path: string }> & {
-      posts: Record<string, McpPost>
+  | (McpPage<McpListItem & { list_name: string }> & {
+      posts: Record<string, McpPost & { root_post_type?: McpPost['post_type'] }>
       rss_feed_items: Record<string, McpRssFeedItem>
     })
   | InvalidCursorResult
@@ -73,10 +74,11 @@ const tool: MergedToolSource<Args, Result> = {
           ),
         ),
       ])
-      const [posts, rss_feed_items] = await Promise.all([
+      const [hydrated, rss_feed_items] = await Promise.all([
         toMcpPosts(threads.flatMap(thread => (thread ? [thread.post] : []))).then(indexById),
         toMcpRssFeedItems(items.filter(item => item !== null)).then(indexById),
       ])
+      const posts = withListCommentRoots(hydrated, page.results)
       const results = await Promise.all(
         page.results.flatMap(item => {
           const entities = item.item_type === 'post' ? posts : rss_feed_items
@@ -91,5 +93,5 @@ export default tool
 
 async function toFeedItem(item: Awaited<ReturnType<typeof searchFollowedFeed>>['results'][number]) {
   const [entry, listName] = await Promise.all([toMcpListItem(item), sanitizeTitle(item.list_name)])
-  return { ...entry, list_name: listName, path: item.path }
+  return { ...entry, list_name: listName }
 }

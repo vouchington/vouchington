@@ -3,6 +3,7 @@ import type {
   StaffContentProvenance,
 } from '@voucha/types/entities/content-provenance'
 import type * as Api from './shared'
+import type { PostType } from '../posts'
 import type { PostsResponseBody } from './posts-topics-and-feeds'
 import type { RssFeedItemsFeedResponseBody } from '../rss-feed-items'
 
@@ -57,11 +58,12 @@ export type CardEntities = Omit<PostsResponseBody, 'results' | 'page_info'> &
 export type ListItemsResponseBody = CardEntities & {
   results: Array<{ __entity_type: 'list_item'; id: string }>
   page_info: PageInfo
-  list_items: Record<string, ListItem & { path: string }>
+  list_items: Record<string, ListItem>
+  posts: Record<string, Api.Post & { root_post_type?: PostType }>
 }
 
 export type ListsFeedResponseBody = ListItemsResponseBody & {
-  list_items: Record<string, ListItem & { list_name: string; path: string; is_read: boolean }>
+  list_items: Record<string, ListItem & { list_name: string; is_read: boolean }>
 }
 
 export interface ListsContainingResponseBody {

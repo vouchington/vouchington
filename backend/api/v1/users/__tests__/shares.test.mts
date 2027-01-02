@@ -43,7 +43,12 @@ describe('profile shares', () => {
     expect(check).toHaveBeenCalled()
     const path = `/api/v1/users/${owner.id}/shares`
     const before = await createRequest().get(path).expect(200)
-    expect(before.body.results).toHaveLength(2)
+    expect(before.body.results).toMatchObject([
+      { entity_type: 'post', entity_id: post.id, post_type: post.post_type },
+      { entity_type: 'rss_feed_item', entity_id: item.id },
+    ])
+    for (const share of before.body.results) expect(share).not.toHaveProperty('path')
+    expect(before.body.results[1]).not.toHaveProperty('post_type')
     expect(before.body.posts[post.id]).toMatchObject({ id: post.id })
     expect(before.body.rss_feed_items[item.id]).toMatchObject({ data: { title: item.title } })
     expect(before.body).not.toHaveProperty('bookmarks')
@@ -67,7 +72,6 @@ describe('profile shares', () => {
         entity_id: item.id,
         entity_type: 'rss_feed_item',
         title: item.title,
-        path: `/news?rss_item=${item.id}`,
       },
     ])
     const mine = createRequest()

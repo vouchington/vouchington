@@ -1,5 +1,4 @@
 import { write } from '@data-stores/psql'
-import { getPostCommentPagePath, getPostPagePath } from '@ts-shared/utils/post-paths'
 import { listFeedConfig } from './feed-config.mts'
 import { buildPageInfo, decodeUuidCursor, encodeCursor, isSimpleCursor } from '@modules/pagination'
 import { relationLimitsMaxValues } from '@services/entity-relations/relation-limits-config'
@@ -11,6 +10,7 @@ import { rowToListItem } from './item-row.mts'
 import { listRowReadFlag } from './read-bookmark-sql.mts'
 import { listPostDiscoveryFilter } from './listable.mts'
 import type { ListItemType } from './types.mts'
+import type { PostType } from '@voucha/types/entities/post'
 
 function followedFeedQuery(
   currentUserId: string,
@@ -72,8 +72,7 @@ function followedFeedQuery(
         )
       END
     ), visible AS (
-      SELECT n.*, candidate_post.post_type::text AS post_type, NULL::text AS media_type,
-        root_post.id AS root_id, root_post.post_type::text AS root_type, `)
+      SELECT n.*, NULL::text AS media_type, root_post.post_type::text AS root_post_type, `)
   query
     .append(candidatePostFacts)
     .append(sql`
@@ -84,7 +83,7 @@ function followedFeedQuery(
   query
     .append(sql`
       UNION ALL
-      SELECT n.*, NULL::text, rfi.media_type::text, NULL::uuid, NULL::text,
+      SELECT n.*, rfi.media_type::text, NULL::text,
         COALESCE(NULLIF(BTRIM(rfi.data->>'title'), ''), u.url), NULL::text, NULL::text
       FROM newest n JOIN rss_feed_items rfi ON rfi.id = n.entity_id
       JOIN urls u ON u.id = rfi.url_id
@@ -122,9 +121,7 @@ export async function searchFollowedFeed(
     id: string | null
     item_type: ListItemType
     list_name: string
-    post_type: string | null
-    root_id: string
-    root_type: string
+    root_post_type: PostType | null
     entity_id: string
   }>(query)
   const scanned = rows.slice(0, candidates)
@@ -141,12 +138,7 @@ export async function searchFollowedFeed(
     results: window.map(row => ({
       ...rowToListItem(row, row.item_type),
       list_name: row.list_name,
-      path:
-        row.post_type === 'comment'
-          ? getPostCommentPagePath(row.root_type, row.root_id, row.entity_id)
-          : row.post_type
-            ? getPostPagePath(row.post_type, row.entity_id)
-            : `/news?rss_item=${row.entity_id}`,
+      root_post_type: row.root_post_type ?? undefined,
     })),
     page_info,
   }

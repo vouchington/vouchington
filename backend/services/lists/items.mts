@@ -6,6 +6,7 @@ import { buildPageInfo, decodeUuidCursor, encodeCursor, isSimpleCursor } from '@
 import { sliceRawKeysetPage } from '@vouchington/pagination'
 import sql from 'sql-template-strings'
 import type { ListItemType } from './types.mts'
+import type { PostType } from '@voucha/types/entities/post'
 import { rowToListItem } from './item-row.mts'
 import { listPostDiscoveryFilter } from './listable.mts'
 import { candidatePostFacts } from './item-facts.mts'
@@ -20,7 +21,7 @@ export { addListItem, addListItems } from './add-item.mts'
 type ListItemPageRow = Record<string, unknown> & {
   id: string
   item_type: ListItemType
-  root_post_type?: string | null
+  root_post_type?: PostType | null
   raw_end_id?: string | null
 }
 

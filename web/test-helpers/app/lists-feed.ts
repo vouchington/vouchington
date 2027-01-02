@@ -25,7 +25,6 @@ export function listsPage(ids: string[], cursor: string | null = null): ListsFee
       order_index: index,
       media_type: article ? 'article' : null,
       entity_label: null,
-      path: article ? `/news?rss_item=${id}` : `/post/${id}`,
       is_read: false,
     }
     if (article) page.rss_feed_items[id] = makeRssFeedItem({ id, data: { title: id } })

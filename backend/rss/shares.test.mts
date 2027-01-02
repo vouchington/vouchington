@@ -1,14 +1,42 @@
-import { describe, expect, it, onTestFinished } from 'vitest'
+import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { followerDistributionsWorkConfig } from '@services/follower-distributions/work-limits'
 import { createRequest } from '@voucha/test-helpers/api/server'
-import { createTestUser, createTestPost } from '@voucha/test-helpers'
-import { sharePostWithFollowers } from '@services/follower-distributions'
+import {
+  createTestUser,
+  createTestPost,
+  createTestTopic,
+  createTestRssFeedWithTiming,
+  createTestRssFeedItemWithUrl,
+} from '@voucha/test-helpers'
+import {
+  sharePostWithFollowers,
+  shareRssFeedItemWithFollowers,
+} from '@services/follower-distributions'
 import { getPostByAny } from '@services/posts/get'
 import { updatePost } from '@services/posts/update'
 import './index.mts'
 
 describe('profile RSS discovery', () => {
+  it('serializes absolute links for post and news references', async () => {
+    vi.stubEnv('SITEMAP_BASE_URL', 'https://reader.example.com')
+    onTestFinished(() => {
+      vi.unstubAllEnvs()
+    })
+    const [owner, author, topic] = await Promise.all([
+      createTestUser(),
+      createTestUser(),
+      createTestTopic(),
+    ])
+    const post = await createTestPost({ user: author, privacy: 'public', post_type: 'article' })
+    const item = await createTestRssFeedItemWithUrl(await createTestRssFeedWithTiming(topic.id))
+    await sharePostWithFollowers(owner, post.id)
+    await shareRssFeedItemWithFollowers(owner, item.id)
+    const feed = await createRequest().get(`/rss/users/${owner.id}/shared`).expect(200)
+    expect(feed.text).toContain(`<link>https://reader.example.com/article/${post.id}</link>`)
+    expect(feed.text).toContain(`<link>https://reader.example.com/news?rss_item=${item.id}</link>`)
+  })
+
   it.each(['everyone', 'users', 'followers', 'mutual_followers', 'nobody'])(
     'serves only public shares for %s even with an owner session',
     async audience => {

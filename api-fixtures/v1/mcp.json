@@ -6418,29 +6418,7 @@
                             "oneOf": [
                               {
                                 "type": "object",
-                                "properties": {
-                                  "id": {
-                                    "type": "string"
-                                  },
-                                  "shared_at": {
-                                    "type": "string"
-                                  },
-                                  "note": {
-                                    "type": ["string", "null"]
-                                  },
-                                  "entity_id": {
-                                    "type": "string"
-                                  },
-                                  "entity_type": {
-                                    "enum": ["post", "rss_feed_item"]
-                                  },
-                                  "title": {
-                                    "type": "string"
-                                  },
-                                  "path": {
-                                    "type": "string"
-                                  }
-                                },
+                                "additionalProperties": false,
                                 "required": [
                                   "id",
                                   "shared_at",
@@ -6448,28 +6426,98 @@
                                   "entity_id",
                                   "entity_type",
                                   "title",
-                                  "path"
+                                  "post_type"
                                 ],
-                                "additionalProperties": false
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "shared_at": {
+                                    "type": "string",
+                                    "format": "date-time"
+                                  },
+                                  "note": {
+                                    "$ref": "#/$defs/S4"
+                                  },
+                                  "entity_id": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "entity_type": {
+                                    "const": "post"
+                                  },
+                                  "title": {
+                                    "type": "string"
+                                  },
+                                  "post_type": {
+                                    "enum": [
+                                      "article",
+                                      "blog_post",
+                                      "discussion",
+                                      "experience",
+                                      "link",
+                                      "review",
+                                      "story"
+                                    ]
+                                  }
+                                }
                               },
                               {
                                 "type": "object",
+                                "additionalProperties": false,
+                                "required": [
+                                  "id",
+                                  "shared_at",
+                                  "note",
+                                  "entity_id",
+                                  "entity_type",
+                                  "title"
+                                ],
                                 "properties": {
                                   "id": {
-                                    "type": "string"
+                                    "type": "string",
+                                    "format": "uuid"
                                   },
                                   "shared_at": {
-                                    "type": "string"
+                                    "type": "string",
+                                    "format": "date-time"
                                   },
                                   "note": {
-                                    "type": ["string", "null"]
+                                    "$ref": "#/$defs/S4"
+                                  },
+                                  "entity_id": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "entity_type": {
+                                    "const": "rss_feed_item"
+                                  },
+                                  "title": {
+                                    "type": "string"
+                                  }
+                                }
+                              },
+                              {
+                                "type": "object",
+                                "additionalProperties": false,
+                                "required": ["id", "shared_at", "note", "unavailable"],
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "shared_at": {
+                                    "type": "string",
+                                    "format": "date-time"
+                                  },
+                                  "note": {
+                                    "$ref": "#/$defs/S4"
                                   },
                                   "unavailable": {
                                     "const": true
                                   }
-                                },
-                                "required": ["id", "shared_at", "note", "unavailable"],
-                                "additionalProperties": false
+                                }
                               }
                             ]
                           }
@@ -6632,6 +6680,16 @@
                   },
                   "required": ["success", "error"],
                   "additionalProperties": false
+                },
+                "S4": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
                 }
               }
             },
@@ -7368,7 +7426,7 @@
                                 "type": "string"
                               },
                               "item_type": {
-                                "$ref": "#/$defs/S6"
+                                "$ref": "#/$defs/S7"
                               },
                               "entity_id": {
                                 "type": "string"
@@ -7435,7 +7493,7 @@
                                 "type": "string"
                               },
                               "item_type": {
-                                "$ref": "#/$defs/S6"
+                                "$ref": "#/$defs/S7"
                               },
                               "entity_id": {
                                 "type": "string"
@@ -7457,9 +7515,6 @@
                               },
                               "list_name": {
                                 "type": "string"
-                              },
-                              "path": {
-                                "type": "string"
                               }
                             },
                             "required": [
@@ -7471,8 +7526,7 @@
                               "order_index",
                               "media_type",
                               "created_at",
-                              "list_name",
-                              "path"
+                              "list_name"
                             ],
                             "additionalProperties": false
                           }
@@ -7492,18 +7546,7 @@
                                 "$ref": "#/$defs/S4"
                               },
                               "post_type": {
-                                "enum": [
-                                  "article",
-                                  "blog_post",
-                                  "comment",
-                                  "experience",
-                                  "discussion",
-                                  "link",
-                                  "review",
-                                  "story",
-                                  "topic_recommendation"
-                                ],
-                                "type": "string"
+                                "$ref": "#/$defs/S6"
                               },
                               "title": {
                                 "type": "string"
@@ -7592,6 +7635,9 @@
                               "placeholder_state": {
                                 "enum": ["deleted", "unmoderated"],
                                 "type": "string"
+                              },
+                              "root_post_type": {
+                                "$ref": "#/$defs/S6"
                               },
                               "hacker_news_references": {
                                 "$ref": "#/$defs/S5"
@@ -7923,6 +7969,20 @@
                   "type": "object"
                 },
                 "S6": {
+                  "enum": [
+                    "article",
+                    "blog_post",
+                    "comment",
+                    "experience",
+                    "discussion",
+                    "link",
+                    "review",
+                    "story",
+                    "topic_recommendation"
+                  ],
+                  "type": "string"
+                },
+                "S7": {
                   "enum": ["post", "rss_feed_item"],
                   "type": "string"
                 }

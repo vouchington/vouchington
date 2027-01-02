@@ -11,8 +11,7 @@ import { SharedByline, type ShareAttribution } from '@/components/shared/shared-
 import { Button } from '@/components/ui/button'
 import { Card, CardDescription, CardHeader } from '@/components/ui/card'
 import { deleteShare } from '@/lib/api/client/post-follower-distributions'
-import type { SharesPage } from '@/lib/api/server/user-shares'
-import { projectShares } from '@/lib/view-models/list-cards'
+import { withoutWithdrawnShares, type SharedCardsPage } from '@/lib/view-models/list-cards'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import onError, { onSuccess } from '@/lib/on-error'
 
@@ -28,7 +27,7 @@ export function SharedItems({
   nextPageHref,
   nextPageLabel,
 }: {
-  page: SharesPage
+  page: SharedCardsPage
   sharer: NonNullable<ShareAttribution['sharedByUser']>
   inline: boolean
   children: React.ReactNode
@@ -42,9 +41,6 @@ export function SharedItems({
   const [removing, setRemoving] = useState<string | null>(null)
   const [removed, setRemoved] = useState<ReadonlySet<string>>(new Set())
   const listFocus = useRemovalFocus(removing)
-  const results = page.results.filter(
-    item => !removed.has(item.id) && (owner || !('unavailable' in item)),
-  )
 
   async function remove(id: string) {
     setRemoving(id)
@@ -68,7 +64,7 @@ export function SharedItems({
       <MixedCardList
         detail
         inline={inline}
-        data={projectShares({ ...page, results })}
+        data={withoutWithdrawnShares(page, removed)}
         emptyState={
           nextPageHref ? null : (
             <p
@@ -100,7 +96,7 @@ export function SharedItems({
               action={action}
             />
           )
-          if (!('unavailable' in item)) return byline
+          if (item.item_type !== 'unavailable') return byline
           return (
             <article>
               <Card>

@@ -53,7 +53,7 @@ const share = {
   entity_type: 'post',
   entity_id: 'Science',
   note: 'Worth reading',
-  path: '/post/p',
+  post_type: 'discussion',
   title: 'Science',
   shared_at: '2026-01-01T00:00:00Z',
 }
@@ -67,7 +67,8 @@ describe('Shared profile page', () => {
       results: [
         share,
         {
-          ...share,
+          shared_at: share.shared_at,
+          note: null,
           id: 'rss',
           entity_type: 'rss_feed_item',
           entity_id: 'article',
@@ -133,7 +134,7 @@ describe('Shared profile page', () => {
       shares_visibility: 'followers',
       results: [
         share,
-        { ...share, id: 'second', entity_id: 'Nature', title: 'Nature', path: '/post/n' },
+        { ...share, id: 'second', entity_id: 'Nature', title: 'Nature' },
         { id: 'another', unavailable: true, note: 'بالعربية', shared_at: share.shared_at },
       ],
       page_info: { has_next_page: false },

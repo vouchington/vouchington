@@ -68,7 +68,7 @@ describe('GET /api/v1/lists/feed', () => {
     })
   })
 
-  it('hydrates news and comments in addition order and drops disabled sources on REST and MCP', async () => {
+  it.each(['article', 'discussion'] as const)('hydrates news and %s replies', async rootType => {
     const [owner, viewer] = await Promise.all([createTestUser(), createTestUser()])
     const list = await insertTestList({
       ownerUserId: owner.id,
@@ -80,7 +80,7 @@ describe('GET /api/v1/lists/feed', () => {
       title: 'Reading',
       slug: `reading-${owner.id}`,
       markdown: 'Books',
-      postType: 'article',
+      postType: rootType,
     })
     const comment = await insertTestPost({
       createdById: owner.id,
@@ -104,15 +104,20 @@ describe('GET /api/v1/lists/feed', () => {
       .send({ rss_feed_item_id: item.id })
       .expect(201)
     const page = await reader.get('/api/v1/lists/feed').expect(200)
-    const path = `/article/${root}/comment/${comment}`
+    const reply = {
+      id: comment,
+      root_post_id: root,
+      root_post_type: rootType,
+      post_type: 'comment',
+    }
     expect(page.headers['cache-control']).toContain('no-store')
     expect(
       page.body.results.map(({ id }: { id: string }) => page.body.list_items[id]),
     ).toMatchObject([
       { entity_id: item.id, list_name: 'Replies' },
-      { entity_id: comment, path },
+      { entity_id: comment, item_type: 'post' },
     ])
-    expect(page.body.posts[comment]).toMatchObject({ id: comment, markdown: 'My choice' })
+    expect(page.body.posts[comment]).toMatchObject({ ...reply, markdown: 'My choice' })
     expect(page.body.rss_feed_items[item.id]).toMatchObject({
       id: item.id,
       data: { title: item.title },
@@ -127,7 +132,6 @@ describe('GET /api/v1/lists/feed', () => {
     expect(detail.body.rss_feed_item_content_html).toEqual(page.body.rss_feed_item_content_html)
     expect(detail.body.list_items[detail.body.results[1].id]).toMatchObject({
       entity_id: comment,
-      path,
     })
     const guest = await createRequest().get(detailPath).expect(200)
     expect(guest.body.posts[comment]).toMatchObject({ markdown: 'My choice' })
@@ -143,12 +147,19 @@ describe('GET /api/v1/lists/feed', () => {
         optionArgs('feed', {}),
         ['lists:read'],
       )
-    expect(await readFeed()).toMatchObject({
+    const tool = await readFeed()
+    for (const row of [
+      ...Object.values(page.body.list_items),
+      ...Object.values(detail.body.list_items),
+      ...(tool.results as unknown[]),
+    ])
+      expect(row).not.toHaveProperty('path')
+    expect(tool).toMatchObject({
       results: [
         { entity_id: item.id, list_name: 'Replies' },
-        { entity_id: comment, path },
+        { entity_id: comment, item_type: 'post' },
       ],
-      posts: { [comment]: { id: comment, markdown: expect.stringContaining('My choice') } },
+      posts: { [comment]: { ...reply, markdown: expect.stringContaining('My choice') } },
       rss_feed_items: { [item.id]: { id: item.id, title: expect.stringContaining(item.title) } },
     })
     await disableTestRssFeed(feed)

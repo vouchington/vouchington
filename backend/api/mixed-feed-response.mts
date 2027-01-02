@@ -1,10 +1,25 @@
 import type { PrivateUser } from '@services/users/types'
+import type { ListItem } from '@services/lists'
+import { withListCommentRoots } from '@services/lists/item-row'
+import type { PostType } from '@services/posts/types'
 import { hydrateNewsItems } from '@services/stories/news-item-hydration'
 import { feedBookmarks } from './feed-bookmarks-response.mts'
 import { newsFeedResponse } from './news-feed-response.mts'
 import { postFeedResponse } from './post-feed-response.mts'
 
 type FeedItem = { item_type: 'post' | 'rss_feed_item'; entity_id: string }
+
+export function listCardsResponse(
+  currentUser: PrivateUser | null,
+  entries: (ListItem & { root_post_type?: PostType })[],
+) {
+  const feed = mixedFeedResponse(currentUser, entries)
+  return {
+    ...feed,
+    list_items: Object.fromEntries(entries.map(({ root_post_type, ...item }) => [item.id, item])),
+    posts: feed.posts.then(posts => withListCommentRoots(posts, entries)),
+  }
+}
 
 /** Only hydrate the visible page, excluding pagination lookahead and unavailable entries. */
 export function mixedFeedResponse(currentUser: PrivateUser | null, entries: FeedItem[]) {

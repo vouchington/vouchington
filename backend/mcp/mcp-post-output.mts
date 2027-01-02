@@ -48,10 +48,19 @@ export function mcpPostSchema(details: boolean | 'feed' = false) {
   return objectSchema(
     {
       ...pickProperties('Post', details ? PUBLIC_POST_FIELDS : SUMMARY_FIELDS),
+      ...(details === 'feed' && {
+        root_post_type: pickProperties('Post', ['post_type']).post_type,
+      }),
       ...(details === true ? pickProperties('Post', ['topic_recommendation']) : {}),
       hacker_news_references: mcpHackerNewsReferenceSchema(details === true),
     },
-    ['provenance', 'placeholder_state', 'hacker_news_references', 'topic_recommendation'],
+    [
+      'provenance',
+      'placeholder_state',
+      'hacker_news_references',
+      'topic_recommendation',
+      'root_post_type',
+    ],
   )
 }
 
