@@ -11,15 +11,19 @@ import { expect, test, type Page } from '../../helpers/test.mts'
 
 const ZOOMED = { width: 320, height: 180 }
 
-async function assertOpensReachable(page: Page, path: string, testId: string) {
-  await page.setViewportSize(ZOOMED)
-  await navigateTo(page, path)
+async function assertTriggerOpensReachable(page: Page, testId: string) {
   const trigger = page.getByTestId(testId)
   await trigger.scrollIntoViewIfNeeded()
   await trigger.press('Enter')
   await expect(trigger).toHaveAttribute('aria-expanded', 'true')
   const id = requireTestValue(await trigger.getAttribute('aria-controls'), 'Expected a popup id')
   await assertPopupReachable(page.locator(`[id="${id}"]`), `${testId} at 400% zoom`)
+}
+
+async function assertOpensReachable(page: Page, path: string, testId: string) {
+  await page.setViewportSize(ZOOMED)
+  await navigateTo(page, path)
+  await assertTriggerOpensReachable(page, testId)
 }
 
 test.describe('Zoom', () => {
@@ -29,8 +33,9 @@ test.describe('Zoom', () => {
     expect(viewport).not.toMatch(/user-scalable|maximum-scale/)
   })
 
-  test('a select stays in the window', async ({ page }) => {
-    await assertOpensReachable(page, '/articles', 'post-time-range-trigger')
+  test('the filter menu and a select in it stay in the window', async ({ page }) => {
+    await assertOpensReachable(page, '/articles', 'filter-menu-trigger')
+    await assertTriggerOpensReachable(page, 'post-time-range-trigger')
   })
 
   test('a dropdown menu stays in the window', async ({ page }) => {
