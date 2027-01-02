@@ -13,10 +13,26 @@ import {
   makeNearbyEmbedding,
 } from '@voucha/test-helpers'
 import { upsertRssFeedItems } from '@services/rss-feed-items/upsert'
-import { fillMatches } from './omnisearch-semantic.mts'
+import * as flags from '@services/feature-flags'
+import * as errors from '@modules/on-error'
+import { fillMatches, queryEmbedding } from './omnisearch-semantic.mts'
 import { searchOmnisearch } from './omnisearch.mts'
 
 describe('default omnisearch', () => {
+  it('reports a failed flag read without starting an embedding lookup', async () => {
+    const currentUser = await createTestUser()
+    const lookup = vi.fn<(query: string) => Promise<number[]>>()
+    const failure = new Error('flag unavailable')
+    using report = vi.spyOn(errors, 'default')
+    using flag = vi.spyOn(flags, 'isFeatureFlagEnabled').mockRejectedValueOnce(failure)
+    await expect(
+      queryEmbedding({ currentUser, textSearchQuery: 'weather' }, lookup),
+    ).resolves.toBeUndefined()
+    expect(flag).toHaveBeenCalledWith('semanticOmnisearch')
+    expect(report).toHaveBeenCalledExactlyOnceWith(failure)
+    expect(lookup).not.toHaveBeenCalled()
+  })
+
   it('keeps signed-in search lexical by default', async () => {
     const lookup = vi.fn<(query: string) => Promise<number[]>>(async () => makeRandomEmbedding())
     await searchOmnisearch(

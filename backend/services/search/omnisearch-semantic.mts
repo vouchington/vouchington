@@ -3,6 +3,11 @@ import type { getCachedSearchEmbedding } from '@services/embeddings/search/get-c
 import onError from '@modules/on-error'
 import type { OmnisearchOptions } from './omnisearch-types.mts'
 
+function reportFailure(err: unknown): undefined {
+  onError(err instanceof Error ? err : new Error(String(err)))
+  return undefined
+}
+
 // Start alongside word searches. A late lookup may warm the cache, but never starts a late search.
 export async function queryEmbedding(
   options: OmnisearchOptions,
@@ -25,10 +30,10 @@ export async function queryEmbedding(
       deadline.promise,
     ])
     if (!enabled) return undefined
-    return await Promise.race([lookupEmbedding(query), deadline.promise])
+    // Observe the lookup itself so a rejection after the deadline is still reported.
+    return await Promise.race([lookupEmbedding(query).catch(reportFailure), deadline.promise])
   } catch (err) {
-    onError(err instanceof Error ? err : new Error(String(err)))
-    return undefined
+    return reportFailure(err)
   } finally {
     clearTimeout(timer)
   }
