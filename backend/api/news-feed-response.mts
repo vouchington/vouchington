@@ -7,31 +7,31 @@ import { getRssFeedItemElectionVotesByUser } from '@services/elections-votes/rss
 import {
   getPostByAnyCachedBatch,
   getPostMetricsByAnyCachedBatch,
-  getRssFeedItemByIdCachedBatch,
   getRssFeedItemElectionByIdCachedBatch,
 } from '@services/entity-fetch'
 import { labelAndMaskPosts } from '@services/content-provenance'
 import { getPostIdsByUrlIds } from '@services/posts/search/get-posts-by-url-ids'
 import { renderRssFeedItemContentHtml } from '@services/markdown/rss-feed-items'
 import type { PrivateUser } from '@services/users/types'
+import type { hydrateNewsItems } from '@services/stories/news-item-hydration'
 
 export function newsFeedResponse(
   currentUser: PrivateUser,
-  allItemIds: string[],
-  storyPostIds: Record<string, string> = {},
+  { items: itemsPromise, itemIds: itemIdsPromise }: ReturnType<typeof hydrateNewsItems>,
+  storyPostIdsPromise: Promise<Record<string, string>> = Promise.resolve({}),
 ) {
-  const itemsPromise = getRssFeedItemByIdCachedBatch(allItemIds)
   // Look up related discussion posts by URL IDs from RSS feed items
-  const relatedPostsPromise = itemsPromise.then(async items => {
-    const urlIds = [...new Set(items.flatMap(item => (item?.url?.id ? [item.url.id] : [])))]
-    const storyPostIdValues = Object.values(storyPostIds)
-    if (urlIds.length === 0) return { related_posts_by_url_id: {}, postIds: storyPostIdValues }
-    const related_posts_by_url_id = await getPostIdsByUrlIds(currentUser, urlIds)
-    const postIds = [
-      ...new Set([...Object.values(related_posts_by_url_id).flat(), ...storyPostIdValues]),
-    ]
-    return { related_posts_by_url_id, postIds }
-  })
+  const relatedByUrlIdPromise = itemsPromise.then(
+    async (items): Promise<Record<string, string[]>> => {
+      const urlIds = [...new Set(items.flatMap(item => (item?.url?.id ? [item.url.id] : [])))]
+      return urlIds.length === 0 ? {} : getPostIdsByUrlIds(currentUser, urlIds)
+    },
+  )
+  const postIdsPromise = Promise.all([relatedByUrlIdPromise, storyPostIdsPromise]).then(
+    ([relatedByUrlId, storyPostIds]) => [
+      ...new Set([...Object.values(relatedByUrlId).flat(), ...Object.values(storyPostIds)]),
+    ],
+  )
 
   const election_votes = itemsPromise.then(async items => {
     const itemIds = items.flatMap(item => (item != null ? [item.id] : []))
@@ -52,17 +52,19 @@ export function newsFeedResponse(
       proxyThumbnailUrls(items.filter((item): item is NonNullable<typeof item> => item != null)),
     ),
     ...getNewsListingSidecars(currentUser, itemsPromise, false),
-    rss_feed_item_elections: getRssFeedItemElectionByIdCachedBatch(allItemIds).then(indexById),
-    related_posts_by_url_id: relatedPostsPromise.then(r => r.related_posts_by_url_id),
-    posts: relatedPostsPromise.then(r =>
-      r.postIds.length > 0
-        ? getPostByAnyCachedBatch(r.postIds)
+    rss_feed_item_elections: itemIdsPromise
+      .then(itemIds => getRssFeedItemElectionByIdCachedBatch(itemIds))
+      .then(indexById),
+    related_posts_by_url_id: relatedByUrlIdPromise,
+    posts: postIdsPromise.then(postIds =>
+      postIds.length > 0
+        ? getPostByAnyCachedBatch(postIds)
             .then(posts => labelAndMaskPosts(posts, currentUser))
             .then(indexById)
         : {},
     ),
-    posts_metrics: relatedPostsPromise.then(r =>
-      r.postIds.length > 0 ? getPostMetricsByAnyCachedBatch(r.postIds).then(indexById) : {},
+    posts_metrics: postIdsPromise.then(postIds =>
+      postIds.length > 0 ? getPostMetricsByAnyCachedBatch(postIds).then(indexById) : {},
     ),
   }
 }

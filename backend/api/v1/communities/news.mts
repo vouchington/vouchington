@@ -10,15 +10,16 @@ import { parseRuntimePagination } from '@voucha/api/runtime-pagination'
 import { streamJsonObject, type Context } from '@jongleberry/api-server'
 import app from '../../app.mts'
 import { setPublicCacheHeaders } from '../../cache-headers.mts'
+import { hydrateNewsItems } from '@services/stories/news-item-hydration'
 import { apiQuery } from '../../api-query-contract.mts'
 import { getOptionalAuthAndRateLimit, validateRequestContract } from '../../response-helpers.mts'
+import { awaitLookups } from '../../public-stream-helpers.mts'
 import { getRssFeedItemFeedIds } from '@services/feeds'
 import createHttpError from 'http-errors'
 import {
   getPostByAnyCachedBatch,
   getUserPublicByAnyCachedBatch,
   getPostMetricsByAnyCachedBatch,
-  getRssFeedItemByIdCachedBatch,
   getRssFeedItemElectionByIdCachedBatch,
 } from '@services/entity-fetch'
 import { loadNewsRelatedPosts } from '@services/stories/news-related-posts'
@@ -108,35 +109,26 @@ app.route('/api/v1/communities/:idOrSlug/news').get(async (ctx: Context) => {
   const storyIds = [
     ...new Set(result.results.flatMap(r => (r.story_id !== null ? [r.story_id] : []))),
   ]
-  const [storiesArr, storyMemberPages, storyPostIds] = await Promise.all([
-    cachePublicNews ? getStoriesCached({ storyIds }) : getStoriesByIdBatch(storyIds),
-    cachePublicNews
-      ? getStoryPreviewsCached(result.results)
-      : getStoryPreviews(currentUser, result.results),
-    getVisiblePostStoryIdsByStoryIds(currentUser, storyIds),
-  ])
-
-  const primaryIdSet = new Set(rssFeedItemIds)
-  const memberItemIdsSet = new Set<string>()
-  for (const page of Object.values(storyMemberPages)) {
-    for (const id of page.item_ids) {
-      if (!primaryIdSet.has(id)) memberItemIdsSet.add(id)
-    }
-  }
-  const memberItemIds = [...memberItemIdsSet]
-  const allItemIds = [...rssFeedItemIds, ...memberItemIds]
-  const itemsPromise = getRssFeedItemByIdCachedBatch(allItemIds)
-  const usersPromise = getUserPublicByAnyCachedBatch(sharedByUserIds)
-
-  const relatedPostsPromise = itemsPromise.then(items =>
-    loadNewsRelatedPosts(currentUser, items, storyPostIds),
+  // Each lookup starts once its inputs are ready and streams as it settles.
+  const storiesPromise = cachePublicNews
+    ? getStoriesCached({ storyIds })
+    : getStoriesByIdBatch(storyIds)
+  const storyMemberPages = cachePublicNews
+    ? getStoryPreviewsCached(result.results)
+    : getStoryPreviews(currentUser, result.results)
+  const storyPostIds = getVisiblePostStoryIdsByStoryIds(currentUser, storyIds)
+  const { items: itemsPromise, itemIds: itemIdsPromise } = hydrateNewsItems(
+    rssFeedItemIds,
+    storyMemberPages,
   )
+  const usersPromise = getUserPublicByAnyCachedBatch(sharedByUserIds)
+  const relatedPostsPromise = loadNewsRelatedPosts(currentUser, itemsPromise, storyPostIds)
 
   const output: Record<string, unknown> = {
     rss_feed_item_content_html: itemsPromise.then(renderRssFeedItemContentHtml),
     results: result.results,
     page_info: result.page_info,
-    stories: indexById(storiesArr),
+    stories: storiesPromise.then(indexById),
     story_member_pages: storyMemberPages,
     story_post_ids: relatedPostsPromise.then(r => r.story_post_ids),
     rss_feed_items: itemsPromise.then(items =>
@@ -147,7 +139,9 @@ app.route('/api/v1/communities/:idOrSlug/news').get(async (ctx: Context) => {
     ),
     ...getNewsListingSidecars(currentUser, itemsPromise, cachePublicNews),
     users: usersPromise.then(users => indexById(users.filter(Boolean))),
-    rss_feed_item_elections: getRssFeedItemElectionByIdCachedBatch(allItemIds).then(indexById),
+    rss_feed_item_elections: itemIdsPromise
+      .then(itemIds => getRssFeedItemElectionByIdCachedBatch(itemIds))
+      .then(indexById),
     related_posts_by_url_id: relatedPostsPromise.then(r => r.related_posts_by_url_id),
     posts: relatedPostsPromise.then(r =>
       r.anonymousPosts
@@ -182,6 +176,8 @@ app.route('/api/v1/communities/:idOrSlug/news').get(async (ctx: Context) => {
       return Object.keys(election_votes).length > 0 ? election_votes : undefined
     })
   }
+
+  if (cachePublicNews) await awaitLookups(output, storiesPromise, storyMemberPages, storyPostIds)
 
   ctx.setType('json')
   await ctx.pipeline(streamJsonObject(output))

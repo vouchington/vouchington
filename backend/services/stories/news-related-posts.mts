@@ -9,25 +9,25 @@ const getRelatedIdsCached = createSearchCache(
   ({ urlIds }: { urlIds: string[] }) => getPostIdsByUrlIds(null, urlIds),
 )
 
+/** The URL lookup starts with the items; the whole result waits for the story post lookup. */
 export async function loadNewsRelatedPosts(
   currentUser: PrivateUser | null,
-  items: Awaited<ReturnType<typeof getRssFeedItemByIdCachedBatch>>,
-  storyPostIds: Record<string, string>,
+  itemsPromise: ReturnType<typeof getRssFeedItemByIdCachedBatch>,
+  storyPostIdsPromise: Promise<Record<string, string>>,
 ) {
-  const urlIds = [...new Set(items.flatMap(item => (item?.url?.id ? [item.url.id] : [])))]
-  const storyPostIdValues = Object.values(storyPostIds)
-  if (urlIds.length === 0 && currentUser)
-    return {
-      related_posts_by_url_id: {},
-      story_post_ids: storyPostIds,
-      postIds: storyPostIdValues,
-      anonymousPosts: null,
-    }
-  const related_posts_by_url_id = currentUser
-    ? await getPostIdsByUrlIds(currentUser, urlIds)
-    : await getRelatedIdsCached({ urlIds })
+  const relatedByUrlIdPromise = itemsPromise.then(
+    async (items): Promise<Record<string, string[]>> => {
+      const urlIds = [...new Set(items.flatMap(item => (item?.url?.id ? [item.url.id] : [])))]
+      if (!currentUser) return getRelatedIdsCached({ urlIds })
+      return urlIds.length === 0 ? {} : getPostIdsByUrlIds(currentUser, urlIds)
+    },
+  )
+  const [related_posts_by_url_id, storyPostIds] = await Promise.all([
+    relatedByUrlIdPromise,
+    storyPostIdsPromise,
+  ])
   const postIds = [
-    ...new Set([...Object.values(related_posts_by_url_id).flat(), ...storyPostIdValues]),
+    ...new Set([...Object.values(related_posts_by_url_id).flat(), ...Object.values(storyPostIds)]),
   ]
   if (currentUser)
     return { related_posts_by_url_id, story_post_ids: storyPostIds, postIds, anonymousPosts: null }
