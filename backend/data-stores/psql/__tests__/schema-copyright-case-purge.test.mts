@@ -20,6 +20,7 @@ describe('copyright case purge schema closure', () => {
       foreignKeys,
       indexes,
       columns: tableColumns,
+      nullableColumns,
       columnTypes,
       enumValues,
     } = await readCopyrightCasePurgeSchema()
@@ -38,6 +39,10 @@ describe('copyright case purge schema closure', () => {
         selectedColumns,
         cursorColumns,
       ] of path) {
+        for (const column of cursorColumns) {
+          if (nullableColumns[child]?.includes(column))
+            pathFailures.push(`${child}.${column}: purge cursor must be NOT NULL`)
+        }
         for (const column of parentColumns) {
           if (!tableColumns[parent]?.includes(column) || !available.includes(column))
             pathFailures.push(`${child}: parent path cannot supply ${parent}.${column}`)
