@@ -12,7 +12,11 @@ import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic
 import { suspendUserForTest } from '@voucha/test-helpers/entities/suspend-user-for-test'
 import { imagesWorkConfig } from '@services/images/work-limits'
 import { featureFlagsConfig } from '@services/feature-flags/config'
-import { ageMediaGrant, setTestUploadWithheld } from '@voucha/test-helpers/entities/media-uploads'
+import {
+  ageMediaGrant,
+  readMediaExpiry,
+  setTestUploadWithheld,
+} from '@voucha/test-helpers/entities/media-uploads'
 import {
   processMediaUpload,
   recoverMediaUploads,
@@ -194,6 +198,7 @@ describe('private uploads', () => {
     await suspendUserForTest(user.id)
     await request.post(url).send(input).expect(403)
     await request.post(`${path}/completions`).expect(403)
+    await request.delete(path).expect(403)
   })
   it('rejects unsupported types and excessive sizes', async () => {
     const { request } = await signedIn()
@@ -263,13 +268,28 @@ describe('private uploads', () => {
     expect(storage.removeMediaObject).toHaveBeenCalledWith(id)
     expect(await exportedMedia(user.id)).toEqual([])
   })
-  it('recovers abandoned grants', async () => {
-    const { request, path, id } = await start()
-    const old = await ageMediaGrant(id)
-    await recoverMediaUploads()
-    expect(enqueue).toHaveBeenCalledWith(old)
-    await processMediaUpload(old)
-    expect((await request.get(path.replace(id, old)).expect(200)).body.upload.status).toBe('failed')
+  it('recovers abandoned grants and expires failures outside the rolling quota', async () => {
+    const restore = overrideDynamicConfigFieldsForTest(imagesWorkConfig, { media_daily_cap: 1 })
+    try {
+      const { request, id } = await start()
+      const failed = await ageMediaGrant(id)
+      await recoverMediaUploads()
+      expect(enqueue).toHaveBeenCalledWith(failed)
+      await processMediaUpload(failed)
+      const response = await request.get(`/api/v1/media/${failed}`).expect(200)
+      expect(response.body.upload.status).toBe('failed')
+      await processMediaUpload(failed)
+      await request.post(url).send(input).expect(429)
+      expect(await readMediaExpiry(failed)).toBe(true)
+      const expired = await ageMediaGrant(failed, 25)
+      await recoverMediaUploads()
+      expect(enqueue).toHaveBeenCalledWith(expired)
+      await processMediaUpload(expired)
+      await processMediaUpload(expired)
+      expect(await readMediaExpiry(expired)).toBeUndefined()
+    } finally {
+      restore()
+    }
   })
 })
 
