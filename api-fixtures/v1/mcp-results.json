@@ -351,6 +351,45 @@
       }
     },
     {
+      "id": "native.mcp.mark-notifications-read.all-empty",
+      "tool": "mark_notifications_read",
+      "arguments": {
+        "option": "all",
+        "arguments": {}
+      },
+      "structuredContent": {
+        "success": true,
+        "marked_read": 0,
+        "has_more": false
+      }
+    },
+    {
+      "id": "native.mcp.mark-notifications-read.all-complete",
+      "tool": "mark_notifications_read",
+      "arguments": {
+        "option": "all",
+        "arguments": {}
+      },
+      "structuredContent": {
+        "success": true,
+        "marked_read": 2,
+        "has_more": false
+      }
+    },
+    {
+      "id": "native.mcp.mark-notifications-read.all-queued",
+      "tool": "mark_notifications_read",
+      "arguments": {
+        "option": "all",
+        "arguments": {}
+      },
+      "structuredContent": {
+        "success": true,
+        "marked_read": 100,
+        "has_more": true
+      }
+    },
+    {
       "id": "native.mcp.read-my-notifications.unread-empty",
       "tool": "read_my_notifications",
       "arguments": {
