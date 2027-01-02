@@ -35,7 +35,7 @@ type WarmUpOptions = {
 }
 
 /**
- * Runs the signed-in news feed's slowest statements once on each connection that a pool keeps
+ * Runs the news feed's slowest statements once on each connection that a pool keeps
  * open, so that the first reader does not wait for them. A new connection has neither a plan for a
  * prepared statement nor a loaded catalog. The statements come from the services themselves,
  * with ids that match nothing: a prepared statement is reused only for identical SQL text.
@@ -147,15 +147,18 @@ async function buildStatements(): Promise<{
       // Its story window puts the page size into the SQL text, so each size is its own statement.
       client => getFeedStoryExpansions(viewer, storyResults, feedOptionsFor('10'), { client }),
       client => getVisiblePostStoryIdsByStoryIds(viewer, [storyId], { client }),
+      // A signed-out reader's eligibility filter is different SQL, so it has its own plan.
+      client => getVisiblePostStoryIdsByStoryIds(null, [storyId], { client }),
       client => getPostIdsByUrlIds(viewer, [uuidv7()], { client }),
       client => getRssFeedItemEmbedsByItems([{ id: itemId, url: { id: uuidv7() } }], { client }),
       itemsById,
     ],
-    // These run on the primary: the signed-in user of every request, the feed's item cache fill and
-    // the signed-in reader's community list beside the feed.
+    // These run on the primary: the signed-in user of every request, the feed's item cache fill,
+    // the signed-in reader's community list beside the feed and the signed-out embed cache fill.
     writeStatements: [
       client => getPrivateUserByAny(viewer.id, { readOnly: false, client }),
       itemsById,
+      client => getRssFeedItemEmbedsByItems([{ id: itemId, url: { id: uuidv7() } }], { client }),
       client =>
         searchCommunities({
           currentUser: viewer,

@@ -56,8 +56,9 @@ The connection ceiling does not change, only how many stay open.
 
 Kept connections do not help after a deploy. A deployed API therefore
 [warms](../../../backend/api/warm-news-feed-connections.mts) the connections up to each pool's
-minimum before it listens, by running the signed-in news feed's slowest statements through their
-service functions with ids that match nothing. Copied SQL would not work: statement names hash the
+minimum before it listens, by running the news feed's slowest statements through their service
+functions with ids that match nothing. A signed-out reader's statements can differ from a signed-in
+one's, or run on another pool, so the costliest of those are warmed too. Copied SQL would not work: statement names hash the
 SQL text, so only identical text reuses a plan. Writer connections plan in `auto` mode, so there the
 warm-up mainly loads the catalog cache, which later custom plans reuse.
 
