@@ -3,6 +3,7 @@ import { link } from '@/test-helpers/components/web-search-link'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { bookmarkEntity, unbookmarkEntity } from '@/lib/api/client/bookmarks'
+import { useOptionalAuth } from '@/lib/auth/context'
 import { EmailVerificationRecoveryContext } from '@/lib/email-verification-recovery-context'
 import type { WebSearchResponseBody, WebSearchResultItem } from '@/types/api-responses'
 import { WebSearchListClient } from '../web-search-list-client'
@@ -13,14 +14,17 @@ vi.mock(import('@/lib/api/client/bookmarks'), async importOriginal => ({
   unbookmarkEntity: vi.fn<VitestLooseMock>(),
 }))
 
-vi.mock(
-  import('@/lib/auth/context'),
-  async importOriginal =>
-    ({
-      ...(await importOriginal()),
-      useOptionalAuth: () => ({ currentUser: { id: 'me' }, isAuthenticated: true }),
-    }) as unknown as typeof import('@/lib/auth/context'),
-)
+vi.mock(import('@/lib/auth/context'), async importOriginal => ({
+  ...(await importOriginal()),
+  useOptionalAuth: vi.fn<VitestLooseMock>(),
+}))
+
+function signInAs(id: string) {
+  vi.mocked(useOptionalAuth).mockReturnValue({
+    currentUser: { id },
+    isAuthenticated: true,
+  } as unknown as ReturnType<typeof useOptionalAuth>)
+}
 
 const openRecovery = vi.fn<() => void>()
 
@@ -45,6 +49,7 @@ describe('LinkVouchButton in the results list', () => {
     vi.mocked(bookmarkEntity).mockReset()
     vi.mocked(unbookmarkEntity).mockReset()
     openRecovery.mockReset()
+    signInAs('me')
   })
 
   it('vouches, then takes the vouch back', async () => {
@@ -86,15 +91,85 @@ describe('LinkVouchButton in the results list', () => {
     expect(screen.getAllByText(/^2 /u)).toHaveLength(2)
   })
 
-  it('shows the newer state when the page refreshes', async () => {
+  it.each([
+    { change: 'vouch', before: null, after: 'url-1', startCount: 2, staleCount: 7, shown: /^8 /u },
+    {
+      change: 'removal',
+      before: 'url-1',
+      after: null,
+      startCount: 3,
+      staleCount: 7,
+      shown: /^6 /u,
+    },
+  ])(
+    'keeps a saved $change when a refresh that read before it arrives late, then follows newer data',
+    async ({ before, after, startCount, staleCount, shown }) => {
+      vi.mocked(bookmarkEntity).mockResolvedValue(undefined as never)
+      vi.mocked(unbookmarkEntity).mockResolvedValue(undefined)
+      const pressed = String(after !== null)
+      const { rerender } = render(list(link('url-1', before, startCount)))
+      const toggle = screen.getByRole('button', { name: /url-1/u })
+      fireEvent.click(toggle)
+      await waitFor(() => expect(toggle).toHaveAttribute('aria-pressed', pressed))
+
+      rerender(list(link('url-1', before, staleCount)))
+      expect(toggle).toHaveAttribute('aria-pressed', pressed)
+      expect(screen.getByText(shown)).toBeInTheDocument()
+
+      rerender(list(link('url-1', after, 9)))
+      expect(toggle).toHaveAttribute('aria-pressed', pressed)
+      expect(screen.getByText(/^9 /u)).toBeInTheDocument()
+
+      rerender(list(link('url-1', before, 10)))
+      expect(toggle).toHaveAttribute('aria-pressed', String(before !== null))
+      expect(screen.getByText(/^10 /u)).toBeInTheDocument()
+    },
+  )
+
+  it.each([
+    { before: null, refreshed: null, shown: /^8 /u },
+    { before: 'url-1', refreshed: 'url-1', shown: /^6 /u },
+    { before: null, refreshed: 'url-1', shown: /^7 /u },
+  ])(
+    'applies a change to numbers refreshed while it was saving ($before, then $refreshed)',
+    async ({ before, refreshed, shown }) => {
+      const { promise, resolve } = Promise.withResolvers<never>()
+      vi.mocked(bookmarkEntity).mockReturnValue(promise)
+      vi.mocked(unbookmarkEntity).mockReturnValue(promise)
+      const { rerender } = render(list(link('url-1', before, 2)))
+      const toggle = screen.getByRole('button', { name: /url-1/u })
+      fireEvent.click(toggle)
+      await waitFor(() => expect(toggle).toBeDisabled())
+      rerender(list(link('url-1', refreshed, 7)))
+      resolve(undefined as never)
+      await waitFor(() => expect(toggle).toHaveAttribute('aria-pressed', String(before === null)))
+      await waitFor(() => expect(screen.getByText(shown)).toBeInTheDocument())
+      expect(toggle).toBeEnabled()
+    },
+  )
+
+  it('drops a saved vouch when the page refreshes for another viewer', async () => {
+    vi.mocked(bookmarkEntity).mockResolvedValue(undefined as never)
     const { rerender } = render(list(link('url-1', null, 2)))
     const toggle = screen.getByRole('button', { name: 'Vouch for url-1' })
     fireEvent.click(toggle)
     await waitFor(() => expect(toggle).toHaveAttribute('aria-pressed', 'true'))
 
-    rerender(list(link('url-1', null, 7)))
+    signInAs('another')
+    rerender(list(link('url-1', null, 3)))
     expect(toggle).toHaveAttribute('aria-pressed', 'false')
-    expect(screen.getByText(/^7 /u)).toBeInTheDocument()
+    expect(screen.getByText(/^3 /u)).toBeInTheDocument()
+  })
+
+  it('shows a capped count with a plus, before and after a vouch', async () => {
+    const popular = link('url-1', null, 100)
+    popular.vouches.count_capped = true
+    render(list(popular))
+    expect(screen.getByText('100+ people vouched')).toBeInTheDocument()
+    const toggle = screen.getByRole('button', { name: 'Vouch for url-1' })
+    fireEvent.click(toggle)
+    await waitFor(() => expect(toggle).toHaveAttribute('aria-pressed', 'true'))
+    expect(screen.getByText('100+ people vouched')).toBeInTheDocument()
   })
 
   it('opens email verification when the vouch needs it', async () => {
@@ -136,6 +211,8 @@ describe('LinkVouchButton in the results list', () => {
 })
 
 describe('Profile vouches', () => {
+  beforeEach(() => signInAs('me'))
+
   it.each(['me', 'another'])(
     'only hides the removed note on the viewer’s own profile (%s)',
     async authorId => {
@@ -154,7 +231,7 @@ describe('Profile vouches', () => {
               created_at: '2026-01-01T00:00:00Z',
               note: 'My reason',
               note_id: 'note',
-              vouches: { count: 2, viewer_vouch_url_id: 'page' },
+              vouches: { count: 2, count_capped: false, viewer_vouch_url_id: 'page' },
             },
           ]}
         />,

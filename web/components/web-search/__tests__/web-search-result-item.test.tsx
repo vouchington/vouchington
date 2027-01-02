@@ -23,7 +23,7 @@ function makeItem(overrides: Partial<WebSearchResultItemType> = {}): WebSearchRe
     description: null,
     snippet: null,
     match_type: 'url',
-    vouches: { count: 0, viewer_vouch_url_id: null },
+    vouches: { count: 0, count_capped: false, viewer_vouch_url_id: null },
     endorsements: [],
     ...overrides,
   }

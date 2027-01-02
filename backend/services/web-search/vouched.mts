@@ -17,6 +17,7 @@ type Row = {
   note: string | null
   note_id: string | null
   id: string
+  address_id: string
   url: string
   hostname: string
   title: string | null
@@ -35,56 +36,65 @@ export async function listVouchedLinks(
     options.after === undefined ? null : decodeCommunityLinksCursor(options.after, scope)
   const limit = Math.trunc(clampLimit(options.limit, 100))
   const oldest = options.sort === 'oldest'
+  // Each page is listed at its newest vouch. Reading vouches in order and skipping the older ones of
+  // a page stops at the limit, however many vouches the member has.
   const statement = sql`/* listVouchedLinks */
-    WITH pages AS (
-      SELECT COALESCE(u.canonical_url_id, u.id) AS id, MAX(v.created_at) AS created_at,
-        (array_agg(candidate.id ORDER BY candidate.id))[1] AS note_id,
-        (EXTRACT(EPOCH FROM MAX(v.created_at)) * 1000000)::bigint AS activity
-      FROM relation__user__vouch__url v
-      JOIN urls u ON u.id = v.object_id
-      LEFT JOIN url_vouch_notes candidate ON candidate.user_id=v.subject_id AND candidate.url_id=v.object_id
-      WHERE v.subject_id = ${userId} AND v.deleted_at IS NULL
-      GROUP BY COALESCE(u.canonical_url_id, u.id)
-    )
-    SELECT n.note, n.id AS note_id, pages.id, pages.created_at, pages.activity::text AS activity, urls.url,
+    SELECT n.note, n.id AS note_id, page.id, v.created_at, v.object_id AS address_id,
+      (EXTRACT(EPOCH FROM v.created_at) * 1000000)::bigint::text AS activity, page.url,
       url_hostnames.hostname, c.title, LEFT(`
     .append(crawlDescriptionSql())
     .append(sql`, 500) AS description
-    FROM pages
-    LEFT JOIN url_vouch_notes n ON n.id = pages.note_id
-    JOIN urls ON urls.id = pages.id
-    JOIN url_hostnames ON url_hostnames.id = urls.hostname_id
+    FROM relation__user__vouch__url v
+    JOIN urls address ON address.id = v.object_id
+    JOIN urls page ON page.id = COALESCE(address.canonical_url_id, address.id)
+    JOIN url_hostnames ON url_hostnames.id = page.hostname_id
+    LEFT JOIN LATERAL (
+      SELECT note.id, note.note
+      FROM urls other
+      JOIN url_vouch_notes note ON note.url_id = other.id AND note.user_id = ${userId}
+      WHERE other.id = page.id OR other.canonical_url_id = page.id
+      ORDER BY note.id LIMIT 1
+    ) n ON true
     LEFT JOIN LATERAL (
       SELECT title, meta_tags, embed_metadata FROM crawls
-      WHERE url_id = pages.id AND id >= fn_min_child_uuidv7(pages.id)
+      WHERE url_id = page.id AND id >= fn_min_child_uuidv7(page.id)
         AND response_status_code = 200 AND network_error IS NULL
       ORDER BY id DESC LIMIT 1
     ) c ON true
-    WHERE NOT url_hostnames.is_blocked`)
+    WHERE v.subject_id = ${userId} AND v.deleted_at IS NULL AND NOT url_hostnames.is_blocked
+      AND NOT EXISTS (
+        SELECT 1 FROM urls other
+        JOIN relation__user__vouch__url newer ON newer.object_id = other.id
+        WHERE (other.id = page.id OR other.canonical_url_id = page.id)
+          AND newer.subject_id = ${userId} AND newer.deleted_at IS NULL
+          AND (newer.created_at, newer.object_id) > (v.created_at, v.object_id)
+      )`)
     .append(siteFilterSql(site && reverseHostnameLabels(site)))
   if (text) {
     const pattern = toLikeQuery(text)
-    statement.append(sql` AND (urls.url ILIKE ${pattern} OR c.title ILIKE ${pattern})`)
+    statement.append(sql` AND (page.url ILIKE ${pattern} OR c.title ILIKE ${pattern})`)
   }
   if (cursor)
     statement
-      .append(sql` AND (pages.activity, pages.id) `)
+      .append(sql` AND (v.created_at, v.object_id) `)
       .append(oldest ? sql`>` : sql`<`)
-      .append(sql` (${cursor.activity}::bigint, ${cursor.id}::uuid)`)
+      .append(
+        sql` (to_timestamp(0) + ${cursor.activity}::bigint * INTERVAL '1 microsecond', ${cursor.id}::uuid)`,
+      )
   statement
     .append(
       oldest
-        ? sql` ORDER BY pages.activity, pages.id`
-        : sql` ORDER BY pages.activity DESC, pages.id DESC`,
+        ? sql` ORDER BY v.created_at, v.object_id`
+        : sql` ORDER BY v.created_at DESC, v.object_id DESC`,
     )
     .append(sql` LIMIT ${limit + 1}`)
   // Opening this list immediately after adding or removing a vouch must reflect that write.
   const { rows } = await write<Row>(statement)
   const { window, hasMore } = sliceRawKeysetPage(rows, limit)
-  const cursorFor = ({ activity, id }: Row) =>
-    encodeCommunityLinksCursor({ count: 0, activity, id }, scope)
+  const cursorFor = ({ activity, address_id }: Row) =>
+    encodeCommunityLinksCursor({ count: 0, activity, id: address_id }, scope)
   return {
-    results: window.map(({ activity: _activity, ...row }) => row),
+    results: window.map(({ activity: _activity, address_id: _addressId, ...row }) => row),
     page_info: {
       has_next_page: hasMore,
       start_cursor: window[0] ? cursorFor(window[0]) : null,

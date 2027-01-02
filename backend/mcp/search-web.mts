@@ -43,6 +43,7 @@ type WebSearchEntry = {
   snippet: string | null
   match_type: 'content' | 'url' | null
   vouch_count: number
+  vouch_count_capped: boolean
   signals: LinkSignal[]
 }
 
@@ -101,6 +102,7 @@ const tool: Tool<ToolArgs, ToolResult> = {
           description: nullable({ type: 'string' }),
           match_type: { enum: ['content', 'url', null] },
           vouch_count: { type: 'integer' },
+          vouch_count_capped: { type: 'boolean' },
           signals: { type: 'array', items: { enum: LINK_SIGNALS } },
         }),
       },
@@ -152,6 +154,7 @@ const tool: Tool<ToolArgs, ToolResult> = {
               ),
               match_type: result.match_type,
               vouch_count: result.vouches.count,
+              vouch_count_capped: result.vouches.count_capped,
               signals: result.endorsements.map(endorsement => endorsement.signal),
             }
           }),

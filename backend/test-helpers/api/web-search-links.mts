@@ -12,7 +12,7 @@ import type { PrivateUser } from '../../services/users/types.mts'
 type Result = {
   url: { id: string }
   title: string | null
-  vouches: { count: number; viewer_vouch_url_id: string | null }
+  vouches: { count: number; count_capped: boolean; viewer_vouch_url_id: string | null }
   endorsements: { signal: string; users: { id: string }[] }[]
 }
 

@@ -11889,6 +11889,7 @@
 {"alias":"shared.webSearch.vouch.address","consumer":"web","copyId":"copy.shared.webSearch.vouch.address"},
 {"alias":"shared.webSearch.vouch.another","consumer":"web","copyId":"copy.shared.webSearch.vouch.another"},
 {"alias":"shared.webSearch.vouch.count","consumer":"web","copyId":"copy.shared.webSearch.vouch.count"},
+{"alias":"shared.webSearch.vouch.countCapped","consumer":"web","copyId":"copy.shared.webSearch.vouch.countCapped"},
 {"alias":"shared.webSearch.vouch.explanation","consumer":"web","copyId":"copy.shared.webSearch.vouch.explanation"},
 {"alias":"shared.webSearch.vouch.failed","consumer":"web","copyId":"copy.shared.webSearch.vouch.failed"},
 {"alias":"shared.webSearch.vouch.formLabel","consumer":"web","copyId":"copy.shared.webSearch.vouch.formLabel"},
