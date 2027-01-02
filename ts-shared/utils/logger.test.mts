@@ -70,6 +70,25 @@ describe('structured logger', () => {
     expect(output.mock.calls[1]).toEqual(['Started', { port: 3000 }])
   })
 
+  it('writes JSON when the environment is unknown', () => {
+    const output = vi.spyOn(console, 'log').mockImplementation(() => {})
+
+    vi.stubEnv('CI', '')
+    vi.stubEnv('NODE_ENV', undefined)
+    logger.info('Started')
+    vi.stubGlobal('process', undefined)
+    try {
+      logger.info('Started')
+    } finally {
+      vi.unstubAllGlobals()
+    }
+
+    expect(output.mock.calls.map(([line]) => JSON.parse(line).message)).toEqual([
+      'Started',
+      'Started',
+    ])
+  })
+
   it('never throws when the fields or the console fail', () => {
     const unreadable = new Proxy(
       {},

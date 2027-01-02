@@ -4,6 +4,7 @@ import {
   IcebergCommitConflictError,
   IcebergCommitError,
 } from '@modules/aws/s3tables-iceberg'
+import { logger } from '@ts-shared/utils/logger'
 import { ANALYTICS_ATHENA_DATABASE } from './athena-query.mts'
 import { ANALYTICS_TABLE_DEFINITIONS } from './table-definitions.mts'
 import {
@@ -75,8 +76,11 @@ export async function migrateAnalyticsTables({
 
   if (failures.length > 0) {
     const report = `Analytics tables differ from their definitions:\n${failures.join('\n')}`
-    // Production console output drops error messages, and this names only tables and columns.
-    console.warn(report)
+    // Deployed error reports drop error messages, and these name only tables and columns.
+    logger.warn('Analytics tables differ from their definitions', {
+      event: 'analytics_table_drift',
+      differences: failures,
+    })
     throw new Error(report)
   }
   return { status: 'ok', created, addedColumns }
@@ -99,7 +103,12 @@ async function migrateExistingTable(
       ANALYTICS_TABLE_DEFINITIONS[table.name],
       metadataJson,
     )
-    if (!partitioned && attempt === 1) console.warn(`${label} has no event_date partition`)
+    if (!partitioned && attempt === 1) {
+      logger.warn('Analytics table has no event_date partition', {
+        event: 'analytics_table_unpartitioned',
+        table: label,
+      })
+    }
     // A missing column beside an unexpected one can be a rename, so neither is touched.
     if (differences.length > 0) {
       const missing = addableColumns.map(({ name }) => `column ${name} is missing from the table`)
@@ -119,9 +128,13 @@ async function migrateExistingTable(
       return { addedColumns: addableColumns.map(({ name }) => `${label}.${name}`), failures: [] }
     } catch (err) {
       if (err instanceof IcebergCommitConflictError && attempt < MAX_ADD_COLUMNS_ATTEMPTS) continue
-      // Production console output drops error messages and the table, so name both here.
+      // Deployed error reports drop error messages and the table, so name the table here.
       if (err instanceof IcebergCommitError) {
-        console.warn(`${label}: adding columns failed with status ${err.statusCode}`)
+        logger.warn('Adding analytics columns failed', {
+          event: 'analytics_columns_add_failed',
+          table: label,
+          status: err.statusCode,
+        })
       }
       throw err
     }

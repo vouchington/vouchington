@@ -64,6 +64,9 @@ function metadataReader(
   }
 }
 
+/** Deployed output: the logger writes one JSON line per record. */
+const readLogged = ([line]: unknown[]) => JSON.parse(line as string) as Record<string, unknown>
+
 const conflict = () =>
   new IcebergCommitConflictError({ table: 'pg_vote_drift', statusCode: 409, reason: 'stale' })
 
@@ -133,6 +136,7 @@ describe('migrateAnalyticsTables', () => {
   it('fails when every attempt to add a column conflicts', async () => {
     const tableBucketARN = await createNamespace()
     await migrateAnalyticsTables({ readTableMetadata: metadataReader(tableBucketARN) })
+    vi.stubEnv('CI', '')
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
     const commitTableUpdate = vi.fn<typeof commitS3TableUpdate>().mockRejectedValue(conflict())
 
@@ -143,8 +147,12 @@ describe('migrateAnalyticsTables', () => {
       }),
     ).rejects.toBeInstanceOf(IcebergCommitConflictError)
     expect(commitTableUpdate).toHaveBeenCalledTimes(3)
-    expect(warn.mock.calls).toEqual([
-      ['analytics.pg_vote_drift: adding columns failed with status 409'],
+    expect(warn.mock.calls.map(readLogged)).toEqual([
+      expect.objectContaining({
+        event: 'analytics_columns_add_failed',
+        table: 'analytics.pg_vote_drift',
+        status: 409,
+      }),
     ])
   })
 
@@ -159,6 +167,7 @@ describe('migrateAnalyticsTables', () => {
         metadata: { iceberg: { schema: { fields: [{ name: 'queue', type: 'string' }] } } },
       }),
     )
+    vi.stubEnv('CI', '')
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
     const readTableMetadata = metadataReader(tableBucketARN, {
       partitioned: false,
@@ -168,9 +177,19 @@ describe('migrateAnalyticsTables', () => {
     await expect(migrateAnalyticsTables({ readTableMetadata })).rejects.toThrow(
       'analytics.queue_workers: column queue is missing from the table',
     )
-    expect(warn).toHaveBeenCalledWith('analytics.queue_workers has no event_date partition')
-    expect(warn).toHaveBeenCalledWith(
-      expect.stringContaining('analytics.queue_workers: column queue is missing from the table'),
+    expect(warn.mock.calls.map(readLogged)).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          event: 'analytics_table_unpartitioned',
+          table: 'analytics.queue_workers',
+        }),
+        expect.objectContaining({
+          event: 'analytics_table_drift',
+          differences: expect.arrayContaining([
+            'analytics.queue_workers: column queue is missing from the table',
+          ]),
+        }),
+      ]),
     )
     await expect(
       getS3Table({ tableBucketARN, namespace: 'analytics', name: 'pg_vote_drift' }),

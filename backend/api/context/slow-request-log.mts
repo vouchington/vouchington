@@ -25,7 +25,9 @@ export type SlowRequestLogOptions = {
  * names only: never the path, query string, ids, caller or SQL. Event streams stay open by design
  * and are never logged. Runs inside the request context store.
  *
- * Outside production the same measurements also go out as the `Server-Timing` response header.
+ * Outside production, every response that is not an event stream also gets a `Server-Timing` header,
+ * whatever the threshold: time to first byte, and the summed time and count of the queries finished
+ * by `writeHead`.
  */
 export function createSlowRequestLogListener<Result>(
   listener: (req: IncomingMessage, res: ServerResponse) => Result,

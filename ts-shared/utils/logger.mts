@@ -1,6 +1,6 @@
 /**
- * The logger for deployed services. Deployed, each record is one JSON line, which CloudWatch Logs
- * Insights parses into fields. In development and CI the message and fields print as Node values.
+ * The logger for deployed services. Each record is one JSON line, which CloudWatch Logs Insights
+ * parses into fields. In development and CI the message and fields print as Node values instead.
  *
  * Keep `message` fixed and put every varying value in a field. Give a line that an alarm or query
  * counts a stable snake_case `event` field. Fields are written as given, so pass no secrets or
@@ -14,8 +14,13 @@ const HEADER_KEYS = new Set(['timestamp', 'level', 'message'])
 const ERROR_KEYS = ['name', 'message', 'code', 'stack', 'cause'] as const
 const MAX_DEPTH = 8
 
-export function useFullConsoleOutput(): boolean {
-  return (process.env.NODE_ENV || 'development') === 'development' || !!process.env.CI
+/** Readable output only when the environment says so: an unknown one gets JSON. */
+export function useFullConsoleOutput(
+  env: Readonly<Record<string, string | undefined>> = typeof process === 'undefined'
+    ? {}
+    : process.env,
+): boolean {
+  return env.NODE_ENV === 'development' || !!env.CI
 }
 
 /** Never throws, and the result holds no newline. */

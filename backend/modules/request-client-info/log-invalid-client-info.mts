@@ -1,6 +1,6 @@
 import { logger } from '@ts-shared/utils/logger'
 
-/** Observe mode: the request goes on, so the reason it would be rejected is only logged. */
+/** Logs why client information failed validation, whether the request then goes on or is rejected. */
 export function logInvalidClientInfo(path: string, error: unknown): void {
   if (process.env.NODE_ENV === 'test') return
   logger.warn('Invalid request client information observed', {

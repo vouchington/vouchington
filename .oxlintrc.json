@@ -3006,6 +3006,7 @@
         "**/backend/entrypoints/worker-cpu/check-native-addons.mts",
         "**/backend/modules/utils/image-smoke.mts",
         "**/backend/modules/utils/local-healthcheck.mts",
+        "**/backend/services/images/probe-child.mts",
         "**/backend/services/localization/compile-catalog.mts",
         "**/backend/services/localization/compile-cli.mts",
         "**/backend/services/totp/staging-code.mts",
@@ -3014,7 +3015,6 @@
         // This list only shrinks: new code uses the logger.
         "**/backend/api/app-origin-guard.mts",
         "**/backend/api/app.mts",
-        "**/backend/data-stores/analytics/create-missing-tables.mts",
         "**/backend/data-stores/psql/migrate.mts",
         "**/backend/data-stores/psql/migration-runner/monthly-partitions.mts",
         "**/backend/data-stores/psql/query-error-context.mts",

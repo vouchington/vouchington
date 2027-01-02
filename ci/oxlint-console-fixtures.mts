@@ -9,6 +9,8 @@ export const consoleProbes: Array<[path: string, source: string, expected: strin
   ['backend/services/crawler-rss/console.mts', consoleSource, [freeTextLog]],
   ['backend/agents/console.mts', consoleSource, [freeTextLog]],
   ['backend/services/probe/console.test.mts', consoleSource, []],
+  ['backend/services/crawler-rss/console.test.mts', consoleSource, []],
+  ['backend/agents/__tests__/console.mts', consoleSource, []],
   ['backend/scripts/console.mts', consoleSource, []],
   ['backend/services/totp/staging-code.mts', consoleSource, []],
   ['backend/worker-runtime/observability.mts', consoleSource, []],
