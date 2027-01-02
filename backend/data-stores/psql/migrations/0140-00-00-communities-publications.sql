@@ -127,6 +127,7 @@ COMMENT ON COLUMN communities.should_allow_data_point_posts IS 'When true, activ
 COMMENT ON COLUMN communities.trusted_at IS 'When set, posts in this community bypass the clearance pending gate and are immediately visible. NULL means standard clearance flow.';
 COMMENT ON COLUMN communities.profile_image_id IS 'Optional avatar/logo image for the community.';
 COMMENT ON COLUMN communities.banner_image_id IS 'Optional banner image displayed on the community page.';
+COMMENT ON COLUMN communities.application_form_revision IS 'Opaque version of the application form, rotated on every replacement or clear, including an empty form.';
 COMMENT ON COLUMN communities.archived_at IS 'When set, the community is archived and read-only.';
 COMMENT ON COLUMN communities.archived_by_id IS 'User who archived the community.';
 COMMENT ON COLUMN communities.default_language IS 'Default ISO 639-1 language for community content';

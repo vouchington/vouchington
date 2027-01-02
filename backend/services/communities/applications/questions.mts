@@ -103,6 +103,7 @@ export async function setApplicationQuestions(
     return saved
   }
 
+  // lock-reason: prevents: retiring rows from a newer form; writer: concurrent setApplicationQuestions or community archive.
   const {
     rows: [community],
   } = await query<{ archived_at: Date | null; revision: string }>(sql`/* lockApplicationForm */
@@ -110,6 +111,7 @@ export async function setApplicationQuestions(
     WHERE id = ${communityId} AND deleted_at IS NULL FOR NO KEY UPDATE`)
   assert(community, 404, 'Community not found')
   assert(!community.archived_at, 403, 'Community is archived')
+  // lock-reason: prevents: losing authority between the role check and commit; writer: ownership transfer or member removal.
   const { rowCount } = await query(sql`/* lockApplicationFormOwner */
     SELECT id FROM community_members WHERE community_id = ${communityId}
       AND user_id = ${currentUserId} AND removed_at IS NULL AND role = 'owner' FOR SHARE`)

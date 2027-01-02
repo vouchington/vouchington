@@ -69,6 +69,10 @@
   ],
   "excluded_writers": [
     {
+      "path": "backend/services/communities/applications/questions.mts",
+      "reason": "Rotates only the application form revision on communities. No post visibility or publication state changes."
+    },
+    {
       "path": "backend/services/data-retention/cleanup-histories-queries.mts",
       "reason": "deletes superseded RSS setting history while retaining each current feed decision; it does not change projected feed publication state"
     },
