@@ -5,6 +5,7 @@ CREATE TABLE IF NOT EXISTS url_vouch_notes (
   user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   url_id UUID NOT NULL REFERENCES urls(id) ON DELETE CASCADE,
   note TEXT NOT NULL CHECK (length(note) BETWEEN 1 AND 2000 AND note = btrim(note)),
+  created_at TIMESTAMPTZ GENERATED ALWAYS AS (uuid_extract_timestamp(id)) VIRTUAL,
   UNIQUE (user_id, url_id)
 );
 

@@ -38,7 +38,7 @@ export function streamProfile(userId: string) {
 
 export function streamVouchNotes(userId: string) {
   return createAsyncGeneratorFromCursor(sql`/* streamVouchNotes */
-    SELECT id, url_id, note FROM url_vouch_notes WHERE user_id = ${userId} ORDER BY url_id
+    SELECT id, url_id, note, created_at FROM url_vouch_notes WHERE user_id = ${userId} ORDER BY url_id
   `)
 }
 

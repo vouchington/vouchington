@@ -52,7 +52,7 @@ describe('Vouch notes', () => {
     await edit('Updated').expect(204)
     expect(await read()).toEqual({ ...first, note: 'Updated' })
     expect(await exportedNotes(user.id)).toEqual([
-      { id: first.note_id, url_id: id, note: 'Updated' },
+      { id: first.note_id, url_id: id, note: 'Updated', created_at: expect.any(Date) },
     ])
     await edit(null).expect(204)
     expect(await read()).toEqual({ ...first, note: null, note_id: null })

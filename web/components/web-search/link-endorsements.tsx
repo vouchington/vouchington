@@ -3,6 +3,7 @@
 import { PublicVouchNote } from './public-vouch-note'
 import type { MessageKey } from '@ts-shared/ui-messages'
 import { UserLink } from '@/components/users/user-link'
+import { cn } from '@/lib/utils'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import type { LinkEndorsement } from '@/types/api-responses'
 
@@ -43,7 +44,10 @@ export function LinkEndorsements({ endorsements }: { endorsements: LinkEndorseme
                     <UserLink
                       user={user}
                       tab={signal === 'vouched' ? 'vouched' : undefined}
-                      className='font-medium text-foreground hover:underline'
+                      className={cn(
+                        'font-medium text-foreground hover:underline',
+                        separate && 'inline-flex min-h-6 items-center',
+                      )}
                     />
                     {signal === 'vouched' && user.vouch_note && (
                       <PublicVouchNote
