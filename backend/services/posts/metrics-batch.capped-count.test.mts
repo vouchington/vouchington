@@ -86,19 +86,38 @@ describe('metrics-batch capped counts', () => {
     expect(reply?.updated_at).toEqual(flat.at(4))
   })
 
-  it('reads at most one row past the cap, including rows that are not public', async () => {
+  it('counts only visible replies toward the cap, for a post and for a comment', async () => {
     const user = await createTestUser()
     if (!user) throw new Error('Failed to create user')
-    const thread = await insertThread(user.id)
-    await Promise.all([thread.comment(1), thread.comment(2), thread.comment(3)])
-    await thread.comment(4, thread.rootId, { clearanceStatus: 'pending' })
+    const threadWithHidden = async (visible: number, underComment: boolean) => {
+      const thread = await insertThread(user.id)
+      const targetId = underComment ? await thread.comment(1) : thread.rootId
+      await Promise.all(Array.from({ length: visible }, (_, i) => thread.comment(2 + i, targetId)))
+      // Newer than every visible reply, so a newest-first read meets them first.
+      await Promise.all([
+        thread.comment(8, targetId, { clearanceStatus: 'pending' }),
+        thread.comment(9, targetId, { clearanceStatus: 'rejected' }),
+      ])
+      return targetId
+    }
+    const ids = await Promise.all([
+      threadWithHidden(3, false),
+      threadWithHidden(2, false),
+      threadWithHidden(3, true),
+      threadWithHidden(2, true),
+    ])
     await capAtTwo()
 
-    const [metrics] = await getPostMetricsByAnyBatch([thread.rootId])
+    const [overRoot, atRoot, overReply, atReply] = await getPostMetricsByAnyBatch(ids)
 
-    expect(metrics?.count).toEqual({ descendants: 2, children: 2 })
-    expect(metrics?.count_capped).toEqual({ descendants: true, children: true })
-    expect(metrics?.updated_at).toEqual(thread.at(3))
+    for (const metrics of [overRoot, atRoot, overReply, atReply]) {
+      expect(metrics?.count.children).toBe(2)
+    }
+    expect(overRoot?.count_capped).toEqual({ descendants: true, children: true })
+    expect(atRoot?.count_capped).toEqual({ descendants: false, children: false })
+    expect(atRoot?.count.descendants).toBe(2)
+    expect(overReply?.count_capped.children).toBe(true)
+    expect(atReply?.count_capped.children).toBe(false)
   })
 
   it('moves updated_at in a capped thread for a new reply but not an edit past the window', async () => {

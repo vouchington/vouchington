@@ -10,8 +10,6 @@ export type PostMetricsRow = {
   input_order: number
   count__descendants: string
   count__children: string
-  descendants_truncated: boolean
-  children_truncated: boolean
   updated_at: Date
   bookmarks__follow: string
   bookmarks__save: string
@@ -32,6 +30,8 @@ export function normalizePostInputs(idsOrSlugs: string[]): NormalizedPostInput[]
 }
 
 export function toPostMetrics(row: PostMetricsRow, cap: number): PostMetrics {
+  const descendants = toCappedCount(row.count__descendants, cap)
+  const children = toCappedCount(row.count__children, cap)
   const follow = toCappedCount(row.bookmarks__follow, cap)
   const save = toCappedCount(row.bookmarks__save, cap)
 
@@ -39,13 +39,10 @@ export function toPostMetrics(row: PostMetricsRow, cap: number): PostMetrics {
     __entity_type: 'post_metrics',
     id: row.id,
     count: {
-      descendants: toCappedCount(row.count__descendants, cap).count,
-      children: toCappedCount(row.count__children, cap).count,
+      descendants: descendants.count,
+      children: children.count,
     },
-    count_capped: {
-      descendants: row.descendants_truncated,
-      children: row.children_truncated,
-    },
+    count_capped: { descendants: descendants.capped, children: children.capped },
     updated_at: row.updated_at,
     bookmarks: { follow: follow.count, save: save.count },
     bookmarks_capped: { follow: follow.capped, save: save.capped },
