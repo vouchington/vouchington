@@ -12,6 +12,8 @@ const callbackRateLimiter = new RateLimiter({
 
 /** One hub delivers for many feeds from few addresses, so this limit is above the route limits. */
 export async function recordWebsubCallback(sourceIp: string): Promise<boolean> {
+  // Fail open so a counter outage cannot block hub verification and delivery. Topic and
+  // signature checks still apply. We skip outage coverage to keep shared test Valkey running.
   try {
     const { limited } = await callbackRateLimiter.addAndCheck(
       [getRateLimitIp(sourceIp)],
