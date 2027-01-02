@@ -12,8 +12,31 @@ export interface IcebergTableCommit {
   updates: Array<{ action: string } & Record<string, unknown>>
 }
 
+/** S3 Tables did not accept a commit. `reason` is the start of its answer. */
+export class IcebergCommitError extends Error {
+  override readonly name: string = 'IcebergCommitError'
+  readonly table: string
+  readonly statusCode: number
+  readonly reason: string
+
+  constructor({
+    table,
+    statusCode,
+    reason,
+  }: {
+    table: string
+    statusCode: number
+    reason: string
+  }) {
+    super('S3 Tables commit failed')
+    this.table = table
+    this.statusCode = statusCode
+    this.reason = reason
+  }
+}
+
 /** The table changed after the commit was built; build it again from the current metadata. */
-export class IcebergCommitConflictError extends Error {
+export class IcebergCommitConflictError extends IcebergCommitError {
   override readonly name = 'IcebergCommitConflictError'
 }
 
@@ -37,9 +60,13 @@ export async function commitS3TableUpdate(
   )
   const { statusCode, body } = await postSigned(url, JSON.stringify(commit))
   if (statusCode >= 200 && statusCode < 300) return
-  const message = `S3 Tables commit to ${namespace}.${name} failed with ${statusCode}: ${body.slice(0, MAX_ERROR_BODY_CHARS)}`
-  if (statusCode === 409) throw new IcebergCommitConflictError(message)
-  throw new Error(message)
+  const failure = {
+    table: `${namespace}.${name}`,
+    statusCode,
+    reason: body.slice(0, MAX_ERROR_BODY_CHARS),
+  }
+  if (statusCode === 409) throw new IcebergCommitConflictError(failure)
+  throw new IcebergCommitError(failure)
 }
 
 /** Sends through the catalog client's own request handler, so its AWS timeouts apply. */

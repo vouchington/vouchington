@@ -64,6 +64,9 @@ function metadataReader(
   }
 }
 
+const conflict = () =>
+  new IcebergCommitConflictError({ table: 'pg_vote_drift', statusCode: 409, reason: 'stale' })
+
 describe('migrateAnalyticsTables', () => {
   afterEach(() => {
     vi.unstubAllEnvs()
@@ -111,7 +114,7 @@ describe('migrateAnalyticsTables', () => {
     const missing = metadataReader(tableBucketARN, { dropColumn: 'sample_entity_id' })
     const commitTableUpdate = vi
       .fn<typeof commitS3TableUpdate>()
-      .mockRejectedValueOnce(new IcebergCommitConflictError('conflict'))
+      .mockRejectedValueOnce(conflict())
       .mockResolvedValue()
 
     await expect(
@@ -130,9 +133,8 @@ describe('migrateAnalyticsTables', () => {
   it('fails when every attempt to add a column conflicts', async () => {
     const tableBucketARN = await createNamespace()
     await migrateAnalyticsTables({ readTableMetadata: metadataReader(tableBucketARN) })
-    const commitTableUpdate = vi
-      .fn<typeof commitS3TableUpdate>()
-      .mockRejectedValue(new IcebergCommitConflictError('conflict'))
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const commitTableUpdate = vi.fn<typeof commitS3TableUpdate>().mockRejectedValue(conflict())
 
     await expect(
       migrateAnalyticsTables({
@@ -141,6 +143,9 @@ describe('migrateAnalyticsTables', () => {
       }),
     ).rejects.toBeInstanceOf(IcebergCommitConflictError)
     expect(commitTableUpdate).toHaveBeenCalledTimes(3)
+    expect(warn.mock.calls).toEqual([
+      ['analytics.pg_vote_drift: adding columns failed with status 409'],
+    ])
   })
 
   it('fails naming a drifted table after creating the missing ones, and logs no partition', async () => {

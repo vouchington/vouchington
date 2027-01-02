@@ -3,7 +3,11 @@ import { once } from 'node:events'
 import { createServer, type IncomingHttpHeaders, type Server } from 'node:http'
 import { text } from 'node:stream/consumers'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { commitS3TableUpdate, IcebergCommitConflictError } from './s3tables-iceberg.mts'
+import {
+  commitS3TableUpdate,
+  IcebergCommitConflictError,
+  IcebergCommitError,
+} from './s3tables-iceberg.mts'
 
 const input = {
   tableBucketARN: 'arn:aws:s3tables:us-west-2:test-account:bucket/analytics-test',
@@ -19,6 +23,7 @@ describe('commitS3TableUpdate', () => {
   let server: Server | undefined
 
   beforeEach(() => {
+    vi.stubEnv('AWS_PROFILE', undefined)
     vi.stubEnv('AWS_ACCESS_KEY_ID', 'test-access-key-id')
     vi.stubEnv('AWS_SECRET_ACCESS_KEY', 'test-secret-access-key')
   })
@@ -77,8 +82,15 @@ describe('commitS3TableUpdate', () => {
 
   it('names the table, status and reason of a refused commit', async () => {
     const denied = await respondWith(403, 'not authorized')
-    await expect(commitS3TableUpdate(input, { endpoint: denied.endpoint })).rejects.toThrow(
-      'S3 Tables commit to analytics.web_click failed with 403: not authorized',
+    const error = await commitS3TableUpdate(input, { endpoint: denied.endpoint }).catch(
+      (err: unknown) => err,
     )
+    expect(error).toBeInstanceOf(IcebergCommitError)
+    expect(error).not.toBeInstanceOf(IcebergCommitConflictError)
+    expect(error).toMatchObject({
+      table: 'analytics.web_click',
+      statusCode: 403,
+      reason: 'not authorized',
+    })
   })
 })

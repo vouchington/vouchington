@@ -1,5 +1,9 @@
 import { createS3Table, getS3Table, listS3Tables, readS3TableMetadata } from '@modules/aws/s3tables'
-import { commitS3TableUpdate, IcebergCommitConflictError } from '@modules/aws/s3tables-iceberg'
+import {
+  commitS3TableUpdate,
+  IcebergCommitConflictError,
+  IcebergCommitError,
+} from '@modules/aws/s3tables-iceberg'
 import { ANALYTICS_ATHENA_DATABASE } from './athena-query.mts'
 import { ANALYTICS_TABLE_DEFINITIONS } from './table-definitions.mts'
 import {
@@ -114,9 +118,12 @@ async function migrateExistingTable(
       })
       return { addedColumns: addableColumns.map(({ name }) => `${label}.${name}`), failures: [] }
     } catch (err) {
-      if (!(err instanceof IcebergCommitConflictError) || attempt >= MAX_ADD_COLUMNS_ATTEMPTS) {
-        throw err
+      if (err instanceof IcebergCommitConflictError && attempt < MAX_ADD_COLUMNS_ATTEMPTS) continue
+      // Production console output drops error messages and the table, so name both here.
+      if (err instanceof IcebergCommitError) {
+        console.warn(`${label}: adding columns failed with status ${err.statusCode}`)
       }
+      throw err
     }
   }
 }
