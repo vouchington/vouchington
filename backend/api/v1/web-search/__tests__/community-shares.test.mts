@@ -7,9 +7,14 @@ import {
   createTestRssFeedWithTiming,
   createTestTopic,
   createTestUser,
+  insertEntityRelation,
   insertTestUrl,
   insertTestUrlHostname,
 } from '@voucha/test-helpers'
+import { createLink, endorsementsOf, search } from '@voucha/test-helpers/api/web-search-links'
+import { refreshEntityRelationVoteStatsById } from '@services/elections-votes/entity-relation/refresh-stats'
+import { upsertEntityRelation } from '@services/entity-relations'
+import { entityRelationMetadatum } from '@services/entity-relations/metadata'
 import {
   sharePostWithFollowers,
   shareRssFeedItemWithFollowers,
@@ -61,5 +66,34 @@ describe('GET /api/v1/web-search?scope=community shares', () => {
 
     expect(await signals(host, urlId)).toEqual([['posted', []]])
     expect(await signals(itemQuery, item.urlId)).toBeUndefined()
+  })
+
+  it('counts a share for each upvoted link related to the post, and only those', async () => {
+    const [sharer, author, viewer] = await Promise.all([
+      createTestUser(),
+      createTestUser(),
+      createTestUser(),
+    ])
+    const [upvoted, unvoted] = await Promise.all([createLink(), createLink()])
+    const post = await createTestPost({ user: author })
+    await insertEntityRelation('relation__post__related__url', post.id, unvoted.urlId)
+    const relatedUrl = entityRelationMetadatum.find(
+      ({ subject_type, predicate, object_type }) =>
+        subject_type === 'post' && predicate === 'related' && object_type === 'url',
+    )!
+    // Adding a related link also upvotes it.
+    const [relation] = await upsertEntityRelation(author, relatedUrl, { id: post.id }, [
+      { id: upvoted.urlId },
+    ])
+    await refreshEntityRelationVoteStatsById(relation!.id!)
+    await sharePostWithFollowers(sharer, post.id)
+
+    const endorsements = async ({ host, urlId }: typeof upvoted) =>
+      endorsementsOf((await search(viewer, { scope: 'community', query: host })).results, urlId)
+    expect(await endorsements(upvoted)).toEqual([
+      ['posted', []],
+      ['shared', []],
+    ])
+    expect(await endorsements(unvoted)).toBeUndefined()
   })
 })
