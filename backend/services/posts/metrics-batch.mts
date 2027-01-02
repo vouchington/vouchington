@@ -38,6 +38,14 @@ export const getPostMetricsByAnyBatch = async (
  * Eligibility is a column, not a WHERE filter, so ineligible comments cannot extend the read. A
  * full window therefore means "at least this many": the count is flagged capped even when some of
  * the rows it read were ineligible.
+ *
+ * The reply windows read newest first. On a full window `updated_at` covers only the post and that
+ * window, so editing an older reply does not move it. The only web reader is the discussion-tab
+ * delta, which is off when capped, and native apps only decode the field.
+ *
+ * A comment always has its thread's root as `root_post_id` (`resolveCommentScope`; no constraint
+ * enforces it), so a root post whose descendant window is not full already holds all of its direct
+ * replies, and the separate reply read runs only for comments and full windows.
  */
 function buildPostMetricsBatchQuery(
   idInputs: NormalizedPostInput[],
@@ -54,57 +62,60 @@ function buildPostMetricsBatchQuery(
              unnest(${slugInputs.map(i => i.index)}::int[]) AS input_order
     ),
     id_lookups AS (
-      SELECT p.id, p.updated_at, id_input.input_order
+      SELECT p.id, p.root_post_id, p.updated_at, id_input.input_order
       FROM posts p
       JOIN id_input ON p.id = id_input.input_value
     ),
     slug_lookups AS (
-      SELECT p.id, p.updated_at, slug_input.input_order
+      SELECT p.id, p.root_post_id, p.updated_at, slug_input.input_order
       FROM posts p
       JOIN post_slugs ps ON ps.post_id = p.id
       JOIN slug_input ON ps.slug = slug_input.input_value
     ),
     combined_posts AS (
-      SELECT id, updated_at, input_order FROM id_lookups
+      SELECT id, root_post_id, updated_at, input_order FROM id_lookups
       UNION
-      SELECT id, updated_at, input_order FROM slug_lookups
+      SELECT id, root_post_id, updated_at, input_order FROM slug_lookups
     ),
     requested_posts AS (
-      SELECT DISTINCT id FROM combined_posts
+      SELECT DISTINCT id, root_post_id FROM combined_posts
     ),
     post_counts AS (
       SELECT
         requested.id,
         descendant_metrics.count AS count__descendants,
         descendant_metrics.truncated AS descendants_truncated,
-        child_metrics.count AS count__children,
-        child_metrics.truncated AS children_truncated,
+        CASE WHEN replies.in_window THEN descendant_metrics.replies ELSE child_metrics.count END
+          AS count__children,
+        NOT replies.in_window AND child_metrics.truncated AS children_truncated,
         follow_counts.count AS bookmarks__follow,
         save_counts.count AS bookmarks__save,
-        GREATEST(
-          descendant_metrics.updated_at,
-          child_metrics.updated_at,
-          older_descendants.updated_at,
-          older_children.updated_at
-        ) AS comments_updated_at
+        GREATEST(descendant_metrics.updated_at, child_metrics.updated_at) AS comments_updated_at
       FROM requested_posts requested
       CROSS JOIN LATERAL (
         SELECT
           COUNT(*) FILTER (WHERE bounded.eligible) AS count,
+          COUNT(*) FILTER (WHERE bounded.eligible AND bounded.direct_reply) AS replies,
           MAX(bounded.updated_at) FILTER (WHERE bounded.eligible) AS updated_at,
           COUNT(*) = ${probeLimit}::int AS truncated
         FROM (
-          SELECT candidate_post.updated_at, `
+          SELECT
+            candidate_post.updated_at,
+            candidate_post.parent_post_id = requested.id
+              AND candidate_post.post_type = 'comment' AS direct_reply, `
   query.append(buildPublicPostEligibilityFilter('candidate_post', 'root_post'))
   query.append(sql` AS eligible
           FROM posts candidate_post
-          JOIN posts root_post ON root_post.id = candidate_post.root_post_id
+          JOIN posts root_post ON root_post.id = requested.id
           WHERE candidate_post.root_post_id = requested.id
             AND candidate_post.id > requested.id
-          ORDER BY candidate_post.id
+          ORDER BY candidate_post.id DESC
           LIMIT ${probeLimit}
         ) bounded
       ) descendant_metrics
+      CROSS JOIN LATERAL (
+        SELECT requested.root_post_id IS NULL AND NOT descendant_metrics.truncated AS in_window
+      ) replies
       CROSS JOIN LATERAL (
         SELECT
           COUNT(*) FILTER (WHERE bounded.eligible) AS count,
@@ -117,37 +128,14 @@ function buildPostMetricsBatchQuery(
   query.append(buildPublicPostEligibilityFilter('candidate_post', 'root_post'))
   query.append(sql` AS eligible
           FROM posts candidate_post
-          JOIN posts root_post ON root_post.id = COALESCE(candidate_post.root_post_id, candidate_post.id)
-          WHERE candidate_post.parent_post_id = requested.id
+          JOIN posts root_post ON root_post.id = COALESCE(requested.root_post_id, requested.id)
+          WHERE NOT replies.in_window
+            AND candidate_post.parent_post_id = requested.id
             AND candidate_post.id > requested.id
-          ORDER BY candidate_post.id
+          ORDER BY candidate_post.id DESC
           LIMIT ${probeLimit}
         ) bounded
       ) child_metrics
-      -- Freshness stays exact: it reads past the window only for a thread that filled it.
-      CROSS JOIN LATERAL (
-        SELECT MAX(candidate_post.updated_at) AS updated_at
-        FROM posts candidate_post
-        JOIN posts root_post ON root_post.id = candidate_post.root_post_id
-        WHERE descendant_metrics.truncated
-          AND candidate_post.root_post_id = requested.id
-          AND candidate_post.id > requested.id
-          AND `)
-  query.append(buildPublicPostEligibilityFilter('candidate_post', 'root_post'))
-  query.append(sql`
-      ) older_descendants
-      CROSS JOIN LATERAL (
-        SELECT MAX(candidate_post.updated_at) AS updated_at
-        FROM posts candidate_post
-        JOIN posts root_post ON root_post.id = COALESCE(candidate_post.root_post_id, candidate_post.id)
-        WHERE child_metrics.truncated
-          AND candidate_post.parent_post_id = requested.id
-          AND candidate_post.post_type = 'comment'
-          AND candidate_post.id > requested.id
-          AND `)
-  query.append(buildPublicPostEligibilityFilter('candidate_post', 'root_post'))
-  query.append(sql`
-      ) older_children
       CROSS JOIN LATERAL (
         SELECT COUNT(*) AS count
         FROM (

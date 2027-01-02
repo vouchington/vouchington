@@ -58,7 +58,6 @@ describe('metrics-batch capped counts', () => {
     expect(exact?.updated_at).toEqual(atCap.at(2))
     expect(capped?.count).toEqual({ descendants: 2, children: 2 })
     expect(capped?.count_capped).toEqual({ descendants: true, children: true })
-    // The newest comment sorts past the counted window and still sets freshness.
     expect(capped?.updated_at).toEqual(overCap.at(3))
   })
 
@@ -91,15 +90,56 @@ describe('metrics-batch capped counts', () => {
     const user = await createTestUser()
     if (!user) throw new Error('Failed to create user')
     const thread = await insertThread(user.id)
-    await thread.comment(1, thread.rootId, { clearanceStatus: 'pending' })
-    await Promise.all([thread.comment(2), thread.comment(3), thread.comment(4)])
+    await Promise.all([thread.comment(1), thread.comment(2), thread.comment(3)])
+    await thread.comment(4, thread.rootId, { clearanceStatus: 'pending' })
     await capAtTwo()
 
     const [metrics] = await getPostMetricsByAnyBatch([thread.rootId])
 
     expect(metrics?.count).toEqual({ descendants: 2, children: 2 })
     expect(metrics?.count_capped).toEqual({ descendants: true, children: true })
-    expect(metrics?.updated_at).toEqual(thread.at(4))
+    expect(metrics?.updated_at).toEqual(thread.at(3))
+  })
+
+  it('moves updated_at in a capped thread for a new reply but not an edit past the window', async () => {
+    const user = await createTestUser()
+    if (!user) throw new Error('Failed to create user')
+    const thread = await insertThread(user.id)
+    const oldest = await thread.comment(1)
+    await Promise.all([thread.comment(2), thread.comment(3), thread.comment(4)])
+    await capAtTwo()
+
+    await updatePostUpdatedAt(oldest, thread.at(9))
+    const [edited] = await getPostMetricsByAnyBatch([thread.rootId])
+    await thread.comment(10)
+    const [replied] = await getPostMetricsByAnyBatch([thread.rootId])
+
+    expect(edited?.updated_at).toEqual(thread.at(4))
+    expect(replied?.updated_at).toEqual(thread.at(10))
+  })
+
+  it('counts direct replies the same from the descendant window and from their own read', async () => {
+    const user = await createTestUser()
+    if (!user) throw new Error('Failed to create user')
+    const thread = await insertThread(user.id)
+    const parentId = await thread.comment(1)
+    await Promise.all([
+      thread.comment(2),
+      thread.comment(3, thread.rootId, { clearanceStatus: 'pending' }),
+      thread.comment(4, parentId),
+      thread.comment(5, parentId),
+      thread.comment(6, parentId),
+    ])
+
+    const [fromWindow] = await getPostMetricsByAnyBatch([thread.rootId])
+    // A cap of 4 fills the six-row descendant window, so the replies are read on their own.
+    await profileCountConfig.waitForInitialization()
+    onTestFinished(overrideDynamicConfigFieldsForTest(profileCountConfig, { count_cap: 4 }))
+    const [fromReplyRead] = await getPostMetricsByAnyBatch([thread.rootId])
+
+    expect(fromReplyRead?.count_capped).toEqual({ descendants: true, children: false })
+    expect(fromWindow?.count.children).toBe(2)
+    expect(fromReplyRead?.count.children).toBe(fromWindow?.count.children)
   })
 
   it('caps follow and save counts separately for each post', async () => {
