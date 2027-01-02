@@ -99,6 +99,32 @@ describe('run-impacted-checks', () => {
     })
   })
 
+  it.each(['web/components/badge.tsx', 'web/storybook/badge.stories.tsx'])(
+    'checks story coverage when %s is added or deleted',
+    path => {
+      cpSync(join(fixtures, 'changed.mts.fixture'), join(repo, path), { recursive: true })
+      const storyChecks = () =>
+        run().calls.filter(call => call.startsWith('exec vouchington story-coverage '))
+      expect(storyChecks()).toHaveLength(1)
+
+      git('add', path)
+      git('-c', 'user.email=tests@voucha.ai', '-c', 'user.name=Test', 'commit', '-q', '-m', 'add')
+      git('update-ref', 'refs/remotes/origin/main', 'HEAD')
+      rmSync(join(repo, 'pnpm.log'))
+      expect(storyChecks()).toHaveLength(0)
+
+      rmSync(join(repo, path))
+      expect(storyChecks()).toHaveLength(1)
+    },
+  )
+
+  it('exits 1 when a component has no story', () => {
+    cpSync(join(fixtures, 'changed.mts.fixture'), join(repo, 'web/components/badge.tsx'), {
+      recursive: true,
+    })
+    expect(run({ FAIL_SUBCOMMAND: 'story-coverage' }).status).toBe(1)
+  })
+
   it.each(['lint', 'fmt', 'no-mistakes'])('runs every check and exits 1 when %s fails', tool => {
     copyFileSync(join(fixtures, 'changed.mts.fixture'), join(repo, 'changed.mts'))
     const result = run({ FAIL_SUBCOMMAND: tool })
