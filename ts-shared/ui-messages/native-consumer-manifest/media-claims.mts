@@ -79,6 +79,21 @@ export const MEDIA_CLAIMS = [
   { key: 'shared.hackerNews.seenOnCount', consumers: ['dotnet', 'swift'] },
   { key: 'shared.hackerNews.seenOnHeading', consumers: ['dotnet', 'swift'] },
   { key: 'shared.hackerNews.storySummary', consumers: ['dotnet', 'swift'] },
+  {
+    key: 'extracted.feed.feedViewToggle.card_be3702e3',
+    consumers: ['dotnet', 'swift'],
+    pending: true,
+  },
+  {
+    key: 'extracted.feed.feedViewToggle.compact_99452646',
+    consumers: ['dotnet', 'swift'],
+    pending: true,
+  },
+  {
+    key: 'extracted.shared.viewModeDropdown.view_dcc839a4',
+    consumers: ['dotnet', 'swift'],
+    pending: true,
+  },
   { key: 'shared.newsReadingView.inline', consumers: ['dotnet', 'swift'], pending: true },
   { key: 'shared.rssFeedDeletion.accepted', consumers: ['dotnet', 'swift'] },
   { key: 'shared.rssFeedDeletion.blockedByAdminImports', consumers: ['dotnet', 'swift'] },
