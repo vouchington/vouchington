@@ -16,10 +16,16 @@ export function createMembershipPurchaseIntent(
   provider: MembershipPurchaseProvider,
   productId: string,
   idempotencyKey: string,
+  applicationId?: string,
 ): Promise<MembershipPurchaseIntentResponseBody> {
   return clientApi.post<MembershipPurchaseIntentResponseBody>(
     '/api/v1/membership-purchase-intents',
-    { provider, product_id: productId, idempotency_key: idempotencyKey },
+    {
+      provider,
+      product_id: productId,
+      idempotency_key: idempotencyKey,
+      ...(applicationId && { application_id: applicationId }),
+    },
   )
 }
 

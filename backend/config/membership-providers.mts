@@ -28,3 +28,14 @@ export function getMembershipProviderContext(
     throw new Error(`${variable} is required in production`)
   return { environment, applicationId: configured ?? DEFAULT_APPLICATION_IDS[provider] }
 }
+
+/** macOS is an independent App Store listing. Only configured bundles can verify evidence. */
+export function getAppleMembershipContexts(
+  ios = getMembershipProviderContext('apple_app_store'),
+): MembershipProviderContext[] {
+  const applicationId = process.env.APPLE_MACOS_APP_STORE_APPLICATION_ID
+  if (!applicationId) return [ios]
+  if (applicationId === ios.applicationId || applicationId.trim() !== applicationId)
+    throw new Error('Apple membership bundles must be distinct and nonempty')
+  return [ios, { applicationId, environment: ios.environment }]
+}

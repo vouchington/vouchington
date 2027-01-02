@@ -129534,6 +129534,7 @@
       "migratedFrom": ["predecessor-issue#7880"],
       "path": "/api/v1/membership-purchase-intents",
       "requestBody": {
+        "application_id": "ai.voucha.ios",
         "idempotency_key": "00000000-0000-7000-8000-000000000803",
         "product_id": "00000000-0000-7000-8000-000000000701",
         "provider": "apple_app_store"
@@ -129660,6 +129661,7 @@
       "migratedFrom": ["predecessor-issue#7880"],
       "path": "/api/v1/membership-purchase-intents",
       "requestBody": {
+        "application_id": "ai.voucha.ios",
         "idempotency_key": "00000000-0000-7000-8000-000000000811",
         "product_id": "00000000-0000-7000-8000-000000000701",
         "provider": "apple_app_store"
@@ -129675,6 +129677,36 @@
         "caseFile": "backend/test-helpers/api-fixtures/native-membership-cases.mts"
       },
       "status": 409
+    },
+    {
+      "auth": "fixture-user",
+      "backendResponseContractKey": "POST:/api/v1/membership-verifications",
+      "bodyFile": "responses/native.memberships.verification.restore.macos.json",
+      "consumers": ["swift-core", "swift-ui", "dotnet-core"],
+      "id": "native.memberships.verification.restore.macos",
+      "method": "POST",
+      "migratedFrom": ["predecessor-issue#11798"],
+      "path": "/api/v1/membership-verifications",
+      "pending": true,
+      "requestBody": {
+        "application_id": "ai.voucha.macos",
+        "evidence": {
+          "signed_transaction_info": "fixture-macos-transaction"
+        },
+        "idempotency_key": "00000000-0000-7000-8000-000000000829",
+        "provider": "apple_app_store"
+      },
+      "responseSchema": {
+        "hash": "08ac2e8bfabfed6d229f110120c54edbed04354659d4a4b7e9f39ebdcfcef2e4",
+        "key": "native.memberships.verification.restore.macos"
+      },
+      "route": {
+        "routeTemplate": "/api/v1/membership-verifications"
+      },
+      "source": {
+        "caseFile": "backend/test-helpers/api-fixtures/native-membership-cases.mts"
+      },
+      "status": 202
     },
     {
       "auth": "none",
@@ -129707,6 +129739,7 @@
       "migratedFrom": ["predecessor-issue#7880"],
       "path": "/api/v1/membership-purchase-intents",
       "requestBody": {
+        "application_id": "ai.voucha.macos",
         "idempotency_key": "00000000-0000-7000-8000-000000000827",
         "product_id": "00000000-0000-7000-8000-000000000701",
         "provider": "apple_app_store"
@@ -129733,6 +129766,7 @@
       "migratedFrom": ["predecessor-issue#7880"],
       "path": "/api/v1/membership-verifications",
       "requestBody": {
+        "application_id": "ai.voucha.ios",
         "evidence": {
           "signed_transaction_info": "fixture-signed-transaction"
         },

@@ -27,6 +27,12 @@ export async function insertPurchaseIntent(
       INNER JOIN membership_provider_products mapping ON mapping.membership_product_id = product.id
       INNER JOIN membership_provider_contexts context
         ON context.id = mapping.membership_provider_context_id
+        AND (context.provider <> 'apple_app_store' OR NOT EXISTS (
+          SELECT 1 FROM membership_provider_products other
+          WHERE other.membership_product_id = product.id
+            AND other.membership_provider_context_id = context.id
+            AND other.retired_at IS NULL AND other.id <> mapping.id
+        ))
       WHERE product.id = ${options.productId}
         AND NOT EXISTS (
           SELECT 1 FROM membership_purchase_intents previous

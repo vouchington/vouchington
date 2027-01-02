@@ -14,6 +14,7 @@ import type { ApiUuidContract } from '../../request-contract-types.mts'
 type MembershipPurchaseIntentRequestBody = {
   provider: MembershipPurchaseProvider
   product_id: ApiUuidContract
+  application_id?: string
   idempotency_key: ApiUuidContract
 }
 
@@ -29,6 +30,7 @@ app.route('/api/v1/membership-purchase-intents').post(async (ctx: Context) => {
       ...(currentUser.email_address ? { email: currentUser.email_address } : {}),
       provider: body.provider,
       productId: body.product_id,
+      ...(body.application_id !== undefined ? { applicationId: body.application_id } : {}),
       idempotencyKey: body.idempotency_key,
     })
   } catch (err) {

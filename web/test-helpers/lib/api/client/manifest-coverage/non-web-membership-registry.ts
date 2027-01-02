@@ -24,6 +24,7 @@ export function createNonWebMembershipEndpointRegistry(
         'apple_app_store',
         '00000000-0000-7000-8000-000000000701',
         '00000000-0000-7000-8000-000000000803',
+        'ai.voucha.ios',
       ),
     ),
     'native.memberships.plans.macos': endpointFromClientHelper(() => fetchPlans()),
@@ -32,6 +33,7 @@ export function createNonWebMembershipEndpointRegistry(
         'apple_app_store',
         '00000000-0000-7000-8000-000000000701',
         '00000000-0000-7000-8000-000000000827',
+        'ai.voucha.macos',
       ),
     ),
     'native.memberships.purchase-intent.google.default': endpointFromClientHelper(() =>
@@ -60,13 +62,25 @@ export function createNonWebMembershipEndpointRegistry(
         'apple_app_store',
         '00000000-0000-7000-8000-000000000701',
         '00000000-0000-7000-8000-000000000811',
+        'ai.voucha.ios',
       ),
     ),
+    'native.memberships.verification.restore.macos': {
+      method: 'POST',
+      path: '/api/v1/membership-verifications',
+      requestBody: {
+        provider: 'apple_app_store',
+        application_id: 'ai.voucha.macos',
+        idempotency_key: '00000000-0000-7000-8000-000000000829',
+        evidence: { signed_transaction_info: 'fixture-macos-transaction' },
+      },
+    },
     'native.memberships.verification.pending.default': {
       method: 'POST',
       path: '/api/v1/membership-verifications',
       requestBody: {
         provider: 'apple_app_store',
+        application_id: 'ai.voucha.ios',
         purchase_intent_id: '00000000-0000-7000-8000-000000000803',
         idempotency_key: '00000000-0000-7000-8000-000000000807',
         evidence: { signed_transaction_info: 'fixture-signed-transaction' },

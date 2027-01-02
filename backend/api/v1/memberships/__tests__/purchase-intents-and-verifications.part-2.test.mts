@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { describe, it, onTestFinished } from 'vitest'
+import { describe, it, onTestFinished, vi, beforeEach, afterEach } from 'vitest'
 import { membershipBillingControls } from '@services/memberships/purchase-controls'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { createRequest } from '@voucha/test-helpers/api/server'
@@ -11,6 +11,11 @@ import {
 } from '@voucha/test-helpers'
 
 describe('membership purchase intent and verification failures', () => {
+  beforeEach(() => {
+    vi.stubEnv('APPLE_APP_STORE_APPLICATION_ID', `fixture.ios.${randomUUID()}`)
+  })
+  afterEach(() => vi.unstubAllEnvs())
+
   it('rejects disabled provider purchase intents', async () => {
     const user = await createTestUser()
     const request = createRequest()
@@ -129,7 +134,7 @@ async function createApplePurchaseRequest() {
     membershipProductId: sku.id,
     provider: 'apple_app_store',
     environment: 'test',
-    applicationId: 'ai.voucha.ios',
+    applicationId: process.env['APPLE_APP_STORE_APPLICATION_ID']!,
     providerProductId: `voucha.plus.monthly.${randomUUID()}`,
   })
   const request = createRequest()

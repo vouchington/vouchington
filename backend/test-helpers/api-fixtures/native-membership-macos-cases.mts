@@ -2,8 +2,7 @@ import { predecessorIssue } from './predecessor-issue.mts'
 import { responseBody } from './static-response-bodies.mts'
 import type { ApiFixtureCase } from './types.mts'
 
-// A deployment selects one Apple application context. Keep this example separate
-// so the default catalog still represents the iOS deployment.
+// Both Apple listings share one canonical plan and billing interval.
 const plans = responseBody('native.memberships.plans.default') as {
   products: { id: string; providers: { provider: string }[] }[]
 }
@@ -12,6 +11,24 @@ const intentId = '00000000-0000-7000-8000-000000000826'
 const storeId = 'voucha.macos.plus.monthly'
 
 export const nativeMembershipMacosCases: ApiFixtureCase[] = [
+  {
+    id: 'native.memberships.verification.restore.macos',
+    method: 'POST',
+    path: '/api/v1/membership-verifications',
+    route: { routeTemplate: '/api/v1/membership-verifications' },
+    requestBody: {
+      provider: 'apple_app_store',
+      application_id: 'ai.voucha.macos',
+      idempotency_key: '00000000-0000-7000-8000-000000000829',
+      evidence: { signed_transaction_info: 'fixture-macos-transaction' },
+    },
+    auth: 'fixture-user',
+    status: 202,
+    body: responseBody('native.memberships.verification.pending.default'),
+    consumers: ['swift-core', 'swift-ui', 'dotnet-core'],
+    pending: true,
+    migratedFrom: [predecessorIssue(11798)],
+  },
   {
     id: 'native.memberships.plans.macos',
     method: 'GET',
@@ -23,9 +40,9 @@ export const nativeMembershipMacosCases: ApiFixtureCase[] = [
       ...plans,
       products: plans.products.map(product => ({
         ...product,
-        providers: product.providers.map(mapping =>
+        providers: product.providers.flatMap(mapping =>
           product.id === productId && mapping.provider === 'apple_app_store'
-            ? { ...mapping, application_id: 'ai.voucha.macos', product_id: storeId }
+            ? [mapping, { ...mapping, application_id: 'ai.voucha.macos', product_id: storeId }]
             : mapping,
         ),
       })),
@@ -40,6 +57,7 @@ export const nativeMembershipMacosCases: ApiFixtureCase[] = [
     route: { routeTemplate: '/api/v1/membership-purchase-intents' },
     requestBody: {
       provider: 'apple_app_store',
+      application_id: 'ai.voucha.macos',
       product_id: productId,
       idempotency_key: '00000000-0000-7000-8000-000000000827',
     },

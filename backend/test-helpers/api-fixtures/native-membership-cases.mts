@@ -54,6 +54,7 @@ export const nativeMembershipApiFixtureCases: ApiFixtureCase[] = [
     route: { routeTemplate: '/api/v1/membership-purchase-intents' },
     requestBody: {
       provider: 'apple_app_store',
+      application_id: 'ai.voucha.ios',
       product_id: membershipProductId,
       idempotency_key: membershipPurchaseIntentId,
     },
@@ -130,6 +131,7 @@ export const nativeMembershipApiFixtureCases: ApiFixtureCase[] = [
     route: { routeTemplate: '/api/v1/membership-purchase-intents' },
     requestBody: {
       provider: 'apple_app_store',
+      application_id: 'ai.voucha.ios',
       product_id: membershipProductId,
       idempotency_key: '00000000-0000-7000-8000-000000000811',
     },

@@ -9,6 +9,7 @@ const submissions = [
     id: 'native.memberships.verification.pending.default',
     requestBody: {
       provider: 'apple_app_store',
+      application_id: 'ai.voucha.ios',
       purchase_intent_id: '00000000-0000-7000-8000-000000000803',
       idempotency_key: '00000000-0000-7000-8000-000000000807',
       evidence: { signed_transaction_info: 'fixture-signed-transaction' },

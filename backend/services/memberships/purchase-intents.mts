@@ -1,7 +1,7 @@
 import { beginTransaction, write, type QueryExecutor } from '@data-stores/psql'
 import { createCodedError } from '@vouchington/sentry'
 import { INVALID_INPUT, SERVICE_UNAVAILABLE } from '@modules/on-error/error-codes'
-import { getMembershipProviderContext } from '@voucha/config/membership-providers'
+import { purchaseContext } from './purchase-context.mts'
 import sql from 'sql-template-strings'
 import { getDirectMembershipSourceAdmission } from './direct-source-authority.mts'
 import {
@@ -25,6 +25,7 @@ type PurchaseStart = {
   email?: string
   provider: MembershipPurchaseProvider
   productId: string
+  applicationId?: string
   idempotencyKey: string
 }
 
@@ -66,7 +67,12 @@ async function startPurchase(
   options: PurchaseStart,
   mayReplace: boolean,
 ): Promise<MembershipPurchaseIntent> {
-  const fingerprint = createMembershipPurchaseIntentFingerprint(options.provider, options.productId)
+  const providerContext = purchaseContext(options.provider, options.applicationId)
+  const fingerprint = createMembershipPurchaseIntentFingerprint(
+    options.provider,
+    options.productId,
+    options.provider === 'apple_app_store' ? providerContext : undefined,
+  )
   const existing = await getPurchaseIntent(options.userId, options.idempotencyKey)
   if (existing) {
     assertMatchingPurchaseIntent(existing, fingerprint)
@@ -81,7 +87,7 @@ async function startPurchase(
       SERVICE_UNAVAILABLE,
     )
 
-  const { row, inserted, open } = await reservePurchaseIntent(options, fingerprint)
+  const { row, inserted, open } = await reservePurchaseIntent(options, fingerprint, providerContext)
   if (open) {
     const continued = await continueOrCloseOpenCheckout(row, {
       sameProduct: row.request_fingerprint === fingerprint,
@@ -125,8 +131,8 @@ async function admitCheckoutResume(
 async function reservePurchaseIntent(
   options: PurchaseStart,
   fingerprint: string,
+  providerContext: ReturnType<typeof purchaseContext>,
 ): Promise<{ row: PurchaseIntentRow; inserted: boolean; open: boolean }> {
-  const providerContext = getMembershipProviderContext(options.provider)
   await using query = await beginTransaction()
   const findCandidate = () => getPurchaseIntent(options.userId, options.idempotencyKey, { query })
   let candidate = await findCandidate()
