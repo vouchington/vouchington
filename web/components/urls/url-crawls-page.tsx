@@ -6,6 +6,7 @@ import { usePaginatedList } from '@/hooks/use-paginated-list'
 import { urlCrawlHref } from '@/lib/links/entity-href'
 import { mergePageResultsById } from '@ts-shared/utils/collections'
 import type { CrawlListResponseBody } from '@/types/api-responses'
+import { TableScrollRegion } from '@/components/ui/table-scroll-region'
 import { useTranslations } from '@/lib/i18n/use-translations'
 
 const crawlDateFormatter = new Intl.DateTimeFormat('en-US', {
@@ -39,7 +40,10 @@ export function UrlCrawlsPage({ data, urlId, url }: UrlCrawlsPageProps) {
       clearError={clearError}
       resetKey={resetKey}
     >
-      <div className='overflow-hidden bg-card shadow-sm dark:shadow-none sm:rounded-lg'>
+      <TableScrollRegion
+        aria-label={t('extracted.manageSource.crawlHistorySection.crawlHistory_a878daa5')}
+        className='bg-card shadow-sm dark:shadow-none sm:rounded-lg'
+      >
         <table className='min-w-full divide-y divide-border'>
           <thead className='bg-muted/50'>
             <tr>
@@ -99,7 +103,7 @@ export function UrlCrawlsPage({ data, urlId, url }: UrlCrawlsPageProps) {
             ))}
           </tbody>
         </table>
-      </div>
+      </TableScrollRegion>
     </InfiniteScroll>
   )
 }

@@ -1,7 +1,7 @@
 id: web-no-raw-scrollable-table
 language: Tsx
 severity: error
-message: 'Use TableScrollRegion with a translated name so keyboard users can focus and scroll the table.'
+message: 'Use TableScrollRegion with a translated name so keyboard users can focus and scroll the table. A box that hides its overflow cuts off the last columns on a phone or when zoomed in.'
 files:
   - 'web/**/*.tsx'
 rule:
@@ -11,7 +11,7 @@ rule:
         kind: jsx_opening_element
         has:
           kind: jsx_attribute
-          regex: '(?s)^className\s*=.*\boverflow-(x-)?auto\b'
+          regex: '(?s)^className\s*=.*\boverflow-(x-)?(auto|hidden|clip)\b'
     - has:
         any:
           - pattern: <table $$$>$$$</table>
@@ -23,6 +23,10 @@ examples:
     file: 'web/components/a.tsx'
   - code: |
       <div className='overflow-x-auto rounded'><table className='w-full'><tbody /></table></div>
+    isValid: false
+    file: 'web/components/a.tsx'
+  - code: |
+      <div className='overflow-hidden rounded-md border'><table className='w-full'><tbody /></table></div>
     isValid: false
     file: 'web/components/a.tsx'
   - code: |

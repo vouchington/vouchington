@@ -45,7 +45,7 @@ export function CopyrightEuDisputeSettlements({
           {[...referrals.values()].map(referral => (
             <li
               key={referral.id}
-              className='rounded border p-3'
+              className='rounded border p-4'
             >
               <p>{referral.body_name}</p>
               <p>Referred {formatUtcDate(referral.referred_at, uiLocale)}</p>

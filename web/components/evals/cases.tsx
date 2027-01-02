@@ -69,7 +69,7 @@ export function AddCase({
       <DialogTrigger asChild>
         <Button type='button'>{t('evals.addCase')}</Button>
       </DialogTrigger>
-      <DialogContent className='max-h-[90dvh] overflow-y-auto'>
+      <DialogContent>
         <DialogTitle>{t('evals.newCase')}</DialogTitle>
         <DialogDescription>{t('evals.chooseASourceAndDescribeTheExpected')}</DialogDescription>
         <fieldset

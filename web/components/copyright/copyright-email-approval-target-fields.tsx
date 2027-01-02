@@ -120,7 +120,7 @@ export function CopyrightEmailApprovalTargetFields({
 
   return groups.map((target, index) => (
     <div
-      className='space-y-2 rounded border p-3'
+      className='space-y-2 rounded border p-4'
       key={target.id}
     >
       <p className='text-sm font-medium'>Hosted material {index + 1}</p>

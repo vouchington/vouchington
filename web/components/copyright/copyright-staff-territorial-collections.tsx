@@ -73,10 +73,7 @@ export function CopyrightStaffTerritorialCollections(props: Props) {
         if (!open) props.onClose()
       }}
     >
-      <DialogContent
-        className='max-h-[90vh] overflow-y-auto'
-        data-pw='copyright-staff-territorial-details-dialog'
-      >
+      <DialogContent data-pw='copyright-staff-territorial-details-dialog'>
         <DialogHeader>
           <DialogTitle>Deliveries, complaints and settlements</DialogTitle>
           <DialogDescription>

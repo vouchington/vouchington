@@ -71,7 +71,7 @@ export default function DynamicConfigPage() {
                 type='button'
                 variant='ghost'
                 onClick={() => state.selectNamespace(namespace.namespace)}
-                className={`h-auto w-full min-w-0 flex-col items-start justify-start gap-0.5 whitespace-normal rounded-none border-b px-3 py-3 text-left last:border-b-0 hover:bg-muted/50 ${
+                className={`h-auto w-full min-w-0 flex-col items-start justify-start gap-0.5 whitespace-normal rounded-none border-b px-4 py-3 text-left last:border-b-0 hover:bg-muted/50 ${
                   namespace.namespace === state.activeNamespace ? 'bg-muted' : ''
                 }`}
                 data-pw='dynamic-config-namespace-button'

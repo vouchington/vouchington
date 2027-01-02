@@ -57,7 +57,7 @@ export function CopyrightEuNoticeDetail({
             {notice.targets.map(target => (
               <li
                 key={target.id}
-                className='rounded border p-3'
+                className='rounded border p-4'
               >
                 {target.hosted_use_url ? (
                   <TextLink

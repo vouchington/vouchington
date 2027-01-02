@@ -51,7 +51,7 @@ export function CopyrightStaffTerritorialSettlementRecord({
   const [decidedAt, setDecidedAt] = useState(() => dateForInput())
   const [implementedAt, setImplementedAt] = useState(() => dateForInput())
   return (
-    <article className='space-y-3 rounded border p-3'>
+    <article className='space-y-3 rounded border p-4'>
       <div className='space-y-1 text-sm'>
         <h4 className='font-medium'>{referral.body_name}</h4>
         <p>

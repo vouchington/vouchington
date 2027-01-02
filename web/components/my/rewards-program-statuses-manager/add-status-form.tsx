@@ -24,7 +24,7 @@ export function AddStatusForm({
   const t = useTranslations()
   return (
     <form
-      className='space-y-3 rounded-md border p-3 sm:p-4'
+      className='space-y-3 rounded-md border px-4 py-3 sm:py-4'
       onSubmit={e => {
         e.preventDefault()
         if (loading || !newStatusId) return

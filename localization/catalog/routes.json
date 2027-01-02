@@ -90732,6 +90732,7 @@
 {"alias":"extracted.components.asideDrawer.toggleSidebarShortcuthint_f1704b4a","consumer":"web","pattern":"/url/[urlValue]"},
 {"alias":"extracted.feed.manageCategoriesMenuItem.loading_47d2a515","consumer":"web","pattern":"/url/[urlValue]"},
 {"alias":"extracted.landingPagesManager.itemPickerAddType.url_e7a241de","consumer":"web","pattern":"/url/[urlValue]"},
+{"alias":"extracted.manageSource.crawlHistorySection.crawlHistory_a878daa5","consumer":"web","pattern":"/url/[urlValue]"},
 {"alias":"extracted.ui.breadcrumb.breadcrumb_d6dc6b5e","consumer":"web","pattern":"/url/[urlValue]"},
 {"alias":"extracted.urls.urlAdminAside.hostname_2db53355","consumer":"web","pattern":"/url/[urlValue]"},
 {"alias":"extracted.urls.urlAdminAside.url_e7a241de","consumer":"web","pattern":"/url/[urlValue]"},

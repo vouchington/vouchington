@@ -18,7 +18,7 @@ export function CopyrightNoticeStatements({
       {statements.map(statement => (
         <article
           key={statement.id}
-          className='rounded border p-3'
+          className='rounded border p-4'
         >
           <p className='text-sm text-muted-foreground'>
             {statement.state === 'failed'

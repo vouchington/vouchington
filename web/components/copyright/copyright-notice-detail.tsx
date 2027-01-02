@@ -59,7 +59,7 @@ export function CopyrightNoticeDetailView({
           {notice.targets.map(target => (
             <li
               key={target.id}
-              className='rounded border p-3'
+              className='rounded border p-4'
             >
               <p className='text-sm font-medium'>{copyrightImageSurfaceLabel(target.surface)}</p>
               {target.hosted_use_url ? (

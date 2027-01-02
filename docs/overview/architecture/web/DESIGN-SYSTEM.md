@@ -31,11 +31,23 @@ Every left and right margin is 16px (`4` on the Tailwind scale), so edges line u
 
 - **Links and buttons** without a border keep their own padding, which is the area to click. One that stands on its own line takes the same negative margin (`-ml-2 px-2`), so its text lines up.
 
-Three checks keep this true:
+These checks keep this true:
 
-- The `web-box-padding` lint rule rejects side padding above 16px in `web/`.
+- The `web-box-padding` lint rule rejects side padding above 16px in `web/`. Less is allowed for a small box inside another, which lint cannot recognize, so `readMarginViolations` also reports a full-width bordered box on the page itself whose text starts closer than 16px to its edge.
 - `readMarginViolations` measures the rendered page edges, the aside gap, each block stacked down the page and the padding that nested boxes add up to. The route sweep runs it on every page it opens, at 320px, 1280px and 1760px, and the accessibility suite runs it on the pages an administrator opens. Lint cannot see doubled padding, and the 1760px window shows a column that stops growing too early or a narrower block centered inside it.
 - `playwright/tests/layout/margins.spec.mts` measures more window widths on `/news`, the article dialog and the sidebar footer. Other dialogs are checked by lint only.
+
+## Zoom
+
+Browser zoom gives the page a smaller window: a 1280x720 window is 640x360 at 200% and 320x180 at 400%. Nothing may be cut off or out of reach at either size.
+
+- **Never block zoom.** The viewport sets no `maximum-scale` or `user-scalable`, and no shortcut takes over Ctrl with plus, minus or the wheel.
+- **Popups scroll.** The shared dialog, alert, popover, menu, select and hover card stop at the window height and scroll inside. A popup does not turn that off with `overflow-hidden`.
+- **Bars that stay on screen** leave at least half of the height to the page.
+- **Tables scroll sideways** in `TableScrollRegion`. A box with `overflow-hidden` cuts off their last columns (`web-no-raw-scrollable-table`).
+- **CSS variables in a class** need `var()`, as in `max-h-[var(--name)]`. Without it Tailwind 4 writes invalid CSS and the limit is silently missing (`web-css-variable-needs-var`).
+
+The route sweep checks the width of every page at 320px. `playwright/tests/layout/zoom.spec.mts` opens popups and the cookie banner at 320x180 and checks that every control can be reached.
 
 ## What NOT to Do
 

@@ -32,6 +32,13 @@ export function readInsetBlocks(main: Element): string[] {
     element.matches('[data-pw="my-page-shell"][data-centered]') &&
     Math.abs(px(style.marginLeft) - px(style.marginRight)) <= 1
 
+  const report = (element: Element, left: number, right: number) => {
+    const text = element.textContent?.trim().slice(0, 40) || element.className
+    violations.add(
+      `block is inset by ${Math.round(left)}px left, ${Math.round(right)}px right: ${text}`,
+    )
+  }
+
   const visit = (parent: Element, outerLeft: number, outerRight: number) => {
     for (const child of parent.children) {
       const style = getComputedStyle(child)
@@ -47,10 +54,7 @@ export function readInsetBlocks(main: Element): string[] {
         outerRight + (centredShell ? 0 : px(style.marginRight)) + (box ? 0 : px(style.paddingRight))
       const block = /^(?:block|flow-root|list-item|flex|grid|table)$/.test(style.display)
       if (block && Math.min(left, right) > 1 && !child.matches('a, button')) {
-        const text = child.textContent?.trim().slice(0, 40) || child.className
-        violations.add(
-          `block is inset by ${Math.round(left)}px left, ${Math.round(right)}px right: ${text}`,
-        )
+        report(child, left, right)
         continue
       }
       if (!block || box || child.matches('table')) continue
@@ -62,8 +66,14 @@ export function readInsetBlocks(main: Element): string[] {
       const item = [...child.children].find(
         part => part.getBoundingClientRect().width > half || part.querySelector('h1'),
       )
-      // The other items may reach the edges, so the main one is measured from its own.
-      if (item && shown(item) && !isBox(getComputedStyle(item))) visit(item, 0, 0)
+      if (!item || !shown(item)) continue
+      const itemStyle = getComputedStyle(item)
+      if (isBox(itemStyle) || item.matches('a, button')) continue
+      // The other items may reach the edges, so the main one is measured from its own box.
+      const itemLeft = px(itemStyle.paddingLeft)
+      const itemRight = px(itemStyle.paddingRight)
+      if (Math.min(itemLeft, itemRight) > 1) report(item, itemLeft, itemRight)
+      else visit(item, itemLeft, itemRight)
     }
   }
   const aside = [...column.querySelectorAll('[data-pw="page-content-wrapper"] > aside')].find(shown)

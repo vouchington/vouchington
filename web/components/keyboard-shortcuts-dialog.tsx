@@ -47,7 +47,7 @@ export function KeyboardShortcutsDialog({
       open={open}
       onOpenChange={onOpenChange}
     >
-      <DialogContent className='max-h-[90dvh] overflow-y-auto sm:max-w-md'>
+      <DialogContent className='sm:max-w-md'>
         <DialogHeader>
           <DialogTitle data-pw='keyboard-shortcuts-title'>
             {title ?? t('extracted.navigation.derivePageShortcuts.keyboardShortcuts_59cdaa26')}

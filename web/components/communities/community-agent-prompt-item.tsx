@@ -130,7 +130,7 @@ export function CommunityAgentPromptItem({ prompt, communitySlug, onPromptUpdate
   return (
     <div
       ref={rowFocus}
-      className='rounded-md border p-3 space-y-2'
+      className='rounded-md border p-4 space-y-2'
       data-pw='community-agent-prompt-item'
     >
       <div

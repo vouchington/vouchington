@@ -54,7 +54,7 @@ export function CategoryList({
           key={category.id}
           // A read-only row has nothing to focus.
           data-focus-row={category.can_manage === false ? undefined : category.id}
-          className='rounded-md border p-3 sm:p-4'
+          className='rounded-md border px-4 py-3 sm:py-4'
         >
           {editingId === category.id && category.can_manage !== false ? (
             <CategoryEditForm

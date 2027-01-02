@@ -61,7 +61,7 @@ export function CopyrightStaffTerritorialReferralFields({
     (party === 'notifier' || !!referredByUserId)
   return (
     <form
-      className='space-y-3 rounded border p-3'
+      className='space-y-3 rounded border p-4'
       onSubmit={event => {
         event.preventDefault()
         if (!canSubmit) return

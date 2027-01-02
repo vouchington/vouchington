@@ -7,6 +7,7 @@ import { usePaginatedList, type PaginatedListParams } from '@/hooks/use-paginate
 import { domainHref } from '@/lib/links/entity-href'
 import { mergePageResultsById } from '@ts-shared/utils/collections'
 import type { UrlListResponseBody } from '@/types/api-responses'
+import { TableScrollRegion } from '@/components/ui/table-scroll-region'
 import { useTranslations } from '@/lib/i18n/use-translations'
 
 interface UrlListPageProps {
@@ -32,7 +33,10 @@ export function UrlListPage({ data, nextPageParams }: UrlListPageProps) {
       clearError={clearError}
       resetKey={resetKey}
     >
-      <div className='overflow-hidden bg-card shadow-sm dark:shadow-none sm:rounded-lg'>
+      <TableScrollRegion
+        aria-label={t('extracted.urls.page.urls_1240054e')}
+        className='bg-card shadow-sm dark:shadow-none sm:rounded-lg'
+      >
         <table className='min-w-full divide-y divide-border'>
           <thead className='bg-muted/50'>
             <tr>
@@ -93,7 +97,7 @@ export function UrlListPage({ data, nextPageParams }: UrlListPageProps) {
             ))}
           </tbody>
         </table>
-      </div>
+      </TableScrollRegion>
     </InfiniteScroll>
   )
 }

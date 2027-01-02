@@ -57,7 +57,7 @@ export function CopyrightStaffCorrespondence({ notice }: { notice: CopyrightStaf
   const t = useTranslations()
   return notice.email_correspondence.map(correspondence => (
     <section
-      className='rounded border p-3 text-sm'
+      className='rounded border p-4 text-sm'
       key={`${correspondence.kind}-${correspondence.reviewed_at}-${correspondence.submission_id}`}
     >
       <h3 className='font-medium'>

@@ -140,7 +140,7 @@ export function CardsManager({ initialData }: { initialData: ListResponse<Indivi
               key={card.id}
               data-focus-row={card.id}
               onFocusCapture={() => removals.focus(card.id)}
-              className='rounded-md border p-3 sm:p-4'
+              className='rounded-md border px-4 py-3 sm:py-4'
             >
               {edits.editingId === card.id ? (
                 <CardEditFormView

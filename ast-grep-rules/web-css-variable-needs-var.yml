@@ -1,0 +1,30 @@
+id: web-css-variable-needs-var
+language: Tsx
+severity: error
+message: 'Write the variable as max-h-[var(--name)]. Tailwind 4 emits [--name] as it is, which is not valid CSS, so the browser drops the whole declaration.'
+files:
+  - '**/web/{app,components,lib}/**/*.{ts,tsx}'
+ignores:
+  - '**/*.{test,spec,stories,story}.{ts,tsx}'
+  - '**/{__tests__,test-helpers,storybook}/**'
+rule:
+  kind: string_fragment
+  # A class that sets a variable, such as [--gap:4px], starts with the bracket.
+  regex: '[a-z]-\[--[a-zA-Z0-9-]+\]'
+examples:
+  - code: |
+      <div className='max-h-[--radix-select-content-available-height]' />
+    isValid: false
+    file: 'web/components/a.tsx'
+  - code: |
+      <div className={cn('sm:w-[--sidebar-width]', className)} />
+    isValid: false
+    file: 'web/components/a.tsx'
+  - code: |
+      <div className='max-h-[var(--radix-select-content-available-height)]' />
+    isValid: true
+    file: 'web/components/a.tsx'
+  - code: |
+      <div className='[--gap:4px] w-[calc(var(--sidebar-width)-1rem)]' />
+    isValid: true
+    file: 'web/components/a.tsx'

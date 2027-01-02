@@ -55,7 +55,7 @@ export function Results({ detail, run }: { detail: Detail; run: HistoryItem }) {
         )}
       </div>
       {detail.failures.length > 0 && (
-        <div className='rounded-md border border-destructive p-3 text-destructive wrap-anywhere'>
+        <div className='rounded-md border border-destructive p-4 text-destructive wrap-anywhere'>
           <strong>{t('evals.attemptErrors')}</strong>
           {detail.failures.map(reason => (
             <p key={reason}>{reason}</p>

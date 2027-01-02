@@ -30,7 +30,7 @@ export function DynamicConfigHistory({ history }: { history: DynamicConfigHistor
             {history.map(entry => (
               <div
                 key={entry.id}
-                className='min-w-0 rounded-md border p-3'
+                className='min-w-0 rounded-md border p-4'
                 data-pw='dynamic-config-history-entry'
               >
                 <div className='flex flex-wrap items-center justify-between gap-2 text-sm'>

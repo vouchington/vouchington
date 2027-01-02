@@ -1,0 +1,69 @@
+/**
+ * Browser zoom gives the page a smaller window: a 1280x720 window at 400% is 320x180. The route sweep
+ * checks that width on every page. This checks the height, which hurts what does not scroll with
+ * the page: one popup of each shared component, and the cookie banner.
+ */
+import { requireTestValue } from '@vouchington/playwright'
+import { AUTH_STATE } from '../../helpers/auth-state.mts'
+import { navigateTo } from '../../helpers/hydration.mts'
+import { assertPopupReachable } from '../../helpers/popup-reach.mts'
+import { expect, test, type Page } from '../../helpers/test.mts'
+
+const ZOOMED = { width: 320, height: 180 }
+
+async function assertOpensReachable(page: Page, path: string, testId: string) {
+  await page.setViewportSize(ZOOMED)
+  await navigateTo(page, path)
+  const trigger = page.getByTestId(testId)
+  await trigger.scrollIntoViewIfNeeded()
+  await trigger.press('Enter')
+  await expect(trigger).toHaveAttribute('aria-expanded', 'true')
+  const id = requireTestValue(await trigger.getAttribute('aria-controls'), 'Expected a popup id')
+  await assertPopupReachable(page.locator(`[id="${id}"]`), `${testId} at 400% zoom`)
+}
+
+test.describe('Zoom', () => {
+  test('pinch zoom is allowed', async ({ page }) => {
+    await navigateTo(page, '/')
+    const viewport = await page.locator('meta[name="viewport"]').getAttribute('content')
+    expect(viewport).not.toMatch(/user-scalable|maximum-scale/)
+  })
+
+  test('a select stays in the window', async ({ page }) => {
+    await assertOpensReachable(page, '/articles', 'post-time-range-trigger')
+  })
+
+  test('a dropdown menu stays in the window', async ({ page }) => {
+    await assertOpensReachable(page, '/articles', 'post-type-title-dropdown-trigger')
+  })
+
+  test('the cookie banner leaves half of the window and its buttons can be reached', async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      localStorage.removeItem('cookie-consent')
+    })
+    await page.setViewportSize(ZOOMED)
+    await navigateTo(page, '/')
+    const banner = page.getByTestId('cookie-consent-banner')
+    await assertPopupReachable(banner, 'cookie banner at 400% zoom')
+    const box = requireTestValue(await banner.boundingBox(), 'Expected a layout box')
+    expect(box.height).toBeLessThanOrEqual(ZOOMED.height / 2)
+  })
+
+  test.describe('signed in', () => {
+    test.use({ storageState: AUTH_STATE })
+
+    test('a tab menu stays in the window', async ({ page }) => {
+      await assertOpensReachable(page, '/my/account-status', 'settings-nav-profile-tab')
+    })
+
+    test('the inbox stays in the window', async ({ page }) => {
+      await assertOpensReachable(page, '/my/account-status', 'inbox-open-button')
+    })
+
+    test('a confirmation stays in the window', async ({ page }) => {
+      await assertOpensReachable(page, '/my/data', 'delete-account-open-dialog')
+    })
+  })
+})

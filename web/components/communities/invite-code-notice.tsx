@@ -22,7 +22,7 @@ export function InviteCodeNotice({ code, onDismiss }: InviteCodeNoticeProps) {
     }
   }
   return (
-    <div className='mb-4 rounded-md border bg-muted p-3'>
+    <div className='mb-4 rounded-md border bg-muted p-4'>
       <p className='text-sm'>
         {link
           ? t('extracted.communities.invitation.linkNotice')

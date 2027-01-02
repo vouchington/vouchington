@@ -112,8 +112,8 @@ export function TargetScopeSelector({
     )
   }
   return (
-    <fieldset className='space-y-2 rounded border p-3'>
-      <legend className='px-1 text-sm font-medium'>
+    <fieldset className='space-y-2 rounded border p-4'>
+      <legend className='-mx-1 px-1 text-sm font-medium'>
         {t('extracted.actions.affectedMaterial_601b8bc0')}
       </legend>
       <p className='text-sm text-muted-foreground'>

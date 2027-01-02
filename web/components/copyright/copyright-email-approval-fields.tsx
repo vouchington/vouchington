@@ -26,10 +26,10 @@ export function CopyrightEmailApprovalFields({
   ) => onChange({ ...draft, [key]: value })
   return (
     <fieldset
-      className='min-w-0 space-y-3 rounded border p-3'
+      className='min-w-0 space-y-3 rounded border p-4'
       disabled={disabled}
     >
-      <legend className='px-1 font-medium'>Verified statutory notice fields</legend>
+      <legend className='-mx-1 px-1 font-medium'>Verified statutory notice fields</legend>
       <Input
         aria-label='Claimant name'
         onChange={event => set('claimant_display_name', event.target.value)}

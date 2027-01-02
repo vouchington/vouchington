@@ -38,7 +38,7 @@ export function CopyrightStaffTerritorialComplaintReview({
   const jurisdiction = item.jurisdiction
   if (jurisdiction === 'us_dmca') return null
   return (
-    <article className='space-y-3 rounded border p-3'>
+    <article className='space-y-3 rounded border p-4'>
       <div className='space-y-1'>
         <h4 className='font-medium'>
           Complaint from {copyrightTerritorialPartyRoleLabel(complaint.filed_by, t)}

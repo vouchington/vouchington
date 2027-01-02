@@ -1,6 +1,7 @@
 import type { Locator } from '@playwright/test'
 import { readContentInsets } from './content-insets.mts'
 import { readInsetBlocks } from './inset-blocks.mts'
+import { readNarrowBoxes } from './narrow-boxes.mts'
 import { readPageEdges } from './page-edges.mts'
 import { readStackedPadding } from './stacked-padding.mts'
 
@@ -18,5 +19,6 @@ export async function readMarginViolations(main: Locator): Promise<string[]> {
     ...contentInsets,
     ...(isPageInset ? [] : await main.evaluate(readInsetBlocks)),
     ...(await main.evaluate(readStackedPadding)),
+    ...(await main.evaluate(readNarrowBoxes)),
   ]
 }

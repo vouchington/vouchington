@@ -70,7 +70,7 @@ export function CopyrightEmailLegalProcessAction({
   return (
     <section
       ref={formFocus}
-      className='space-y-3 rounded border p-3'
+      className='space-y-3 rounded border p-4'
     >
       <h3 className='font-medium'>Legal process</h3>
       <p className='text-sm text-muted-foreground'>

@@ -47,7 +47,7 @@ export function ValuationList({
         <li
           key={valuation.id}
           data-focus-row={valuation.id}
-          className='rounded-md border p-3 sm:p-4'
+          className='rounded-md border px-4 py-3 sm:py-4'
         >
           {editingId === valuation.id ? (
             <ValuationEditForm
