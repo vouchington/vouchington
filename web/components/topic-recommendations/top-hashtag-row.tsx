@@ -23,7 +23,7 @@ export function TopHashtagRow({
 }) {
   const t = useTranslations()
   return (
-    <li className='flex flex-wrap items-center justify-between gap-2 rounded-md border p-3'>
+    <li className='flex flex-wrap items-center justify-between gap-2 rounded-md border px-4 py-3'>
       <div>
         <p className='font-medium'>#{item.hashtag.replace(/^#/, '')}</p>
         <p className='text-sm text-muted-foreground'>

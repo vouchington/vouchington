@@ -27,10 +27,24 @@ async function assertOpensReachable(page: Page, path: string, testId: string) {
 }
 
 test.describe('Zoom', () => {
-  test('pinch zoom is allowed', async ({ page }) => {
-    await navigateTo(page, '/')
-    const viewport = await page.locator('meta[name="viewport"]').getAttribute('content')
+  test('pinch zoom is allowed', async ({ request }) => {
+    const html = await (await request.get('/')).text()
+    const viewport = /<meta name="viewport"[^>]*>/.exec(html)?.[0]
+    expect(viewport).toContain('width=device-width')
     expect(viewport).not.toMatch(/user-scalable|maximum-scale/)
+  })
+
+  test('the popup check reports what a person cannot reach', async ({ page }) => {
+    const box = 'width:100px;height:40px;overflow-x:hidden;white-space:nowrap'
+    await page.setContent(
+      `<div data-pw="clipped" style="${box}"><span style="display:inline-block;width:150px"></span><button>Far</button></div><div data-pw="empty">text</div>`,
+    )
+    await expect(assertPopupReachable(page.getByTestId('clipped'), 'clipped')).rejects.toThrow(
+      'cannot reach Far',
+    )
+    await expect(assertPopupReachable(page.getByTestId('empty'), 'empty')).rejects.toThrow(
+      'no visible controls',
+    )
   })
 
   test('the filter menu and a select in it stay in the window', async ({ page }) => {

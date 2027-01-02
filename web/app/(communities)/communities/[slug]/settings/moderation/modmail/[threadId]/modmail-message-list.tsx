@@ -23,7 +23,7 @@ export function ModmailMessageList({ messages }: ModmailMessageListProps) {
       {messages.map(message => (
         <div
           key={message.id}
-          className='rounded-lg border bg-card p-3'
+          className='rounded-lg border bg-card p-4'
         >
           <p className='text-sm font-medium text-muted-foreground'>
             {message.sender_username

@@ -27,12 +27,18 @@ export async function assertPopupReachable(popup: Locator, name: string) {
     const controls = element.querySelectorAll(
       'a[href], button, input, select, textarea, [role^="menuitem"], [role="option"]',
     )
+    let checked = 0
     for (const control of controls) {
       if (!control.checkVisibility({ visibilityProperty: true })) continue
+      checked += 1
       control.scrollIntoView({ block: 'nearest', inline: 'nearest' })
       let hiddenScroll = false
       for (let box: Element | null = control.parentElement; box; box = box.parentElement) {
-        if (box.scrollTop > 0 && /hidden|clip/.test(getComputedStyle(box).overflowY)) {
+        const style = getComputedStyle(box)
+        if (
+          (box.scrollTop > 0 && /hidden|clip/.test(style.overflowY)) ||
+          (box.scrollLeft !== 0 && /hidden|clip/.test(style.overflowX))
+        ) {
           // Radix locks the page behind a dialog, so only boxes of the popup count.
           hiddenScroll ||= element.contains(box)
         }
@@ -43,6 +49,7 @@ export async function assertPopupReachable(popup: Locator, name: string) {
         )
       }
     }
+    if (checked === 0) found.push('no visible controls')
     return found
   })
   expect(problems, name).toStrictEqual([])

@@ -39,12 +39,13 @@ export function readInsetBlocks(main: Element): string[] {
     )
   }
 
+  // Centred text or icons show no edges, so their padding is not a margin.
+  const isCentred = (style: CSSStyleDeclaration) =>
+    style.textAlign === 'center' || style.justifyContent === 'center'
   const visit = (parent: Element, outerLeft: number, outerRight: number) => {
     for (const child of parent.children) {
       const style = getComputedStyle(child)
-      // Centred text or icons show no edges, so their padding is not a margin.
-      const centred = style.textAlign === 'center' || style.justifyContent === 'center'
-      if (!shown(child) || centred) continue
+      if (!shown(child) || isCentred(style)) continue
       if (style.position === 'absolute' || style.position === 'fixed') continue
       const centredShell = isCentredShell(child, style)
       const box = isBox(style)
@@ -68,7 +69,7 @@ export function readInsetBlocks(main: Element): string[] {
       )
       if (!item || !shown(item)) continue
       const itemStyle = getComputedStyle(item)
-      if (isBox(itemStyle) || item.matches('a, button')) continue
+      if (isBox(itemStyle) || isCentred(itemStyle) || item.matches('a, button')) continue
       // The other items may reach the edges, so the main one is measured from its own box.
       const itemLeft = px(itemStyle.paddingLeft)
       const itemRight = px(itemStyle.paddingRight)

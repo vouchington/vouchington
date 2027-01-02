@@ -146,7 +146,7 @@ const fixtures = [
       `${HEADING}<div style="display:flex"><div style="flex:1;padding:0 12px">wide</div><b>x</b></div>`,
     ),
     fixed: COLUMN(
-      `${HEADING}<div style="display:flex"><div style="flex:1">wide</div><b>x</b></div>`,
+      `${HEADING}<div style="display:flex"><div style="flex:1">wide</div><b>x</b></div><div style="display:flex"><div style="flex:1;padding:0 12px;text-align:center">centred</div><b>x</b></div>`,
     ),
   },
   {

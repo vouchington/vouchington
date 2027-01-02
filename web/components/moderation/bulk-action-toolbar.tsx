@@ -71,7 +71,9 @@ export function BulkActionToolbar({
   return (
     // The status region stays mounted: an action that succeeds in full leaves nothing selected.
     <div
-      className={hasSelection || message ? 'rounded-md border bg-card p-3 shadow-sm' : 'contents'}
+      className={
+        hasSelection || message ? 'rounded-md border bg-card px-4 py-3 shadow-sm' : 'contents'
+      }
     >
       {hasSelection ? (
         <div className='flex flex-wrap items-center gap-2'>

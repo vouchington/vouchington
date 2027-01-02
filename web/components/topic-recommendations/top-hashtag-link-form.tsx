@@ -19,7 +19,7 @@ export function TopHashtagLinkForm({
 }) {
   const t = useTranslations()
   return (
-    <div className='flex flex-col gap-2 rounded-md border p-3'>
+    <div className='flex flex-col gap-2 rounded-md border p-4'>
       <TopicAutocomplete
         value={selectedTopic?.id ?? null}
         label={selectedTopic?.name ?? ''}
