@@ -99,7 +99,8 @@ export function PostCard({
       />
     ) : null
   const floatingActions = view === 'card' && shareActions
-  const bylineClass = floatingActions ? 'pr-14' : undefined
+  const compactByline = view === 'compact' && Boolean(attribution || sharedByUser?.username)
+  const bylineClass = floatingActions || (compactByline && shareActions) ? 'pr-14' : undefined
   const contentLanguage = getEffectiveContentLanguage({
     declaredLanguage: post.declared_language,
     detectedLanguage: post.lingua_rs_detected_language,
@@ -129,7 +130,10 @@ export function PostCard({
     >
       {floatingActions && <div className='absolute right-2 top-2 z-20'>{floatingActions}</div>}
       <div className='flex gap-4 p-4'>
-        <div className='min-w-0 flex-1 space-y-3'>
+        <div className={cn('min-w-0 flex-1 space-y-3', compactByline && 'relative')}>
+          {compactByline && shareActions && (
+            <div className='absolute -right-2 -top-2 z-20'>{shareActions}</div>
+          )}
           {attribution && <div className={bylineClass}>{attribution}</div>}
           {sharedByUser ? (
             <SharedByline
@@ -144,7 +148,7 @@ export function PostCard({
             ownerUserId={post.created_by_id}
             view={view}
             shareable={shareable}
-            hideBookmarkActions={hideBookmarkActions}
+            hideBookmarkActions={hideBookmarkActions || compactByline}
           />
           <PostCardBadges
             post={post}
