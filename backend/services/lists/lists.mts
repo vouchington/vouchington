@@ -1,15 +1,12 @@
 import { creationFingerprint, requireCreationReplay } from '@modules/utils/creation-replay'
-import {
-  beginTransaction,
-  read,
-  write,
-  type QueryExecutor,
-  type QueryOptions,
-} from '@data-stores/psql'
+import { beginTransaction, read, write, type QueryOptions } from '@data-stores/psql'
 import assert from 'http-assert'
 import { buildPageInfo, decodeUuidCursor, isSimpleCursor } from '@modules/pagination'
 import type { PageInfo } from '@voucha/types/pagination'
-import type { ContentProvenance } from '@voucha/types/entities/content-provenance'
+import type {
+  ContentCreationChannel,
+  ContentProvenance,
+} from '@voucha/types/entities/content-provenance'
 import type { List, ListVisibility } from './types.mts'
 import { rowToList } from './list-row.mts'
 
@@ -75,13 +72,18 @@ export async function createList(
 }
 
 export async function getListForWrite(listId: string): Promise<List | null> {
-  return fetchListById(write, listId)
+  return (await getListWithSource(listId))?.list ?? null
 }
 
-async function fetchListById(query: QueryExecutor, listId: string): Promise<List | null> {
-  const { rows } = await query(
+// Check visibility on the primary. Keep the raw creation source separate from the public list.
+export async function getListWithSource(listId: string) {
+  const { rows } = await write<{
+    created_via: ContentCreationChannel
+    created_via_oauth_client_id: string | null
+  }>(
     `/* fetchListById */
-    SELECT id, owner_user_id, name, description, visibility, created_at, updated_at, removed_at
+    SELECT id, owner_user_id, name, description, visibility, created_at, updated_at, removed_at,
+           created_via, created_via_oauth_client_id
     FROM user_lists
     WHERE id = $1
       AND removed_at IS NULL
@@ -89,8 +91,10 @@ async function fetchListById(query: QueryExecutor, listId: string): Promise<List
     `,
     [listId],
   )
-  if (rows.length === 0) return null
-  return rowToList(rows[0]!)
+  const row = rows[0]
+  if (!row) return null
+  const { created_via, created_via_oauth_client_id } = row
+  return { list: rowToList(row), source: { created_via, created_via_oauth_client_id } }
 }
 
 export async function updateList(

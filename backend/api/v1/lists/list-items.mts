@@ -17,7 +17,8 @@ import {
 } from '@vouchington/pagination'
 import { prepareQueryForValidation } from '@modules/pagination/prepare-query'
 
-import { getListForWrite, searchListItems, currentUserCanViewList } from '@services/lists'
+import { getListWithSource, searchListItems, currentUserCanViewList } from '@services/lists'
+import { attachEntityProvenanceFromSource } from '@services/content-provenance'
 import { isAdminUser } from '@services/users'
 
 const listItemsQuery = defineQueryContract({
@@ -33,10 +34,10 @@ app.route('/api/v1/lists/:id/items').get(async (ctx: Context) => {
   const query = prepareQueryForValidation(ctx.query, listItemsQuery.queryContract)
   validateRequestContract(ctx, 'GET:/api/v1/lists/:id/items', { path: ctx.params, query })
   const listId = validateUUIDParam(ctx, 'id')
-  const list = await getListForWrite(listId)
+  const entry = await getListWithSource(listId)
   const currentUserId = currentUser?.id ?? null
   setAnonymousPublicCacheHeaders(ctx, currentUser)
-  ctx.assert(list && currentUserCanViewList(currentUserId, list), 404, 'List not found')
+  ctx.assert(entry && currentUserCanViewList(currentUserId, entry.list), 404, 'List not found')
 
   const {
     media_type: mediaType,
@@ -52,20 +53,24 @@ app.route('/api/v1/lists/:id/items').get(async (ctx: Context) => {
     ? requestedLimit
     : clampAnonLimit(requestedLimit ?? getPaginationLimits(20).default)
 
-  const result = await searchListItems(listId, {
-    mediaType,
-    includeRootPostType: true,
-    limit,
-    after,
-    ...(currentUser
-      ? { currentUserId: currentUser.id, isAdministrator: isAdminUser(currentUser) }
-      : {}),
-    ...(read !== undefined && currentUser ? { read } : {}),
-  })
+  const [result, list] = await Promise.all([
+    searchListItems(listId, {
+      mediaType,
+      includeRootPostType: true,
+      limit,
+      after,
+      ...(currentUser
+        ? { currentUserId: currentUser.id, isAdministrator: isAdminUser(currentUser) }
+        : {}),
+      ...(read !== undefined && currentUser ? { read } : {}),
+    }),
+    after ? undefined : attachEntityProvenanceFromSource(entry.list, entry.source, currentUser),
+  ])
 
   ctx.setType('json')
   await ctx.pipeline(
     streamJsonObject<Record<string, unknown>>({
+      ...(list ? { list } : {}),
       results: result.results.map(i => ({ __entity_type: 'list_item' as const, id: i.id })),
       page_info: result.page_info,
       ...listCardsResponse(currentUser, result.results),

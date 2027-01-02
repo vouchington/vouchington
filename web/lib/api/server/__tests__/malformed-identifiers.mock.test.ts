@@ -33,7 +33,7 @@ import { getUserProfile } from '../users'
 
 describe.each([
   ['getHostname', getHostname],
-  ['getList', getList],
+  ['getList', (id: string) => getList(id, 20)],
   ['getPost', getPost],
   ['getTopicRecommendation', getTopicRecommendation],
   ['getUrl', getUrl],

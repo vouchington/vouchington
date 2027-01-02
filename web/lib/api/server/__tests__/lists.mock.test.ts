@@ -23,7 +23,7 @@ vi.mock<typeof import('react')>(import('react'), async importOriginal => {
 })
 
 import { ApiError } from '@vouchington/api-client'
-import { getFollowedLists, getList, getListItems, getMyLists } from '../lists'
+import { getFollowedLists, getList, getMyLists } from '../lists'
 
 describe('lists server api helpers', () => {
   beforeEach(() => {
@@ -31,51 +31,23 @@ describe('lists server api helpers', () => {
   })
 
   describe('getList', () => {
-    it('fetches the correct endpoint', async () => {
-      mockGet.mockResolvedValue({ list: { id: 'list-1', name: 'My List' } })
+    it('requests the header and filtered first page in one call', async () => {
+      const body = { list: { id: 'list-1' }, results: [], list_items: {}, page_info: {} }
+      mockGet.mockResolvedValue(body)
 
-      const result = await getList('list-1')
+      expect(await getList('list-1', 20, 'video', true)).toEqual(body)
 
-      expect(mockGet).toHaveBeenCalledWith('/api/v1/lists/list-1', undefined)
-      expect(result).toEqual({ list: { id: 'list-1', name: 'My List' } })
+      expect(mockGet).toHaveBeenCalledExactlyOnceWith('/api/v1/lists/list-1/items', {
+        searchParams: { media_type: 'video', read: false, limit: 20 },
+      })
     })
 
     it('returns null for 404', async () => {
       mockGet.mockRejectedValue(new ApiError('Not Found', 404))
 
-      const result = await getList('missing-id')
+      const result = await getList('missing-id', 20)
 
       expect(result).toBeNull()
-    })
-
-    it('passes headers when provided', async () => {
-      mockGet.mockResolvedValue({ list: { id: 'list-1' } })
-
-      await getList('list-1', { headers: { cookie: 'session=abc' } })
-
-      expect(mockGet).toHaveBeenCalledWith('/api/v1/lists/list-1', {
-        headers: { cookie: 'session=abc' },
-      })
-    })
-  })
-
-  describe('getListItems', () => {
-    it('fetches the correct endpoint', async () => {
-      mockGet.mockResolvedValue({ results: [], list_items: {}, page_info: {} })
-
-      await getListItems('list-1')
-
-      expect(mockGet).toHaveBeenCalledWith('/api/v1/lists/list-1/items', {})
-    })
-
-    it('forwards search params', async () => {
-      mockGet.mockResolvedValue({ results: [], list_items: {}, page_info: {} })
-
-      await getListItems('list-1', { searchParams: { limit: 10 } })
-
-      expect(mockGet).toHaveBeenCalledWith('/api/v1/lists/list-1/items', {
-        searchParams: { limit: 10 },
-      })
     })
   })
 

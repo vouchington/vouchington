@@ -1133,6 +1133,11 @@
         kind: yaml-string-selector
         key: 'backendResponseContracts.["GET:/api/v1/lists"].schema.definitions.ListVisibility.variants.[].value'
         minSize: 2
+      - name: 'GET:/api/v1/lists/:id/items ListVisibility'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/lists/:id/items"].schema.definitions.ListVisibility.variants.[].value'
+        minSize: 2
       - name: 'ListItemType'
         file: 'backend/types/entities/list.mts'
         kind: ts-literal-union
@@ -2247,6 +2252,11 @@
         file: 'api-fixtures/v1/manifest.json'
         kind: yaml-string-selector
         key: 'backendResponseContracts.["GET:/api/v1/lists"].schema.definitions.OAuthContentCreationChannel.variants.[].value'
+        minSize: 2
+      - name: 'GET:/api/v1/lists/:id/items OAuthContentCreationChannel'
+        file: 'api-fixtures/v1/manifest.json'
+        kind: yaml-string-selector
+        key: 'backendResponseContracts.["GET:/api/v1/lists/:id/items"].schema.definitions.OAuthContentCreationChannel.variants.[].value'
         minSize: 2
       - name: 'GET:/api/v1/posts OAuthContentCreationChannel'
         file: 'api-fixtures/v1/manifest.json'
@@ -3935,6 +3945,8 @@
         right: 'GET:/api/v1/admin/classifiers/:classifierId/candidates ClassifierCandidateKind'
       - left: 'ListVisibility'
         right: 'GET:/api/v1/lists ListVisibility'
+      - left: 'ListVisibility'
+        right: 'GET:/api/v1/lists/:id/items ListVisibility'
       - left: 'ListItemType'
         right: 'GET:/api/v1/lists/:id/items ListItemType'
       - left: 'MembershipBillingInterval'
@@ -4331,6 +4343,8 @@
         right: 'GET:/api/v1/hostnames/:id#public OAuthContentCreationChannel'
       - left: 'OAuthContentCreationChannel'
         right: 'GET:/api/v1/lists OAuthContentCreationChannel'
+      - left: 'OAuthContentCreationChannel'
+        right: 'GET:/api/v1/lists/:id/items OAuthContentCreationChannel'
       - left: 'OAuthContentCreationChannel'
         right: 'GET:/api/v1/posts OAuthContentCreationChannel'
       - left: 'OAuthContentCreationChannel'
