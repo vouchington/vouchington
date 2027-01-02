@@ -38,8 +38,9 @@ export function runClockUnit(
     const status =
       project === 'backend-data-stores'
         ? run(
-            'node',
+            'bun',
             [
+              '--no-env-file',
               'test-helpers/bun-test/data-stores.mts',
               '--shared',
               '--workers',

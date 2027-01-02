@@ -44,7 +44,7 @@ describe('backend uncredentialed Docker test workflow', () => {
       expect(projectsForVitestGroup('backend-core')).not.toContain(project)
       expect(projectsForVitestGroup('backend-default')).not.toContain(project)
       expect(packageJson.scripts[`test:${project.replace('backend-', 'backend:')}`]).toBe(
-        `node ci/run-vitest-project-group.mts ${project}`,
+        `bun --no-env-file ci/run-vitest-project-group.mts ${project}`,
       )
       expect(workflow).not.toContain(`--project ${project}`)
     }
