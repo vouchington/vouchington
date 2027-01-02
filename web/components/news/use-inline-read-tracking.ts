@@ -9,6 +9,13 @@ import { createInlineScrollIntent } from './inline-scroll-intent'
 type Boundary = Parameters<typeof passedInlineReadBoundary>[1]
 type TrackedEnd = { id: string; previous?: Boundary }
 
+// The first observer callback can arrive after the reader has already scrolled the end away, so the
+// starting position is measured when tracking begins.
+function measureBoundary(target: Element): Boundary {
+  const { top, bottom } = target.getBoundingClientRect()
+  return { visible: bottom > 0 && top < window.innerHeight, bottom }
+}
+
 export function useInlineReadTracking(enabled: boolean, onRead: (id: string) => void) {
   const reader = useRef<IntersectionObserver | null>(null)
   const ends = useRef(new Map<Element, TrackedEnd>())
@@ -51,7 +58,10 @@ export function useInlineReadTracking(enabled: boolean, onRead: (id: string) => 
       }
     })
     reader.current = observer
-    for (const target of tracked.keys()) observer.observe(target)
+    for (const [target, end] of tracked) {
+      end.previous = measureBoundary(target)
+      observer.observe(target)
+    }
     window.addEventListener('wheel', wheel, { passive: true })
     window.addEventListener('touchmove', touch, { passive: true })
     window.addEventListener('scroll', scroll, { passive: true })
@@ -73,8 +83,9 @@ export function useInlineReadTracking(enabled: boolean, onRead: (id: string) => 
   }, [enabled, scroll_window_ms, max_jump_percent])
 
   return useCallback((id: string, target: Element) => {
-    ends.current.set(target, { id })
-    reader.current?.observe(target)
+    const observer = reader.current
+    ends.current.set(target, { id, previous: observer ? measureBoundary(target) : undefined })
+    observer?.observe(target)
     return () => {
       ends.current.delete(target)
       reader.current?.unobserve(target)
