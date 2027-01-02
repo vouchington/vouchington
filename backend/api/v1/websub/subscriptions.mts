@@ -11,6 +11,7 @@ import {
   recordWebsubCallback,
   verifyWebsubSubscription,
 } from '@services/rss-feeds/websub/index'
+import { logger } from '@ts-shared/utils/logger'
 import { validate as isUUID } from 'uuid'
 import app from '../../app.mts'
 
@@ -74,7 +75,12 @@ callback.post(
     )
     // The specification acknowledges a badly signed delivery and ignores it, so that a forger learns
     // nothing and a hub does not retry.
-    if (isSigned && isWebsubEnabled()) {
+    if (!isSigned) {
+      logger.warn('Rejected WebSub delivery signature', {
+        event: 'websub_delivery_rejected',
+        subscriptionId: id,
+      })
+    } else if (isWebsubEnabled()) {
       await enqueueBulkFetchRssFeeds([target.rssFeedId], {
         ttl: getWebsubNumber('delivery_fetch_min_interval_ms'),
         deduplicationScope: 'request',
