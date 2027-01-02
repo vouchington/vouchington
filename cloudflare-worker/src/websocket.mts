@@ -7,6 +7,7 @@ import { isProductionMode } from './production-mode.mts'
 import type { Env } from './types.mts'
 import { REQUEST_KIND_HEADER } from './client-info.mts'
 import { stripStagingControlHeaders } from './staging-control-headers.mts'
+import { logger } from '@ts-shared/utils/logger'
 
 export const DEV_HMR_WEBSOCKET_PATH = '/_next/hmr'
 const NO_STRIP_COOKIES = new Set<string>()
@@ -80,7 +81,7 @@ export const handleWebSocket = async (request: Request, url: URL, env: Env): Pro
   try {
     originResponse = await fetch(originRequest)
   } catch (err) {
-    console.error('WebSocket origin fetch failed:', err)
+    logger.error('WebSocket origin fetch failed', { err })
     return edgeErrorResponse(502, 'Bad Gateway', 'BAD_GATEWAY')
   }
 

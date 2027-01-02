@@ -16,6 +16,7 @@ import { beforePostgresTransactionQueryForTest } from '@voucha/test-helpers/inje
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { runDataRetentionCleanup } from '../cleanup.mts'
 import { dataRetentionConfig } from '../config.mts'
+import { logger } from '@ts-shared/utils/logger'
 
 describe('review dispute copyright budget', () => {
   it('retires history beyond the placement and target limits when notices fit', async () => {
@@ -132,7 +133,7 @@ describe('review dispute copyright budget', () => {
         () => Promise.reject(failure),
       ),
     )
-    const log = vi.spyOn(console, 'info').mockImplementation(() => {})
+    const log = vi.spyOn(logger, 'info').mockImplementation(() => {})
     onTestFinished(() => {
       log.mockRestore()
     })
@@ -156,8 +157,15 @@ describe('review dispute copyright budget', () => {
     })
     expect((await snapshotHistoryCursorForTest(kind))?.cursor_id).toBe(first.historyId)
     expect(
-      log.mock.calls.filter(([event]) => event === 'review_dispute_history_budget_exceeded'),
-    ).toEqual([['review_dispute_history_budget_exceeded', { limit: 1, deferred: 1 }]])
+      log.mock.calls.filter(
+        ([, fields]) => fields?.event === 'review_dispute_history_budget_exceeded',
+      ),
+    ).toEqual([
+      [
+        'Review dispute history cleanup exceeded its budget',
+        { event: 'review_dispute_history_budget_exceeded', limit: 1, deferred: 1 },
+      ],
+    ])
   })
 
   it('counts a full assessment budget overflow after notice discovery succeeds', async () => {
@@ -180,7 +188,7 @@ describe('review dispute copyright budget', () => {
       insertAssessedCopyrightLegalHold(assessment),
       insertAssessedCopyrightLegalHold(assessment),
     ])
-    const log = vi.spyOn(console, 'info').mockImplementation(() => {})
+    const log = vi.spyOn(logger, 'info').mockImplementation(() => {})
     onTestFinished(() => {
       log.mockRestore()
     })
@@ -202,7 +210,8 @@ describe('review dispute copyright budget', () => {
       hasMore: false,
       noticeBudget: { limit: 1, deferred: 1 },
     })
-    expect(log).toHaveBeenCalledWith('review_dispute_history_budget_exceeded', {
+    expect(log).toHaveBeenCalledWith('Review dispute history cleanup exceeded its budget', {
+      event: 'review_dispute_history_budget_exceeded',
       limit: 1,
       deferred: 1,
     })

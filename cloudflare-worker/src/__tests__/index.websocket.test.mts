@@ -10,6 +10,7 @@ import {
 } from '../../test-helpers/src/mock-websocket.mts'
 
 import type { Env } from '../types.mts'
+import { logger } from '@ts-shared/utils/logger'
 
 describe('WebSocket handling', () => {
   installWebSocketHandlingHooks()
@@ -45,7 +46,7 @@ describe('WebSocket handling', () => {
   })
 
   it('returns 502 when WebSocket origin fetch fails', async () => {
-    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const errorSpy = vi.spyOn(logger, 'error').mockImplementation(() => {})
     globalThis.fetch = vi.fn<VitestLooseMock>(() =>
       Promise.reject(new Error('origin unavailable')),
     ) as unknown as typeof fetch
@@ -65,10 +66,9 @@ describe('WebSocket handling', () => {
     )
 
     expect(response.status).toBe(502)
-    expect(errorSpy).toHaveBeenCalledWith(
-      'WebSocket origin fetch failed:',
-      expect.objectContaining({ message: 'origin unavailable' }),
-    )
+    expect(errorSpy).toHaveBeenCalledWith('WebSocket origin fetch failed', {
+      err: expect.objectContaining({ message: 'origin unavailable' }),
+    })
   })
 
   it('returns 400 for WebSocket when WEB_ORIGIN is not configured', async () => {

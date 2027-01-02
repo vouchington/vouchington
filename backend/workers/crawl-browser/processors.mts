@@ -20,6 +20,7 @@ import {
 } from '@modules/on-error/errors'
 import onError from '@modules/on-error'
 import { readBrowserPage, toStorableBodyText, toStorableText } from './processors/page-content.mts'
+import { logger } from '@ts-shared/utils/logger'
 
 function isLocalOrPrivateHostname(hostname: string): boolean {
   const cleaned = hostname.replace(/(?<!\.)\.+$/, '').replace(/^\[(.+)\]$/, '$1')
@@ -92,8 +93,9 @@ async function handleBrowserCrawlResult(
   if (result.html) {
     const { refused, fields } = await readBrowserPage(result.html, result, crawler)
     if (refused) {
-      console.warn('browser_crawl_html_refused', {
-        crawlId: reservedCrawlId,
+      logger.warn('Refused browser-crawled HTML', {
+        event: 'browser_crawl_html_refused',
+        crawl_id: reservedCrawlId,
         reason: 'parser_returned_nothing',
       })
     }

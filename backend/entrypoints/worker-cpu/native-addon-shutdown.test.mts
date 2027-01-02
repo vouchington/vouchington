@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest'
+import { logger } from '@ts-shared/utils/logger'
+import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { registerNativeAddonShutdown } from './native-addon-shutdown.mts'
 
 type DrainCallback = () => Promise<void>
@@ -24,15 +25,11 @@ describe('registerNativeAddonShutdown', () => {
     const drainCallback = drainCallbacks[0]
     expect(drainCallback).toBeDefined()
 
-    const originalLog = console.log
-    console.log = (...args: unknown[]) => {
-      consoleLines.push(String(args[0]))
-    }
-    try {
-      await drainCallback!()
-    } finally {
-      console.log = originalLog
-    }
+    const info = vi.spyOn(logger, 'info').mockImplementation(message => {
+      consoleLines.push(message)
+    })
+    onTestFinished(() => info.mockRestore())
+    await drainCallback!()
 
     expect(consoleLines).toEqual([
       'Workers: draining native addon work...',

@@ -5,6 +5,7 @@ import {
   SENTRY_CONFIGURATION_WARNING,
 } from '@ts-shared/utils/sentry-deployment-gate'
 import { isProductionValueInvalid } from './production-mode.mts'
+import { logger } from '@ts-shared/utils/logger'
 
 // Module-level flags so warnings fire at most once per isolate. CF Workers
 // may run multiple isolates, so these suppress per-request noise within a
@@ -32,8 +33,9 @@ export function isCachePlaceholderNonceValid(nonce: string | undefined): nonce i
  */
 export function warnIfProductionValueInvalid(env: { PRODUCTION?: string }): void {
   if (isProductionValueInvalid(env) && !productionValueInvalidLogged) {
-    console.error(
-      `PRODUCTION is set to '${env.PRODUCTION}' but must be exactly 'true' or 'false'; treating it as production mode so security controls fail closed`,
+    logger.error(
+      "PRODUCTION must be exactly 'true' or 'false'; treating it as production mode so security controls fail closed",
+      { production_value: env.PRODUCTION },
     )
     productionValueInvalidLogged = true
   }
@@ -50,7 +52,7 @@ export function warnIfCspAssetOriginInvalid(env: { CSP_ASSET_ORIGIN?: string }):
     !normalizeAssetOrigin(env.CSP_ASSET_ORIGIN) &&
     !cspAssetOriginInvalidLogged
   ) {
-    console.error(
+    logger.error(
       'CSP_ASSET_ORIGIN failed validation and will be ignored in CSP — static assets may be blocked. Value must be a valid https:// origin (e.g. https://d1234567.cloudfront.net) or http://localhost:<port> for local dev.',
     )
     cspAssetOriginInvalidLogged = true
@@ -67,7 +69,7 @@ export function warnIfCachePlaceholderNonceMissing(env: {
   CACHE_PLACEHOLDER_NONCE?: string
 }): void {
   if (!env.CACHE_PLACEHOLDER_NONCE && !cachePlaceholderNonceEmptyLogged) {
-    console.error(
+    logger.error(
       'CACHE_PLACEHOLDER_NONCE is not set or empty — anonymous web HTML responses will bypass the cache entirely; generate with: openssl rand -hex 32',
     )
     cachePlaceholderNonceEmptyLogged = true
@@ -79,7 +81,7 @@ export function warnIfCachePlaceholderNonceMissing(env: {
     !isCachePlaceholderNonceValid(env.CACHE_PLACEHOLDER_NONCE) &&
     !cachePlaceholderNonceTooShortLogged
   ) {
-    console.error(
+    logger.error(
       'CACHE_PLACEHOLDER_NONCE is too short (minimum 32 characters) — generate with: openssl rand -hex 32',
     )
     cachePlaceholderNonceTooShortLogged = true
@@ -106,7 +108,7 @@ export function warnIfSentryConfigurationInvalid(env: {
     (requiredConfigurationInvalid || rotationConfigurationInvalid) &&
     !sentryConfigurationInvalidLogged
   ) {
-    console.warn(
+    logger.warn(
       requiredConfigurationInvalid
         ? SENTRY_CONFIGURATION_WARNING
         : 'Sentry tunnel rotation overlap is disabled because the previous browser DSN is invalid.',

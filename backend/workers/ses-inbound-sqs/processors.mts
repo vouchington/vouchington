@@ -8,6 +8,7 @@ import {
   SES_INBOUND_COPYRIGHT_PREFIX,
   type SesInboundProcessJobData,
 } from '@ts-shared/ses-inbound-contract'
+import { logger } from '@ts-shared/utils/logger'
 
 interface S3EventRecord {
   eventSource?: string
@@ -89,7 +90,10 @@ function parseS3Event(event: S3Event): SesInboundProcessJobData[] {
       assert(false, 422, 'SES inbound S3 event object key is not valid URL encoding')
     }
     if (!objectKey.startsWith(SES_INBOUND_COPYRIGHT_PREFIX)) {
-      console.info(JSON.stringify({ bucket: bucketName, objectKey }))
+      logger.info('Ignored SES inbound object outside the copyright prefix', {
+        bucket: bucketName,
+        object_key: objectKey,
+      })
       continue
     }
     let sesMessageId: string

@@ -18,6 +18,7 @@ import {
   processHeldDeliveryJob,
   processRetryDeliveryJob,
 } from './delivery-jobs.mts'
+import { logger } from '@ts-shared/utils/logger'
 
 const HOUR_MS = 60 * 60 * 1000
 
@@ -91,7 +92,7 @@ describe('ActivityPub delivery jobs', () => {
 
   it.each([503, 410])('logs a goodbye answered with %i and queues no retry', async status => {
     const captured = stubActivityPubSocketForTest(() => new Response(null, { status }))
-    const log = vi.spyOn(console, 'info').mockImplementation(() => {})
+    const log = vi.spyOn(logger, 'info').mockImplementation(() => {})
     onTestFinished(() => log.mockRestore())
     const { activityId, inboxUrl, sourceUserId } = await createDelivery()
     await updateUserFields(sourceUserId, { is_fediverse_federation_enabled: false })
@@ -103,13 +104,11 @@ describe('ActivityPub delivery jobs', () => {
     ).resolves.toEqual({ delivered: false, reason: 'server-failed' })
 
     expect(captured).toHaveLength(1)
-    expect(log).toHaveBeenCalledWith(
-      JSON.stringify({
-        event: 'activitypub_goodbye_failed',
-        host: new URL(inboxUrl).host,
-        failure: status,
-      }),
-    )
+    expect(log).toHaveBeenCalledWith('ActivityPub goodbye delivery failed', {
+      event: 'activitypub_goodbye_failed',
+      host: new URL(inboxUrl).host,
+      failure: status,
+    })
     const jobs = await readAllQueueJobs(backgroundQueue)
     expect(
       jobs.filter(

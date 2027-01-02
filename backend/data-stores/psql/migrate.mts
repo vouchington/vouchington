@@ -19,6 +19,7 @@ import {
   runConfigDriven as runConfigDrivenFromFolder,
   type RunConfigDrivenOptions,
 } from './migration-runner/migrations.mts'
+import { migrationLogger } from './migration-runner/migration-logger.mts'
 import { refreshMaterializedView } from './migration-runner/refresh-materialized-view.mts'
 import { createCrawlTiersSyncTransactionRunner } from './migration-runner/sync-rss-feed-fetch-state-tiers.mts'
 import { psql, withTransactionOptions, write } from './setup.mts'
@@ -59,7 +60,7 @@ type MigrationPlatform = Pick<Psql, 'runMigrations' | 'withMigrationSession' | '
 
 export async function runMigrations(platform: Pick<Psql, 'runMigrations'> = psql) {
   await platform.runMigrations(path.resolve(__dirname, 'migrations'), {
-    logger: console,
+    logger: migrationLogger,
     migrationModules: FIXED_MIGRATION_MODULES,
   })
 }
@@ -72,7 +73,7 @@ export async function runViews(options: RunViewsOptions = {}) {
   if (options.forced) await loadSqlParserModule()
   const folder = path.resolve(options.folder ?? DEFAULT_VIEWS_FOLDER)
   const writer = options.writer ?? write
-  const logger = options.logger ?? console
+  const logger = options.logger ?? migrationLogger
   const withTransaction =
     folder === DEFAULT_VIEWS_FOLDER
       ? createCrawlTiersSyncTransactionRunner(
@@ -90,7 +91,7 @@ export async function runViews(options: RunViewsOptions = {}) {
 }
 
 export async function runConfigDriven(options: RunConfigDrivenOptions = {}) {
-  await runConfigDrivenFromFolder(__dirname, { logger: console, ...options })
+  await runConfigDrivenFromFolder(__dirname, { logger: migrationLogger, ...options })
 }
 
 export async function applyAllMigrations(
@@ -101,7 +102,7 @@ export async function applyAllMigrations(
     platform?: MigrationPlatform
   } = {},
 ): Promise<void> {
-  const logger = options.logger ?? console
+  const logger = options.logger ?? migrationLogger
   const platform = options.platform ?? psql
   const forced = options.forced
   await applyMigrationsInSession(rootDir, forced, logger, platform)
@@ -162,7 +163,7 @@ export async function runAllMigrations(
 ): Promise<void> {
   const apply = options.apply ?? applyAllMigrations
   const exit = options.exit ?? process.exit
-  const logger = options.logger ?? console
+  const logger = options.logger ?? migrationLogger
   let applied = false
   try {
     const applyOptions: Parameters<typeof apply>[1] = {

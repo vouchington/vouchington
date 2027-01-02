@@ -7,6 +7,7 @@ import {
   trackQueueWorkerJobCompletedEvent,
 } from '@services/analytics'
 import { getDeployEnvironment } from '@ts-shared/deploy-environment'
+import { logger as structuredLogger } from '@ts-shared/utils/logger'
 import { formatErrorTree } from '@vouchington/server-utils/error-tree'
 import {
   WorkerLogger,
@@ -33,7 +34,10 @@ export const addWorkerEventListeners = (worker: Worker) =>
     onJobCompleted: (queueName, jobName, status, durationMs) => {
       // The backend image smoke test greps this line to prove a heartbeat job ran.
       if (status === 'completed' && !logger.isEnabled() && process.env.NODE_ENV === 'test') {
-        console.log('job completed: %s (%dms)', jobName, durationMs)
+        structuredLogger.info('Worker job completed', {
+          job_name: jobName,
+          duration_ms: durationMs,
+        })
       }
       trackQueueWorkerJobCompletedEvent(queueName, jobName, status, durationMs)
     },

@@ -9,6 +9,7 @@ import {
 import type { SessionCachePayload } from './jwt.mts'
 import { isDeployedWorkerEnvironment } from '../production-mode.mts'
 import type { Env } from '../types.mts'
+import { logger } from '@ts-shared/utils/logger'
 
 export type EnsuredSession =
   | { kind: 'authenticated'; uid: string }
@@ -96,11 +97,10 @@ async function isBackendIssuedAnonSession(
     return soloDevicePayload !== null
   } catch (err) {
     if (!backendIssuedAnonSessionVerificationErrorLogged) {
-      console.error(
-        `Backend-issued-anon-session verification failed: ${
-          err instanceof Error ? err.message : String(err)
-        }`,
-      )
+      // The message alone: a JWT library error carries the decoded payload as its cause.
+      logger.error('Backend-issued-anon-session verification failed', {
+        error_message: err instanceof Error ? err.message : String(err),
+      })
       backendIssuedAnonSessionVerificationErrorLogged = true
     }
     return false
@@ -136,7 +136,7 @@ export async function ensureSession(
   const edgePublicKeys = env.VOUCHA_EDGE_ANON_SESSION_JWT_PUBLIC_KEYS_B64
   if (requiresConfiguredEdgeKeys && (!edgePrivateKeys || !edgePublicKeys)) {
     if (!privateKeyMissingLogged) {
-      console.warn(
+      logger.warn(
         'Edge anonymous session keys are unavailable; anonymous visitors will not receive dt/st cookies.',
       )
       privateKeyMissingLogged = true

@@ -28,6 +28,7 @@ import applyRequestVerificationContext from './context/request-verification.mts'
 import { normalizeErrorForLogging } from '@vouchington/server-utils/api-errors'
 import { MembershipGrantConflict } from '@services/memberships'
 import { isBotChallengeRequiredError } from './bot-challenge.mts'
+import { logger } from '@ts-shared/utils/logger'
 
 type HttpListener = (req: IncomingMessage, res: ServerResponse) => void | Promise<void>
 
@@ -40,7 +41,7 @@ if (!cfWorkerSecret) {
     )
   }
   if (process.env.NODE_ENV === 'development') {
-    console.warn('CF_WORKER_SECRET not set — origin validation disabled (dev)')
+    logger.warn('CF_WORKER_SECRET not set — origin validation disabled (dev)')
   }
 } else if (cfWorkerSecret.length < 32) {
   if (!isDev) {
@@ -49,7 +50,7 @@ if (!cfWorkerSecret) {
     )
   }
   if (process.env.NODE_ENV === 'development') {
-    console.warn(
+    logger.warn(
       'CF_WORKER_SECRET is too short (minimum 32 characters) — origin validation degraded (dev)',
     )
   }

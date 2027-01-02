@@ -22,6 +22,7 @@ import {
   type PartitionCleanupCursor,
   type PartitionDropOutcome,
 } from './monthly-partition-candidates.mts'
+import { logger } from '@ts-shared/utils/logger'
 const DEFAULT_PARTITION_CLEANUP_LIMIT = 5
 export async function createMonthlyPartitions(): Promise<void> {
   await createPlatformMonthlyPartitions(write, { tables: ALL_MONTHLY_PARTITION_TABLES })
@@ -47,7 +48,7 @@ export async function cleanupPartitions(
   )
   // no-mistakes-disable-next-line query-reached-per-item: the bounded page retires children in dependency order with a separate commit or rollback for each child.
   const outcomes = await retirePartitionsSequentially(page.candidates, retireOne)
-  for (const outcome of outcomes) console.info('Partition cleanup:', outcome)
+  for (const outcome of outcomes) logger.info('Partition cleanup', { ...outcome })
   return { outcomes, hasMore: page.hasMore, nextCursor: page.nextCursor }
 }
 

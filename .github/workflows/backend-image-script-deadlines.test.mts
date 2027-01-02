@@ -243,7 +243,7 @@ describe('worker-cpu startup logs', () => {
     '  errors[0]: Error: connect ECONNREFUSED ::1:5432',
   ])('reports startup failure alongside a scheduled job failure: %s', message => {
     const result = boot(
-      `${scheduledFailure}\njob completed: refreshGooglePlayOidcTrust (43ms)\n${message}`,
+      `${scheduledFailure}\n{"message":"Worker job completed","job_name":"refreshGooglePlayOidcTrust"}\n${message}`,
     )
     expect(result.status).toBe(1)
     expect(result.stdout).toContain(message)

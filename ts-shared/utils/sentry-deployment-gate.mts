@@ -1,4 +1,7 @@
 // Fail-closed Sentry gating for deployed environments. CI uses a separate loopback-only DSN.
+
+import { logger } from './logger.mts'
+
 export type SentryDeployedEnvironment = 'staging' | 'production'
 
 const DEPLOYED_ENVIRONMENTS: ReadonlySet<string> = new Set<SentryDeployedEnvironment>([
@@ -99,6 +102,6 @@ let sentryConfigurationInvalidLogged = false
 
 export function warnSentryConfigurationInvalidOnce(): void {
   if (sentryConfigurationInvalidLogged) return
-  console.warn(SENTRY_CONFIGURATION_WARNING)
+  logger.warn(SENTRY_CONFIGURATION_WARNING)
   sentryConfigurationInvalidLogged = true
 }

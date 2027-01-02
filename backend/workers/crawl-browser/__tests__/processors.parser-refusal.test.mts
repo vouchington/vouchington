@@ -19,6 +19,7 @@ import {
   setTestRobotsTxtCache,
 } from '@voucha/test-helpers/entities/dispatch'
 import { processBrowserCrawl } from '../processors.mts'
+import { logger } from '@ts-shared/utils/logger'
 
 const hostnames: string[] = []
 
@@ -54,7 +55,7 @@ async function crawlPage(
     finalUrl: url.url,
     ...page,
   })
-  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+  const warn = vi.spyOn(logger, 'warn').mockImplementation(() => {})
   onTestFinished(() => {
     browser.mockRestore()
     warn.mockRestore()
@@ -84,8 +85,9 @@ describe('browser crawl of HTML the parser refuses', () => {
     })
 
     expect(crawl).toMatchObject({ title: 'Deep\uFFFDpage', markdown: 'Deep\uFFFDtext' })
-    expect(warn).toHaveBeenCalledWith('browser_crawl_html_refused', {
-      crawlId,
+    expect(warn).toHaveBeenCalledWith('Refused browser-crawled HTML', {
+      event: 'browser_crawl_html_refused',
+      crawl_id: crawlId,
       reason: 'parser_returned_nothing',
     })
   })
@@ -111,7 +113,7 @@ describe('browser crawl of HTML the parser refuses', () => {
     })
 
     expect(crawl).toMatchObject({ title: null, markdown: '' })
-    expect(warn).not.toHaveBeenCalledWith('browser_crawl_html_refused', expect.anything())
+    expect(warn).not.toHaveBeenCalledWith('Refused browser-crawled HTML', expect.anything())
   })
 
   it('saves a page that really is empty as empty, without logging a refusal', async () => {
@@ -122,7 +124,7 @@ describe('browser crawl of HTML the parser refuses', () => {
     })
 
     expect(crawl).toMatchObject({ title: null, markdown: '' })
-    expect(warn).not.toHaveBeenCalledWith('browser_crawl_html_refused', expect.anything())
+    expect(warn).not.toHaveBeenCalledWith('Refused browser-crawled HTML', expect.anything())
   })
 
   it('keeps the browser title when HTML is omitted for size', async () => {
@@ -140,7 +142,7 @@ describe('browser crawl of HTML the parser refuses', () => {
       markdown: '',
     })
     expect(lastCrawlId).toBeNull()
-    expect(warn).not.toHaveBeenCalledWith('browser_crawl_html_refused', expect.anything())
+    expect(warn).not.toHaveBeenCalledWith('Refused browser-crawled HTML', expect.anything())
   })
 
   it('keeps the browser text when HTML is omitted for size', async () => {
@@ -181,6 +183,6 @@ describe('browser crawl of HTML the parser refuses', () => {
       markdown: '',
     })
     expect(lastCrawlId).toBeNull()
-    expect(warn).not.toHaveBeenCalledWith('browser_crawl_html_refused', expect.anything())
+    expect(warn).not.toHaveBeenCalledWith('Refused browser-crawled HTML', expect.anything())
   })
 })

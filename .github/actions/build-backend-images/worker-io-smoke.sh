@@ -63,7 +63,7 @@ run_interruptibly docker run --rm --name "$ONE_OFF_CONTAINER" --network host \
 JOB_DONE=false
 for _ in $(seq 1 30); do
   WORKER_LOGS=$(docker logs "$WORKER_CONTAINER" 2>&1)
-  if echo "$WORKER_LOGS" | grep -q "job completed: heartbeat"; then
+  if echo "$WORKER_LOGS" | grep -A1 "Worker job completed" | grep -E "job_name\"?: ?[\"']heartbeat" >/dev/null; then
     JOB_DONE=true
     break
   fi

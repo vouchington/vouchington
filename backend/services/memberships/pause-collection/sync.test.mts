@@ -21,6 +21,7 @@ import {
 import { dispatchDuePauseCollectionWork } from './dispatch.mts'
 import { membershipPauseCollectionRetryDelayMs } from './retry-delay.mts'
 import { syncMembershipPauseCollection } from './sync.mts'
+import { logger } from '@ts-shared/utils/logger'
 
 type Pause = { behavior: 'void'; resumes_at?: number | null } | null
 
@@ -45,7 +46,7 @@ describe('membership pause collection', () => {
     vi.spyOn(stripeClientModule, 'getStripeClient').mockReturnValue({
       subscriptions: { retrieve, update },
     } as never)
-    vi.spyOn(console, 'error').mockImplementation(() => {})
+    vi.spyOn(logger, 'error').mockImplementation(() => {})
   })
 
   afterEach(() => {
@@ -225,11 +226,11 @@ describe('membership pause collection', () => {
     expect(failed!.lastFailedAt).toBeInstanceOf(Date)
     expect(failed!.availableAt.getTime()).toBeGreaterThan(started + delay - 1000)
     expect(failed!.availableAt.getTime()).toBeLessThan(Date.now() + delay + 1000)
-    expect(console.error).toHaveBeenCalledWith('Stripe pause collection update failed', {
-      userId: member.id,
-      requestedAt: job!.requestedAt,
-      attemptCount: 1,
-      stripeErrorCode: 'api_connection_error',
+    expect(logger.error).toHaveBeenCalledWith('Stripe pause collection update failed', {
+      user_id: member.id,
+      requested_at: job!.requestedAt,
+      attempt_count: 1,
+      stripe_error_code: 'api_connection_error',
     })
     const claimedIds = (await dispatchDuePauseCollectionWork(2)).map(row => row.userId)
     expect(claimedIds).not.toContain(member.id)

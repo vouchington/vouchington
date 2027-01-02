@@ -1,4 +1,5 @@
 import pg from 'pg'
+import { logger } from '@ts-shared/utils/logger'
 
 const reportedErrors = new WeakSet<pg.DatabaseError>()
 
@@ -36,7 +37,11 @@ export function recordQueryErrorContext(err: unknown): void {
       default:
         return
     }
-    console.error(`[pg-query-error-context] code=${err.code} category=${category}`)
+    logger.error('PostgreSQL query error context', {
+      event: 'pg_query_error_context',
+      code: err.code,
+      category,
+    })
     // Nested query/executor boundaries can observe the same original server failure.
     reportedErrors.add(err)
   } catch {

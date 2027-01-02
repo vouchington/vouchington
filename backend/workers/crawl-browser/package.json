@@ -27,6 +27,7 @@
     "@services/crawls": "workspace:^",
     "@services/urls": "workspace:^",
     "@services/urls-domains-robots": "workspace:^",
+    "@ts-shared/utils": "workspace:^",
     "@voucha/config": "workspace:^",
     "@vouchington/browser-crawl": "^0.1.0",
     "@vouchington/sentry": "^0.11.0",

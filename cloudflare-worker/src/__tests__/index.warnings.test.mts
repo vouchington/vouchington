@@ -20,6 +20,7 @@ describe('worker secret warning deduplication', () => {
 
   beforeEach(() => {
     vi.clearAllMocks()
+    vi.stubEnv('CI', '')
     errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
     globalThis.fetch = vi.fn<VitestLooseMock>(() =>
       Promise.resolve(new Response('ok', { headers: { 'content-type': 'text/html' } })),
@@ -28,6 +29,7 @@ describe('worker secret warning deduplication', () => {
   })
 
   afterEach(() => {
+    vi.unstubAllEnvs()
     restoreGlobals()
     vi.restoreAllMocks()
   })
@@ -100,6 +102,6 @@ describe('worker secret warning deduplication', () => {
       'max-age=63072000; includeSubDomains',
     )
     expect(errorSpy).toHaveBeenCalledTimes(2)
-    expect(errorSpy).toHaveBeenCalledWith(expect.stringContaining("PRODUCTION is set to '1'"))
+    expect(errorSpy).toHaveBeenCalledWith(expect.stringContaining('"production_value":"1"'))
   })
 })

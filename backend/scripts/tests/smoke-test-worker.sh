@@ -98,7 +98,8 @@ if [ "$WORKER" = worker-io ]; then
 
   JOB_TIMEOUT=15
   for i in $(seq 1 $JOB_TIMEOUT); do
-    if grep -q "job completed: runMigrations" "$WORKER_OUTPUT_LOG"; then
+    # CI prints the fields on the lines after the message, so read one line past it.
+    if grep -A1 "Worker job completed" "$WORKER_OUTPUT_LOG" | grep -E "job_name\"?: ?[\"']runMigrations" >/dev/null; then
       echo "✓ Migration job completed successfully"
       break
     fi
