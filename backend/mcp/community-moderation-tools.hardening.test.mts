@@ -12,6 +12,7 @@ import {
 } from '@voucha/test-helpers/mcp-tool-contract'
 
 const options = [
+  'read_application_questions',
   'list_applications',
   'list_automod_actions',
   'list_bans',

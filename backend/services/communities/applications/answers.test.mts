@@ -1,3 +1,4 @@
+import { seedApplicationQuestions } from '@voucha/test-helpers/seed-application-questions'
 import { describe, expect, it } from 'vitest'
 import {
   WEB_PROVENANCE,
@@ -12,7 +13,7 @@ import { archiveCommunities } from '../archive.mts'
 import { createApplication } from './create.mts'
 import { searchApplications, getApplication } from './get.mts'
 import { getPendingApplicationForUser } from './pending.mts'
-import { getApplicationQuestions, setApplicationQuestions } from './questions.mts'
+import { getApplicationQuestions } from './questions.mts'
 import type { PrivateUser } from '@services/users/types'
 import type { Community } from '../types.mts'
 describe('application answers', () => {
@@ -25,7 +26,7 @@ describe('application answers', () => {
     const owner = await createTestUser()
     const applicant = await createTestUser()
     const community = await ownedCommunity(owner)
-    const questions = await setApplicationQuestions(owner.id, community.id, [
+    const questions = await seedApplicationQuestions(owner.id, community.id, [
       { question: 'Short', field_type: 'short_text', is_required: false },
       { question: 'Long', field_type: 'long_text', is_required: false },
       {
@@ -63,7 +64,7 @@ describe('application answers', () => {
     const owner = await createTestUser()
     const applicant = await createTestUser()
     const community = await ownedCommunity(owner)
-    const [short, long, skipped] = await setApplicationQuestions(owner.id, community.id, [
+    const [short, long, skipped] = await seedApplicationQuestions(owner.id, community.id, [
       { question: 'Short', field_type: 'short_text', is_required: false },
       { question: 'Long', field_type: 'long_text', is_required: false },
       { question: 'Skipped', field_type: 'short_text', is_required: false },
@@ -86,7 +87,7 @@ describe('application answers', () => {
     const owner = await createTestUser()
     const applicant = await createTestUser()
     const community = await ownedCommunity(owner)
-    const questions = await setApplicationQuestions(owner.id, community.id, [
+    const questions = await seedApplicationQuestions(owner.id, community.id, [
       {
         question: 'Many',
         field_type: 'multi_select',
@@ -110,13 +111,13 @@ describe('application answers', () => {
     const owner = await createTestUser()
     const applicant = await createTestUser()
     const community = await ownedCommunity(owner)
-    const [original] = await setApplicationQuestions(owner.id, community.id, [
+    const [original] = await seedApplicationQuestions(owner.id, community.id, [
       { question: 'Pick one', field_type: 'single_select', options: ['Legacy'], is_required: true },
     ])
     const application = await createApplication(applicant.id, WEB_PROVENANCE, community.id, {
       [original!.id]: 'Legacy',
     })
-    await setApplicationQuestions(owner.id, community.id, [
+    await seedApplicationQuestions(owner.id, community.id, [
       { question: 'New', field_type: 'short_text', is_required: false },
     ])
     expect(
@@ -129,7 +130,7 @@ describe('application answers', () => {
     const owner = await createTestUser()
     const applicant = await createTestUser()
     const community = await ownedCommunity(owner)
-    await setApplicationQuestions(owner.id, community.id, [
+    await seedApplicationQuestions(owner.id, community.id, [
       { question: 'Many', field_type: 'multi_select', options: ['Alpha'], is_required: false },
     ])
     const [question] = await getApplicationQuestions(community.id)
@@ -168,12 +169,12 @@ describe('application answers', () => {
     const owner = await createTestUser()
     const community = await ownedCommunity(owner)
     await expect(
-      setApplicationQuestions(owner.id, community.id, [
+      seedApplicationQuestions(owner.id, community.id, [
         { question: 'Pick', field_type: 'single_select', options: ['Alpha', 'Alpha'] },
       ]),
     ).rejects.toMatchObject({ status: 422, message: 'Option labels must be unique' })
     await expect(
-      setApplicationQuestions(owner.id, community.id, [
+      seedApplicationQuestions(owner.id, community.id, [
         {
           question: 'Pick',
           field_type: 'single_select',
@@ -188,7 +189,7 @@ describe('application answers', () => {
     const owner = await createTestUser()
     const applicant = await createTestUser()
     const community = await ownedCommunity(owner)
-    const questions = await setApplicationQuestions(owner.id, community.id, [
+    const questions = await seedApplicationQuestions(owner.id, community.id, [
       { question: 'Short', field_type: 'short_text', is_required: true },
       { question: 'Check', field_type: 'checkbox', is_required: false },
       { question: 'One', field_type: 'single_select', options: ['Alpha'], is_required: false },
@@ -267,8 +268,7 @@ describe('application answers', () => {
       status: 422,
       message: 'Expected array for multi_select question: Many',
     })
-
-    await expect(setApplicationQuestions(owner.id, community.id, [])).resolves.toEqual([])
+    await expect(seedApplicationQuestions(owner.id, community.id, [])).resolves.toEqual([])
     expect(await getApplicationQuestions(community.id)).toEqual([])
   })
 

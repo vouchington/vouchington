@@ -27,11 +27,12 @@ export async function runApplicationQuestions(): Promise<void> {
     await using transaction = await beginTransaction()
     const { rows: communities } = await transaction<{
       id: string
+      application_form_revision: string
     }>(sql`/* seedApplicationQuestionWriteCommunities */
     INSERT INTO communities (name, slug, created_by_id, created_via)
     SELECT 'Explain form replacement', ${`explain-form-${randomUUID()}`} || '-' || n, ${seedUser.id}, 'system'
     FROM generate_series(0, 4) AS series(n)
-    RETURNING id
+    RETURNING id, application_form_revision
   `)
     const communityIds = communities.map(community => community.id)
     const [communityId] = communityIds
@@ -88,9 +89,15 @@ export async function runApplicationQuestions(): Promise<void> {
           await client.query(
             '/* beginObservedApplicationQuestionWrite */ SAVEPOINT application_question_write',
           )
-          const result = await setApplicationQuestions(seedUser.id, communityId, replacement, {
-            query: transaction,
-          })
+          const { questions: result } = await setApplicationQuestions(
+            seedUser.id,
+            communityId,
+            communities[0]!.application_form_revision,
+            replacement,
+            {
+              query: transaction,
+            },
+          )
           assert.equal(result.length, cap)
           assert.equal(new Set(result.map(row => row.id)).size, cap)
           result.forEach((row, position) => {

@@ -19,6 +19,10 @@ import { OPERATIONAL_RETENTION_UUID_COLUMNS_WITHOUT_KEYS } from './operational-r
 import { MODERATION_LIFECYCLE_UUID_COLUMNS_WITHOUT_KEYS } from './moderation-lifecycle-uuid-allowlists.mts'
 export const ALLOWED_UUID_COLUMNS_WITHOUT_KEYS = new Map<string, string>([
   [
+    'communities.application_form_revision',
+    'Opaque form revision rotated on every save, with no owning row.',
+  ],
+  [
     'activitypub_post_publications.activity_id',
     'Protocol id of the latest activity sent about the post. Remote servers hold it; no local row owns it.',
   ],

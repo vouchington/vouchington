@@ -88,6 +88,11 @@ const modlog = () => {
 
 export function communityModerationReadOutput(option: string): ToolOutputSchema | null {
   switch (option) {
+    case 'read_application_questions':
+      return object({
+        revision: text,
+        questions: array(changeComponent('CommunityApplicationQuestion', {}, ['__entity_type'])),
+      })
     case 'list_automod_actions':
       return automodActions()
     case 'list_invites':

@@ -1,7 +1,8 @@
+import { getApplicationForm } from '@services/communities'
+import { seedApplicationQuestions } from '@voucha/test-helpers/seed-application-questions'
 import { describe, it, expect, onTestFinished } from 'vitest'
 import { communityApplicationLimitsConfig } from '@services/communities/applications/question-limits'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
-import { setApplicationQuestions } from '@services/communities'
 import { createRequest } from '@voucha/test-helpers/api/server'
 import {
   createTestUser,
@@ -69,7 +70,7 @@ describe('Community Application Questions Routes', () => {
             })
             await removeTestCommunityMember(community.id, caller.id)
           }
-          const questions = await setApplicationQuestions(owner.id, community.id, [
+          const questions = await seedApplicationQuestions(owner.id, community.id, [
             { question: 'Applicant content', field_type: 'long_text', is_required: false },
           ])
           const request = createRequest()
@@ -111,7 +112,7 @@ describe('Community Application Questions Routes', () => {
           userId: owner.id,
           role: 'owner',
         })
-        const questions = await setApplicationQuestions(owner.id, community.id, [
+        const questions = await seedApplicationQuestions(owner.id, community.id, [
           { question: 'Application content', field_type: 'long_text', is_required: false },
         ])
         await insertTestCommunityApplication({ communityId: community.id, userId: caller.id })
@@ -163,7 +164,7 @@ describe('Community Application Questions Routes', () => {
           userId: owner.id,
           role: 'owner',
         })
-        await setApplicationQuestions(owner.id, community.id, [
+        await seedApplicationQuestions(owner.id, community.id, [
           { question: 'Private content', field_type: 'long_text', is_required: false },
         ])
         if (reason === 'archived') {
@@ -207,7 +208,10 @@ describe('Community Application Questions Routes', () => {
       await request
         .put(`/api/v1/communities/${community.slug}/application-questions`)
         .set('Content-Type', 'application/json')
-        .send({ questions: [] })
+        .send({
+          expected_revision: (await getApplicationForm(community.id)).revision,
+          questions: [],
+        })
         .expect(403)
     })
 
@@ -238,7 +242,7 @@ describe('Community Application Questions Routes', () => {
       const response = await request
         .put(`/api/v1/communities/${community.slug}/application-questions`)
         .set('Content-Type', 'application/json')
-        .send({ questions })
+        .send({ expected_revision: (await getApplicationForm(community.id)).revision, questions })
         .expect(200)
 
       expect(Array.isArray(response.body.questions)).toBe(true)
@@ -277,13 +281,15 @@ describe('Community Application Questions Routes', () => {
       const request = createRequest()
       await request.authenticateAs(user)
 
+      const before = await getApplicationForm(community.id)
       const response = await request
         .put(`/api/v1/communities/${community.slug}/application-questions`)
         .set('Content-Type', 'application/json')
-        .send({ questions: body })
+        .send({ expected_revision: before.revision, questions: body })
         .expect(409)
 
       expect(response.body.code).toBe(code)
+      expect(await getApplicationForm(community.id)).toEqual(before)
     })
   })
 })

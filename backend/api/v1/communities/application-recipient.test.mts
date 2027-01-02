@@ -13,13 +13,19 @@ describe('Private community application recipient', () => {
     const path = `/api/v1/communities/${original.slug}`
     const preview = await request.get(path).expect(200)
     const recipient = `/api/v1/communities/${preview.body.application.id}`
-    await request.get(`${recipient}/application-questions`).expect(200, { questions: [] })
+    expect((await request.get(`${recipient}/application-questions`).expect(200)).body).toEqual({
+      revision: expect.any(String),
+      questions: [],
+    })
 
     await updateCommunity(owner, original.id, { slug: `renamed-${createRandomString(12)}` })
     const replacement = await insertTestCommunity({ ...options, slug: original.slug })
     const reopened = await request.get(path).expect(200)
     expect(reopened.body.application.id).toBe(replacement.id)
-    await request.get(`${path}/application-questions`).expect(200, { questions: [] })
+    expect((await request.get(`${path}/application-questions`).expect(200)).body).toEqual({
+      revision: expect.any(String),
+      questions: [],
+    })
     await request.post(`${path}/applications`).send({ answers: {} }).expect(422)
     const result = await request
       .post(`${path}/applications`)

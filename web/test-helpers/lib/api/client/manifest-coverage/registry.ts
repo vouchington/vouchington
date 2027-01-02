@@ -14,6 +14,7 @@ import { resourceEndpointRegistry } from './resource-registry'
 import { mergeEndpointRegistries } from './endpoint-registry'
 import { nativeChatEndpointRegistry } from './native-chat-registry'
 import { nativeModerationExportEndpointRegistry } from './native-moderation-export-registry'
+import { applicationQuestionRegistry } from './application-question-registry'
 import { browsingContractEndpointRegistry } from './browsing-contract-registry'
 import { rssContractEndpointRegistry } from './rss-contract-registry'
 import { stripeReviewEndpoints } from './stripe-review-registry'
@@ -37,6 +38,7 @@ export const nonWebEndpointRegistry = mergeEndpointRegistries(
   resourceEndpointRegistry,
   nativeChatEndpointRegistry,
   nativeModerationExportEndpointRegistry,
+  applicationQuestionRegistry,
   browsingContractEndpointRegistry,
   rssContractEndpointRegistry,
 )

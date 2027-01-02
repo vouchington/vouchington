@@ -1,3 +1,4 @@
+import { seedApplicationQuestions } from '@voucha/test-helpers/seed-application-questions'
 import { listNotifications } from '@services/notifications/list'
 import * as enqueues from '@queues/notifications/enqueues'
 import { describe, expect, it, vi } from 'vitest'
@@ -18,7 +19,6 @@ import {
   countTestCommunityApplicationsByUser,
   listTestDelegatedCreateReservations,
 } from '@voucha/test-helpers/mcp-write-tool-rows'
-import { setApplicationQuestions } from '@services/communities'
 import applyTool from '../apply-to-community.mts'
 
 const SCOPES = ['communities:read', 'communities:write'] as const
@@ -28,7 +28,7 @@ async function communityWithQuestions(visibility: 'private' | 'public' = 'privat
   const owner = await createTestUser()
   const community = await insertTestCommunity({ createdById: owner.id, visibility })
   await insertTestCommunityMember({ communityId: community.id, userId: owner.id, role: 'owner' })
-  const questions = await setApplicationQuestions(owner.id, community.id, [
+  const questions = await seedApplicationQuestions(owner.id, community.id, [
     { question: 'Why join', field_type: 'short_text', is_required: true },
     { question: 'Agree', field_type: 'checkbox', is_required: false },
   ])

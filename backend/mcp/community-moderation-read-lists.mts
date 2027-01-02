@@ -8,6 +8,7 @@ import {
   rankingPaginationParser,
 } from '@modules/pagination'
 import {
+  getApplicationForm,
   getCommunityApplication,
   searchApplications,
   searchCommunityBans,
@@ -61,6 +62,11 @@ async function readApplicationPage(communityId: string, args: CommunityModeratio
 }
 
 export const communityModerationReadLists: Record<string, CommunityModerationHandler> = {
+  async read_application_questions(user, args) {
+    const { community } = await loadCommunityForModerator(user, args.community)
+    return getApplicationForm(community.id)
+  },
+
   async list_applications(user, args) {
     const { community } = await loadCommunityForModerator(user, args.community)
     return readApplicationPage(community.id, args)

@@ -26,6 +26,7 @@ export interface CommunityApplicationResponseBody {
 }
 
 export interface CommunityApplicationQuestionsResponseBody {
+  revision: string
   questions: CommunityApplicationQuestion[]
 }
 

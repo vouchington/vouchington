@@ -47,10 +47,14 @@ describe('community application answer routes', () => {
 
     const ownerRequest = createRequest()
     await ownerRequest.authenticateAs(owner!)
+    const form = await ownerRequest
+      .get(`/api/v1/communities/${community.slug}/application-questions`)
+      .expect(200)
     const questions = await ownerRequest
       .put(`/api/v1/communities/${community.slug}/application-questions`)
       .set('Content-Type', 'application/json')
       .send({
+        expected_revision: form.body.revision,
         questions: [
           {
             question: 'Choose any ',

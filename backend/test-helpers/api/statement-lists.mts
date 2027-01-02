@@ -1,6 +1,7 @@
+import { seedApplicationQuestions } from '@voucha/test-helpers/seed-application-questions'
 import { shareRssFeedItemWithFollowers } from '../../services/follower-distributions/index.mts'
 import { clearTopicMarkers, createTestUser } from './statement-actor.mts'
-import { setApplicationQuestions, setPinnedPosts } from '../../services/communities/index.mts'
+import { setPinnedPosts } from '../../services/communities/index.mts'
 import type { PrivateUser } from '../../services/users/types.mts'
 import {
   createTestRssFeedItemWithUrl,
@@ -17,7 +18,7 @@ import {
 } from '@voucha/test-helpers'
 
 export async function seedLists(user: PrivateUser, communityId: string) {
-  await setApplicationQuestions(user.id, communityId, [
+  await seedApplicationQuestions(user.id, communityId, [
     { question: 'Why join?', field_type: 'long_text', is_required: false },
   ])
   const topic = await createTestTopic({ user })
