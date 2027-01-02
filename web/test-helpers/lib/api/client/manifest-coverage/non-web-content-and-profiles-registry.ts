@@ -9,6 +9,15 @@ export const contentAndProfilesEndpointRegistry = {
     method: 'GET',
     path: '/api/v1/posts/70000000-0000-7000-8000-000000005542/proof',
   },
+  'native.posts.staff-proof.review': {
+    method: 'GET',
+    path: '/api/v1/posts/70000000-0000-7000-8000-000000005543/proof',
+  },
+  'native.posts.staff-proof.verify': {
+    method: 'POST',
+    path: '/api/v1/posts/70000000-0000-7000-8000-000000005543/proof/verify',
+    requestBody: { proofId: '70000000-0000-7000-8000-000000005544' },
+  },
   'native.posts.topic-recommendation.create': {
     method: 'POST',
     path: '/api/v1/posts',

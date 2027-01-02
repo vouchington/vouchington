@@ -52541,6 +52541,23 @@
       "statusCodes": [200],
       "statusKnowledge": "explicit"
     },
+    "GET:/api/v1/posts/:postId/proof/file": {
+      "bodyKind": "content",
+      "hash": "11115901eecde79a3b5f6be7e3b6ccb54ea38fc4ca9098c4c58e75a7740944eb",
+      "mediaType": "application/octet-stream",
+      "mediaTypeKnowledge": "known",
+      "method": "GET",
+      "routeTemplate": "/api/v1/posts/:postId/proof/file",
+      "schema": {
+        "definitions": {},
+        "root": {
+          "format": "binary",
+          "type": "string"
+        }
+      },
+      "source": "backend/api/v1/posts/post-proof.mts",
+      "statusKnowledge": "default"
+    },
     "GET:/api/v1/posts/:postIdOrSlug": {
       "bodyKind": "content",
       "hash": "66c37020160703fcc6ab5f2d3245f1f667b8072adc0b80b33984a4a29a9f50dd",
@@ -112467,6 +112484,22 @@
       "statusCodes": [400],
       "statusKnowledge": "explicit"
     },
+    "POST:/api/v1/posts/:postId/proof/verify": {
+      "bodyKind": "none",
+      "hash": "4088de9fb3560826dcfb7fea014b55c235e18ed712559ee5ae3f7bd3862942f0",
+      "mediaTypeKnowledge": "none",
+      "method": "POST",
+      "routeTemplate": "/api/v1/posts/:postId/proof/verify",
+      "schema": {
+        "definitions": {},
+        "root": {
+          "type": "null"
+        }
+      },
+      "source": "backend/api/v1/posts/post-proof.mts",
+      "statusCodes": [204],
+      "statusKnowledge": "explicit"
+    },
     "POST:/api/v1/psql/jobs": {
       "bodyKind": "content",
       "hash": "62b2946c19b0c95fe66dfc3ec6e4efc43021f2dc8d2945a27f6fc7efe4e5251e",
@@ -126826,6 +126859,59 @@
         "caseFile": "backend/test-helpers/api-fixtures/native-author-proof-cases.mts"
       },
       "status": 200
+    },
+    {
+      "auth": "fixture-admin",
+      "backendResponseContractKey": "GET:/api/v1/posts/:postId/proof",
+      "bodyFile": "responses/native.posts.staff-proof.review.json",
+      "consumers": ["swift-core", "swift-ui", "dotnet-core"],
+      "id": "native.posts.staff-proof.review",
+      "method": "GET",
+      "migratedFrom": ["backend/api/v1/posts/__tests__/post-proof.test.mts"],
+      "path": "/api/v1/posts/70000000-0000-7000-8000-000000005543/proof",
+      "pending": true,
+      "responseSchema": {
+        "hash": "04c896929cb3acf69d32435b52ce573bf3a016dc531980cebed5311f9df3f7ff",
+        "key": "native.posts.staff-proof.review"
+      },
+      "route": {
+        "pathParams": {
+          "postId": "70000000-0000-7000-8000-000000005543"
+        },
+        "routeTemplate": "/api/v1/posts/:postId/proof"
+      },
+      "source": {
+        "caseFile": "backend/test-helpers/api-fixtures/native-staff-proof-cases.mts"
+      },
+      "status": 200
+    },
+    {
+      "auth": "fixture-admin",
+      "backendResponseContractKey": "POST:/api/v1/posts/:postId/proof/verify",
+      "bodyFile": "responses/native.posts.staff-proof.verify.json",
+      "consumers": ["swift-core", "swift-ui", "dotnet-core"],
+      "id": "native.posts.staff-proof.verify",
+      "method": "POST",
+      "migratedFrom": ["backend/api/v1/posts/__tests__/post-proof.test.mts"],
+      "path": "/api/v1/posts/70000000-0000-7000-8000-000000005543/proof/verify",
+      "pending": true,
+      "requestBody": {
+        "proofId": "70000000-0000-7000-8000-000000005544"
+      },
+      "responseSchema": {
+        "hash": "bcde375ebd4cbacf651311181173836b169d5a360c6ac158c6a2cdaf49be3f61",
+        "key": "native.posts.staff-proof.verify"
+      },
+      "route": {
+        "pathParams": {
+          "postId": "70000000-0000-7000-8000-000000005543"
+        },
+        "routeTemplate": "/api/v1/posts/:postId/proof/verify"
+      },
+      "source": {
+        "caseFile": "backend/test-helpers/api-fixtures/native-staff-proof-cases.mts"
+      },
+      "status": 204
     },
     {
       "auth": "fixture-user",
