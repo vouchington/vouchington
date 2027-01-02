@@ -20,7 +20,7 @@ import { callStructuredMcpTool, optionArgs } from '@voucha/test-helpers/mcp-tool
 
 const feed_type = 'follow_communities'
 
-async function fixture(visibility: 'private' | 'public') {
+async function fixture(visibility: 'private' | 'public', list_type: 'follow' | 'mute' = 'follow') {
   const [reader, owner, topic] = await Promise.all([
     createTestUser(),
     createTestUser(),
@@ -29,7 +29,7 @@ async function fixture(visibility: 'private' | 'public') {
   const community = await insertTestCommunity({
     createdById: owner.id,
     visibility,
-    list_type: 'follow',
+    list_type,
   })
   const feedId = await createTestRssFeedWithTiming(topic.id)
   await insertTestCommunityListItem({
@@ -42,6 +42,22 @@ async function fixture(visibility: 'private' | 'public') {
 }
 
 describe('community news follows', () => {
+  it('keeps a public community mute after a ban even for a directly followed source', async () => {
+    const { reader, owner, community, item, feedId } = await fixture('public', 'mute')
+    await followRssFeed(reader, feedId)
+    const read = async () =>
+      (await getRssFeedItemFeedIds(reader, { feed_type: 'any' })).results.map(row => row.id)
+    expect(await read()).toEqual([item.id])
+    await insertTestProxyMuteCommunity(reader.id, community.id)
+    expect(await read()).toEqual([])
+    await insertTestCommunityBan({
+      communityId: community.id,
+      userId: reader.id,
+      bannedById: owner.id,
+    })
+    expect(await read()).toEqual([])
+  })
+
   it('returns just the followed list sources and topics through REST and MCP', async () => {
     const { reader, community, item, feedId } = await fixture('public')
     const topic = await createTestTopic()

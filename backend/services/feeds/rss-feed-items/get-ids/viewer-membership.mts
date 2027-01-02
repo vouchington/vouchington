@@ -1,20 +1,32 @@
 import sql, { type SQLStatement } from 'sql-template-strings'
-import { buildNoActiveCommunityBanClause } from '@modules/feed-query-builders/active-community-member'
+import {
+  buildActiveCommunityMemberClause,
+  buildNoActiveCommunityBanClause,
+} from '@modules/feed-query-builders/active-community-member'
 import type { RssFeedItemFeedType } from '../../types.mts'
 
 type Target = 'rss_feed' | 'topic'
 type Relation = 'follow' | 'mute'
 
-function visibleProxyCommunity(): SQLStatement {
+function visibleProxyCommunity(relation: Relation): SQLStatement {
+  // A public ban stops recommendations, but must not undo the reader's mute.
+  // Private lists always require an active, unbanned membership.
+  const follow = relation === 'follow'
   return sql`COALESCE((SELECT TRUE FROM communities community
-        WHERE community.id = proxy.object_id AND community.deleted_at IS NULL
-          AND `.append(buildNoActiveCommunityBanClause(sql`community.id`, sql`viewer.user_id`))
+        WHERE community.id = proxy.object_id AND community.deleted_at IS NULL`
+    .append(
+      follow
+        ? sql` AND `.append(buildNoActiveCommunityBanClause(sql`community.id`, sql`viewer.user_id`))
+        : sql``,
+    )
     .append(sql`
           AND (community.visibility = 'public' OR EXISTS (
             SELECT 1 FROM community_members member
             WHERE member.community_id = community.id
               AND member.user_id = viewer.user_id
-              AND member.removed_at IS NULL))), FALSE)`)
+              AND `)
+    .append(follow ? sql`member.removed_at IS NULL` : buildActiveCommunityMemberClause())
+    .append(sql`))), FALSE)`)
 }
 
 /** Direct links are complete unless a visible proxy lists something this mode follows. */
@@ -32,7 +44,7 @@ export function buildRelevantProxyFollow(feedType: RssFeedItemFeedType): SQLStat
         : sources.append(sql` OR `).append(topics)
   return sql`EXISTS (SELECT 1 FROM relation__user__proxy_follow__community proxy
     WHERE proxy.subject_id = viewer.user_id AND proxy.deleted_at IS NULL AND `
-    .append(visibleProxyCommunity())
+    .append(visibleProxyCommunity('follow'))
     .append(sql` AND (`)
     .append(listings)
     .append(sql`))`)
@@ -95,7 +107,7 @@ export function buildViewerMembership(
     .append(objectId)
     .append(sql` AND listing.removed_at IS NULL), FALSE)
       AND `)
-    .append(visibleProxyCommunity()).append(sql`
+    .append(visibleProxyCommunity(relation)).append(sql`
     LIMIT 1), FALSE) ELSE FALSE END`)
   if (proxyOnly)
     return sql`COALESCE((SELECT `
