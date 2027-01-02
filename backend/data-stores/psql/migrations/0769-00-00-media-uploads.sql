@@ -31,7 +31,7 @@ COMMENT ON COLUMN media_uploads.user_id IS 'Owner until account erasure detaches
 COMMENT ON COLUMN media_uploads.content_type IS 'Declared media type bound to the signed PUT and checked against file bytes.';
 COMMENT ON COLUMN media_uploads.content_length IS 'Exact number of bytes permitted by the signed PUT.';
 COMMENT ON COLUMN media_uploads.status IS 'Upload lifecycle including deletion tombstones retained for quota accounting.';
-COMMENT ON COLUMN media_uploads.sha256 IS 'Digest of validated original bytes, cleared at deletion.';
+COMMENT ON COLUMN media_uploads.sha256 IS 'Digest of validated original bytes, cleared on failure or deletion.';
 COMMENT ON COLUMN media_uploads.next_attempt_at IS 'Earliest sweep retry or expiry time, null after work completes.';
 
 -- The private bucket has no public edge projection. Each placement revision is

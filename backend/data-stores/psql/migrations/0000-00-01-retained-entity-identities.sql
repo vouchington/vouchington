@@ -67,7 +67,7 @@ CREATE INDEX idx_retained_media_upload_identities__created_by_id
   ON retained_media_upload_identities(created_by_id);
 CREATE TRIGGER trigger_guard_media_upload_identity BEFORE UPDATE ON retained_media_upload_identities
   FOR EACH ROW EXECUTE FUNCTION fn_reject_mutation();
-COMMENT ON TABLE retained_media_upload_identities IS 'Original uploader provenance for validated private media, independent of live account ownership.';
+COMMENT ON TABLE retained_media_upload_identities IS 'Original uploader provenance for private uploads from processing onward, including validation failures, independent of live account ownership.';
 COMMENT ON COLUMN retained_media_upload_identities.created_by_id IS 'Original retained uploader identity.';
 
 CREATE TABLE IF NOT EXISTS retained_image_placement_bindings (

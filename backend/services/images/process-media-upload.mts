@@ -49,12 +49,15 @@ type Work = MediaInput & {
   user_id: string | null
   active: boolean
   expired: boolean
+  available: boolean
 }
 export async function processMediaUpload(id: string) {
   const result = await write<Work>(
     `/* readMediaWork */
  SELECT m.submitted_at,m.conversion_job_id,m.status,m.user_id,m.content_length,m.content_type,u.id IS NOT NULL AS active,
- m.created_at < now()-interval '24 hours' AS expired
+ m.created_at < now()-interval '24 hours' AS expired,
+ EXISTS (SELECT 1 FROM media_placements p WHERE p.id=m.id
+   AND p.copyright_withheld_at IS NULL AND p.retired_at IS NULL) AS available
  FROM media_uploads m LEFT JOIN users u ON m.user_id=u.id AND u.deleted_at IS NULL WHERE m.id=$1`,
     [id],
   )
@@ -71,14 +74,15 @@ export async function processMediaUpload(id: string) {
   }
   let reason = row.submitted_at ? 'conversion_failed' : 'expired'
   if (row.status === 'processing' && !row.expired && !row.submitted_at) {
-    if (!(await isFeatureFlagEnabled('privateMediaUploads'))) return
+    if (!row.available || !(await isFeatureFlagEnabled('privateMediaUploads'))) return
     const verified = await verify(id, row)
     if (typeof verified === 'string') reason = verified
     else {
       if (!(await isFeatureFlagEnabled('privateMediaUploads'))) return
       await retainMediaObject(id)
       // lock-reason: prevents: claiming a stale allow decision. Writer: copyright withholding or placement retirement.
-      // Release before contacting MediaConvert.
+      // Wait for an in-flight placement update and recheck the row. A plain EXISTS
+      // sees the old allow in the statement snapshot. Release before provider I/O.
       const claimed = await write(
         `/* claimMediaConversion */ UPDATE media_uploads
        SET submitted_at=date_trunc('milliseconds',now()),sha256=$2,next_attempt_at=now()+interval '10 minutes'
@@ -160,7 +164,7 @@ export async function recordConversion(id: string, job: string) {
 async function reconcileConversion(id: string, row: Work, deleting: boolean) {
   if (!row.conversion_job_id) return row.expired
   const state = await conversionStatus(row.conversion_job_id, deleting)
-  if (state === 'ERROR' || state === 'CANCELED') return true
+  if (state === 'MISSING' || state === 'ERROR' || state === 'CANCELED') return true
   if (state !== 'COMPLETE') return false
   if (deleting || row.status !== 'processing') return true
   await write(

@@ -72,6 +72,7 @@ describe('provider boundary', () => {
       input: { ClientRequestToken: 'upload', Role: 'role' },
     })
     expect(await conversionStatus('job', true)).toBe('SUBMITTED')
+    expect(send.mock.contexts[1]).toBe(send.mock.contexts[0])
     expect(send.mock.calls[2]?.[0]).toBeInstanceOf(CancelJobCommand)
   })
   it.each([

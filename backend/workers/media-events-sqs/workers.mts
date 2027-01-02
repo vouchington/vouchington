@@ -1,3 +1,4 @@
+import { isUUID } from '@modules/utils/ids'
 import { recordSqsConsumerConfigMissing } from '@modules/on-error'
 import { SQSClient } from '@modules/aws'
 import {
@@ -22,7 +23,7 @@ export async function handleMediaEvent(message: SqsMessage) {
     !process.env.S3_BUCKET_PRIVATE_MEDIA ||
     detail?.userMetadata?.bucket !== process.env.S3_BUCKET_PRIVATE_MEDIA ||
     typeof id !== 'string' ||
-    !/^[0-9a-f-]{36}$/.test(id) ||
+    !isUUID(id) ||
     typeof detail.jobId !== 'string' ||
     !detail.jobId ||
     !['COMPLETE', 'ERROR', 'CANCELED'].includes(detail.status)

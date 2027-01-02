@@ -19,11 +19,13 @@
   "dependencies": {
     "@modules/aws": "workspace:^",
     "@modules/on-error": "workspace:^",
+    "@modules/utils": "workspace:^",
     "@services/images": "workspace:^",
     "@vouchington/worker-runtime": "^0.5.0"
   },
   "devDependencies": {
     "@aws-sdk/client-sqs": "^3.1197.0",
+    "@queues/background-cpu": "workspace:^",
     "@voucha/test-helpers": "workspace:^"
   }
 }
