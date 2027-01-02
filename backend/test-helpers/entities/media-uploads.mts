@@ -91,7 +91,7 @@ export async function resetTestMediaTranscript(id: string) {
   await write(
     `/* resetTestMediaTranscript */ UPDATE media_uploads
      SET transcript_segments=NULL, transcript_requested_at=NULL, transcript_completed_at=NULL,
-         transcript_attempts=0, next_attempt_at=now()
+         transcript_attempts=0, next_attempt_at=now()-interval '1 hour'
      WHERE id=$1`,
     [id],
   )
@@ -117,14 +117,6 @@ export async function readTestMediaConversion(id: string) {
 export async function dueTestMediaTranscript(id: string) {
   await write(
     `/* dueTestMediaTranscript */ UPDATE media_uploads SET next_attempt_at=now() WHERE id=$1`,
-    [id],
-  )
-}
-
-export async function overdueTestMediaTranscript(id: string) {
-  await write(
-    `/* overdueTestMediaTranscript */ UPDATE media_uploads
-     SET next_attempt_at=now()-interval '1 hour' WHERE id=$1`,
     [id],
   )
 }

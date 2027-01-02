@@ -10,7 +10,6 @@ import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic
 import {
   dueTestMediaTranscript,
   holdTestMediaTranscriptClaim,
-  overdueTestMediaTranscript,
   readTestMediaTranscript,
   resetTestMediaTranscript,
   setTestUploadWithheld,
@@ -165,7 +164,6 @@ describe('private media transcripts', () => {
   it('recovers a converted upload whose transcript job was lost', async () => {
     const { id } = await convertedAudio()
     await resetTestMediaTranscript(id)
-    await overdueTestMediaTranscript(id)
     const enqueue = vi.spyOn(imageJobs, 'enqueueMediaUpload').mockResolvedValue(undefined)
     enqueue.mockClear()
     await recoverMediaUploads()
