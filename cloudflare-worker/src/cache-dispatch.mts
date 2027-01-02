@@ -1,3 +1,4 @@
+import { RSS_NORMALIZED_HEADER } from '@ts-shared/cache/rss-feed-params'
 import type { UiLocale } from '@ts-shared/languages/ui-locales'
 import { withEdgeSessionCookies } from './auth/session-cookies.mts'
 import type { ensureSession } from './auth/session-mint.mts'
@@ -68,6 +69,7 @@ type CacheDispatchInput = {
    * this — plus `props` — is what Workers Cache keys the shared entry by, so
    * it must never carry per-request-varying data. */
   dispatchUrl: URL
+  normalizedRss?: boolean
   ifNoneMatch?: string | null
   edgeSession: Awaited<ReturnType<typeof ensureSession>>
   env: Env
@@ -104,6 +106,7 @@ type CacheDispatchInput = {
  */
 export async function dispatchToCachedOrigin(input: CacheDispatchInput): Promise<Response> {
   const dispatchHeaders = new Headers()
+  if (input.normalizedRss) dispatchHeaders.set(RSS_NORMALIZED_HEADER, '1')
   if (input.audience === 'anon' || input.lang !== undefined) {
     dispatchHeaders.set('accept-language', input.lang ?? 'en')
   }

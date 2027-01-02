@@ -1,9 +1,10 @@
 import { getRateLimitIp } from '@ts-shared/utils/rate-limit-ip'
 import { RateLimiter } from '@data-stores/valkey-rate-limiter'
 
-// 3 requests per minute per identity (API key or anon IP) + per IP (threshold=4 means the 4th request is rejected)
+import { getPublisherHubUrl, getRssRequestLimit } from './websub/config.mts'
+import { matchesPublishedUrl } from './websub/published-urls.mts'
+
 const rssRateLimiter = new RateLimiter({ prefix: 'rss', ttlSeconds: 60 })
-const RSS_RATE_LIMIT_THRESHOLD = 4
 
 // Cap attempts before creating any list-specific key or reading the primary. The
 // shared Valkey limiter reports storage errors and fails open for this public read.
@@ -27,15 +28,26 @@ export async function checkRssRateLimit(
   primaryId: string,
   ip: string | undefined,
   route: string,
+  requestUrl?: () => string,
 ): Promise<boolean> {
   // Skip secondary IP key when primaryId already encodes the IP (anon requests)
   const isAnonIpIdentity = typeof ip === 'string' && primaryId === `anon:${ip}`
+  const published =
+    isAnonIpIdentity &&
+    requestUrl !== undefined &&
+    getPublisherHubUrl() !== null &&
+    matchesPublishedUrl(requestUrl())
   const includeIp = typeof ip === 'string' && !LOOPBACK_IPS.has(ip) && !isAnonIpIdentity
   const network = ip && getRateLimitIp(ip)
   const rateLimitIds = [
-    isAnonIpIdentity ? `anon:${network}:${route}` : `${primaryId}:${route}`,
+    isAnonIpIdentity
+      ? `anon:${network}:${route}${published ? ':published' : ''}`
+      : `${primaryId}:${route}`,
     includeIp ? `ip:${network}:${route}` : '',
   ].filter(Boolean)
-  const { limited } = await rssRateLimiter.addAndCheck(rateLimitIds, RSS_RATE_LIMIT_THRESHOLD)
+  const { limited } = await rssRateLimiter.addAndCheck(
+    rateLimitIds,
+    getRssRequestLimit(published) + 1,
+  )
   return limited
 }

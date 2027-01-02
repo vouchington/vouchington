@@ -12,3 +12,6 @@ export const RSS_FEED_PARAMS = {
  * so that the hub does not fetch the copy from before the change.
  */
 export const RSS_EDGE_CACHE_TTL_SECONDS = 300
+
+// A cache fill can drop or reorder parameters. Never grant that request the published URL allowance.
+export const RSS_NORMALIZED_HEADER = 'x-voucha-rss-normalized'

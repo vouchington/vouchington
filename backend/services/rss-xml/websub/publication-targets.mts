@@ -41,6 +41,7 @@ export async function listPostFeedTargets(
       AND post.id >= ${getMinUuidv7ForDate(new Date(Date.now() - RECENT_DAYS * DAY_MS))}::uuid
       AND `
   statement.append(buildPublicPostEligibilityFilter('post', 'root'))
+  // Read the primary because a lagging replica could miss the new row and lose its ping.
   const { rows } = await write<{
     post_type: RssPostType
     user_id: string | null
@@ -86,6 +87,7 @@ export async function listNewsFeedTargets(
     WHERE item.published_at > NOW() - make_interval(days => ${RECENT_DAYS})
       AND `)
   statement.append(itemHasDiscoverableSourceSql('item.id'))
+  // Read the primary because a lagging replica could miss the new row and lose its ping.
   const { rows } = await write<{ source_topic_ids: string[]; category_topic_ids: string[] }>(
     statement,
   )
