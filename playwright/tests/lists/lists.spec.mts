@@ -160,9 +160,11 @@ test.describe('List detail page — items', () => {
     await navigateTo(page, `/list/${list.id}`)
     await expect(page.getByTestId('list-items')).toBeVisible()
     await expect(page.getByTestId('news-item-card')).toBeVisible()
-    await page.getByTestId('feed-view-toggle-trigger').click()
+    const toggle = page.getByTestId('feed-view-toggle-trigger')
+    await expect(toggle).toBeEnabled()
+    await toggle.click()
     await page.getByTestId('feed-view-toggle-inline').click()
-    await expect(page.getByTestId('list-item').getByTestId('news-item-title-link')).toBeVisible()
+    await expect(page.getByTestId('list-item').getByTestId('inline-news-item')).toBeVisible()
   })
 })
 
