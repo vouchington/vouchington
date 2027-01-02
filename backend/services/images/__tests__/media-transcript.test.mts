@@ -8,12 +8,16 @@ import { useFeatureFlags } from '@voucha/test-helpers/feature-flags'
 import { featureFlagsConfig } from '@services/feature-flags/config'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import {
+  dueTestMediaTranscript,
   holdTestMediaTranscriptClaim,
+  overdueTestMediaTranscript,
   readTestMediaTranscript,
   resetTestMediaTranscript,
   setTestUploadWithheld,
 } from '@voucha/test-helpers/entities/media-uploads'
 import * as imageJobs from '@queues/content-analysis/enqueues/image-jobs'
+import * as google from '@modules/model-providers/google-client'
+import * as vertex from '@modules/vertex'
 import { imagesWorkConfig } from '../work-limits.mts'
 import {
   createMediaUpload,
@@ -54,7 +58,15 @@ describe('private media transcripts', () => {
       duration_seconds: expect.any(Number),
     })
     expect((await readTestMediaTranscript(id))?.transcript_completed_at).toBeInstanceOf(Date)
+    expect((await readTestMediaTranscript(id))?.next_attempt_at).toBeNull()
     expect(await getMediaUpload(owner.id, id)).toEqual({ id, status: 'complete' })
+  })
+
+  it('clears the recovery schedule when a completed upload is woken again', async () => {
+    const { id } = await convertedAudio()
+    await dueTestMediaTranscript(id)
+    await processMediaUpload(id)
+    expect((await readTestMediaTranscript(id))?.next_attempt_at).toBeNull()
   })
 
   it('does not transcribe a completed upload twice', async () => {
@@ -153,11 +165,39 @@ describe('private media transcripts', () => {
   it('recovers a converted upload whose transcript job was lost', async () => {
     const { id } = await convertedAudio()
     await resetTestMediaTranscript(id)
+    await overdueTestMediaTranscript(id)
     const enqueue = vi.spyOn(imageJobs, 'enqueueMediaUpload').mockResolvedValue(undefined)
+    enqueue.mockClear()
     await recoverMediaUploads()
     expect(enqueue).toHaveBeenCalledWith(id)
     await processMediaUpload(id)
     expect((await readTestMediaTranscript(id))?.transcript_completed_at).toBeInstanceOf(Date)
+  })
+
+  it('does not spend a paid attempt when Vertex authentication fails', async () => {
+    const { id } = await convertedAudio()
+    await resetTestMediaTranscript(id)
+    vi.stubEnv('ENVIRONMENT', 'staging')
+    vi.stubEnv('MEDIA_TRANSCRIPT_MODEL', 'gemini-3.5-flash')
+    const gemini = vi.spyOn(google, 'vertexGeminiClient').mockResolvedValue({
+      candidates: [{ content: { parts: [{ text: '{"segments":[]}' }] } }],
+    })
+    vi.spyOn(vertex, 'getVertexAccessToken').mockRejectedValue(
+      new Error('Vertex authentication failed'),
+    )
+    const restore = overrideDynamicConfigFieldsForTest(imagesWorkConfig, {
+      media_transcript_attempts: 1,
+    })
+    try {
+      await expect(processMediaUpload(id)).rejects.toThrow('Vertex authentication failed')
+      expect(gemini).not.toHaveBeenCalled()
+      vi.spyOn(vertex, 'getVertexAccessToken').mockResolvedValue('token')
+      await processMediaUpload(id)
+      expect(gemini).toHaveBeenCalledTimes(1)
+      expect((await readTestMediaTranscript(id))?.transcript_completed_at).toBeInstanceOf(Date)
+    } finally {
+      restore()
+    }
   })
 
   it('does not start a second transcription while a claim is fresh', async () => {

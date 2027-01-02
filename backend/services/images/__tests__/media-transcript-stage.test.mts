@@ -10,6 +10,7 @@ import {
 } from '@voucha/test-helpers/entities/media-uploads'
 import * as imageJobs from '@queues/content-analysis/enqueues/image-jobs'
 import * as google from '@modules/model-providers/google-client'
+import * as vertex from '@modules/vertex'
 import { createMediaUpload, completeMediaUpload } from '../media-uploads.mts'
 import { processMediaUpload } from '../process-media-upload.mts'
 import * as gcs from '../media-transcript-gcs.mts'
@@ -49,6 +50,7 @@ describe('large transcript staging', () => {
     vi.stubEnv('ENVIRONMENT', 'staging')
     vi.stubEnv('MEDIA_TRANSCRIPT_MODEL', MODEL)
     vi.stubEnv('VERTEX_BATCH_BUCKET', 'transcript-stage')
+    vi.spyOn(vertex, 'getVertexAccessToken').mockResolvedValue('token')
     const gemini = vi.spyOn(google, 'vertexGeminiClient').mockResolvedValue(EMPTY)
     const upload = vi.spyOn(gcs, 'uploadGcsMedia').mockResolvedValue(undefined)
     const remove = vi.spyOn(gcs, 'deleteGcsObject').mockResolvedValue(undefined)
@@ -59,7 +61,8 @@ describe('large transcript staging', () => {
       'audio/wav',
       length,
     )
-    expect(remove).toHaveBeenCalledWith(`media-transcripts/${id}`)
+    expect(remove).toHaveBeenCalledTimes(2)
+    expect(remove.mock.invocationCallOrder[1]).toBeGreaterThan(gemini.mock.invocationCallOrder[0]!)
     expect(gemini).toHaveBeenCalledTimes(1)
     expect((await readTestMediaTranscript(id))?.transcript_segments).toEqual([])
   })

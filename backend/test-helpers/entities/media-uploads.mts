@@ -121,6 +121,14 @@ export async function dueTestMediaTranscript(id: string) {
   )
 }
 
+export async function overdueTestMediaTranscript(id: string) {
+  await write(
+    `/* overdueTestMediaTranscript */ UPDATE media_uploads
+     SET next_attempt_at=now()-interval '1 hour' WHERE id=$1`,
+    [id],
+  )
+}
+
 export async function holdTestMediaTranscriptClaim(id: string) {
   await write(
     `/* holdFreshTranscriptClaim */ UPDATE media_uploads

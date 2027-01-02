@@ -14,6 +14,7 @@ import {
 } from '@voucha/test-helpers/entities/media-uploads'
 import * as imageJobs from '@queues/content-analysis/enqueues/image-jobs'
 import * as google from '@modules/model-providers/google-client'
+import * as vertex from '@modules/vertex'
 import { imagesWorkConfig } from '../work-limits.mts'
 import { createMediaUpload, completeMediaUpload, deleteMediaUpload } from '../media-uploads.mts'
 import { processMediaUpload, recoverMediaUploads } from '../process-media-upload.mts'
@@ -46,6 +47,7 @@ async function convertedAudio() {
 function stubDeployed(gemini: typeof google.vertexGeminiClient) {
   vi.stubEnv('ENVIRONMENT', 'staging')
   vi.stubEnv('MEDIA_TRANSCRIPT_MODEL', MODEL)
+  vi.spyOn(vertex, 'getVertexAccessToken').mockResolvedValue('token')
   return vi.spyOn(google, 'vertexGeminiClient').mockImplementation(gemini)
 }
 

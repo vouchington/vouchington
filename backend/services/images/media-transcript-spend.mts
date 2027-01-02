@@ -40,9 +40,9 @@ export async function recordPaidTranscriptAttempt(id: string, lease: Date, limit
   return Boolean(recorded.rowCount)
 }
 
-export async function finishWithheldTranscript(id: string) {
+export async function finishCompletedTranscript(id: string) {
   await write(
-    `/* finishWithheldMediaTranscript */ UPDATE media_uploads SET next_attempt_at=NULL
+    `/* finishCompletedMediaTranscript */ UPDATE media_uploads SET next_attempt_at=NULL
      WHERE id=$1 AND transcript_completed_at IS NOT NULL`,
     [id],
   )

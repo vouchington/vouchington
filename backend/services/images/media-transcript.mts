@@ -1,5 +1,6 @@
 import { isDeployedEnvironment } from '@ts-shared/deploy-environment'
 import { vertexGeminiClient } from '@modules/model-providers/google-client'
+import { getVertexAccessToken } from '@modules/vertex'
 import { isPricedModel } from '@modules/model-providers/pricing'
 import { write } from '@data-stores/psql'
 import { isFeatureFlagEnabled } from '@services/feature-flags'
@@ -19,7 +20,7 @@ import {
 } from './media-transcript-parse.mts'
 import {
   admitTranscriptSpend,
-  finishWithheldTranscript,
+  finishCompletedTranscript,
   recordPaidTranscriptAttempt,
   stopTranscriptRetries,
 } from './media-transcript-spend.mts'
@@ -51,10 +52,8 @@ export async function transcribeMediaUpload(id: string) {
   const row = rows[0]
   if (!row) return
   if (row.transcript_completed_at) {
-    if (!row.available) {
-      await removeStagedMediaTranscript(id)
-      await finishWithheldTranscript(id)
-    }
+    if (!row.available) await removeStagedMediaTranscript(id)
+    await finishCompletedTranscript(id)
     return
   }
   await imagesWorkConfig.waitForInitialization()
@@ -158,6 +157,7 @@ async function produceTranscript(
         }
       : await stageMedia(id, row.content_length, mime)
   try {
+    await getVertexAccessToken()
     if (!(await recordPaidTranscriptAttempt(id, lease, limit)))
       throw new Error('Transcript attempt was not recorded')
     const response = await vertexGeminiClient(model, {
