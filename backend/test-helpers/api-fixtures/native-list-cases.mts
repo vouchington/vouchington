@@ -136,6 +136,7 @@ export const nativeListApiFixtureCases: ApiFixtureCase[] = [
       },
     },
     consumers: ['swift-core', 'swift-ui', 'dotnet-core'],
+    pending: true,
     migratedFrom: ['web/lib/api/client/lists.ts'],
   },
   {

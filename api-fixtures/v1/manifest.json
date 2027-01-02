@@ -129108,6 +129108,7 @@
       "method": "GET",
       "migratedFrom": ["web/lib/api/client/lists.ts"],
       "path": "/api/v1/lists/list-1/items",
+      "pending": true,
       "query": {
         "limit": "25"
       },
