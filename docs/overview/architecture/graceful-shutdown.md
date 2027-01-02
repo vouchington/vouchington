@@ -48,7 +48,8 @@ load balancer's drain finishes before `SIGTERM`, but the proxy can still route t
 after it: staging logs showed failed calls for up to 29 seconds. Closing the port at once resets those requests, and one failed call can
 fail a whole page. So the API first keeps serving with every resource still open. The force-exit
 timer starts after that drain: the drain plus the graceful shutdown period must stay inside the ECS
-stop timeout. A second signal skips the drain. A longer drain needs a longer ECS stop timeout first.
+stop timeout. A second signal skips the drain. `API_TRAFFIC_DRAIN_SECONDS` sets the drain; OpenTofu
+sets it in the same task definition as the stop timeout, so one never changes without the other.
 
 A schema reset stops the API before its replacement starts, so the drain cannot cover it.
 
