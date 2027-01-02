@@ -60,9 +60,7 @@ export function distributionParameters(
 ) {
   const note = {
     type: 'string',
-    minLength: 1,
-    maxLength: FOLLOWER_DISTRIBUTION_NOTE_MAX,
-    description: 'Optional plain-text note to followers.',
+    description: `Optional plain-text note to followers. After trimming whitespace, use 1 to ${FOLLOWER_DISTRIBUTION_NOTE_MAX} Unicode code points. The current limit may be lower.`,
   }
   if (!send) {
     return {

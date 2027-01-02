@@ -10969,13 +10969,11 @@
               "$defs": {
                 "S1": {
                   "type": "string",
-                  "description": "Post id or slug"
+                  "description": "Optional plain-text note to followers. After trimming whitespace, use 1 to 2000 Unicode code points. The current limit may be lower."
                 },
                 "S2": {
                   "type": "string",
-                  "minLength": 1,
-                  "maxLength": 2000,
-                  "description": "Optional plain-text note to followers."
+                  "description": "Post id or slug"
                 },
                 "S3": {
                   "type": "string",
@@ -11125,7 +11123,7 @@
                           "type": "string"
                         },
                         "id": {
-                          "$ref": "#/$defs/S1"
+                          "$ref": "#/$defs/S2"
                         }
                       },
                       "type": "object",
@@ -11136,7 +11134,7 @@
                       "type": "object",
                       "properties": {
                         "id": {
-                          "$ref": "#/$defs/S1"
+                          "$ref": "#/$defs/S2"
                         },
                         "topic_id": {
                           "$ref": "#/$defs/S3"
@@ -11159,7 +11157,7 @@
                       "type": "object",
                       "properties": {
                         "id": {
-                          "$ref": "#/$defs/S1"
+                          "$ref": "#/$defs/S2"
                         },
                         "topic_id": {
                           "$ref": "#/$defs/S3"
@@ -11182,7 +11180,7 @@
                       "type": "object",
                       "properties": {
                         "id": {
-                          "$ref": "#/$defs/S1"
+                          "$ref": "#/$defs/S2"
                         },
                         "topic_id": {
                           "$ref": "#/$defs/S3"
@@ -11196,10 +11194,10 @@
                       "type": "object",
                       "properties": {
                         "id": {
-                          "$ref": "#/$defs/S1"
+                          "$ref": "#/$defs/S2"
                         },
                         "note": {
-                          "$ref": "#/$defs/S2"
+                          "$ref": "#/$defs/S1"
                         }
                       },
                       "required": ["id"],
@@ -11225,10 +11223,10 @@
                           "type": "object",
                           "properties": {
                             "id": {
-                              "$ref": "#/$defs/S1"
+                              "$ref": "#/$defs/S2"
                             },
                             "note": {
-                              "$ref": "#/$defs/S2"
+                              "$ref": "#/$defs/S1"
                             },
                             "audience": {
                               "const": "all_followers"
@@ -11241,10 +11239,10 @@
                           "type": "object",
                           "properties": {
                             "id": {
-                              "$ref": "#/$defs/S1"
+                              "$ref": "#/$defs/S2"
                             },
                             "note": {
-                              "$ref": "#/$defs/S2"
+                              "$ref": "#/$defs/S1"
                             },
                             "audience": {
                               "const": "selected_followers"
@@ -12721,9 +12719,7 @@
               "$defs": {
                 "S1": {
                   "type": "string",
-                  "minLength": 1,
-                  "maxLength": 2000,
-                  "description": "Optional plain-text note to followers."
+                  "description": "Optional plain-text note to followers. After trimming whitespace, use 1 to 2000 Unicode code points. The current limit may be lower."
                 }
               },
               "properties": {
