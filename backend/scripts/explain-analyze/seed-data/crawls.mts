@@ -59,14 +59,14 @@ export async function seedCrawls(count = 100): Promise<void> {
         const id = crawlSeedUuid(idx, '12')
         const urlId = seedUuid(idx % HOSTNAME_COUNT, '03')
         const markdown = seedCrawlMarkdown(id, idx % HOSTNAME_COUNT)
-        values.push(id, urlId, markdown, 200)
-        const base = values.length - 3
+        values.push(id, urlId, markdown, 200, `Seed page ${idx % HOSTNAME_COUNT}`)
+        const base = values.length - 4
         rows.push(
-          `($${base}, $${base + 1}, $${base + 2}, $${base + 3}, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)`,
+          `($${base}, $${base + 1}, $${base + 2}, $${base + 3}, $${base + 4}, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)`,
         )
       }
       await transaction(
-        `/* seedExplainData */ INSERT INTO crawls (id, url_id, markdown, response_status_code, completed_at, embeddings_generated_at)
+        `/* seedExplainData */ INSERT INTO crawls (id, url_id, markdown, response_status_code, title, completed_at, embeddings_generated_at)
          VALUES ${rows.join(', ')} ON CONFLICT DO NOTHING`,
         values,
       )

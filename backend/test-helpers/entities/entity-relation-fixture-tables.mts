@@ -30,6 +30,7 @@ const relationTables = Object.freeze({
   relation__user__read__post: 'relation__user__read__post',
   relation__user__hide__rss_feed_item: 'relation__user__hide__rss_feed_item',
   relation__user__save__url: 'relation__user__save__url',
+  relation__user__vouch__url: 'relation__user__vouch__url',
   relation__user__block__url_hostname: 'relation__user__block__url_hostname',
   relation__user__mute__url_hostname: 'relation__user__mute__url_hostname',
   relation__user__save__community: 'relation__user__save__community',

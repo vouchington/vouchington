@@ -63,6 +63,32 @@ describe('URL embed crawl history', () => {
     })
   })
 
+  it('keeps an earlier preview when the latest crawl has only a plain description', async () => {
+    const urlId = await createTestUrlWithHostname()
+    await insertTestCrawl({
+      urlId,
+      statusCode: 200,
+      markdown: '',
+      metaTags: {
+        'og:title': 'Preview title',
+        'og:image': 'https://example.com/preview.jpg',
+        'og:site_name': 'Preview site',
+      },
+    })
+    await insertTestCrawl({
+      urlId,
+      statusCode: 200,
+      markdown: '',
+      metaTags: { description: 'Plain description' },
+    })
+
+    expect(await getUrlEmbedByUrlId(urlId)).toMatchObject({
+      title: 'Preview title',
+      thumbnail_url: expect.any(String),
+      provider_name: 'Preview site',
+    })
+  })
+
   it('classifies normalized article metadata with a provider resource as video', async () => {
     const urlId = await createTestUrlWithHostname()
     await insertTestCrawl({

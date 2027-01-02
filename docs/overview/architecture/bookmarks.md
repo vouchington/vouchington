@@ -87,6 +87,24 @@ The cast is throttled per follower on its own budget, separate from the route li
 explicit vouch-vote limiter would let a burst of follows exhaust the budget a user needs to cast an
 explicit disavow. When the limit is hit, the cast is skipped and the follow still succeeds.
 
+## Link Vouches
+
+A member vouches for a web address with the `user -> vouch -> url` relation. It is a plain on/off
+bookmark with no disavow and no election, so a link shows how many people vouched for it and nothing
+else. A vouch for a new address is stored on its canonical URL, and the count covers every variant
+of that URL. Removing a vouch removes the member's vouches on all of those variants.
+
+The Vouched links page reads `GET /api/v1/my/url-vouches`. The session identifies the owner.
+The query groups by canonical URL and pages by latest active vouch time and URL ID, newest
+or oldest first. It filters by title, address and `site:` before applying the limit. Removing a
+page clears every variant. Undo adds a vouch to the canonical address through the usual gate.
+
+Adding a vouch passes the contribution gate and uses the daily vote quota, unlike other bookmarks,
+because it can list a link publicly in Community. The gate runs before a new address is stored,
+since storing one pays for a safety check. Removing a vouch skips the quota. `likes_visibility`
+decides who sees that a member vouched.
+[Web search scopes](search.md#web-search-scopes) lists the links.
+
 ## Bloom Filter Optimization
 
 Bookmark existence checks are performance-critical (every feed page checks bookmarks for all displayed entities across multiple relation types). A Valkey bloom filter provides fast negative lookups.

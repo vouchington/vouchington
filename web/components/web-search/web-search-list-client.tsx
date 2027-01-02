@@ -3,22 +3,32 @@
 import { InfiniteScroll } from '@/components/shared/infinite-scroll'
 import { EmptyState } from '@/components/shared/empty-state'
 import { usePaginatedList } from '@/hooks/use-paginated-list'
+import { useLinkVouches } from './use-link-vouches'
 import { WebSearchResultItem } from './web-search-result-item'
-import type { WebSearchResponseBody } from '@/types/api-responses'
+import { webSearchHref } from './web-search-href'
+import type {
+  WebSearchResponseBody,
+  WebSearchResultItem as WebSearchResult,
+  WebSearchScope,
+} from '@/types/api-responses'
 import { useTranslations } from '@/lib/i18n/use-translations'
 
 interface WebSearchListClientProps {
   initialData: WebSearchResponseBody
   query: string
+  scope: WebSearchScope
 }
 
-export function WebSearchListClient({ initialData, query }: WebSearchListClientProps) {
+export function WebSearchListClient({ initialData, query, scope }: WebSearchListClientProps) {
   const t = useTranslations()
   const { pages, hasNextPage, endCursor, loadMore, loadingMore, fetchError, clearError, resetKey } =
-    usePaginatedList(initialData, '/api/v1/web-search', { query })
+    usePaginatedList(initialData, '/api/v1/web-search', {
+      ...(query && { query }),
+      ...(scope !== 'web' && { scope }),
+    })
 
   const seen = new Set<string>()
-  const results = []
+  const results: WebSearchResult[] = []
   for (const page of pages) {
     for (const item of page.results) {
       if (!seen.has(item.url.id)) {
@@ -27,6 +37,8 @@ export function WebSearchListClient({ initialData, query }: WebSearchListClientP
       }
     }
   }
+
+  const linkVouch = useLinkVouches(results)
 
   return (
     <InfiniteScroll
@@ -42,9 +54,15 @@ export function WebSearchListClient({ initialData, query }: WebSearchListClientP
         <EmptyState
           icon='search'
           title={t('extracted.webSearch.webSearchListClient.noResultsFound_7d7e3605')}
-          description={t(
-            'extracted.webSearch.webSearchListClient.tryADifferentSearchQuery_67989328',
-          )}
+          description={
+            query
+              ? t('extracted.webSearch.webSearchListClient.tryADifferentSearchQuery_67989328')
+              : t(
+                  scope === 'following'
+                    ? 'shared.webSearch.empty.following'
+                    : 'shared.webSearch.empty.community',
+                )
+          }
         />
       }
     >
@@ -54,6 +72,8 @@ export function WebSearchListClient({ initialData, query }: WebSearchListClientP
             <WebSearchResultItem
               key={result.url.id}
               result={result}
+              vouch={linkVouch(result)}
+              returnHref={webSearchHref(scope, query)}
             />
           ))}
         </div>

@@ -75,6 +75,7 @@ export const newExpectedParameters = {
   'GET:/api/v1/lists/contains': ['entity_id', 'item_type'],
   'GET:/api/v1/localization': ['consumer', 'locales', 'selectors'],
   'GET:/api/v1/my/conversations': ['after', 'limit'],
+  'GET:/api/v1/my/url-vouches': ['after', 'limit', 'query', 'sort'],
   'GET:/api/v1/recommended-topics': [
     'after',
     'limit',
@@ -96,5 +97,5 @@ export const newExpectedParameters = {
   'GET:/api/v1/trending-topics': ['after', 'limit', 'min_score', 'time_range'],
   'GET:/api/v1/url-summaries': ['ids'],
   'GET:/api/v1/urls': ['after', 'contentTypeId', 'hostnameId', 'limit', 'query'],
-  'GET:/api/v1/web-search': ['after', 'limit', 'query'],
+  'GET:/api/v1/web-search': ['after', 'limit', 'query', 'scope'],
 } as const

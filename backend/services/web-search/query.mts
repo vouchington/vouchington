@@ -1,8 +1,12 @@
 import sql from 'sql-template-strings'
+import { siteFilterSql } from './site-filter.mts'
 
 export type WebSearchQueryParams = {
   query: string
-  likeQuery: string
+  /** Null lists every URL of the site. */
+  likeQuery: string | null
+  /** `reversed_hostname` of the site filter; null searches every site. */
+  reversedSite: string | null
   recentCrawlCutoffId: string
   /** Matching chunks ranked before the best chunk per URL is chosen. */
   chunkCap: number
@@ -39,7 +43,9 @@ export function buildWebSearchQuery(params: WebSearchQueryParams) {
       JOIN urls ON urls.id = crawls.url_id
       JOIN url_hostnames ON url_hostnames.id = urls.hostname_id
       WHERE NOT url_hostnames.is_blocked
-        AND url_hostnames.is_crawlable
+        AND url_hostnames.is_crawlable`
+    .append(siteFilterSql(params.reversedSite))
+    .append(sql`
         AND crawls.embeddings_generated_at IS NOT NULL
         AND crawls.response_status_code = 200
         AND crawls.completed_at IS NOT NULL
@@ -70,10 +76,12 @@ export function buildWebSearchQuery(params: WebSearchQueryParams) {
       SELECT urls.id AS url_id
       FROM urls
       JOIN url_hostnames ON url_hostnames.id = urls.hostname_id
-      WHERE urls.url ILIKE ${params.likeQuery}
-        AND NOT url_hostnames.is_blocked
-        AND url_hostnames.is_crawlable
-        AND (${params.urlCursorId}::uuid IS NULL OR urls.id < ${params.urlCursorId}::uuid)
+      WHERE NOT url_hostnames.is_blocked
+        AND url_hostnames.is_crawlable`)
+    .append(siteFilterSql(params.reversedSite))
+    .append(params.likeQuery === null ? sql`` : sql` AND urls.url ILIKE ${params.likeQuery}`)
+    .append(params.urlCursorId === null ? sql`` : sql` AND urls.id < ${params.urlCursorId}::uuid`)
+    .append(sql`
         AND NOT EXISTS (
           SELECT 1 FROM content WHERE content.url_id = urls.id
         )
@@ -128,6 +136,5 @@ export function buildWebSearchQuery(params: WebSearchQueryParams) {
     JOIN view_urls ON view_urls.id = merged.url_id
     /* outer ORDER BY re-applies the same sort after the view_urls JOIN; do not remove — it
        ensures deterministic output even though merged already limits and sorts internally */
-    ORDER BY merged.rank_is_null, merged.rank DESC NULLS LAST, merged.url_id DESC
-  `
+    ORDER BY merged.rank_is_null, merged.rank DESC NULLS LAST, merged.url_id DESC`)
 }
