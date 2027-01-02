@@ -81,7 +81,7 @@ export const directStaffExclusions = [
   ...exclusions(
     'staff-only',
     'REST guard requires site moderation staff (currentUserCanResolveModerationReport)',
-    ['POST /reports/:id/proof-request'],
+    ['POST /reports/:id/proof-request', 'DELETE /reports/:id/vouch-note'],
   ),
   ...exclusions(
     'staff-only',

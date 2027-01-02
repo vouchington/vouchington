@@ -3,6 +3,7 @@ import { runWithCredentialRequestContext } from '@modules/request-client-info'
 import { getRegisteredToolByName } from '@voucha/mcp/registry/index'
 import { callStructuredMcpTool } from '@voucha/test-helpers/mcp-tool-contract'
 import { createTestUser, insertEntityRelation } from '@voucha/test-helpers'
+import { readReportPageWith } from '@voucha/test-helpers/report-pages'
 import { createLink, createPair, VOUCH } from '@voucha/test-helpers/api/web-search-links'
 import { editUrlVouchNote } from '@services/entity-relations/url-vouch-note'
 import { describe, it, expect } from 'vitest'
@@ -51,13 +52,25 @@ describe('staff reports in MCP', () => {
       client: null,
       oauthClientId: null,
     }
-    for (const [name, args] of [
-      ['read_moderation_report', { id }],
-      ['list_moderation_reports', { sort: 'created_at_desc' }],
-      ['list_moderation_reports', { cluster: 'entity', sort: 'created_at_desc' }],
-    ] as const) {
-      const tool = getRegisteredToolByName(name)!
-      const result = await runWithCredentialRequestContext(origin, () => tool.function(admin)(args))
+    const callAsAdmin = (name: string, args: Record<string, unknown>) =>
+      runWithCredentialRequestContext(origin, () =>
+        getRegisteredToolByName(name)!.function(admin)(args),
+      )
+    const readList = (args: Record<string, unknown>) =>
+      readReportPageWith(
+        id,
+        async after =>
+          (await callAsAdmin('list_moderation_reports', {
+            ...args,
+            sort: 'created_at_desc',
+            ...(after && { after }),
+          })) as Awaited<ReturnType<typeof readReportPageWith>>,
+      )
+    for (const result of [
+      await callAsAdmin('read_moderation_report', { id }),
+      await readList({}),
+      await readList({ cluster: 'entity' }),
+    ]) {
       expect(JSON.stringify(result)).toContain(id)
       expect(JSON.stringify(result)).not.toContain('Web only snapshot')
     }

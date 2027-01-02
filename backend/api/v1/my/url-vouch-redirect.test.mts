@@ -99,7 +99,8 @@ describe('Vouches after permanent redirects', () => {
           .patch(`${path}/${b}/note`)
           .send({ note: action === 'edit' ? 'Changed' : null })
           .expect(204)
-      const expected = action === 'block' ? hidden : { id, url_id: a, note: 'Changed' }
+      const created_at = expect.any(Date)
+      const expected = action === 'block' ? hidden : { id, url_id: a, note: 'Changed', created_at }
       expect(await exportedNotes(friend.id)).toEqual(action === 'clear' ? [] : [expected])
       expect((await author.get(path).expect(200)).body.results).toMatchObject([
         { id: b, note: action === 'clear' ? null : expected.note },

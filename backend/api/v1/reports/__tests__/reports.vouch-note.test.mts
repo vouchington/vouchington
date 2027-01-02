@@ -2,6 +2,7 @@ import { searchModeratorActions } from '@services/moderator-actions'
 import { describe, it, expect } from 'vitest'
 import { createRequest } from '@voucha/test-helpers/api/server'
 import { createTestUser, insertEntityRelation } from '@voucha/test-helpers'
+import { readReportPageWith } from '@voucha/test-helpers/report-pages'
 import {
   createLink,
   createPair,
@@ -49,8 +50,18 @@ describe('Vouch note reports', () => {
     const response = await reader.post('/api/v1/reports').send(report).expect(201)
     const path = `/api/v1/reports/${response.body.report.id}`
     const list = async () =>
-      (await staff.get('/api/v1/reports').query({ sort: 'created_at_desc' }).expect(200)).body
-        .results
+      (
+        await readReportPageWith(
+          response.body.report.id,
+          async after =>
+            (
+              await staff
+                .get('/api/v1/reports')
+                .query({ sort: 'created_at_desc', limit: 100, after })
+                .expect(200)
+            ).body,
+        )
+      ).results
     expect(await list()).toContainEqual(
       expect.objectContaining({ id: response.body.report.id, can_remove_vouch_note: true }),
     )
