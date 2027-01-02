@@ -25303,6 +25303,8 @@
             "kind": {
               "const": "google_play"
             },
+            "previous_product_id": { "type": ["string", "null"] },
+            "replacement_mode": { "enum": ["with_time_proration", "deferred", null] },
             "obfuscated_account_id": {
               "type": "string"
             },
@@ -25320,7 +25322,15 @@
               "type": "string"
             }
           },
-          "required": ["base_plan_id", "kind", "obfuscated_account_id", "offer_id", "product_id"],
+          "required": [
+            "base_plan_id",
+            "kind",
+            "obfuscated_account_id",
+            "offer_id",
+            "previous_product_id",
+            "product_id",
+            "replacement_mode"
+          ],
           "type": "object"
         },
         {

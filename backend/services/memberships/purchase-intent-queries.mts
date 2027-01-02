@@ -22,7 +22,10 @@ export async function getPurchaseIntent(
       context.provider, context.environment, context.application_id, intent.provider_checkout_id,
       intent.provider_checkout_url, intent.launched_at, intent.failed_at, intent.failure_code,
       intent.expires_at, intent.expired_at,
-      mapping.provider_product_id, mapping.base_plan_id, mapping.offer_id,
+      CASE WHEN context.provider = 'google_play' THEN intent.play_product_id ELSE mapping.provider_product_id END AS provider_product_id,
+      CASE WHEN context.provider = 'google_play' THEN intent.play_base_plan_id ELSE mapping.base_plan_id END AS base_plan_id,
+      CASE WHEN context.provider = 'google_play' THEN intent.play_offer_id ELSE mapping.offer_id END AS offer_id,
+      intent.play_previous_product_id AS previous_product_id, intent.play_replacement_mode AS replacement_mode,
       mapping.sku_id, product.plan,
       product.retired_at IS NULL AND mapping.retired_at IS NULL AS on_sale
     FROM membership_purchase_intents intent

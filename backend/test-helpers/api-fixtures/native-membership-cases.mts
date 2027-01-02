@@ -63,22 +63,29 @@ export const nativeMembershipApiFixtureCases: ApiFixtureCase[] = [
     consumers: deferredNativeConsumers,
     migratedFrom,
   },
-  {
-    id: 'native.memberships.purchase-intent.google.default',
+  ...(['default', 'upgrade', 'downgrade'] as const).map((direction): ApiFixtureCase => ({
+    id: `native.memberships.purchase-intent.google.${direction}`,
     method: 'POST',
     path: '/api/v1/membership-purchase-intents',
     route: { routeTemplate: '/api/v1/membership-purchase-intents' },
     requestBody: {
       provider: 'google_play',
-      product_id: membershipProductId,
-      idempotency_key: '00000000-0000-7000-8000-000000000804',
+      product_id:
+        direction === 'upgrade' ? '00000000-0000-7000-8000-000000000702' : membershipProductId,
+      idempotency_key: {
+        default: '00000000-0000-7000-8000-000000000804',
+        upgrade: '00000000-0000-7000-8000-000000000821',
+        downgrade: '00000000-0000-7000-8000-000000000822',
+      }[direction],
     },
     auth: 'fixture-user',
     status: 201,
-    body: responseBody('native.memberships.purchase-intent.google.default'),
-    consumers: deferredNativeConsumers,
+    body: responseBody(`native.memberships.purchase-intent.google.${direction}`),
+    ...(direction === 'default'
+      ? { consumers: deferredNativeConsumers }
+      : { consumers: nativeConsumers, pending: true }),
     migratedFrom,
-  },
+  })),
   {
     id: 'native.memberships.purchase-intent.microsoft.default',
     method: 'POST',

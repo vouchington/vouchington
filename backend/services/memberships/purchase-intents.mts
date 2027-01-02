@@ -3,6 +3,7 @@ import { createCodedError } from '@vouchington/sentry'
 import { INVALID_INPUT, SERVICE_UNAVAILABLE } from '@modules/on-error/error-codes'
 import { getMembershipProviderContext } from '@voucha/config/membership-providers'
 import sql from 'sql-template-strings'
+import { compareMembershipPlans } from './plan-ranking.mts'
 import { getDirectMembershipSourceAdmission } from './direct-source-authority.mts'
 import {
   assertMatchingPurchaseIntent,
@@ -60,8 +61,7 @@ export function createMembershipPurchaseIntent(
   return startPurchase(options, true)
 }
 
-// A start closes at most one other checkout. When a concurrent request opens another one in the
-// meantime, that later choice stands.
+// Close at most one checkout. A concurrent later choice stands.
 async function startPurchase(
   options: PurchaseStart,
   mayReplace: boolean,
@@ -96,8 +96,7 @@ async function startPurchase(
   return launchPurchaseIntent(row, options.email, !inserted)
 }
 
-// Stripe may refuse a resume or report an expired session. Admit the resume in one
-// conditional write after Stripe answers, without holding a transaction across the network.
+// Admit a resume conditionally after Stripe answers, outside the network call.
 // Return the eligible intent even if a concurrent retry won the child insert. Its
 // row may be invisible to this statement's snapshot, but the unique check sees it.
 async function admitCheckoutResume(
@@ -151,9 +150,13 @@ async function reservePurchaseIntent(
       'No active provider mapping exists for this product.',
       INVALID_INPUT,
     )
-  await assertPurchaseAdmitted(options, plan, query)
+  // A reserved Play intent already owns its admission decision, even before launch is marked.
+  const admitted =
+    insertedRow || row.provider !== 'google_play'
+      ? await admitPurchase(options, plan, row, query)
+      : row
   await query.commit()
-  return { row, inserted: insertedRow !== undefined, open: open !== null }
+  return { row: admitted, inserted: insertedRow !== undefined, open: open !== null }
 }
 
 // A replacement price can be on sale while the price bound to this checkout is retired.
@@ -162,11 +165,12 @@ function assertCheckoutOnSale(row: PurchaseIntentRow): void {
     throw createCodedError(400, 'This checkout is no longer on sale.', INVALID_INPUT)
 }
 
-async function assertPurchaseAdmitted(
+async function admitPurchase(
   options: PurchaseStart,
   plan: MembershipPlanSlug,
+  row: PurchaseIntentRow,
   query: QueryExecutor,
-): Promise<void> {
+): Promise<PurchaseIntentRow> {
   const admission = await getDirectMembershipSourceAdmission(
     options.userId,
     plan,
@@ -177,4 +181,19 @@ async function assertPurchaseAdmitted(
   )
   if (!admission.accepted)
     throw new MembershipPurchaseIneligibleError(admission.currentProvider, admission.eligibleAt)
+  const previous = admission.play
+  if (!previous) return row
+  if (
+    previous.applicationId !== row.application_id ||
+    previous.environment !== row.environment ||
+    previous.productId === row.provider_product_id
+  ) {
+    throw new MembershipPurchaseIneligibleError('google_play', null)
+  }
+  const mode = compareMembershipPlans(plan, previous.plan) > 0 ? 'with_time_proration' : 'deferred'
+  await query(sql`/* bindPlayReplacement */
+    UPDATE membership_purchase_intents
+    SET play_previous_product_id = ${previous.productId}, play_replacement_mode = ${mode}
+    WHERE id = ${row.id}`)
+  return { ...row, previous_product_id: previous.productId, replacement_mode: mode }
 }

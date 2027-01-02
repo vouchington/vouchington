@@ -1205,7 +1205,9 @@
         "kind": "google_play",
         "obfuscated_account_id": "6f4b2c9d5e1a8b7c3d0f4a9e6c2b1d8f7a5c3e0b9d6f4a2c8e1b7d5f0a3c9e6b",
         "offer_id": null,
-        "product_id": "voucha.plus.monthly"
+        "product_id": "voucha.plus.monthly",
+        "previous_product_id": null,
+        "replacement_mode": null
       },
       "product_id": "00000000-0000-7000-8000-000000000701",
       "provider": "google_play",
@@ -3836,6 +3838,40 @@
         "example_referral_link": null,
         "landing_page_urls": []
       }
+    }
+  },
+  "native.memberships.purchase-intent.google.upgrade": {
+    "purchase_intent": {
+      "id": "00000000-0000-7000-8000-000000000821",
+      "launch": {
+        "base_plan_id": "monthly",
+        "kind": "google_play",
+        "obfuscated_account_id": "6f4b2c9d5e1a8b7c3d0f4a9e6c2b1d8f7a5c3e0b9d6f4a2c8e1b7d5f0a3c9e6b",
+        "offer_id": null,
+        "product_id": "voucha.pro.monthly",
+        "previous_product_id": "voucha.plus.monthly",
+        "replacement_mode": "with_time_proration"
+      },
+      "product_id": "00000000-0000-7000-8000-000000000702",
+      "provider": "google_play",
+      "replayed": false
+    }
+  },
+  "native.memberships.purchase-intent.google.downgrade": {
+    "purchase_intent": {
+      "id": "00000000-0000-7000-8000-000000000822",
+      "launch": {
+        "base_plan_id": "monthly",
+        "kind": "google_play",
+        "obfuscated_account_id": "6f4b2c9d5e1a8b7c3d0f4a9e6c2b1d8f7a5c3e0b9d6f4a2c8e1b7d5f0a3c9e6b",
+        "offer_id": null,
+        "product_id": "voucha.plus.monthly",
+        "previous_product_id": "voucha.pro.monthly",
+        "replacement_mode": "deferred"
+      },
+      "product_id": "00000000-0000-7000-8000-000000000701",
+      "provider": "google_play",
+      "replayed": false
     }
   }
 }

@@ -17,6 +17,8 @@ type MembershipPurchaseLaunch =
       product_id: string
       base_plan_id: string | null
       offer_id: string | null
+      replacement_mode: 'with_time_proration' | 'deferred' | null
+      previous_product_id: string | null
       obfuscated_account_id: string
     }
   | { kind: 'microsoft_store'; product_id: string; sku_id: string | null }
@@ -43,6 +45,8 @@ export type PurchaseIntentRow = {
   offer_id: string | null
   sku_id: string | null
   plan: MembershipPlanSlug
+  replacement_mode: 'with_time_proration' | 'deferred' | null
+  previous_product_id: string | null
   provider_checkout_id: string | null
   provider_checkout_url: string | null
   launched_at: Date | null
@@ -111,7 +115,15 @@ export function assertMatchingPurchaseIntent(row: PurchaseIntentRow, fingerprint
 function getNativeMembershipLaunch(
   row: Pick<
     PurchaseIntentRow,
-    'id' | 'user_id' | 'provider' | 'provider_product_id' | 'base_plan_id' | 'offer_id' | 'sku_id'
+    | 'id'
+    | 'user_id'
+    | 'provider'
+    | 'provider_product_id'
+    | 'base_plan_id'
+    | 'offer_id'
+    | 'sku_id'
+    | 'replacement_mode'
+    | 'previous_product_id'
   >,
 ): Exclude<MembershipPurchaseLaunch, { kind: 'stripe_checkout' }> {
   switch (row.provider) {
@@ -123,6 +135,8 @@ function getNativeMembershipLaunch(
         product_id: row.provider_product_id,
         base_plan_id: row.base_plan_id,
         offer_id: row.offer_id,
+        replacement_mode: row.replacement_mode,
+        previous_product_id: row.previous_product_id,
         obfuscated_account_id: createHash('sha256').update(row.user_id).digest('hex'),
       }
     case 'microsoft_store':

@@ -1,5 +1,6 @@
 -- Coalesced pre-launch membership domain baseline. Never deployed to production.
 
+DO $$ BEGIN CREATE TYPE membership_play_replacement_modes AS ENUM ('with_time_proration', 'deferred'); EXCEPTION WHEN duplicate_object THEN NULL; END $$;
 DO $$ BEGIN CREATE TYPE membership_plan_slugs AS ENUM ('plus', 'pro'); EXCEPTION WHEN duplicate_object THEN NULL; END $$;
 DO $$ BEGIN CREATE TYPE membership_billing_intervals AS ENUM ('monthly', 'yearly'); EXCEPTION WHEN duplicate_object THEN NULL; END $$;
 DO $$ BEGIN CREATE TYPE membership_provider_kinds AS ENUM ('stripe', 'apple_app_store', 'google_play', 'microsoft_store', 'admin'); EXCEPTION WHEN duplicate_object THEN NULL; END $$;
@@ -214,6 +215,11 @@ CREATE TABLE IF NOT EXISTS membership_purchase_intents (
   idempotency_key UUID NOT NULL, request_fingerprint TEXT NOT NULL CHECK (request_fingerprint ~ '^[a-f0-9]{64}$'),
   membership_provider_product_id UUID NOT NULL, membership_product_id UUID NOT NULL,
   membership_provider_context_id UUID NOT NULL,
+  -- Freeze the Play launch at admission. Catalog edits must not change a retry.
+  play_product_id TEXT, play_base_plan_id TEXT, play_offer_id TEXT,
+  play_previous_product_id TEXT, play_replacement_mode membership_play_replacement_modes,
+  CHECK ((play_replacement_mode IS NULL) = (play_previous_product_id IS NULL)),
+  CHECK (play_previous_product_id IS NULL OR (play_product_id IS NOT NULL AND play_product_id <> play_previous_product_id)),
   provider_checkout_id TEXT, provider_checkout_url TEXT,
   expires_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP + INTERVAL '30 minutes',
   launched_at TIMESTAMPTZ, failed_at TIMESTAMPTZ, expired_at TIMESTAMPTZ, failure_code TEXT,
@@ -248,6 +254,11 @@ END $$;
 CREATE TRIGGER trigger_membership_purchase_intents_stripe_checkout
 BEFORE INSERT OR UPDATE ON membership_purchase_intents
 FOR EACH ROW EXECUTE FUNCTION fn_reject_non_stripe_membership_purchase_intent_checkout();
+COMMENT ON COLUMN membership_purchase_intents.play_product_id IS 'Play product selected at admission, retained for exact launch replay.';
+COMMENT ON COLUMN membership_purchase_intents.play_base_plan_id IS 'Play base plan at admission, including a null selection.';
+COMMENT ON COLUMN membership_purchase_intents.play_offer_id IS 'Play offer at admission, including a null selection.';
+COMMENT ON COLUMN membership_purchase_intents.play_previous_product_id IS 'Prior direct Play product to match against owned purchases on the device. Never a purchase token.';
+COMMENT ON COLUMN membership_purchase_intents.play_replacement_mode IS 'Server-selected timing for a Play tier change. Null for a new subscription.';
 CREATE UNIQUE INDEX IF NOT EXISTS idx_membership_purchase_intents__user_idempotency ON membership_purchase_intents (user_id, idempotency_key);
 CREATE UNIQUE INDEX IF NOT EXISTS idx_membership_purchase_intents__id_user_context ON membership_purchase_intents (id, user_id, membership_provider_context_id);
 CREATE INDEX IF NOT EXISTS idx_membership_purchase_intents__user_id ON membership_purchase_intents (user_id, id DESC);
