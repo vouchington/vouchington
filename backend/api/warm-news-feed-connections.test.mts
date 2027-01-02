@@ -50,6 +50,27 @@ describe('warmNewsFeedConnections', () => {
     }
   })
 
+  it('prepares the statements of a signed-out listing that cost the most to plan', async () => {
+    const { feed } = await createTestStoryMembers(2)
+
+    const statements = recordPreparedStatements()
+    await warmNewsFeedConnections(connectionsPerPool())
+    const warmed = statements.take()
+
+    await createRequest().get(`/api/v1/rss-feed-items?rss_feed_id=${feed.id}&limit=25`).expect(200)
+    const issued = statements.take()
+
+    for (const [pool, annotation] of [
+      ['read', 'getVisiblePostStoryIdsByStoryIds'],
+      ['write', 'getRssFeedItemEmbedsByItems'],
+    ] as const) {
+      const run = issued.filter(s => s.pool === pool && s.annotation === annotation)
+      expect(run).not.toEqual([])
+      const prepared = warmed.filter(s => s.pool === pool).map(s => s.name)
+      expect(prepared).toEqual(expect.arrayContaining(run.map(s => s.name)))
+    }
+  })
+
   it('warms every connection that a pool keeps', async () => {
     const statements = recordPreparedStatements()
 

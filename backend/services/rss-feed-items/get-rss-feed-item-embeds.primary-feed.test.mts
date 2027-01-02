@@ -19,8 +19,14 @@ describe('the show of an RSS item embed', () => {
 
     const embeds = await getRssFeedItemEmbedsByItems([item])
 
-    expect(embeds[item.id]?.show_id).toBe(first)
-    await expect(getRssFeedItemById(item.id)).resolves.toMatchObject({ rss_feed: { id: first } })
+    const feed = (await getRssFeedItemById(item.id))!.rss_feed
+    expect(feed.id).toBe(first)
+    expect(embeds[item.id]).toMatchObject({
+      show_id: first,
+      show_title: feed.title ?? null,
+      show_topic_slug: feed.topic!.slug,
+      show_topic_type: feed.topic!.topic_type,
+    })
   })
 
   it('is not replaced by a lower-ranked feed when the view hides the item', async () => {

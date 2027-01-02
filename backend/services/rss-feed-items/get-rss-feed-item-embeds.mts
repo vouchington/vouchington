@@ -29,14 +29,14 @@ export async function getRssFeedItemEmbedsByItems(
         rfi.enclosure_url, mt.mime_type AS enclosure_type, rfi.duration_seconds, rfi.thumbnail_url,
         NULLIF(TRIM(rfi.data->>'player_url'), '') AS rss_player_url,
         NULLIF(TRIM(rfi.data->>'title'), '') AS item_title,
-        feed.id::text AS show_id, feed.title AS show_title,
-        feed.topic->>'slug' AS show_topic_slug, feed.topic->>'topic_type' AS show_topic_type
+        primary_source.rss_feed_id::text AS show_id, primary_source.feed_title AS show_title,
+        primary_source.topic_slug AS show_topic_slug,
+        primary_source.topic_type::text AS show_topic_type
       FROM rss_feed_items rfi
       LEFT JOIN media_types mt ON mt.id = rfi.enclosure_media_type_id
       -- Match view_rss_feed_items' primary source without serializing all sources and URLs.
       CROSS JOIN LATERAL (${primarySourceSql('rfi.id')}
       ) primary_source
-      JOIN view_rss_feeds feed ON feed.id = primary_source.rss_feed_id
       WHERE rfi.id = ANY($1::uuid[]) AND rfi.deleted_at IS NULL
         AND primary_source.topic_deleted_at IS NULL
         AND primary_source.merged_into_topic_id IS NULL

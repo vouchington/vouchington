@@ -42,7 +42,8 @@ export async function getVisiblePostStoryIdsByStoryIds(
   options: QueryOptions = {},
 ): Promise<Record<string, string>> {
   if (storyIds.length === 0) return {}
-  if (!currentUser && options.query === undefined && options.readOnly !== false) {
+  // A caller's own connection or transaction reads the database, never the shared cache.
+  if (!currentUser && !options.client && !options.query && options.readOnly !== false) {
     return cachedAnonymousStoryPostIds({ storyIds: [...new Set(storyIds)].toSorted() })
   }
   return readVisiblePostStoryIdsByStoryIds(currentUser, storyIds, options)
