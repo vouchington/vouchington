@@ -77,17 +77,21 @@ export function communitySignals(
       ) reason
       WHERE post.votes_score_net >= 0
       UNION ALL
-      SELECT post.id, COALESCE(post.root_post_id, post.id), NULL, 'shared', share.at, link.url_id
-      FROM shares share
-      JOIN posts post ON post.id = share.post_id
-      CROSS JOIN LATERAL (
-        SELECT post.url_id WHERE post.post_type = 'link' AND post.url_id IS NOT NULL
+      SELECT post.id, COALESCE(post.root_post_id, post.id), NULL, 'shared', link.at, link.url_id
+      FROM (
+        -- As above: a shared post is read in full only when it holds a link.
+        SELECT share.post_id, share.at, link_post.url_id
+        FROM shares share
+        JOIN posts link_post ON link_post.id = share.post_id
+        WHERE link_post.post_type = 'link' AND link_post.url_id IS NOT NULL
+          AND link_post.deleted_at IS NULL
         UNION
-        SELECT related.object_id
-        FROM relation__post__related__url related
-        WHERE related.subject_id = post.id
-          AND related.deleted_at IS NULL AND related.votes_score_net > 0
-      ) link(url_id)
+        SELECT share.post_id, share.at, related.object_id
+        FROM shares share
+        JOIN relation__post__related__url related ON related.subject_id = share.post_id
+        WHERE related.deleted_at IS NULL AND related.votes_score_net > 0
+      ) link(post_id, at, url_id)
+      JOIN posts post ON post.id = link.post_id
       WHERE post.votes_score_net >= 0
     ),
     item_signals AS (
