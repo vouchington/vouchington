@@ -56,6 +56,7 @@
     "@services/fediverse-instances": "workspace:^",
     "@services/referral-program-link-validations": "workspace:^",
     "@types/http-errors": "^2.0.5",
+    "@valkey/valkey-glide": "^2.7.0",
     "@voucha/test-helpers": "workspace:^",
     "uuid": "^14.0.3"
   }

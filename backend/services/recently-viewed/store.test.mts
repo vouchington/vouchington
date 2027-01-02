@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
 import { cacheValkeyClient } from '@data-stores/valkey'
 import { loadScript, registerScript } from '@data-stores/valkey/scripts'
 import {
@@ -8,6 +8,16 @@ import {
   searchRecentlyViewedPage,
   countRecentlyViewed,
 } from './store.mts'
+
+describe('countRecentlyViewed', () => {
+  it('rejects an incomplete batch instead of returning an invalid profile count', async () => {
+    using batch = vi.spyOn(cacheValkeyClient, 'exec')
+    batch.mockResolvedValueOnce([2, 1])
+    await expect(countRecentlyViewed(crypto.randomUUID())).rejects.toThrow(
+      'Missing recently viewed counts',
+    )
+  })
+})
 
 type RecentlyViewedPageRow = Awaited<ReturnType<typeof searchRecentlyViewedPage>>[number]
 
@@ -103,7 +113,7 @@ describe('upsertRecentlyViewed — user-only mode', () => {
       await cacheValkeyClient.zadd(key, entries)
       await upsertRecentlyViewed(entityType, newestId, null, userId)
 
-      expect(await countRecentlyViewed(entityType, userId)).toBe(RECENTLY_VIEWED_ZSET_LIMIT)
+      expect((await countRecentlyViewed(userId)).topic).toBe(RECENTLY_VIEWED_ZSET_LIMIT)
       const results = await searchRecentlyViewed(
         entityType,
         null,

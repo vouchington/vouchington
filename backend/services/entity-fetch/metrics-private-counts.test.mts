@@ -1,4 +1,4 @@
-import { describe, expect, it, onTestFinished } from 'vitest'
+import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import {
   createTestUser,
   insertEntityRelation,
@@ -7,6 +7,12 @@ import {
 } from '@voucha/test-helpers'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { profileCountConfig } from '@services/users/profile-count-cap'
+import { Batch } from '@valkey/valkey-glide'
+import { cacheValkeyClient } from '@data-stores/valkey/clients'
+import { caches } from '@services/entity-cache/caches'
+import { upsertRecentlyViewed } from '@services/recently-viewed'
+import { fillValkeyCache } from '@voucha/test-helpers/valkey-cache-fill'
+import { getOwnerProfileMetricsCached } from './metrics-owner-cache.mts'
 import { getPrivateCounts } from './metrics-private-counts.mts'
 
 async function insertSavedPost(ownerId: string, label: string): Promise<string> {
@@ -22,6 +28,39 @@ async function insertSavedPost(ownerId: string, label: string): Promise<string> 
 }
 
 describe('getPrivateCounts', () => {
+  it('reads each viewed total once on an owner miss and refreshes it on a hit', async () => {
+    const owner = await createTestUser()
+    const direct = vi.spyOn(cacheValkeyClient, 'zcard')
+    const batched = vi.spyOn(Batch.prototype, 'zcard')
+    onTestFinished(() => {
+      direct.mockRestore()
+      batched.mockRestore()
+    })
+    const keys = ['rss_feed', 'rss_feed_item', 'topic'].map(
+      type => `recently-viewed:user:${type}:${owner.id}`,
+    )
+    const reads = () =>
+      [...direct.mock.calls, ...batched.mock.calls]
+        .map(([key]) => String(key))
+        .filter(key => key.endsWith(owner.id))
+        .toSorted()
+    await fillValkeyCache(caches.user_metrics_owner, owner.id, async () => {
+      const cold = await getOwnerProfileMetricsCached(owner)
+      expect(cold?.private_count?.topics_viewed).toBe(0)
+    })
+    expect(reads()).toEqual(keys)
+    direct.mockClear()
+    batched.mockClear()
+    await upsertRecentlyViewed('topic', crypto.randomUUID(), null, owner.id)
+    const warm = await getOwnerProfileMetricsCached(owner)
+    expect(warm?.private_count).toMatchObject({
+      topics_viewed: 1,
+      rss_feed_items_viewed: 0,
+      rss_feeds_viewed: 0,
+    })
+    expect(reads()).toEqual(keys)
+  })
+
   it('counts only live saved posts through the keyed target lookup', async () => {
     const owner = await createTestUser()
     const postId = await insertSavedPost(owner.id, 'a')
