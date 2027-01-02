@@ -176,6 +176,8 @@ export async function dispatchToCachedOrigin(input: CacheDispatchInput): Promise
   // reuse anonymous bytes after authentication state or locale changes. Newly minted cookies
   // make only the final response no-store in withEdgeSessionCookies below.
   const responseForClient = withHeaders(withFailureNoStoreHeaders(rewritten), {
+    // Replaces rather than appends: a response from CachedOrigin may be a cache hit, and origin
+    // timings describe only the request that filled the entry.
     'server-timing': `origin;dur=${dispatchDuration}`,
     'x-voucha-cache': 'DISPATCHED',
     [CACHE_RESULT]: cacheResult(cachedResponse, probe),

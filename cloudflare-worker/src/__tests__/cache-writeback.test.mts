@@ -22,6 +22,15 @@ describe('finalizeOriginResponse', () => {
     expect(response.headers.get('server-timing')).toBe('origin;dur=123')
   })
 
+  it('appends its entry to the origin server-timing of a fresh response', () => {
+    const response = finalizeOriginResponse({
+      ...baseArgs,
+      originResponse: new Response('ok', { headers: { 'server-timing': 'ttfb;dur=5.0' } }),
+    })
+
+    expect(response.headers.get('server-timing')).toBe('ttfb;dur=5.0, origin;dur=42')
+  })
+
   it('never exposes an origin-supplied internal cache Vary marker on BYPASS', () => {
     const response = finalizeOriginResponse({
       ...baseArgs,
