@@ -1,3 +1,4 @@
+import { getBookmarksWorkLimit } from '@services/bookmarks/work-limits'
 import app from '../../app.mts'
 import type { Context } from '@jongleberry/api-server'
 import { parseJsonBody, requireAuth, validateRequestContract } from '../../response-helpers.mts'
@@ -15,12 +16,13 @@ app.route('/api/v1/bookmarks/batch').put(async (ctx: Context) => {
   ctx.assert(viewer === undefined || viewer === currentUser.id, 409, 'Viewer changed')
   const body = await parseJsonBody<Parameters<typeof upsertBookmarkBatch>[1]>(ctx, '64kb')
   validateRequestContract(ctx, operation, { body })
+  const limit = getBookmarksWorkLimit('set_bookmark_max_targets')
+  if (body.entity_ids.length > limit) {
+    ctx.set('X-Bookmark-Batch-Limit', String(limit))
+    ctx.throw(422, `At most ${limit} targets`)
+  }
   await chargeArticles(ctx, currentUser, body.entity_ids.length)
   const entityIds = await upsertBookmarkBatch(currentUser, body)
-  if (!Array.isArray(entityIds)) {
-    ctx.set('X-Bookmark-Batch-Limit', String(entityIds.limit))
-    ctx.throw(422, `At most ${entityIds.limit} targets`)
-  }
   ctx.json({ entity_ids: entityIds })
 })
 

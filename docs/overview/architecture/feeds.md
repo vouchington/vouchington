@@ -48,7 +48,11 @@ flowchart TD
 
 ## Community posts
 
-The Communities feed (`follow_communities`) lists approved posts from every community the viewer has joined, including private ones. Membership is the signal because there is no separate "follow community" action: a virtual follow brings in the topics and sources on a community's lists, not its posts. An active ban hides the community even while the membership row remains. Shares are left out, since a shared post reaches the viewer through a person.
+The Posts Communities feed (`follow_communities`) lists approved posts from every community the viewer has joined, including private ones. Membership is the signal because there is no separate "follow community" action: a virtual follow brings in the topics and sources on a community's lists, not its posts. An active ban hides the community even while the membership row remains. Shares are left out, since a shared post reaches the viewer through a person.
+
+In News, Communities (`follow_communities`) shows articles matching sources or topics on lists selected through **Follow community news**. Joining alone does not subscribe you. Direct follows alone do not qualify an article for this feed. Public lists need no membership. Private lists require active membership.
+
+An active ban stops that community’s lists from contributing News matches and Posts topic follows. A direct topic follow still works independently. Muting a public community’s news continues to hide matches after a ban.
 
 Following (`any`) lists the same community posts among everything else the viewer follows. There is no per-community limit or reordering: New, Hot and Best are the only orderings, so a busy community can fill a page. In New, a post needs only to clear the minimum score that followed people's posts do. Hot and Best list only posts with a positive score, as in every feed. The People and Topics feeds leave community posts out.
 
