@@ -129,6 +129,8 @@ for (const [title, path, width, viewer, filter] of [
               .filter(animation => animation instanceof view.CSSTransition)
               .map(transition => transition.finished),
           )
+          // The last step of the slide is laid out after its transition reports that it finished.
+          await painted()
           start = view.performance.now()
         }
         written = cut
