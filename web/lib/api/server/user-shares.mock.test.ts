@@ -10,9 +10,14 @@ vi.mock(
 )
 
 describe.each([
-  ['getUserShares', getUserShares, 'shares'],
-  ['getUserVouchedLinks', getUserVouchedLinks, 'vouched-links'],
-] as const)('%s', (_, read, segment) => {
+  [
+    'getUserShares',
+    (id: string, after?: string) => getUserShares(id, after, 17),
+    'shares',
+    { limit: 17 },
+  ],
+  ['getUserVouchedLinks', getUserVouchedLinks, 'vouched-links', {}],
+] as const)('%s', (_, read, segment, pagination) => {
   beforeEach(() => {
     mockGet.mockReset()
   })
@@ -23,7 +28,7 @@ describe.each([
 
     await expect(read('maya k', 'cursor')).resolves.toBe(page)
     expect(mockGet).toHaveBeenCalledWith(`/api/v1/users/maya%20k/${segment}`, {
-      searchParams: { after: 'cursor' },
+      searchParams: { after: 'cursor', ...pagination },
     })
   })
 
