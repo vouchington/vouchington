@@ -1,18 +1,13 @@
-import { readFile } from 'node:fs/promises'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createTestUserDirect } from '@voucha/test-helpers'
-import { createTestS3Bucket, putS3Object } from '@voucha/test-helpers/aws-emulator-s3'
+import { completedUpload } from '@voucha/test-helpers/entities/copyright-uploads'
 import { useFeatureFlags } from '@voucha/test-helpers/feature-flags'
-import { readTestMediaModeration } from '@voucha/test-helpers/entities/media-moderation'
-import { OPENAI_MODERATION_MEDIA_JOB } from '@queues/background/enqueues/openai-moderation-jobs'
-import * as imageJobs from '@queues/content-analysis/enqueues/image-jobs'
-import * as moderationJobs from '@queues/openai-moderation/enqueues'
 import {
-  createMediaUpload,
-  completeMediaUpload,
-  getMediaUpload,
-} from '../../../../services/images/media-uploads.mts'
-import { processMediaUpload } from '../../../../services/images/process-media-upload.mts'
+  finishTestMediaTranscript,
+  readTestMediaModeration,
+} from '@voucha/test-helpers/entities/media-moderation'
+import { OPENAI_MODERATION_MEDIA_JOB } from '@queues/background/enqueues/openai-moderation-jobs'
+import { getMediaUpload } from '../../../../services/images/media-uploads.mts'
 import { handleOpenAIModerationOmniSingleJob } from '../openai-moderation-omni-single.mts'
 
 type OmniSingleJob = Parameters<typeof handleOpenAIModerationOmniSingleJob>[0]
@@ -20,7 +15,6 @@ type OmniSingleJob = Parameters<typeof handleOpenAIModerationOmniSingleJob>[0]
 describe('handleOpenAIModerationOmniSingleJob media', () => {
   useFeatureFlags('privateMediaUploads')
   afterEach(() => {
-    vi.unstubAllEnvs()
     vi.restoreAllMocks()
   })
 
@@ -35,20 +29,8 @@ describe('handleOpenAIModerationOmniSingleJob media', () => {
 
   it('moderates the named upload and leaves it unpublished', async () => {
     const owner = await createTestUserDirect()
-    const Bucket = await createTestS3Bucket('moderation-job')
-    vi.stubEnv('S3_BUCKET_PRIVATE_MEDIA', Bucket)
-    vi.spyOn(imageJobs, 'enqueueMediaUpload').mockResolvedValue(undefined)
-    vi.spyOn(moderationJobs, 'enqueueCreateMediaModeration').mockResolvedValue(null)
-    const Body = await readFile(
-      new URL('../../../../services/images/fixtures/silent.wav', import.meta.url),
-    )
-    const { id } = await createMediaUpload(owner.id, {
-      content_type: 'audio/wav',
-      content_length: Body.length,
-    })
-    await putS3Object({ Bucket, Key: `uploads/${id}`, Body, Tagging: 'pending=true' })
-    await completeMediaUpload(owner.id, id)
-    await processMediaUpload(id)
+    const id = await completedUpload(owner.id, 'audio/wav', Buffer.alloc(32))
+    await finishTestMediaTranscript(id)
     await expect(
       handleOpenAIModerationOmniSingleJob({
         name: OPENAI_MODERATION_MEDIA_JOB.name,

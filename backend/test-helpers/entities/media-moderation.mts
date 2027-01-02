@@ -16,6 +16,16 @@ export async function readTestMediaModeration(id: string) {
   return result.rows[0]
 }
 
+export async function finishTestMediaTranscript(id: string) {
+  await write(
+    `/* finishTestMediaTranscript */ UPDATE media_uploads
+     SET transcript_segments='[]'::jsonb,
+         transcript_completed_at=date_trunc('milliseconds', now())
+     WHERE id=$1 AND status='complete' AND transcript_completed_at IS NULL`,
+    [id],
+  )
+}
+
 export async function setTestMediaTranscriptText(id: string, text: string) {
   await setTestMediaTranscriptSegments(id, [text])
 }
