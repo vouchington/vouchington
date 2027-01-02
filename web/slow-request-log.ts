@@ -1,7 +1,6 @@
 import { Server, type IncomingMessage, type ServerResponse } from 'node:http'
 import { performance } from 'node:perf_hooks'
 import { getRequestMeta, type NextIncomingMessage } from 'next/dist/server/request-meta'
-import { isProductionEnvironment } from '@ts-shared/deploy-environment'
 import { logger, type LogFields } from '@ts-shared/utils/logger'
 import {
   apiCallStorage,
@@ -42,7 +41,7 @@ export function logSlowPageRequests(options: SlowPageLogOptions = {}): void {
     thresholdMs: options.thresholdMs ?? slowPageThresholdFromEnv(),
     now: options.now ?? (() => performance.now()),
     log: options.log ?? logger.info,
-    sendServerTiming: !isProductionEnvironment(),
+    sendServerTiming: !isProductionByEnvironment(),
   }
   const emit = Server.prototype.emit as (
     this: Server,
@@ -62,6 +61,12 @@ export function logSlowPageRequests(options: SlowPageLogOptions = {}): void {
     if (!calls) return emit.call(this, event, ...args)
     return apiCallStorage.run(calls, () => emit.call(this, event, ...args))
   } as typeof Server.prototype.emit
+}
+
+// ENVIRONMENT only: web code may not use the API's `@ts-shared/deploy-environment`, whose NODE_ENV
+// fallback reads every Next build as production.
+function isProductionByEnvironment(): boolean {
+  return process.env.ENVIRONMENT?.trim() === 'production'
 }
 
 type Settings = Required<SlowPageLogOptions> & { sendServerTiming: boolean }
