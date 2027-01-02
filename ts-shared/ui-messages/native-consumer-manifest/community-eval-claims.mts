@@ -2,6 +2,7 @@ import type { NativeConsumerManifestEntry } from './types.mts'
 
 export const COMMUNITY_EVAL_CLAIMS = [
   { key: 'evals.cases', consumers: ['dotnet', 'swift'], pending: true },
+  { key: 'evals.casesRuleActionChanged', consumers: ['dotnet', 'swift'], pending: true },
   { key: 'evals.noCasesYet', consumers: ['dotnet', 'swift'], pending: true },
   { key: 'evals.notRunning', consumers: ['dotnet', 'swift'], pending: true },
   { key: 'evals.notRunningRuleActionChanged', consumers: ['dotnet', 'swift'], pending: true },
@@ -157,4 +158,5 @@ export const COMMUNITY_EVAL_CLAIMS = [
     consumers: ['dotnet', 'swift'],
     pending: true,
   },
+  { key: 'native.personalEvals.keyRejected', consumers: ['dotnet', 'swift'], pending: true },
 ] as const satisfies readonly NativeConsumerManifestEntry[]

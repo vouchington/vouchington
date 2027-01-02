@@ -5713,6 +5713,7 @@
 {"id":"copy.native.navigation.customizeDescription","value":"Choisissez les sections affichées dans la navigation principale et faites-les glisser pour les réorganiser."},
 {"id":"copy.native.navigation.sections","value":"Sections"},
 {"id":"copy.native.navigation.selectSection","value":"Sélectionnez une section"},
+{"id":"copy.native.personalEvals.keyRejected","value":"Le fournisseur n’a pas pu accepter cette clé. Vérifiez le fournisseur et la clé, puis réessayez."},
 {"id":"copy.native.presentation.filters","value":"Filtres"},
 {"id":"copy.native.presentation.search","value":"Rechercher"},
 {"id":"copy.native.swift.aiRunStatus.appealDraftExpired","value":"Cette demande de brouillon de l’IA n’est plus d’actualité. Relancez-la si vous avez encore besoin d’un brouillon."},

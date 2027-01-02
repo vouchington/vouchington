@@ -5713,6 +5713,7 @@
 {"id":"copy.native.navigation.customizeDescription","value":"Escolha as seções exibidas na navegação principal e arraste para reordená-las."},
 {"id":"copy.native.navigation.sections","value":"Seções"},
 {"id":"copy.native.navigation.selectSection","value":"Selecione uma seção"},
+{"id":"copy.native.personalEvals.keyRejected","value":"O provedor não pôde aceitar esta chave. Confira o provedor e a chave e tente novamente."},
 {"id":"copy.native.presentation.filters","value":"Filtros"},
 {"id":"copy.native.presentation.search","value":"Pesquisar"},
 {"id":"copy.native.swift.aiRunStatus.appealDraftExpired","value":"Esta solicitação de rascunho da IA não está mais atual. Execute-a novamente se ainda precisar de um rascunho."},

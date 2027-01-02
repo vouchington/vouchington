@@ -5719,6 +5719,7 @@
 {"id":"copy.native.navigation.customizeDescription","value":"Choose which sections appear in the main navigation and drag to reorder them."},
 {"id":"copy.native.navigation.sections","value":"Sections"},
 {"id":"copy.native.navigation.selectSection","value":"Select a section"},
+{"id":"copy.native.personalEvals.keyRejected","value":"The provider could not accept this key. Check the provider and key, then try again."},
 {"id":"copy.native.presentation.filters","value":"Filters"},
 {"id":"copy.native.presentation.search","value":"Search"},
 {"id":"copy.native.swift.aiRunStatus.appealDraftExpired","value":"This AI draft request is no longer current. Re-run it if you still need a draft."},

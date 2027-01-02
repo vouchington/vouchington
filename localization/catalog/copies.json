@@ -5719,6 +5719,7 @@
 {"descriptor":null,"id":"copy.native.navigation.customizeDescription"},
 {"descriptor":null,"id":"copy.native.navigation.sections"},
 {"descriptor":null,"id":"copy.native.navigation.selectSection"},
+{"descriptor":null,"id":"copy.native.personalEvals.keyRejected"},
 {"descriptor":null,"id":"copy.native.presentation.filters"},
 {"descriptor":null,"id":"copy.native.presentation.search"},
 {"descriptor":null,"id":"copy.native.swift.aiRunStatus.appealDraftExpired"},
