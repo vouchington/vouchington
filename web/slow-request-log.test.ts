@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { createServer, get, Server, type IncomingMessage, type ServerResponse } from 'node:http'
+import { performance } from 'node:perf_hooks'
 import { connect, type AddressInfo } from 'node:net'
 import { addRequestMeta, type NextIncomingMessage } from 'next/dist/server/request-meta'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -77,6 +78,7 @@ describe('logSlowPageRequests', () => {
         })
       }),
     )
+    vi.restoreAllMocks()
     vi.unstubAllGlobals()
     vi.unstubAllEnvs()
   })
@@ -147,6 +149,8 @@ describe('logSlowPageRequests', () => {
       await timedApiFetch('/secret-relative')
       res.end('ok')
     })
+    // API calls are timed by this clock, so a stalled worker cannot change their times or order.
+    vi.spyOn(performance, 'now').mockReturnValue(0)
 
     await request(port, '/topics/secret-slug?q=secret-query', {
       cookie: 'session=secret-cookie',
