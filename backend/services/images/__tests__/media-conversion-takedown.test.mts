@@ -63,7 +63,7 @@ describe('private conversion under takedown', () => {
     await processMediaUpload(id)
     expect(submit).toHaveBeenCalledTimes(1)
     expect(read).toHaveBeenCalledTimes(1)
-    expect(await canDeliverMediaObject(id, original)).toBe(true)
+    expect(await canDeliverMediaObject(id, original)).toBe(false)
   })
   it('waits for an in-flight takedown and rechecks the placement', async () => {
     const { id, submit } = await processingVideo()

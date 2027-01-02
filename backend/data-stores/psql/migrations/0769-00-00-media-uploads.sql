@@ -14,9 +14,23 @@ CREATE TABLE media_uploads (
   failure_reason media_upload_failure_reasons,
   submitted_at timestamptz,
   conversion_job_id text,
+  duration_seconds integer CONSTRAINT chk_media_uploads__duration
+    CHECK (duration_seconds IS NULL OR duration_seconds BETWEEN 1 AND 3600),
+  transcript_segments jsonb,
+  transcript_requested_at timestamptz,
+  transcript_completed_at timestamptz,
   created_at timestamptz GENERATED ALWAYS AS (uuid_extract_timestamp(id)) VIRTUAL,
   next_attempt_at timestamptz DEFAULT (CURRENT_TIMESTAMP + interval '1 hour'),
-  CONSTRAINT chk_media_uploads__digest CHECK ((status = 'complete' OR (status='processing' AND submitted_at IS NOT NULL)) = (sha256 IS NOT NULL))
+  CONSTRAINT chk_media_uploads__digest CHECK ((status = 'complete' OR (status='processing' AND submitted_at IS NOT NULL)) = (sha256 IS NOT NULL)),
+  CONSTRAINT chk_media_uploads__transcript CHECK (
+    (transcript_completed_at IS NULL) = (transcript_segments IS NULL)
+    AND (transcript_completed_at IS NULL OR status = 'complete')
+    AND (transcript_requested_at IS NULL OR status IN ('complete', 'deleted', 'failed'))
+    AND (transcript_segments IS NULL OR (
+      jsonb_typeof(transcript_segments) = 'array'
+      AND jsonb_array_length(transcript_segments) <= 4000 -- TRANSCRIPT_MAX_SEGMENTS
+    ))
+  )
 );
 
 CREATE INDEX idx_media_uploads__user_id__id ON media_uploads (user_id, id);
@@ -24,6 +38,8 @@ CREATE INDEX idx_media_uploads__sha256_id ON media_uploads (sha256, id)
   WHERE status = 'complete' AND user_id IS NOT NULL;
 CREATE INDEX idx_media_uploads__due ON media_uploads (next_attempt_at, id)
   WHERE next_attempt_at IS NOT NULL;
+CREATE INDEX idx_media_uploads__transcript_completed ON media_uploads (transcript_completed_at)
+  WHERE transcript_completed_at IS NOT NULL;
 CREATE INDEX idx_media_uploads__orphan ON media_uploads (id) WHERE user_id IS NULL;
 
 COMMENT ON TABLE media_uploads IS 'Private audio and video grants and durable work for validation and removal.';
@@ -106,3 +122,7 @@ EXECUTE FUNCTION fn_update_retired_media_upload();
 COMMENT ON COLUMN media_uploads.failure_reason IS 'Bounded internal validation or conversion failure code.';
 COMMENT ON COLUMN media_uploads.submitted_at IS 'One durable submission claim per upload, including uncertain provider responses.';
 COMMENT ON COLUMN media_uploads.conversion_job_id IS 'MediaConvert job returned by submission or recovered from its event.';
+COMMENT ON COLUMN media_uploads.duration_seconds IS 'Probed duration in whole seconds, used to charge transcription spend caps.';
+COMMENT ON COLUMN media_uploads.transcript_segments IS 'Timestamped speech and on-screen text, replaced whole. Empty array means no speech or on-screen text.';
+COMMENT ON COLUMN media_uploads.transcript_requested_at IS 'One durable transcription claim per upload, including uncertain provider responses.';
+COMMENT ON COLUMN media_uploads.transcript_completed_at IS 'Set when a transcript, including an empty one, has been stored.';

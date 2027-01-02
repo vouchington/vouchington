@@ -26,7 +26,7 @@ satisfies GDPR "Right to Data Portability" and CCPA "Right to Know" requirements
 - The download is a ZIP file containing CSV files for each data category:
   - `profile.csv` – username, display preferences, bio, privacy/processing settings, marketing consent, created date
   - `posts.csv` – all non-deleted posts created by the user
-  - `media-uploads.csv` – the requesting user’s non-deleted audio and video grants, including pending and failed grants until cleanup. Fields are `id`, `content_type`, `content_length` (bytes), `status` and `created_at` (Unix milliseconds). The archive excludes media bytes, storage keys and digests.
+  - `media-uploads.csv` – the requesting user’s non-deleted audio and video grants, including pending and failed grants until cleanup. Fields are `id`, `content_type`, `content_length` (bytes), `status`, `created_at` (Unix milliseconds) and `transcript_segments` (timestamped speech and on-screen text, or empty). The archive excludes media bytes, storage keys and digests.
   - `follower-notes.csv` – the notes the user attached to shares and sends to followers that are
     still retained
   - `votes.csv` – all votes cast by the user

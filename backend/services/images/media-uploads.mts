@@ -1,4 +1,4 @@
-import { canDeliverMediaObject } from './media-delivery.mts'
+import { mediaPlacementAllowsOwnerRead } from './media-delivery.mts'
 import { isFeatureFlagEnabled } from '@services/feature-flags'
 import { beginTransaction, write } from '@data-stores/psql'
 import { mintUuidv7 } from '@modules/utils/ids'
@@ -67,7 +67,7 @@ export async function getMediaUpload(userId: string, id: string) {
   if (
     upload.status === 'complete' &&
     (await isFeatureFlagEnabled('privateMediaUploads')) &&
-    !(await canDeliverMediaObject(upload.id, `uploads/${upload.id}`))
+    !(await mediaPlacementAllowsOwnerRead(upload.id))
   )
     throw createHttpError(404, 'Not found')
   return upload
@@ -89,7 +89,9 @@ export async function completeMediaUpload(userId: string, id: string) {
 
 export async function deleteMediaUpload(userId: string, id: string) {
   const result = await write(
-    `/* deleteMediaUpload */ UPDATE media_uploads SET status='deleted',sha256=NULL,next_attempt_at=now()
+    `/* deleteMediaUpload */ UPDATE media_uploads SET status='deleted',sha256=NULL,
+   duration_seconds=NULL,transcript_segments=NULL,transcript_requested_at=NULL,transcript_completed_at=NULL,
+   next_attempt_at=now()
  WHERE id=$1 AND user_id=$2 AND status <> 'deleted'`,
     [id, userId],
   )

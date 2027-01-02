@@ -27,6 +27,7 @@ import {
 } from '@voucha/test-helpers/copyright-restoration-hold-fixtures'
 import { getCopyrightNoticePrivateAggregate } from '@voucha/test-helpers/services/copyright-notices/private-aggregate'
 import { canDeliverMediaObject } from '@services/images/media-delivery'
+import { readTestUploadWithheld } from '@voucha/test-helpers/entities/media-uploads'
 import { acceptCopyrightNoticeAndImposeRestriction } from './restrictions.mts'
 import { processCopyrightActionIntent } from './action-delivery-process.mts'
 import { randomBytes } from 'node:crypto'
@@ -89,7 +90,8 @@ describe('private upload copyright', () => {
         placementRevision: 0,
       })
       expect(await processCopyrightActionIntent(restore.id, now)).toBe('applied')
-      expect(await canDeliverMediaObject(id, `uploads/${id}`)).toBe(!other)
+      expect(await canDeliverMediaObject(id, `uploads/${id}`)).toBe(false)
+      expect(await readTestUploadWithheld(id)).toBe(Boolean(other))
       await imposeHold(row, now)
       const current = await getCopyrightNoticePrivateAggregate(row.notice.id)
       const late = current?.actionIntents.find(
@@ -142,7 +144,8 @@ describe('private upload copyright', () => {
       placementRevision: 0,
     })
     expect(await processCopyrightActionIntent(restore.id, now)).toBe('applied')
-    expect(await canDeliverMediaObject(id, key)).toBe(true)
+    expect(await canDeliverMediaObject(id, key)).toBe(false)
+    expect(await readTestUploadWithheld(id)).toBe(false)
     expect(await Promise.all([first, second, copy].map(countUploadMatches))).toEqual([0, 0, 0])
     const dismiss = await imposeHold({ notice, targetId, moderator }, now)
     expect(await canDeliverMediaObject(id, key)).toBe(false)
@@ -161,7 +164,8 @@ describe('private upload copyright', () => {
     expect(await processCopyrightActionIntent(release.id, new Date(now.getTime() + 240000))).toBe(
       'applied',
     )
-    expect(await canDeliverMediaObject(id, key)).toBe(true)
+    expect(await canDeliverMediaObject(id, key)).toBe(false)
+    expect(await readTestUploadWithheld(id)).toBe(false)
   })
 
   it('treats withholding a deleted upload as stale', async () => {
@@ -226,7 +230,8 @@ describe('private upload copyright', () => {
     expect(await processCopyrightActionIntent(restore.id, new Date(now.getTime() + 240000))).toBe(
       'applied',
     )
-    expect(await canDeliverMediaObject(id, `uploads/${id}`)).toBe(true)
+    expect(await canDeliverMediaObject(id, `uploads/${id}`)).toBe(false)
+    expect(await readTestUploadWithheld(id)).toBe(false)
   })
 })
 async function restrictUpload(id: string) {

@@ -66,6 +66,28 @@ export async function insertClaimedTestMediaUpload(userId: string) {
   return id
 }
 
+export async function readTestMediaTranscript(id: string) {
+  const result = await write<{
+    transcript_segments: unknown
+    transcript_completed_at: Date | null
+    duration_seconds: number | null
+  }>(
+    `/* readTestMediaTranscript */ SELECT transcript_segments,transcript_completed_at,duration_seconds
+     FROM media_uploads WHERE id=$1`,
+    [id],
+  )
+  return result.rows[0]
+}
+
+export async function readTestUploadWithheld(id: string) {
+  const result = await write<{ withheld: boolean }>(
+    `/* readTestUploadWithheld */ SELECT copyright_withheld_at IS NOT NULL AS withheld
+     FROM media_placements WHERE id=$1`,
+    [id],
+  )
+  return result.rows[0]?.withheld
+}
+
 export async function readTestMediaConversion(id: string) {
   const result = await write<{ conversion_job_id: string | null }>(
     `/* readTestMediaConversion */ SELECT conversion_job_id FROM media_uploads WHERE id=$1`,

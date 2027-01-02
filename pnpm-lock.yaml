@@ -8161,15 +8161,24 @@ importers:
       '@data-stores/valkey':
         specifier: workspace:^
         version: link:../../data-stores/valkey
+      '@modules/api-egress-proxy':
+        specifier: workspace:^
+        version: link:../../modules/api-egress-proxy
       '@modules/aws':
         specifier: workspace:^
         version: link:../../modules/aws
+      '@modules/model-providers':
+        specifier: workspace:^
+        version: link:../../modules/model-providers
       '@modules/on-error':
         specifier: workspace:^
         version: link:../../modules/on-error
       '@modules/utils':
         specifier: workspace:^
         version: link:../../modules/utils
+      '@modules/vertex':
+        specifier: workspace:^
+        version: link:../../modules/vertex
       '@queues/background':
         specifier: workspace:^
         version: link:../../queues/background
