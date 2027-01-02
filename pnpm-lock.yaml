@@ -1650,6 +1650,9 @@ importers:
       '@voucha/api':
         specifier: workspace:^
         version: link:../../api
+      '@voucha/config':
+        specifier: workspace:^
+        version: link:../../config
       '@voucha/rss':
         specifier: workspace:^
         version: link:../../rss
