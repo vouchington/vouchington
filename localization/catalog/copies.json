@@ -7794,6 +7794,8 @@
 {"descriptor":null,"id":"copy.shared.experienceTemplate.university"},
 {"descriptor":null,"id":"copy.shared.experienceTemplate.waitlisted"},
 {"descriptor":null,"id":"copy.shared.experienceTemplate.years_of_credit_history"},
+{"descriptor":null,"id":"copy.shared.fediverseSearch.label"},
+{"descriptor":null,"id":"copy.shared.fediverseSearch.placeholder"},
 {"descriptor":null,"id":"copy.shared.feedEmpty.browseChannels"},
 {"descriptor":null,"id":"copy.shared.feedEmpty.browsePodcasts"},
 {"descriptor":null,"id":"copy.shared.feedEmpty.browseSources"},

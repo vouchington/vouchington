@@ -11344,6 +11344,8 @@
 {"alias":"shared.experienceTemplate.university","consumer":"web","copyId":"copy.shared.experienceTemplate.university"},
 {"alias":"shared.experienceTemplate.waitlisted","consumer":"web","copyId":"copy.shared.experienceTemplate.waitlisted"},
 {"alias":"shared.experienceTemplate.years_of_credit_history","consumer":"web","copyId":"copy.shared.experienceTemplate.years_of_credit_history"},
+{"alias":"shared.fediverseSearch.label","consumer":"web","copyId":"copy.shared.fediverseSearch.label"},
+{"alias":"shared.fediverseSearch.placeholder","consumer":"web","copyId":"copy.shared.fediverseSearch.placeholder"},
 {"alias":"shared.feedEmpty.browseChannels","consumer":"web","copyId":"copy.shared.feedEmpty.browseChannels"},
 {"alias":"shared.feedEmpty.browsePodcasts","consumer":"web","copyId":"copy.shared.feedEmpty.browsePodcasts"},
 {"alias":"shared.feedEmpty.browseSources","consumer":"web","copyId":"copy.shared.feedEmpty.browseSources"},

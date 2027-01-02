@@ -7788,6 +7788,8 @@
 {"id":"copy.shared.experienceTemplate.university","value":"Universidad"},
 {"id":"copy.shared.experienceTemplate.waitlisted","value":"En lista de espera"},
 {"id":"copy.shared.experienceTemplate.years_of_credit_history","value":"Años de historial crediticio"},
+{"id":"copy.shared.fediverseSearch.label","value":"Buscar en el Fediverso"},
+{"id":"copy.shared.fediverseSearch.placeholder","value":"Buscar publicaciones, perfiles, videos e instancias"},
 {"id":"copy.shared.feedEmpty.browseChannels","value":"Explorar canales"},
 {"id":"copy.shared.feedEmpty.browsePodcasts","value":"Explorar pódcasts"},
 {"id":"copy.shared.feedEmpty.browseSources","value":"Explorar fuentes"},

@@ -17,17 +17,26 @@ test.describe('Fediverse search', () => {
     const searchBox = page.getByRole('searchbox', { name: 'Search Fediverse' })
     await expect(searchBox).toBeEnabled()
     await searchBox.fill('privacy')
-    const submitButton = page.getByTestId('fediverse-submit')
+    const submitButton = page.getByTestId('list-filters-search-submit')
     await expect(submitButton).toBeEnabled()
     await submitButton.click()
 
     await expect(page).toHaveURL(/\/fediverse\?.*q=privacy/)
-    await expect(page.getByTestId('fediverse-filter-link').first()).toBeVisible()
 
-    await page.getByTestId('fediverse-filter-link').filter({ hasText: 'PeerTube' }).click()
+    const providerFilter = page.getByTestId('fediverse-provider-trigger')
+    await expect(providerFilter).toBeEnabled()
+    await providerFilter.click()
+    await page.getByTestId('fediverse-provider-option-peertube').click()
+    await expect(providerFilter).toHaveText('PeerTube')
+    await submitButton.click()
 
     await expect(page).toHaveURL(/\/fediverse\?.*provider=peertube/)
     await expect(page).toHaveURL(/q=privacy/)
+
+    await providerFilter.click()
+    await page.getByTestId('fediverse-provider-option-all').click()
+    await submitButton.click()
+    await expect(page).toHaveURL('/fediverse?q=privacy')
   })
 
   test('opens /fediverse?provider=peertube from /videos PeerTube search link', async ({ page }) => {

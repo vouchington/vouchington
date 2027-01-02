@@ -23,6 +23,7 @@ const reportLabels = {
   pending: 'Pending',
   refresh: 'Refresh flags',
   resolved: 'Resolved',
+  sections: 'Report Integrity',
   status: 'Filter flags by status',
   title: 'Report Integrity Flags',
 } satisfies IntegrityFlagsHeaderProps['labels']

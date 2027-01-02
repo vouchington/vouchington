@@ -24,6 +24,11 @@ applies at once. Filters with no search field beside them also apply at once and
 on/off filter is a `FilterCheckbox`, not a bare checkbox. A search hint that does not fit ends in an
 ellipsis.
 
+A few views of one page that each have their own address, such as the kinds of saved items or pending
+and verified claims, are `LinkTabs`: links in one bordered row, the current one filled. Use it instead
+of a group of buttons or underlined links. From `sm` up it is as tall as a filter control; on phones
+each link is 44px tall and the row scrolls sideways inside its own box.
+
 ### Touch Targets
 
 Interactive elements must meet WCAG 2.5.5 minimum touch target size:

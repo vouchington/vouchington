@@ -1,10 +1,10 @@
 'use client'
 
-import Link from 'next/link'
 import { RefreshCw } from 'lucide-react'
 import { AdminPageHeader } from '@/components/admin/admin-page-header'
+import { FILTER_CONTROL_HEIGHT } from '@/components/shared/filter-control-height'
+import { LinkTab, LinkTabs } from '@/components/shared/link-tabs'
 import { Button } from '@/components/ui/button'
-import { ButtonGroup } from '@/components/ui/button-group'
 import {
   Select,
   SelectContent,
@@ -32,40 +32,31 @@ export function IntegrityPenaltiesHeader(props: IntegrityPenaltiesHeaderProps) {
       title={t('extracted.flags.integrityPenalties.reportTitle_6f7f2d01')}
       description={t('extracted.flags.integrityPenalties.description_7c9e11ab')}
     >
-      <ButtonGroup>
-        <Button
-          asChild
-          variant='outline'
-          size='touchSm'
+      <LinkTabs
+        label={t('extracted.intents.admin.reportIntegrity_7d7661b2')}
+        className='w-auto max-w-full'
+      >
+        <LinkTab
+          href={props.flagsPath}
+          active={false}
+          data-pw='report-integrity-flags-tab'
         >
-          <Link
-            href={props.flagsPath}
-            prefetch={false}
-            data-pw='report-integrity-flags-tab'
-          >
-            {t('extracted.flags.integrityPenalties.flags_81a36f40')}
-          </Link>
-        </Button>
-        <Button
-          asChild
-          variant='secondary'
-          size='touchSm'
+          {t('extracted.flags.integrityPenalties.flags_81a36f40')}
+        </LinkTab>
+        <LinkTab
+          href={props.penaltiesPath}
+          active
+          data-pw='integrity-penalties-header-penalties'
         >
-          <Link
-            data-pw='integrity-penalties-header-penalties'
-            href={props.penaltiesPath}
-            prefetch={false}
-          >
-            {t('extracted.flags.integrityPenalties.penalties_f9ca26c7')}
-          </Link>
-        </Button>
-      </ButtonGroup>
+          {t('extracted.flags.integrityPenalties.penalties_f9ca26c7')}
+        </LinkTab>
+      </LinkTabs>
       <Select
         value={props.selectedStatus}
         onValueChange={value => props.onStatusChange(value as IntegrityPenaltyStatus)}
       >
         <SelectTrigger
-          className='w-36'
+          className={`w-36 ${FILTER_CONTROL_HEIGHT}`}
           aria-label={t('extracted.flags.integrityPenalties.filterByStatus_bbe02316')}
           data-pw='report-integrity-penalties-status-filter'
           disabled={props.isPending}
@@ -87,7 +78,7 @@ export function IntegrityPenaltiesHeader(props: IntegrityPenaltiesHeaderProps) {
       <Button
         data-pw='integrity-penalties-header-refresh'
         variant='outline'
-        size='touchIcon'
+        className={`w-11 px-0 sm:w-9 ${FILTER_CONTROL_HEIGHT}`}
         onClick={props.onRefresh}
         aria-label={t('extracted.flags.integrityPenalties.refresh_c8466d9d')}
         disabled={props.isPending}

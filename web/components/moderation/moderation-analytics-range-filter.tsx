@@ -8,6 +8,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import { FILTER_CONTROL_HEIGHT } from '@/components/shared/filter-control-height'
 import { Label } from '@/components/ui/label'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import type { ModerationAnalyticsRange } from '@/types/moderation-analytics'
@@ -64,7 +65,7 @@ export function ModerationAnalyticsRangeFilter({
       >
         <SelectTrigger
           id='moderation-analytics-range'
-          className='w-36'
+          className={`w-36 ${FILTER_CONTROL_HEIGHT}`}
           data-pw='moderation-analytics-range'
         >
           <SelectValue

@@ -1,10 +1,8 @@
 export const dynamic = 'force-dynamic'
 
 import type { Metadata } from 'next'
-import Link from 'next/link'
 import { Breadcrumbs } from '@/components/ui/breadcrumb'
-import { Button } from '@/components/ui/button'
-import { ButtonGroup } from '@/components/ui/button-group'
+import { LinkTab, LinkTabs } from '@/components/shared/link-tabs'
 import { buildBreadcrumbsForPath } from '@/lib/navigation/breadcrumbs'
 import { AdminPageHeader } from '@/components/admin/admin-page-header'
 import { AdminTableShell } from '@/components/admin/admin-table-shell'
@@ -63,29 +61,22 @@ export default async function AdminOAuthClientsPage({
         title={t('extracted.oauthClients.page.oauthApps_ed52067f')}
         description={t('extracted.oauthClients.page.reviewASelfRegisteredAppS_7845c39a')}
       >
-        <ButtonGroup
-          aria-label={t('extracted.oauthClients.page.verificationStatus_aedfff7e')}
-          className='sm:shrink-0 sm:flex-nowrap'
+        <LinkTabs
+          label={t('extracted.oauthClients.page.verificationStatus_aedfff7e')}
+          className='w-auto max-w-full'
         >
           {filters.map(filter => (
-            <Button
+            <LinkTab
               key={filter.value}
-              asChild
-              variant={filter.value === verification ? 'secondary' : 'outline'}
-              size='touchSm'
+              href={buildPageUrl(filter.value, undefined)}
+              active={filter.value === verification}
+              // oxlint-disable-next-line no-mistakes/playwright-literals -- dynamic identifier from filter config
+              data-pw={`admin-oauth-clients-filter-${filter.value}`}
             >
-              <Link
-                href={buildPageUrl(filter.value, undefined)}
-                prefetch={false}
-                aria-current={filter.value === verification ? 'page' : undefined}
-                // oxlint-disable-next-line no-mistakes/playwright-literals -- dynamic identifier from filter config
-                data-pw={`admin-oauth-clients-filter-${filter.value}`}
-              >
-                {filter.label}
-              </Link>
-            </Button>
+              {filter.label}
+            </LinkTab>
           ))}
-        </ButtonGroup>
+        </LinkTabs>
       </AdminPageHeader>
       <AdminTableShell
         aria-label={t('extracted.oauthClients.page.oauthApps_ed52067f')}

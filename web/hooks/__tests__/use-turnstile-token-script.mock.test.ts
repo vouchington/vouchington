@@ -47,8 +47,9 @@ describe('Turnstile script recovery', () => {
         await Promise.resolve()
       })
     }
+    // The new widget is created in one render and the error clears in the next.
+    await waitFor(() => expect(screen.queryByRole('button')).toBeNull())
     expect(createWidget).toHaveBeenCalledTimes(2)
-    expect(screen.queryByRole('button')).toBeNull()
     await waitFor(() => expect(view.container.firstElementChild).toHaveFocus())
   })
 

@@ -2,13 +2,14 @@ import Link from 'next/link'
 import { ExternalLinkIcon } from 'lucide-react'
 import { appendUtm, isHttpHref, OUTBOUND_UTM } from '@/lib/url/utm'
 import { ThirdPartyText } from '@/components/shared/third-party-text'
-import type { FediverseProvider, FediverseSearchBucket } from '@/types/fediverse-search'
+import type { FediverseSearchBucket } from '@/types/fediverse-search'
+import { FEDIVERSE_PROVIDER_LABELS } from './provider-labels'
 
 export function ProviderBucket({ bucket }: { bucket: FediverseSearchBucket }) {
   return (
     <section className='space-y-2'>
       <div className='flex items-center justify-between gap-3 border-b pb-2'>
-        <h2 className='text-base font-semibold'>{formatProvider(bucket.provider)}</h2>
+        <h2 className='text-base font-semibold'>{FEDIVERSE_PROVIDER_LABELS[bucket.provider]}</h2>
         {bucket.status !== 'ok' ? (
           <span className='text-xs text-muted-foreground'>
             {
@@ -72,15 +73,4 @@ export function ProviderBucket({ bucket }: { bucket: FediverseSearchBucket }) {
       )}
     </section>
   )
-}
-
-const providerLabels: Record<FediverseProvider, string> = {
-  peertube: 'PeerTube',
-  mastodon: 'Mastodon',
-  lemmy: 'Lemmy',
-  bluesky: 'Bluesky',
-}
-
-function formatProvider(provider: FediverseProvider): string {
-  return providerLabels[provider]
 }

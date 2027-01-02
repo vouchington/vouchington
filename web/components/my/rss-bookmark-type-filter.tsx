@@ -2,9 +2,7 @@
 
 import { recordFilter } from '@/lib/api/client/reader-interaction'
 import { usePathname } from 'next/navigation'
-import Link from 'next/link'
-import { ButtonGroup } from '@/components/ui/button-group'
-import { Button } from '@/components/ui/button'
+import { LinkTab, LinkTabs } from '@/components/shared/link-tabs'
 import { useTranslations } from '@/lib/i18n/use-translations'
 
 const TABS = [
@@ -21,31 +19,27 @@ export function RssBookmarkTypeFilter({ listType }: { listType: 'saved' | 'hidde
   const pathname = usePathname()
 
   return (
-    <ButtonGroup data-pw='rss-bookmark-type-filter'>
+    <LinkTabs
+      label={t('extracted.id.page.contentType_6f51cb04')}
+      data-pw='rss-bookmark-type-filter'
+    >
       {TABS.map(tab => {
-        const href = `${tab.hrefBase}/${listType}`
         const isActive = pathname.startsWith(tab.hrefBase)
         return (
-          <Button
-            data-pw='rss-bookmark-type-filter-tab'
+          <LinkTab
             key={tab.hrefBase}
-            variant={isActive ? 'default' : 'outline'}
-            size='sm'
-            asChild
+            href={`${tab.hrefBase}/${listType}`}
+            active={isActive}
+            onNavigate={() => {
+              if (!isActive)
+                recordFilter('bookmarks', 'media_type', tab.hrefBase.slice('/my/'.length))
+            }}
+            data-pw='rss-bookmark-type-filter-tab'
           >
-            <Link
-              href={href}
-              onNavigate={() => {
-                if (!isActive)
-                  recordFilter('bookmarks', 'media_type', tab.hrefBase.slice('/my/'.length))
-              }}
-              prefetch={false}
-            >
-              {t(tab.labelKey)}
-            </Link>
-          </Button>
+            {t(tab.labelKey)}
+          </LinkTab>
         )
       })}
-    </ButtonGroup>
+    </LinkTabs>
   )
 }

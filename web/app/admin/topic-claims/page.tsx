@@ -9,6 +9,7 @@ import { TopicClaimList } from '@/components/admin/topic-claim-list'
 import { Breadcrumbs } from '@/components/ui/breadcrumb'
 import { buildBreadcrumbsForPath } from '@/lib/navigation/breadcrumbs'
 import { AdminPageHeader } from '@/components/admin/admin-page-header'
+import { LinkTab, LinkTabs } from '@/components/shared/link-tabs'
 import { getTranslations } from '@/lib/i18n/get-translations'
 
 export const dynamic = 'force-dynamic'
@@ -54,22 +55,22 @@ export default async function AdminTopicClaimsPage({
           title={t('extracted.topicClaims.page.topicClaims_105cfd52')}
           description={t('extracted.topicClaims.page.reviewAndApproveOwnershipClaimsFor_181dccb1')}
         />
-        <div className='flex flex-wrap gap-4'>
-          <Link
+        <LinkTabs label={t('extracted.oauthClients.page.verificationStatus_aedfff7e')}>
+          <LinkTab
             href='/admin/topic-claims'
-            aria-current={!verified ? 'page' : undefined}
-            className='aria-[current=page]:underline'
+            active={!verified}
+            data-pw='admin-topic-claims-tab-pending'
           >
             {t('extracted.appeals.memberAppealRow.pendingReview_f1c45f3f')}
-          </Link>
-          <Link
+          </LinkTab>
+          <LinkTab
             href='/admin/topic-claims?verified_only=true'
-            aria-current={verified ? 'page' : undefined}
-            className='aria-[current=page]:underline'
+            active={verified}
+            data-pw='admin-topic-claims-tab-verified'
           >
             {t('extracted.auth.mfaStep.verified_4f783840')}
-          </Link>
-        </div>
+          </LinkTab>
+        </LinkTabs>
         <TopicClaimList
           claims={data.claims}
           emptyMessage={
