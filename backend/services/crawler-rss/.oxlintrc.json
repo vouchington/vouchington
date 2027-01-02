@@ -18,6 +18,14 @@
     "node"
   ],
   "rules": {
+    // Keep equal to the root override: deployed code logs through the structured logger.
+    "no-restricted-globals": [
+      "error",
+      {
+        "name": "console",
+        "message": "Use the logger from @ts-shared/utils/logger: a fixed message with fields (structured-logging skill)."
+      }
+    ],
     // Keep the backend rate-limit policy in sync with the root override.
     "no-mistakes/restricted-api-usage": [
       "error",
@@ -182,18 +190,9 @@
   },
   "overrides": [
     {
-      // Keep equal to the root override: deployed code logs through the structured logger.
-      "files": ["**/*.{ts,mts,cts}"],
-      "excludeFiles": ["**/*.{test,spec}.{ts,mts}", "**/{__tests__,test-helpers}/**"],
-      "rules": {
-        "no-restricted-globals": [
-          "error",
-          {
-            "name": "console",
-            "message": "Use the logger from @ts-shared/utils/logger: a fixed message with fields (structured-logging skill)."
-          }
-        ]
-      }
+      // The root override excludes these from the logger rule.
+      "files": ["**/*.{test,spec}.{ts,mts}", "**/{__tests__,test-helpers}/**"],
+      "rules": { "no-restricted-globals": "off" }
     },
     {
       // Repeats the root override (nested configs lose it).
