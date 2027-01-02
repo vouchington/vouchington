@@ -2,6 +2,18 @@ import { rootPost } from './native-comment-thread-posts.mts'
 import type { ApiFixtureCase } from './types.mts'
 import { rssFeedItem } from './data.mts'
 
+const readingQueue = {
+  __entity_type: 'list',
+  id: 'list-1',
+  owner_user_id: 'user-abc',
+  name: 'Reading Queue',
+  description: 'Articles to read later',
+  visibility: 'private',
+  created_at: '2026-06-28T10:00:00Z',
+  updated_at: '2026-06-28T10:00:00Z',
+  removed_at: null,
+}
+
 const listFeedEntities = {
   bookmark_batch_limit: 500,
   bookmarks: { 'item-1': { read: true } },
@@ -40,17 +52,7 @@ export const nativeListApiFixtureCases: ApiFixtureCase[] = [
       results: [{ __entity_type: 'list', id: 'list-1' }],
       page_info: { has_next_page: false, end_cursor: null, start_cursor: null },
       lists: {
-        'list-1': {
-          __entity_type: 'list',
-          id: 'list-1',
-          owner_user_id: 'user-abc',
-          name: 'Reading Queue',
-          description: 'Articles to read later',
-          visibility: 'private',
-          created_at: '2026-06-28T10:00:00Z',
-          updated_at: '2026-06-28T10:00:00Z',
-          removed_at: null,
-        },
+        'list-1': readingQueue,
       },
     },
     consumers: ['swift-core', 'swift-ui', 'dotnet-core'],
@@ -98,6 +100,7 @@ export const nativeListApiFixtureCases: ApiFixtureCase[] = [
     auth: 'fixture-user',
     status: 200,
     body: {
+      list: readingQueue,
       results: [
         { __entity_type: 'list_item', id: 'list-item-1' },
         { __entity_type: 'list_item', id: 'list-item-2' },
@@ -133,6 +136,7 @@ export const nativeListApiFixtureCases: ApiFixtureCase[] = [
       },
     },
     consumers: ['swift-core', 'swift-ui', 'dotnet-core'],
+    pending: true,
     migratedFrom: ['web/lib/api/client/lists.ts'],
   },
   {

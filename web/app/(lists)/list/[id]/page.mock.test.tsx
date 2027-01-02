@@ -11,19 +11,15 @@ interface HeaderBag {
   get: (key: string) => string | null
 }
 
-const { mockGetList, mockGetListItems, mockGetCurrentUser, mockNotFound, mockHeaders } = vi.hoisted(
-  () => ({
-    mockGetList: vi.fn<VitestLooseMock>(),
-    mockGetListItems: vi.fn<VitestLooseMock>(),
-    mockGetCurrentUser: vi.fn<VitestLooseMock>(),
-    mockNotFound: vi.fn<() => never>(),
-    mockHeaders: vi.fn<() => Promise<HeaderBag>>(),
-  }),
-)
+const { mockGetList, mockGetCurrentUser, mockNotFound, mockHeaders } = vi.hoisted(() => ({
+  mockGetList: vi.fn<VitestLooseMock>(),
+  mockGetCurrentUser: vi.fn<VitestLooseMock>(),
+  mockNotFound: vi.fn<() => never>(),
+  mockHeaders: vi.fn<() => Promise<HeaderBag>>(),
+}))
 
 vi.mock(import('@/lib/api/server/lists'), () => ({
   getList: mockGetList,
-  getListItems: mockGetListItems,
 }))
 vi.mock(import('@/lib/auth/get-current-user'), () => ({ getCurrentUser: mockGetCurrentUser }))
 vi.mock(
@@ -81,12 +77,12 @@ const makeList = (overrides = {}) => ({
   ...overrides,
 })
 
-const emptyItemsResponse = listsPage([])
+const resolveList = (overrides = {}, page = listsPage([])) =>
+  mockGetList.mockResolvedValue({ ...page, list: makeList(overrides) })
 
 describe('ListPage', () => {
   beforeEach(() => {
     mockGetList.mockReset()
-    mockGetListItems.mockReset()
     mockGetCurrentUser.mockReset()
     mockNotFound.mockReset()
     mockNotFound.mockImplementation(() => {
@@ -105,8 +101,7 @@ describe('ListPage', () => {
   })
 
   it('renders the list name', async () => {
-    mockGetList.mockResolvedValue({ list: makeList() })
-    mockGetListItems.mockResolvedValue(emptyItemsResponse)
+    resolveList()
     render(await ListPage({ params: Promise.resolve({ id: 'list-1' }) }))
     const heading = document.querySelector('[data-pw="list-name"]')
     expect(heading?.textContent).toContain('My Reading List')
@@ -114,8 +109,7 @@ describe('ListPage', () => {
 
   it('offers follow and RSS to a signed-in visitor to a public list', async () => {
     mockGetCurrentUser.mockResolvedValue({ id: 'visitor' })
-    mockGetList.mockResolvedValue({ list: makeList({ visibility: 'public' }) })
-    mockGetListItems.mockResolvedValue(emptyItemsResponse)
+    resolveList({ visibility: 'public' })
     const metadata = await generateMetadata({ params: Promise.resolve({ id: 'list-1' }) })
     expect(metadata.alternates?.types?.['application/rss+xml']).toBe('/rss/lists/list-1')
     render(await ListPage({ params: Promise.resolve({ id: 'list-1' }) }))
@@ -127,15 +121,13 @@ describe('ListPage', () => {
   })
 
   it('shows empty state when list has no items', async () => {
-    mockGetList.mockResolvedValue({ list: makeList() })
-    mockGetListItems.mockResolvedValue(emptyItemsResponse)
+    resolveList()
     render(await ListPage({ params: Promise.resolve({ id: 'list-1' }) }))
     expect(document.querySelector('[data-pw="list-empty"]')).not.toBeNull()
   })
 
   it('renders articles and posts in list order', async () => {
-    mockGetList.mockResolvedValue({ list: makeList() })
-    mockGetListItems.mockResolvedValue(listsPage(['article one', 'discussion']))
+    resolveList({}, listsPage(['article one', 'discussion']))
     render(await ListPage({ params: Promise.resolve({ id: 'list-1' }) }))
     const rows = document.querySelectorAll('[data-pw="list-item"]')
     expect(rows[0]).toHaveTextContent('article one')
@@ -145,9 +137,9 @@ describe('ListPage', () => {
   it('keeps hidden articles and posts on the owner’s own list', async () => {
     const list = makeList()
     mockGetCurrentUser.mockResolvedValue({ id: list.owner_user_id })
-    mockGetList.mockResolvedValue({ list })
-    mockGetListItems.mockResolvedValue({
+    mockGetList.mockResolvedValue({
       ...listsPage(['article one', 'discussion']),
+      list,
       bookmarks: { 'article one': { hide: true }, discussion: { hide: true } },
     })
     render(await ListPage({ params: Promise.resolve({ id: list.id }) }))
@@ -156,8 +148,7 @@ describe('ListPage', () => {
   })
 
   it('renders tabs navigation', async () => {
-    mockGetList.mockResolvedValue({ list: makeList() })
-    mockGetListItems.mockResolvedValue(emptyItemsResponse)
+    resolveList()
     render(await ListPage({ params: Promise.resolve({ id: 'list-1' }) }))
     expect(document.querySelector('[data-pw="list-tabs"]')).not.toBeNull()
     expect(document.querySelector('[data-pw="list-tab-all"]')).not.toBeNull()
@@ -167,36 +158,34 @@ describe('ListPage', () => {
   })
 
   it('passes media_type filter for reading tab', async () => {
-    mockGetList.mockResolvedValue({ list: makeList() })
-    mockGetListItems.mockResolvedValue(emptyItemsResponse)
+    resolveList()
     await ListPage({
       params: Promise.resolve({ id: 'list-1' }),
       searchParams: Promise.resolve({ tab: 'reading' }),
     })
-    expect(mockGetListItems).toHaveBeenCalledWith(
+    expect(mockGetList).toHaveBeenCalledExactlyOnceWith(
       'list-1',
-      expect.objectContaining({ searchParams: expect.objectContaining({ media_type: 'article' }) }),
+      expect.any(Number),
+      'article',
+      false,
     )
   })
 
   it('shows load-more when has_next_page', async () => {
-    mockGetList.mockResolvedValue({ list: makeList() })
-    mockGetListItems.mockResolvedValue(listsPage([], 'cursor-123'))
+    resolveList({}, listsPage([], 'cursor-123'))
     render(await ListPage({ params: Promise.resolve({ id: 'list-1' }) }))
     expect(screen.getByRole('button', { name: 'Load more' })).toBeVisible()
   })
 
   it('shows actions for list owner', async () => {
-    mockGetList.mockResolvedValue({ list: makeList({ owner_user_id: 'user-1' }) })
-    mockGetListItems.mockResolvedValue(emptyItemsResponse)
+    resolveList({ owner_user_id: 'user-1' })
     mockGetCurrentUser.mockResolvedValue({ id: 'user-1' })
     render(await ListPage({ params: Promise.resolve({ id: 'list-1' }) }))
     expect(screen.getByTestId('list-page-actions')).toBeInTheDocument()
   })
 
   it('hides actions for non-owner', async () => {
-    mockGetList.mockResolvedValue({ list: makeList({ owner_user_id: 'user-1' }) })
-    mockGetListItems.mockResolvedValue(emptyItemsResponse)
+    resolveList({ owner_user_id: 'user-1' })
     mockGetCurrentUser.mockResolvedValue({ id: 'other-user' })
     render(await ListPage({ params: Promise.resolve({ id: 'list-1' }) }))
     expect(screen.queryByTestId('list-page-actions')).toBeNull()
@@ -211,15 +200,13 @@ describe('ListPage provenance', () => {
     verified: true,
   }
   const renderList = async (overrides = {}) => {
-    mockGetList.mockResolvedValue({ list: makeList(overrides) })
-    mockGetListItems.mockResolvedValue(emptyItemsResponse)
+    resolveList(overrides)
     render(await ListPage({ params: Promise.resolve({ id: 'list-1' }) }))
     return document.querySelector('[data-pw="list-header"]')
   }
 
   beforeEach(() => {
     mockGetList.mockReset()
-    mockGetListItems.mockReset()
     mockGetCurrentUser.mockReset()
     mockGetCurrentUser.mockResolvedValue(null)
     mockHeaders.mockResolvedValue({ get: () => null })
@@ -254,6 +241,21 @@ describe('ListPage provenance', () => {
 })
 
 describe('generateMetadata', () => {
+  it('reads the list with the same arguments as the page so the request is shared', async () => {
+    mockGetCurrentUser.mockResolvedValue({ id: 'visitor' })
+    mockGetList.mockReset()
+    resolveList()
+    const props = {
+      params: Promise.resolve({ id: 'list-1' }),
+      searchParams: Promise.resolve({ tab: 'watch', unread: '1' }),
+    }
+    await generateMetadata(props)
+    await ListPage(props)
+    const [metadataRead, pageRead] = mockGetList.mock.calls
+    expect(metadataRead).toEqual(['list-1', expect.any(Number), 'video', true])
+    expect(pageRead).toEqual(metadataRead)
+  })
+
   it('returns empty object when list not found', async () => {
     mockGetList.mockResolvedValue(null)
     const metadata = await generateMetadata({ params: Promise.resolve({ id: 'missing' }) })
@@ -270,14 +272,14 @@ describe('generateMetadata', () => {
   })
 
   it('names itself as the canonical when the list is public', async () => {
-    mockGetList.mockResolvedValue({ list: makeList({ visibility: 'public' }) })
+    resolveList({ visibility: 'public' })
     const metadata = await generateMetadata({ params: Promise.resolve({ id: 'list-1' }) })
     expect(metadata.robots).toBeUndefined()
     expect(metadata.alternates?.canonical).toBe('/list/list-1')
   })
 
   it.each(['private', 'unlisted'])('is noindex without a canonical when %s', async visibility => {
-    mockGetList.mockResolvedValue({ list: makeList({ visibility }) })
+    resolveList({ visibility })
     const metadata = await generateMetadata({ params: Promise.resolve({ id: 'list-1' }) })
     expect(metadata.robots).toMatchObject({ index: false })
     expect(metadata.alternates).toEqual({ canonical: null })

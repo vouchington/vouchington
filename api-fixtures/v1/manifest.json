@@ -36580,13 +36580,105 @@
     },
     "GET:/api/v1/lists/:id/items": {
       "bodyKind": "content",
-      "hash": "ed7098698b4b5d4ef6a0361116c1cae7234a07c2ada47741de12663cc799469b",
+      "hash": "21dc7339407e74f40c01efa6e5485bd2fd4e0e7ae35a27c4cc140a0fc1df8c9a",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "GET",
       "routeTemplate": "/api/v1/lists/:id/items",
       "schema": {
         "definitions": {
+          "List": {
+            "additionalProperties": false,
+            "properties": {
+              "__entity_type": {
+                "required": true,
+                "schema": {
+                  "type": "literal",
+                  "value": "list"
+                }
+              },
+              "created_at": {
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "description": {
+                "required": true,
+                "schema": {
+                  "type": "union",
+                  "variants": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "id": {
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "name": {
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "owner_user_id": {
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "provenance": {
+                "required": false,
+                "schema": {
+                  "name": "PublicContentProvenance",
+                  "type": "ref"
+                }
+              },
+              "removed_at": {
+                "required": true,
+                "schema": {
+                  "type": "union",
+                  "variants": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "staff_provenance": {
+                "required": false,
+                "schema": {
+                  "name": "StaffContentProvenance",
+                  "type": "ref"
+                }
+              },
+              "updated_at": {
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "visibility": {
+                "required": true,
+                "schema": {
+                  "name": "ListVisibility",
+                  "type": "ref"
+                }
+              }
+            },
+            "type": "object"
+          },
           "ListItem": {
             "additionalProperties": false,
             "properties": {
@@ -36684,6 +36776,36 @@
               }
             ]
           },
+          "ListVisibility": {
+            "type": "union",
+            "variants": [
+              {
+                "type": "literal",
+                "value": "private"
+              },
+              {
+                "type": "literal",
+                "value": "public"
+              },
+              {
+                "type": "literal",
+                "value": "unlisted"
+              }
+            ]
+          },
+          "OAuthContentCreationChannel": {
+            "type": "union",
+            "variants": [
+              {
+                "type": "literal",
+                "value": "api"
+              },
+              {
+                "type": "literal",
+                "value": "mcp"
+              }
+            ]
+          },
           "PageInfo": {
             "additionalProperties": false,
             "properties": {
@@ -36724,11 +36846,185 @@
             },
             "type": "object"
           },
+          "PublicContentProvenance": {
+            "additionalProperties": false,
+            "properties": {
+              "app": {
+                "required": true,
+                "schema": {
+                  "type": "union",
+                  "variants": [
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "client_id": {
+                          "required": true,
+                          "schema": {
+                            "type": "string"
+                          }
+                        },
+                        "client_name": {
+                          "required": true,
+                          "schema": {
+                            "type": "string"
+                          }
+                        },
+                        "kind": {
+                          "required": true,
+                          "schema": {
+                            "type": "literal",
+                            "value": "verified"
+                          }
+                        }
+                      },
+                      "type": "object"
+                    },
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "hostname": {
+                          "required": true,
+                          "schema": {
+                            "type": "string"
+                          }
+                        },
+                        "kind": {
+                          "required": true,
+                          "schema": {
+                            "type": "literal",
+                            "value": "hostname"
+                          }
+                        }
+                      },
+                      "type": "object"
+                    },
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "key": {
+                          "required": true,
+                          "schema": {
+                            "type": "string"
+                          }
+                        },
+                        "kind": {
+                          "required": true,
+                          "schema": {
+                            "type": "literal",
+                            "value": "known"
+                          }
+                        }
+                      },
+                      "type": "object"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "via": {
+                "required": true,
+                "schema": {
+                  "name": "OAuthContentCreationChannel",
+                  "type": "ref"
+                }
+              }
+            },
+            "type": "object"
+          },
           "Record<string,unknown>": {
             "additionalProperties": {
               "type": "unknown"
             },
             "properties": {},
+            "type": "object"
+          },
+          "StaffContentProvenance": {
+            "additionalProperties": false,
+            "properties": {
+              "created_via": {
+                "required": true,
+                "schema": {
+                  "type": "union",
+                  "variants": [
+                    {
+                      "type": "literal",
+                      "value": "api"
+                    },
+                    {
+                      "type": "literal",
+                      "value": "dotnet"
+                    },
+                    {
+                      "type": "literal",
+                      "value": "mcp"
+                    },
+                    {
+                      "type": "literal",
+                      "value": "swift"
+                    },
+                    {
+                      "type": "literal",
+                      "value": "system"
+                    },
+                    {
+                      "type": "literal",
+                      "value": "web"
+                    }
+                  ]
+                }
+              },
+              "oauth_client": {
+                "required": false,
+                "schema": {
+                  "type": "union",
+                  "variants": [
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "client_id": {
+                          "required": true,
+                          "schema": {
+                            "type": "string"
+                          }
+                        },
+                        "client_name": {
+                          "required": true,
+                          "schema": {
+                            "type": "string"
+                          }
+                        },
+                        "metadata_url": {
+                          "required": true,
+                          "schema": {
+                            "type": "union",
+                            "variants": [
+                              {
+                                "type": "null"
+                              },
+                              {
+                                "type": "string"
+                              }
+                            ]
+                          }
+                        },
+                        "verified": {
+                          "required": true,
+                          "schema": {
+                            "type": "boolean"
+                          }
+                        }
+                      },
+                      "type": "object"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              }
+            },
             "type": "object"
           }
         },
@@ -36759,6 +37055,13 @@
               "required": false,
               "schema": {
                 "name": "Record<string,unknown>",
+                "type": "ref"
+              }
+            },
+            "list": {
+              "required": false,
+              "schema": {
+                "name": "List",
                 "type": "ref"
               }
             },
@@ -128805,11 +129108,12 @@
       "method": "GET",
       "migratedFrom": ["web/lib/api/client/lists.ts"],
       "path": "/api/v1/lists/list-1/items",
+      "pending": true,
       "query": {
         "limit": "25"
       },
       "responseSchema": {
-        "hash": "97e552cf4d306b74bb6e18126d09a0684551637759d35d02bf0ba2d24d19abfe",
+        "hash": "ebb1766a8f5679c85addac974e97003dac269c1efd1b7104856f121e3a86d0f3",
         "key": "native.list-items.default"
       },
       "route": {

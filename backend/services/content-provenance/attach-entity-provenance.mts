@@ -11,6 +11,8 @@ import {
   getRssFeedProvenanceFacts,
   getTopicProvenanceFacts,
 } from './entity-facts.mts'
+import { getProvenanceClients } from './clients.mts'
+import type { SourceRow } from './cached-facts.mts'
 import type { ProvenanceFacts } from './provenance-facts.mts'
 import {
   buildStaffProvenance,
@@ -21,6 +23,35 @@ type LabelableEntity = {
   id: string
   provenance?: PublicContentProvenance
   staff_provenance?: StaffContentProvenance
+}
+
+function withProvenance<T extends LabelableEntity>(
+  entity: T,
+  fact: ProvenanceFacts,
+  staff: boolean,
+): T {
+  const provenance = resolvePublicProvenanceLabel(fact.created_via, fact.client)
+  return {
+    ...entity,
+    ...(provenance && { provenance }),
+    ...(staff && { staff_provenance: buildStaffProvenance(fact.created_via, fact.client) }),
+  }
+}
+
+// A primary visibility read can supply the immutable source. Only mutable OAuth client
+// details need a separate cache lookup.
+export async function attachEntityProvenanceFromSource<T extends LabelableEntity>(
+  entity: T,
+  source: Pick<SourceRow, 'created_via' | 'created_via_oauth_client_id'>,
+  currentUser: PrivateUser | null,
+): Promise<T> {
+  const id = source.created_via_oauth_client_id
+  const client = id ? ((await getProvenanceClients([id])).get(id) ?? null) : null
+  return withProvenance(
+    entity,
+    { created_via: source.created_via, client },
+    isModerationStaff(currentUser),
+  )
 }
 
 type GetFacts = (ids: string[], options: QueryOptions) => Promise<Map<string, ProvenanceFacts>>
@@ -45,12 +76,7 @@ function createAttacher(getFacts: GetFacts) {
     return entities.map(entity => {
       const fact = entity ? facts.get(entity.id) : undefined
       if (!entity || !fact) return entity
-      const provenance = resolvePublicProvenanceLabel(fact.created_via, fact.client)
-      return {
-        ...entity,
-        ...(provenance && { provenance }),
-        ...(staff && { staff_provenance: buildStaffProvenance(fact.created_via, fact.client) }),
-      }
+      return withProvenance(entity, fact, staff)
     })
   }
 }

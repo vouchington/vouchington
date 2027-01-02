@@ -4,7 +4,7 @@ import { notFound } from 'next/navigation'
 import { Suspense } from 'react'
 import { ListMediaNav } from './list-media-nav'
 import type { Metadata } from 'next'
-import { getList, getListItems } from '@/lib/api/server/lists'
+import { getList } from '@/lib/api/server/lists'
 import { getCurrentUser } from '@/lib/auth/get-current-user'
 import { ProvenanceBadges } from '@/components/provenance/provenance-badges'
 import { ListPageActions } from './list-page-actions'
@@ -30,13 +30,26 @@ const EntityBookmarkButton = nextDynamic<EntityBookmarkButtonProps>(() =>
   import('@/components/shared/entity-bookmark-button').then(mod => mod.EntityBookmarkButton),
 )
 
-export async function generateMetadata({
-  params,
-}: {
+interface ListPageProps {
   params: Promise<{ id: string }>
-}): Promise<Metadata> {
-  const { id } = await params
-  const data = await getList(id)
+  searchParams?: Promise<Record<string, string | undefined>>
+}
+
+// Metadata and the page both call this, so they build the same key for the cached read.
+async function loadListPage({ params, searchParams }: ListPageProps) {
+  const [{ id }, sp = {}] = await Promise.all([params, searchParams])
+  const { tab } = sp
+  const activeTab = tab === 'reading' || tab === 'watch' || tab === 'listen' ? tab : 'all'
+  const mediaType = TAB_MEDIA_TYPES[activeTab]
+  const requestedUnread = sp.unread === '1'
+  const inline = isInlineNewsReading(sp)
+  const limit = await readerPageSize(inline)
+  const data = await getList(id, limit, mediaType, requestedUnread)
+  return { id, sp, activeTab, mediaType, requestedUnread, inline, limit, data } as const
+}
+
+export async function generateMetadata(props: ListPageProps): Promise<Metadata> {
+  const { data } = await loadListPage(props)
   if (!data) return {}
   const { list } = data
   const createMetadata =
@@ -59,40 +72,18 @@ export async function generateMetadata({
   }
 }
 
-export default async function ListPage({
-  params,
-  searchParams,
-}: {
-  params: Promise<{ id: string }>
-  searchParams?: Promise<Record<string, string | undefined>>
-}) {
-  const [{ id }, sp] = await Promise.all([
-    params,
-    searchParams ?? Promise.resolve<Record<string, string | undefined>>({}),
-  ])
-  const [t, currentUser, listData] = await Promise.all([
+export default async function ListPage(props: ListPageProps) {
+  const [t, currentUser, config, page] = await Promise.all([
     getTranslations(),
     getCurrentUser(),
-    getList(id),
-  ])
-  if (!listData) notFound()
-  const { list } = listData
-
-  const tabs = getListMediaTabs(t)
-  const rawTab = sp.tab ?? 'all'
-  const activeTab = tabs.some(tab => tab.key === rawTab)
-    ? (rawTab as (typeof tabs)[number]['key'])
-    : 'all'
-  const mediaType = TAB_MEDIA_TYPES[activeTab]
-  const unread = !!currentUser && sp.unread === '1'
-  const inline = isInlineNewsReading(sp)
-  const limit = await readerPageSize(inline)
-  const [itemsData, config] = await Promise.all([
-    getListItems(id, {
-      searchParams: { media_type: mediaType, read: unread ? false : undefined, limit },
-    }),
     getHackerNewsConfig(),
+    loadListPage(props),
   ])
+  const { id, sp, activeTab, mediaType, requestedUnread, inline, limit, data } = page
+  if (!data) notFound()
+  const { list } = data
+  const tabs = getListMediaTabs(t)
+  const unread = !!currentUser && requestedUnread
   const isOwner = currentUser?.id === list.owner_user_id
 
   return (
@@ -181,7 +172,7 @@ export default async function ListPage({
       <HackerNewsConfigProvider initialConfig={config}>
         <ListItemsAccumulator
           activeTab={activeTab}
-          initialData={projectListItems(itemsData, () => list.name)}
+          initialData={projectListItems(data, () => list.name)}
           listId={id}
           listName={list.name}
           inline={inline}

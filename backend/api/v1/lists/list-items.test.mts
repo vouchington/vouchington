@@ -1,4 +1,6 @@
 import { describe, it, expect, beforeAll } from 'vitest'
+import { measureRequest } from '@voucha/test-helpers/api/request-query-profile'
+import { saveTestListPost, setTestListVisibility } from '@voucha/test-helpers/entities/lists'
 import { createRequest } from '@voucha/test-helpers/api/server'
 import {
   createTestUser,
@@ -57,13 +59,53 @@ describe('GET /api/v1/lists/:id/items', () => {
 
   it('returns items for a public list without auth', async () => {
     const request = createRequest()
-    const response = await request.get(`/api/v1/lists/${publicListId}/items`).expect(200)
-    expect(Array.isArray(response.body.results)).toBe(true)
-    expect(response.body).toHaveProperty('page_info')
-    expect(response.body).toHaveProperty('list_items')
-    const items = Object.values(response.body.list_items) as Array<{ entity_id: string }>
-    const found = items.find(i => i.entity_id === postId)
-    expect(found).toBeDefined()
+    const measured = await measureRequest(id =>
+      request
+        .get(`/api/v1/lists/${publicListId}/items`)
+        .set('x-test-profile', id)
+        .expect(200)
+        .expect(response => {
+          expect(response.body.list).toMatchObject({ id: publicListId, visibility: 'public' })
+          expect(response.body).toHaveProperty('page_info')
+          const items = Object.values(response.body.list_items) as Array<{ entity_id: string }>
+          expect(items.map(item => item.entity_id)).toEqual([postId])
+        }),
+    )
+    expect(measured.annotations.filter(name => name === 'fetchListById')).toHaveLength(1)
+    expect(measured.annotations).not.toContain('getListProvenanceFacts')
+  })
+
+  it('returns an unlisted header once and checks access again on continuation', async () => {
+    const list = await insertTestList({
+      ownerUserId: user.id,
+      name: 'Link-only reading',
+      provenance: { createdVia: 'api', oauthClientId: null },
+      visibility: 'unlisted',
+    })
+    const second = await insertTestPost({
+      createdById: user.id,
+      title: 'Second',
+      slug: `second-${createRandomString(8)}`,
+      markdown: 'Second',
+    })
+    await saveTestListPost(list.id, postId)
+    await saveTestListPost(list.id, second)
+    const request = createRequest()
+    const path = `/api/v1/lists/${list.id}/items`
+    const first = await request.get(path).query({ limit: 1 }).expect(200)
+    expect(first.body.list).toMatchObject({
+      visibility: 'unlisted',
+      provenance: { via: 'api', app: null },
+    })
+    expect(first.body.list).not.toHaveProperty('staff_provenance')
+    expect(first.body.list).not.toHaveProperty('created_via_oauth_client_id')
+    const after = first.body.page_info.end_cursor
+    expect(after).toBeTruthy()
+    const next = await request.get(path).query({ after }).expect(200)
+    expect(next.body).not.toHaveProperty('list')
+    expect(next.body.results).toHaveLength(1)
+    await setTestListVisibility(list.id, 'private')
+    await request.get(path).query({ after }).expect(404)
   })
 
   it('hydrates both election maps on the first read of a mixed list', async () => {
