@@ -2,7 +2,7 @@ import { write } from '@data-stores/psql'
 import { getPostCommentPagePath, getPostPagePath } from '@ts-shared/utils/post-paths'
 import { listFeedConfig } from './feed-config.mts'
 import { buildPageInfo, decodeUuidCursor, encodeCursor, isSimpleCursor } from '@modules/pagination'
-import { getRelationTypeLimit } from '@services/entity-relations/relation-limits-config'
+import { relationLimitsMaxValues } from '@services/entity-relations/relation-limits-config'
 import { clampLimit } from '@services/pagination'
 import sql from 'sql-template-strings'
 import { getBoundedPositiveIntegerField } from 'valkyries/dynamic-config'
@@ -18,7 +18,8 @@ function followedFeedQuery(
   pageSize: number,
   after?: string,
 ) {
-  const follows = getRelationTypeLimit('relation__user__follow__list') ?? 0
+  // Admission can drop below existing follows. Read up to the hard ceiling.
+  const follows = relationLimitsMaxValues.follow_list
   // Seek at most one requested page plus a continuation row from each index.
   // The cursor advances across raw additions even if every entry is a duplicate.
   const candidates = Math.min(
@@ -29,6 +30,8 @@ function followedFeedQuery(
     }),
   )
   const before = after ? sql` AND id < ${after}::uuid` : sql``
+  // Active membership is unique per (list, post). Keep each newer-post check
+  // on that key even when all followed lists contain the same popular item.
   const query = sql`/* followedFeedQuery */
     WITH followed AS MATERIALIZED (
       SELECT object_id, l.name FROM relation__user__follow__list f
@@ -57,8 +60,11 @@ function followedFeedQuery(
     ), newest AS MATERIALIZED (
       SELECT r.* FROM recent r WHERE CASE r.item_type
         WHEN 'post' THEN NOT EXISTS (
-          SELECT 1 FROM followed f JOIN user_list_posts p ON p.user_list_id = f.object_id
-          WHERE p.post_id = r.entity_id AND p.removed_at IS NULL AND p.id > r.id
+          SELECT 1 FROM followed f CROSS JOIN LATERAL (
+            SELECT id FROM user_list_posts
+            WHERE user_list_id = f.object_id AND post_id = r.entity_id AND removed_at IS NULL
+            LIMIT 1
+          ) p WHERE p.id > r.id
         )
         WHEN 'rss_feed_item' THEN NOT EXISTS (
           SELECT 1 FROM followed f JOIN user_list_rss_feed_items i ON i.user_list_id = f.object_id

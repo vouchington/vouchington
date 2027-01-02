@@ -127,7 +127,9 @@ function appendPostListArm(
     JOIN posts root_post ON root_post.id = COALESCE(candidate_post.root_post_id, candidate_post.id)
     WHERE li.user_list_id = ${listId}::uuid
       AND li.removed_at IS NULL`)
-  if (options.unreadKeys) query.append(sql` AND li.id = k.id AND li.post_id = k.post_id`)
+  // The key came from this statement's snapshot. Probe the unique addition by ID
+  // instead of scanning every list that contains the same popular post.
+  if (options.unreadKeys) query.append(sql` AND li.id = k.id AND k.post_id IS NOT NULL`)
   if (afterId) query.append(sql` AND li.id < ${afterId}::uuid`)
   query
     .append(sql` AND `)

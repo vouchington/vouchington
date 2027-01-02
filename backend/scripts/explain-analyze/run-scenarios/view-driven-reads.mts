@@ -88,7 +88,7 @@ export async function runViewDrivenReadScenarios(): Promise<void> {
       { kind: 'maxProcessedRows', relation: 'user_list_posts', max: 96 },
       { kind: 'maxProcessedRows', relation: 'posts', max: 192 },
     ],
-    seededRows: { user_list_posts: 8580 },
+    seededRows: { user_list_posts: 16_480 },
   })
   await runAndCapture('search-list-items', () =>
     searchListItems(listId, { limit: 25, read: false, currentUserId: seedUser.id }),
@@ -97,10 +97,10 @@ export async function runViewDrivenReadScenarios(): Promise<void> {
   registerScenarioContract('followed-list-feed', {
     expectations: [
       { kind: 'maxProcessedRows', relation: 'user_list_posts', max: 5000 },
-      { kind: 'maxProcessedRows', relation: 'relation__user__follow__list', max: 50 },
+      { kind: 'maxProcessedRows', relation: 'relation__user__follow__list', max: 100 },
       { kind: 'maxProcessedRows', relation: 'posts', max: 200 },
     ],
-    seededRows: { user_list_posts: 8580, relation__user__follow__list: 50 },
+    seededRows: { user_list_posts: 16_480, relation__user__follow__list: 100 },
   })
   await runAndCapture('followed-list-feed', () =>
     searchFollowedFeed(seedUuid(1, '01'), { isAdministrator: false, limit: 20 }),

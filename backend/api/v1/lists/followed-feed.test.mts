@@ -1,4 +1,6 @@
 import { createRequest } from '@voucha/test-helpers/api/server'
+import { insertTestLocalFollow } from '@voucha/test-helpers/entities/follows'
+import { saveTestListPost } from '@voucha/test-helpers/entities/lists'
 import { callStructuredMcpTool, optionArgs } from '@voucha/test-helpers/mcp-tool-contract'
 import {
   createTestUser,
@@ -12,10 +14,58 @@ import {
 import { describe, expect, it, onTestFinished } from 'vitest'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { listFeedConfig } from '@services/lists/feed-config'
+import { relationLimitsConfig } from '@services/entity-relations/relation-limits'
 
 describe('GET /api/v1/lists/feed', () => {
   it('requires a viewer', async () => {
     await createRequest().get('/api/v1/lists/feed').expect(401)
+  })
+
+  it('omits a follower-only post from MCP while preserving the REST cursor for the next post', async () => {
+    const [owner, viewer] = await Promise.all([createTestUser(), createTestUser()])
+    const list = await insertTestList({
+      ownerUserId: owner.id,
+      name: 'Reading',
+      visibility: 'public',
+    })
+    const reader = createRequest()
+    await reader.authenticateAs(viewer)
+    await insertTestLocalFollow(viewer.id, owner.id)
+    await reader.put(`/api/v1/bookmarks/list/${list.id}/follow`).expect(200)
+    const publicId = await insertTestPost({
+      createdById: owner.id,
+      title: 'Everyone',
+      slug: `everyone-${owner.id}`,
+      markdown: 'Public',
+    })
+    const privateId = await insertTestPost({
+      createdById: owner.id,
+      title: 'Followers',
+      slug: `followers-${owner.id}`,
+      markdown: 'For followers',
+      privacy: 'private',
+      broadcast: 'followers',
+    })
+    await saveTestListPost(list.id, publicId)
+    await saveTestListPost(list.id, privateId)
+    const page = await reader.get('/api/v1/lists/feed').query({ limit: 1 }).expect(200)
+    expect(page.body.posts[privateId]).toMatchObject({ markdown: 'For followers' })
+    expect(page.body.page_info.has_next_page).toBe(true)
+    const readFeed = (after?: string) =>
+      callStructuredMcpTool(
+        { ...viewer, membership_plan: null },
+        'read_my_lists',
+        optionArgs('feed', { limit: 1, after }),
+        ['lists:read'],
+      )
+    const first = await readFeed()
+    expect(first.results).toEqual([])
+    expect(first.posts).toEqual({})
+    expect(first.page_info).toEqual(page.body.page_info)
+    expect(await readFeed(page.body.page_info.end_cursor)).toMatchObject({
+      results: [{ entity_id: publicId }],
+      posts: { [publicId]: { id: publicId } },
+    })
   })
 
   it('hydrates news and comments in addition order and drops disabled sources on REST and MCP', async () => {
@@ -134,6 +184,9 @@ describe('GET /api/v1/lists/feed', () => {
     await add(first!.id, newer!)
     await add(first!.id, older!)
     await add(second!.id, older!)
+    // Lowering admission must preserve both lists across pages and duplicate checks.
+    await relationLimitsConfig.waitForInitialization()
+    onTestFinished(overrideDynamicConfigFieldsForTest(relationLimitsConfig, { follow_list: 1 }))
     await reader.put(`/api/v1/bookmarks/post/${newer}/read`).expect(200)
     const page = await reader.get('/api/v1/lists/feed').query({ limit: 1 }).expect(200)
     expect(Object.values(page.body.list_items)).toEqual([

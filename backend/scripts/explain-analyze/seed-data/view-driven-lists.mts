@@ -18,7 +18,7 @@ export async function seedViewDrivenLists(): Promise<void> {
     [listId, removedListId, seedUuid(0, '01'), importListId],
   )
   const ids = Array.from({ length: 1080 }, (_, index) => seedUuid(index, '05'))
-  const followed = Array.from({ length: 50 }, (_, index) => seedUuid(index + 5000, '34'))
+  const followed = Array.from({ length: 100 }, (_, index) => seedUuid(index + 5000, '34'))
   await transaction(
     `/* seedViewDrivenLists */ INSERT INTO user_lists (id, created_via, owner_user_id, name, visibility)
      SELECT id, 'system', $2, 'Feed list', 'public' FROM unnest($1::uuid[]) AS l(id)
