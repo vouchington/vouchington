@@ -50,7 +50,7 @@ jobs:
           fetch-depth: 1
         if: steps.checkout.outcome != 'success'
         timeout-minutes: 1
-      - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@e3f1927c88a7b36a27195303e40361a0d4e47452 # v11.0.0
+      - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@ad58ee634860971d4ebb60129fba6471cccd1698 # main, after v11.0.0
         timeout-minutes: 5
         with:
           install-filters: '@voucha/ci...'
@@ -106,7 +106,7 @@ jobs:
           fetch-depth: 1
         if: steps.checkout-2.outcome != 'success'
         timeout-minutes: 1
-      - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@e3f1927c88a7b36a27195303e40361a0d4e47452 # v11.0.0
+      - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@ad58ee634860971d4ebb60129fba6471cccd1698 # main, after v11.0.0
         timeout-minutes: 2
         with:
           install-filters: 'web...'
@@ -166,7 +166,7 @@ jobs:
         if: ${{ inputs.publish_coverage }}
         continue-on-error: true
         timeout-minutes: 1
-        uses: vouchington/vouchington-tooling/.github/actions/upload-full-lcov@e3f1927c88a7b36a27195303e40361a0d4e47452 # v11.0.0
+        uses: vouchington/vouchington-tooling/.github/actions/upload-full-lcov@ad58ee634860971d4ebb60129fba6471cccd1698 # main, after v11.0.0
         with:
           suite: web-shard-${{ matrix.shard }}
       - name: Upload full web-shard-${{ matrix.shard }} LCOV to GitHub (attempt 2)
@@ -174,7 +174,7 @@ jobs:
         if: ${{ inputs.publish_coverage && steps.full-lcov-1.outcome == 'failure' }}
         continue-on-error: true
         timeout-minutes: 1
-        uses: vouchington/vouchington-tooling/.github/actions/upload-full-lcov@e3f1927c88a7b36a27195303e40361a0d4e47452 # v11.0.0
+        uses: vouchington/vouchington-tooling/.github/actions/upload-full-lcov@ad58ee634860971d4ebb60129fba6471cccd1698 # main, after v11.0.0
         with:
           suite: web-shard-${{ matrix.shard }}
           name-suffix: -retry

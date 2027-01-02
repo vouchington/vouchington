@@ -41,7 +41,7 @@ jobs:
         with:
           persist-credentials: false
           repository: vouchington/vouchington-tooling
-          ref: e3f1927c88a7b36a27195303e40361a0d4e47452 # v11.0.0
+          ref: ad58ee634860971d4ebb60129fba6471cccd1698 # main, after v11.0.0
           path: .vouchington-tooling-checkout
           fetch-depth: 1
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -50,7 +50,7 @@ jobs:
         with:
           persist-credentials: false
           repository: vouchington/vouchington-tooling
-          ref: e3f1927c88a7b36a27195303e40361a0d4e47452 # v11.0.0
+          ref: ad58ee634860971d4ebb60129fba6471cccd1698 # main, after v11.0.0
           path: .vouchington-tooling-checkout
           fetch-depth: 1
 

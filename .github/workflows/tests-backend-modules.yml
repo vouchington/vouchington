@@ -194,7 +194,7 @@ jobs:
         if: ${{ inputs.publish_coverage }}
         continue-on-error: true
         timeout-minutes: 3
-        uses: vouchington/vouchington-tooling/.github/actions/upload-full-lcov@e3f1927c88a7b36a27195303e40361a0d4e47452 # v11.0.0
+        uses: vouchington/vouchington-tooling/.github/actions/upload-full-lcov@ad58ee634860971d4ebb60129fba6471cccd1698 # main, after v11.0.0
         with:
           suite: backend-modules
       - name: Upload full backend-modules LCOV to GitHub (attempt 2)
@@ -202,7 +202,7 @@ jobs:
         if: ${{ inputs.publish_coverage && steps.full-lcov-1.outcome == 'failure' }}
         continue-on-error: true
         timeout-minutes: 3
-        uses: vouchington/vouchington-tooling/.github/actions/upload-full-lcov@e3f1927c88a7b36a27195303e40361a0d4e47452 # v11.0.0
+        uses: vouchington/vouchington-tooling/.github/actions/upload-full-lcov@ad58ee634860971d4ebb60129fba6471cccd1698 # main, after v11.0.0
         with:
           suite: backend-modules
           name-suffix: -retry
