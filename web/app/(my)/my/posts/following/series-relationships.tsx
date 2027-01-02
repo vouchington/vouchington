@@ -73,7 +73,7 @@ export function SeriesRelationships({
         <article
           key={row.id}
           aria-labelledby={`series-heading-${index}`}
-          className='space-y-2 rounded-md border p-3 outline-none focus-visible:ring-2 focus-visible:ring-ring'
+          className='space-y-2 rounded-md border p-4 outline-none focus-visible:ring-2 focus-visible:ring-ring'
           data-focus-row={row.id}
           data-focus-return
           tabIndex={-1}

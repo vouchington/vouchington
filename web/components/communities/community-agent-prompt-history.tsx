@@ -96,7 +96,7 @@ export function CommunityAgentPromptHistory({
             {entries.map(entry => (
               <div
                 key={entry.id}
-                className='rounded-md border p-3'
+                className='rounded-md border p-4'
                 data-pw='community-agent-prompt-history-entry'
               >
                 <div className='flex flex-wrap items-center justify-between gap-2 text-sm'>

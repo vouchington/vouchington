@@ -6,6 +6,7 @@ import Link from 'next/link'
 import { InfiniteScroll } from '@/components/shared/infinite-scroll'
 import { responseCodeClass } from '@/components/topics/manage-source/crawl-outcome'
 import { usePaginatedList } from '@/hooks/use-paginated-list'
+import { TableScrollRegion } from '@/components/ui/table-scroll-region'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { createTopicPathname } from '@/lib/links/entity-href'
 import { mergePageResultsById } from '@ts-shared/utils/collections'
@@ -49,7 +50,10 @@ export function SourceCrawlsPage({ data, rssFeedId, topic }: SourceCrawlsPagePro
         </p>
       }
     >
-      <div className='overflow-hidden bg-card shadow-sm dark:shadow-none sm:rounded-lg'>
+      <TableScrollRegion
+        aria-label={t('extracted.manageSource.crawlHistorySection.crawlHistory_a878daa5')}
+        className='bg-card shadow-sm dark:shadow-none sm:rounded-lg'
+      >
         <table
           className='w-full text-sm'
           data-pw='source-crawls-table'
@@ -99,7 +103,7 @@ export function SourceCrawlsPage({ data, rssFeedId, topic }: SourceCrawlsPagePro
             ))}
           </tbody>
         </table>
-      </div>
+      </TableScrollRegion>
     </InfiniteScroll>
   )
 }

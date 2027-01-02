@@ -60,7 +60,7 @@ export function LegalHoldAssessmentFields({
     (proceedingKind === 'none' || (commencedAt.length > 0 && receivedAt.length > 0))
   const hasProceeding = proceedingKind !== 'none'
   return (
-    <div className='space-y-2 rounded border p-3'>
+    <div className='space-y-2 rounded border p-4'>
       <fieldset
         disabled={pending}
         className='min-w-0 space-y-2'

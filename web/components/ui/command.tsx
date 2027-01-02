@@ -38,7 +38,7 @@ function CommandDialog({ children, ...props }: DialogProps) {
   const t = useTranslations()
   return (
     <Dialog {...props}>
-      <DialogContent className='overflow-hidden p-0'>
+      <DialogContent className='p-0'>
         <DialogTitle className='sr-only'>
           {t('extracted.intents.productSearch.search_49c266ba')}
         </DialogTitle>

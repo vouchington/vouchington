@@ -39,7 +39,7 @@ export function TopicLinks({
   ].filter(l => l.count > 0)
 
   return (
-    <div className='rounded-md border bg-card p-2 sm:p-4'>
+    <div className='rounded-md border bg-card px-4 py-2 sm:py-4'>
       <h3 className='font-semibold'>{topic.name}</h3>
       {links.length > 0 ? (
         <ul className='mt-2 space-y-1'>

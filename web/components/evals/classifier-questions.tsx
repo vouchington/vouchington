@@ -10,7 +10,7 @@ export function ClassifierQuestions({ draft }: { draft: FormData | undefined }) 
     <>
       <fieldset
         aria-label={t('evals.firstQuestion')}
-        className='grid min-w-0 gap-2 rounded-md border p-3'
+        className='grid min-w-0 gap-2 rounded-md border p-4'
       >
         <Label className='grid gap-1.5'>
           {t('evals.classifierQuestion')}
@@ -33,7 +33,7 @@ export function ClassifierQuestions({ draft }: { draft: FormData | undefined }) 
       </fieldset>
       <fieldset
         aria-label={t('evals.secondQuestion')}
-        className='grid min-w-0 gap-2 rounded-md border p-3'
+        className='grid min-w-0 gap-2 rounded-md border p-4'
       >
         <Label className='grid gap-1.5'>
           {t('evals.secondQuestionOptional')}

@@ -51,7 +51,7 @@ export function CopyrightEmailParsedEmail({
               {parsedEmail.body_text === '' ? (
                 <Text>{parsedEmail.body_text}</Text>
               ) : (
-                <pre className='overflow-auto whitespace-pre-wrap break-words rounded border p-3 text-xs'>
+                <pre className='overflow-auto whitespace-pre-wrap break-words rounded border p-4 text-xs'>
                   {parsedEmail.body_text}
                 </pre>
               )}

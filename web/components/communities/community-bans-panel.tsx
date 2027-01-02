@@ -118,7 +118,7 @@ export function CommunityBansPanel({ community, initialData }: Props) {
             return (
               <div
                 key={ban.id}
-                className='flex items-start justify-between rounded-md border p-3 text-sm'
+                className='flex items-start justify-between rounded-md border p-4 text-sm'
                 data-pw='community-ban-row'
               >
                 <div className='space-y-1'>

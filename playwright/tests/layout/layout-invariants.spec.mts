@@ -23,6 +23,9 @@ const COLUMN = (content: string, style = '') =>
   `<style>body{margin:0}main{padding:0 16px}</style><div data-pw="content-container" style="${style}">${content}</div>`
 const CARD = (content: string) =>
   `<div data-pw="card" style="border:1px solid"><div style="padding:16px">${content}</div></div>`
+/** A bordered box with side padding of its own. */
+const BOX = (padding: string, content: string) =>
+  `<div style="border:1px solid;padding:${padding}">${content}</div>`
 const SHELL = (margin: string, marker = '') =>
   `<div data-pw="my-page-shell" ${marker} style="margin:${margin}"><p>a</p></div>`
 /** A page header: the title beside an action. */
@@ -135,6 +138,28 @@ const fixtures = [
     defect: 'block is inset by 20px left, 20px right: intro',
     broken: COLUMN(ROW('<h1>Title</h1><p style="margin:0 20px">intro</p>')),
     fixed: COLUMN(ROW('<h1>Title</h1><p>intro</p>')),
+  },
+  {
+    // The main item of a row, such as the text beside a button, has padding of its own.
+    defect: 'block is inset by 12px left, 12px right: wide',
+    broken: COLUMN(
+      `${HEADING}<div style="display:flex"><div style="flex:1;padding:0 12px">wide</div><b>x</b></div>`,
+    ),
+    fixed: COLUMN(
+      `${HEADING}<div style="display:flex"><div style="flex:1">wide</div><b>x</b></div><div style="display:flex"><div style="flex:1;padding:0 12px;text-align:center">centred</div><b>x</b></div>`,
+    ),
+  },
+  {
+    defect: 'box content is 12px from its edge: text',
+    broken: COLUMN(BOX('12px', '<p>text</p>')),
+    // A button's label lines up through its negative margin, and a box in a box may be tighter.
+    // A badge is a label however wide it is.
+    fixed: COLUMN(
+      `${BOX(
+        '16px',
+        `<p>text</p><button style="border:0;margin-left:-8px;padding:0 8px">Act</button>${BOX('12px', 'small')}`,
+      )}<div data-slot="badge" style="border:1px solid;padding:0 8px">label</div>`,
+    ),
   },
   {
     defect: 'page title is not above div',

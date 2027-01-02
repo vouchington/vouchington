@@ -32,25 +32,30 @@ export function readInsetBlocks(main: Element): string[] {
     element.matches('[data-pw="my-page-shell"][data-centered]') &&
     Math.abs(px(style.marginLeft) - px(style.marginRight)) <= 1
 
+  const report = (element: Element, left: number, right: number) => {
+    const text = element.textContent?.trim().slice(0, 40) || element.className
+    violations.add(
+      `block is inset by ${Math.round(left)}px left, ${Math.round(right)}px right: ${text}`,
+    )
+  }
+
+  // Centred text or icons show no edges, so their padding is not a margin.
+  const isCentred = (style: CSSStyleDeclaration) =>
+    style.textAlign === 'center' || style.justifyContent === 'center'
   const visit = (parent: Element, outerLeft: number, outerRight: number) => {
     for (const child of parent.children) {
       const style = getComputedStyle(child)
-      // Centred text or icons show no edges, so their padding is not a margin.
-      const centred = style.textAlign === 'center' || style.justifyContent === 'center'
-      if (!shown(child) || centred) continue
+      if (!shown(child) || isCentred(style)) continue
       if (style.position === 'absolute' || style.position === 'fixed') continue
       const centredShell = isCentredShell(child, style)
       const box = isBox(style)
-      const left =
-        outerLeft + (centredShell ? 0 : px(style.marginLeft)) + (box ? 0 : px(style.paddingLeft))
-      const right =
-        outerRight + (centredShell ? 0 : px(style.marginRight)) + (box ? 0 : px(style.paddingRight))
+      const inset = (side: 'Left' | 'Right') =>
+        (centredShell ? 0 : px(style[`margin${side}`])) + (box ? 0 : px(style[`padding${side}`]))
+      const left = outerLeft + inset('Left')
+      const right = outerRight + inset('Right')
       const block = /^(?:block|flow-root|list-item|flex|grid|table)$/.test(style.display)
       if (block && Math.min(left, right) > 1 && !child.matches('a, button')) {
-        const text = child.textContent?.trim().slice(0, 40) || child.className
-        violations.add(
-          `block is inset by ${Math.round(left)}px left, ${Math.round(right)}px right: ${text}`,
-        )
+        report(child, left, right)
         continue
       }
       if (!block || box || child.matches('table')) continue
@@ -62,8 +67,14 @@ export function readInsetBlocks(main: Element): string[] {
       const item = [...child.children].find(
         part => part.getBoundingClientRect().width > half || part.querySelector('h1'),
       )
-      // The other items may reach the edges, so the main one is measured from its own.
-      if (item && shown(item) && !isBox(getComputedStyle(item))) visit(item, 0, 0)
+      if (!item || !shown(item)) continue
+      const itemStyle = getComputedStyle(item)
+      if (isBox(itemStyle) || isCentred(itemStyle) || item.matches('a, button')) continue
+      // The other items may reach the edges, so the main one is measured from its own box.
+      const itemLeft = px(itemStyle.paddingLeft)
+      const itemRight = px(itemStyle.paddingRight)
+      if (Math.min(itemLeft, itemRight) > 1) report(item, itemLeft, itemRight)
+      else visit(item, itemLeft, itemRight)
     }
   }
   const aside = [...column.querySelectorAll('[data-pw="page-content-wrapper"] > aside')].find(shown)

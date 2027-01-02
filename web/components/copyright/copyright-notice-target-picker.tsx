@@ -124,10 +124,10 @@ export function CopyrightNoticeTargetPicker({
   return (
     <fieldset
       ref={fieldset}
-      className='min-w-0 space-y-3 rounded border p-3'
+      className='min-w-0 space-y-3 rounded border p-4'
       disabled={disabled}
     >
-      <legend className='px-1 text-sm font-medium'>
+      <legend className='-mx-1 px-1 text-sm font-medium'>
         {legend ?? t('extracted.actions.hostedMaterial_1b4103d8')}
       </legend>
       <p className='text-sm text-muted-foreground'>

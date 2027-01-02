@@ -12,7 +12,7 @@ export function VoteCard({ topic, election, t }: VoteCardProps) {
   const countDown = election?.votes_count_down ?? 0
 
   return (
-    <div className='rounded-md border bg-card p-2 sm:p-4'>
+    <div className='rounded-md border bg-card px-4 py-2 sm:py-4'>
       <h3 className='font-semibold'>{topic.name}</h3>
       <div className='mt-2 space-y-1 text-sm'>
         <div className='flex justify-between'>

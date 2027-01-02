@@ -4,6 +4,7 @@ import { codeLabel } from '@/lib/i18n/code-label'
 import Link from 'next/link'
 import { createCrawlerPathname } from '@/lib/links/entity-href'
 import type { ViewCrawler } from '@/types/hostnames'
+import { TableScrollRegion } from '@/components/ui/table-scroll-region'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { CRAWLER_TYPE_LABEL_KEYS } from '@/lib/i18n/code-labels/crawler-type'
 
@@ -24,7 +25,10 @@ export default function DomainCrawlersPanel({ crawlers }: Props) {
           {t('extracted.domains.domainCrawlersPanel.noCrawlersConfiguredForThisHostname_ba9fc671')}
         </p>
       ) : (
-        <div className='overflow-hidden rounded-md border bg-card'>
+        <TableScrollRegion
+          aria-label={t('extracted.domains.domainCrawlersPanel.crawlers_9bb7d6d4')}
+          className='rounded-md border bg-card'
+        >
           <table className='min-w-full divide-y divide-border'>
             <thead className='bg-muted/50'>
               <tr>
@@ -94,7 +98,7 @@ export default function DomainCrawlersPanel({ crawlers }: Props) {
               ))}
             </tbody>
           </table>
-        </div>
+        </TableScrollRegion>
       )}
     </section>
   )

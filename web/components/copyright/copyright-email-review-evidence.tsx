@@ -9,7 +9,7 @@ export function CopyrightEmailReviewEvidence({ detail }: { detail: CopyrightEmai
   return (
     <>
       <h3 className='font-medium'>Raw email metadata</h3>
-      <dl className='rounded border p-3 text-sm'>
+      <dl className='rounded border p-4 text-sm'>
         <dt>MIME type</dt>
         <dd>{detail.raw_email.mime_type}</dd>
         <dt>Size in bytes</dt>

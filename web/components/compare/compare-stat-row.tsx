@@ -18,7 +18,7 @@ export function CompareStatRow({
   t,
 }: CompareStatRowProps) {
   return (
-    <div className='flex items-center border-b p-2 last:border-b-0 sm:p-3'>
+    <div className='flex items-center border-b px-4 py-2 last:border-b-0 sm:py-3'>
       <div className='w-1/3 text-sm text-muted-foreground'>{label}</div>
       <div className='flex w-2/3'>
         <div className='w-1/2 text-center'>

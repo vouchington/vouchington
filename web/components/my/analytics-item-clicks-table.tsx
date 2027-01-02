@@ -4,6 +4,7 @@ import { useMemo } from 'react'
 import { useUiLocale } from '@/lib/i18n/ui-locale-context'
 import { formatNumber } from '@ts-shared/utils/format'
 import type { LandingPageItemClickStats, LandingPageItem } from '@/types/landing-pages'
+import { TableScrollRegion } from '@/components/ui/table-scroll-region'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { LANDING_PAGE_ITEM_TYPE_LABELS } from './landing-pages-manager/item-type-labels'
 import { PostContentText, type PostContentTextValue } from '@/components/posts/post-content-text'
@@ -59,7 +60,10 @@ export function AnalyticsItemClicksTable({ itemClicks, items }: Props) {
       <h2 className='mb-4 text-lg font-semibold'>
         {t('extracted.my.analyticsItemClicksTable.clicksByItem_27c55e39')}
       </h2>
-      <div className='overflow-hidden rounded-xl border border-border'>
+      <TableScrollRegion
+        aria-label={t('extracted.my.analyticsItemClicksTable.clicksByItem_27c55e39')}
+        className='rounded-xl border border-border'
+      >
         <table className='w-full text-sm'>
           <thead>
             <tr className='border-b border-border bg-muted/50'>
@@ -109,7 +113,7 @@ export function AnalyticsItemClicksTable({ itemClicks, items }: Props) {
             })}
           </tbody>
         </table>
-      </div>
+      </TableScrollRegion>
     </section>
   )
 }

@@ -42,7 +42,7 @@ export function CommunityRaidModeActiveList({
       {restrictions.map(restriction => (
         <div
           key={restriction.id}
-          className='flex flex-col gap-3 rounded-md border p-3 text-sm sm:flex-row sm:items-center sm:justify-between'
+          className='flex flex-col gap-3 rounded-md border p-4 text-sm sm:flex-row sm:items-center sm:justify-between'
           data-pw='community-raid-mode-active-row'
         >
           <div>

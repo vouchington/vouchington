@@ -86,10 +86,7 @@ export function AddToListDialog({
       open={open}
       onOpenChange={creating || pending.size > 0 ? undefined : onOpenChange}
     >
-      <DialogContent
-        className='max-h-[90dvh] overflow-y-auto'
-        data-pw='add-to-list-dialog'
-      >
+      <DialogContent data-pw='add-to-list-dialog'>
         <DialogHeader>
           <DialogTitle>{t('extracted.lists.addToListMenuItem.addToList_9d795f00')}</DialogTitle>
           <DialogDescription className='sr-only'>

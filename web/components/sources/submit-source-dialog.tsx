@@ -28,7 +28,7 @@ function SubmitSourceDialog({ open, onOpenChange }: SubmitSourceDialogProps) {
     >
       <DialogContent
         onFocusCapture={dismiss.handleFocusCapture}
-        className='max-h-[90dvh] overflow-y-auto sm:max-w-md'
+        className='sm:max-w-md'
       >
         <DialogHeader>
           <DialogTitle data-pw='submit-source-dialog-title'>

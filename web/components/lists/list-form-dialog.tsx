@@ -91,7 +91,6 @@ export default function ListFormDialog({ list, onClose, onSaved }: ListFormDialo
     >
       <DialogContent
         onFocusCapture={dismiss.handleFocusCapture}
-        className='max-h-[90dvh] overflow-y-auto'
         data-pw='list-form-dialog'
       >
         <UnsavedChangesGuard

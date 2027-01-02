@@ -111,7 +111,7 @@ export function CommunityModlogPanel({ community, initialData }: Props) {
                 // A row whose button has gone takes the focus itself.
                 data-focus-return={offersReinstate && post?.reinstate_source_key ? undefined : true}
                 tabIndex={-1}
-                className='rounded-md border p-3 text-sm'
+                className='rounded-md border p-4 text-sm'
                 data-pw='community-modlog-row'
               >
                 <div className='flex flex-wrap items-center gap-2'>

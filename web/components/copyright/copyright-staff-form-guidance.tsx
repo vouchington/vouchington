@@ -38,7 +38,7 @@ export function CopyrightStaffFormGuidance({ guidance }: { guidance: CopyrightFo
   return (
     <fieldset
       aria-label={COPYRIGHT_AI_GUIDANCE_LABEL}
-      className='min-w-0 space-y-2 rounded border border-dashed p-3 text-sm'
+      className='min-w-0 space-y-2 rounded border border-dashed p-4 text-sm'
     >
       <h4 className='font-medium'>{COPYRIGHT_AI_GUIDANCE_LABEL}</h4>
       <p>{guidance.summary}</p>

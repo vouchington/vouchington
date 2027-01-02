@@ -46,7 +46,7 @@ export function NewSet({ model }: { model: Model }) {
       <DialogTrigger asChild>
         <Button type='button'>{t('evals.newSet')}</Button>
       </DialogTrigger>
-      <DialogContent className='max-h-[90dvh] overflow-y-auto'>
+      <DialogContent>
         <DialogTitle>{t('evals.newSet')}</DialogTitle>
         <DialogDescription>{t('evals.newSetHelp')}</DialogDescription>
         {/* The dialog is outside the page's disabled fieldset. */}

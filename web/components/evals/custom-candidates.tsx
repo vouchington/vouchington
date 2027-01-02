@@ -38,7 +38,7 @@ export function CustomCandidates({
         <fieldset
           key={i}
           aria-label={t('evals.candidateNumber', { number: i + 1 })}
-          className='grid min-w-0 gap-3 rounded-md border p-3'
+          className='grid min-w-0 gap-3 rounded-md border p-4'
         >
           <p className='text-sm font-semibold'>{t('evals.candidateNumber', { number: i + 1 })}</p>
           {grader !== 'story_post' && (

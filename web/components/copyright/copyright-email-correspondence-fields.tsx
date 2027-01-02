@@ -36,10 +36,10 @@ export function CopyrightEmailCorrespondenceFields({
   const needsTargets = draft.kind === 'appeal' || draft.kind === 'counter_notice'
   return (
     <fieldset
-      className='min-w-0 space-y-3 rounded border p-3'
+      className='min-w-0 space-y-3 rounded border p-4'
       disabled={disabled}
     >
-      <legend className='px-1 font-medium'>Matched-email classification</legend>
+      <legend className='-mx-1 px-1 font-medium'>Matched-email classification</legend>
       <div className='space-y-1'>
         <Label htmlFor='copyright-email-correspondence-classification'>Classification</Label>
         <Select

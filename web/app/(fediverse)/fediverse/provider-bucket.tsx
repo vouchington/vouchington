@@ -28,7 +28,7 @@ export function ProviderBucket({ bucket }: { bucket: FediverseSearchBucket }) {
             return (
               <article
                 key={`${item.provider}:${item.external_url}`}
-                className='rounded-md border bg-background p-3'
+                className='rounded-md border bg-background p-4'
               >
                 {resultHref ? (
                   <Link
