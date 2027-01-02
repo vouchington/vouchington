@@ -5711,6 +5711,7 @@
 {"id":"copy.native.navigation.customizeDescription","value":"Elige las secciones que aparecen en la navegación principal y arrástralas para reordenarlas."},
 {"id":"copy.native.navigation.sections","value":"Secciones"},
 {"id":"copy.native.navigation.selectSection","value":"Selecciona una sección"},
+{"id":"copy.native.personalEvals.keyRejected","value":"El proveedor no pudo aceptar esta clave. Comprueba el proveedor y la clave e inténtalo de nuevo."},
 {"id":"copy.native.presentation.filters","value":"Filtros"},
 {"id":"copy.native.presentation.search","value":"Buscar"},
 {"id":"copy.native.swift.aiRunStatus.appealDraftExpired","value":"Esta solicitud de borrador de IA ya no está vigente. Vuelve a ejecutarla si aún necesitas un borrador."},
