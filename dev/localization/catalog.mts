@@ -1,7 +1,7 @@
 import { join, resolve } from 'node:path'
 import { CatalogRowNotFoundError, runLocalizationCli } from '@vouchington/localization-compiler'
 
-const DEFAULT_SOURCE = 'localization/normalized-fixture'
+const DEFAULT_SOURCE = 'localization/catalog'
 
 export async function runCatalogCli(args: readonly string[]): Promise<void> {
   const input = args[0] === '--' ? args.slice(1) : args

@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process'
 import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -163,6 +164,33 @@ describe('normalized catalog commands', () => {
       await runCatalogCli(['copy-remove', '--source', source, '--id', 'copy.fixture.about'])
       expect((await loadCatalogDirectory(source)).catalog.aliases).toHaveLength(1)
       expect((await loadCatalogDirectory(source)).catalog.copies).toHaveLength(1)
+    }))
+
+  it('edits the real catalog when no source is given', () =>
+    withTemp('normalized-default-', async root => {
+      const catalog = join(root, 'localization/catalog')
+      const fixture = join(root, 'localization/normalized-fixture')
+      for (const source of [catalog, fixture]) {
+        cpSync('localization/normalized-fixture', source, { recursive: true })
+      }
+      execFileSync(
+        'node',
+        [
+          join(import.meta.dirname, 'catalog.mts'),
+          'translation-set',
+          '--locale',
+          'en-US',
+          '--id',
+          'copy.fixture.home',
+          '--value',
+          '"Start"',
+        ],
+        { cwd: root },
+      )
+      const english = (source: string) =>
+        readFileSync(join(source, 'translations/en-US.json'), 'utf8')
+      expect(english(catalog)).toContain('"Start"')
+      expect(english(fixture)).not.toContain('"Start"')
     }))
 
   it('compiles the normalized fixture through Vouchington and resolves the public alias', () =>
