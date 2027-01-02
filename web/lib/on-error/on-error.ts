@@ -15,7 +15,7 @@ interface OnErrorOptions {
   displayMessageByCode?: Readonly<Record<string, string>>
   tags?: Record<string, string>
   extra?: Record<string, unknown>
-  /** Inline callers render the message themselves. */
+  /** `inline` suppresses the toast. Callers may display the returned message or stay silent. */
   display?: 'toast' | 'inline'
   skipSentry?: boolean
 }

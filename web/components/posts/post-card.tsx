@@ -1,6 +1,5 @@
 'use client'
 
-import dynamic from 'next/dynamic'
 import { HoverableCard } from '@/components/shared/hoverable-card'
 import { SharedByline, type ShareAttribution } from '@/components/shared/shared-byline'
 import { getEffectiveContentLanguage } from '@ts-shared/languages/content-languages'
@@ -12,7 +11,7 @@ import type { ElectionVote, Post, PostCommunity, PostElection, PostMetrics } fro
 import type { UrlEmbed } from '@/types/api-responses'
 import { LinkPostMedia } from './link-post-media'
 import { PostCardExperience } from './post-card/post-card-experience'
-import { canSharePost } from './shareability'
+import { postCardMenu } from './post-card/post-card-menu'
 import { PostCardBadges } from './post-card/post-card-badges'
 import { PostCardContent } from './post-card/post-card-content'
 import { PostCardImages } from './post-card/post-card-images'
@@ -22,11 +21,6 @@ import { PostCardTitle } from './post-card/post-card-title'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { cn } from '@/lib/utils'
 import { useReadBookmark } from '@/components/shared/use-read-bookmark'
-
-// ast-grep-ignore: no-dynamic-server-components -- target component has 'use client'
-const FollowerShareActions = dynamic(() =>
-  import('@/components/shared/follower-share-actions').then(mod => mod.FollowerShareActions),
-)
 
 interface PostCardProps extends ShareAttribution {
   /** A comment opens under its root post, whose route only the list may know. */
@@ -87,19 +81,13 @@ export function PostCard({
   const config = Object.values(postRouteConfigs).find(c => c.postTypes?.includes(post.post_type))
   const routePath = config?.singularPath || 'post'
   const target = { post, routePath, commentHref }
-  const shareable =
-    canSharePost(post) && currentUserId != null && currentUserId !== post.created_by_id
-  const shareActions =
-    !hideBookmarkActions && shareable ? (
-      <FollowerShareActions
-        entityType='post'
-        entityId={post.slug ?? post.id}
-        ownerUserId={post.created_by_id}
-        compact
-      />
-    ) : null
-  const floatingActions = view === 'card' && shareActions
-  const bylineClass = floatingActions ? 'pr-14' : undefined
+  const menu = postCardMenu(
+    post,
+    currentUserId,
+    hideBookmarkActions,
+    view,
+    Boolean(attribution || sharedByUser?.username),
+  )
   const contentLanguage = getEffectiveContentLanguage({
     declaredLanguage: post.declared_language,
     detectedLanguage: post.lingua_rs_detected_language,
@@ -127,24 +115,24 @@ export function PostCard({
       data-post-slug={post.slug ?? undefined}
       data-read={read}
     >
-      {floatingActions && <div className='absolute right-2 top-2 z-20'>{floatingActions}</div>}
       <div className='flex gap-4 p-4'>
-        <div className='min-w-0 flex-1 space-y-3'>
-          {attribution && <div className={bylineClass}>{attribution}</div>}
+        <div className='relative min-w-0 flex-1 space-y-3'>
+          {menu.floating}
+          {attribution && <div className={menu.bylineClass}>{attribution}</div>}
           {sharedByUser ? (
             <SharedByline
               sharedByUser={sharedByUser}
               sharedAt={sharedAt}
               shareNote={shareNote}
-              className={bylineClass}
+              className={menu.bylineClass}
             />
           ) : null}
           <PostCardTitle
             {...target}
             ownerUserId={post.created_by_id}
             view={view}
-            shareable={shareable}
-            hideBookmarkActions={hideBookmarkActions}
+            shareable={menu.shareable}
+            hideBookmarkActions={menu.hideTitleActions}
           />
           <PostCardBadges
             post={post}
