@@ -34,16 +34,6 @@ vi.mock(
     }) as unknown as typeof import('next/link'),
 )
 
-vi.mock(import('@/components/shared/entity-menubar-nav'), () => ({
-  EntityMenubarNav: ({ items }: { items: Array<{ key: string; content: ReactNode }> }) => (
-    <nav>
-      {items.map(item => (
-        <div key={item.key}>{item.content}</div>
-      ))}
-    </nav>
-  ),
-}))
-
 function getByDataPw(container: HTMLElement, value: string) {
   const el = container.querySelector(`[data-pw="${value}"]`)
   if (!el) throw new Error(`No element with data-pw="${value}"`)
