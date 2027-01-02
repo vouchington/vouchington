@@ -1,12 +1,19 @@
 import { spawnSync } from 'node:child_process'
 
-// Pre-push runner: only checks that take the changed files as arguments, so cost scales with the
-// diff. Whole-repository scans (no-mistakes rules, knip, jscpd, depcruise, full lint), test
-// suites and database-backed rules are outside this runner. The lint command and its file
-// globs mirror `bun-lint-type-aware` in .no-mistakes/checks/default.yml (`fileArgs: append`).
+// Pre-push runner: checks that take the changed files as arguments, so cost scales with the diff,
+// plus the few whole-repository no-mistakes rules in STATIC_RULES, which take about 7 seconds
+// together. Other whole-repository scans (the remaining no-mistakes rules, knip, jscpd, depcruise,
+// full lint), test suites and database-backed rules are outside this runner. The lint command and
+// its file globs mirror `bun-lint-type-aware` in .no-mistakes/checks/default.yml (`fileArgs: append`).
 // Exit codes: 0 passed or nothing to check, 1 a check failed, 2 the runner could not run.
 const LINTABLE = /\.(?:ts|tsx|mts|cts)$/
 const CHUNK = 500
+const STATIC_RULES = [
+  'complexity',
+  'playwright-coverage',
+  'playwright-unique-test-ids',
+  'require-storybook-stories',
+]
 
 function git(args: string[]): string {
   const result = spawnSync('git', args, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
@@ -40,6 +47,22 @@ function runChunked(name: string, command: string[], files: string[]): boolean {
   return true
 }
 
+// no-mistakes exits 1 for findings. Any other failure (75 lock busy, 124 timeout) says nothing about
+// the code, so it must not block a push; CI runs the same rules.
+function runStaticRules(): boolean {
+  const args = ['exec', 'no-mistakes', '--timeout', '30', '--lock-timeout', '10', 'check']
+  const only = STATIC_RULES.flatMap(rule => ['--only', rule])
+  const { status } = spawnSync('pnpm', [...args, ...only], { stdio: 'inherit' })
+  if (status === 1) {
+    process.stderr.write('FAILED no-mistakes static rules\n')
+    return false
+  }
+  if (status !== 0) {
+    process.stderr.write('Advisory: no-mistakes static rules did not finish. CI enforces them.\n')
+  }
+  return true
+}
+
 function main(): number {
   const paths = changedPaths()
   const results = [
@@ -60,6 +83,7 @@ function main(): number {
       ['bun', 'fmt', '--check', '--no-error-on-unmatched-pattern'],
       paths,
     ),
+    !paths.some(path => LINTABLE.test(path)) || runStaticRules(),
   ]
   return results.every(Boolean) ? 0 : 1
 }

@@ -1,5 +1,7 @@
 #!/bin/sh
-# Records each Bun command and fails the selected subcommand.
+# Records each command and fails the selected tool or Bun subcommand.
 printf '%s\n' "$*" >> "$PNPM_LOG"
-[ "$3" = "${FAIL_SUBCOMMAND:-}" ] && exit 1
+case "${FAIL_SUBCOMMAND:-none}" in
+  "$2" | "$3") exit "${FAIL_STATUS:-1}" ;;
+esac
 exit 0

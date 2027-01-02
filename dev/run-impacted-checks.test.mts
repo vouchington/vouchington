@@ -8,6 +8,9 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from
 const fixtures = resolve(import.meta.dirname, 'run-impacted-checks-fixtures')
 const runner = resolve(import.meta.dirname, 'run-impacted-checks.mts')
 
+const staticRules =
+  'exec no-mistakes --timeout 30 --lock-timeout 10 check --only complexity --only playwright-coverage --only playwright-unique-test-ids --only require-storybook-stories'
+
 let template: string
 let repo: string
 
@@ -82,7 +85,7 @@ describe('run-impacted-checks', () => {
     })
   })
 
-  it('lints and formats changed TypeScript, skipping deleted files', () => {
+  it('lints, formats and runs the static rules for changed TypeScript, skipping deleted files', () => {
     copyFileSync(join(fixtures, 'changed.mts.fixture'), join(repo, 'changed.mts'))
     copyFileSync(join(fixtures, 'notes.md.fixture'), join(repo, 'notes.md'))
     rmSync(join(repo, 'removed.mts'))
@@ -91,15 +94,23 @@ describe('run-impacted-checks', () => {
       calls: [
         'exec bun lint --no-script --type-aware --max-warnings=0 --no-error-on-unmatched-pattern changed.mts',
         'exec bun fmt --check --no-error-on-unmatched-pattern changed.mts notes.md',
+        staticRules,
       ],
     })
   })
 
-  it.each(['lint', 'fmt'])('runs both checks and exits 1 when %s fails', tool => {
+  it.each(['lint', 'fmt', 'no-mistakes'])('runs every check and exits 1 when %s fails', tool => {
     copyFileSync(join(fixtures, 'changed.mts.fixture'), join(repo, 'changed.mts'))
     const result = run({ FAIL_SUBCOMMAND: tool })
     expect(result.status).toBe(1)
-    expect(result.calls).toHaveLength(2)
+    expect(result.calls).toHaveLength(3)
+  })
+
+  it.each(['75', '124'])('allows the push when the static rules exit %s', status => {
+    copyFileSync(join(fixtures, 'changed.mts.fixture'), join(repo, 'changed.mts'))
+    const result = run({ FAIL_SUBCOMMAND: 'no-mistakes', FAIL_STATUS: status })
+    expect(result.status).toBe(0)
+    expect(result.calls).toContain(staticRules)
   })
 
   it('exits 2 when the changed files cannot be determined', () => {
