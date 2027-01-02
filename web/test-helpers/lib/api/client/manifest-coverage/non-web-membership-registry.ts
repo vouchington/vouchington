@@ -26,6 +26,14 @@ export function createNonWebMembershipEndpointRegistry(
         '00000000-0000-7000-8000-000000000803',
       ),
     ),
+    'native.memberships.plans.macos': endpointFromClientHelper(() => fetchPlans()),
+    'native.memberships.purchase-intent.apple.macos': endpointFromClientHelper(() =>
+      createMembershipPurchaseIntent(
+        'apple_app_store',
+        '00000000-0000-7000-8000-000000000701',
+        '00000000-0000-7000-8000-000000000827',
+      ),
+    ),
     'native.memberships.purchase-intent.google.default': endpointFromClientHelper(() =>
       createMembershipPurchaseIntent(
         'google_play',
@@ -36,7 +44,7 @@ export function createNonWebMembershipEndpointRegistry(
     'native.memberships.purchase-intent.microsoft.default': endpointFromClientHelper(() =>
       createMembershipPurchaseIntent(
         'microsoft_store',
-        '00000000-0000-7000-8000-000000000701',
+        '00000000-0000-7000-8000-000000000703',
         '00000000-0000-7000-8000-000000000805',
       ),
     ),

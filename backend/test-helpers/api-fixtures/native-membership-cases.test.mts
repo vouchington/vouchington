@@ -46,6 +46,77 @@ describe('native membership fixtures', () => {
     })
   })
 
+  it.each([
+    ['apple.default', 'default', 'ai.voucha.ios', 'voucha.plus.monthly', 'plus', 'monthly'],
+    ['apple.macos', 'macos', 'ai.voucha.macos', 'voucha.macos.plus.monthly', 'plus', 'monthly'],
+    ['google.default', 'default', 'ai.voucha.android', 'voucha.plus.monthly', 'plus', 'monthly'],
+    ['microsoft.default', 'default', 'Voucha', '9NBLGGH4V0Q1', 'pro', 'yearly'],
+  ])(
+    'pairs %s with the same catalog product and provider',
+    (name, catalog, app, storeId, plan, interval) => {
+      const plans = nativeMembershipApiFixtureCases.find(
+        row => row.id === `native.memberships.plans.${catalog}`,
+      )!
+      const intent = nativeMembershipApiFixtureCases.find(
+        row => row.id === `native.memberships.purchase-intent.${name}`,
+      )!
+      const { product_id, provider } = intent.requestBody as {
+        product_id: string
+        provider: string
+      }
+      const keys =
+        provider === 'google_play'
+          ? { base_plan_id: 'monthly', offer_id: null }
+          : provider === 'microsoft_store'
+            ? { sku_id: '0010' }
+            : {}
+      expect(plans.body).toMatchObject({
+        products: expect.arrayContaining([
+          expect.objectContaining({
+            id: product_id,
+            plan,
+            interval,
+            providers: expect.arrayContaining([
+              expect.objectContaining({
+                provider,
+                application_id: app,
+                product_id: storeId,
+                ...keys,
+              }),
+            ]),
+          }),
+        ]),
+      })
+      expect(intent.body).toMatchObject({
+        purchase_intent: {
+          product_id,
+          provider,
+          launch: { kind: provider, product_id: storeId, ...keys },
+        },
+      })
+    },
+  )
+
+  it('keeps the macOS application context separate and binds its token to the intent', () => {
+    const catalog = nativeMembershipApiFixtureCases.find(
+      row => row.id === 'native.memberships.plans.macos',
+    )!
+    const plans = catalog.body as {
+      products: { providers: { provider: string; application_id: string }[] }[]
+    }
+    const apple = plans.products
+      .flatMap(product => product.providers)
+      .filter(row => row.provider === 'apple_app_store')
+    expect(apple.map(row => row.application_id)).toEqual(['ai.voucha.macos'])
+    const intent = nativeMembershipApiFixtureCases.find(
+      row => row.id === 'native.memberships.purchase-intent.apple.macos',
+    )!
+    const { purchase_intent } = intent.body as {
+      purchase_intent: { id: string; launch: { app_account_token: string } }
+    }
+    expect(purchase_intent.launch.app_account_token).toBe(purchase_intent.id)
+  })
+
   it('uses the Microsoft launch product and service ticket publisher', () => {
     const microsoft = nativeMembershipApiFixtureCases.find(
       row => row.id === 'native.memberships.verification.pending.microsoft',
@@ -196,6 +267,8 @@ describe('native membership fixtures', () => {
     })
 
     const deferredIds = [
+      'native.memberships.plans.macos',
+      'native.memberships.purchase-intent.apple.macos',
       'native.memberships.me.lifecycle.default',
       'native.memberships.microsoft.service-tickets.default',
       'native.memberships.purchase-intent.apple.default',

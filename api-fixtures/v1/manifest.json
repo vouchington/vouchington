@@ -127859,7 +127859,7 @@
       "migratedFrom": ["predecessor-issue#7880"],
       "path": "/api/v1/memberships/plans",
       "responseSchema": {
-        "hash": "b463ca5d12876d75754b9ecc6238b6e8abf6fb0134423642c1d0aabef3d63807",
+        "hash": "22f45cbce473a95d31838713ced297476b0207695be0a4bbd464e8dd4b8278a7",
         "key": "native.memberships.plans.default"
       },
       "route": {
@@ -127975,7 +127975,7 @@
       "path": "/api/v1/membership-purchase-intents",
       "requestBody": {
         "idempotency_key": "00000000-0000-7000-8000-000000000805",
-        "product_id": "00000000-0000-7000-8000-000000000701",
+        "product_id": "00000000-0000-7000-8000-000000000703",
         "provider": "microsoft_store"
       },
       "responseSchema": {
@@ -128063,6 +128063,53 @@
         "caseFile": "backend/test-helpers/api-fixtures/native-membership-cases.mts"
       },
       "status": 409
+    },
+    {
+      "auth": "none",
+      "backendResponseContractKey": "GET:/api/v1/memberships/plans",
+      "bodyFile": "responses/native.memberships.plans.macos.json",
+      "consumers": [],
+      "id": "native.memberships.plans.macos",
+      "method": "GET",
+      "migratedFrom": ["predecessor-issue#7880"],
+      "path": "/api/v1/memberships/plans",
+      "responseSchema": {
+        "hash": "22f45cbce473a95d31838713ced297476b0207695be0a4bbd464e8dd4b8278a7",
+        "key": "native.memberships.plans.macos"
+      },
+      "route": {
+        "routeTemplate": "/api/v1/memberships/plans"
+      },
+      "source": {
+        "caseFile": "backend/test-helpers/api-fixtures/native-membership-cases.mts"
+      },
+      "status": 200
+    },
+    {
+      "auth": "fixture-user",
+      "backendResponseContractKey": "POST:/api/v1/membership-purchase-intents",
+      "bodyFile": "responses/native.memberships.purchase-intent.apple.macos.json",
+      "consumers": [],
+      "id": "native.memberships.purchase-intent.apple.macos",
+      "method": "POST",
+      "migratedFrom": ["predecessor-issue#7880"],
+      "path": "/api/v1/membership-purchase-intents",
+      "requestBody": {
+        "idempotency_key": "00000000-0000-7000-8000-000000000827",
+        "product_id": "00000000-0000-7000-8000-000000000701",
+        "provider": "apple_app_store"
+      },
+      "responseSchema": {
+        "hash": "f0240dd47561080de8ed7c22690de67e804f2897748d0ea594c09bbd78bfecf4",
+        "key": "native.memberships.purchase-intent.apple.macos"
+      },
+      "route": {
+        "routeTemplate": "/api/v1/membership-purchase-intents"
+      },
+      "source": {
+        "caseFile": "backend/test-helpers/api-fixtures/native-membership-cases.mts"
+      },
+      "status": 201
     },
     {
       "auth": "fixture-user",

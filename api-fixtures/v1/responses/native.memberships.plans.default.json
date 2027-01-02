@@ -244,6 +244,16 @@
           "sku_id": null
         },
         {
+          "application_id": "ai.voucha.android",
+          "base_plan_id": "monthly",
+          "environment": "test",
+          "offer_id": null,
+          "price": null,
+          "product_id": "voucha.plus.monthly",
+          "provider": "google_play",
+          "sku_id": null
+        },
+        {
           "application_id": "voucha-web",
           "base_plan_id": null,
           "environment": "test",
