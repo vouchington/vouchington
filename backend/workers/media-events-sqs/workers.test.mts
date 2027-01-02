@@ -1,7 +1,9 @@
-import { write } from '@data-stores/psql'
 import { backgroundCpu } from '@queues/background-cpu/queues'
 import { createTestUserDirect, readAllQueueJobs } from '@voucha/test-helpers'
-import { insertTestMediaUpload } from '@voucha/test-helpers/entities/media-uploads'
+import {
+  insertClaimedTestMediaUpload,
+  readTestMediaConversion,
+} from '@voucha/test-helpers/entities/media-uploads'
 import { randomUUID } from 'node:crypto'
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import {
@@ -67,17 +69,9 @@ describe('MediaConvert notifications', () => {
   })
 
   it('recovers the missing job ID and dispatches reconciliation', async () => {
-    const upload = await insertTestMediaUpload((await createTestUserDirect()).id)
-    await write(
-      `/* claimWithoutJobId */ UPDATE media_uploads SET status='processing',submitted_at=now(),sha256=$2 WHERE id=$1`,
-      [upload, Buffer.alloc(32)],
-    )
+    const upload = await insertClaimedTestMediaUpload((await createTestUserDirect()).id)
     await consumeCompletion(upload)
-    const result = await write(
-      `/* recoveredJob */ SELECT conversion_job_id FROM media_uploads WHERE id=$1`,
-      [upload],
-    )
-    expect(result.rows).toEqual([{ conversion_job_id: 'job' }])
+    expect(await readTestMediaConversion(upload)).toEqual({ conversion_job_id: 'job' })
     expect(await readAllQueueJobs(backgroundCpu)).toContainEqual(
       expect.objectContaining({ name: 'content-analysis.private-media', data: { id: upload } }),
     )

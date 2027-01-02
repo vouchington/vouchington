@@ -25,7 +25,6 @@
   },
   "devDependencies": {
     "@aws-sdk/client-sqs": "^3.1197.0",
-    "@data-stores/psql": "workspace:^",
     "@queues/background-cpu": "workspace:^",
     "@voucha/test-helpers": "workspace:^"
   }

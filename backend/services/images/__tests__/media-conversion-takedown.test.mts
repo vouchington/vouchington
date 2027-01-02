@@ -1,6 +1,4 @@
 import { MediaConvertClient } from '@aws-sdk/client-mediaconvert'
-import { beginTransaction, write } from '@data-stores/psql'
-import { waitForBlockedTestWriters } from '@voucha/test-helpers/postgres-lock-wait'
 import * as storage from '../media-storage.mts'
 import { readFile } from 'node:fs/promises'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -10,7 +8,12 @@ import {
   putS3Object,
   s3ObjectExists,
 } from '@voucha/test-helpers/aws-emulator-s3'
-import { setTestUploadWithheld } from '@voucha/test-helpers/entities/media-uploads'
+import {
+  setTestUploadWithheld,
+  withholdDuringMediaClaim,
+  detachTestMediaUpload,
+  readTestMediaConversion,
+} from '@voucha/test-helpers/entities/media-uploads'
 import { useFeatureFlags } from '@voucha/test-helpers/feature-flags'
 import * as imageJobs from '@queues/content-analysis/enqueues/image-jobs'
 import * as convert from '../media-convert.mts'
@@ -63,18 +66,7 @@ describe('private conversion under takedown', () => {
   })
   it('waits for an in-flight takedown and rechecks the placement', async () => {
     const { id, submit } = await processingVideo()
-    await using holder = await beginTransaction()
-    await holder(
-      `/* withholdDuringClaim */ UPDATE media_placements SET copyright_withheld_at=now(),revision=revision+1 WHERE id=$1`,
-      [id],
-    )
-    const work = processMediaUpload(id)
-    try {
-      await waitForBlockedTestWriters(holder, 'claimMediaConversion', 1)
-    } finally {
-      await holder.commit()
-      await work
-    }
+    await withholdDuringMediaClaim(id, () => processMediaUpload(id))
     expect(submit).not.toHaveBeenCalled()
   })
   it('removes a failed upload after job history expires', async () => {
@@ -83,7 +75,7 @@ describe('private conversion under takedown', () => {
     await processMediaUpload(id)
     expect(await getMediaUpload(owner.id, id)).toMatchObject({ status: 'failed' })
     await deleteMediaUpload(owner.id, id)
-    await write(`/* detachDeletedMedia */ UPDATE media_uploads SET user_id=NULL WHERE id=$1`, [id])
+    await detachTestMediaUpload(id)
     for (const Key of [original, poster])
       await putS3Object({ Bucket, Key, Body: Buffer.from('late') })
     const sdk: { send(command: unknown): Promise<unknown> } = MediaConvertClient.prototype
@@ -100,10 +92,7 @@ describe('private conversion under takedown', () => {
     await processMediaUpload(id)
     expect(await s3ObjectExists(Bucket, original)).toBe(false)
     expect(await s3ObjectExists(Bucket, poster)).toBe(false)
-    expect(
-      (await write(`/* remainingUpload */ SELECT id FROM media_uploads WHERE id=$1`, [id]))
-        .rowCount,
-    ).toBe(0)
+    expect(await readTestMediaConversion(id)).toBeUndefined()
   })
   it('skips submission after deletion', async () => {
     const { id, owner, submit } = await processingVideo()

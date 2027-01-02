@@ -1,4 +1,5 @@
-import { write } from '@data-stores/psql'
+import { waitForBlockedTestWriters } from '../postgres-lock-wait.mts'
+import { beginTransaction, write, type QueryExecutor } from '@data-stores/psql'
 export async function ageMediaGrant(id: string, hours = 2) {
   const old = (
     await write<{ id: string }>(
@@ -18,8 +19,12 @@ export async function insertTestMediaUpload(userId: string) {
   return rows[0]!.id
 }
 
-export async function setTestUploadWithheld(id: string, withheld: boolean) {
-  await write(
+export async function setTestUploadWithheld(
+  id: string,
+  withheld: boolean,
+  query: QueryExecutor = write,
+) {
+  await query(
     `/* setTestUploadWithheld */ UPDATE media_placements
      SET copyright_withheld_at = CASE WHEN $2 THEN now() END, revision = revision + 1
      WHERE id = $1`,
@@ -34,4 +39,37 @@ export async function readMediaExpiry(id: string) {
     [id],
   )
   return rows[0]?.scheduled
+}
+
+export async function withholdDuringMediaClaim(id: string, process: () => Promise<void>) {
+  await using holder = await beginTransaction()
+  await setTestUploadWithheld(id, true, holder)
+  const work = process()
+  try {
+    await waitForBlockedTestWriters(holder, 'claimMediaConversion', 1)
+  } finally {
+    await holder.commit()
+    await work
+  }
+}
+
+export async function detachTestMediaUpload(id: string) {
+  await write(`/* detachDeletedMedia */ UPDATE media_uploads SET user_id=NULL WHERE id=$1`, [id])
+}
+
+export async function insertClaimedTestMediaUpload(userId: string) {
+  const id = await insertTestMediaUpload(userId)
+  await write(
+    `/* claimWithoutJobId */ UPDATE media_uploads SET status='processing',submitted_at=now(),sha256=$2 WHERE id=$1`,
+    [id, Buffer.alloc(32)],
+  )
+  return id
+}
+
+export async function readTestMediaConversion(id: string) {
+  const result = await write<{ conversion_job_id: string | null }>(
+    `/* readTestMediaConversion */ SELECT conversion_job_id FROM media_uploads WHERE id=$1`,
+    [id],
+  )
+  return result.rows[0]
 }

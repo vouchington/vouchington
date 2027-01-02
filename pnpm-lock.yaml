@@ -15459,9 +15459,6 @@ importers:
       '@aws-sdk/client-sqs':
         specifier: ^3.1197.0
         version: 3.1197.0
-      '@data-stores/psql':
-        specifier: workspace:^
-        version: link:../../data-stores/psql
       '@queues/background-cpu':
         specifier: workspace:^
         version: link:../../queues/background-cpu
