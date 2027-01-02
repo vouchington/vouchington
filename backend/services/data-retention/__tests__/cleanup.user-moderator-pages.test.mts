@@ -10,7 +10,10 @@ import {
   createTestRetentionWindow,
 } from '@voucha/test-helpers'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
-import { getTestPurgeCommunity } from '@voucha/test-helpers/user-purge-communities'
+import {
+  getTestPurgeCommunity,
+  runUserPurgePage,
+} from '@voucha/test-helpers/user-purge-communities'
 import { createUserDeletionRequest } from '../../user-deletions/create.mts'
 import { getCommunityMember } from '../../communities/members/get.mts'
 import { listNotifications } from '../../notifications/list.mts'
@@ -44,14 +47,17 @@ describe('bounded moderator scan continuation', () => {
     const restore = overrideDynamicConfigFieldsForTest(dataRetentionConfig, {
       community_moderator_scan_page_size: 1,
     })
+    // An unrelated serializable transaction can defer an ownership page.
     const run = (cursor?: UserPurgeCursor) =>
-      cleanupSoftDeletedUser(
-        owner.id,
-        window.upperBoundDate,
-        undefined,
-        1,
-        { remainingRows: 1 },
-        cursor,
+      runUserPurgePage(() =>
+        cleanupSoftDeletedUser(
+          owner.id,
+          window.upperBoundDate,
+          undefined,
+          1,
+          { remainingRows: 1 },
+          cursor,
+        ),
       )
     try {
       const first = await run()
@@ -113,18 +119,22 @@ describe('bounded moderator scan continuation', () => {
       community_moderator_scan_page_size: 1,
     })
     try {
-      const first = await cleanupSoftDeletedUser(owner.id, window.upperBoundDate)
+      const first = await runUserPurgePage(() =>
+        cleanupSoftDeletedUser(owner.id, window.upperBoundDate),
+      )
       expect(first.userPurge).toBeDefined()
       await expect(getTestPurgeCommunity(community.id)).resolves.toMatchObject({
         archived_at: null,
       })
-      await cleanupSoftDeletedUser(
-        owner.id,
-        window.upperBoundDate,
-        undefined,
-        1,
-        { remainingRows: 1 },
-        first.userPurge,
+      await runUserPurgePage(() =>
+        cleanupSoftDeletedUser(
+          owner.id,
+          window.upperBoundDate,
+          undefined,
+          1,
+          { remainingRows: 1 },
+          first.userPurge,
+        ),
       )
       await expect(getTestPurgeCommunity(community.id)).resolves.toMatchObject({
         archived_at: expect.any(Date),
@@ -150,18 +160,20 @@ describe('bounded moderator scan continuation', () => {
     const window = createTestRetentionWindow()
     await softDeleteUserAt(owner.id, window.firstEligibleDate)
     await removeTestCommunityMember(first.id, owner.id)
-    const result = await cleanupSoftDeletedUser(
-      owner.id,
-      window.upperBoundDate,
-      undefined,
-      1,
-      { remainingRows: 1 },
-      { userId: owner.id, communityId: first.id, afterModeratorId: member.id },
+    const result = await runUserPurgePage(() =>
+      cleanupSoftDeletedUser(
+        owner.id,
+        window.upperBoundDate,
+        undefined,
+        1,
+        { remainingRows: 1 },
+        { userId: owner.id, communityId: first.id, afterModeratorId: member.id },
+      ),
     )
     expect(result).toEqual({ deleted: 0, hasMore: true })
     await expect(getCommunityMember(second.id, owner.id)).resolves.toMatchObject({ role: 'owner' })
     await expect(getTestPurgeCommunity(second.id)).resolves.toMatchObject({ archived_at: null })
-    await cleanupSoftDeletedUser(owner.id, window.upperBoundDate)
+    await runUserPurgePage(() => cleanupSoftDeletedUser(owner.id, window.upperBoundDate))
     await expect(getTestPurgeCommunity(second.id)).resolves.toMatchObject({
       archived_at: expect.any(Date),
     })

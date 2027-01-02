@@ -17,6 +17,7 @@ import {
   createTestUserPurgeCascadeRows,
   getTestUserPurgeRemainingRows,
   getTestPurgeCommunity,
+  runUserPurgePage,
 } from '@voucha/test-helpers/user-purge-communities'
 import { cleanupSoftDeletedUser } from '../cleanup-soft-deleted-user.mts'
 import { dataRetentionConfig } from '../config.mts'
@@ -47,19 +48,18 @@ describe('mutation-backed final purge pages', () => {
       batch_size: 1,
       community_purge_batch_size: 1,
     })
+    // An unrelated serializable transaction can defer an ownership page, which settles no row.
+    const runPage = () =>
+      runUserPurgePage(() => cleanupSoftDeletedUser(user.id, window.upperBoundDate, undefined, 1))
     try {
       // Fifteen owned work rows are settled one at a time; the sixteenth page may delete the user.
       for (let page = 0; page < 15; page++) {
         const before = await getTestUserPurgeRemainingRows(user.id, listId)
-        await expect(
-          cleanupSoftDeletedUser(user.id, window.upperBoundDate, undefined, 1),
-        ).resolves.toEqual({ deleted: 0, hasMore: true })
+        await expect(runPage()).resolves.toEqual({ deleted: 0, hasMore: true })
         await expect(getTestUserPurgeRemainingRows(user.id, listId)).resolves.toBe(before - 1)
         await expect(getTestUserRaw(user.id)).resolves.not.toBeNull()
       }
-      await expect(
-        cleanupSoftDeletedUser(user.id, window.upperBoundDate, undefined, 1),
-      ).resolves.toEqual({ deleted: 1, hasMore: false })
+      await expect(runPage()).resolves.toEqual({ deleted: 1, hasMore: false })
       await expect(getTestUserRaw(user.id)).resolves.toBeNull()
       for (const community of communities) {
         await expect(getTestPurgeCommunity(community.id)).resolves.toMatchObject({
@@ -67,9 +67,7 @@ describe('mutation-backed final purge pages', () => {
           archived_at: expect.any(Date),
         })
       }
-      await expect(
-        cleanupSoftDeletedUser(user.id, window.upperBoundDate, undefined, 1),
-      ).resolves.toEqual({ deleted: 0, hasMore: false })
+      await expect(runPage()).resolves.toEqual({ deleted: 0, hasMore: false })
     } finally {
       restore()
     }

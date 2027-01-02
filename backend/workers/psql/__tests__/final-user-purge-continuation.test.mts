@@ -1,4 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto'
+import { isDeepStrictEqual } from 'node:util'
 import { describe, expect, it, onTestFinished } from 'vitest'
 import {
   createTestRetentionWindow,
@@ -11,13 +12,34 @@ import {
 } from '@voucha/test-helpers'
 import { getTestPurgeCommunity } from '@voucha/test-helpers/user-purge-communities'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
+import { rejectQuery } from '@voucha/test-helpers/injected-failures'
+import { interceptPostgresTransactionsForTest } from '@voucha/test-helpers/injected-postgres-transactions'
 import { dataRetentionConfig } from '@services/data-retention/config'
 import { psql } from '@queues/psql/queues'
 import type { PsqlRetentionJobData } from '@queues/psql/types'
 import processPsql from '../processors.mts'
 
+// Three steps settle this purge. The rest leave room for steps a concurrent transaction defers.
+const MAX_STEPS = 10
+
+/** Abort the page that archives this owner's community, as a serialization conflict would. */
+function deferArchivePage(ownerId: string): () => void {
+  return interceptPostgresTransactionsForTest(query =>
+    rejectQuery(
+      query,
+      (statement, values) =>
+        statement.includes('cleanupUserOwnedCommunities:removeArchivedOwners') &&
+        values.includes(ownerId),
+      Object.assign(new Error('serialization failure'), { code: '40001' }),
+    ),
+  )
+}
+
 describe('final user purge continuation', () => {
-  it('carries the actual moderator cursor through sensitive continuations until the purge settles', async () => {
+  it.each([
+    { name: 'without a forced deferral', forceDeferral: false },
+    { name: 'when the resumed page is deferred', forceDeferral: true },
+  ])('carries the moderator cursor until the purge settles $name', async ({ forceDeferral }) => {
     const owner = await createTestUserDirect()
     const moderator = await createTestUserDirect()
     const outside = await createTestUserDirect()
@@ -42,7 +64,8 @@ describe('final user purge continuation', () => {
     const runId = createHash('sha256').update(initialJobId).digest('hex')
     const idAt = (step: number) => `data-retention-cleanup__${runId}__${step}`
     onTestFinished(async () => {
-      await Promise.all([1, 2, 3].map(async step => (await psql.getJob(idAt(step)))?.remove()))
+      const steps = Array.from({ length: MAX_STEPS }, (_, index) => index + 1)
+      await Promise.all(steps.map(async step => (await psql.getJob(idAt(step)))?.remove()))
     })
     const options = {
       retention: {
@@ -57,38 +80,51 @@ describe('final user purge continuation', () => {
         },
       },
     }
-    const initial = await processPsql('dataRetentionCleanup', {}, undefined, initialJobId, options)
-    expect(initial).toMatchObject({ softDeletedUsers: { deleted: 0, hasMore: true } })
-    const first = await psql.getJob(idAt(1))
     const userPurge = {
       userId: owner.id,
       communityId: community.id,
       afterModeratorId: membership.id,
     }
-    expect(first?.data).toMatchObject({ continuation: { runId, step: 1, userPurge } })
-    expect(first?.opts).toMatchObject({ sensitive: true })
-    expect(await getTestUserRaw(owner.id)).not.toBeNull()
-    expect(await getTestUserRaw(outside.id)).not.toBeNull()
-
-    const secondResult = await processPsql(
-      'dataRetentionCleanup',
-      first!.data as PsqlRetentionJobData,
-      undefined,
-      first!.id,
-      options,
-    )
-    expect(secondResult).toMatchObject({ softDeletedUsers: { deleted: 0, hasMore: true } })
-    const second = await psql.getJob(idAt(2))
-    expect(second?.data).toMatchObject({ continuation: { runId, step: 2 } })
-    const finalResult = await processPsql(
-      'dataRetentionCleanup',
-      second!.data as PsqlRetentionJobData,
-      undefined,
-      second!.id,
-      options,
-    )
-    expect(finalResult).toMatchObject({ softDeletedUsers: { deleted: 1, hasMore: false } })
-    expect(await psql.getJob(idAt(3))).toBeNull()
+    // A deferred step leaves the purge at the stage it was already at, so it adds no stage here.
+    const discovering = { userPurge: undefined, sensitive: false, archived: false }
+    const resuming = { userPurge, sensitive: true, archived: false }
+    const deleting = { userPurge: undefined, sensitive: false, archived: true }
+    const stages: { userPurge: unknown; sensitive: boolean; archived: boolean }[] = [discovering]
+    let job: { id: string; data: Partial<PsqlRetentionJobData> } = { id: initialJobId, data: {} }
+    let deferredStage: (typeof stages)[number] | undefined
+    let settled: unknown
+    for (let step = 1; step <= MAX_STEPS; step++) {
+      const deferring =
+        forceDeferral && !deferredStage && job.data.continuation?.userPurge !== undefined
+      const restoreTransactions = deferring ? deferArchivePage(owner.id) : undefined
+      const result = await processPsql(
+        'dataRetentionCleanup',
+        job.data,
+        undefined,
+        job.id,
+        options,
+      ).finally(restoreTransactions)
+      const next = await psql.getJob(idAt(step))
+      if (!next) {
+        settled = result
+        break
+      }
+      expect(result).toMatchObject({ softDeletedUsers: { deleted: 0, hasMore: true } })
+      expect(next.data).toMatchObject({ continuation: { runId, step } })
+      expect(await getTestUserRaw(owner.id)).not.toBeNull()
+      const data = next.data as PsqlRetentionJobData
+      const stage = {
+        userPurge: data.continuation?.userPurge,
+        sensitive: 'sensitive' in next.opts && next.opts.sensitive === true,
+        archived: (await getTestPurgeCommunity(community.id))?.archived_at instanceof Date,
+      }
+      if (deferring) deferredStage = stage
+      if (!isDeepStrictEqual(stage, stages.at(-1))) stages.push(stage)
+      job = { id: next.id, data }
+    }
+    expect(deferredStage).toEqual(forceDeferral ? resuming : undefined)
+    expect(stages).toEqual([discovering, resuming, deleting])
+    expect(settled).toMatchObject({ softDeletedUsers: { deleted: 1, hasMore: false } })
     expect(await getTestUserRaw(owner.id)).toBeNull()
     expect(await getTestUserRaw(outside.id)).toEqual(outsideBefore)
     expect(await getTestPurgeCommunity(community.id)).toMatchObject({
