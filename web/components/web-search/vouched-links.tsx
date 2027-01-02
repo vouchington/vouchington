@@ -83,7 +83,6 @@ export function VouchedLinks({ initialData, query, sort }: Props) {
       <div className='flex flex-wrap items-center gap-3'>
         <ClientSearchForm
           className='min-w-0 flex-auto'
-          inputClassName='min-w-0'
           searchKind='web-search'
           searchParamName='query'
           defaultValue={query}
