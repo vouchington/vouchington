@@ -9,7 +9,7 @@ Load `react-rules` (no-mistakes), `ratchet-code:react-app-structure` and `ratche
 
 ## Page shell
 
-- A page renders inside the shared header pattern: `Breadcrumbs` from `@/components/ui/breadcrumb` with `buildBreadcrumbsForPath`, then a page header such as `AdminPageHeader` for staff pages. The `web/app/(reports)` folder follows this pattern.
+- Every page shows exactly one breadcrumb trail, then a page header such as `AdminPageHeader` for staff pages. The route sweep fails a page without one, unless `PAGES_WITHOUT_BREADCRUMBS` in `playwright/helpers/route-sweep/breadcrumb-trail.mts` gives a reason. When no layout or shared header already renders one, use `PathBreadcrumbs` from `@/components/shared/path-breadcrumbs` with the page title, and `parents` for the pages in between. Use `Breadcrumbs` with `buildBreadcrumbsForPath` only when the trail needs another section, as in `web/app/admin/dynamic-config/page.tsx`, or another last path.
 - Long words wrap by default in plain text. An item in a flex or grid row that shows a name, URL or other user text still needs `wrap-anywhere` or `min-w-0`, or it widens the page on a phone.
 - Side margins are 16px everywhere: page edge, aside gap, and inside cards, dialogs and table cells. The root layout adds the page margin and the 1440px cap, so a page adds neither. See [Margins](../../../docs/overview/architecture/web/DESIGN-SYSTEM.md#margins).
 
