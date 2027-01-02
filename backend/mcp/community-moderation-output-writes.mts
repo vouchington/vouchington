@@ -91,6 +91,7 @@ export function communityModerationWriteOutput(option: string): ToolOutputSchema
       return object({ report: report() })
     case 'set_application_questions':
       return object({
+        revision: text,
         questions: array(changeComponent('CommunityApplicationQuestion', {}, ['__entity_type'])),
       })
     case 'set_pinned_posts':

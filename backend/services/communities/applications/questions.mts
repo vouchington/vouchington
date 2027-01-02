@@ -1,8 +1,16 @@
-import { read, write } from '@data-stores/psql'
+import {
+  beginTransaction,
+  read,
+  write,
+  withPrimaryReads,
+  type TransactionQuery,
+} from '@data-stores/psql'
 import type { QueryOptions } from '@data-stores/psql/types'
 import sql from 'sql-template-strings'
 import assert from 'http-assert'
-import { getCommunityWithViewer } from '../load-with-viewer.mts'
+import { isUUID } from '@modules/utils'
+import { createCodedError } from '@vouchington/sentry'
+import { COMMUNITY_APPLICATION_QUESTIONS_CHANGED } from '@modules/on-error/error-codes'
 import type { CommunityApplicationQuestion } from '../types.mts'
 import {
   assertApplicationQuestionInputs,
@@ -43,17 +51,76 @@ function applicationQuestionsStatement(communityId: string) {
     LIMIT ${QUESTION_ROWS_MAX}`
 }
 
+type ApplicationForm = { revision: string; questions: CommunityApplicationQuestion[] }
+
+// One statement keeps the revision and ordered rows on the same snapshot, even after a clear.
+export async function getApplicationForm(
+  communityId: string,
+  source: 'primary' | 'replica' = 'primary',
+): Promise<ApplicationForm> {
+  const load = () =>
+    read(sql`/* getApplicationForm */
+    SELECT c.application_form_revision AS revision, q.id, q.community_id, q.question, q.field_type,
+      q.options, q.order_index, q.is_required, q.created_at, q.deleted_at
+    FROM communities c
+    LEFT JOIN community_application_questions q ON q.community_id = c.id AND q.deleted_at IS NULL
+    WHERE c.id = ${communityId} AND c.deleted_at IS NULL
+    ORDER BY q.order_index ASC LIMIT ${QUESTION_ROWS_MAX}`)
+  const { rows } = await (source === 'primary' ? withPrimaryReads(load) : load())
+  const form = rows as (CommunityApplicationQuestion & { revision: string })[]
+  const first = form[0]
+  assert(first, 404, 'Community not found')
+  return {
+    revision: first.revision,
+    questions: form.flatMap(({ revision: _revision, ...question }) =>
+      question.id ? [question] : [],
+    ),
+  }
+}
+
 export async function setApplicationQuestions(
   currentUserId: string,
   communityId: string,
+  expectedRevision: string,
   inputs: ApplicationQuestionInput[],
-  options: QueryOptions = {},
-): Promise<CommunityApplicationQuestion[]> {
-  const loaded = await getCommunityWithViewer(communityId, currentUserId, options)
-  assert(loaded, 404, 'Community not found')
-  const { community, membership } = loaded
+  { query }: { query?: TransactionQuery } = {},
+): Promise<ApplicationForm> {
+  assert(
+    typeof expectedRevision === 'string' && isUUID(expectedRevision),
+    422,
+    'Invalid form revision',
+  )
+  if (!query) {
+    await using transaction = await beginTransaction()
+    const saved = await setApplicationQuestions(
+      currentUserId,
+      communityId,
+      expectedRevision,
+      inputs,
+      { query: transaction },
+    )
+    await transaction.commit()
+    return saved
+  }
+
+  const {
+    rows: [community],
+  } = await query<{ archived_at: Date | null; revision: string }>(sql`/* lockApplicationForm */
+    SELECT archived_at, application_form_revision AS revision FROM communities
+    WHERE id = ${communityId} AND deleted_at IS NULL FOR NO KEY UPDATE`)
+  assert(community, 404, 'Community not found')
   assert(!community.archived_at, 403, 'Community is archived')
-  assert(membership?.role === 'owner', 403, 'Only owners can set application questions')
+  const { rowCount } = await query(sql`/* lockApplicationFormOwner */
+    SELECT id FROM community_members WHERE community_id = ${communityId}
+      AND user_id = ${currentUserId} AND removed_at IS NULL AND role = 'owner' FOR SHARE`)
+  assert(rowCount, 403, 'Only owners can set application questions')
+  if (community.revision !== expectedRevision) {
+    throw createCodedError(
+      409,
+      'Community application questions changed',
+      COMMUNITY_APPLICATION_QUESTIONS_CHANGED,
+    )
+  }
   const questions = inputs.map(input => ({
     ...input,
     question: input.question?.trim() ?? '',
@@ -63,6 +130,21 @@ export async function setApplicationQuestions(
   }))
   assertApplicationQuestionInputs(questions)
 
+  const saved = await replaceQuestions(communityId, questions, { query })
+  const {
+    rows: [updated],
+  } = await query<{ revision: string }>(sql`/* advanceApplicationForm */
+    UPDATE communities SET application_form_revision = uuidv7()
+    WHERE id = ${communityId} RETURNING application_form_revision AS revision`)
+  assert(updated, 404, 'Community not found')
+  return { revision: updated.revision, questions: saved }
+}
+
+async function replaceQuestions(
+  communityId: string,
+  questions: ApplicationQuestionInput[],
+  options: QueryOptions,
+): Promise<CommunityApplicationQuestion[]> {
   if (questions.length === 0) {
     await write(
       sql`/* setApplicationQuestions:clear */

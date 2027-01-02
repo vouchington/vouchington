@@ -56242,6 +56242,10 @@
       "body": {
         "additionalProperties": false,
         "properties": {
+          "expected_revision": {
+            "format": "uuid",
+            "type": "string"
+          },
           "questions": {
             "items": {
               "$ref": "#/components/schemas/ApplicationQuestionInput"
@@ -56249,7 +56253,7 @@
             "type": "array"
           }
         },
-        "required": ["questions"],
+        "required": ["expected_revision", "questions"],
         "type": "object"
       },
       "path": {

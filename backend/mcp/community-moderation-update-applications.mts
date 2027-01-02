@@ -26,10 +26,10 @@ export const reviewApplication: CommunityModerationHandler = async (user, args) 
 export const setCommunityApplicationQuestions: CommunityModerationHandler = async (user, args) => {
   const { community, membership } = await loadCommunityWithViewer(args.community, user.id)
   assert(currentUserCanUpdateCommunity(user, community, membership), 403, 'Forbidden')
-  const questions = await setApplicationQuestions(
+  return setApplicationQuestions(
     user.id,
     community.id,
+    args.expected_revision as string,
     args.questions as ApplicationQuestionInput[],
   )
-  return { questions }
 }

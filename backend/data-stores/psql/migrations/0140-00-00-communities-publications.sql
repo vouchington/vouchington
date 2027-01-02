@@ -70,6 +70,7 @@ CREATE TABLE IF NOT EXISTS communities (
   deleted_at TIMESTAMPTZ,
   deleted_by_id UUID REFERENCES users ON DELETE SET NULL,
   archived_at TIMESTAMPTZ,
+  application_form_revision UUID NOT NULL DEFAULT uuidv7(),
   archived_by_id UUID REFERENCES users ON DELETE SET NULL,
   list_type community_list_types,
   default_language TEXT CHECK (default_language IS NULL OR (default_language = LOWER(default_language) AND LENGTH(default_language) <= 10)),

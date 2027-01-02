@@ -1,5 +1,10 @@
 /** Approved read-add community moderator REST routes for issue #2546. */
 export const communityModerationReadAddRoutes = [
+  {
+    method: 'GET',
+    path: '/api/v1/communities/:idOrSlug/application-questions',
+    option: 'read_application_questions',
+  },
   { method: 'POST', path: '/api/v1/posts/:idOrSlug/lock', option: 'lock_post' },
   {
     method: 'POST',

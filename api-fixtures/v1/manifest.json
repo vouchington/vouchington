@@ -10714,7 +10714,7 @@
     },
     "GET:/api/v1/communities/:communitySlug/application-questions": {
       "bodyKind": "content",
-      "hash": "49f4aeffe15a41ccc1996795a0207d1da4ba0e8d165ef8588c6f2a479b6e1dc7",
+      "hash": "cdfdd6ab507d4c6384a0a91ff95b0654510d8e4e8e37a7c7dbe7422297b773fd",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "GET",
@@ -10724,13 +10724,6 @@
           "CommunityApplicationQuestion": {
             "additionalProperties": false,
             "properties": {
-              "__entity_type": {
-                "required": true,
-                "schema": {
-                  "type": "literal",
-                  "value": "community_application_question"
-                }
-              },
               "community_id": {
                 "required": true,
                 "schema": {
@@ -10841,6 +10834,12 @@
                   "type": "ref"
                 },
                 "type": "array"
+              }
+            },
+            "revision": {
+              "required": true,
+              "schema": {
+                "type": "string"
               }
             }
           },
@@ -116649,6 +116648,175 @@
       "source": "backend/api/v1/communities/classifier-slot.mts",
       "statusKnowledge": "default"
     },
+    "PUT:/api/v1/communities/:idOrSlug/application-questions": {
+      "bodyKind": "content",
+      "hash": "cdfdd6ab507d4c6384a0a91ff95b0654510d8e4e8e37a7c7dbe7422297b773fd",
+      "mediaType": "application/json",
+      "mediaTypeKnowledge": "known",
+      "method": "PUT",
+      "routeTemplate": "/api/v1/communities/:idOrSlug/application-questions",
+      "schema": {
+        "definitions": {
+          "CommunityApplicationQuestion": {
+            "additionalProperties": false,
+            "properties": {
+              "community_id": {
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "created_at": {
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "deleted_at": {
+                "required": true,
+                "schema": {
+                  "type": "union",
+                  "variants": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "field_type": {
+                "required": true,
+                "schema": {
+                  "type": "union",
+                  "variants": [
+                    {
+                      "type": "literal",
+                      "value": "checkbox"
+                    },
+                    {
+                      "type": "literal",
+                      "value": "long_text"
+                    },
+                    {
+                      "type": "literal",
+                      "value": "multi_select"
+                    },
+                    {
+                      "type": "literal",
+                      "value": "short_text"
+                    },
+                    {
+                      "type": "literal",
+                      "value": "single_select"
+                    }
+                  ]
+                }
+              },
+              "id": {
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "is_required": {
+                "required": true,
+                "schema": {
+                  "type": "boolean"
+                }
+              },
+              "options": {
+                "required": true,
+                "schema": {
+                  "type": "union",
+                  "variants": [
+                    {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "order_index": {
+                "required": true,
+                "schema": {
+                  "type": "number"
+                }
+              },
+              "question": {
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "type": "object"
+          }
+        },
+        "root": {
+          "additionalProperties": false,
+          "properties": {
+            "questions": {
+              "required": true,
+              "schema": {
+                "items": {
+                  "name": "CommunityApplicationQuestion",
+                  "type": "ref"
+                },
+                "type": "array"
+              }
+            },
+            "revision": {
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            }
+          },
+          "type": "object"
+        }
+      },
+      "source": "backend/api/v1/communities/application-questions.mts",
+      "statusKnowledge": "default"
+    },
+    "PUT:/api/v1/communities/:idOrSlug/application-questions#changed": {
+      "bodyKind": "content",
+      "hash": "169d99ed60b0f3baaff5c0a187e0697770a5e6a71253aa2985965f653fc24bac",
+      "mediaType": "application/json",
+      "mediaTypeKnowledge": "known",
+      "method": "PUT",
+      "routeTemplate": "/api/v1/communities/:idOrSlug/application-questions",
+      "schema": {
+        "definitions": {},
+        "root": {
+          "additionalProperties": false,
+          "properties": {
+            "code": {
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            },
+            "message": {
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            }
+          },
+          "type": "object"
+        }
+      },
+      "source": "backend/api/v1/communities/application-questions.mts",
+      "statusCodes": [409],
+      "statusKnowledge": "explicit"
+    },
     "PUT:/api/v1/communities/:idOrSlug/personal-evals": {
       "bodyKind": "content",
       "hash": "1af9a29e98de283359a7e21341d1dde4a69669bd14ee2eec3610fbeae6f7f5c8",
@@ -124585,7 +124753,7 @@
       "migratedFrom": ["backend/api/v1/communities/application-questions.mts"],
       "path": "/api/v1/communities/test-community/application-questions",
       "responseSchema": {
-        "hash": "07aca8a1df7e9904aa3b2688c7289aaa48b4236146fd88f3793007db6274174b",
+        "hash": "77ba071ea247727d6fededaf5abffd2c32ea3009e8798e3202193567cc391ed3",
         "key": "web.communities.application-questions.default"
       },
       "route": {
@@ -124598,6 +124766,100 @@
         "caseFile": "backend/test-helpers/api-fixtures/web-cases.mts"
       },
       "status": 200
+    },
+    {
+      "auth": "fixture-user",
+      "backendResponseContractKey": "PUT:/api/v1/communities/:idOrSlug/application-questions",
+      "bodyFile": "responses/native.communities.application-questions.replace.json",
+      "consumers": ["swift-core", "swift-ui", "dotnet-core"],
+      "id": "native.communities.application-questions.replace",
+      "method": "PUT",
+      "migratedFrom": ["backend/api/v1/communities/application-questions.mts"],
+      "path": "/api/v1/communities/test-community/application-questions",
+      "pending": true,
+      "requestBody": {
+        "expected_revision": "00000000-0000-7000-8000-000000001220",
+        "questions": [
+          {
+            "field_type": "multi_select",
+            "is_required": false,
+            "options": ["Saturday", "Sunday"],
+            "question": "Which days work for you?"
+          }
+        ]
+      },
+      "responseSchema": {
+        "hash": "a84486a14ab6239132c90f405403a9229f06a68a83629e6722e832b0362e82ba",
+        "key": "native.communities.application-questions.replace"
+      },
+      "route": {
+        "pathParams": {
+          "idOrSlug": "test-community"
+        },
+        "routeTemplate": "/api/v1/communities/:idOrSlug/application-questions"
+      },
+      "source": {
+        "caseFile": "backend/test-helpers/api-fixtures/web-cases.mts"
+      },
+      "status": 200
+    },
+    {
+      "auth": "fixture-user",
+      "backendResponseContractKey": "PUT:/api/v1/communities/:idOrSlug/application-questions",
+      "bodyFile": "responses/native.communities.application-questions.clear.json",
+      "consumers": ["swift-core", "swift-ui", "dotnet-core"],
+      "id": "native.communities.application-questions.clear",
+      "method": "PUT",
+      "migratedFrom": ["backend/api/v1/communities/application-questions.mts"],
+      "path": "/api/v1/communities/test-community/application-questions",
+      "pending": true,
+      "requestBody": {
+        "expected_revision": "00000000-0000-7000-8000-000000001221",
+        "questions": []
+      },
+      "responseSchema": {
+        "hash": "a93e7ee7ad5e0399d6e98720576bf17ccbe9c9d1400e038ffe2c3d84da3ee860",
+        "key": "native.communities.application-questions.clear"
+      },
+      "route": {
+        "pathParams": {
+          "idOrSlug": "test-community"
+        },
+        "routeTemplate": "/api/v1/communities/:idOrSlug/application-questions"
+      },
+      "source": {
+        "caseFile": "backend/test-helpers/api-fixtures/web-cases.mts"
+      },
+      "status": 200
+    },
+    {
+      "auth": "fixture-user",
+      "backendResponseContractKey": "PUT:/api/v1/communities/:idOrSlug/application-questions#changed",
+      "bodyFile": "responses/native.communities.application-questions.changed.json",
+      "consumers": ["swift-core", "swift-ui", "dotnet-core"],
+      "id": "native.communities.application-questions.changed",
+      "method": "PUT",
+      "migratedFrom": ["backend/api/v1/communities/application-questions.mts"],
+      "path": "/api/v1/communities/test-community/application-questions",
+      "pending": true,
+      "requestBody": {
+        "expected_revision": "00000000-0000-7000-8000-000000001220",
+        "questions": []
+      },
+      "responseSchema": {
+        "hash": "99bf708cb0cedd797029293ae07734fc205fce184be19bae21179cf98d8ece1f",
+        "key": "native.communities.application-questions.changed"
+      },
+      "route": {
+        "pathParams": {
+          "idOrSlug": "test-community"
+        },
+        "routeTemplate": "/api/v1/communities/:idOrSlug/application-questions"
+      },
+      "source": {
+        "caseFile": "backend/test-helpers/api-fixtures/web-cases.mts"
+      },
+      "status": 409
     },
     {
       "auth": "fixture-user",

@@ -59,6 +59,18 @@ export async function callRejectedMcpTool(
   return block.text
 }
 
+// A concurrent write test must accept either winner without assuming a successful tool result.
+export function callMcpToolForOutcome(
+  caller: McpContractCaller,
+  name: string,
+  args: Record<string, unknown>,
+  scopes: readonly ApiScope[],
+) {
+  return runWithCredentialRequestContext(MCP_API_KEY_ORIGIN, () =>
+    callMcpTool(name, args, caller, scopes, mcpConfigForTool(name)),
+  )
+}
+
 /**
  * Calls an audience-bound MCP tool through the real call path, which checks the result against the
  * tool's published output schema. A result the schema rejects becomes an error result, so this

@@ -18068,7 +18068,7 @@
           "tool": {
             "name": "read_community_moderation",
             "title": "read community moderation",
-            "description": "list_applications: communities/:idOrSlug/applications\nread_application: communities/:idOrSlug/applications/:id\nlist_automod_actions: communities/:idOrSlug/automod/recent-actions\nlist_bans: communities/:idOrSlug/bans\nlist_active_bans: communities/:idOrSlug/bans/users/:userId\nread_ban: communities/:idOrSlug/bans/:banId\nlist_invites: communities/:idOrSlug/invites\nread_moderation_analytics: communities/:idOrSlug/moderation-analytics\nread_moderator_stats: communities/:idOrSlug/moderator-stats\nread_moderator_vacation: communities/:idOrSlug/moderator-vacation\nread_modlog: communities/:idOrSlug/modlog\nlist_pending_posts: communities/:idOrSlug/posts/pending\nlist_pending_reports: communities/:idOrSlug/reports/pending\nlist_restrictions: communities/:idOrSlug/restrictions\nlist_saved_replies: communities/:idOrSlug/saved-replies",
+            "description": "read_application_questions: communities/:idOrSlug/application-questions\nlist_applications: communities/:idOrSlug/applications\nread_application: communities/:idOrSlug/applications/:id\nlist_automod_actions: communities/:idOrSlug/automod/recent-actions\nlist_bans: communities/:idOrSlug/bans\nlist_active_bans: communities/:idOrSlug/bans/users/:userId\nread_ban: communities/:idOrSlug/bans/:banId\nlist_invites: communities/:idOrSlug/invites\nread_moderation_analytics: communities/:idOrSlug/moderation-analytics\nread_moderator_stats: communities/:idOrSlug/moderator-stats\nread_moderator_vacation: communities/:idOrSlug/moderator-vacation\nread_modlog: communities/:idOrSlug/modlog\nlist_pending_posts: communities/:idOrSlug/posts/pending\nlist_pending_reports: communities/:idOrSlug/reports/pending\nlist_restrictions: communities/:idOrSlug/restrictions\nlist_saved_replies: communities/:idOrSlug/saved-replies",
             "inputSchema": {
               "type": "object",
               "$defs": {
@@ -18095,11 +18095,21 @@
                   "additionalProperties": false
                 },
                 "S3": {
+                  "type": "object",
+                  "properties": {
+                    "community": {
+                      "$ref": "#/$defs/S1"
+                    }
+                  },
+                  "required": ["community"],
+                  "additionalProperties": false
+                },
+                "S4": {
                   "maximum": 100,
                   "minimum": 1,
                   "type": "integer"
                 },
-                "S4": {
+                "S5": {
                   "type": "string",
                   "format": "uuid",
                   "minLength": 36,
@@ -18110,6 +18120,7 @@
                 "option": {
                   "type": "string",
                   "enum": [
+                    "read_application_questions",
                     "list_applications",
                     "read_application",
                     "list_automod_actions",
@@ -18130,6 +18141,10 @@
                 "arguments": {
                   "anyOf": [
                     {
+                      "title": "read_application_questions | read_moderator_vacation",
+                      "$ref": "#/$defs/S3"
+                    },
+                    {
                       "title": "list_applications",
                       "type": "object",
                       "properties": {
@@ -18140,7 +18155,7 @@
                           "type": "string"
                         },
                         "limit": {
-                          "$ref": "#/$defs/S3"
+                          "$ref": "#/$defs/S4"
                         },
                         "status": {
                           "enum": ["pending", "approved", "rejected"],
@@ -18158,7 +18173,7 @@
                           "$ref": "#/$defs/S1"
                         },
                         "id": {
-                          "$ref": "#/$defs/S4"
+                          "$ref": "#/$defs/S5"
                         }
                       },
                       "required": ["community", "id"],
@@ -18233,7 +18248,7 @@
                           "type": "string"
                         },
                         "limit": {
-                          "$ref": "#/$defs/S3"
+                          "$ref": "#/$defs/S4"
                         }
                       },
                       "required": ["community", "userId"],
@@ -18247,7 +18262,7 @@
                           "$ref": "#/$defs/S1"
                         },
                         "banId": {
-                          "$ref": "#/$defs/S4"
+                          "$ref": "#/$defs/S5"
                         }
                       },
                       "required": ["community", "banId"],
@@ -18286,17 +18301,6 @@
                         "limit": {
                           "type": "integer",
                           "minimum": 1
-                        }
-                      },
-                      "required": ["community"],
-                      "additionalProperties": false
-                    },
-                    {
-                      "title": "read_moderator_vacation",
-                      "type": "object",
-                      "properties": {
-                        "community": {
-                          "$ref": "#/$defs/S1"
                         }
                       },
                       "required": ["community"],
@@ -18431,7 +18435,7 @@
                           "type": "string"
                         },
                         "limit": {
-                          "$ref": "#/$defs/S3"
+                          "$ref": "#/$defs/S4"
                         }
                       },
                       "required": ["community"],
@@ -18464,6 +18468,70 @@
             "outputSchema": {
               "type": "object",
               "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "revision": {
+                      "type": "string"
+                    },
+                    "questions": {
+                      "type": "array",
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "community_id": {
+                            "type": "string"
+                          },
+                          "created_at": {
+                            "type": "string"
+                          },
+                          "deleted_at": {
+                            "$ref": "#/$defs/S2"
+                          },
+                          "field_type": {
+                            "enum": [
+                              "checkbox",
+                              "long_text",
+                              "multi_select",
+                              "short_text",
+                              "single_select"
+                            ],
+                            "type": "string"
+                          },
+                          "id": {
+                            "type": "string"
+                          },
+                          "is_required": {
+                            "type": "boolean"
+                          },
+                          "options": {
+                            "$ref": "#/$defs/S3"
+                          },
+                          "order_index": {
+                            "type": "number"
+                          },
+                          "question": {
+                            "$ref": "#/$defs/S3"
+                          }
+                        },
+                        "required": [
+                          "community_id",
+                          "created_at",
+                          "deleted_at",
+                          "field_type",
+                          "id",
+                          "is_required",
+                          "options",
+                          "order_index",
+                          "question"
+                        ],
+                        "type": "object"
+                      }
+                    }
+                  },
+                  "required": ["revision", "questions"],
+                  "additionalProperties": false
+                },
                 {
                   "additionalProperties": false,
                   "properties": {
@@ -20586,14 +20654,14 @@
                                   "anyOf": [
                                     {
                                       "additionalProperties": {
-                                        "$ref": "#/$defs/Option11_CrawlerHtmlStructuredValue"
+                                        "$ref": "#/$defs/Option12_CrawlerHtmlStructuredValue"
                                       },
                                       "properties": {},
                                       "type": "object"
                                     },
                                     {
                                       "items": {
-                                        "$ref": "#/$defs/Option11_CrawlerHtmlStructuredValue"
+                                        "$ref": "#/$defs/Option12_CrawlerHtmlStructuredValue"
                                       },
                                       "type": "array"
                                     },
@@ -21191,18 +21259,18 @@
                 }
               ],
               "$defs": {
-                "Option11_CrawlerHtmlStructuredValue": {
+                "Option12_CrawlerHtmlStructuredValue": {
                   "anyOf": [
                     {
                       "additionalProperties": {
-                        "$ref": "#/$defs/Option11_CrawlerHtmlStructuredValue"
+                        "$ref": "#/$defs/Option12_CrawlerHtmlStructuredValue"
                       },
                       "properties": {},
                       "type": "object"
                     },
                     {
                       "items": {
-                        "$ref": "#/$defs/Option11_CrawlerHtmlStructuredValue"
+                        "$ref": "#/$defs/Option12_CrawlerHtmlStructuredValue"
                       },
                       "type": "array"
                     },
@@ -21793,27 +21861,32 @@
             "_meta": {
               "voucha/requiredScopes": ["community-moderation:read"],
               "voucha/optionOutputPointers": {
-                "list_applications": "#/anyOf/0",
-                "read_application": "#/anyOf/1",
-                "list_automod_actions": "#/anyOf/2",
-                "list_bans": "#/anyOf/3",
-                "list_active_bans": "#/anyOf/3",
-                "read_ban": "#/anyOf/4",
-                "list_invites": "#/anyOf/5",
-                "read_moderation_analytics": "#/anyOf/6",
-                "read_moderator_stats": "#/anyOf/7",
-                "read_moderator_vacation": "#/anyOf/8",
-                "read_modlog": "#/anyOf/9",
-                "list_pending_posts": "#/anyOf/10",
-                "list_pending_reports": "#/anyOf/11",
-                "list_restrictions": "#/anyOf/12",
-                "list_saved_replies": "#/anyOf/13"
+                "read_application_questions": "#/anyOf/0",
+                "list_applications": "#/anyOf/1",
+                "read_application": "#/anyOf/2",
+                "list_automod_actions": "#/anyOf/3",
+                "list_bans": "#/anyOf/4",
+                "list_active_bans": "#/anyOf/4",
+                "read_ban": "#/anyOf/5",
+                "list_invites": "#/anyOf/6",
+                "read_moderation_analytics": "#/anyOf/7",
+                "read_moderator_stats": "#/anyOf/8",
+                "read_moderator_vacation": "#/anyOf/9",
+                "read_modlog": "#/anyOf/10",
+                "list_pending_posts": "#/anyOf/11",
+                "list_pending_reports": "#/anyOf/12",
+                "list_restrictions": "#/anyOf/13",
+                "list_saved_replies": "#/anyOf/14"
               }
             }
           },
           "plan": "free",
           "roles": null,
           "api": [
+            {
+              "method": "GET",
+              "path": "/api/v1/communities/:idOrSlug/application-questions"
+            },
             {
               "method": "GET",
               "path": "/api/v1/communities/:idOrSlug/applications"
@@ -22879,6 +22952,10 @@
                         "community": {
                           "$ref": "#/$defs/S1"
                         },
+                        "expected_revision": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
                         "questions": {
                           "items": {
                             "additionalProperties": false,
@@ -22920,7 +22997,7 @@
                           "type": "array"
                         }
                       },
-                      "required": ["community", "questions"],
+                      "required": ["community", "expected_revision", "questions"],
                       "additionalProperties": false
                     },
                     {
@@ -23412,6 +23489,9 @@
                 {
                   "type": "object",
                   "properties": {
+                    "revision": {
+                      "type": "string"
+                    },
                     "questions": {
                       "type": "array",
                       "items": {
@@ -23467,7 +23547,7 @@
                       }
                     }
                   },
-                  "required": ["questions"],
+                  "required": ["revision", "questions"],
                   "additionalProperties": false
                 },
                 {

@@ -1,3 +1,4 @@
+import { seedApplicationQuestions } from '@voucha/test-helpers/seed-application-questions'
 import { it, expect, beforeAll, describe } from 'vitest'
 import {
   createTestUser,
@@ -9,7 +10,7 @@ import { interceptPostgresTransactionQueriesForTest } from '@voucha/test-helpers
 import { getPendingApplicationForUser } from './pending.mts'
 import { createApplication } from './create.mts'
 import { getCommunityApplication, searchApplications } from './get.mts'
-import { getApplicationQuestions, setApplicationQuestions } from './questions.mts'
+import { getApplicationQuestions } from './questions.mts'
 import { archiveCommunities } from '../archive.mts'
 import type { PrivateUser } from '@services/users/types'
 import type { Community } from '../types.mts'
@@ -65,14 +66,14 @@ describe('index', () => {
       userId: formOwner.id,
       role: 'owner',
     })
-    const [original] = await setApplicationQuestions(formOwner.id, community.id, [
+    const [original] = await seedApplicationQuestions(formOwner.id, community.id, [
       { question: 'Original', field_type: 'short_text' },
     ])
     const restore = interceptPostgresTransactionQueriesForTest(
       (statement, values) =>
         statement.startsWith('/* createApplication */') && values[0] === community.id,
       async () => {
-        await setApplicationQuestions(formOwner.id, community.id, [
+        await seedApplicationQuestions(formOwner.id, community.id, [
           { question: 'Replacement', field_type: 'short_text' },
         ])
       },
@@ -92,7 +93,7 @@ describe('index', () => {
 
   describe('setApplicationQuestions / getApplicationQuestions', () => {
     it('sets and retrieves questions', async () => {
-      await setApplicationQuestions(owner.id, privateCommunity.id, [
+      await seedApplicationQuestions(owner.id, privateCommunity.id, [
         { question: 'Why do you want to join?', field_type: 'long_text', is_required: true },
         { question: 'Agree to rules?', field_type: 'checkbox', is_required: true },
       ])
@@ -104,7 +105,7 @@ describe('index', () => {
     })
 
     it('replaces existing questions on re-set', async () => {
-      await setApplicationQuestions(owner.id, privateCommunity.id, [
+      await seedApplicationQuestions(owner.id, privateCommunity.id, [
         { question: 'New question only', field_type: 'short_text', is_required: false },
       ])
       const questions = await getApplicationQuestions(privateCommunity.id)
@@ -125,7 +126,7 @@ describe('index', () => {
       await archiveCommunities([archivedCommunity.id], null)
 
       await expect(
-        setApplicationQuestions(owner.id, archivedCommunity.id, [
+        seedApplicationQuestions(owner.id, archivedCommunity.id, [
           { question: 'Why do you want to join?', field_type: 'long_text', is_required: true },
         ]),
       ).rejects.toMatchObject({ status: 403 })

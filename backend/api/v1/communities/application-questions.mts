@@ -9,7 +9,7 @@ import {
 } from '../../response-helpers.mts'
 import {
   currentUserCanUpdateCommunity,
-  getApplicationQuestions,
+  getApplicationForm,
   loadCommunityForApplicationQuestions,
   loadCommunityWithViewer,
   setApplicationQuestions,
@@ -30,7 +30,7 @@ app
 
     const community = await loadCommunityForApplicationQuestions(currentUser, idOrSlug)
 
-    const questions = await getApplicationQuestions(community.id)
+    const form = await getApplicationForm(community.id, currentUser ? 'primary' : 'replica')
 
     if (!currentUser && community.visibility === 'public') {
       setAnonymousPublicCacheHeaders(ctx, null)
@@ -38,7 +38,7 @@ app
       ctx.set('Cache-Control', 'private, no-store')
     }
 
-    ctx.json({ questions })
+    ctx.json(form)
   })
   .put(async (ctx: Context) => {
     const currentUser = await requireAuth(
@@ -50,13 +50,21 @@ app
     const { community, membership } = await loadCommunityWithViewer(idOrSlug, currentUser.id)
     ctx.assert(currentUserCanUpdateCommunity(currentUser, community, membership), 403, 'Forbidden')
 
-    const body = (await parseJsonBody(ctx, '1mb')) as { questions: ApplicationQuestionInput[] }
+    const body = (await parseJsonBody(ctx, '1mb')) as {
+      expected_revision: string
+      questions: ApplicationQuestionInput[]
+    }
     validateRequestContract(ctx, 'PUT:/api/v1/communities/:idOrSlug/application-questions', {
       path: ctx.params,
       body,
     })
 
-    const questions = await setApplicationQuestions(currentUser.id, community.id, body.questions)
+    const form = await setApplicationQuestions(
+      currentUser.id,
+      community.id,
+      body.expected_revision,
+      body.questions,
+    )
 
-    ctx.json({ questions })
+    ctx.json(form)
   })

@@ -9,6 +9,7 @@ import { COMMUNITY_MODERATION_MCP_SERVER_CONFIG } from '../services/mcp-tools/co
 const prefix = '/api/v1/communities/:idOrSlug'
 const routes = {
   read_community_moderation: [
+    ['read_application_questions', 'GET', '/application-questions'],
     ['list_applications', 'GET', '/applications'],
     ['read_application', 'GET', '/applications/:id'],
     ['list_automod_actions', 'GET', '/automod/recent-actions'],

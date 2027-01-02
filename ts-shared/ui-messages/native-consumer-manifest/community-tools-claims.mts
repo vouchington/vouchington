@@ -137,6 +137,21 @@ export const COMMUNITY_TOOLS_CLAIMS = [
     key: 'extracted.communities.modmailInbox.userSubjectuserid_8254fa04',
     consumers: ['dotnet', 'swift'],
   },
+  {
+    key: 'native.communities.applicationOptionLimit',
+    consumers: ['dotnet', 'swift'],
+    pending: true,
+  },
+  {
+    key: 'native.communities.applicationQuestionLimit',
+    consumers: ['dotnet', 'swift'],
+    pending: true,
+  },
+  {
+    key: 'native.communities.applicationQuestionsChanged',
+    consumers: ['dotnet', 'swift'],
+    pending: true,
+  },
   { key: 'native.communities.automodEstimateSample', consumers: ['dotnet', 'swift'] },
   { key: 'native.communities.automodSampleSummary', consumers: ['dotnet', 'swift'] },
   { key: 'native.communities.membershipLimitReached', consumers: ['dotnet', 'swift'] },

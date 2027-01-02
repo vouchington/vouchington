@@ -105,7 +105,7 @@
   "GET /api/v1/communities/:idOrSlug/application-questions": {
     "cold": 2,
     "warm": 1,
-    "reason": "Uncached reads via getApplicationQuestions",
+    "reason": "Uncached reads via getApplicationForm",
     "httpCache": "conditional",
     "cacheReason": "Only questions for public communities may be shared.",
     "coldPrimary": 1,

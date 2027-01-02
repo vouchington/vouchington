@@ -1411,7 +1411,7 @@
       ["community", "postId", "private_note", "reason", "reason_code", "review_version", "status"]
     ],
     "I159": [["community", "reportId", "status"]],
-    "I160": [["community", "questions"]],
+    "I160": [["community", "expected_revision", "questions"]],
     "I161": [["community", "ends_at"]],
     "I162": [["community", "post_ids"]],
     "I163": [["community", "userId"]],
@@ -4618,6 +4618,19 @@
         "decision": false
       }
     ],
+    "GET:/api/v1/communities/:idOrSlug/application-questions": [
+      {
+        "audience": "community_moderation",
+        "facts": "F93",
+        "inputFields": "I139",
+        "requestBodyFields": null,
+        "operation": {
+          "tool": "read_community_moderation",
+          "option": "read_application_questions"
+        },
+        "decision": false
+      }
+    ],
     "GET:/api/v1/communities/:idOrSlug/applications": [
       {
         "audience": "community_moderation",
@@ -5091,7 +5104,7 @@
         "audience": "community_moderation",
         "facts": "F95",
         "inputFields": "I160",
-        "requestBodyFields": ["questions"],
+        "requestBodyFields": ["expected_revision", "questions"],
         "operation": {
           "tool": "update_community_moderation",
           "option": "set_application_questions"

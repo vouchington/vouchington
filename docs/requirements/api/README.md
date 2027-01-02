@@ -11,6 +11,19 @@ contracts. This page records only the decisions code cannot show.
 - Authorization runs before the limiter, so forbidden requests are not charged.
 - Request validation runs through the generated contract, so a malformed body is a 422 and never a 500.
 
+## Community application forms
+
+Before enabling saves, update REST and MCP callers together. Read the form with authenticated
+GET `/api/v1/communities/:idOrSlug/application-questions` or the `read_application_questions`
+option of `read_community_moderation`. Keep the opaque `revision` with that draft. Send it as
+`expected_revision` to PUT or `set_application_questions`, even to clear the form. Use the
+revision returned by each successful write for the next edit. Reopen existing drafts without
+a revision for comparison before saving. The prelaunch contract rejects unversioned writes.
+
+On 409 `COMMUNITY_APPLICATION_QUESTIONS_CHANGED`, preserve edits, read the latest form and
+ask the owner to compare and decide again. Never attach the newer revision to an old submission
+automatically. Question and option limits are separately configured and can change.
+
 ## Evaluation sets
 
 POST `/api/v1/evals` accepts `classifier` for a classifier set. Only this form accepts
