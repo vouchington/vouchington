@@ -8,6 +8,10 @@ const drainMock = vi.fn<VitestLooseMock>()
 vi.mock(import('./drain-connections-on-server-close'), () => ({
   drainConnectionsOnServerClose: drainMock,
 }))
+const slowLogMock = vi.fn<VitestLooseMock>()
+vi.mock(import('./slow-request-log'), () => ({
+  logSlowPageRequests: slowLogMock,
+}))
 vi.mock(import('./sentry.server.config'), () => {
   serverConfigMock()
   return {}
@@ -30,6 +34,7 @@ describe('register', () => {
     serverConfigMock.mockClear()
     edgeConfigMock.mockClear()
     drainMock.mockClear()
+    slowLogMock.mockClear()
   })
 
   afterEach(() => {
@@ -45,6 +50,7 @@ describe('register', () => {
     await registerInstrumentation()
     expect(serverConfigMock).toHaveBeenCalledOnce()
     expect(drainMock).toHaveBeenCalledOnce()
+    expect(slowLogMock).toHaveBeenCalledOnce()
     expect(edgeConfigMock).not.toHaveBeenCalled()
   })
 
@@ -54,5 +60,6 @@ describe('register', () => {
     expect(edgeConfigMock).toHaveBeenCalledOnce()
     expect(serverConfigMock).not.toHaveBeenCalled()
     expect(drainMock).not.toHaveBeenCalled()
+    expect(slowLogMock).not.toHaveBeenCalled()
   })
 })

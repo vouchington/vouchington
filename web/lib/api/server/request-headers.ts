@@ -1,6 +1,7 @@
 import { cookies, headers as getHeaders } from 'next/headers'
 import type { ServerHeaderContext } from '@vouchington/api-client'
 import { safeFeatureFlagCookiePart } from '@/lib/feature-flags/shared'
+import { timedApiFetch } from '@/lib/api/server/api-call-timing'
 import { buildWorkerSecretHeader } from '../worker-secret'
 import { buildWebClientInfoHeaders, withoutPrivateWorkerHeaders } from './client-info'
 
@@ -29,7 +30,7 @@ export async function resolveServerHeaders({
 
 /** Fetch that never forwards caller-supplied private Worker signals. */
 export const fetchWithoutPrivateWorkerHeaders: typeof fetch = (input, init) =>
-  fetch(input, {
+  timedApiFetch(input, {
     ...init,
     headers: withoutPrivateWorkerHeaders((init?.headers ?? {}) as HeaderRecord),
   })

@@ -1,4 +1,5 @@
 import { notFound } from 'next/navigation'
+import { logger } from '@ts-shared/utils/logger'
 import type { Metadata } from 'next'
 import {
   GET_USER_PROFILE_WITH_BIO,
@@ -66,7 +67,7 @@ export default async function UserAdminPage({ params }: PageProps) {
       landingPagesData = await getAdminLandingPagesForUser(profileData.user.id)
       showLandingPageAnalytics = landingPagesData !== null
     } catch (err) {
-      console.error('Failed to load admin landing pages:', err)
+      logger.error('Failed to load admin landing pages', { err })
     }
   }
 

@@ -105,7 +105,7 @@ utils:
               - kind: new_expression
                 has: { field: constructor, regex: '(Error|Exception)$' }
               - kind: call_expression
-                has: { field: function, regex: '^(super|console\.\w+)$' }
+                has: { field: function, regex: '^(super|(console|logger)\.\w+)$' }
   # A capitalized word followed by another word reads as a sentence or a title, so it is
   # caught wherever it is written: a constant, a default value, a returned string.
   sentence:
@@ -174,6 +174,9 @@ rule:
           # Product, sign-in provider and media/model names retain their spelling.
           - regex: '^\s*["''`]?(Vouchington|Google|GitHub|PeerTube|Mastodon|Lemmy|Facebook|Apple|X|LinkedIn|Microsoft|Bluesky|YouTube|OpenAI( Omni)?|OpenRouter|Gemini)["''`]?\s*$'
 examples:
+  - file: web/lib/flags.ts
+    code: "logger.error('Failed to read flags', { err })"
+    isValid: true
   - file: web/app/page.tsx
     code: '<p>please sign in</p>'
     isValid: false

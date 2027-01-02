@@ -1,3 +1,4 @@
+import { logger } from '@ts-shared/utils/logger'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { expireSharedReads } from '@/test-helpers/shared-reads'
 import { encodeFeatureFlagCookie, FF_COOKIE } from './shared'
@@ -84,14 +85,13 @@ describe('server feature flag behavior', () => {
   it('logs once and still resolves to an empty flag set when the global flag fetch fails', async () => {
     const fetchError = new Error('backend unreachable')
     mockGetFeatureFlags.mockRejectedValueOnce(fetchError)
-    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const consoleError = vi.spyOn(logger, 'error').mockImplementation(() => {})
 
     await expect(getGlobalServerFeatureFlags()).resolves.toEqual({})
 
-    expect(consoleError).toHaveBeenCalledExactlyOnceWith(
-      'getGlobalServerFeatureFlags: failed to read global feature flags',
-      fetchError,
-    )
+    expect(consoleError).toHaveBeenCalledExactlyOnceWith('Failed to read global feature flags', {
+      err: fetchError,
+    })
     consoleError.mockRestore()
   })
 
@@ -104,7 +104,7 @@ describe('server feature flag behavior', () => {
     await expect(getEffectiveServerFeatureFlag('fediverse')).resolves.toBe(true)
 
     expireSharedReads()
-    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const consoleError = vi.spyOn(logger, 'error').mockImplementation(() => {})
     mockGetFeatureFlags.mockRejectedValueOnce(new Error('offline'))
     await expect(getEffectiveServerFeatureFlag('fediverse')).resolves.toBe(true)
     consoleError.mockRestore()
