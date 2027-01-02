@@ -5,7 +5,7 @@ import type { RssFeedPublicationTarget } from '@voucha/types/rss-feed-publicatio
 import createHttpError from 'http-errors'
 import { validateUrl } from 'ssrf-guard/node'
 import { getPublisherHubUrl } from './config.mts'
-import { getPublishedFeedUrl } from './feed-links.mts'
+import { publishedUrls } from './published-urls.mts'
 
 const REQUEST_TIMEOUT_MS = 10_000
 
@@ -23,36 +23,27 @@ export async function pingHubForFeed(
 async function getTargetFeedUrls(target: RssFeedPublicationTarget): Promise<string[]> {
   switch (target.scope) {
     case 'posts':
-      return [getPublishedFeedUrl('/rss/posts')]
+      return publishedUrls.posts()
     case 'news':
-      return [getPublishedFeedUrl('/rss/news')]
+      return publishedUrls.news()
     case 'posts_user': {
       const user = (await getUserPublicByAnyCached(target.id))?.username
       if (!user) return []
-      return [
-        getPublishedFeedUrl('/rss/posts', { user }),
-        getPublishedFeedUrl('/rss/posts', { user, post_type: target.postType }),
-      ]
+      return publishedUrls.postFeeds({ user }, target.postType)
     }
     case 'posts_topic': {
       const topics = await getTopicSlug(target.id)
       if (!topics) return []
-      return [
-        getPublishedFeedUrl('/rss/posts', { topics }),
-        getPublishedFeedUrl('/rss/posts', { topics, post_type: target.postType }),
-      ]
+      return publishedUrls.postFeeds({ topics }, target.postType)
     }
     case 'news_source_topic': {
       const slug = await getTopicSlug(target.id)
       if (!slug) return []
-      return [
-        getPublishedFeedUrl('/rss/news', { topics: slug }),
-        getPublishedFeedUrl('/rss/news', { sources: slug }),
-      ]
+      return publishedUrls.source(slug)
     }
     case 'news_category_topic': {
       const slug = await getTopicSlug(target.id)
-      return slug ? [getPublishedFeedUrl('/rss/news', { category_topic: slug })] : []
+      return slug ? publishedUrls.category(slug) : []
     }
   }
 }
@@ -62,6 +53,7 @@ async function getTopicSlug(topicId: string): Promise<string | undefined> {
   return topic?.slug
 }
 
+// On failure the job retries or gives up according to status. Subscribers fall back to polling.
 // The connection is pinned to the validated addresses, and fetchWithTimeout never follows redirects.
 /* no-mistakes: integration=http */
 async function postPing(hubUrl: string, feedUrls: string[]): Promise<void> {

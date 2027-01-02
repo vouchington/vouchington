@@ -10,6 +10,10 @@ export function validateRequestSigningModeConfig(next: DynamicConfigFields): voi
 }
 
 export function validateRssWebsubPublisherConfig(next: DynamicConfigFields): void {
+  if (Number(next.published_requests_per_minute) <= Number(next.requests_per_minute))
+    throw new DynamicConfigValidationError(
+      'published_requests_per_minute must exceed requests_per_minute',
+    )
   if (URL.parse(String(next.hub_url))?.protocol === 'https:') return
   throw new DynamicConfigValidationError('hub_url: must be an https URL')
 }

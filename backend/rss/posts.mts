@@ -4,7 +4,7 @@ import type { Context } from '@jongleberry/api-server'
 import { validateApiKey } from '@services/api-keys/validate'
 import { buildPostsRssFeed } from '@services/rss-xml/posts-feed'
 import { checkRssRateLimit } from '@services/rss-xml/rate-limiter'
-import { readFeedParams, splitFeedSlugs } from './feed-params.mts'
+import { originalFeedUrl, readFeedParams, splitFeedSlugs } from './feed-params.mts'
 
 app.route('/rss/posts').get(async (ctx: Context) => {
   const {
@@ -26,7 +26,9 @@ app.route('/rss/posts').get(async (ctx: Context) => {
     rateLimitId = `anon:${ctx.ip}`
   }
 
-  const limited = await checkRssRateLimit(rateLimitId, ctx.ip, 'rss-posts')
+  const limited = await checkRssRateLimit(rateLimitId, ctx.ip, 'rss-posts', () =>
+    originalFeedUrl(ctx),
+  )
   if (limited) ctx.throw(429, 'Too Many Requests')
 
   const xml = await buildPostsRssFeed({

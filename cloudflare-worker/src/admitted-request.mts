@@ -17,7 +17,7 @@ import { isExternalServerToServerIngress } from './external-server-ingress.mts'
 import { getStaticInlineResponse, getUnservableSitemapResponse } from './inline-responses.mts'
 import { runOriginBypass } from './origin-bypass.mts'
 import { isProductionMode } from './production-mode.mts'
-import { getRouteTarget } from './routing.mts'
+import { getRouteTarget, RSS_ROUTE_RE } from './routing.mts'
 import { handleSentryTunnel } from './sentry-tunnel.mts'
 import { EDGE_CACHE_CANARY_PATH, type StagingCanaryFault } from './staging-canary.mts'
 import type { EdgeExecutionContext, Env } from './types.mts'
@@ -126,12 +126,10 @@ export async function routeAdmittedRequest({
       : await ensureSession(cookies, sessionCachePayload, devicePayload, sessionPayload, env)
   const isProduction = isProductionMode(env)
 
-  const stripReferral = botTier !== null && url.searchParams.has('referrer')
-  const originUrl = canonicalSitemapUrl ?? (stripReferral ? new URL(url) : url)
-  if (stripReferral) originUrl.searchParams.delete('referrer')
+  const originUrl = getBotOriginUrl(url, botTier)
 
   if (canDispatchToCache && cachePolicy.audience) {
-    const dispatchUrl = getCacheDispatchUrl(originUrl)
+    const dispatchUrl = getCacheDispatchUrl(canonicalSitemapUrl ?? originUrl)
     const dispatchedResponse = await dispatchToCachedOrigin({
       audience: cachePolicy.audience,
       botTier,
@@ -139,6 +137,7 @@ export async function routeAdmittedRequest({
       context,
       cspNonce,
       dispatchUrl,
+      normalizedRss: RSS_ROUTE_RE.test(pathname) && dispatchUrl.href !== request.url,
       ifNoneMatch: request.headers.get('if-none-match'),
       edgeSession,
       env,
@@ -167,10 +166,19 @@ export async function routeAdmittedRequest({
     ip,
     isEffectivelyFullyCachedRoute,
     isProduction,
-    request: stripReferral ? new Request(originUrl, request) : request,
+    request: originUrl === url ? request : new Request(originUrl, request),
     requestId,
     target,
     url,
     webCsp,
   })
+}
+
+// RSS needs the original query on bypass. On cache fills we record any change to the URL.
+function getBotOriginUrl(url: URL, botTier: BotTier | null): URL {
+  if (botTier === null || RSS_ROUTE_RE.test(url.pathname) || !url.searchParams.has('referrer'))
+    return url
+  const origin = new URL(url)
+  origin.searchParams.delete('referrer')
+  return origin
 }

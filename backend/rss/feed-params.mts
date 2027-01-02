@@ -1,5 +1,6 @@
+import { getExpectedOrigin } from '@modules/api-utils/get-expected-origin'
 import type { Context } from '@jongleberry/api-server'
-import { RSS_FEED_PARAMS } from '@ts-shared/cache/rss-feed-params'
+import { RSS_FEED_PARAMS, RSS_NORMALIZED_HEADER } from '@ts-shared/cache/rss-feed-params'
 
 type FeedPath = keyof typeof RSS_FEED_PARAMS
 type FeedParams<Path extends FeedPath> = Record<
@@ -24,4 +25,9 @@ export function splitFeedSlugs(value: string | undefined): string[] | undefined 
     ?.split(',')
     .flatMap(slug => (slug.trim() ? [slug.trim()] : []))
     .toSorted()
+}
+
+export function originalFeedUrl(ctx: Context): string {
+  if (ctx.req.headers[RSS_NORMALIZED_HEADER]) return ''
+  return getExpectedOrigin(ctx.req) + ctx.req.url
 }
