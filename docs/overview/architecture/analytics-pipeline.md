@@ -32,7 +32,8 @@ Firehose, so the task runs with `ANALYTICS_BACKEND=disabled`.
 
 To add a table:
 
-1. Create the table, its permissions and its Firehose stream in infrastructure.
+1. Create the table, its permissions and its Firehose stream in infrastructure. The OpenTofu resource
+   cannot set a partition, so the table has none.
 2. Add the record type and definition.
 3. Deploy the code that writes to it.
 
@@ -51,8 +52,8 @@ The server adds `client`, `platform` and `app_version` to every reader event fro
 not part of the event body. The edge sets them for browser requests; the apps declare their own, so
 treat them as telemetry, not proof. They are null on rows written before the columns existed, on
 requests without valid client headers, and on requests without a verified device token, even when
-their client headers are valid. The last group is mostly visitors who refuse cookies. Null rows can
-come from the website or the apps, so count null as unknown, never as web.
+their client headers are valid. Null rows can come from the website or the apps, so count null as
+unknown, never as web.
 
 To compare platforms:
 
