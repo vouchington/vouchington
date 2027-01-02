@@ -50,7 +50,7 @@ export const cacheDefinitions = {
     prefix: 'anonymous_post_snapshots',
     suffix: 'v3',
   },
-  post_metrics: { adminGroup: 'posts', prefix: 'post_metrics' },
+  post_metrics: { adminGroup: 'posts', prefix: 'post_metrics', suffix: 'v2' },
   post_elections: { adminGroup: 'posts', prefix: 'post_elections' },
   experience_series_membership: { adminGroup: 'posts', prefix: 'experience_series_membership' },
   post_hacker_news_urls: { adminGroup: 'posts', prefix: 'post_hacker_news_urls' },
