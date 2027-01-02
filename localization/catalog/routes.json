@@ -38157,6 +38157,7 @@
 {"alias":"shared.contributionRetryLater","consumer":"web","pattern":"/list/[id]"},
 {"alias":"shared.contributionUpgradeForHigherLimits","consumer":"web","pattern":"/list/[id]"},
 {"alias":"shared.countLabel.format","consumer":"web","pattern":"/list/[id]"},
+{"alias":"shared.countLabel.formatted","consumer":"web","pattern":"/list/[id]"},
 {"alias":"shared.deleteShare","consumer":"web","pattern":"/list/[id]"},
 {"alias":"shared.experienceSeries.latest","consumer":"web","pattern":"/list/[id]"},
 {"alias":"shared.experienceSeries.untitled","consumer":"web","pattern":"/list/[id]"},
