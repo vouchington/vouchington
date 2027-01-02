@@ -153,11 +153,12 @@ const fixtures = [
     defect: 'box content is 12px from its edge: text',
     broken: COLUMN(BOX('12px', '<p>text</p>')),
     // A button's label lines up through its negative margin, and a box in a box may be tighter.
+    // A badge is a label however wide it is.
     fixed: COLUMN(
-      BOX(
+      `${BOX(
         '16px',
         `<p>text</p><button style="border:0;margin-left:-8px;padding:0 8px">Act</button>${BOX('12px', 'small')}`,
-      ),
+      )}<div data-slot="badge" style="border:1px solid;padding:0 8px">label</div>`,
     ),
   },
   {

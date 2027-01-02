@@ -4,8 +4,8 @@
  * tell the two apart. Runs in the browser, so it is self-contained.
  *
  * The text is measured, not the padding, so a button whose negative margin lines its label up
- * counts as aligned. Rows of controls, such as tabs, and boxes narrower than most of the column
- * have spacing of their own.
+ * counts as aligned. Rows of controls, such as tabs, badges, and boxes narrower than most of the
+ * column have spacing of their own. A long badge can fill most of a phone's width.
  */
 export function readNarrowBoxes(main: Element): string[] {
   const GUTTER = 16
@@ -55,7 +55,7 @@ export function readNarrowBoxes(main: Element): string[] {
       if (!shown(child)) continue
       if (
         child.matches(
-          'a, button, label, input, textarea, select, pre, img, svg, video, iframe, nav, [role="menubar"], [role="tablist"], [role="group"]:not(fieldset), [role="search"]',
+          'a, button, label, input, textarea, select, pre, img, svg, video, iframe, nav, [role="menubar"], [role="tablist"], [role="group"]:not(fieldset), [role="search"], [data-slot="badge"]',
         )
       )
         continue
