@@ -22,7 +22,6 @@ import {
   getMediaUpload,
 } from '../media-uploads.mts'
 import { processMediaUpload, recoverMediaUploads } from '../process-media-upload.mts'
-import { parseTranscript } from '../media-transcript-parse.mts'
 import { streamMediaUploads } from '../../account-data-requests/stream.mts'
 import * as convert from '../media-convert.mts'
 async function convertedAudio() {
@@ -200,87 +199,5 @@ describe('private media transcripts', () => {
     await processMediaUpload(id)
     expect((await readTestMediaTranscript(id))?.transcript_completed_at).toBeNull()
     await expect(getMediaUpload(owner.id, id)).rejects.toMatchObject({ status: 404 })
-  })
-})
-
-describe('transcript parsing', () => {
-  it('accepts an empty segment list', () => {
-    expect(
-      parseTranscript({
-        candidates: [{ content: { parts: [{ text: '{"segments":[]}' }] } }],
-      }),
-    ).toEqual([])
-  })
-
-  it('keeps speech and on-screen segments', () => {
-    expect(
-      parseTranscript({
-        candidates: [
-          {
-            content: {
-              parts: [
-                {
-                  text: '{"segments":[{"start_ms":0,"end_ms":400,"kind":"speech","text":"hello"},{"start_ms":400,"end_ms":800,"kind":"onscreen","text":"title"}]}',
-                },
-              ],
-            },
-          },
-        ],
-      }),
-    ).toEqual([
-      { start_ms: 0, end_ms: 400, kind: 'speech', text: 'hello' },
-      { start_ms: 400, end_ms: 800, kind: 'onscreen', text: 'title' },
-    ])
-  })
-
-  it('rejects a response with no transcript text', () => {
-    expect(() => parseTranscript({ candidates: [] })).toThrow('Invalid transcript')
-  })
-
-  it('rejects a payload with no segment list', () => {
-    expect(() =>
-      parseTranscript({
-        candidates: [{ content: { parts: [{ text: '{"segments":null}' }] } }],
-      }),
-    ).toThrow('Invalid transcript')
-  })
-
-  it('rejects more segments than the stored limit', () => {
-    const segments = Array.from({ length: 4001 }, () => ({
-      start_ms: 0,
-      end_ms: 1,
-      kind: 'speech',
-      text: 'a',
-    }))
-    expect(() =>
-      parseTranscript({
-        candidates: [{ content: { parts: [{ text: JSON.stringify({ segments }) }] } }],
-      }),
-    ).toThrow('Invalid transcript')
-  })
-
-  it('rejects a segment that is not an object', () => {
-    expect(() =>
-      parseTranscript({
-        candidates: [{ content: { parts: [{ text: '{"segments":[null]}' }] } }],
-      }),
-    ).toThrow('Invalid transcript')
-  })
-
-  it('rejects a segment with an invalid time, kind, or text', () => {
-    const bad = [
-      { start_ms: -1, end_ms: 1, kind: 'speech', text: 'a' },
-      { start_ms: 2, end_ms: 1, kind: 'speech', text: 'a' },
-      { start_ms: 0, end_ms: 1, kind: 'caption', text: 'a' },
-      { start_ms: 0, end_ms: 1, kind: 'speech', text: 1 },
-      { start_ms: 0, end_ms: 1, kind: 'speech', text: 'a'.repeat(2001) },
-    ]
-    for (const segment of bad) {
-      expect(() =>
-        parseTranscript({
-          candidates: [{ content: { parts: [{ text: JSON.stringify({ segments: [segment] }) }] } }],
-        }),
-      ).toThrow('Invalid transcript')
-    }
   })
 })

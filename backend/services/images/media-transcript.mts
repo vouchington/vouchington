@@ -167,7 +167,7 @@ async function produceTranscript(
         responseJsonSchema: TRANSCRIPT_SCHEMA,
       },
     })
-    return parseTranscript(response)
+    return parseTranscript(response, getImagesWorkLimit('media_transcript_segments'))
   } finally {
     if ('fileData' in media) await deleteGcsObject(`media-transcripts/${id}`)
   }

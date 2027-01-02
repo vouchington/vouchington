@@ -32,6 +32,8 @@ export const backgroundWorkEntries2 = [
         'Transcribed media seconds overall in a rolling day. Transcription fails closed at the cap.',
       media_transcript_attempts:
         'Paid transcription attempts per upload. After the last one the upload stays unpublished.',
+      media_transcript_segments:
+        'Maximum transcript segments stored for one upload. A longer response is rejected.',
       cleanup_batch_size: 'Cleanup batch size for images processing.',
       deletion_page_size: 'Posts reset or updates admitted per image deletion page.',
       recovery_threshold_hours: 'Recovery threshold hours for images processing.',

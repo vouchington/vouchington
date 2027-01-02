@@ -5,7 +5,6 @@ export type TranscriptSegment = {
   text: string
 }
 
-export const TRANSCRIPT_MAX_SEGMENTS = 4000
 const MAX_TEXT = 2000
 
 export const TRANSCRIPT_PROMPT =
@@ -31,7 +30,7 @@ export const TRANSCRIPT_SCHEMA = {
   },
 }
 
-export function parseTranscript(response: unknown): TranscriptSegment[] {
+export function parseTranscript(response: unknown, maxSegments: number): TranscriptSegment[] {
   const text = geminiText(response)
   const parsed: unknown = JSON.parse(text)
   if (
@@ -41,7 +40,7 @@ export function parseTranscript(response: unknown): TranscriptSegment[] {
     !Array.isArray(parsed.segments)
   )
     throw new Error('Invalid transcript')
-  if (parsed.segments.length > TRANSCRIPT_MAX_SEGMENTS) throw new Error('Invalid transcript')
+  if (parsed.segments.length > maxSegments) throw new Error('Invalid transcript')
   return parsed.segments.map(segment => {
     if (!segment || typeof segment !== 'object') throw new Error('Invalid transcript')
     const start = (segment as TranscriptSegment).start_ms
