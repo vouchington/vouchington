@@ -59,6 +59,26 @@ export const optionMcpResultCases: readonly McpResultFixtureCase[] = [
     },
   },
   {
+    id: 'native.mcp.read-reference-data.platform-stats',
+    tool: 'read_reference_data',
+    arguments: { option: 'platform_stats', arguments: {} },
+    structuredContent: {
+      success: true,
+      topic_count: 1234,
+      rss_feed_count: 52,
+      post_count: 4567,
+      review_count: 333,
+      experience_count: 208,
+      hostname_count: 71,
+    },
+  },
+  {
+    id: 'native.mcp.read-community.list-item-counts',
+    tool: 'read_community',
+    arguments: { option: 'list_item_counts', arguments: { community_id: entityId } },
+    structuredContent: { success: true, topic: 6, rss_feed: 4, post: 9, url_hostname: 0, url: 3 },
+  },
+  {
     id: 'native.mcp.read-my-profile.bio',
     tool: 'read_my_profile',
     arguments: { option: 'bio', arguments: {} },
