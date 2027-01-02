@@ -20,7 +20,6 @@ import {
 import { getPostIds } from '@services/posts/search/get-ids'
 import { postListWithExperienceSeries } from '../../experience-series-response.mts'
 import { preparePostsSearchParams, resolvePostsSearchParams } from '@services/search-params'
-import { resolveHashtagTopicSearch } from '@services/search-params/hashtag-topic-search'
 import { VALID_FILTERABLE_POST_TYPES } from '@ts-shared/feed-capabilities'
 import { attachEnabledPostClaims } from '@services/moderation-claims'
 import { getBookmarksForEntityGroups } from '@services/bookmarks/get'
@@ -60,18 +59,6 @@ app.route('/api/v1/communities/:idOrSlug/posts').get(async (ctx: Context) => {
     },
   })
 
-  const hashtags = await resolveHashtagTopicSearch(ctx.query.q, { anonymous: !currentUser })
-  const pinFilter = {
-    hasHashtagFilter: hashtags.hasUnknown || hashtags.filters.length > 0,
-    textSearchQuery: hashtags.textSearchQuery,
-    topicIds: hashtags.topicIds,
-  }
-  const anonymousPublic = !currentUser && community.visibility === 'public'
-  const excludedPins = shouldExcludeCommunityPinnedPosts(pinFilter)
-    ? anonymousPublic
-      ? await getPinnedPostIdsCached({ communityId: community.id })
-      : await getPinnedPostIds(community.id, currentUser)
-    : []
   const prepared = preparePostsSearchParams({
     q: ctx.query.q,
     sort,
@@ -82,6 +69,17 @@ app.route('/api/v1/communities/:idOrSlug/posts').get(async (ctx: Context) => {
   const { shouldReturnEmpty, searchOptions } = await resolvePostsSearchParams(prepared, {
     anonymous: !currentUser,
   })
+  const pinFilter = {
+    hasHashtagFilter: shouldReturnEmpty || (searchOptions.hashtag_alias_ids?.length ?? 0) > 0,
+    textSearchQuery: searchOptions.text_search_query,
+    topicIds: searchOptions.universal_topic_ids ?? [],
+  }
+  const anonymousPublic = !currentUser && community.visibility === 'public'
+  const excludedPins = shouldExcludeCommunityPinnedPosts(pinFilter)
+    ? anonymousPublic
+      ? await getPinnedPostIdsCached({ communityId: community.id })
+      : await getPinnedPostIds(community.id, currentUser)
+    : []
   const options = {
     ...searchOptions,
     limit: anonymousPublic ? clampAnonLimit(searchOptions.limit) : searchOptions.limit,
