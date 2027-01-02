@@ -1,5 +1,5 @@
 import type { PrivateUser } from '@services/users/types'
-import { isAdminUser } from '@services/users'
+import { getNewsListingSidecars } from './news-caches.mts'
 import { indexById } from '@modules/utils'
 import { electionVotesMapToRecord } from '@modules/utils/collections'
 import {
@@ -8,10 +8,9 @@ import {
 } from '@services/entity-fetch'
 import { getBookmarkMapsForEntityGroups } from '@services/bookmarks/get'
 import { getRssFeedItemElectionVotesByUser } from '@services/elections-votes/rss-feed-item'
-import { getRssFeedItemEmbedsByItems, proxyThumbnailUrls } from '@services/rss-feed-items'
+import { proxyThumbnailUrls } from '@services/rss-feed-items'
 import { rssFeedItemResponse } from '@services/rss-feed-items/item-response'
 import { renderRssFeedItemContentHtml } from '@services/markdown/rss-feed-items'
-import { getRssFeedItemHackerNewsSummaries } from '@services/urls/hacker-news-sidecars'
 import { getStoryPageRelatedPosts } from './story-page-related-posts.mts'
 
 export async function hydrateStoryMemberPage(
@@ -25,8 +24,9 @@ export async function hydrateStoryMemberPage(
   ])
   const items = fetched.flatMap(item => (item ? [item] : []))
   const urlIds = [...new Set(items.map(item => item.url.id))]
+  const sidecars = getNewsListingSidecars(currentUser, Promise.resolve(items), !currentUser)
   const [embeds, related, viewer, content, hackerNewsReferences] = await Promise.all([
-    getRssFeedItemEmbedsByItems(items, {}, isAdminUser(currentUser) ? 'administrator' : 'public'),
+    sidecars.rss_feed_item_embeds,
     getStoryPageRelatedPosts(currentUser, storyId, urlIds),
     currentUser
       ? getStoryPageViewerSidecars(
@@ -36,7 +36,7 @@ export async function hydrateStoryMemberPage(
         )
       : { bookmarks: {}, election_votes: {}, rss_feed_bookmarks: {} },
     renderRssFeedItemContentHtml(items),
-    getRssFeedItemHackerNewsSummaries(items),
+    sidecars.rss_feed_item_hacker_news_references,
   ])
   return {
     rss_feed_items: indexById(items.map(rssFeedItemResponse)),

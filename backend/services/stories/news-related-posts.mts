@@ -4,7 +4,7 @@ import { getRssFeedItemByIdCachedBatch } from '@services/entity-fetch'
 import { getPostIdsByUrlIds } from '@services/posts/search/get-posts-by-url-ids'
 import { getAnonymousPostRowsByIdsCached } from '@services/posts/anonymous-snapshot'
 
-const getRelatedIdsCached = createSearchCache(
+export const getRelatedIdsCached = createSearchCache(
   'news_related_posts_anon',
   ({ urlIds }: { urlIds: string[] }) => getPostIdsByUrlIds(null, urlIds),
 )

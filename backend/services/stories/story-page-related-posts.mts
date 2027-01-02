@@ -1,6 +1,7 @@
 import type { PrivateUser } from '@services/users/types'
 import { indexById } from '@modules/utils'
 import { getPostByAnyCachedBatch, getPostMetricsByAnyCachedBatch } from '@services/entity-fetch'
+import { getRelatedIdsCached } from './news-related-posts.mts'
 import { getPostIdsByUrlIds } from '@services/posts/search/get-posts-by-url-ids'
 import { labelAndMaskPosts } from '@services/content-provenance'
 import { getVisiblePostStoryIdsByStoryIds } from './get-post-stories.mts'
@@ -12,7 +13,7 @@ export async function getStoryPageRelatedPosts(
   urlIds: string[],
 ) {
   const [related_posts_by_url_id, story_post_ids] = await Promise.all([
-    getPostIdsByUrlIds(currentUser, urlIds),
+    currentUser ? getPostIdsByUrlIds(currentUser, urlIds) : getRelatedIdsCached({ urlIds }),
     getVisiblePostStoryIdsByStoryIds(currentUser, [storyId]),
   ])
   const postIds = [

@@ -472,10 +472,10 @@
   },
   "GET /api/v1/stories/:id": {
     "cold": 9,
-    "warm": 4,
-    "reason": "Uncached reads via getStoryById, getStoryMemberPagesBatch, getRssFeedItemEmbedsByItems, getPostIdsByUrlIds",
+    "warm": 2,
+    "reason": "Read the current story and eligible members via getStoryById and getStoryMemberPagesBatch. Fill anonymous embeds from the primary after legal invalidation.",
     "httpCache": "public",
-    "coldPrimary": 4,
+    "coldPrimary": 5,
     "isolation": { "owned": "Fixture id path parameter" }
   },
   "GET /api/v1/topics": {
