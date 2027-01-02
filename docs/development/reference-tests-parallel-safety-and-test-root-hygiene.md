@@ -128,10 +128,12 @@ clients.
 
 The leak check itself does not count an idle client of a registered pool. A pool
 opens connections when queries run in parallel and keeps them for reuse, up to its
-size limit, so their number says nothing about a leak. The `baseline` and `current`
-values in a failure leave these sockets out and can be lower than the history
-totals. Clients that were never returned, sockets that no registered pool owns and
-other resource types still count.
+size limit, so their number says nothing about a leak. The same holds for a
+connection to the AWS Emulator that a client's HTTP agent lists as free. The
+`baseline` and `current` values in a failure leave these sockets out and can be
+lower than the history totals. Pool clients that were never returned, emulator
+responses that were never read, all other sockets and other resource types still
+count.
 
 The consecutive sample counts group currently active sockets by their latest
 PostgreSQL ownership. Each column counts identities seen in at least that many
