@@ -2268,6 +2268,47 @@
       "source": "backend/api/v1/admin/classifiers/human-vote-comparison.mts",
       "statusKnowledge": "default"
     },
+    "GET:/api/v1/admin/fediverse/instances/:id/integration-status": {
+      "bodyKind": "content",
+      "hash": "8806a76fc5174c93e9596d42b26115ad2a43e6a5defe04de5dc6256010c99463",
+      "mediaType": "application/json",
+      "mediaTypeKnowledge": "known",
+      "method": "GET",
+      "routeTemplate": "/api/v1/admin/fediverse/instances/:id/integration-status",
+      "schema": {
+        "definitions": {},
+        "root": {
+          "additionalProperties": false,
+          "properties": {
+            "integration_status": {
+              "required": true,
+              "schema": {
+                "type": "union",
+                "variants": [
+                  {
+                    "type": "literal",
+                    "value": "allowed"
+                  },
+                  {
+                    "type": "literal",
+                    "value": "blocked"
+                  }
+                ]
+              }
+            },
+            "topic_id": {
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            }
+          },
+          "type": "object"
+        }
+      },
+      "source": "backend/api/v1/fediverse/instance.mts",
+      "statusKnowledge": "default"
+    },
     "GET:/api/v1/admin/landing-pages/:pageId": {
       "bodyKind": "content",
       "hash": "be2f40671c0c88dc1326e2ba31025694b73a9b6d1f85afcc48ac2233c176d970",
@@ -126984,6 +127025,30 @@
       },
       "route": {
         "routeTemplate": "/api/v1/fediverse/instances"
+      },
+      "source": {
+        "caseFile": "backend/test-helpers/api-fixtures/swift-cases.mts"
+      },
+      "status": 200
+    },
+    {
+      "auth": "fixture-admin",
+      "backendResponseContractKey": "GET:/api/v1/admin/fediverse/instances/:id/integration-status",
+      "bodyFile": "responses/native.fediverse.instance.integration-status.json",
+      "consumers": ["swift-core", "dotnet-core"],
+      "id": "native.fediverse.instance.integration-status",
+      "method": "GET",
+      "migratedFrom": [],
+      "path": "/api/v1/admin/fediverse/instances/00000000-0000-7000-8000-00000000f001/integration-status",
+      "responseSchema": {
+        "hash": "981f6efdd2df9ad816cc1fef11acb0907c0fe3fb9a211c135117f8b3683247d0",
+        "key": "native.fediverse.instance.integration-status"
+      },
+      "route": {
+        "pathParams": {
+          "id": "00000000-0000-7000-8000-00000000f001"
+        },
+        "routeTemplate": "/api/v1/admin/fediverse/instances/:id/integration-status"
       },
       "source": {
         "caseFile": "backend/test-helpers/api-fixtures/swift-cases.mts"

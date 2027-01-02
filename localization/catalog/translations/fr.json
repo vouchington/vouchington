@@ -7957,6 +7957,8 @@
 {"id":"copy.shared.moderation.approvalConflict","value":"La réponse a changé ou a déjà été approuvée. Vérifiez à nouveau la réponse actuelle."},
 {"id":"copy.shared.moderation.deletedCommunity","value":"Communauté supprimée"},
 {"id":"copy.shared.moderation.deletedContent","value":"Contenu supprimé"},
+{"id":"copy.shared.moderation.federationAllowed","value":"Fédération autorisée"},
+{"id":"copy.shared.moderation.federationBlocked","value":"Fédération bloquée"},
 {"id":"copy.shared.moderation.privateContent","value":"Contenu privé"},
 {"id":"copy.shared.modmail.replyRejected","value":"Cette conversation a été résolue. Votre réponse n’a pas été envoyée."},
 {"id":"copy.shared.navigation.community","value":"Navigation de la communauté"},

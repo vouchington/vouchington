@@ -122,6 +122,9 @@ export const authAndFediverseEndpointRegistry = {
   'native.fediverse.instances.empty': endpoint('/api/v1/fediverse/instances', {
     q: 'no-match-fixture-query',
   }),
+  'native.fediverse.instance.integration-status': endpoint(
+    '/api/v1/admin/fediverse/instances/00000000-0000-7000-8000-00000000f001/integration-status',
+  ),
   'native.fediverse.instance.slug': endpoint('/api/v1/fediverse/instances/social-example'),
   'native.fediverse.instance.uuid': endpoint(
     '/api/v1/fediverse/instances/00000000-0000-7000-8000-00000000f003',

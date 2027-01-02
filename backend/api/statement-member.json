@@ -44,6 +44,10 @@
     "warm": 2,
     "isolation": { "owned": "Fixture federated user ID" }
   },
+  "GET /api/v1/admin/fediverse/instances/:id/integration-status": {
+    "exempt": "Outside the member role permissions",
+    "isolation": { "global": "No request is made for this exempt route" }
+  },
   "GET /api/v1/admin/ai-costs": {
     "exempt": "Outside the member role permissions",
     "isolation": { "global": "No request is made for this exempt route" }

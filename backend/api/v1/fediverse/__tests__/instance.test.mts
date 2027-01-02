@@ -69,7 +69,7 @@ describe('GET /api/v1/fediverse/instances/:id', () => {
   })
 })
 
-describe('POST /api/v1/fediverse/instances/:id/integration-changes', () => {
+describe('Fediverse instance integration decisions', () => {
   let admin: PrivateUser
   let member: PrivateUser
 
@@ -88,6 +88,48 @@ describe('POST /api/v1/fediverse/instances/:id/integration-changes', () => {
     await insertTestFediverseInstanceExtension({ topicId: topic.id })
     return topic.id
   }
+
+  it('limits status reads to administrators before resolving the instance', async () => {
+    const topicId = await createTestInstanceTopic('admin-read')
+    const url = `/api/v1/admin/fediverse/instances/${topicId}/integration-status`
+    await createRequest().get(url).expect(401)
+    const moderator = await createTestUser({ extraRoles: ['moderator'] })
+    for (const viewer of [member, moderator]) {
+      const request = createRequest()
+      await request.authenticateAs(viewer)
+      await request.get(url).expect(403)
+      await request.get('/api/v1/admin/fediverse/instances/invalid/integration-status').expect(403)
+    }
+    const request = createRequest()
+    await request.authenticateAs(admin)
+    await request.get('/api/v1/admin/fediverse/instances/invalid/integration-status').expect(422)
+    const other = await createTestTopic({ user: admin })
+    await request
+      .get(`/api/v1/admin/fediverse/instances/${other.id}/integration-status`)
+      .expect(404)
+  })
+
+  it('reads current decisions privately without exposing reasons or changing public attributes', async () => {
+    const topicId = await createTestInstanceTopic('private-status')
+    const url = `/api/v1/admin/fediverse/instances/${topicId}/integration-status`
+    const detail = `/api/v1/fediverse/instances/${topicId}`
+    const request = createRequest()
+    await request.authenticateAs(admin)
+    const initial = await request.get(url).expect(200)
+    expect(initial.body).toEqual({ topic_id: topicId, integration_status: 'allowed' })
+    for (const status of ['blocked', 'allowed']) {
+      await request
+        .post(`${detail}/integration-changes`)
+        .send({ integration_status: status, reason: 'private decision' })
+        .expect(200)
+      const response = await request.get(url).expect(200)
+      expect(response.body).toEqual({ topic_id: topicId, integration_status: status })
+      expect(response.headers['cache-control']).toContain('no-store')
+      const publicResponse = await createRequest().get(detail).expect(200)
+      expect(publicResponse.body.fediverse_instance).not.toHaveProperty('integration_status')
+      expect(publicResponse.body).not.toHaveProperty('integration_status')
+    }
+  })
 
   it('rejects a non-administrator and leaves the stored status unchanged', async () => {
     const topicId = await createTestInstanceTopic('route-forbidden')

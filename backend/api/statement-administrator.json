@@ -44,6 +44,11 @@
     "warm": 2,
     "isolation": { "owned": "Fixture federated user ID" }
   },
+  "GET /api/v1/admin/fediverse/instances/:id/integration-status": {
+    "cold": 2,
+    "warm": 1,
+    "isolation": { "owned": "Fixture instance topic ID" }
+  },
   "GET /api/v1/admin/ai-costs": {
     "cold": 2,
     "warm": 1,
