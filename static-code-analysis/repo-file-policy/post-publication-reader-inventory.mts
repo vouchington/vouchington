@@ -112,7 +112,9 @@ async function validateImplementedComposition(
 ): Promise<string[]> {
   const errors: string[] = []
   const content = ctx.readTrackedFile?.(row.path)
-  if (content === null || content === undefined) return errors
+  if (content === null || content === undefined) {
+    return [`${INVENTORY_PATH}: unable to read implemented reader ${row.path}`]
+  }
   const requiredSymbolGroups = {
     'anonymous-snapshot-sql': [
       'buildDirectPostEligibilityFilter',

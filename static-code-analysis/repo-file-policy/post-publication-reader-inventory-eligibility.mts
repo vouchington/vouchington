@@ -61,3 +61,36 @@ export function protectedReader(
 function qualifiedColumn(column: PostgresSqlQueryColumn, name: string): boolean {
   return column.name.parts.length === 2 && column.name.parts[1]?.identity === name
 }
+
+type ReaderCall = { annotation: string | null; line: number; sqlText: string | null }
+type ReaderVariant = {
+  kind: string
+  start: number
+  sqlText: string | null
+  condition?: { parameter: string; declarationStart: number; value: boolean }
+}
+
+/** Identify the one execution allowed to read the landing-page owner's private posts. */
+export function landingPageOwnerCall(
+  fileName: string,
+  calls: readonly ReaderCall[],
+  sqlOutputs: readonly ReaderVariant[],
+): ReaderCall | undefined {
+  if (fileName !== 'backend/services/my/landing-pages/item-lookups.mts') return undefined
+  const reviews = calls.filter(call => call.annotation === 'getReviewsByIds')
+  const variants = sqlOutputs.filter(
+    output => output.kind === 'executed' && reviews.some(call => call.sqlText === output.sqlText),
+  )
+  const owner = variants.find(output => output.condition?.value === false)
+  const visible = variants.find(output => output.condition?.value === true)
+  const hasOwnerBranch =
+    reviews.length === 2 &&
+    reviews[0]!.line === reviews[1]!.line &&
+    variants.length === 2 &&
+    owner?.condition?.parameter === 'publicOnly' &&
+    visible?.condition?.parameter === 'publicOnly' &&
+    owner.condition.declarationStart === visible.condition.declarationStart &&
+    owner.start === visible.start &&
+    owner.sqlText !== visible.sqlText
+  return hasOwnerBranch ? reviews.find(call => call.sqlText === owner.sqlText) : undefined
+}

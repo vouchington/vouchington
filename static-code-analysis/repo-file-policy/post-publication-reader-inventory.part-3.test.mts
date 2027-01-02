@@ -37,18 +37,41 @@ read(query)`
     expect(errors).toEqual([])
   })
 
-  it('allows one unfiltered posts alias across both variants of the landing-page lookup', async () => {
+  it('reports a tracked reader that cannot be read', async () => {
+    const ctx = makeContext({
+      version: 1,
+      canonical_builder: canonicalBuilder,
+      implemented: [{ path: 'backend/direct.mts', classification: 'public-view' }],
+      classified_exceptions: [],
+    })
+    const errors = await checkPostPublicationReaderInventory({
+      ...ctx,
+      readTrackedFile: path =>
+        path === 'backend/direct.mts' ? null : (ctx.readTrackedFile?.(path) ?? null),
+    })
+    expect(errors).toEqual([
+      `${inventoryPath}: unable to read implemented reader backend/direct.mts`,
+    ])
+  })
+
+  it('allows an unfiltered post only in the owner branch of the landing-page lookup', async () => {
     const path = 'backend/services/my/landing-pages/item-lookups.mts'
     const source = `import sql from 'sql-template-strings'
 import { read } from '@data-stores/psql'
+function lookup(publicOnly: boolean) {
 const query = sql\`/* getReviewsByIds */ SELECT p.id FROM posts p WHERE p.created_by_id = $1\`
 if (publicOnly) query.append(sql\` AND EXISTS (
   SELECT 1 FROM view_public_post_eligibility eligibility WHERE eligibility.post_id = p.id
 )\`)
 const fragment = sql\` UNION ALL SELECT id FROM posts\`
-read(query)`
+read(query)
+}`
     expect(await publicViewError(path, source)).toBeUndefined()
     const error = 'must compose view_public_post_eligibility'
+    expect(await publicViewError(path, source.replace('if (publicOnly)', 'if (!publicOnly)'))).toBe(
+      error,
+    )
+    expect(await publicViewError(path, source.replaceAll('publicOnly', 'other'))).toBe(error)
     expect(await publicViewError('backend/other.mts', source)).toBe(error)
     const unsafe = source.replace('read(query)', 'query.append(fragment); read(query)')
     expect(await publicViewError(path, unsafe)).toBe(error)
