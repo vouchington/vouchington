@@ -20,7 +20,10 @@ vi.mock(
     }) as unknown as typeof import('@/components/posts/post-detail-tabs'),
 )
 
-async function renderDiscussion(currentUser: { id: string; roles: string[] } | null) {
+async function renderDiscussion(
+  currentUser: { id: string; roles: string[] } | null,
+  capped = false,
+) {
   render(
     await renderPostDiscussion(
       {
@@ -33,7 +36,7 @@ async function renderDiscussion(currentUser: { id: string; roles: string[] } | n
       {
         currentUser: currentUser as never,
         t: await getTranslations(),
-        metrics: { count: { descendants: 1000 } } as never,
+        metrics: { count: { descendants: 1000 }, count_capped: { descendants: capped } } as never,
       },
     ),
   )
@@ -43,6 +46,10 @@ async function renderDiscussion(currentUser: { id: string; roles: string[] } | n
 describe('renderPostDiscussion comments heading', () => {
   it('carries the comment count when Comments would be the only tab', async () => {
     await expect(renderDiscussion(null)).resolves.toBe('Comments (1,000)')
+  })
+
+  it('shows a capped comment count as a minimum', async () => {
+    await expect(renderDiscussion(null, true)).resolves.toBe('Comments (1K+)')
   })
 
   it('is left alone for a viewer who gets the tab bar', async () => {

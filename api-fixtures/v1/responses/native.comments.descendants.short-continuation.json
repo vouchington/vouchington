@@ -98,9 +98,17 @@
         "follow": 0,
         "save": 0
       },
+      "bookmarks_capped": {
+        "follow": false,
+        "save": false
+      },
       "count": {
         "children": 1,
         "descendants": 0
+      },
+      "count_capped": {
+        "children": false,
+        "descendants": false
       },
       "id": "70000000-0000-7000-8000-000000005431",
       "updated_at": "2026-01-01T00:00:00Z"
@@ -111,9 +119,17 @@
         "follow": 0,
         "save": 0
       },
+      "bookmarks_capped": {
+        "follow": false,
+        "save": false
+      },
       "count": {
         "children": 1,
         "descendants": 0
+      },
+      "count_capped": {
+        "children": false,
+        "descendants": false
       },
       "id": "70000000-0000-7000-8000-000000005434",
       "updated_at": "2026-01-01T00:00:00Z"

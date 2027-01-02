@@ -119,6 +119,8 @@ describe('GET /api/v1/posts/:idOrSlug metrics cache', () => {
       count: { descendants: 41, children: 7 },
       updated_at: new Date('2026-01-02T03:04:05.000Z'),
       bookmarks: { follow: 0, save: 0 },
+      count_capped: { descendants: false, children: false },
+      bookmarks_capped: { follow: false, save: false },
     }
     await caches.post_metrics.set(postId, cachedMetrics)
 

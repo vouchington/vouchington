@@ -247,9 +247,17 @@
         "follow": 0,
         "save": 0
       },
+      "bookmarks_capped": {
+        "follow": false,
+        "save": false
+      },
       "count": {
         "children": 1,
         "descendants": 2
+      },
+      "count_capped": {
+        "children": false,
+        "descendants": false
       },
       "id": "bounded-ancestor-comment-2",
       "updated_at": "2026-01-01T00:00:00Z"
@@ -260,9 +268,17 @@
         "follow": 0,
         "save": 0
       },
+      "bookmarks_capped": {
+        "follow": false,
+        "save": false
+      },
       "count": {
         "children": 2,
         "descendants": 3
+      },
+      "count_capped": {
+        "children": false,
+        "descendants": false
       },
       "id": "bounded-ancestor-comment-3",
       "updated_at": "2026-01-01T00:00:00Z"
@@ -273,9 +289,17 @@
         "follow": 0,
         "save": 0
       },
+      "bookmarks_capped": {
+        "follow": false,
+        "save": false
+      },
       "count": {
         "children": 3,
         "descendants": 4
+      },
+      "count_capped": {
+        "children": false,
+        "descendants": false
       },
       "id": "bounded-ancestor-comment-4",
       "updated_at": "2026-01-01T00:00:00Z"
@@ -286,9 +310,17 @@
         "follow": 0,
         "save": 0
       },
+      "bookmarks_capped": {
+        "follow": false,
+        "save": false
+      },
       "count": {
         "children": 4,
         "descendants": 5
+      },
+      "count_capped": {
+        "children": false,
+        "descendants": false
       },
       "id": "bounded-ancestor-comment-5",
       "updated_at": "2026-01-01T00:00:00Z"
@@ -299,9 +331,17 @@
         "follow": 0,
         "save": 0
       },
+      "bookmarks_capped": {
+        "follow": false,
+        "save": false
+      },
       "count": {
         "children": 5,
         "descendants": 6
+      },
+      "count_capped": {
+        "children": false,
+        "descendants": false
       },
       "id": "bounded-ancestor-comment-6",
       "updated_at": "2026-01-01T00:00:00Z"
@@ -312,9 +352,17 @@
         "follow": 0,
         "save": 0
       },
+      "bookmarks_capped": {
+        "follow": false,
+        "save": false
+      },
       "count": {
         "children": 6,
         "descendants": 7
+      },
+      "count_capped": {
+        "children": false,
+        "descendants": false
       },
       "id": "bounded-ancestor-comment-7",
       "updated_at": "2026-01-01T00:00:00Z"
@@ -325,9 +373,17 @@
         "follow": 0,
         "save": 0
       },
+      "bookmarks_capped": {
+        "follow": false,
+        "save": false
+      },
       "count": {
         "children": 0,
         "descendants": 1
+      },
+      "count_capped": {
+        "children": false,
+        "descendants": false
       },
       "id": "bounded-ancestor-root",
       "updated_at": "2026-01-01T00:00:00Z"

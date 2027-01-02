@@ -72,3 +72,20 @@ export const bookmarkedPosts = {
   [topLevelComment.id]: { save: true },
   [nestedComment.id]: { save: true },
 }
+
+/** A post's metrics sidecar; `capped` marks every count as a minimum. */
+export function postMetrics(
+  id: string,
+  [descendants, children, follow, save]: readonly [number, number, number, number],
+  capped = false,
+) {
+  return {
+    __entity_type: 'post_metrics',
+    id,
+    count: { descendants, children },
+    bookmarks: { follow, save },
+    count_capped: { descendants: capped, children: capped },
+    bookmarks_capped: { follow: capped, save: capped },
+    updated_at: timestamp,
+  }
+}

@@ -7,13 +7,15 @@ import { postTagTabs } from '@/components/tags/tag-relation-configs'
 import { isCommentsTabAlone } from './post-detail-tab-visibility'
 import { Button } from '@/components/ui/button'
 import { useUiLocale } from '@/lib/i18n/ui-locale-context'
-import { formatNumber } from '@ts-shared/utils/format'
+import { formatCappedCount } from '@/lib/users/format-capped-count'
 import { useTranslations } from '@/lib/i18n/use-translations'
 
 interface PostDetailTabsProps {
   activeTab: 'comments' | 'manage-tags'
   /** Null for a post with no comments section, which leaves out the Comments tab. */
   commentCount: number | null
+  /** True shows the count as a minimum, such as "1K+". */
+  commentCountCapped?: boolean
   postType: string
   postId: string
   isAuthenticated: boolean
@@ -23,6 +25,7 @@ interface PostDetailTabsProps {
 export function PostDetailTabs({
   activeTab,
   commentCount,
+  commentCountCapped = false,
   postType,
   postId,
   isAuthenticated,
@@ -44,7 +47,7 @@ export function PostDetailTabs({
           data-pw='post-detail-tab-comments'
         >
           {t('extracted.posts.postDetailTabs.commentsCount_147198f2', {
-            count: formatNumber(commentCount, uiLocale),
+            count: formatCappedCount(commentCount, commentCountCapped, uiLocale),
           })}
         </Link>
       ),

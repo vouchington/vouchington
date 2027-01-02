@@ -19,6 +19,7 @@ export interface CommentNodeData {
   isSaving?: boolean | undefined
   /** Public-eligible direct reply count; the loaded `children` can be fewer. */
   childrenCount?: number | undefined
+  childrenCountCapped?: boolean | undefined
 }
 
 /**
@@ -114,6 +115,7 @@ export function buildCommentNodeData(
     bookmarks: options.bookmarks?.[comment.id],
     isSaving: options.savingIds?.has(comment.id),
     childrenCount: options.metrics?.[comment.id]?.count.children,
+    childrenCountCapped: options.metrics?.[comment.id]?.count_capped.children,
   }
 }
 

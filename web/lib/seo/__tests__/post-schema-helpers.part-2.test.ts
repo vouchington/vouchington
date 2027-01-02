@@ -38,6 +38,8 @@ describe('post-schema-helpers', () => {
           follow: 5,
           save: 8,
         },
+        count_capped: { descendants: false, children: false },
+        bookmarks_capped: { follow: false, save: false },
       }
 
       const stats = buildInteractionStats(undefined, metrics)
@@ -45,6 +47,19 @@ describe('post-schema-helpers', () => {
         upvotes: undefined,
         commentCount: 15,
       })
+    })
+
+    it('leaves out a capped comment count, which is only a minimum', () => {
+      const stats = buildInteractionStats(undefined, {
+        __entity_type: 'post_metrics',
+        id: 'metrics1',
+        count: { descendants: 1000, children: 10 },
+        count_capped: { descendants: true, children: false },
+        updated_at: '2026-03-01T00:00:00.000Z',
+        bookmarks: { follow: 5, save: 8 },
+        bookmarks_capped: { follow: false, save: false },
+      })
+      expect(stats?.commentCount).toBeUndefined()
     })
 
     it('builds complete stats from both election and metrics', () => {
@@ -68,6 +83,8 @@ describe('post-schema-helpers', () => {
           follow: 5,
           save: 8,
         },
+        count_capped: { descendants: false, children: false },
+        bookmarks_capped: { follow: false, save: false },
       }
 
       const stats = buildInteractionStats(election, metrics)
@@ -98,6 +115,8 @@ describe('post-schema-helpers', () => {
           follow: 0,
           save: 0,
         },
+        count_capped: { descendants: false, children: false },
+        bookmarks_capped: { follow: false, save: false },
       }
 
       const stats = buildInteractionStats(election, metrics)

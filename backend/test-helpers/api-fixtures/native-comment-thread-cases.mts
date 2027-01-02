@@ -1,4 +1,4 @@
-import { pageInfo, timestamp } from './data.mts'
+import { pageInfo } from './data.mts'
 import { encodeScopedUuidCursor } from '@modules/pagination'
 import {
   anonymousComment,
@@ -12,6 +12,7 @@ import {
   markdownToHtml,
   nestedCommentElection,
   nestedCommentVote,
+  postMetrics,
   rootPostElection,
   rootPostVote,
   topLevelCommentElection,
@@ -19,6 +20,27 @@ import {
 } from './native-comment-thread-sidecars.mts'
 import { predecessorIssue } from './predecessor-issue.mts'
 import type { ApiFixtureCase } from './types.mts'
+const postDetailBody = {
+  post: {
+    ...rootPost,
+    can_edit_content: true,
+    can_delete: true,
+    can_lock: true,
+  },
+  html: '<p>Root post markdown</p>',
+  author_aside: {
+    about_html: '',
+    lingua_rs_detected_language: null,
+    profile_links: [],
+    is_following: false,
+  },
+  post_metrics: postMetrics(rootPost.id, [3, 2, 0, 1]),
+  post_election: rootPostElection,
+  election_vote: rootPostVote,
+  bookmarks: {
+    [rootPost.id]: { save: true },
+  },
+}
 export const nativeCommentThreadApiFixtureCases: ApiFixtureCase[] = [
   {
     id: 'native.comments.post-detail.default',
@@ -30,35 +52,27 @@ export const nativeCommentThreadApiFixtureCases: ApiFixtureCase[] = [
     },
     auth: 'fixture-user',
     status: 200,
-    body: {
-      post: {
-        ...rootPost,
-        can_edit_content: true,
-        can_delete: true,
-        can_lock: true,
-      },
-      html: '<p>Root post markdown</p>',
-      author_aside: {
-        about_html: '',
-        lingua_rs_detected_language: null,
-        profile_links: [],
-        is_following: false,
-      },
-      post_metrics: {
-        __entity_type: 'post_metrics',
-        id: rootPost.id,
-        count: { descendants: 3, children: 2 },
-        bookmarks: { follow: 0, save: 1 },
-        updated_at: timestamp,
-      },
-      post_election: rootPostElection,
-      election_vote: rootPostVote,
-      bookmarks: {
-        [rootPost.id]: { save: true },
-      },
-    },
+    body: postDetailBody,
     consumers: ['swift-core', 'swift-ui', 'dotnet-core'],
     migratedFrom: [predecessorIssue(6573)],
+  },
+  {
+    id: 'native.comments.post-detail.capped-metrics',
+    pending: true,
+    method: 'GET',
+    path: `/api/v1/posts/${rootPost.slug}`,
+    route: {
+      routeTemplate: '/api/v1/posts/:postIdOrSlug',
+      pathParams: { postIdOrSlug: rootPost.slug },
+    },
+    auth: 'fixture-user',
+    status: 200,
+    body: {
+      ...postDetailBody,
+      post_metrics: postMetrics(rootPost.id, [1000, 1000, 1000, 1000], true),
+    },
+    consumers: ['swift-core', 'swift-ui', 'dotnet-core'],
+    migratedFrom: ['backend/services/posts/metrics-batch.mts'],
   },
   {
     id: 'native.comments.descendants.default',
@@ -92,27 +106,9 @@ export const nativeCommentThreadApiFixtureCases: ApiFixtureCase[] = [
         [anonymousComment.id]: anonymousComment,
       },
       posts_metrics: {
-        [topLevelComment.id]: {
-          __entity_type: 'post_metrics',
-          id: topLevelComment.id,
-          count: { descendants: 1, children: 1 },
-          bookmarks: { follow: 0, save: 1 },
-          updated_at: timestamp,
-        },
-        [nestedComment.id]: {
-          __entity_type: 'post_metrics',
-          id: nestedComment.id,
-          count: { descendants: 0, children: 0 },
-          bookmarks: { follow: 0, save: 1 },
-          updated_at: timestamp,
-        },
-        [anonymousComment.id]: {
-          __entity_type: 'post_metrics',
-          id: anonymousComment.id,
-          count: { descendants: 0, children: 0 },
-          bookmarks: { follow: 0, save: 0 },
-          updated_at: timestamp,
-        },
+        [topLevelComment.id]: postMetrics(topLevelComment.id, [1, 1, 0, 1]),
+        [nestedComment.id]: postMetrics(nestedComment.id, [0, 0, 0, 1]),
+        [anonymousComment.id]: postMetrics(anonymousComment.id, [0, 0, 0, 0]),
       },
       post_elections: {
         [topLevelComment.id]: topLevelCommentElection,
@@ -153,27 +149,9 @@ export const nativeCommentThreadApiFixtureCases: ApiFixtureCase[] = [
         [nestedComment.id]: { ...nestedComment, comment_fold_reason: 'muted' },
       },
       posts_metrics: {
-        [rootPost.id]: {
-          __entity_type: 'post_metrics',
-          id: rootPost.id,
-          count: { descendants: 3, children: 2 },
-          bookmarks: { follow: 0, save: 1 },
-          updated_at: timestamp,
-        },
-        [topLevelComment.id]: {
-          __entity_type: 'post_metrics',
-          id: topLevelComment.id,
-          count: { descendants: 1, children: 1 },
-          bookmarks: { follow: 0, save: 1 },
-          updated_at: timestamp,
-        },
-        [nestedComment.id]: {
-          __entity_type: 'post_metrics',
-          id: nestedComment.id,
-          count: { descendants: 0, children: 0 },
-          bookmarks: { follow: 0, save: 1 },
-          updated_at: timestamp,
-        },
+        [rootPost.id]: postMetrics(rootPost.id, [3, 2, 0, 1]),
+        [topLevelComment.id]: postMetrics(topLevelComment.id, [1, 1, 0, 1]),
+        [nestedComment.id]: postMetrics(nestedComment.id, [0, 0, 0, 1]),
       },
       communities: {},
       election_votes: {

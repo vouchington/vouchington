@@ -12,6 +12,8 @@ import { userTabForPostType } from '@/lib/links/entity-href'
 import type { MouseEvent, ReactNode, Ref } from 'react'
 import type { CommentNodeData } from './comment-tree-utils'
 import { useTranslations } from '@/lib/i18n/use-translations'
+import { useUiLocale } from '@/lib/i18n/ui-locale-context'
+import { formatCappedCount } from '@/lib/users/format-capped-count'
 import type { ReportMenuKebab as ReportMenuKebabComponent } from '@/components/shared/report-menu-item'
 
 const ReportMenuKebab = dynamic<Parameters<typeof ReportMenuKebabComponent>[0]>(
@@ -40,6 +42,7 @@ const stopCommentHeaderLinkClickPropagation = (e: MouseEvent<HTMLAnchorElement>)
 
 export function CommentNodeHeader({ toggleRef, ...props }: CommentNodeHeaderProps) {
   const t = useTranslations()
+  const uiLocale = useUiLocale()
   const { election, post } = props.node
   const toggleComment = () => props.onToggleCollapse(post.id)
   return (
@@ -106,9 +109,15 @@ export function CommentNodeHeader({ toggleRef, ...props }: CommentNodeHeaderProp
               })}{' '}
             </>
           )}
-          {t('extracted.comments.commentNodeHeader.childrenCount_8f9bff0a', {
-            count: props.childrenCount,
-          })}
+          {props.node.childrenCountCapped
+            ? t('shared.countLabel.formatted', {
+                count: props.childrenCount,
+                formattedCount: formatCappedCount(props.childrenCount, true, uiLocale),
+                unit: 'reply',
+              })
+            : t('extracted.comments.commentNodeHeader.childrenCount_8f9bff0a', {
+                count: props.childrenCount,
+              })}
         </span>
       )}
       {props.reportEntityId || props.trailing ? (

@@ -83,9 +83,17 @@
       "follow": 0,
       "save": 1
     },
+    "bookmarks_capped": {
+      "follow": false,
+      "save": false
+    },
     "count": {
       "children": 0,
       "descendants": 0
+    },
+    "count_capped": {
+      "children": false,
+      "descendants": false
     },
     "id": "recommendation-1",
     "updated_at": "2026-07-14T00:00:00Z"

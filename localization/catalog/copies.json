@@ -7628,7 +7628,7 @@
 {"descriptor":null,"id":"copy.shared.cooldown.continue"},
 {"descriptor":null,"id":"copy.shared.cooldown.wait"},
 {"descriptor":{"cases":["action","alias","appeal","candidate","click","conversation","domain","email","field","hostname","image","item","key","link","member","message","moderator","note","participant","page","post","positiveVote","negativeVote","prefix","loadedReport","queueItem","listItem","report","reporter","comment","view","rating","review","discussion","result","signup","source","topic","url","user","visit","visitor","dispute","sentence","star","word"],"kind":"select-plural","numberParameters":["count"],"selectParameter":"unit","valueParameter":"count"},"id":"copy.shared.countLabel.format"},
-{"descriptor":{"cases":["review","discussion","comment"],"kind":"select-plural","numberParameters":[],"selectParameter":"unit","valueParameter":"count"},"id":"copy.shared.countLabel.formatted"},
+{"descriptor":{"cases":["review","discussion","comment","reply"],"kind":"select-plural","numberParameters":[],"selectParameter":"unit","valueParameter":"count"},"id":"copy.shared.countLabel.formatted"},
 {"descriptor":{"kind":"plural","numberParameters":["count"],"valueParameter":"count"},"id":"copy.shared.counts.affectedPlacements"},
 {"descriptor":{"kind":"plural","numberParameters":["count"],"valueParameter":"count"},"id":"copy.shared.counts.confirmDismissal"},
 {"descriptor":{"kind":"plural","numberParameters":["count"],"valueParameter":"count"},"id":"copy.shared.counts.confirmRemoval"},

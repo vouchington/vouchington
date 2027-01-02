@@ -1,7 +1,7 @@
 import { DiscussionTabs } from '@/components/posts/discussion-tabs'
 import { isCommentsTabAlone } from '@/components/posts/post-detail-tab-visibility'
 import { getResolvedUiLocale } from '@/lib/i18n/get-resolved-ui-locale'
-import { formatNumber } from '@ts-shared/utils/format'
+import { formatCappedCount } from '@/lib/users/format-capped-count'
 import { renderPostComments } from './post-comments-section'
 import { isReadOnlyCommunityReview } from '@/lib/post-editability'
 import type { User } from '@/types/user'
@@ -39,13 +39,21 @@ export async function renderPostDiscussion(
   const isAuthenticated = !!currentUser
   const commentsHeading = isCommentsTabAlone({ commentCount, isAuthenticated })
     ? t('extracted.posts.postDetailTabs.commentsCount_147198f2', {
-        count: formatNumber(commentCount ?? 0, await getResolvedUiLocale()),
+        count: formatCappedCount(
+          commentCount ?? 0,
+          metrics?.count_capped.descendants ?? false,
+          await getResolvedUiLocale(),
+        ),
       })
     : undefined
   return (
     <DiscussionTabs
       audience={{ privacy: post.privacy, broadcast: post.broadcast, archived_at: post.archived_at }}
-      snapshot={{ count: commentCount, updatedAt: metrics?.updated_at }}
+      snapshot={{
+        count: commentCount,
+        capped: metrics?.count_capped.descendants ?? false,
+        updatedAt: metrics?.updated_at,
+      }}
       postType={slug}
       postId={post.slug || post.id}
       isAuthenticated={isAuthenticated}

@@ -66,3 +66,36 @@ describe('CommentNodeHeader collapsed reply count', () => {
     expect(count.textContent).not.toContain('{count}')
   })
 })
+
+const cappedCases = [
+  ['en', 1000, '1K+ replies'],
+  ['es', 996, '996+ respuestas'],
+  ['fr', 996, '996+ réponses'],
+  ['pt', 996, '996+ respostas'],
+] as const
+
+describe('CommentNodeHeader capped reply count', () => {
+  it.each(cappedCases)('shows %s count %s as %s', (locale, childrenCount, expected) => {
+    render(
+      <LocaleProvider locale={locale}>
+        <CommentNodeHeader
+          childrenCount={childrenCount}
+          hideDownCount
+          isAnonymous={false}
+          isCollapsed
+          isDeleted
+          node={{ ...deletedCommentNode, childrenCountCapped: true }}
+          onToggleCollapse={() => undefined}
+          permalink={commentPermalink}
+          username='deleted'
+        />
+      </LocaleProvider>,
+    )
+
+    expect(
+      screen.getByText((_, element) => {
+        return element?.tagName === 'SPAN' && hasPhrase(element.textContent ?? '', expected)
+      }),
+    ).toBeInTheDocument()
+  })
+})

@@ -168,6 +168,8 @@ export const nativeTopicExperienceApiFixtureCases: ApiFixtureCase[] = [
         count: { descendants: 0, children: 0 },
         updated_at: timestamp,
         bookmarks: { follow: 0, save: 0 },
+        count_capped: { descendants: false, children: false },
+        bookmarks_capped: { follow: false, save: false },
       })),
     },
     migratedFrom: ['backend/api/v1/posts/__tests__/posts.native-experience-wire.test.mts'],

@@ -15,7 +15,7 @@ export function DiscussionTabs({
   children,
   ...props
 }: {
-  snapshot: { count: number | null; updatedAt?: string | undefined }
+  snapshot: { count: number | null; capped?: boolean; updatedAt?: string | undefined }
   audience: Pick<Post, 'privacy' | 'broadcast' | 'archived_at'>
   postType: string
   postId: string
@@ -31,8 +31,11 @@ export function DiscussionTabs({
     added: new Set<string>(),
     deleted: new Set<string>(),
   })
+  // A capped total is a minimum, so this viewer's own replies do not move it.
   const delta =
-    isPublic && changes.snapshot === snapshot ? changes.added.size - changes.deleted.size : 0
+    isPublic && !snapshot.capped && changes.snapshot === snapshot
+      ? changes.added.size - changes.deleted.size
+      : 0
   const recordChange = useCallback<PublishedChange>(
     (action, post) => {
       if (post.archived_at) return
@@ -56,6 +59,7 @@ export function DiscussionTabs({
         {...props}
         activeTab='comments'
         commentCount={snapshot.count === null ? null : Math.max(0, snapshot.count + delta)}
+        commentCountCapped={snapshot.capped ?? false}
       />
       {children}
     </PublishedCommentChange>
