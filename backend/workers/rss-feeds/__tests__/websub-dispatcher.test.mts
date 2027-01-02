@@ -31,7 +31,13 @@ describe('processWebsubDispatcher', () => {
       }),
     )
     const first = await createTestWebsubSubscription()
+    onTestFinished(() => makeTestWebsubSubscriptionDue(first.id, new Date()))
     const second = await createTestWebsubSubscription()
+    onTestFinished(() => makeTestWebsubSubscriptionDue(second.id, new Date()))
+    onTestFinished(async () => {
+      const jobs = await requestJobs([first.id, second.id])
+      await Promise.all(jobs.map(job => job.remove()))
+    })
     await makeTestWebsubSubscriptionDue(first.id, OLDEST)
     await makeTestWebsubSubscriptionDue(second.id, SECOND_OLDEST)
 
@@ -39,9 +45,6 @@ describe('processWebsubDispatcher', () => {
 
     const jobs = await requestJobs([first.id, second.id])
     expect(jobs.map(job => job.data)).toEqual([{ subscriptionId: first.id }])
-    await Promise.all(jobs.map(job => job.remove()))
-    await makeTestWebsubSubscriptionDue(first.id, new Date())
-    await makeTestWebsubSubscriptionDue(second.id, new Date())
   })
 
   it('queues nothing while the feature is off', async () => {

@@ -128,7 +128,7 @@ export async function verifyWebsubSubscription(input: {
         verified_at = CURRENT_TIMESTAMP,
         lease_expires_at = CURRENT_TIMESTAMP + make_interval(secs => ${input.leaseSeconds}),
         next_attempt_at = CURRENT_TIMESTAMP
-          + GREATEST(make_interval(secs => ${input.leaseSeconds} * 2 / 3.0), interval '1 hour'),
+          + make_interval(secs => ${input.leaseSeconds} * 2 / 3.0),
         attempt_count = 0,
         last_error_message = NULL
       WHERE id = ${input.id}

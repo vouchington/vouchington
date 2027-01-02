@@ -1,7 +1,8 @@
 import { createHmac, randomUUID } from 'node:crypto'
-import { afterEach, beforeEach, describe, expect, it, onTestFinished } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { RSS_FEEDS_FETCH_JOB } from '@queues/background/enqueues/rss-feeds-jobs'
 import { rssFeedWebsubConfig } from '@services/rss-feeds/websub/config'
+import { logger } from '@ts-shared/utils/logger'
 import { createRequest, nextTestRequestIp } from '@voucha/test-helpers/api/server'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import {
@@ -63,6 +64,17 @@ describe('/api/v1/websub/subscriptions/:id', () => {
       expect(row.next_attempt_at.getTime() - verifiedAt).toBe(2 * DAY_MS)
     })
 
+    it('schedules renewal 20 minutes into a 30-minute lease', async () => {
+      const { rssFeedId, id, topicUrl } = await createTestRequestedWebsubSubscription()
+      await createRequest()
+        .get(path(id))
+        .query(verification(topicUrl, { 'hub.lease_seconds': '1800' }))
+        .expect(200)
+      const row = (await getTestWebsubSubscription(rssFeedId))!
+      expect(row.next_attempt_at.getTime() - row.verified_at!.getTime()).toBe(20 * 60_000)
+      expect(row.next_attempt_at.getTime()).toBeLessThan(row.lease_expires_at!.getTime())
+    })
+
     it('limits the lease a hub can set', async () => {
       const { rssFeedId, id, topicUrl } = await createTestRequestedWebsubSubscription()
       await createRequest()
@@ -120,12 +132,20 @@ describe('/api/v1/websub/subscriptions/:id', () => {
 
     it('acknowledges but ignores a delivery with a wrong or missing signature', async () => {
       const { rssFeedId, id } = await createTestRequestedWebsubSubscription()
+      const warn = vi.spyOn(logger, 'warn')
+      onTestFinished(() => warn.mockRestore())
       await deliver(id, '<feed/>', 'wrong secret').expect(202)
+      const rejection = [
+        'Rejected WebSub delivery signature',
+        { event: 'websub_delivery_rejected', subscriptionId: id },
+      ]
+      expect(warn.mock.calls).toEqual([rejection])
       await createRequest()
         .post(path(id))
         .set('Content-Type', 'application/rss+xml')
         .send('<rss/>')
         .expect(202)
+      expect(warn.mock.calls).toEqual([rejection, rejection])
       expect(await getFetchJobs(rssFeedId)).toHaveLength(0)
     })
 
