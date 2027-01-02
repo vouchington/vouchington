@@ -11101,6 +11101,8 @@
 {"alias":"shared.copyrightTimeline.withdrawalReceived","consumer":"web","copyId":"copy.native.copyrightNotices.eventWithdrawalReceived"},
 {"alias":"shared.copyrightTimeline.withheld","consumer":"web","copyId":"copy.native.copyrightNotices.eventMaterialWithheld"},
 {"alias":"shared.countLabel.format","consumer":"web","copyId":"copy.shared.countLabel.format"},
+{"alias":"shared.countLabel.formatted","consumer":"dotnet","copyId":"copy.shared.countLabel.formatted"},
+{"alias":"shared.countLabel.formatted","consumer":"swift","copyId":"copy.shared.countLabel.formatted"},
 {"alias":"shared.countLabel.formatted","consumer":"web","copyId":"copy.shared.countLabel.formatted"},
 {"alias":"shared.counts.affectedPlacements","consumer":"web","copyId":"copy.shared.counts.affectedPlacements"},
 {"alias":"shared.counts.confirmDismissal","consumer":"web","copyId":"copy.shared.counts.confirmDismissal"},
