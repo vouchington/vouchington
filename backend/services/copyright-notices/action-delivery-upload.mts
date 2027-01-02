@@ -1,5 +1,6 @@
 import { runSequentially } from '@modules/utils/run-sequentially'
 import type { OwnedTransaction } from '@data-stores/psql'
+import { scheduleMediaUpload } from '@services/images/media-uploads'
 import sql from 'sql-template-strings'
 import type { LockedCopyrightActionDelivery } from './action-delivery-locking-types.mts'
 import { lockCopyrightPlacementTransitions } from './action-delivery-placement-locking.mts'
@@ -71,10 +72,14 @@ export async function applyPrivateUploadAction(
     if (!refreshed) return 'not_claimed'
     if (unavailable) {
       await completeUnavailableRestore(input)
+      // Recovery only selects a due row. Commit the schedule with the placement change.
+      await scheduleMediaUpload(legal.placement_id, { query })
       return commitCopyrightPreparationOutcome(query, 'applied')
     }
-    if (await retainRestoreWhenOtherRestrictionsActive(input))
+    if (await retainRestoreWhenOtherRestrictionsActive(input)) {
+      await scheduleMediaUpload(legal.placement_id, { query })
       return commitCopyrightPreparationOutcome(query, 'applied')
+    }
     await authorizeRestoreBeforeDelivery(input)
   }
   if (placement.withheld === restore)
@@ -92,5 +97,6 @@ export async function applyPrivateUploadAction(
     () => complete('completed'),
     () => syncCopyrightIncidentsAfterStatutoryRestoreInTransaction(legal, query),
   ])
+  await scheduleMediaUpload(legal.placement_id, { query })
   return commitCopyrightPreparationOutcome(query, 'applied')
 }

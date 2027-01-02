@@ -15,6 +15,7 @@ import {
   setTestUploadWithheld,
 } from '@voucha/test-helpers/entities/media-uploads'
 import * as imageJobs from '@queues/content-analysis/enqueues/image-jobs'
+import * as moderationJobs from '@queues/openai-moderation/enqueues'
 import * as google from '@modules/model-providers/google-client'
 import * as vertex from '@modules/vertex'
 import { imagesWorkConfig } from '../work-limits.mts'
@@ -32,6 +33,7 @@ async function convertedAudio() {
   const Bucket = await createTestS3Bucket('transcript')
   vi.stubEnv('S3_BUCKET_PRIVATE_MEDIA', Bucket)
   vi.spyOn(imageJobs, 'enqueueMediaUpload').mockResolvedValue(undefined)
+  vi.spyOn(moderationJobs, 'enqueueCreateMediaModeration').mockResolvedValue(null)
   const Body = await readFile(new URL('../fixtures/silent.wav', import.meta.url))
   const { id } = await createMediaUpload(owner.id, {
     content_type: 'audio/wav',
@@ -57,15 +59,15 @@ describe('private media transcripts', () => {
       duration_seconds: expect.any(Number),
     })
     expect((await readTestMediaTranscript(id))?.transcript_completed_at).toBeInstanceOf(Date)
-    expect((await readTestMediaTranscript(id))?.next_attempt_at).toBeNull()
+    expect((await readTestMediaTranscript(id))?.next_attempt_at).toBeInstanceOf(Date)
     expect(await getMediaUpload(owner.id, id)).toEqual({ id, status: 'complete' })
   })
 
-  it('clears the recovery schedule when a completed upload is woken again', async () => {
+  it('keeps a completed transcript scheduled until moderation finishes', async () => {
     const { id } = await convertedAudio()
     await dueTestMediaTranscript(id)
     await processMediaUpload(id)
-    expect((await readTestMediaTranscript(id))?.next_attempt_at).toBeNull()
+    expect((await readTestMediaTranscript(id))?.next_attempt_at).toBeInstanceOf(Date)
   })
 
   it('does not transcribe a completed upload twice', async () => {

@@ -43,7 +43,12 @@ export async function recordPaidTranscriptAttempt(id: string, lease: Date, limit
 export async function finishCompletedTranscript(id: string) {
   await write(
     `/* finishCompletedMediaTranscript */ UPDATE media_uploads SET next_attempt_at=NULL
-     WHERE id=$1 AND transcript_completed_at IS NOT NULL`,
+     WHERE id=$1 AND transcript_completed_at IS NOT NULL
+       AND (moderation_completed_at IS NOT NULL
+         OR NOT EXISTS (
+           SELECT 1 FROM media_placements p
+           WHERE p.id=media_uploads.id AND p.copyright_withheld_at IS NULL AND p.retired_at IS NULL
+         ))`,
     [id],
   )
 }

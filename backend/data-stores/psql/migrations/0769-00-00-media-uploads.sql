@@ -21,6 +21,12 @@ CREATE TABLE media_uploads (
   transcript_completed_at timestamptz,
   transcript_attempts integer NOT NULL DEFAULT 0 CONSTRAINT chk_media_uploads__transcript_attempts
     CHECK (transcript_attempts >= 0),
+  moderation_results jsonb,
+  moderation_requested_at timestamptz,
+  moderation_completed_at timestamptz,
+  moderation_flagged_at timestamptz,
+  moderation_attempts integer NOT NULL DEFAULT 0 CONSTRAINT chk_media_uploads__moderation_attempts
+    CHECK (moderation_attempts >= 0),
   created_at timestamptz GENERATED ALWAYS AS (uuid_extract_timestamp(id)) VIRTUAL,
   next_attempt_at timestamptz DEFAULT (CURRENT_TIMESTAMP + interval '1 hour'),
   CONSTRAINT chk_media_uploads__digest CHECK ((status = 'complete' OR (status='processing' AND submitted_at IS NOT NULL)) = (sha256 IS NOT NULL)),
@@ -30,8 +36,14 @@ CREATE TABLE media_uploads (
     AND (transcript_requested_at IS NULL OR status IN ('complete', 'deleted', 'failed'))
     AND (transcript_segments IS NULL OR (
       jsonb_typeof(transcript_segments) = 'array'
-      AND jsonb_array_length(transcript_segments) <= 4000 -- TRANSCRIPT_MAX_SEGMENTS
+      AND jsonb_array_length(transcript_segments) <= 4000 -- media_transcript_segments
     ))
+  ),
+  CONSTRAINT chk_media_uploads__moderation CHECK (
+    (moderation_completed_at IS NULL) = (moderation_results IS NULL)
+    AND (moderation_completed_at IS NULL OR transcript_completed_at IS NOT NULL)
+    AND (moderation_flagged_at IS NULL OR moderation_completed_at IS NOT NULL)
+    AND (moderation_requested_at IS NULL OR status IN ('complete', 'deleted', 'failed'))
   )
 );
 
@@ -144,3 +156,8 @@ COMMENT ON COLUMN media_uploads.transcript_segments IS 'Timestamped speech and o
 COMMENT ON COLUMN media_uploads.transcript_requested_at IS 'Ten-minute transcription lease. A failed attempt releases it so another attempt can claim the upload until the attempt limit.';
 COMMENT ON COLUMN media_uploads.transcript_completed_at IS 'Set when a transcript, including an empty one, has been stored.';
 COMMENT ON COLUMN media_uploads.transcript_attempts IS 'Paid transcription attempts started for this upload. A failure before the provider call does not increment it.';
+COMMENT ON COLUMN media_uploads.moderation_results IS 'OpenAI moderation results for the transcript text and sampled frames. Replaced whole.';
+COMMENT ON COLUMN media_uploads.moderation_requested_at IS 'Ten-minute moderation lease. A failed attempt releases it so another attempt can claim the upload until the attempt limit.';
+COMMENT ON COLUMN media_uploads.moderation_completed_at IS 'Set when transcript text and sampled frames have finished the moderation check.';
+COMMENT ON COLUMN media_uploads.moderation_flagged_at IS 'Set when moderation flagged the upload. A flagged upload stays unpublished.';
+COMMENT ON COLUMN media_uploads.moderation_attempts IS 'Moderation attempts started for this upload.';

@@ -96,7 +96,7 @@ export async function transcribeMediaUpload(id: string) {
     await write(
       `/* finishMediaTranscript */ UPDATE media_uploads
        SET transcript_segments=$2::jsonb, transcript_completed_at=date_trunc('milliseconds', now()),
-           next_attempt_at=NULL
+           next_attempt_at=now()
        WHERE id=$1 AND status='complete' AND transcript_completed_at IS NULL
          AND transcript_requested_at=$3
          AND EXISTS (SELECT 1 FROM users WHERE id=media_uploads.user_id AND deleted_at IS NULL)`,

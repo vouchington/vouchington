@@ -75,3 +75,6 @@
       - exchanged
       - acknowledged
     minLifecycleColumns: 2
+    allow:
+      - object: table:media_uploads
+        reason: 'status is the upload lifecycle (pending, processing, complete, failed, deleted). transcript_completed_at and moderation_completed_at record later work on a complete upload and are not that status.'

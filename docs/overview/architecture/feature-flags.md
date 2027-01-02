@@ -40,8 +40,9 @@ Engineering entry with no web href; Dynamic Config remains a separate workflow.
 
 ## Private media uploads
 
-The backend owns `privateMediaUploads`. Keep it off until storage, screening and the
-remaining phases of #11611 are ready. Remove the gate after stable rollout.
+The backend owns `privateMediaUploads`. Keep it off until child-safety screening is
+decided and the remaining phases of #11611 are ready. Transcript checks and sampled-frame
+moderation do not publish an upload. Remove the gate after stable rollout.
 Disabling it returns 404 for both POSTs. Owner reads, deletion and cleanup continue.
 
 1. POST `/api/v1/media/upload-url` with `content_type` and integer `content_length`.

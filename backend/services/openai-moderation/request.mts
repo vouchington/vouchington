@@ -7,6 +7,7 @@ import createHttpError from 'http-errors'
 interface CreateOpenAIModerationOptions {
   apiSafetyCheck?: true
   model?: 'omni-moderation-latest'
+  timeoutMs?: number
 }
 
 export const createOpenAIModeration = async (
@@ -24,6 +25,7 @@ export const createOpenAIModeration = async (
 
     const requestOptions = {
       ...(options?.apiSafetyCheck ? { apiSafetyCheck: true } : {}),
+      ...(options?.timeoutMs ? { timeoutMs: options.timeoutMs } : {}),
     } satisfies Parameters<typeof requestOpenAIModeration>[2]
     const response =
       Object.keys(requestOptions).length > 0

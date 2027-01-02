@@ -21,7 +21,11 @@ export async function processCopyrightActionIntent(
       now,
       getCopyrightActionDeliveryDependencies(dependencies),
     )
-    if (outcome === 'applied' && intent.action === 'withhold' && intent.image_id === null)
+    if (
+      outcome === 'applied' &&
+      intent.image_id === null &&
+      (intent.action === 'withhold' || intent.action === 'restore')
+    )
       await wakeMediaUpload(intent.placement_id)
     return outcome
   } finally {

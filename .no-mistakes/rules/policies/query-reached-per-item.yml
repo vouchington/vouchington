@@ -443,7 +443,13 @@
       - {
           file: backend/workers/openai-moderation/processors/openai-moderation-omni-single.mts,
           callee: 'checkPostClearance',
-          line: 98,
+          line: 105,
+        }
+      # Each bounded moderation request must finish before the 10-minute lease is renewed for the next one. A split check can outlast that claim, so the renewal cannot be batched.
+      - {
+          file: backend/services/openai-moderation/media.mts,
+          function: checkMedia,
+          callee: renewMediaModerationLease,
         }
       # Chunk loop: Promise.all over chunkArray chunks of sql_batch_size (getRssFeedItemsWorkLimit) guids, one SELECT per chunk.
       - { file: backend/services/rss-feed-items/upsert-existing.mts, callee: 'read', line: 17 }
