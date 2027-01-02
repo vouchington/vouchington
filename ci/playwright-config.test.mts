@@ -1,4 +1,3 @@
-import type { Reporter } from '@playwright/test/reporter'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 const TRACKED_ENV_KEYS = [
@@ -263,6 +262,6 @@ describe('Playwright shared config', () => {
     // Playwright prints results only when no reporter claims the terminal, and one that does not say claims it.
     const { default: GuardReporter } =
       await import('../playwright/config/api-test-server-guard-reporter.mts')
-    expect((new GuardReporter() as Reporter).printsToStdio?.() ?? true).toBe(false)
+    expect(new GuardReporter().printsToStdio()).toBe(false)
   })
 })
