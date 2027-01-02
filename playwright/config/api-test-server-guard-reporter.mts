@@ -6,6 +6,11 @@ import { isApiTestServerStarted } from '../../backend/test-helpers/api/server-gl
  * which can shadow the IPv4-only worker port from Chromium (#5846).
  */
 export default class ApiTestServerGuardReporter {
+  /** Without this, Playwright assumes results are already printed and shows none in a local run. */
+  printsToStdio(): boolean {
+    return false
+  }
+
   onBegin(): void {
     if (isApiTestServerStarted()) {
       throw new Error(

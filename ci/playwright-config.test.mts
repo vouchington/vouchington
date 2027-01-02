@@ -1,3 +1,4 @@
+import type { Reporter } from '@playwright/test/reporter'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 const TRACKED_ENV_KEYS = [
@@ -244,7 +245,7 @@ describe('Playwright shared config', () => {
     },
   )
 
-  it('preserves the existing local HTML reporter selection', async () => {
+  it('writes the local HTML report and leaves the terminal free for results', async () => {
     vi.stubEnv('CI', '')
     const { CHROMIUM_USE, createVouchaPlaywrightConfig } = await loadPlaywrightConfig()
     const config = createVouchaPlaywrightConfig({
@@ -259,5 +260,9 @@ describe('Playwright shared config', () => {
       ['html', { open: 'never' }],
       [expect.stringMatching(/api-test-server-guard-reporter\.mts$/u)],
     ])
+    // Playwright prints results only when no reporter claims the terminal, and one that does not say claims it.
+    const { default: GuardReporter } =
+      await import('../playwright/config/api-test-server-guard-reporter.mts')
+    expect((new GuardReporter() as Reporter).printsToStdio?.() ?? true).toBe(false)
   })
 })
