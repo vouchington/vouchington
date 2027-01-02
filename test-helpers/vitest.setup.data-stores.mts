@@ -1,4 +1,5 @@
 import { writeSync } from 'node:fs'
+import { resolve } from 'node:path'
 import './vitest.setup.backend-keys.mts'
 
 import { configureTestPostgresSessions } from '@vouchington/postgres-testing/shared-db-scope-guard'
@@ -8,12 +9,16 @@ import {
   collectDbBackedTestSetupInput,
   evaluateDbBackedTestSetup,
 } from '../dev/check-db-backed-test-setup.mts'
+import { loadWorktreeEnv } from '../dev/load-worktree-env.mts'
 
 // Coverage-instrumented DB suites deliberately run many forks against one local Valkey. Keep the
 // production fail-fast default out of that artificial contention envelope, while preserving an
 // explicit caller override for timeout-focused tests and constrained CI runners. This assignment
 // must stay above setup()'s dynamic imports so valkyries reads it before constructing any client.
 process.env.VALKEY_REQUEST_TIMEOUT_MS ??= '5000'
+
+// Workers start after this global setup and inherit what it loads.
+loadWorktreeEnv(resolve(import.meta.dirname, '..'))
 
 const setupCheck = evaluateDbBackedTestSetup(collectDbBackedTestSetupInput())
 

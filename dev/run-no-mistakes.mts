@@ -1,6 +1,5 @@
 import { spawnSync } from 'node:child_process'
-import { existsSync } from 'node:fs'
-import { loadEnvFile } from 'node:process'
+import { loadWorktreeEnv } from './load-worktree-env.mts'
 
 const catalogSelector = 'requires:schemaCatalogPath'
 
@@ -33,6 +32,6 @@ export function runChecks(args: string[], hasDatabase: boolean, run = runPnpm): 
 }
 
 if (import.meta.main) {
-  if (!process.env.DATABASE_URL && existsSync('.env')) loadEnvFile('.env')
+  loadWorktreeEnv(process.cwd())
   process.exitCode = runChecks(process.argv.slice(2), Boolean(process.env.DATABASE_URL))
 }
