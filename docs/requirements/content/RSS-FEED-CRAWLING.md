@@ -33,7 +33,9 @@ read from the view SQL and the `rss-feed-crawl-config` DynamicConfig key.
 - **Our own feeds push through a public hub.** The unfiltered post and news feeds, and the feed of
   one topic or member with at most a post type, name a WebSub hub. Other filters name none, because
   each combination would need its own ping. The hub fetches the feed from our edge, so a ping waits
-  until the edge and search caches have expired, and the edge never serves an expired feed. An
+  until the edge and search caches have expired, and the edge never serves an expired feed while refreshing.
+  If the backend fails, the edge can still serve an expired feed (`stale-if-error`). A new news item
+  source triggers a ping. Editing an existing item’s title or description alone does not. An
   anonymous post never pings its author's feed, because the hub would learn who wrote it.
   `rss-websub-publisher-config` holds the switch, which starts off, and the hub.
 - **Oversized item content is not saved on the item.** A body field over the limit in

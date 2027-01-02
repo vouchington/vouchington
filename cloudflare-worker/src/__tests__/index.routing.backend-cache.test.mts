@@ -73,6 +73,22 @@ describe('worker fetch handler — routing and caching', () => {
     expect(fetchSpy).toHaveBeenCalledTimes(2)
   })
 
+  it.each([
+    ['?topics=books', null],
+    ['?topics=books&extra=1', '1'],
+    ['?topics=%62ooks', '1'],
+  ])('marks RSS cache fills only when normalization changes the URL %s', async (query, marker) => {
+    const fetchSpy = vi
+      .fn<(request: Request) => Promise<Response>>()
+      .mockResolvedValue(new Response('<rss/>'))
+    globalThis.fetch = fetchSpy as unknown as typeof fetch
+    const env: Env = { BACKEND_ORIGIN: 'https://backend.example.com' }
+    await worker.fetch(new Request(`https://voucha.ai/rss/posts${query}`), env, createContext(env))
+    const [origin] = fetchSpy.mock.calls[0]!
+    expect(origin.url).toBe('https://backend.example.com/rss/posts?topics=books')
+    expect(origin.headers.get('x-voucha-rss-normalized')).toBe(marker)
+  })
+
   it('normalizes the canonical dispatch URL so requests differing only by marketing params reach origin identically', async () => {
     // Workers Cache keys the shared entry by (entrypoint, canonical URL, ctx.props) — there is
     // no real platform cache in this mock harness (createContext constructs a fresh CachedOrigin
