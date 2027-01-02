@@ -82,6 +82,14 @@ export const feedRouteConfigData = {
     path: '/feed/news/topics',
     label: 'extracted.lib.feedRouteConfigData.topics_e22820fc',
   },
+  'news/communities': {
+    title: 'shared.pageTitle.communityNews',
+    description: 'shared.feedEmpty.followCommunities',
+    category: 'news',
+    feedType: 'follow_communities',
+    path: '/feed/news/communities',
+    label: 'extracted.lib.feedRouteConfigData.communities_c864f329',
+  },
   podcasts: {
     title: 'extracted.lib.feedRouteConfigData.podcastEpisodesFeed_a0e2cc3f',
     description: 'extracted.lib.feedRouteConfigData.podcastEpisodesFromSourcesAndPeople_e33c9e02',

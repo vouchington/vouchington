@@ -4970,7 +4970,7 @@
           "tool": {
             "name": "read_feed",
             "title": "Read Feed",
-            "description": "posts: Page posts under REST follow, community and content rules. Short or empty pages may continue; reuse end_cursor while has_next_page is true. Up to 100; use read_posts(details).\nrss_items: Page RSS items delivered to your own feed. Results identify each item for read_rss_feed_item (option details); the domain feed service applies the REST follow, community and content policy. Returns at most 100 per page. While page_info.has_next_page is true, pass page_info.end_cursor as after on the next request, even if the current page is empty.\nreferral_links: Read referral links from followed users. Follow page_info.end_cursor while has_next_page is true, including short or empty pages.",
+            "description": "posts: Page posts under REST follow, community and content rules. Short or empty pages may continue; reuse end_cursor while has_next_page is true. Up to 100; use read_posts(details).\nrss_items: Page up to 100 RSS items under REST follow, community and content rules. Use read_rss_feed_item(details). Pass end_cursor as after while has_next_page is true, even on empty pages.\nreferral_links: Read referral links from followed users. Follow page_info.end_cursor while has_next_page is true, including short or empty pages.",
             "inputSchema": {
               "type": "object",
               "$defs": {
@@ -5096,9 +5096,11 @@
                             "follow_users",
                             "follow_rss_feeds",
                             "follow_topics",
+                            "follow_communities",
                             "any",
                             "all"
-                          ]
+                          ],
+                          "description": "follow_communities uses sources and topics from community news lists you follow. Joining alone does not add news."
                         },
                         "min_score_follow_rss_feeds": {
                           "type": "number"

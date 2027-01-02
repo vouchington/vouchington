@@ -21,7 +21,7 @@ import {
 const getRssFeedItemFeedTool: MergedToolSource<ItemArgs, FeedResult> = {
   schema: {
     description:
-      'Page RSS items delivered to your own feed. Results identify each item for read_rss_feed_item (option details); the domain feed service applies the REST follow, community and content policy. Returns at most 100 per page. While page_info.has_next_page is true, pass page_info.end_cursor as after on the next request, even if the current page is empty.',
+      'Page up to 100 RSS items under REST follow, community and content rules. Use read_rss_feed_item(details). Pass end_cursor as after while has_next_page is true, even on empty pages.',
     parameters: {
       type: 'object',
       properties: {
@@ -31,7 +31,12 @@ const getRssFeedItemFeedTool: MergedToolSource<ItemArgs, FeedResult> = {
           description:
             'Filter by neutral Hacker News references, ignored while references are hidden.',
         },
-        feed_type: { type: 'string', enum: [...VALID_RSS_FEED_ITEM_FEED_TYPES] },
+        feed_type: {
+          type: 'string',
+          enum: [...VALID_RSS_FEED_ITEM_FEED_TYPES],
+          description:
+            'follow_communities uses sources and topics from community news lists you follow. Joining alone does not add news.',
+        },
         min_score_follow_rss_feeds: { type: 'number' },
         has_related_posts: { type: 'boolean' },
         read: { type: 'boolean', description: 'Filter by your own read bookmarks.' },

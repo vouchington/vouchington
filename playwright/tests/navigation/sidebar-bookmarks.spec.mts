@@ -58,11 +58,15 @@ test.describe('Sidebar Bookmarks groups', () => {
     await expect(page).toHaveURL('/my/communities/saved')
     await expect(page.getByTestId('my-communities-saved-page')).toBeVisible()
 
-    await sidebar.getByTestId('sidebar-nav-my-communities-proxy-following').click()
+    const following = sidebar.getByTestId('sidebar-nav-my-communities-proxy-following')
+    await expect(following).toHaveText('Community News I Follow')
+    await following.click()
     await expect(page).toHaveURL('/my/communities/proxy-following')
     await expect(page.getByTestId('my-communities-proxy-following-page')).toBeVisible()
 
-    await sidebar.getByTestId('sidebar-nav-my-communities-proxy-muted').click()
+    const muted = sidebar.getByTestId('sidebar-nav-my-communities-proxy-muted')
+    await expect(muted).toHaveText('Community News I Mute')
+    await muted.click()
     await expect(page).toHaveURL('/my/communities/proxy-muted')
     await expect(page.getByTestId('my-communities-proxy-muted-page')).toBeVisible()
   })

@@ -3,17 +3,21 @@ import type { RssFeedItemFeedType } from '../../types.mts'
 import { buildItemTopicPredicateMatch } from './item-membership.mts'
 import { buildActiveFollowedRssFeed, buildActiveFollowedTopic } from './viewer-membership.mts'
 
-export function buildFollowedSourceMatch(itemId: SQLStatement): SQLStatement {
+function buildFollowedSourceMatch(itemId: SQLStatement, proxyOnly: boolean): SQLStatement {
   return sql`COALESCE((SELECT TRUE FROM rss_feed_item_sources source
     WHERE source.rss_feed_item_id = `
     .append(itemId)
     .append(sql` AND `)
-    .append(buildActiveFollowedRssFeed(sql`source.rss_feed_id`))
+    .append(buildActiveFollowedRssFeed(sql`source.rss_feed_id`, proxyOnly))
     .append(sql` LIMIT 1), FALSE)`)
 }
 
-export function buildFollowedTopicMatch(itemId: SQLStatement): SQLStatement {
-  return buildItemTopicPredicateMatch(itemId, buildActiveFollowedTopic, true)
+function buildFollowedTopicMatch(itemId: SQLStatement, proxyOnly: boolean): SQLStatement {
+  return buildItemTopicPredicateMatch(
+    itemId,
+    topicId => buildActiveFollowedTopic(topicId, proxyOnly),
+    true,
+  )
 }
 
 /** `all` is the owner's source-or-topic union for this personalized RSS feed. */
@@ -25,15 +29,16 @@ export function appendFollowMembershipFilter(
   minScoreFollowRssFeeds: number,
   minScoreFollowTopics: number,
 ): void {
+  const proxyOnly = feedType === 'follow_communities'
   const source = sql`(`
     .append(score)
     .append(sql` >= ${minScoreFollowRssFeeds} AND `)
-    .append(buildFollowedSourceMatch(itemId))
+    .append(buildFollowedSourceMatch(itemId, proxyOnly))
     .append(sql`)`)
   const topic = sql`(`
     .append(score)
     .append(sql` >= ${minScoreFollowTopics} AND `)
-    .append(buildFollowedTopicMatch(itemId))
+    .append(buildFollowedTopicMatch(itemId, proxyOnly))
     .append(sql`)`)
   query.append(sql` AND (`)
   if (feedType === 'follow_rss_feeds') query.append(source)

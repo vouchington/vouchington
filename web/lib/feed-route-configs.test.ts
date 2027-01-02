@@ -29,13 +29,14 @@ describe('getFeedSubFilters', () => {
     ])
   })
 
-  it('returns news sub-filters in display order: Following, Sources, Topics, People', () => {
+  it('returns news sub-filters in display order: Following, Sources, Topics, People, Communities', () => {
     const filters = getFeedSubFilters('news')
     expect(filters.map(f => f.label)).toEqual([
       FOLLOWING_LABEL_KEY,
       SOURCES_LABEL_KEY,
       TOPICS_LABEL_KEY,
       PEOPLE_LABEL_KEY,
+      COMMUNITIES_LABEL_KEY,
     ])
   })
 
@@ -81,6 +82,7 @@ describe('getFeedSubFilters', () => {
       '/feed/news/sources',
       '/feed/news/topics',
       '/feed/news/friends',
+      '/feed/news/communities',
     ])
   })
 

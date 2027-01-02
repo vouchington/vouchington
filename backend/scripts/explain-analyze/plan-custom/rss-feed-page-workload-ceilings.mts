@@ -45,6 +45,9 @@ export const RSS_FEED_PAGE_CEILINGS: Readonly<
   'rss-feed-item-feed-all-time-after': [52, 3_429],
   'rss-feed-item-feed-all-time-outside-window': [10_000, 40_052],
   'rss-feed-item-feed-proxy-community-list-workload': [10_000, 40_054],
+  // Both plans read 311 delivery rows and 6,768 blocks locally. Allow one more
+  // publication index level per driver row, as on the hosted weekly workload.
+  'rss-feed-item-feed-follow-communities': [311, 6_768 + 311],
 }
 
 // The sparse strategy's bounded follow-link probe has its own startup cost.

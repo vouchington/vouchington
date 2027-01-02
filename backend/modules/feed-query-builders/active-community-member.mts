@@ -8,11 +8,22 @@ import sql, { type SQLStatement } from 'sql-template-strings'
  * "Accepted visibility limits" in docs/overview/architecture/feeds.md.
  */
 export function buildActiveCommunityMemberClause(): SQLStatement {
-  return sql`member.removed_at IS NULL
-    AND NOT EXISTS (
+  return sql`member.removed_at IS NULL AND `.append(
+    buildNoActiveCommunityBanClause(sql`member.community_id`, sql`member.user_id`),
+  )
+}
+
+export function buildNoActiveCommunityBanClause(
+  communityId: SQLStatement,
+  userId: SQLStatement,
+): SQLStatement {
+  return sql`NOT EXISTS (
       SELECT 1 FROM community_bans ban
-      WHERE ban.community_id = member.community_id AND ban.user_id = member.user_id
+      WHERE ban.community_id = `
+    .append(communityId)
+    .append(sql` AND ban.user_id = `)
+    .append(userId).append(sql`
         AND ban.lifted_at IS NULL
         AND COALESCE(ban.expires_at, 'infinity'::timestamptz) > CURRENT_TIMESTAMP
-    )`
+    )`)
 }

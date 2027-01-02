@@ -88,7 +88,7 @@ test.describe('Bookmarks family switching and RSS type tabs', () => {
         testId: 'my-topics-following-page',
       },
       {
-        label: 'My Proxy-Followed Communities',
+        label: 'Community News I Follow',
         url: '/my/communities/proxy-following',
         testId: 'my-communities-proxy-following-page',
       },
@@ -125,7 +125,7 @@ test.describe('Bookmarks family switching and RSS type tabs', () => {
     await navigateTo(page, '/my/topics/muted')
     await expect(page.getByTestId('my-topics-muted-page')).toBeVisible()
 
-    await selectBookmarkFamilyOption(page, 'My Proxy-Muted Communities')
+    await selectBookmarkFamilyOption(page, 'Community News I Mute')
     await expect(page).toHaveURL('/my/communities/proxy-muted')
     await expect(page.getByTestId('my-communities-proxy-muted-page')).toBeVisible()
 
