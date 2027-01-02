@@ -5682,6 +5682,8 @@
 {"descriptor":null,"id":"copy.native.mcpFacts.counts.hostnames"},
 {"descriptor":null,"id":"copy.native.mcpFacts.counts.publicPosts"},
 {"descriptor":null,"id":"copy.native.mcpFacts.counts.trustedHostnames"},
+{"descriptor":null,"id":"copy.native.mcpFacts.domain.title"},
+{"descriptor":null,"id":"copy.native.mcpFacts.domain.weightedScore"},
 {"descriptor":null,"id":"copy.native.mcpFacts.financialProfile.cardsOpened24m"},
 {"descriptor":null,"id":"copy.native.mcpFacts.financialProfile.creditScoreRange"},
 {"descriptor":null,"id":"copy.native.mcpFacts.financialProfile.empty"},
