@@ -89,6 +89,11 @@ describe('list item mutation label protection — real DB', () => {
       (read.results as Record<string, unknown>[]).find(item => item.entity_id === siblingId)
         ?.entity_label,
     ).toBeNull()
-    expect({ ...added.list_item, entity_label: title, is_read: false }).toEqual(raw)
+    expect(raw).toEqual({
+      ...added.list_item,
+      entity_label: title,
+      is_read: false,
+      path: `/discussion/${postId}`,
+    })
   })
 })

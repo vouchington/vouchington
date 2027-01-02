@@ -1,4 +1,12 @@
 {
+  "bookmark_batch_limit": 500,
+  "bookmarks": {
+    "item-1": {
+      "read": true
+    }
+  },
+  "communities": {},
+  "election_votes": {},
   "list_items": {
     "list-item-1": {
       "__entity_type": "list_item",
@@ -6,10 +14,12 @@
       "entity_id": "item-1",
       "entity_label": "Saved article",
       "id": "list-item-1",
+      "is_read": true,
       "item_type": "rss_feed_item",
       "list_id": "list-1",
       "media_type": "article",
-      "order_index": 0
+      "order_index": 0,
+      "path": "/news?rss_item=item-1"
     },
     "list-item-2": {
       "__entity_type": "list_item",
@@ -17,10 +27,12 @@
       "entity_id": "post-1",
       "entity_label": null,
       "id": "list-item-2",
+      "is_read": false,
       "item_type": "post",
       "list_id": "list-1",
       "media_type": null,
-      "order_index": 1
+      "order_index": 1,
+      "path": "/discussion/post-1"
     }
   },
   "page_info": {
@@ -28,6 +40,59 @@
     "has_next_page": false,
     "start_cursor": null
   },
+  "post_elections": {},
+  "post_hacker_news_references": {},
+  "posts": {
+    "post-1": {
+      "__entity_type": "post",
+      "ai_summary_markdown": "",
+      "approved_at": null,
+      "archived_at": null,
+      "archived_by_id": null,
+      "broadcast": "everyone",
+      "can_delete": true,
+      "can_edit_content": true,
+      "can_lock": true,
+      "clearance_reason": null,
+      "clearance_status": "approved",
+      "clearance_updated_at": null,
+      "community_id": null,
+      "created_at": "2026-01-01T00:00:00Z",
+      "created_by": {
+        "__entity_type": "user",
+        "account_type": null,
+        "id": "user-1",
+        "profile_image_id": "00000000-0000-7000-8000-000000000201",
+        "profile_image_placement": {
+          "image_id": "00000000-0000-7000-8000-000000000201",
+          "placement_id": "00000000-0000-7000-8000-000000000301",
+          "placement_revision": 2
+        },
+        "roles": [],
+        "username": "testuser"
+      },
+      "created_by_id": "user-1",
+      "deleted_at": null,
+      "deleted_by_id": null,
+      "id": "post-1",
+      "in_review_at": null,
+      "is_anonymous": false,
+      "locked_at": null,
+      "locked_by_id": null,
+      "markdown": "Root post markdown",
+      "parent_post_id": null,
+      "post_type": "discussion",
+      "privacy": "public",
+      "rejected_at": null,
+      "root_post_id": null,
+      "slug": "comment-root",
+      "title": "Comment thread fixture",
+      "updated_at": "2026-01-01T00:00:00Z",
+      "updated_by_id": null
+    }
+  },
+  "posts_metrics": {},
+  "related_posts_by_url_id": {},
   "results": [
     {
       "__entity_type": "list_item",
@@ -37,5 +102,53 @@
       "__entity_type": "list_item",
       "id": "list-item-2"
     }
-  ]
+  ],
+  "rss_feed_bookmarks": {},
+  "rss_feed_item_content_html": {},
+  "rss_feed_item_elections": {},
+  "rss_feed_item_embeds": {},
+  "rss_feed_item_hacker_news_references": {},
+  "rss_feed_item_thumbnail_url": {},
+  "rss_feed_items": {
+    "item-1": {
+      "__entity_type": "rss_feed_item",
+      "categories": [
+        {
+          "category_text": "#Travel",
+          "id": "category-1",
+          "topic": {
+            "id": "topic-1",
+            "name": "Tech",
+            "slug": "tech",
+            "topic_type": "topic"
+          }
+        }
+      ],
+      "data": {
+        "description": "A short snippet",
+        "title": "Saved article"
+      },
+      "id": "item-1",
+      "lingua_rs_detected_language": null,
+      "media_type": "article",
+      "published_at": "2026-01-01T00:00:00Z",
+      "rss_feed": {
+        "__entity_type": "rss_feed",
+        "feed_type": "article",
+        "id": "feed-1",
+        "podcast_show": null,
+        "title": "Example Feed",
+        "topic": {
+          "id": "topic-1",
+          "name": "Test Topic",
+          "slug": "test-topic",
+          "topic_type": "topic"
+        }
+      },
+      "url": {
+        "id": "url-1",
+        "url": "https://example.com/article"
+      }
+    }
+  }
 }

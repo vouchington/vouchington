@@ -15,7 +15,7 @@ import { getUrlEmbedsByUrlIds } from '@services/rss-feed-items/get-url-embed'
 import { isAdminUser } from '@services/users'
 import type { PrivateUser } from '@services/users/types'
 
-export function postFeedResponse(currentUser: PrivateUser, postIds: string[]) {
+export function postFeedResponse(currentUser: PrivateUser | null, postIds: string[]) {
   // Use streaming pattern: pass promises directly to allow independent streaming.
   const rawPostsPromise = getPostByAnyCachedBatch(postIds)
   const postsPromise = rawPostsPromise.then(posts => labelAndMaskPosts(posts, currentUser))
@@ -27,7 +27,7 @@ export function postFeedResponse(currentUser: PrivateUser, postIds: string[]) {
   const election_votes = postsPromise.then(async posts => {
     const filteredPostIds = posts.flatMap(p => (p != null ? [p.id] : []))
 
-    if (filteredPostIds.length === 0) return undefined
+    if (!currentUser || filteredPostIds.length === 0) return undefined
 
     const votes = await getPostElectionVotesByUser(currentUser.id, filteredPostIds)
     const votesMap = new Map(votes.map(vote => [vote.entity_id, vote]))

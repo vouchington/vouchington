@@ -10,7 +10,6 @@ import {
   mockUnbookmarkEntity,
 } from '@/test-helpers/components/shared/entity-bookmark-button.mock-support'
 import { makeRssFeedItem } from '@/test-helpers/api-responses'
-import { ListItemRow } from '@/components/lists/list-item-row'
 import { NewsItemCard } from '@/components/feed/news-item-card'
 import { OpenedReadBookmark } from '../read-bookmark'
 import { UnreadFilter } from '../unread-filter'
@@ -49,25 +48,16 @@ describe('read bookmarks', () => {
 
   it.each([
     ['card', 0],
-    ['list row', 1],
+    ['second card', 1],
   ] as const)('keeps focus in the %s when all copies lose Mark unread', async (_, index) => {
     mockBookmarkEntity.mockResolvedValue({})
     mockUnbookmarkEntity.mockResolvedValue({})
     render(
       <AuthContext value={viewer}>
         <NewsItemCard item={makeRssFeedItem({ id: 'article' })} />
-        <ListItemRow
-          item={{
-            __entity_type: 'list_item',
-            id: 'row',
-            list_id: 'list',
-            item_type: 'rss_feed_item',
-            entity_id: 'article',
-            order_index: 0,
-            created_at: '2025-01-01T00:00:00Z',
-            media_type: 'article',
-            entity_label: 'Saved article',
-          }}
+        <NewsItemCard
+          item={makeRssFeedItem({ id: 'article' })}
+          view='compact'
         />
         <OpenedReadBookmark
           type='rss_feed_item'

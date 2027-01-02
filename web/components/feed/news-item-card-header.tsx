@@ -15,6 +15,7 @@ import type { PublicUser } from '@/types/user'
 import type { ReportMenuItem as ReportMenuItemComponent } from '@/components/shared/report-menu-item'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { ManageCategoriesMenuItem } from './manage-categories-menu-item'
+import { NewsItemHeading } from './news-item-heading'
 import type { ReportedNote } from '@/components/shared/reported-note'
 
 // ast-grep-ignore: no-dynamic-server-components -- target component has 'use client'
@@ -58,7 +59,7 @@ export function NewsItemCardHeader({
   const TitleWrapper = inline ? 'h2' : 'div'
   return (
     <CardHeader className='gap-2 pb-2'>
-      <div className={isAuthenticated ? 'space-y-1 pr-12' : 'space-y-1'}>
+      <NewsItemHeading reserveActionSpace={isAuthenticated}>
         <SharedByline
           sharedByUser={sharedByUser}
           sharedAt={sharedAt}
@@ -85,7 +86,7 @@ export function NewsItemCardHeader({
             <ExternalLinkIcon className='-mr-4 ml-1 inline-block h-3 w-3 shrink-0 align-baseline text-muted-foreground' />
           </Link>
         </TitleWrapper>
-      </div>
+      </NewsItemHeading>
       <NewsItemHeader item={item} />
       <FollowerShareActions
         entityType='rss_feed_item'

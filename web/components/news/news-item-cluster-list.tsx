@@ -24,6 +24,8 @@ import { InlineReadingProvider } from './inline-reading-provider'
 import { useOptionalAuth } from '@/lib/auth/context'
 
 interface NewsItemClusterListProps<T extends MediaListing> {
+  /** A curated list keeps its membership visible so the viewer can undo Hide. */
+  keepHiddenItems?: boolean
   inline?: boolean
   impressions?: ReadingList
   data: T
@@ -58,6 +60,7 @@ export function NewsItemClusterList<T extends MediaListing>(props: NewsItemClust
 }
 
 export function ArticleCardClusters<T extends MediaListing>({
+  keepHiddenItems,
   fetchPage,
   renderRows,
   manual,
@@ -74,7 +77,13 @@ export function ArticleCardClusters<T extends MediaListing>({
   const t = useTranslations()
   const viewerId = useOptionalAuth()?.currentUser?.id
   const { feedStyle } = useFeedStyle()
-  const news = useNewsItemClusters(data, nextPageEndpoint, nextPageParams, fetchPage)
+  const news = useNewsItemClusters(
+    data,
+    nextPageEndpoint,
+    nextPageParams,
+    fetchPage,
+    keepHiddenItems,
+  )
   const observeList = useReaderImpressions(
     impressions,
     'rss_feed_item',

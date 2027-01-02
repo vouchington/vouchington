@@ -2,23 +2,29 @@ import type { VouchedLink, UrlVouchSummary } from '@/types/api-responses'
 import { cache } from 'react'
 import { returnNullForMissingEntity } from '@vouchington/api-client'
 import type { PageInfo } from '@voucha/types/pagination'
+import type { CardEntities } from '@/types/api-responses/lists'
 import { serverApi } from './instance'
 import { UNKNOWN_IDENTIFIER } from './unknown-identifier'
 
-export interface SharesPage {
+export type ProfileShare = {
+  id: string
+  shared_at: string
+  note: string | null
+} & (
+  | { entity_id: string; entity_type: 'rss_feed_item' | 'post'; title: string; path: string }
+  | { unavailable: true }
+)
+
+export type SharesPage = CardEntities & {
   shares_visibility: 'everyone' | 'users' | 'followers' | 'mutual_followers' | 'nobody'
-  results: ({
-    id: string
-    shared_at: string
-    note: string | null
-  } & ({ title: string; path: string } | { unavailable: true }))[]
+  results: ProfileShare[]
   page_info: PageInfo
 }
 
-export const getUserShares = cache(async (id: string, after?: string) =>
+export const getUserShares = cache(async (id: string, after: string | undefined, limit: number) =>
   returnNullForMissingEntity(
     serverApi.get<SharesPage>(`/api/v1/users/${encodeURIComponent(id)}/shares`, {
-      searchParams: { after },
+      searchParams: { after, limit },
     }),
     UNKNOWN_IDENTIFIER,
   ),

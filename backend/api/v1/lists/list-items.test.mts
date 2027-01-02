@@ -2,6 +2,11 @@ import { describe, it, expect, beforeAll } from 'vitest'
 import { createRequest } from '@voucha/test-helpers/api/server'
 import {
   createTestUser,
+  createTestTopic,
+  createTestRssFeedWithTiming,
+  createTestRssFeedItemWithUrl,
+  insertTestList,
+  insertTestListRssFeedItem,
   createRandomString,
   insertTestPost,
   insertTestTopic,
@@ -59,6 +64,26 @@ describe('GET /api/v1/lists/:id/items', () => {
     const items = Object.values(response.body.list_items) as Array<{ entity_id: string }>
     const found = items.find(i => i.entity_id === postId)
     expect(found).toBeDefined()
+  })
+
+  it('hydrates both election maps on the first read of a mixed list', async () => {
+    // Use fresh entities so a preceding feed request cannot warm either election cache.
+    const list = await insertTestList({ ownerUserId: user.id, name: 'Mixed', visibility: 'public' })
+    const post = await insertTestPost({
+      createdById: user.id,
+      title: 'Discussion',
+      slug: `discussion-${list.id}`,
+      markdown: 'A related discussion',
+    })
+    const feed = await createTestRssFeedWithTiming((await createTestTopic()).id)
+    const item = await createTestRssFeedItemWithUrl(feed)
+    const reader = createRequest()
+    await reader.authenticateAs(user)
+    await reader.post(`/api/v1/lists/${list.id}/items/posts`).send({ post_id: post }).expect(201)
+    await insertTestListRssFeedItem({ listId: list.id, rssFeedItemId: item.id })
+    const page = await reader.get(`/api/v1/lists/${list.id}/items`).expect(200)
+    expect(page.body.post_elections[post]).toMatchObject({ id: post })
+    expect(page.body.rss_feed_item_elections[item.id]).toMatchObject({ id: item.id })
   })
 
   it('returns 404 for private list without auth', async () => {

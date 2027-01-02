@@ -2,6 +2,7 @@ export const dynamic = 'force-dynamic'
 
 import { notFound } from 'next/navigation'
 import { Suspense } from 'react'
+import { ListMediaNav } from './list-media-nav'
 import type { Metadata } from 'next'
 import { getList, getListItems } from '@/lib/api/server/lists'
 import { getCurrentUser } from '@/lib/auth/get-current-user'
@@ -9,10 +10,16 @@ import { ProvenanceBadges } from '@/components/provenance/provenance-badges'
 import { ListPageActions } from './list-page-actions'
 import { getListMediaTabs, TAB_MEDIA_TYPES } from './list-tabs'
 import { ListItemsAccumulator } from './list-items-accumulator'
+import { projectListItems } from '@/lib/view-models/list-cards'
+import { FeedViewToggle } from '@/components/feed/feed-view-toggle'
+import { RssFeedItemModal } from '@/components/rss-feed-items/rss-feed-item-modal'
+import { isInlineNewsReading } from '@/lib/preferences/news-reading-view'
+import { readerPageSize } from '@/lib/reader-page-size'
+import { getHackerNewsConfig } from '@/lib/api/server/hacker-news-config'
+import { HackerNewsConfigProvider } from '@/components/hacker-news/hacker-news-config-provider'
 import { getTranslations } from '@/lib/i18n/get-translations'
 import { listHref } from '@/lib/links/entity-href'
 import { createPageMetadata, createUnlistedPageMetadata } from '@/lib/seo/metadata'
-import { LinkTab, LinkTabs } from '@/components/shared/link-tabs'
 import { UnreadFilter } from '@/components/shared/unread-filter'
 import { RssFeedLink } from '@/components/shared/rss-feed-link'
 import nextDynamic from 'next/dynamic'
@@ -57,11 +64,11 @@ export default async function ListPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>
-  searchParams?: Promise<{ tab?: string; after?: string; unread?: string }>
+  searchParams?: Promise<Record<string, string | undefined>>
 }) {
   const [{ id }, sp] = await Promise.all([
     params,
-    searchParams ?? Promise.resolve({} as { tab?: string; after?: string; unread?: string }),
+    searchParams ?? Promise.resolve<Record<string, string | undefined>>({}),
   ])
   const [t, currentUser, listData] = await Promise.all([
     getTranslations(),
@@ -78,9 +85,14 @@ export default async function ListPage({
     : 'all'
   const mediaType = TAB_MEDIA_TYPES[activeTab]
   const unread = !!currentUser && sp.unread === '1'
-  const itemsData = await getListItems(id, {
-    searchParams: { media_type: mediaType, read: unread ? false : undefined },
-  })
+  const inline = isInlineNewsReading(sp)
+  const limit = await readerPageSize(inline)
+  const [itemsData, config] = await Promise.all([
+    getListItems(id, {
+      searchParams: { media_type: mediaType, read: unread ? false : undefined, limit },
+    }),
+    getHackerNewsConfig(),
+  ])
   const isOwner = currentUser?.id === list.owner_user_id
 
   return (
@@ -149,38 +161,37 @@ export default async function ListPage({
         )}
       </div>
 
-      <LinkTabs
-        label={t('extracted.id.page.contentType_6f51cb04')}
-        data-pw='list-tabs'
-      >
-        {tabs.map(tab => {
-          const query = new URLSearchParams()
-          if (tab.key !== 'all') query.set('tab', tab.key)
-          if (unread) query.set('unread', '1')
-          return (
-            <LinkTab
-              key={tab.key}
-              href={query.size ? `/list/${id}?${query}` : `/list/${id}`}
-              active={activeTab === tab.key}
-              // oxlint-disable-next-line no-mistakes/playwright-literals -- static template over finite tab key enum
-              data-pw={`list-tab-${tab.key}`}
-            >
-              {tab.label}
-            </LinkTab>
-          )
-        })}
-      </LinkTabs>
-
-      <Suspense>
-        <UnreadFilter />
-      </Suspense>
-      <ListItemsAccumulator
+      <ListMediaNav
+        id={id}
+        tabs={tabs}
         activeTab={activeTab}
-        initialData={itemsData}
-        listId={id}
-        mediaType={mediaType}
         unread={unread}
+        inline={inline}
+        label={t('extracted.id.page.contentType_6f51cb04')}
       />
+
+      <div className='flex items-center justify-between gap-2'>
+        <Suspense>
+          <UnreadFilter />
+        </Suspense>
+        <div className='ms-auto'>
+          <FeedViewToggle inline={inline} />
+        </div>
+      </div>
+      <HackerNewsConfigProvider initialConfig={config}>
+        <ListItemsAccumulator
+          activeTab={activeTab}
+          initialData={projectListItems(itemsData, () => list.name)}
+          listId={id}
+          listName={list.name}
+          inline={inline}
+          limit={limit}
+          mediaType={mediaType}
+          unread={unread}
+        >
+          <RssFeedItemModal searchParams={sp} />
+        </ListItemsAccumulator>
+      </HackerNewsConfigProvider>
     </div>
   )
 }

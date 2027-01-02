@@ -312,11 +312,11 @@
     "isolation": { "owned": "Fixture id path parameter" }
   },
   "GET /api/v1/lists/:id/items": {
-    "cold": 2,
-    "warm": 2,
-    "reason": "Check current visibility on primary so a private or deleted list disappears immediately. Read current items on the replica.",
+    "cold": 8,
+    "warm": 4,
+    "reason": "Check list visibility on primary. Read the item page, related discussions and embeds on the replica. Cold requests also fill the news card caches.",
     "httpCache": "public",
-    "coldPrimary": 1,
+    "coldPrimary": 5,
     "warmPrimary": 1,
     "isolation": { "owned": "Fixture id path parameter" }
   },
@@ -640,11 +640,11 @@
     }
   },
   "GET /api/v1/users/:idOrSlug/shares": {
-    "cold": 1,
-    "warm": 1,
-    "coldPrimary": 1,
+    "cold": 7,
+    "warm": 3,
+    "coldPrimary": 5,
     "warmPrimary": 1,
-    "reason": "getUserShares checks live visibility and published items on the primary.",
+    "reason": "Check live visibility and publication on primary. Read related discussions and embeds on the replica. Cold requests also fill the news card caches.",
     "httpCache": "bypass",
     "cacheReason": "Withdrawing a share or restricting visibility must take effect immediately.",
     "isolation": { "owned": "Fixture idOrSlug path parameter" }

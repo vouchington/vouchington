@@ -1,19 +1,56 @@
-import type { ListsFeedResponseBody } from '@/types/api-responses'
+import type { ListItemsResponseBody, ListsFeedResponseBody } from '@/types/api-responses'
+import type { CardEntities } from '@/types/api-responses/lists'
+import type { SharesPage } from '@/lib/api/server/user-shares'
 import type { MediaListing } from './media-listing'
 
 // The list ranks entries by addition time. A story must not pull a different article
 // into the list, or collapse two articles that a curator added separately.
 export function projectListCards(page: ListsFeedResponseBody) {
+  return projectListItems(page, id => page.list_items[id]!.list_name, 'feed')
+}
+
+export function projectListItems(
+  page: ListItemsResponseBody,
+  listName: (id: string) => string,
+  surface: 'detail' | 'feed' = 'detail',
+) {
   const entries = page.results.flatMap(({ id }) => {
     const item = page.list_items[id]
     if (!item) return []
-    const { entity_id, item_type, list_id, list_name, created_at } = item
+    const { entity_id, item_type, list_id, created_at } = item
+    const list_name = listName(id)
     const post = item_type === 'post' ? page.posts[entity_id] : undefined
     if (item_type === 'post' ? !post : !page.rss_feed_items[entity_id]) return []
-    if (page.bookmarks?.[entity_id]?.hide && post?.post_type !== 'comment') return []
+    if (surface === 'feed' && page.bookmarks?.[entity_id]?.hide && post?.post_type !== 'comment')
+      return []
     const commentHref = post?.post_type === 'comment' ? item.path : undefined
-    return [{ entity_id, item_type, list_id, list_name, created_at, commentHref }]
+    return [{ id, entity_id, item_type, list_id, list_name, created_at, commentHref }]
   })
+  return projectCards(page, entries)
+}
+
+export function projectShares(page: SharesPage) {
+  const entries = page.results.map(share => {
+    if ('unavailable' in share) return { id: share.id, item_type: 'unavailable' as const, share }
+    return {
+      id: share.id,
+      item_type: share.entity_type,
+      entity_id: share.entity_id,
+      share,
+      commentHref: share.path,
+    }
+  })
+  return projectCards(page, entries)
+}
+
+type CardEntry =
+  | { id: string; item_type: 'rss_feed_item' | 'post'; entity_id: string; commentHref?: string }
+  | { id: string; item_type: 'unavailable' }
+
+function projectCards<T extends CardEntry>(
+  page: CardEntities & Pick<MediaListing, 'page_info'>,
+  entries: T[],
+) {
   const results: MediaListing['results'] = entries.flatMap(entry => {
     if (entry.item_type !== 'rss_feed_item') return []
     const item = page.rss_feed_items[entry.entity_id]
