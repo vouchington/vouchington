@@ -44,7 +44,7 @@ export function DynamicConfigFieldRow({
   return (
     <tr>
       <td className='px-4 py-3 align-top'>
-        <Label className='break-all font-mono text-sm'>{field.name}</Label>
+        <Label className='break-all font-mono text-xs sm:text-sm'>{field.name}</Label>
         <p className='mt-1 break-words text-xs text-muted-foreground'>{field.description}</p>
       </td>
       <td className='px-4 py-3 align-top'>

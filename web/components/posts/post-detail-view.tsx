@@ -82,7 +82,11 @@ export function PostDetailView({
     !post.locked_at
 
   return (
-    <Card className='relative p-4'>
+    <Card
+      tabIndex={-1}
+      data-read-focus=''
+      className='relative p-4'
+    >
       <PostDetailHeading
         post={post}
         labels={labels}

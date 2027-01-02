@@ -1,6 +1,7 @@
 'use client'
 
-import { useEffect, useEffectEvent, useState } from 'react'
+import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react'
+import { focusIfLost } from '@/lib/focus/focus-if-lost'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
@@ -18,7 +19,7 @@ export function OpenedReadBookmark({
   initialRead: boolean
 }) {
   const t = useTranslations()
-  const { read, setRead, isAuthenticated } = useReadBookmark(type, id, initialRead)
+  const { read, setRead, canMarkRead } = useReadBookmark(type, id, initialRead)
   const markOpened = useEffectEvent(() => {
     setRead(true).catch((err: unknown) =>
       onError(err, {
@@ -27,8 +28,8 @@ export function OpenedReadBookmark({
     )
   })
   useEffect(() => {
-    if (isAuthenticated) markOpened()
-  }, [id, type, isAuthenticated])
+    if (canMarkRead) markOpened()
+  }, [id, type, canMarkRead])
   return (
     <MarkUnreadButton
       read={read}
@@ -46,6 +47,19 @@ export function MarkUnreadButton({
 }) {
   const t = useTranslations()
   const [clearing, setClearing] = useState(false)
+  const focusedAtClear = useRef(false)
+  const restoreReaderFocus = useCallback((button: HTMLButtonElement | null) => {
+    if (!button) return
+    return () => {
+      const container = button.closest<HTMLElement>('[data-read-focus]')
+      if (button.ownerDocument.activeElement === button) {
+        container?.focus({ preventScroll: true })
+      } else if (button.disabled && focusedAtClear.current) {
+        // Loading can blur the activated copy before the read update removes every copy.
+        focusIfLost(container)
+      }
+    }
+  }, [])
   if (!read) return null
   const label = t('shared.readBookmark.markUnread')
   const Icon = EntityActionIcons.markUnread
@@ -54,12 +68,15 @@ export function MarkUnreadButton({
       <Tooltip>
         <TooltipTrigger asChild>
           <Button
+            ref={restoreReaderFocus}
             type='button'
             size='sm'
             variant='ghost'
             aria-label={label}
             loading={clearing}
-            onClick={async () => {
+            onClick={async event => {
+              const button = event.currentTarget
+              focusedAtClear.current = button.ownerDocument.activeElement === button
               setClearing(true)
               try {
                 await onClear()

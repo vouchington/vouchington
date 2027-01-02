@@ -1,6 +1,8 @@
 'use client'
 
 import { useCallback, useEffect, useEffectEvent, useRef } from 'react'
+import { useContentLimits } from '@/hooks/use-content-limits'
+import { DEFAULT_READER_LIMITS } from '@ts-shared/utils/reader-limits'
 import { passedInlineReadBoundary } from './inline-read-boundary'
 import { createInlineScrollIntent } from './inline-scroll-intent'
 
@@ -11,11 +13,12 @@ export function useInlineReadTracking(enabled: boolean, onRead: (id: string) => 
   const reader = useRef<IntersectionObserver | null>(null)
   const ends = useRef(new Map<Element, TrackedEnd>())
   const markRead = useEffectEvent(onRead)
+  const { scroll_window_ms, max_jump_percent } = useContentLimits()?.reader ?? DEFAULT_READER_LIMITS
 
   useEffect(() => {
     if (!enabled) return
     const tracked = ends.current
-    const intent = createInlineScrollIntent()
+    const intent = createInlineScrollIntent(scroll_window_ms)
     const touch = (event: TouchEvent) => intent.start(event, window.scrollY)
     const scroll = (event: Event) => intent.scroll(event, window.scrollY, window.innerHeight)
     const wheel = (event: WheelEvent) => {
@@ -33,7 +36,15 @@ export function useInlineReadTracking(enabled: boolean, onRead: (id: string) => 
         if (!end) continue
         const current = { visible: entry.isIntersecting, bottom: entry.boundingClientRect.bottom }
         const fromUserScroll = intent.recent(entry.time)
-        if (passedInlineReadBoundary(end.previous, current, fromUserScroll, window.innerHeight)) {
+        if (
+          passedInlineReadBoundary(
+            end.previous,
+            current,
+            fromUserScroll,
+            window.innerHeight,
+            max_jump_percent,
+          )
+        ) {
           markRead(end.id)
         }
         end.previous = current
@@ -59,7 +70,7 @@ export function useInlineReadTracking(enabled: boolean, onRead: (id: string) => 
       window.removeEventListener('keydown', keydown, { capture: true })
       window.removeEventListener('popstate', intent.reset)
     }
-  }, [enabled])
+  }, [enabled, scroll_window_ms, max_jump_percent])
 
   return useCallback((id: string, target: Element) => {
     ends.current.set(target, { id })

@@ -1,12 +1,12 @@
 import { useState } from 'react'
 
-import { readerEmptyPageLimit } from '@/lib/reader-empty-page-limit'
-import { useRuntimePublicConfig } from '@/lib/runtime-public-config-context'
+import { DEFAULT_READER_LIMITS } from '@ts-shared/utils/reader-limits'
+import { useContentLimits } from '@/hooks/use-content-limits'
 
-export const MAX_CONSECUTIVE_EMPTY_PAGES = readerEmptyPageLimit(undefined)
+export const MAX_CONSECUTIVE_EMPTY_PAGES = DEFAULT_READER_LIMITS.empty_page_limit
 
 export function useEmptyPageLimit() {
-  return useRuntimePublicConfig().readerEmptyPageLimit ?? MAX_CONSECUTIVE_EMPTY_PAGES
+  return useContentLimits()?.reader.empty_page_limit ?? MAX_CONSECUTIVE_EMPTY_PAGES
 }
 
 interface EmptyPageState {

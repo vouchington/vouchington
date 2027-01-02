@@ -57,7 +57,7 @@ export async function CommunityNewsPage({ filter, params, searchParams }: Commun
   }
 
   const nextPageParams = {
-    limit: readerPageSize(inline),
+    limit: await readerPageSize(inline),
     feed_type: filter.feedType,
     ...(resolvedSearchParams.unread === '1' ? { read: false } : {}),
     ...(q ? { q } : {}),

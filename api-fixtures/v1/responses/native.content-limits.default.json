@@ -4,5 +4,14 @@
   "follower_distribution_recipients_max": 100,
   "post_images_max": 20,
   "post_markdown_max_length": 40000,
+  "reader": {
+    "compact_page_size": 25,
+    "empty_page_limit": 5,
+    "inline_page_size": 10,
+    "max_jump_percent": 150,
+    "read_batch_size": 25,
+    "read_delay_ms": 200,
+    "scroll_window_ms": 800
+  },
   "review_experience_links_max_items": 20
 }

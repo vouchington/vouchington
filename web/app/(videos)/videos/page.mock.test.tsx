@@ -57,7 +57,7 @@ describe('VideosPage', () => {
   it('calls getRssFeedItems with media_type=video', async () => {
     await VideosPage({ searchParams: Promise.resolve({}) })
     expect(mockGetRssFeedItems).toHaveBeenCalledWith({
-      searchParams: expect.objectContaining({ media_type: 'video' }),
+      searchParams: expect.objectContaining({ media_type: 'video', limit: 17 }),
     })
   })
 

@@ -32,7 +32,7 @@ export async function renderTopicNewsPage({
     category_topic: id,
     ...(q ? { q } : {}),
     ...(searchParams.unread === '1' ? { read: false } : {}),
-    limit: readerPageSize(inline),
+    limit: await readerPageSize(inline),
   }
   const request = getRssFeedItems({ searchParams: queryParams }).catch((err: unknown) => {
     const message = getListSearchErrorMessage(err)

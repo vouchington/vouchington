@@ -5,14 +5,14 @@ import {
   saveInlineReadBatch,
   subscribeReadBookmarks,
 } from '@/components/shared/read-bookmark-updates'
+import { useContentLimits } from '@/hooks/use-content-limits'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import onError from '@/lib/on-error'
-
-const BATCH_SIZE = 25
-const BATCH_DELAY_MS = 200
+import { DEFAULT_READER_LIMITS } from '@ts-shared/utils/reader-limits'
 
 export function useInlineReadBatches(viewerId: string | undefined, batchLimit?: number) {
   const t = useTranslations()
+  const { read_batch_size, read_delay_ms } = useContentLimits()?.reader ?? DEFAULT_READER_LIMITS
   const [marked, setMarked] = useState<ReadonlySet<string>>(new Set())
   const add = useRef<((id: string) => void) | null>(null)
   const reportError = useEffectEvent((err: unknown) => {
@@ -25,8 +25,8 @@ export function useInlineReadBatches(viewerId: string | undefined, batchLimit?: 
     if (!viewerId) return
     const batchSize =
       batchLimit && Number.isSafeInteger(batchLimit)
-        ? Math.max(1, Math.min(BATCH_SIZE, batchLimit))
-        : BATCH_SIZE
+        ? Math.max(1, Math.min(read_batch_size, batchLimit))
+        : read_batch_size
     const pending = new Set<string>()
     const cleared = new Set<string>()
     let timer: ReturnType<typeof setTimeout> | undefined
@@ -78,7 +78,7 @@ export function useInlineReadBatches(viewerId: string | undefined, batchLimit?: 
       if (cleared.has(id)) return
       pending.add(id)
       if (pending.size >= batchSize) flush()
-      else timer ??= setTimeout(flush, BATCH_DELAY_MS)
+      else timer ??= setTimeout(flush, read_delay_ms)
     }
     window.addEventListener('pagehide', drain)
     return () => {
@@ -88,7 +88,7 @@ export function useInlineReadBatches(viewerId: string | undefined, batchLimit?: 
       unsubscribe()
       drain()
     }
-  }, [viewerId, batchLimit])
+  }, [viewerId, batchLimit, read_batch_size, read_delay_ms])
 
   const enqueue = useCallback((id: string) => add.current?.(id), [])
   return { marked, enqueue }

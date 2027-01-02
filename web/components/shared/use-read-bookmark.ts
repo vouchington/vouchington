@@ -16,6 +16,7 @@ export function useReadBookmark(type: ReadEntity, id: string, initialRead: boole
   const currentUser = useOptionalAuth()?.currentUser
   const t = useTranslations()
   const viewerId = currentUser?.id
+  const canMarkRead = !!currentUser && !currentUser.isSuspended
   const [local, setLocal] = useState<ReadChange>()
   const pending = useRef(false)
   const changed = local?.viewerId === viewerId && local?.type === type && local.id === id
@@ -28,7 +29,7 @@ export function useReadBookmark(type: ReadEntity, id: string, initialRead: boole
   }, [viewerId, type, id])
 
   async function setRead(next: boolean) {
-    if (!currentUser || pending.current || read === next) return
+    if (!currentUser || (next && !canMarkRead) || pending.current || read === next) return
     pending.current = true
     try {
       await saveReadBookmark({ viewerId: currentUser.id, type, id, read: next })
@@ -41,5 +42,11 @@ export function useReadBookmark(type: ReadEntity, id: string, initialRead: boole
     }
   }
 
-  return { read, setRead, manuallyUnread: changed && !read, isAuthenticated: !!currentUser }
+  return {
+    read,
+    setRead,
+    manuallyUnread: changed && !read,
+    canMarkRead,
+    isAuthenticated: !!currentUser,
+  }
 }

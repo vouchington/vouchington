@@ -50,7 +50,7 @@ export function InlineArticle({
   actions,
 }: InlineArticleProps) {
   const { id } = item
-  const { read, setRead, isAuthenticated, manuallyUnread } = useReadBookmark(
+  const { read, setRead, isAuthenticated, canMarkRead, manuallyUnread } = useReadBookmark(
     'rss_feed_item',
     id,
     marked || initialRead,
@@ -67,11 +67,11 @@ export function InlineArticle({
   const href = isExternalHref(item.url.url) ? appendUtm(item.url.url, OUTBOUND_UTM) : item.url.url
   const endRef = useCallback(
     (target: HTMLDivElement | null) => {
-      return target && isAuthenticated && !read && !manuallyUnread && !hidden
+      return target && canMarkRead && !read && !manuallyUnread && !hidden
         ? observeEnd(id, target)
         : undefined
     },
-    [id, isAuthenticated, observeEnd, read, manuallyUnread, hidden],
+    [id, canMarkRead, observeEnd, read, manuallyUnread, hidden],
   )
 
   const body = (
@@ -114,6 +114,8 @@ export function InlineArticle({
 
   return (
     <article
+      tabIndex={-1}
+      data-read-focus=''
       data-pw='inline-news-item'
       data-rss-item-id={id}
       data-shortcut-row=''

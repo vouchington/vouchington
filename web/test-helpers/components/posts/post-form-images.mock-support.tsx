@@ -1,6 +1,7 @@
 import { configure } from '@testing-library/react'
 import '@/test-helpers/components/shared/markdown-highlighter.mock-support'
 import { vi } from 'vitest'
+import { DEFAULT_READER_LIMITS } from '@ts-shared/utils/reader-limits'
 import { Button } from '@/components/ui/button'
 import type { Post } from '@/types/posts'
 
@@ -48,6 +49,7 @@ vi.mock(import('@/hooks/use-content-limits'), () => ({
     review_experience_links_max_items: 20,
     copyright_claimant_targets_max: 20,
     follower_distribution_recipients_max: 100,
+    reader: DEFAULT_READER_LIMITS,
   }),
 }))
 

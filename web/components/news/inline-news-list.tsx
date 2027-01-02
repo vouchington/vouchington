@@ -35,7 +35,7 @@ export function InlineNewsList(props: InlineNewsListProps) {
   return (
     <InlineNewsPages
       key={viewer?.id ?? 'anonymous'}
-      viewerId={viewer?.id}
+      viewerId={viewer?.isSuspended ? undefined : viewer?.id}
       {...props}
     />
   )
