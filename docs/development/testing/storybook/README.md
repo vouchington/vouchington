@@ -2,6 +2,18 @@
 
 Source entrypoint: [web/storybook/README.md](../../../../web/storybook/README.md).
 
+## Run one story file
+
+CI tests every story in Chromium, including accessibility. To run one file before pushing:
+
+```bash
+VITEST_STORYBOOK_BROWSER=1 pnpm exec vitest run --project web-storybook-browser web/storybook/entities/news.stories.tsx
+```
+
+Without the variable Vitest leaves the project out and reports `No test files found`. If Chromium is
+missing, run `pnpm exec playwright install chromium`. Chromium does not start inside an agent's command
+sandbox, so run this outside it.
+
 ## Troubleshooting
 
 - **Browser startup failures** (`Vitest failed to find the runner`, `Failed to connect to the browser session`) are pre-test Vitest/Chromium handshake races, not story failures. The tooling Storybook browser runner owns one session budget across bounded whole-process retries, and its diagnostics artifact records the furthest proven bootstrap stage. Describe the repository fix as bounded recycling around an opaque dependency bootstrap failure, not as a fix for the dependency defect.
