@@ -56,7 +56,6 @@ export async function runCopyrightStaydownBackfillScenarios(): Promise<void> {
       expectations: [
         { kind: 'queryBinds', token: 'LIMIT' },
         { kind: 'maxProcessedRows', relation: 'copyright_staydown_entries', max: pageSize + 1 },
-        // The reverse sort to extract the last key sees only the materialized page.
         { kind: 'maxInputRows', nodeType: 'Sort', max: 0 },
       ],
     })
