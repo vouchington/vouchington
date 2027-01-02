@@ -24,4 +24,4 @@ source ci/test-plan/vitest-args.sh
 run_vitest_with_selection bun --no-env-file test-helpers/bun-test/run.mts web-integration --junit web-integration-selected.junit.xml
 ```
 
-Node owns the global setup and trace proxy. Bun imports tests after the stack exports its origins. The client follows same-origin GET and HEAD redirects explicitly so every hop passes through the network guard. Use `redirect: 'manual'` to assert the intermediate response.
+Bun hosts the global setup and trace proxy. The test process starts after the stack exports its origins. The proxy requires vouchington-tooling 11.0.1 or later so empty POST requests stay bodyless. The client follows same-origin GET and HEAD redirects explicitly so every hop passes through the network guard. Use `redirect: 'manual'` to assert the intermediate response.

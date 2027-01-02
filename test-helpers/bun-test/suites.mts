@@ -81,8 +81,7 @@ const awsPreload = './backend/test-helpers/vitest.setup.aws-emulator.mts'
 export function coordinatorFor(project: string, suite: Suite): Coordinator | undefined {
   if (project === 'web-integration') {
     return {
-      // The current trace proxy sends empty POSTs as chunked bodies under Bun (HTTP 415).
-      command: ['node', 'integration-tests/web/helpers/run-bun.mts'],
+      command: [process.execPath, '--no-env-file', 'integration-tests/web/helpers/run-bun.mts'],
       globalSetup: './integration-tests/web/helpers/global-setup.mts',
       requiredPreloads: [],
     }

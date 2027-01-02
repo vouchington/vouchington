@@ -182,15 +182,11 @@ describe('Bun project validation', () => {
 })
 
 describe('Bun emulator coordinators', () => {
-  it('disables dotenv for store hosts and preserves Node for the web trace proxy', () => {
+  it('uses the current Bun with dotenv disabled for all coordinators, including the web trace proxy', () => {
     for (const [project, suite] of Object.entries(suites)) {
       const coordinator = coordinatorFor(project, suite)
       if (!coordinator) continue
-      expect(coordinator.command.slice(0, 2)).toEqual(
-        project === 'web-integration'
-          ? ['node', 'integration-tests/web/helpers/run-bun.mts']
-          : [process.execPath, '--no-env-file'],
-      )
+      expect(coordinator.command.slice(0, 2)).toEqual([process.execPath, '--no-env-file'])
     }
   })
 

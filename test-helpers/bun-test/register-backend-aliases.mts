@@ -1,8 +1,7 @@
 import { existsSync } from 'node:fs'
-import { pathToFileURL } from 'node:url'
 import { backendAliases, workerRuntimeTestingInline } from '../vitest-config/aliases.mts'
 
-// Install the same workspace aliases and in-memory queue adapter before either
+// Install the same workspace aliases and in-memory queue adapter before each
 // coordinator imports global setup. External dependencies keep their own imports.
 const aliases = backendAliases()
 function resolveAlias(specifier: string, importer: string) {
@@ -21,7 +20,7 @@ function resolveAlias(specifier: string, importer: string) {
   return undefined
 }
 
-// This shared project only loads Node types. Bun has no node:module registerHooks export.
+// This shared project only loads Node types.
 type PluginBuilder = {
   onResolve(
     options: { filter: RegExp },
@@ -29,27 +28,17 @@ type PluginBuilder = {
   ): void
 }
 const { Bun } = globalThis as unknown as {
-  Bun?: { plugin(options: { name: string; setup(build: PluginBuilder): void }): void }
+  Bun: { plugin(options: { name: string; setup(build: PluginBuilder): void }): void }
 }
-if (Bun) {
-  Bun.plugin({
-    name: 'backend-setup-aliases',
-    setup(build) {
-      for (const { find } of aliases) {
-        if (!(find instanceof RegExp)) continue
-        build.onResolve({ filter: find }, ({ path, importer }) => {
-          const file = resolveAlias(path, importer)
-          return file ? { path: file } : undefined
-        })
-      }
-    },
-  })
-} else {
-  const { registerHooks } = await import('node:module')
-  registerHooks({
-    resolve(specifier, context, next) {
-      const file = resolveAlias(specifier, context.parentURL ?? '')
-      return next(file ? pathToFileURL(file).href : specifier, context)
-    },
-  })
-}
+Bun.plugin({
+  name: 'backend-setup-aliases',
+  setup(build) {
+    for (const { find } of aliases) {
+      if (!(find instanceof RegExp)) continue
+      build.onResolve({ filter: find }, ({ path, importer }) => {
+        const file = resolveAlias(path, importer)
+        return file ? { path: file } : undefined
+      })
+    }
+  },
+})
