@@ -7,6 +7,7 @@ import { CHAT_CLAIMS } from './native-consumer-manifest/chat-claims.mts'
 import { COMMENTS_CLAIMS } from './native-consumer-manifest/comments-claims.mts'
 import { COMMON_CLAIMS } from './native-consumer-manifest/common-claims.mts'
 import { COMMUNITY_ACTIONS_CLAIMS } from './native-consumer-manifest/community-actions-claims.mts'
+import { COMMUNITY_EVAL_CLAIMS } from './native-consumer-manifest/community-eval-claims.mts'
 import { COMMUNITY_MANAGEMENT_CLAIMS } from './native-consumer-manifest/community-management-claims.mts'
 import { COMMUNITY_NOTIFICATIONS_CLAIMS } from './native-consumer-manifest/community-notifications-claims.mts'
 import { COMMUNITY_ROWS_CLAIMS } from './native-consumer-manifest/community-rows-claims.mts'
@@ -85,6 +86,7 @@ const areas: readonly (readonly NativeConsumerManifestEntry[])[] = [
   COMMENTS_CLAIMS,
   COMMON_CLAIMS,
   COMMUNITY_ACTIONS_CLAIMS,
+  COMMUNITY_EVAL_CLAIMS,
   COMMUNITY_MANAGEMENT_CLAIMS,
   COMMUNITY_NOTIFICATIONS_CLAIMS,
   COMMUNITY_ROWS_CLAIMS,

@@ -485,6 +485,31 @@
       "statusCodes": [204],
       "statusKnowledge": "explicit"
     },
+    "DELETE:/api/v1/my/eval-provider-keys/:keyId": {
+      "bodyKind": "content",
+      "hash": "5ca0a0a02bc5b9fd617a316012d6d90a4e5c7240556a8f894b4d1bf061824b40",
+      "mediaType": "application/json",
+      "mediaTypeKnowledge": "known",
+      "method": "DELETE",
+      "routeTemplate": "/api/v1/my/eval-provider-keys/:keyId",
+      "schema": {
+        "definitions": {},
+        "root": {
+          "additionalProperties": false,
+          "properties": {
+            "removed": {
+              "required": true,
+              "schema": {
+                "type": "boolean"
+              }
+            }
+          },
+          "type": "object"
+        }
+      },
+      "source": "backend/api/v1/my/eval-provider-keys.mts",
+      "statusKnowledge": "default"
+    },
     "DELETE:/api/v1/my/messages/:conversationId/participants/:userId": {
       "bodyKind": "none",
       "hash": "4088de9fb3560826dcfb7fea014b55c235e18ed712559ee5ae3f7bd3862942f0",
@@ -17723,6 +17748,446 @@
       "source": "backend/api/v1/communities/moderation-transparency.mts",
       "statusKnowledge": "default"
     },
+    "GET:/api/v1/communities/:idOrSlug/personal-evals": {
+      "bodyKind": "content",
+      "hash": "57763ef4fda0cefccdf0442d88f1f4613f9f62ec570f646c16168c6805a90557",
+      "mediaType": "application/json",
+      "mediaTypeKnowledge": "known",
+      "method": "GET",
+      "routeTemplate": "/api/v1/communities/:idOrSlug/personal-evals",
+      "schema": {
+        "definitions": {},
+        "root": {
+          "type": "union",
+          "variants": [
+            {
+              "additionalProperties": false,
+              "properties": {
+                "keys": {
+                  "required": true,
+                  "schema": {
+                    "items": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "id": {
+                          "required": true,
+                          "schema": {
+                            "type": "string"
+                          }
+                        },
+                        "last_four": {
+                          "required": true,
+                          "schema": {
+                            "type": "string"
+                          }
+                        },
+                        "provider": {
+                          "required": true,
+                          "schema": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "type": "object"
+                    },
+                    "type": "array"
+                  }
+                },
+                "models": {
+                  "required": true,
+                  "schema": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "gemini": {
+                        "required": true,
+                        "schema": {
+                          "type": "string"
+                        }
+                      },
+                      "openai": {
+                        "required": true,
+                        "schema": {
+                          "type": "string"
+                        }
+                      },
+                      "openrouter": {
+                        "required": true,
+                        "schema": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "type": "object"
+                  }
+                },
+                "next_cursor": {
+                  "required": true,
+                  "schema": {
+                    "type": "union",
+                    "variants": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "runs": {
+                  "required": true,
+                  "schema": {
+                    "items": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "classifier_slug": {
+                          "required": true,
+                          "schema": {
+                            "type": "string"
+                          }
+                        },
+                        "created_at": {
+                          "required": true,
+                          "schema": {
+                            "type": "string"
+                          }
+                        },
+                        "errors": {
+                          "required": true,
+                          "schema": {
+                            "type": "number"
+                          }
+                        },
+                        "failed": {
+                          "required": true,
+                          "schema": {
+                            "type": "number"
+                          }
+                        },
+                        "id": {
+                          "required": true,
+                          "schema": {
+                            "type": "string"
+                          }
+                        },
+                        "model": {
+                          "required": true,
+                          "schema": {
+                            "type": "string"
+                          }
+                        },
+                        "passed": {
+                          "required": true,
+                          "schema": {
+                            "type": "number"
+                          }
+                        },
+                        "set_id": {
+                          "required": true,
+                          "schema": {
+                            "type": "string"
+                          }
+                        },
+                        "status": {
+                          "required": true,
+                          "schema": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "type": "object"
+                    },
+                    "type": "array"
+                  }
+                },
+                "sets": {
+                  "required": true,
+                  "schema": {
+                    "items": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "classifier_slug": {
+                          "required": true,
+                          "schema": {
+                            "type": "string"
+                          }
+                        },
+                        "created_at": {
+                          "required": true,
+                          "schema": {
+                            "type": "string"
+                          }
+                        },
+                        "id": {
+                          "required": true,
+                          "schema": {
+                            "type": "string"
+                          }
+                        },
+                        "preview": {
+                          "required": true,
+                          "schema": {
+                            "type": "union",
+                            "variants": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "production": {
+                          "required": true,
+                          "schema": {
+                            "type": "string"
+                          }
+                        },
+                        "prompt_id": {
+                          "required": true,
+                          "schema": {
+                            "type": "string"
+                          }
+                        },
+                        "provider": {
+                          "required": true,
+                          "schema": {
+                            "type": "string"
+                          }
+                        },
+                        "source_visibilities": {
+                          "required": true,
+                          "schema": {
+                            "items": {
+                              "type": "string"
+                            },
+                            "type": "array"
+                          }
+                        }
+                      },
+                      "type": "object"
+                    },
+                    "type": "array"
+                  }
+                }
+              },
+              "type": "object"
+            },
+            {
+              "additionalProperties": false,
+              "properties": {
+                "revisions": {
+                  "required": true,
+                  "schema": {
+                    "items": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "curve": {
+                          "required": true,
+                          "schema": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "lower": {
+                                "required": true,
+                                "schema": {
+                                  "items": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "correct": {
+                                        "required": true,
+                                        "schema": {
+                                          "type": "number"
+                                        }
+                                      },
+                                      "f1": {
+                                        "required": true,
+                                        "schema": {
+                                          "type": "number"
+                                        }
+                                      },
+                                      "precision": {
+                                        "required": true,
+                                        "schema": {
+                                          "type": "number"
+                                        }
+                                      },
+                                      "predicted": {
+                                        "required": true,
+                                        "schema": {
+                                          "type": "number"
+                                        }
+                                      },
+                                      "recall": {
+                                        "required": true,
+                                        "schema": {
+                                          "type": "number"
+                                        }
+                                      },
+                                      "relevant": {
+                                        "required": true,
+                                        "schema": {
+                                          "type": "number"
+                                        }
+                                      },
+                                      "threshold": {
+                                        "required": true,
+                                        "schema": {
+                                          "type": "number"
+                                        }
+                                      }
+                                    },
+                                    "type": "object"
+                                  },
+                                  "type": "array"
+                                }
+                              },
+                              "message": {
+                                "required": false,
+                                "schema": {
+                                  "type": "string"
+                                }
+                              },
+                              "precisionFloor": {
+                                "required": true,
+                                "schema": {
+                                  "type": "number"
+                                }
+                              },
+                              "reason": {
+                                "required": true,
+                                "schema": {
+                                  "type": "union",
+                                  "variants": [
+                                    {
+                                      "type": "string"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                }
+                              },
+                              "suggestion": {
+                                "required": true,
+                                "schema": {
+                                  "type": "union",
+                                  "variants": [
+                                    {
+                                      "additionalProperties": false,
+                                      "properties": {
+                                        "lower": {
+                                          "required": true,
+                                          "schema": {
+                                            "type": "number"
+                                          }
+                                        },
+                                        "upper": {
+                                          "required": true,
+                                          "schema": {
+                                            "type": "number"
+                                          }
+                                        }
+                                      },
+                                      "type": "object"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                }
+                              },
+                              "upper": {
+                                "required": true,
+                                "schema": {
+                                  "items": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "correct": {
+                                        "required": true,
+                                        "schema": {
+                                          "type": "number"
+                                        }
+                                      },
+                                      "f1": {
+                                        "required": true,
+                                        "schema": {
+                                          "type": "number"
+                                        }
+                                      },
+                                      "precision": {
+                                        "required": true,
+                                        "schema": {
+                                          "type": "number"
+                                        }
+                                      },
+                                      "predicted": {
+                                        "required": true,
+                                        "schema": {
+                                          "type": "number"
+                                        }
+                                      },
+                                      "recall": {
+                                        "required": true,
+                                        "schema": {
+                                          "type": "number"
+                                        }
+                                      },
+                                      "relevant": {
+                                        "required": true,
+                                        "schema": {
+                                          "type": "number"
+                                        }
+                                      },
+                                      "threshold": {
+                                        "required": true,
+                                        "schema": {
+                                          "type": "number"
+                                        }
+                                      }
+                                    },
+                                    "type": "object"
+                                  },
+                                  "type": "array"
+                                }
+                              }
+                            },
+                            "type": "object"
+                          }
+                        },
+                        "revision_id": {
+                          "required": true,
+                          "schema": {
+                            "type": "string"
+                          }
+                        },
+                        "score": {
+                          "required": true,
+                          "schema": {
+                            "type": "number"
+                          }
+                        }
+                      },
+                      "type": "object"
+                    },
+                    "type": "array"
+                  }
+                },
+                "status": {
+                  "required": true,
+                  "schema": {
+                    "type": "string"
+                  }
+                }
+              },
+              "type": "object"
+            }
+          ]
+        }
+      },
+      "source": "backend/api/v1/communities/personal-evals.mts",
+      "statusKnowledge": "default"
+    },
     "GET:/api/v1/communities/:idOrSlug/reports/pending": {
       "bodyKind": "content",
       "hash": "f03e468a7f9ff75097a18e5d8af1eb2fdcad6597a8e61ca23473ece5e7fa5cf1",
@@ -27743,6 +28208,334 @@
         }
       },
       "source": "backend/api/v1/entity-relations/entity-relations.mts",
+      "statusKnowledge": "default"
+    },
+    "GET:/api/v1/evals/:setId/cases": {
+      "bodyKind": "content",
+      "hash": "7150156009a4147fdc89fe5bca8c02741f980991c6243585e88c7c7cd8aa4200",
+      "mediaType": "application/json",
+      "mediaTypeKnowledge": "known",
+      "method": "GET",
+      "routeTemplate": "/api/v1/evals/:setId/cases",
+      "schema": {
+        "definitions": {},
+        "root": {
+          "additionalProperties": false,
+          "properties": {
+            "page_info": {
+              "required": true,
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "end_cursor": {
+                    "required": true,
+                    "schema": {
+                      "type": "union",
+                      "variants": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "has_next_page": {
+                    "required": true,
+                    "schema": {
+                      "type": "boolean"
+                    }
+                  },
+                  "start_cursor": {
+                    "required": true,
+                    "schema": {
+                      "type": "union",
+                      "variants": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  }
+                },
+                "type": "object"
+              }
+            },
+            "results": {
+              "required": true,
+              "schema": {
+                "items": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "candidate_snapshot": {
+                      "required": true,
+                      "schema": {
+                        "items": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "acceptableBands": {
+                              "required": false,
+                              "schema": {
+                                "items": {
+                                  "type": "string"
+                                },
+                                "type": "array"
+                              }
+                            },
+                            "body": {
+                              "required": true,
+                              "schema": {
+                                "type": "string"
+                              }
+                            },
+                            "candidateId": {
+                              "required": false,
+                              "schema": {
+                                "type": "string"
+                              }
+                            },
+                            "candidateKind": {
+                              "required": false,
+                              "schema": {
+                                "type": "string"
+                              }
+                            },
+                            "criteria": {
+                              "required": false,
+                              "schema": {
+                                "items": {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "description": {
+                                      "required": true,
+                                      "schema": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "value": {
+                                      "required": true,
+                                      "schema": {
+                                        "type": "number"
+                                      }
+                                    }
+                                  },
+                                  "type": "object"
+                                },
+                                "type": "array"
+                              }
+                            },
+                            "feedTitle": {
+                              "required": false,
+                              "schema": {
+                                "type": "union",
+                                "variants": [
+                                  {
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              }
+                            },
+                            "key": {
+                              "required": true,
+                              "schema": {
+                                "type": "string"
+                              }
+                            },
+                            "publishedAt": {
+                              "required": false,
+                              "schema": {
+                                "type": "union",
+                                "variants": [
+                                  {
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              }
+                            },
+                            "ruleQuestion": {
+                              "required": false,
+                              "schema": {
+                                "type": "string"
+                              }
+                            },
+                            "storyId": {
+                              "required": false,
+                              "schema": {
+                                "type": "string"
+                              }
+                            },
+                            "syntheticTopicSlug": {
+                              "required": false,
+                              "schema": {
+                                "type": "string"
+                              }
+                            },
+                            "title": {
+                              "required": true,
+                              "schema": {
+                                "type": "string"
+                              }
+                            },
+                            "topicRole": {
+                              "required": false,
+                              "schema": {
+                                "type": "string"
+                              }
+                            },
+                            "topicType": {
+                              "required": false,
+                              "schema": {
+                                "type": "string"
+                              }
+                            },
+                            "unavailable": {
+                              "required": false,
+                              "schema": {
+                                "type": "boolean"
+                              }
+                            }
+                          },
+                          "type": "object"
+                        },
+                        "type": "array"
+                      }
+                    },
+                    "expected_labels": {
+                      "required": true,
+                      "schema": {
+                        "items": {
+                          "type": "string"
+                        },
+                        "type": "array"
+                      }
+                    },
+                    "id": {
+                      "required": true,
+                      "schema": {
+                        "type": "string"
+                      }
+                    },
+                    "input_snapshot": {
+                      "required": true,
+                      "schema": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "body": {
+                            "required": true,
+                            "schema": {
+                              "type": "string"
+                            }
+                          },
+                          "moderation_texts": {
+                            "required": false,
+                            "schema": {
+                              "items": {
+                                "type": "string"
+                              },
+                              "type": "array"
+                            }
+                          },
+                          "published_at": {
+                            "required": false,
+                            "schema": {
+                              "type": "string"
+                            }
+                          },
+                          "rss_feed_title": {
+                            "required": false,
+                            "schema": {
+                              "type": "string"
+                            }
+                          },
+                          "rss_media_type": {
+                            "required": false,
+                            "schema": {
+                              "type": "string"
+                            }
+                          },
+                          "title": {
+                            "required": true,
+                            "schema": {
+                              "type": "string"
+                            }
+                          }
+                        },
+                        "type": "object"
+                      }
+                    },
+                    "pilot_available": {
+                      "required": true,
+                      "schema": {
+                        "type": "boolean"
+                      }
+                    },
+                    "priority": {
+                      "required": true,
+                      "schema": {
+                        "type": "string"
+                      }
+                    },
+                    "required": {
+                      "required": true,
+                      "schema": {
+                        "type": "boolean"
+                      }
+                    },
+                    "skip_reason": {
+                      "required": true,
+                      "schema": {
+                        "type": "union",
+                        "variants": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "source_deleted_at": {
+                      "required": true,
+                      "schema": {
+                        "type": "union",
+                        "variants": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "source_visibility": {
+                      "required": true,
+                      "schema": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "type": "object"
+                },
+                "type": "array"
+              }
+            }
+          },
+          "type": "object"
+        }
+      },
+      "source": "backend/api/v1/evals.mts",
       "statusKnowledge": "default"
     },
     "GET:/api/v1/feature-flags": {
@@ -40217,6 +41010,55 @@
         }
       },
       "source": "backend/api/v1/my/email-preferences.mts",
+      "statusKnowledge": "default"
+    },
+    "GET:/api/v1/my/eval-provider-keys": {
+      "bodyKind": "content",
+      "hash": "d125773a279792ab163dd854067e3554845ed9eb10bc4fdbf45bc281d7f86e35",
+      "mediaType": "application/json",
+      "mediaTypeKnowledge": "known",
+      "method": "GET",
+      "routeTemplate": "/api/v1/my/eval-provider-keys",
+      "schema": {
+        "definitions": {},
+        "root": {
+          "additionalProperties": false,
+          "properties": {
+            "results": {
+              "required": true,
+              "schema": {
+                "items": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "id": {
+                      "required": true,
+                      "schema": {
+                        "type": "string"
+                      }
+                    },
+                    "last_four": {
+                      "required": true,
+                      "schema": {
+                        "type": "string"
+                      }
+                    },
+                    "provider": {
+                      "required": true,
+                      "schema": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "type": "object"
+                },
+                "type": "array"
+              }
+            }
+          },
+          "type": "object"
+        }
+      },
+      "source": "backend/api/v1/my/eval-provider-keys.mts",
       "statusKnowledge": "default"
     },
     "GET:/api/v1/my/experience-subjects": {
@@ -101383,6 +102225,62 @@
       "statusCodes": [409],
       "statusKnowledge": "explicit"
     },
+    "POST:/api/v1/communities/:idOrSlug/personal-evals": {
+      "bodyKind": "content",
+      "hash": "dc1e0c36ab988e092b13b062638e30f7089a48ec9b96817070fc0b60aeeb28b1",
+      "mediaType": "application/json",
+      "mediaTypeKnowledge": "known",
+      "method": "POST",
+      "routeTemplate": "/api/v1/communities/:idOrSlug/personal-evals",
+      "schema": {
+        "definitions": {},
+        "root": {
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            }
+          },
+          "type": "object"
+        }
+      },
+      "source": "backend/api/v1/communities/personal-evals.mts",
+      "statusKnowledge": "default"
+    },
+    "POST:/api/v1/communities/:idOrSlug/personal-evals/suites": {
+      "bodyKind": "content",
+      "hash": "75cbf91d4ead36d632957f297b84af296460a0bf5d3eb404a703ada06cde67ad",
+      "mediaType": "application/json",
+      "mediaTypeKnowledge": "known",
+      "method": "POST",
+      "routeTemplate": "/api/v1/communities/:idOrSlug/personal-evals/suites",
+      "schema": {
+        "definitions": {},
+        "root": {
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            },
+            "pilot_id": {
+              "required": false,
+              "schema": {
+                "type": "string"
+              }
+            }
+          },
+          "type": "object"
+        }
+      },
+      "source": "backend/api/v1/communities/personal-evals.mts",
+      "statusKnowledge": "default"
+    },
     "POST:/api/v1/conversations/:conversationId/client-generated-chat": {
       "bodyKind": "content",
       "hash": "57d9f965f6a9933c3f8d61183e4858488eb7ce9540106987345c28b1da2b2af1",
@@ -115366,6 +116264,52 @@
       "source": "backend/api/v1/communities/classifier-slot.mts",
       "statusKnowledge": "default"
     },
+    "PUT:/api/v1/communities/:idOrSlug/personal-evals": {
+      "bodyKind": "content",
+      "hash": "1af9a29e98de283359a7e21341d1dde4a69669bd14ee2eec3610fbeae6f7f5c8",
+      "mediaType": "application/json",
+      "mediaTypeKnowledge": "known",
+      "method": "PUT",
+      "routeTemplate": "/api/v1/communities/:idOrSlug/personal-evals",
+      "schema": {
+        "definitions": {},
+        "root": {
+          "additionalProperties": false,
+          "properties": {
+            "key": {
+              "required": true,
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "id": {
+                    "required": true,
+                    "schema": {
+                      "type": "string"
+                    }
+                  },
+                  "last_four": {
+                    "required": true,
+                    "schema": {
+                      "type": "string"
+                    }
+                  },
+                  "provider": {
+                    "required": true,
+                    "schema": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "type": "object"
+        }
+      },
+      "source": "backend/api/v1/communities/personal-evals.mts",
+      "statusKnowledge": "default"
+    },
     "PUT:/api/v1/entity-relations/:id/vote": {
       "bodyKind": "none",
       "hash": "4088de9fb3560826dcfb7fea014b55c235e18ed712559ee5ae3f7bd3862942f0",
@@ -118521,6 +119465,238 @@
       },
       "source": {
         "caseFile": "backend/test-helpers/api-fixtures/native-ai-cost-cases.mts"
+      },
+      "status": 200
+    },
+    {
+      "auth": "fixture-user",
+      "backendResponseContractKey": "GET:/api/v1/communities/:idOrSlug/personal-evals",
+      "bodyFile": "responses/native.personal-evals.options.json",
+      "consumers": ["swift-core", "swift-ui", "dotnet-core"],
+      "id": "native.personal-evals.options",
+      "method": "GET",
+      "migratedFrom": ["backend/api/v1/communities/personal-evals.mts"],
+      "path": "/api/v1/communities/test-community/personal-evals",
+      "pending": true,
+      "responseSchema": {
+        "hash": "e4e0fc66de93db3a15bdc63aedd0affd8862abb1984e301f8ab742159208f5f4",
+        "key": "native.personal-evals.options"
+      },
+      "route": {
+        "pathParams": {
+          "idOrSlug": "test-community"
+        },
+        "routeTemplate": "/api/v1/communities/:idOrSlug/personal-evals"
+      },
+      "source": {
+        "caseFile": "backend/test-helpers/api-fixtures/native-personal-eval-cases.mts"
+      },
+      "status": 200
+    },
+    {
+      "auth": "fixture-user",
+      "backendResponseContractKey": "GET:/api/v1/communities/:idOrSlug/personal-evals",
+      "bodyFile": "responses/native.personal-evals.older.json",
+      "consumers": ["swift-core", "swift-ui", "dotnet-core"],
+      "id": "native.personal-evals.older",
+      "method": "GET",
+      "migratedFrom": ["backend/api/v1/communities/personal-evals.mts"],
+      "path": "/api/v1/communities/test-community/personal-evals",
+      "pending": true,
+      "query": {
+        "before": "00000000-0000-7000-8000-000000009102"
+      },
+      "responseSchema": {
+        "hash": "851ccecfd6f474f9b78afc9efd8ce872f17a063a5ba682ece0e924e5782d2c35",
+        "key": "native.personal-evals.older"
+      },
+      "route": {
+        "pathParams": {
+          "idOrSlug": "test-community"
+        },
+        "routeTemplate": "/api/v1/communities/:idOrSlug/personal-evals"
+      },
+      "source": {
+        "caseFile": "backend/test-helpers/api-fixtures/native-personal-eval-cases.mts"
+      },
+      "status": 200
+    },
+    {
+      "auth": "fixture-user",
+      "backendResponseContractKey": "GET:/api/v1/evals/:setId/cases",
+      "bodyFile": "responses/native.personal-evals.cases.json",
+      "consumers": ["swift-core", "swift-ui", "dotnet-core"],
+      "id": "native.personal-evals.cases",
+      "method": "GET",
+      "migratedFrom": ["backend/api/v1/evals.mts"],
+      "path": "/api/v1/evals/00000000-0000-7000-8000-000000009102/cases",
+      "pending": true,
+      "responseSchema": {
+        "hash": "eb3a846f0de9a779b6ca87300e7e14b0a2209c51d57d0def0331c3bac099a942",
+        "key": "native.personal-evals.cases"
+      },
+      "route": {
+        "pathParams": {
+          "setId": "00000000-0000-7000-8000-000000009102"
+        },
+        "routeTemplate": "/api/v1/evals/:setId/cases"
+      },
+      "source": {
+        "caseFile": "backend/test-helpers/api-fixtures/native-personal-eval-cases.mts"
+      },
+      "status": 200
+    },
+    {
+      "auth": "fixture-user",
+      "backendResponseContractKey": "PUT:/api/v1/communities/:idOrSlug/personal-evals",
+      "bodyFile": "responses/native.personal-evals.save-key.json",
+      "consumers": ["swift-core", "swift-ui", "dotnet-core"],
+      "id": "native.personal-evals.save-key",
+      "method": "PUT",
+      "migratedFrom": ["backend/api/v1/communities/personal-evals.mts"],
+      "path": "/api/v1/communities/test-community/personal-evals",
+      "pending": true,
+      "requestBody": {
+        "api_key": "fixture-only-demo",
+        "provider": "openai"
+      },
+      "requestHeaders": {
+        "Content-Type": "application/json",
+        "x-voucha-app-version": "test",
+        "x-voucha-client": "dotnet",
+        "x-voucha-platform": "windows"
+      },
+      "responseSchema": {
+        "hash": "dc8585f02dd90fc24ca0d697c6616f0ab3646a43fd5e6eee5b8bf12f951272cb",
+        "key": "native.personal-evals.save-key"
+      },
+      "route": {
+        "pathParams": {
+          "idOrSlug": "test-community"
+        },
+        "routeTemplate": "/api/v1/communities/:idOrSlug/personal-evals"
+      },
+      "source": {
+        "caseFile": "backend/test-helpers/api-fixtures/native-personal-eval-cases.mts"
+      },
+      "status": 200
+    },
+    {
+      "auth": "fixture-user",
+      "backendResponseContractKey": "POST:/api/v1/communities/:idOrSlug/personal-evals/suites",
+      "bodyFile": "responses/native.personal-evals.create-suite.json",
+      "consumers": ["swift-core", "swift-ui", "dotnet-core"],
+      "id": "native.personal-evals.create-suite",
+      "method": "POST",
+      "migratedFrom": ["backend/api/v1/communities/personal-evals.mts"],
+      "path": "/api/v1/communities/test-community/personal-evals/suites",
+      "pending": true,
+      "requestBody": {
+        "automod_action": "record_only",
+        "matches": true,
+        "rule": "Mentions train travel",
+        "text": "The train leaves at nine."
+      },
+      "requestHeaders": {
+        "Content-Type": "application/json",
+        "x-voucha-app-version": "test",
+        "x-voucha-client": "dotnet",
+        "x-voucha-platform": "windows"
+      },
+      "responseSchema": {
+        "hash": "e36382ec6abef464816fd2d62cfb88a3995907a5e91763b95fe4cbed24380252",
+        "key": "native.personal-evals.create-suite"
+      },
+      "route": {
+        "pathParams": {
+          "idOrSlug": "test-community"
+        },
+        "routeTemplate": "/api/v1/communities/:idOrSlug/personal-evals/suites"
+      },
+      "source": {
+        "caseFile": "backend/test-helpers/api-fixtures/native-personal-eval-cases.mts"
+      },
+      "status": 200
+    },
+    {
+      "auth": "fixture-user",
+      "backendResponseContractKey": "POST:/api/v1/communities/:idOrSlug/personal-evals",
+      "bodyFile": "responses/native.personal-evals.run.json",
+      "consumers": ["swift-core", "swift-ui", "dotnet-core"],
+      "id": "native.personal-evals.run",
+      "method": "POST",
+      "migratedFrom": ["backend/api/v1/communities/personal-evals.mts"],
+      "path": "/api/v1/communities/test-community/personal-evals",
+      "pending": true,
+      "requestBody": {
+        "key_id": "00000000-0000-7000-8000-000000009101",
+        "set_id": "00000000-0000-7000-8000-000000009102"
+      },
+      "requestHeaders": {
+        "Content-Type": "application/json",
+        "x-voucha-app-version": "test",
+        "x-voucha-client": "dotnet",
+        "x-voucha-platform": "windows"
+      },
+      "responseSchema": {
+        "hash": "e36382ec6abef464816fd2d62cfb88a3995907a5e91763b95fe4cbed24380252",
+        "key": "native.personal-evals.run"
+      },
+      "route": {
+        "pathParams": {
+          "idOrSlug": "test-community"
+        },
+        "routeTemplate": "/api/v1/communities/:idOrSlug/personal-evals"
+      },
+      "source": {
+        "caseFile": "backend/test-helpers/api-fixtures/native-personal-eval-cases.mts"
+      },
+      "status": 200
+    },
+    {
+      "auth": "fixture-user",
+      "backendResponseContractKey": "GET:/api/v1/my/eval-provider-keys",
+      "bodyFile": "responses/native.personal-evals.my-keys.json",
+      "consumers": ["swift-core", "swift-ui", "dotnet-core"],
+      "id": "native.personal-evals.my-keys",
+      "method": "GET",
+      "migratedFrom": ["backend/api/v1/my/eval-provider-keys.mts"],
+      "path": "/api/v1/my/eval-provider-keys",
+      "pending": true,
+      "responseSchema": {
+        "hash": "e1c4ffe670d7a3badfe2e1c42387ceec3f042a9f4f85130cc2b4dd0ea6164f86",
+        "key": "native.personal-evals.my-keys"
+      },
+      "route": {
+        "routeTemplate": "/api/v1/my/eval-provider-keys"
+      },
+      "source": {
+        "caseFile": "backend/test-helpers/api-fixtures/native-personal-eval-cases.mts"
+      },
+      "status": 200
+    },
+    {
+      "auth": "fixture-user",
+      "backendResponseContractKey": "DELETE:/api/v1/my/eval-provider-keys/:keyId",
+      "bodyFile": "responses/native.personal-evals.remove-key.json",
+      "consumers": ["swift-core", "swift-ui", "dotnet-core"],
+      "id": "native.personal-evals.remove-key",
+      "method": "DELETE",
+      "migratedFrom": ["backend/api/v1/my/eval-provider-keys.mts"],
+      "path": "/api/v1/my/eval-provider-keys/00000000-0000-7000-8000-000000009101",
+      "pending": true,
+      "responseSchema": {
+        "hash": "189d192d65dfa8c9d3e161e6ed0d269536f7c93b82dcafac62b5e3d196cd5f90",
+        "key": "native.personal-evals.remove-key"
+      },
+      "route": {
+        "pathParams": {
+          "keyId": "00000000-0000-7000-8000-000000009101"
+        },
+        "routeTemplate": "/api/v1/my/eval-provider-keys/:keyId"
+      },
+      "source": {
+        "caseFile": "backend/test-helpers/api-fixtures/native-personal-eval-cases.mts"
       },
       "status": 200
     },
