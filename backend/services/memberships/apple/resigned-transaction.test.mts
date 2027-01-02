@@ -83,6 +83,61 @@ describe('Verified direct Apple transaction revisions', () => {
     await verify(now - 500, now - 2000)
     await expect(getMembershipByUserId(user.id)).resolves.toMatchObject({ plan: 'plus' })
   })
+  it.each([Status.BILLING_GRACE_PERIOD, Status.BILLING_RETRY])(
+    'retains authoritative status %s over a later inferred expiry, but honors a signed revocation',
+    async status => {
+      const user = await createTestUser()
+      const fixture = await createFixture()
+      const purchaseIntentId = await createTestLaunchedNativeMembershipPurchaseIntent({
+        userId: user.id,
+        membershipProviderProductId: fixture.membershipProviderProductId,
+      })
+      const now = Date.now()
+      const transaction = {
+        appAccountToken: purchaseIntentId,
+        inAppOwnershipType: InAppOwnershipType.PURCHASED,
+        purchaseDate: now - 60000,
+        expiresDate: now - 5000,
+        signedDate: now - 4000,
+      }
+      const verifier = makeVerifier(fixture, fixture.latestTransaction, transaction)
+      const { evidenceId } = await ingestAppleAppStoreNotification({
+        evidence: { signedPayload: fixture.signedPayload },
+        environment: 'test',
+        applicationId: fixture.applicationId,
+        verifier,
+      })
+      await reconcileAppleNotification(
+        { evidenceId, providerLineageId: fixture.providerLineageId, environment: 'test' },
+        reconciliationDependencies(fixture, [], verifier, status),
+      )
+      const current = await getMembershipByUserId(user.id)
+      expect(current?.plan).toBe('plus')
+      const verify = async (signedDate: number, revocationDate?: number) => {
+        const receipt = await submitTestAppleVerification(
+          user.id,
+          { purchaseIntentId },
+          randomUUID(),
+        )
+        await processAppleMembershipVerification(receipt.id, {
+          createVerifier: () =>
+            makeVerifier(fixture, fixture.latestTransaction, {
+              ...transaction,
+              signedDate,
+              revocationDate,
+            }),
+        })
+        await expect(getMembershipVerification(user.id, receipt.id)).resolves.toMatchObject({
+          status: 'verified',
+        })
+      }
+      await verify(now - 3000)
+      await expect(getMembershipByUserId(user.id)).resolves.toMatchObject({ id: current?.id })
+      await verify(now - 1000, now - 2000)
+      await expect(getMembershipByUserId(user.id)).resolves.toBeNull()
+    },
+  )
+
   it.each([Status.ACTIVE, Status.REVOKED])(
     'reconciles concurrent direct receipt and notification status %s for the same transaction',
     async status => {

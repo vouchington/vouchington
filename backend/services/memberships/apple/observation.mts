@@ -82,15 +82,17 @@ export async function insertAppleObservation(
 }
 
 // Both direct paths feed the same (order, revision) comparison in membership_source_states.
-// A newly signed old purchase must not replace a renewal. Within a purchase compare signed
-// time, preferring a terminal state on a tie. Hash the opaque id to bound the revision token.
+// A newly signed old purchase must not replace a renewal. Within a purchase, status from Apple
+// and signed revocations outrank date-only receipt inferences (notably during billing grace).
+// Then compare signed time, preferring a terminal state on a tie. Bound the opaque id by hashing it.
 function appleObservationKey(observation: AppleMembershipObservation, historyOrder?: number) {
   if (observation.sourceKind === 'family')
     return { providerOrder: historyOrder ?? 0, providerRevision: observation.providerEventId }
+  const authoritative = historyOrder !== undefined || observation.lifecycle === 'revoked' ? 1 : 0
   const state = { active: 0, expired: 1, revoked: 2 }[observation.lifecycle]
   const transaction = createHash('sha256').update(observation.providerEventId).digest('hex')
   return {
     providerOrder: observation.effectiveAt.getTime(),
-    providerRevision: `${observation.signedAt.toISOString()}:${state}:${transaction}`,
+    providerRevision: `${authoritative}:${observation.signedAt.toISOString()}:${state}:${transaction}`,
   }
 }
