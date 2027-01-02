@@ -252,7 +252,7 @@ CREATE OR REPLACE VIEW view_posts AS
     posts.declared_language,
     posts.lingua_rs_detected_language,
     posts.url_id,
-    pl.locked_at,
+    pl.created_at AS locked_at,
     pl.locked_by_id,
     clearance.clearance_reason,
     EXISTS (
@@ -295,16 +295,8 @@ CREATE OR REPLACE VIEW view_posts AS
     ORDER BY disposition.id DESC
     LIMIT 1
   ) openai_moderation ON true
-  LEFT JOIN LATERAL (
-    SELECT
-      created_at AS locked_at,
-      locked_by_id
-    FROM post_locks
-    WHERE post_id = posts.id
-      AND lifted_at IS NULL
-    ORDER BY id DESC
-    LIMIT 1
-  ) pl ON true
+  -- idx_post_locks__post guarantees at most one active lock per post.
+  LEFT JOIN post_locks pl ON pl.post_id = posts.id AND pl.lifted_at IS NULL
   WHERE posts.deleted_at IS NULL
 ;
 

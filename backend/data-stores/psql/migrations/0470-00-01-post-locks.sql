@@ -19,7 +19,7 @@ CREATE OR REPLACE TRIGGER trigger_post_locks_updated_at
 
 CREATE UNIQUE INDEX IF NOT EXISTS idx_post_locks__post ON post_locks (post_id) WHERE lifted_at IS NULL;
 
-COMMENT ON TABLE post_locks IS 'Append-only history of post locks. At most one active row (lifted_at IS NULL) exists per post. Prevents new replies. Canonical insert-then-cancel pattern. See community_bans for reference.';
+COMMENT ON TABLE post_locks IS 'view_posts and reply admission read the single active lock (lifted_at IS NULL). Unlock records who lifted it and when. Lock cycles, including author actions absent from the moderator log, remain until the owning post is hard-deleted by cascade.';
 COMMENT ON COLUMN post_locks.post_id IS 'The locked post.';
 COMMENT ON COLUMN post_locks.locked_by_id IS 'Moderator or author who locked the post.';
 COMMENT ON COLUMN post_locks.reason IS 'Optional reason for the lock.';
