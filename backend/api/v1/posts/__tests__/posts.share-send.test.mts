@@ -1,8 +1,11 @@
 import { randomUUID } from 'node:crypto'
-import { describe, expect, it } from 'vitest'
+import { assert, describe, expect, it, onTestFinished, vi } from 'vitest'
+import * as provider from '@modules/openai-utils/moderate'
+import { swiftUserApiFixtureCases } from '@voucha/test-helpers/api-fixtures/swift-user-cases'
 import { createRequest } from '@voucha/test-helpers/api/server'
 import {
   countFollowerDistributionsForSenderForTest,
+  createOpenAIModerationResponse,
   createTestPost,
   createTestUser,
   followUser,
@@ -10,6 +13,31 @@ import {
 } from '@voucha/test-helpers'
 
 describe('post follower distribution routes', () => {
+  it('matches the published response for a flagged post share note', async () => {
+    const fixture = swiftUserApiFixtureCases.find(
+      ({ id }) => id === 'native.posts.followers.share-moderated',
+    )
+    assert.isDefined(fixture)
+    const sender = await createTestUser()
+    const creator = await createTestUser()
+    const post = await createTestPost({ user: creator, privacy: 'public' })
+    const request = createRequest()
+    await request.authenticateAs(sender)
+    const moderation = vi
+      .spyOn(provider, 'requestOpenAIModeration')
+      .mockResolvedValue(createOpenAIModerationResponse(true, { hate: true }))
+    onTestFinished(() => moderation.mockRestore())
+
+    const response = await request
+      .post(`/api/v1/posts/${post.id}/shares`)
+      .send({ note: 'Example note' })
+
+    expect(moderation).toHaveBeenCalled()
+    expect(response.status).toBe(fixture.status)
+    const { stack: _stack, ...publicBody } = response.body
+    expect(publicBody).toEqual(fixture.body)
+  })
+
   it('accepts a bodyless post share request', async () => {
     const sender = await createTestUser()
     const creator = await createTestUser()
