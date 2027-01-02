@@ -1,4 +1,5 @@
 import { Server } from 'node:http'
+import { logger } from '@ts-shared/utils/logger'
 
 /**
  * Next's standalone server handles SIGTERM with `server.close()` and waits for every connection to
@@ -19,7 +20,7 @@ export function drainConnectionsOnServerClose({
     const sweep = setInterval(() => this.closeIdleConnections(), sweepIntervalMs).unref()
     // The close listener below cancels this, so it runs only while a connection is still open.
     const deadline = setTimeout(() => {
-      console.warn('Server shutdown deadline reached: closing connections that are still open')
+      logger.warn('Server shutdown deadline reached: closing connections that are still open')
       this.closeAllConnections()
     }, deadlineMs).unref()
     this.once('close', () => {

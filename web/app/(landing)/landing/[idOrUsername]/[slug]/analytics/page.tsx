@@ -1,6 +1,7 @@
 export const dynamic = 'force-dynamic'
 
 import type { Metadata } from 'next'
+import { logger } from '@ts-shared/utils/logger'
 import { notFound, permanentRedirect } from 'next/navigation'
 import Link from 'next/link'
 import { getCurrentUser } from '@/lib/auth/get-current-user'
@@ -35,7 +36,7 @@ async function resolveAdminLandingPageAnalytics(idOrUsername: string, slug: stri
   try {
     analyticsData = await getAdminLandingPageAnalytics(username, pageSlug)
   } catch (err) {
-    console.error('Failed to load admin landing page analytics:', err)
+    logger.error('Failed to load admin landing page analytics', { err })
   }
   if (!analyticsData) return null
   return { analyticsData, ownerIsUuid, pageIsUuid, username, pageSlug }

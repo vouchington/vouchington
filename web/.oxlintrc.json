@@ -54,6 +54,31 @@
   },
   "overrides": [
     {
+      // Modules that only ever run on the server log one JSON record per line, as the backend does.
+      // Shared and browser modules are not listed, so the logger stays out of client bundles.
+      "files": [
+        "drain-connections-on-server-close.ts",
+        "instrumentation.ts",
+        "proxy.ts",
+        "sentry.server.config.ts",
+        "slow-request-log.ts",
+        "app/**/{default,layout,page,route}.{ts,tsx}",
+        "lib/api/server/**/*.{ts,tsx}",
+        "lib/feature-flags/server.ts",
+        "lib/i18n/load-server-messages.ts"
+      ],
+      "excludeFiles": ["**/*.{test,spec}.{ts,tsx}"],
+      "rules": {
+        "no-restricted-globals": [
+          "error",
+          {
+            "name": "console",
+            "message": "Use the logger from @ts-shared/utils/logger: a fixed message with fields (structured-logging skill)."
+          }
+        ]
+      }
+    },
+    {
       // Repeats the root override (nested configs lose it).
       "files": ["**/*.{ts,tsx,mts}", "**/public/*.js"],
       "excludeFiles": ["**/*.{test,spec}.{ts,tsx,mts}", "**/{__tests__,test-helpers,storybook}/**"],

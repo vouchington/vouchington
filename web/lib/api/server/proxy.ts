@@ -1,6 +1,7 @@
 import { buildWorkerSecretHeader } from '../worker-secret'
 import { buildWebClientInfoHeaders } from './client-info'
 import { isValidCacheTag } from '@vouchington/utils/cache-tags'
+import { timedApiFetch } from '@/lib/api/server/api-call-timing'
 
 export async function getPostAuthorCacheTag(
   backendUrl: string,
@@ -9,7 +10,7 @@ export async function getPostAuthorCacheTag(
 ): Promise<{ ok: true; tag: string | null } | { ok: false; missing?: boolean }> {
   try {
     const url = buildBackendApiUrl(backendUrl, `/api/v1/posts/${encodeURIComponent(idOrSlug)}`)
-    const response = await fetch(url, {
+    const response = await timedApiFetch(url, {
       method: 'HEAD',
       cache: 'no-store',
       headers: {
@@ -51,7 +52,7 @@ export async function recordProxyReferralAttribution(
 ): Promise<Response> {
   const attributionUrl = buildBackendApiUrl(backendUrl, '/api/v1/attribution/referrer')
   // backendUrl is trusted deployment configuration and is normalized before use.
-  return fetch(attributionUrl, {
+  return timedApiFetch(attributionUrl, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',

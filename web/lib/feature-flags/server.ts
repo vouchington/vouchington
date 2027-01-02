@@ -3,6 +3,7 @@ import 'server-only'
 import { Buffer } from 'node:buffer'
 import { cookies } from 'next/headers'
 import { FF_COOKIE } from '@ts-shared/feature-flags'
+import { logger } from '@ts-shared/utils/logger'
 import {
   parseFeatureFlagCookie as parseSharedFeatureFlagCookie,
   type FeatureFlagCookieCodec,
@@ -55,7 +56,7 @@ export async function getGlobalServerFeatureFlags(): Promise<FeatureFlags> {
     // rethrown — but a swallowed failure with no trace is exactly the bug this replaces, so it is
     // logged once, here, at the only place the distinction between "unreadable" and "off" is
     // discarded. A rejected read is not cached, so the next render reads again.
-    console.error('getGlobalServerFeatureFlags: failed to read global feature flags', err)
+    logger.error('Failed to read global feature flags', { err })
     return {}
   }
 }

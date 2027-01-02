@@ -101,8 +101,61 @@ server-timing: ttfb;dur=41.7, db;dur=58.3;desc="db summed, queries=6", origin;du
 - A response that went through the Worker's shared cache, including the request that filled it,
   carries only `origin`: the Worker drops the API's entries before storing. Signed-in
   requests and writes skip that cache and carry all three.
-- Pages rendered on the server call the API from the web server, so those timings never reach the
-  browser.
+- Pages rendered on the server call the API from the web server, so these API entries never reach
+  the browser. Pages carry the web server's own entries.
+
+## Slow web requests
+
+The web server writes one JSON record with `event` `slow_web_request` for each page request that
+took at least the threshold, measured until the response closed
+([`slow-request-log.ts`](../../web/slow-request-log.ts)). The threshold is
+`SLOW_WEB_REQUEST_THRESHOLD_MS` on the web service, 1000 when unset; `0` logs every page. Static
+assets, route handlers and event streams are not logged.
+
+```json
+{
+  "timestamp": "2027-01-02T04:36:17.511Z",
+  "level": "info",
+  "message": "Slow web request",
+  "event": "slow_web_request",
+  "method": "GET",
+  "route": "/posts",
+  "status": 200,
+  "client_aborted": false,
+  "total_ms": 1080,
+  "first_byte_ms": 910,
+  "request_id": "5f2c9a41-7d0e-4c62-9a6f-2f7b1c0d8e33",
+  "api_calls": 2,
+  "summed_api_ms": 1240,
+  "slowest_api_calls": [
+    { "method": "GET", "route": "/api/v1/posts", "ms": 820 },
+    { "method": "GET", "route": "/api/v1/localization", "ms": 420 }
+  ]
+}
+```
+
+| Field               | Meaning                                                                             |
+| ------------------- | ----------------------------------------------------------------------------------- |
+| `route`             | Next.js route pattern, or `unmatched`; never the path or query string               |
+| `request_id`        | The `x-request-id` the Worker set and the web server forwards to the API, or `null` |
+| `api_calls`         | API calls that finished before the response closed                                  |
+| `summed_api_ms`     | Calls overlap, so this is not wall time and can exceed `total_ms`                   |
+| `slowest_api_calls` | Up to ten calls, slowest first, timed until the API's response headers arrived      |
+
+`method`, `status`, `client_aborted`, `total_ms` and `first_byte_ms` mean what they do for the API.
+An API call's `route` is only its resource family, such as `/api/v1/posts`: the web server has no
+API route patterns, and the rest of a path can hold ids or slugs. The API record does not carry the
+request ID, so the two records cannot be joined by it yet.
+
+Outside production, page responses also carry `Server-Timing`, covering calls finished when the
+response headers were written. Streamed calls that finish later appear only in the record.
+
+```text
+server-timing: web;dur=91.1, api;dur=142.8;desc="3 calls, summed", origin;dur=120
+```
+
+The Worker treats these entries as it does the API's: it drops them before storing a response in
+its shared cache.
 
 ## Escalation
 

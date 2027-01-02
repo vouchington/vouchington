@@ -2,6 +2,7 @@ import 'server-only'
 
 import { headers } from 'next/headers'
 import type { EnCatalog } from '@ts-shared/ui-messages'
+import { logger } from '@ts-shared/utils/logger'
 import type { LocalizationBatch } from '@vouchington/localization'
 import { getWebLocalizationBatch } from '@/lib/api/server/localization'
 import { catalogFromLocalizationBatch } from './catalog-from-batch'
@@ -54,7 +55,12 @@ function reportEmptyBatch(batch: LocalizationBatch, locale: string, pathname: st
   if (Object.keys(batch.messages).length > 0) return false
   // Log the route's selectors, not its path: a path can hold an invite code or a username.
   const selectors = webSelectorsForPath(pathname)
-  console.error('localization_batch_empty', { locale, selectors, revision: batch.revision })
+  logger.error('Localization batch was empty', {
+    event: 'localization_batch_empty',
+    locale,
+    selectors,
+    revision: batch.revision,
+  })
   return true
 }
 

@@ -1,3 +1,4 @@
+import { logger } from '@ts-shared/utils/logger'
 import {
   AUTH_ST_PAYLOAD,
   installProxyTestDoubles,
@@ -54,7 +55,7 @@ describe('proxy attribution', () => {
     mockDecodeSessionJwt.mockReturnValue(AUTH_ST_PAYLOAD)
     const failure = new Error('connection refused')
     fetchMock.mockRejectedValue(failure)
-    const logged = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const logged = vi.spyOn(logger, 'error').mockImplementation(() => {})
     onTestFinished(() => logged.mockRestore())
 
     await proxy(
@@ -67,6 +68,6 @@ describe('proxy attribution', () => {
     expect(mockNextResponseNext).toHaveBeenCalledTimes(1)
     // The mocked `after` returns the callback's promise.
     await mockAfter.mock.results[0]!.value
-    expect(logged).toHaveBeenCalledWith('Attribution request failed:', failure)
+    expect(logged).toHaveBeenCalledWith('Attribution request failed', { err: failure })
   })
 })

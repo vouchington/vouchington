@@ -8,6 +8,7 @@ import { redirectMovedPage, preparePageResponse } from '@/lib/api/server/page-fi
 import { LANDING_PAGE_HANDLE_RE } from '@/lib/utils/path'
 import { hasGlobalPrivacyControlHeader } from '@/lib/privacy/global-privacy-control'
 import { VOUCHA_BOT_SCORE_HEADER } from '@ts-shared/utils/bot-challenge'
+import { logger } from '@ts-shared/utils/logger'
 
 /**
  * Records referral attribution after the response is sent. after() extends the edge runtime lifetime
@@ -41,7 +42,7 @@ function recordReferral(
       session,
       getProxyClientHeaders(request),
     ).catch((err: unknown) => {
-      console.error('Attribution request failed:', err)
+      logger.error('Attribution request failed', { err })
     }),
   )
 }

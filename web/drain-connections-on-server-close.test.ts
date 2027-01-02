@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { logger } from '@ts-shared/utils/logger'
 import { once } from 'node:events'
 import { createServer, Server, type ServerResponse } from 'node:http'
 import { connect, type AddressInfo } from 'node:net'
@@ -46,7 +47,7 @@ describe('drainConnectionsOnServerClose', () => {
   })
 
   it('completes a streamed response in flight, then closes its kept-alive connection', async () => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const warn = vi.spyOn(logger, 'warn').mockImplementation(() => {})
     drainConnectionsOnServerClose({ sweepIntervalMs: 10 })
     const started = Promise.withResolvers<ServerResponse>()
     const server = await listen(res => {
@@ -79,7 +80,7 @@ describe('drainConnectionsOnServerClose', () => {
   })
 
   it('cuts a response that never finishes at the deadline and logs one warning', async () => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const warn = vi.spyOn(logger, 'warn').mockImplementation(() => {})
     drainConnectionsOnServerClose({ sweepIntervalMs: 10, deadlineMs: 100 })
     const started = Promise.withResolvers<void>()
     const server = await listen(res => {

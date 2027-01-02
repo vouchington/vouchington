@@ -1,3 +1,4 @@
+import { logger } from '@ts-shared/utils/logger'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { loadServerMessages } from '../load-server-messages'
 import { webSelectorsForPath } from '../localization-selectors'
@@ -43,7 +44,7 @@ describe('loadServerMessages with a batch that has no messages', () => {
   })
 
   it('logs an empty first batch without its path and asks again on the next render', async () => {
-    const logError = vi.spyOn(console, 'error').mockReturnValue(undefined)
+    const logError = vi.spyOn(logger, 'error').mockReturnValue(undefined)
     mockHeadersGet.mockReturnValue('/communities/invite/secret-code')
     mockGetBatch
       .mockResolvedValueOnce({ ...localizationBatch('old'), messages: {} })
@@ -51,7 +52,8 @@ describe('loadServerMessages with a batch that has no messages', () => {
 
     await expect(loadServerMessages('fr')).resolves.toEqual({})
     expect(mockGetBatch).toHaveBeenCalledTimes(1)
-    expect(logError).toHaveBeenCalledExactlyOnceWith('localization_batch_empty', {
+    expect(logError).toHaveBeenCalledExactlyOnceWith('Localization batch was empty', {
+      event: 'localization_batch_empty',
       locale: 'fr',
       selectors: webSelectorsForPath('/communities/invite/another-code'),
       revision: 'revision-old',
@@ -61,7 +63,7 @@ describe('loadServerMessages with a batch that has no messages', () => {
   })
 
   it('keeps the last good catalog when a refresh comes back empty', async () => {
-    const logError = vi.spyOn(console, 'error').mockReturnValue(undefined)
+    const logError = vi.spyOn(logger, 'error').mockReturnValue(undefined)
     mockHeadersGet.mockReturnValue('/plans')
     mockGetBatch
       .mockResolvedValueOnce(localizationBatch('Plans', 1))
