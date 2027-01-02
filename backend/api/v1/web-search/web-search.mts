@@ -1,3 +1,4 @@
+import { addFollowingNotes } from '@services/web-search/following-notes'
 import { setAnonymousPublicCacheHeaders } from '../../cache-headers.mts'
 import { clampAnonLimit, clampLimit } from '@services/pagination'
 import type { Context } from '@jongleberry/api-server'
@@ -71,7 +72,8 @@ app.route('/api/v1/web-search').get(async (ctx: Context) => {
     after,
   })
 
-  const publicResults = results.map(r => ({
+  const links = scope === 'following' ? await addFollowingNotes(results) : results
+  const publicResults = links.map(r => ({
     ...r,
     url: {
       ...r.url,
@@ -95,12 +97,13 @@ app.route('/api/v1/web-search/random').get(async (ctx: Context) => {
   validateRequestContract(ctx, 'GET:/api/v1/web-search/random', {
     query: prepareQueryForValidation(ctx.query, randomQuery.queryContract),
   })
-  const result = await randomLink(
+  let result = await randomLink(
     viewer,
     ctx.query.scope === 'following' ? 'following' : 'community',
     String(ctx.query.query ?? '').trim(),
     typeof ctx.query.previous === 'string' ? ctx.query.previous : null,
   )
+  if (result && ctx.query.scope === 'following') result = (await addFollowingNotes([result]))[0]!
   ctx.set('Cache-Control', 'private, no-store')
   ctx.json({
     result: result && {

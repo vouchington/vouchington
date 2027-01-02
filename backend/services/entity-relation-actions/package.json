@@ -32,6 +32,7 @@
     "@services/entity-references": "workspace:^",
     "@services/entity-relations": "workspace:^",
     "@services/lists": "workspace:^",
+    "@services/openai-moderation": "workspace:^",
     "@services/posts": "workspace:^",
     "@services/rss-feed-items": "workspace:^",
     "@services/tag-limits": "workspace:^",

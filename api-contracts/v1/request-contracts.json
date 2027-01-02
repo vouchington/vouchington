@@ -19413,6 +19413,7 @@
         "cf_turnstile_response": {
           "type": "string"
         },
+        "vouchNoteId": { "format": "uuid", "type": "string" },
         "deliveryId": {
           "format": "uuid",
           "type": "string"
@@ -26449,6 +26450,10 @@
             }
           ]
         },
+        "can_remove_vouch_note": { "type": "boolean" },
+        "url_vouch_note_id": {
+          "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
+        },
         "reported_note": {
           "type": ["string", "null"]
         },
@@ -29071,6 +29076,10 @@
               "type": "null"
             }
           ]
+        },
+        "can_remove_vouch_note": { "type": "boolean" },
+        "url_vouch_note_id": {
+          "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
         },
         "reported_note": {
           "type": ["string", "null"]
@@ -39794,6 +39803,7 @@
         "lists_visible": {
           "additionalProperties": false,
           "properties": {
+            "vouched_links": { "type": "boolean" },
             "shares": {
               "type": "boolean"
             },
@@ -39814,6 +39824,7 @@
             }
           },
           "required": [
+            "vouched_links",
             "shares",
             "communities_member",
             "rss_feeds_following",
@@ -41967,6 +41978,10 @@
               "type": "null"
             }
           ]
+        },
+        "can_remove_vouch_note": { "type": "boolean" },
+        "url_vouch_note_id": {
+          "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
         },
         "reported_note": {
           "type": ["string", "null"]
@@ -44849,10 +44864,31 @@
         "type": "object"
       }
     },
+    "DELETE:/api/v1/reports/:id/vouch-note": {
+      "path": {
+        "type": "object",
+        "properties": { "id": { "type": "string", "format": "uuid" } },
+        "required": ["id"]
+      }
+    },
+    "PATCH:/api/v1/my/url-vouches/:id/note": {
+      "path": {
+        "type": "object",
+        "properties": { "id": { "type": "string", "format": "uuid" } },
+        "required": ["id"]
+      },
+      "body": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": { "note": { "anyOf": [{ "type": "string" }, { "type": "null" }] } },
+        "required": ["note"]
+      }
+    },
     "POST:/api/v1/my/url-vouches": {
       "body": {
         "additionalProperties": false,
         "properties": {
+          "note": { "type": "string" },
           "url": {
             "maxLength": 2083,
             "minLength": 1,
@@ -50572,6 +50608,31 @@
           "include_bio": {
             "enum": ["0", "1"],
             "type": "string"
+          }
+        },
+        "type": "object"
+      }
+    },
+    "GET:/api/v1/users/:idOrSlug/vouched-links": {
+      "path": {
+        "properties": {
+          "idOrSlug": {
+            "type": "string"
+          }
+        },
+        "required": ["idOrSlug"],
+        "type": "object"
+      },
+      "query": {
+        "properties": {
+          "after": {
+            "type": "string"
+          },
+          "limit": {
+            "default": 25,
+            "maximum": 100,
+            "minimum": 1,
+            "type": "integer"
           }
         },
         "type": "object"
@@ -57046,6 +57107,114 @@
     }
   },
   "responses": {
+    "GET:/api/v1/users/:idOrSlug/vouched-links": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["author_id", "results", "page_info"],
+      "properties": {
+        "author_id": { "type": "string", "format": "uuid" },
+        "page_info": {
+          "$ref": "#/components/schemas/PageInfo"
+        },
+        "results": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "url",
+              "hostname",
+              "title",
+              "description",
+              "created_at",
+              "note",
+              "note_id",
+              "vouches"
+            ],
+            "properties": {
+              "note": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "note_id": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "url": {
+                "type": "string"
+              },
+              "hostname": {
+                "type": "string"
+              },
+              "title": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "description": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "created_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "vouches": {
+                "additionalProperties": false,
+                "properties": {
+                  "count": {
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "viewer_vouch_url_id": {
+                    "anyOf": [
+                      {
+                        "type": "null"
+                      },
+                      {
+                        "format": "uuid",
+                        "type": "string"
+                      }
+                    ]
+                  }
+                },
+                "required": ["count", "viewer_vouch_url_id"],
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
     "GET:/api/v1/users/:idOrSlug/shares": {
       "type": "object",
       "additionalProperties": false,
@@ -59227,8 +59396,19 @@
           "items": {
             "type": "object",
             "additionalProperties": false,
-            "required": ["id", "url", "hostname", "title", "description", "created_at"],
+            "required": [
+              "id",
+              "url",
+              "hostname",
+              "title",
+              "description",
+              "created_at",
+              "note",
+              "note_id"
+            ],
             "properties": {
+              "note": { "anyOf": [{ "type": "string" }, { "type": "null" }] },
+              "note_id": { "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }] },
               "id": { "type": "string", "format": "uuid" },
               "url": { "type": "string" },
               "hostname": { "type": "string" },
@@ -59384,6 +59564,10 @@
             },
             "reporter_user_id": {
               "type": "string"
+            },
+            "can_remove_vouch_note": { "type": "boolean" },
+            "url_vouch_note_id": {
+              "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
             },
             "reported_note": {
               "type": ["string", "null"]

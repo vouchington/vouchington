@@ -23,6 +23,8 @@ export type RedactedModerationReport = Omit<
   | 'reporter_is_deleted'
   | 'note'
   | 'reported_note'
+  | 'url_vouch_note_id'
+  | 'can_remove_vouch_note'
   | 'resolved_by_id'
   | 'resolver_username'
   | 'resolver_display_name'

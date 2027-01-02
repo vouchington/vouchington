@@ -51,6 +51,8 @@ export interface StaffModerationReport extends ModerationReportListItem {
   reporter_is_deleted: boolean | null
   note: string | null
   reported_note?: string | null
+  url_vouch_note_id?: string | null
+  can_remove_vouch_note?: boolean
   resolved_by_id: string | null
   resolver_username: string | null
   resolver_display_name: string | null

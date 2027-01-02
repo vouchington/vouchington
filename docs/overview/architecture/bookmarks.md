@@ -103,6 +103,11 @@ Adding a vouch passes the contribution gate and uses the daily vote quota, unlik
 because it can list a link publicly in Community. The gate runs before a new address is stored,
 since storing one pays for a safety check. Removing a vouch skips the quota. `likes_visibility`
 decides who sees that a member vouched.
+
+A vouch can carry a public note. The note is stored under the address the member vouched for, not its
+canonical URL, because a later redirect can change the canonical URL and would separate the two.
+When two vouched addresses become one page, every list shows the note with the lowest ID, and the next
+edit removes the others. Staff can remove a reported note without touching the vouch.
 [Web search scopes](search.md#web-search-scopes) lists the links.
 
 ## Bloom Filter Optimization

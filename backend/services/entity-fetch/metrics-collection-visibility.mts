@@ -9,6 +9,7 @@ import { getUserPrivacySettings } from '@services/users/privacy'
 
 export type CollectionSettings = Pick<
   UserPrivacySettings,
+  | 'likes_visibility'
   | 'follows_visibility'
   | 'followers_visibility'
   | 'topic_follows_visibility'
@@ -33,12 +34,14 @@ export async function getMetricsCollectionVisibility(
     return check
   }
   const [
+    vouched_links,
     users_following,
     users_followers,
     topics_following,
     rss_feeds_following,
     communities_member,
   ] = await Promise.all([
+    canView(settings.likes_visibility),
     canView(settings.follows_visibility),
     canView(settings.followers_visibility),
     canView(settings.topic_follows_visibility),
@@ -46,6 +49,7 @@ export async function getMetricsCollectionVisibility(
     canView(settings.community_memberships_visibility),
   ])
   return {
+    vouched_links,
     users_following,
     users_followers,
     topics_following,

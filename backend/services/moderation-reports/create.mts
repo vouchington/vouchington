@@ -13,7 +13,7 @@ import { canFlagPostForProof } from '@ts-shared/utils/moderation-reports'
 import type { ModerationReport } from './config.mts'
 import { enqueueReportJudgementIfContextChanged } from './judgement-enqueue.mts'
 import { enqueueReportIntegrityCheck } from './integrity.mts'
-import { getReceivedNote } from './reported-note.mts'
+import { getReceivedNote, getReportableVouchNote } from './reported-note.mts'
 import type { CreateModerationReportInput } from './parse.mts'
 import { getRssFeedItemSourceState } from '@services/rss-feed-items/get-source-state'
 import { isAdminUser } from '@services/users'
@@ -56,9 +56,11 @@ export async function createModerationReport(
   }
   const currentUserId = currentUser.id
   await assertReportableEntity(currentUser, input)
-  const reportedNote = input.deliveryId
-    ? await getReceivedNote(currentUserId, input.entityId, input.deliveryId, options)
-    : null
+  const reportedNote = input.vouchNoteId
+    ? await getReportableVouchNote(currentUser, input.entityId, input.vouchNoteId, options)
+    : input.deliveryId
+      ? await getReceivedNote(currentUserId, input.entityId, input.deliveryId, options)
+      : null
   assert(reportedNote !== undefined, 404, 'Reportable entity not found')
 
   const run = async (query: TransactionQuery) => {

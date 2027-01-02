@@ -63,7 +63,7 @@ export const writeExclusions: readonly WriteExclusion[] = [
   ),
   ...exclusions(
     'recorded-no-tool',
-    'Vouching for a link is a personal endorsement made on the web. MCP reads vouched links but never vouches.',
-    ['POST /my/url-vouches'],
+    'Vouching for a link, and its note, is a personal endorsement made on the web. MCP reads vouched links but never vouches.',
+    ['POST /my/url-vouches', 'PATCH /my/url-vouches/:id/note'],
   ),
 ]

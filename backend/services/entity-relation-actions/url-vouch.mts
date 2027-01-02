@@ -1,3 +1,4 @@
+import { moderatePublicNote } from '@services/openai-moderation/public-note'
 import { validateHttpUrl } from '@modules/utils/urls'
 import { bookmarkEntities } from '@services/bookmarks/upsert'
 import {
@@ -28,15 +29,17 @@ const HAS_USER = /^https?:\/\/[^/?#]*@/i
 export async function vouchForLink(
   currentUser: PrivateUser,
   address: string,
+  urlVouchNote?: string,
 ): Promise<{ url_id: string }> {
   const trimmed = address.trim()
   const href = SCHEME.test(trimmed) ? trimmed : `https://${trimmed}`
   assert(validateHttpUrl(href) && !HAS_USER.test(href), 422, 'Enter a valid web address')
   // Admission runs first: adding the URL calls a paid safety check and stores a row.
   await admitUrlVouch(currentUser)
+  if (urlVouchNote) await moderatePublicNote(urlVouchNote)
   const url = await addUrl(currentUser.id, href)
   assert(url, 422, 'Enter a valid web address')
   const urlId = url.canonical_url_id ?? url.id
-  await bookmarkEntities(currentUser, 'url', [{ id: urlId }], 'vouch')
+  await bookmarkEntities(currentUser, 'url', [{ id: urlId }], 'vouch', { urlVouchNote })
   return { url_id: urlId }
 }

@@ -56,7 +56,15 @@ export const softDeleteEntityRelation = async (
       objects.map(object => object.id),
       relation.subject_type === 'user' ? [subject.id] : [],
       async transactionQuery => {
-        const { rows } = await transactionQuery(query)
+        const { rows } = await transactionQuery<DeletedEntityRelation>(query)
+        if (relation.table_name === 'relation__user__vouch__url' && rows.length) {
+          await transactionQuery(
+            removeVouchNotesQuery(
+              subject.id,
+              rows.map(row => row.object_id),
+            ),
+          )
+        }
         return rows as DeletedEntityRelation[]
       },
     )
@@ -180,4 +188,10 @@ async function softDeleteBidirectionalRelationRows(
       )
     }),
   )
+}
+
+export function removeVouchNotesQuery(userId: string, addressIds: string[]) {
+  return sql`/* removeUrlVouchNotes */
+            DELETE FROM url_vouch_notes WHERE user_id = ${userId} AND url_id = ANY(${addressIds}::uuid[])
+          `
 }

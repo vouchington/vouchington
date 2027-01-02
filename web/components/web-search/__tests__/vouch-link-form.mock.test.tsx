@@ -15,6 +15,7 @@ vi.mock(import('@/lib/api/client/bookmarks'), async original => ({
 const mockRefresh = vi.hoisted(() => vi.fn<() => void>())
 
 vi.mock(import('@/lib/api/client/url-vouches'), () => ({
+  editVouchNote: vi.fn<VitestLooseMock>(),
   vouchForLink: vi.fn<VitestLooseMock>(),
 }))
 
@@ -27,12 +28,14 @@ vi.mock(
     }) as unknown as typeof import('next/navigation'),
 )
 
-function submit(address: string) {
+function submit(address: string, note?: string) {
   fireEvent.click(screen.getByRole('button', { name: 'Vouch for a link' }))
   expect(screen.getByRole('dialog')).toHaveAccessibleDescription(
-    'Anyone can see the link in Community. Your followers can see you vouched for it if your likes visibility allows it.',
+    'Anyone can see the link in Community. Your likes visibility decides who can see your note and that you vouched.',
   )
   const field = screen.getByRole('textbox', { name: 'Web address' })
+  if (note)
+    fireEvent.change(screen.getByLabelText('Public note (optional)'), { target: { value: note } })
   fireEvent.change(field, { target: { value: address } })
   fireEvent.click(screen.getByRole('button', { name: 'Vouch' }))
   return field
@@ -69,10 +72,13 @@ describe('VouchLinkButton', () => {
       />,
     )
     const title = screen.getByRole('heading', { level: 1, name: 'Vouched Links' })
-    expect(title.parentElement).toContainElement(
-      screen.getByRole('button', { name: 'Vouch for a link' }),
-    )
-    expect(screen.getByText('Links you vouched for. Only you can see this list.')).toBeVisible()
+    const open = screen.getByRole('button', { name: 'Vouch for a link' })
+    expect(title.parentElement).toContainElement(open)
+    expect(
+      screen.getByText(
+        'Links you vouched for. Your likes visibility decides who else can see them.',
+      ),
+    ).toBeVisible()
     const hint = screen.getByText('Add site:example.com to search one site.')
     expect(
       screen.getByPlaceholderText('Search by address or title').compareDocumentPosition(hint) &
@@ -92,6 +98,8 @@ describe('VouchLinkButton', () => {
         hostname: 'example.com',
         title: id,
         description: null,
+        note: 'My note',
+        note_id: 'note',
         created_at: '2026-06-01T00:00:00Z',
       }))
       const page = (items: typeof results) => (
@@ -112,6 +120,7 @@ describe('VouchLinkButton', () => {
         expect(screen.getByText('second').closest('[data-focus-row]')).toHaveFocus(),
       )
       expect(screen.queryByRole('link', { name: 'first' })).toBeNull()
+      expect(screen.getByText('Undo restores the vouch without your note.')).toBeVisible()
       expect(unbookmarkEntity).toHaveBeenCalledWith('url', 'first', 'vouch')
       rerender(page(results.slice(1)))
       const undo = screen.getByRole('button', { name: 'Undo' })
@@ -149,7 +158,7 @@ describe('VouchLinkButton', () => {
       '/my/urls/vouched',
     )
     fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
-    expect(await screen.findByRole('textbox')).toHaveValue(typed)
+    expect(await screen.findByRole('textbox', { name: 'Web address' })).toHaveValue(typed)
     expect(unbookmarkEntity).toHaveBeenCalledWith('url', 'page', 'vouch')
   })
 
@@ -178,5 +187,18 @@ describe('VouchLinkButton', () => {
     await waitFor(() => expect(field).toBeEnabled())
     expect(field).toHaveValue('example.com/a')
     expect(vouchForLink).toHaveBeenCalledOnce()
+  })
+
+  it.each([
+    [{ code: 'NOTE_TOO_LONG' }, 'Your note is too long. Shorten it and try again.'],
+    [{ code: 'MODERATION_VIOLATION' }, 'This note violates our guidelines. Edit it and try again.'],
+    [{ status: 503 }, 'We couldn’t check your note. Try again later.'],
+  ] as const)('keeps a draft after %o', async (failure, message) => {
+    vi.mocked(vouchForLink).mockRejectedValueOnce(failure)
+    render(<VouchLinkButton />)
+    submit('example.com', 'My reason')
+    expect(await screen.findByText(message)).toBeVisible()
+    expect(vouchForLink).toHaveBeenCalledWith('example.com', 'My reason')
+    expect(screen.getByLabelText('Public note (optional)')).toHaveValue('My reason')
   })
 })

@@ -5,6 +5,7 @@ vi.mock(
   () =>
     ({
       clientApi: {
+        delete: vi.fn<VitestLooseMock>(),
         get: vi.fn<VitestLooseMock>(),
         patch: vi.fn<VitestLooseMock>(),
         post: vi.fn<VitestLooseMock>(),
@@ -19,6 +20,7 @@ import {
   getCommunityPendingModerationReportsClient,
   resolveCommunityModerationReport,
   resolveModerationReport,
+  removeReportedVouchNote,
   rerunReportJudgement,
   getReportJudgementRun,
   submitReport,
@@ -113,5 +115,11 @@ describe('reports client api helpers', () => {
     expect(mockPatch).toHaveBeenCalledWith('/api/v1/communities/credit-cards/reports/report-1', {
       status: 'dismissed',
     })
+  })
+
+  it('DELETEs the vouch note of a report', async () => {
+    await removeReportedVouchNote('report-1')
+
+    expect(clientApi.delete).toHaveBeenCalledWith('/api/v1/reports/report-1/vouch-note')
   })
 })

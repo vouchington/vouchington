@@ -50,7 +50,7 @@ export type UrlVouchSummary = {
 export type LinkEndorsement = {
   signal: LinkSignal
   /** Followed people only, five at most; empty outside the following scope. */
-  users: PublicUser[]
+  users: (PublicUser & { vouch_note?: { id: string; text: string } })[]
 }
 
 /** One result in any scope. */

@@ -50,7 +50,7 @@ export async function resolveModerationReport(
             RETURNING
               id, case_id, created_at, reviewed_at, reporter_user_id,
               post_id, reported_user_id, hostname_id, rss_feed_item_id,
-              reason, note, reported_note, resolution_action, resolved_by_id
+              reason, note, reported_note, url_vouch_note_id, resolution_action, resolved_by_id
           )
           SELECT
             u.id,
@@ -63,7 +63,7 @@ export async function resolveModerationReport(
             CASE WHEN u.reporter_user_id IS NULL THEN NULL ELSE reporter_profile.id IS NULL END AS reporter_is_deleted,
             u.reason,
             u.note,
-            u.reported_note,
+            u.reported_note, u.url_vouch_note_id,
             u.resolution_action::text AS status,
             u.resolved_by_id,
             resolver_profile.username AS resolver_username,

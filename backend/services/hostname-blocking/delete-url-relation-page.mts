@@ -71,6 +71,9 @@ async function deleteOrdinaryUrlRelationPage(
     subject_id: string
     created_by_id: string | null
   }>(statement)
+  if (table === 'relation__user__vouch__url' && rows.length) {
+    await query(removeBlockedVouchNotesQuery(rows))
+  }
   return {
     deleted: rows.map(toDeletedUrlRelation),
     page: candidates.map(row => ({ objectId: row.object_id, subjectId: row.subject_id })),
@@ -138,4 +141,12 @@ function toDeletedUrlRelation(row: {
     subjectId: row.subject_id,
     createdById: row.created_by_id,
   }
+}
+
+export function removeBlockedVouchNotesQuery(rows: { subject_id: string; object_id: string }[]) {
+  return sql`/* removeBlockedUrlVouchNotes */
+      DELETE FROM url_vouch_notes n USING unnest(${rows.map(row => row.subject_id)}::uuid[],
+        ${rows.map(row => row.object_id)}::uuid[]) removed(user_id,url_id)
+      WHERE n.user_id=removed.user_id AND n.url_id=removed.url_id
+    `
 }

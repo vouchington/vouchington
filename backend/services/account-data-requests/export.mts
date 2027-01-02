@@ -7,6 +7,7 @@ import {
   streamProfile,
   streamPosts,
   streamMediaUploads,
+  streamVouchNotes,
   streamFollowerNotes,
   streamVotes,
   streamEmails,
@@ -44,6 +45,7 @@ export async function writeExportFiles(userId: string, exportDir: string): Promi
   await writeCsvFromGenerator(join(exportDir, 'profile.csv'), streamProfile(userId))
   await writeCsvFromGenerator(join(exportDir, 'media-uploads.csv'), streamMediaUploads(userId))
   await writeCsvFromGenerator(join(exportDir, 'posts.csv'), streamPosts(userId))
+  await writeCsvFromGenerator(join(exportDir, 'vouch-notes.csv'), streamVouchNotes(userId))
   await writeCsvFromGenerator(join(exportDir, 'follower-notes.csv'), streamFollowerNotes(userId))
   await writeCsvFromGenerator(join(exportDir, 'votes.csv'), streamVotes(userId))
   await writeCsvFromGenerator(join(exportDir, 'emails.csv'), streamEmails(userId))

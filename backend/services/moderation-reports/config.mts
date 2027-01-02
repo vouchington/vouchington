@@ -73,8 +73,10 @@ export interface ModerationReport {
   entity_id: string
   reason: ModerationReportReason
   note: string | null
-  /** The server's copy of the reported sender note. Only staff see it. */
+  /** The server's copy of the reported sender note or URL vouch note. Only staff see it. */
   reported_note?: string | null
+  url_vouch_note_id?: string | null
+  can_remove_vouch_note?: boolean
   status: ModerationReportStatus
   resolved_by_id: string | null
   resolver_username?: string | null

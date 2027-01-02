@@ -1,5 +1,7 @@
 /** Unsafe routes a suspended member may still call. */
 export const SUSPENDED_EXCEPTION_ROUTES = [
+  // Only null clears bypass vote admission. Text still requires standing and quota.
+  'PATCH:/api/v1/my/url-vouches/:id/note',
   'POST:/api/v1/appeals',
   'DELETE:/api/v1/my/consents/:type',
   'DELETE:/api/v1/my/eval-provider-keys/:keyId',

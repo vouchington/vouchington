@@ -22,7 +22,11 @@ export function parseShareNote(body: unknown): { note?: string } {
   const limit = getFollowerDistributionNoteMax()
   // Surrounding whitespace is never stored, so it does not count against the limit either.
   const note = typeof input.note === 'string' ? input.note.trim() : ''
-  if (!note || Array.from(note).length > limit || note.includes('\0')) {
+  if (Array.from(note).length > limit)
+    throw createError(400, `Enter a note between 1 and ${limit} characters.`, {
+      code: 'NOTE_TOO_LONG',
+    })
+  if (!note || note.includes('\0')) {
     throw createError(400, `Enter a note between 1 and ${limit} characters.`)
   }
   return { note }

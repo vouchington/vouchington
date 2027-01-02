@@ -1,3 +1,4 @@
+import { ReportDetail } from '../report-cluster-detail'
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import type { AdminModerationReport } from '../reports-client-types'
@@ -23,6 +24,7 @@ vi.mock(
 )
 
 vi.mock(import('@/components/moderation/user-mod-notes-cell'), () => ({
+  UserModNotesControl: () => null,
   UserModNotesCell: () => (
     <td
       data-pw='user-mod-notes-cell'
@@ -144,4 +146,47 @@ describe('AdminReportRow judgement', () => {
     expect(staleBadge.tagName).toBe('SPAN')
     expect(container.querySelector('button div')).toBeNull()
   })
+})
+
+describe('Vouch note availability', () => {
+  it.each([true, false])(
+    'checks the current note on row and detail when removable is %s',
+    removable => {
+      const item = {
+        ...report,
+        reported_note: 'Snapshot',
+        url_vouch_note_id: 'note',
+        can_remove_vouch_note: removable,
+      }
+      const noop = vi.fn<VitestLooseMock>()
+      render(
+        <>
+          <table>
+            <tbody>
+              <AdminReportRow
+                active={false}
+                disabled={false}
+                canOpenAdmin
+                onActiveChange={noop}
+                onResolve={noop}
+                onRerun={noop}
+                onSelectionToggle={noop}
+                report={item}
+                selected={false}
+              />
+            </tbody>
+          </table>
+          <ReportDetail
+            report={item}
+            disabled={false}
+            rerunning={false}
+            onRerun={noop}
+            onWarn={noop}
+          />
+        </>,
+      )
+      expect(screen.queryAllByText('Remove note')).toHaveLength(removable ? 2 : 0)
+      expect(screen.getAllByText('Snapshot')).toHaveLength(2)
+    },
+  )
 })

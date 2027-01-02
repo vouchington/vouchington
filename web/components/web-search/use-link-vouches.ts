@@ -9,18 +9,20 @@ import {
 } from '@/lib/email-verification-recovery-context'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import onError from '@/lib/on-error'
-import type {
-  UrlVouchResponseBody,
-  UrlVouchSummary,
-  WebSearchResultItem,
-} from '@/types/api-responses'
+import type { UrlVouchResponseBody, UrlVouchSummary } from '@/types/api-responses'
 
 export interface LinkVouchState {
+  noteRemoved?: boolean
   vouches: UrlVouchSummary
   isSaving: boolean
   handleToggle: () => Promise<void>
 }
 
+type WebSearchResultItem = {
+  url: { id: string; canonical_url_id?: string | null }
+  title: string | null
+  vouches: UrlVouchSummary
+}
 function pageKey({ url }: WebSearchResultItem): string {
   return url.canonical_url_id ?? url.id
 }
@@ -33,7 +35,7 @@ export function useLinkVouches(
   const emailRecovery = useEmailVerificationRecovery()
   const { loadingIds, runWithLoadingId } = useLoadingIds()
   const [saved, setSaved] = useState<
-    ReadonlyMap<string, { from: UrlVouchSummary; current: UrlVouchSummary }>
+    ReadonlyMap<string, { from: UrlVouchSummary; current: UrlVouchSummary; noteRemoved: boolean }>
   >(() => new Map())
 
   // A refresh replaces only the first results, so the first address of a page has its newest numbers.
@@ -46,7 +48,16 @@ export function useLinkVouches(
   const changed = useEffectEvent((event: Event) => {
     const { url_id, vouches } = (event as CustomEvent<UrlVouchResponseBody>).detail
     const from = loaded.get(url_id)
-    if (from) setSaved(previous => new Map(previous).set(url_id, { from, current: vouches }))
+    if (from)
+      setSaved(previous =>
+        new Map(previous).set(url_id, {
+          from,
+          current: vouches,
+          noteRemoved:
+            vouches.viewer_vouch_url_id === null ||
+            (previous.get(url_id)?.from === from && previous.get(url_id)?.noteRemoved === true),
+        }),
+      )
   })
   useEffect(() => {
     window.addEventListener('url-vouch-changed', changed)
@@ -81,6 +92,11 @@ export function useLinkVouches(
       }
     }
 
-    return { vouches, isSaving: loadingIds.has(key), handleToggle }
+    return {
+      vouches,
+      noteRemoved: change?.from === from && change.noteRemoved,
+      isSaving: loadingIds.has(key),
+      handleToggle,
+    }
   }
 }

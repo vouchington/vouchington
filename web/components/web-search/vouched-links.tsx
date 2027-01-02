@@ -1,5 +1,6 @@
 'use client'
 
+import { VouchNoteEditor } from './vouch-note-editor'
 import { useLayoutEffect, useRef, useState, useTransition } from 'react'
 import { BookmarkPageHeader } from '@/components/my/bookmark-page-header'
 import { useRouter } from 'next/navigation'
@@ -23,6 +24,7 @@ export function VouchedLinks({ initialData, query, sort }: Props) {
   const locale = useUiLocale()
   const router = useRouter()
   const [removed, setRemoved] = useState<VouchedLink[]>([])
+  const [notes, setNotes] = useState<Record<string, string | null>>({})
   const [saving, setSaving] = useState(false)
   const [revision, setRevision] = useState(0)
   const list = useRef<HTMLDivElement>(null)
@@ -48,7 +50,11 @@ export function VouchedLinks({ initialData, query, sort }: Props) {
       if (remove) {
         await unbookmarkEntity('url', row.id, 'vouch')
         remove(row.id)
-        setRemoved(previous => [row, ...previous])
+        setRemoved(previous => [
+          { ...row, note: row.id in notes ? notes[row.id]! : row.note },
+          ...previous,
+        ])
+        setNotes(previous => ({ ...previous, [row.id]: null }))
       } else {
         await bookmarkEntity('url', row.id, 'vouch')
         restored.current = row.id
@@ -74,6 +80,7 @@ export function VouchedLinks({ initialData, query, sort }: Props) {
         actions={
           <VouchLinkButton
             onChange={urlId => {
+              setNotes(({ [urlId]: _saved, ...remaining }) => remaining)
               setRevision(value => value + 1)
               setRemoved(previous => previous.filter(item => item.id !== urlId))
             }}
@@ -110,6 +117,7 @@ export function VouchedLinks({ initialData, query, sort }: Props) {
         >
           <output className='wrap-anywhere'>
             {t('shared.webSearch.vouch.removed', { link: row.title ?? row.url })}
+            {row.note && <span className='block'>{t('shared.webSearch.vouch.noteRemoved')}</span>}
           </output>
           <Button
             variant='outline'
@@ -152,6 +160,12 @@ export function VouchedLinks({ initialData, query, sort }: Props) {
                       title={row.title}
                       description={row.description}
                       hostname={row.hostname}
+                    />
+                    <VouchNoteEditor
+                      id={row.id}
+                      note={row.id in notes ? notes[row.id]! : row.note}
+                      disabled={saving || refreshing}
+                      onSave={note => setNotes(previous => ({ ...previous, [row.id]: note }))}
                     />
                     <div className='flex flex-wrap items-center justify-between gap-2'>
                       <time

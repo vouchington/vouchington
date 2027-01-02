@@ -15,6 +15,7 @@ export interface CreateModerationReportInput {
   note: string | null
   /** The notification or feed entry whose sender note is reported. Only for user reports. */
   deliveryId?: string
+  vouchNoteId?: string
 }
 
 const reportInputParser = createReportInputParser<
@@ -36,6 +37,7 @@ export function parseCreateModerationReportInput(raw: {
   reason?: unknown
   note?: unknown
   deliveryId?: unknown
+  vouchNoteId?: unknown
 }): CreateModerationReportInput {
   try {
     // The existing API reports this product-policy error before validating the optional note.
@@ -66,6 +68,16 @@ export function parseCreateModerationReportInput(raw: {
       entityId: draft.target.id,
       reason: draft.reason,
       note: draft.note,
+    }
+    if (raw.vouchNoteId !== undefined) {
+      if (
+        raw.deliveryId != null ||
+        input.entityType !== 'user' ||
+        typeof raw.vouchNoteId !== 'string' ||
+        !isUUID(raw.vouchNoteId)
+      )
+        throw createHttpError(422, 'Invalid vouch note ID')
+      return { ...input, vouchNoteId: raw.vouchNoteId }
     }
     if (raw.deliveryId === undefined || raw.deliveryId === null) return input
     if (

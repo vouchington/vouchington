@@ -19,6 +19,8 @@ export type ModerationReportDetailReport = Pick<
   | 'reason'
   | 'note'
   | 'reported_note'
+  | 'url_vouch_note_id'
+  | 'can_remove_vouch_note'
   | 'status'
   | 'resolved_by_id'
   | 'entity_type'
@@ -44,7 +46,8 @@ export function getModerationReportDetail(
       sql`/* getModerationReportDetail:report */
       SELECT
         r.id, r.case_id, r.created_at, r.reviewed_at, r.reporter_user_id, r.proof_deadline_at,
-        r.reason, r.note, r.reported_note, r.resolved_by_id,
+        r.reason, r.note, r.reported_note, r.url_vouch_note_id, r.resolved_by_id,
+      EXISTS(SELECT 1 FROM url_vouch_notes vn WHERE vn.id=r.url_vouch_note_id AND vn.user_id=r.reported_user_id) AS can_remove_vouch_note,
         CASE WHEN r.reviewed_at IS NULL THEN 'pending' ELSE r.resolution_action::text END AS status,
         CASE
           WHEN r.post_id IS NOT NULL AND target_post.post_type = 'comment' THEN 'comment'

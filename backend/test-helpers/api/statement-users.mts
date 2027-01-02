@@ -8,6 +8,8 @@ import { getWebfingerAcct } from '../../modules/activitypub-uris/index.mts'
 import { createMyLandingPage } from '../../services/my/index.mts'
 import { updateUserFields } from '../../services/users/index.mts'
 import {
+  insertEntityRelation,
+  createTestUrlWithHostname,
   createTestConversation,
   createTestDirectMessage,
   createTestConversationMessage,
@@ -28,6 +30,7 @@ export async function userPaths(owner?: Awaited<ReturnType<typeof createTestUser
     is_fediverse_federation_enabled: true,
     community_memberships_visibility: 'everyone',
     follows_visibility: 'everyone',
+    likes_visibility: 'everyone',
     topic_follows_visibility: 'everyone',
     rss_feed_follows_visibility: 'everyone',
   })
@@ -36,6 +39,11 @@ export async function userPaths(owner?: Awaited<ReturnType<typeof createTestUser
   const page = await createMyLandingPage(user.id, { title: 'Public links', slug: 'public-links' })
   const community = await insertTestCommunity({ createdById: user.id, visibility: 'public' })
   await insertTestCommunityMember({ communityId: community.id, userId: user.id, role: 'owner' })
+  await insertEntityRelation(
+    'relation__user__vouch__url',
+    user.id,
+    await createTestUrlWithHostname(),
+  )
   const followedId = await seedLists(user, community.id)
   const profiles = { ownerId: user.id, followedId }
 
@@ -46,6 +54,7 @@ export async function userPaths(owner?: Awaited<ReturnType<typeof createTestUser
     '/.well-known/webfinger': `/.well-known/webfinger?resource=${encodeURIComponent(getWebfingerAcct(user.username!))}`,
     '/ap/users/:userId': `/ap/users/${user.id}`,
     '/api/v1/users/:idOrSlug/shares': `${profile}/shares`,
+    '/api/v1/users/:idOrSlug/vouched-links': `${profile}/vouched-links`,
     '/api/v1/users/:idOrSlug': profile,
     '/api/v1/users/:username/landing-page': `${profile}/landing-page`,
     '/api/v1/users/:username/landing-pages/:slug': `${profile}/landing-pages/${page.slug}`,

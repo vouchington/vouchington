@@ -1,3 +1,5 @@
+import { deleteUrlRelationPage } from '../../services/hostname-blocking/delete-url-relation-page.mts'
+import { beginTransaction } from '@data-stores/psql'
 import { randomUUID } from 'node:crypto'
 import { createRequest } from '@voucha/test-helpers/api/server'
 import {
@@ -52,3 +54,9 @@ const endorsementsOf = (results: Result[], urlId: string) =>
     .find(result => result.url.id === urlId)
     ?.endorsements.map(({ signal, users }) => [signal, users.map(user => user.id)])
 export { type Result, VOUCH, createLink, search, following, createPair, endorsementsOf }
+
+export async function removeBlockedAddressVouches(id: string) {
+  await using query = await beginTransaction()
+  await deleteUrlRelationPage(query, VOUCH, [id], undefined, null, 10)
+  await query.commit()
+}

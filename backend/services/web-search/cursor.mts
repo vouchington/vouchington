@@ -2,7 +2,10 @@ import { createHash } from 'node:crypto'
 import assert from 'http-assert'
 import { decodeUuidCursor, encodeCursor, hasExactKeys } from '@modules/pagination'
 
-/** Content matches page by rank then URL id; URL-only matches follow them by URL id. */
+/**
+ * Content matches page by rank then URL id; URL-only matches follow them by URL id.
+ * In trusted mode `trust` comes before both; in relevance order it is always 0.
+ */
 export type WebSearchCursor = { trust: number } & (
   | { tier: 'content'; score: number; id: string }
   | { tier: 'url'; id: string }
@@ -51,7 +54,7 @@ function isWebSearchCursor(value: unknown): value is ContentCursor | UrlCursor {
   return tier === 1 && typeof id === 'string' && typeof scope === 'string'
 }
 
-/** Links from members page by newest activity (microseconds), then URL id. */
+/** Links from members page by newest activity (microseconds), then URL id; `most_vouched` puts `count` first. */
 export type CommunityLinksCursor = { count: number; activity: string; id: string }
 
 export function getCommunityLinksCursorScope(

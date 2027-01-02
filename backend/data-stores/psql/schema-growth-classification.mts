@@ -56,6 +56,7 @@ const INDEFINITE_EDGE_TABLES = [
   'rss_feed_item_guids',
   'rss_feed_item_sources',
   'topic_aliases',
+  'url_vouch_notes',
   'x_friends',
 ] as const
 export function buildUnboundedUnpartitionedTables(

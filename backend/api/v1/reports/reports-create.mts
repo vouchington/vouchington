@@ -1,9 +1,17 @@
+import { removeReportedVouchNote } from '@services/moderation-reports/reported-note'
 import app from '../../app.mts'
 import type { Context } from '@jongleberry/api-server'
-import { parseJsonBody, requireAuth, validateRequestContract } from '../../response-helpers.mts'
+import {
+  requireAuthAndRateLimit,
+  validateUUIDParam,
+  parseJsonBody,
+  requireAuth,
+  validateRequestContract,
+} from '../../response-helpers.mts'
 import type { ApiUuidContract } from '../../request-contract-types.mts'
 import { verifyCaptchaOrAttestation } from '@services/captcha'
 import {
+  currentUserCanResolveModerationReport,
   createModerationReport,
   parseCreateModerationReportInput,
   type ModerationReportEntityType,
@@ -19,6 +27,7 @@ type CreateModerationReportRequest = {
   reason: ModerationReportReason
   note?: string | null
   deliveryId?: ApiUuidContract
+  vouchNoteId?: ApiUuidContract
   cf_turnstile_response?: string
 }
 
@@ -35,6 +44,7 @@ app.route('/api/v1/reports').post(async (ctx: Context) => {
     reason: body.reason,
     note: body.note,
     deliveryId: body.deliveryId,
+    vouchNoteId: body.vouchNoteId,
   })
   const { report, isDuplicate } = await createModerationReport(currentUser, provenance, input)
   const { case_id: _caseId, ...reportResponse } = report
@@ -45,4 +55,16 @@ app.route('/api/v1/reports').post(async (ctx: Context) => {
       : reportResponse,
     isDuplicate,
   })
+})
+
+app.route('/api/v1/reports/:id/vouch-note').delete(async (ctx: Context) => {
+  const actor = await requireAuthAndRateLimit(
+    ctx,
+    currentUserCanResolveModerationReport,
+    'DELETE:/api/v1/reports/:id/vouch-note',
+  )
+  const id = validateUUIDParam(ctx, 'id')
+  validateRequestContract(ctx, 'DELETE:/api/v1/reports/:id/vouch-note', { path: ctx.params })
+  await removeReportedVouchNote(id, actor.id)
+  ctx.setStatus(204)
 })

@@ -1,5 +1,6 @@
 'use client'
 
+import { RemoveVouchNote } from './remove-vouch-note'
 import { ReportedNoteQuote } from '@/components/moderation/reported-note-quote'
 import { codeLabel } from '@/lib/i18n/code-label'
 import Link from 'next/link'
@@ -132,6 +133,7 @@ export function AdminReportRow({
       <AdminReportJudgementCell report={report} />
       <td className='max-w-sm whitespace-pre-wrap break-words px-4 py-4 text-sm'>
         {report.reported_note ? <ReportedNoteQuote note={report.reported_note} /> : null}
+        {report.can_remove_vouch_note && <RemoveVouchNote reportId={report.id} />}
         {report.note ?? (report.reported_note ? null : '-')}
       </td>
       <td className='px-4 py-4 text-sm text-xs'>

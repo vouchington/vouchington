@@ -1,3 +1,4 @@
+import type { VouchedLink, UrlVouchSummary } from '@/types/api-responses'
 import { cache } from 'react'
 import { returnNullForMissingEntity } from '@vouchington/api-client'
 import type { PageInfo } from '@voucha/types/pagination'
@@ -17,6 +18,19 @@ export interface SharesPage {
 export const getUserShares = cache(async (id: string, after?: string) =>
   returnNullForMissingEntity(
     serverApi.get<SharesPage>(`/api/v1/users/${encodeURIComponent(id)}/shares`, {
+      searchParams: { after },
+    }),
+    UNKNOWN_IDENTIFIER,
+  ),
+)
+
+export const getUserVouchedLinks = cache(async (id: string, after?: string) =>
+  returnNullForMissingEntity(
+    serverApi.get<{
+      author_id: string
+      results: (VouchedLink & { vouches: UrlVouchSummary })[]
+      page_info: PageInfo
+    }>(`/api/v1/users/${encodeURIComponent(id)}/vouched-links`, {
       searchParams: { after },
     }),
     UNKNOWN_IDENTIFIER,

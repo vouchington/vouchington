@@ -1,5 +1,6 @@
 'use client'
 
+import { RemoveVouchNote } from './remove-vouch-note'
 import { ReportedNoteQuote } from '@/components/moderation/reported-note-quote'
 import { codeLabel } from '@/lib/i18n/code-label'
 import Link from 'next/link'
@@ -78,6 +79,7 @@ export function ReportDetail({
           />
         )}
         {report.reported_note ? <ReportedNoteQuote note={report.reported_note} /> : null}
+        {report.can_remove_vouch_note && <RemoveVouchNote reportId={report.id} />}
         {report.note ? <p className='whitespace-pre-wrap break-words'>{report.note}</p> : null}
         {report.judgement ? (
           <div className='space-y-1'>

@@ -46,7 +46,8 @@
       "shares": false,
       "topics_following": false,
       "users_followers": false,
-      "users_following": false
+      "users_following": false,
+      "vouched_links": false
     }
   }
 }

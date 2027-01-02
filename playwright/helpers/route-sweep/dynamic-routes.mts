@@ -168,6 +168,7 @@ export const DYNAMIC_SWEEP_RESOLVERS: Readonly<Record<string, DynamicRouteSweepS
   '/user/[idOrUsername]/discussions': profileTab('discussions'),
   '/user/[idOrUsername]/posts': profileTab('posts'),
   '/user/[idOrUsername]/shared': profileTab('shared'),
+  '/user/[idOrUsername]/vouched': profileTab('vouched'),
   '/user/[idOrUsername]/referral-links': {
     personas: PUBLIC_AND_MEMBER,
     resolve: f => `/user/${f.username}/referral-links`,

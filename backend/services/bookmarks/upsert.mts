@@ -67,7 +67,7 @@ export const bookmarkEntities = async (
   entities: Array<{ id: string }>,
   predicate: EntityRelationPredicateType,
   // Only a trusted command's state-dependent authorization recheck, run inside the write.
-  options?: Pick<UpsertEntityRelationOptions, 'postMutationGuard'>,
+  options?: Pick<UpsertEntityRelationOptions, 'postMutationGuard' | 'urlVouchNote'>,
 ) => {
   const relationData = entityRelationMetadatum.find(
     r => r.subject_type === 'user' && r.object_type === entityTypeName && r.predicate === predicate,
@@ -112,7 +112,7 @@ export async function bookmarkEntity(
   entityTypeName: EntityRelationEntityType,
   entity: { id: string },
   predicate: EntityRelationPredicateType,
-  options?: Pick<UpsertEntityRelationOptions, 'postMutationGuard'>,
+  options?: Pick<UpsertEntityRelationOptions, 'postMutationGuard' | 'urlVouchNote'>,
 ) {
   const [relation] = await bookmarkEntities(user, entityTypeName, [entity], predicate, options)
   return relation

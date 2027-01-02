@@ -77967,7 +77967,7 @@
     },
     "GET:/api/v1/users/:idOrSlug": {
       "bodyKind": "content",
-      "hash": "afaee6506accf59f913b7713de51c733c7ada81b09d876ddeef1636adc321dcf",
+      "hash": "66472a15ec067ff400bdd4bb749824caf868fe1e95bd6ea8cf698a0fb27ba7dd",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "GET",
@@ -78861,6 +78861,12 @@
                       }
                     },
                     "users_following": {
+                      "required": true,
+                      "schema": {
+                        "type": "boolean"
+                      }
+                    },
+                    "vouched_links": {
                       "required": true,
                       "schema": {
                         "type": "boolean"
@@ -80087,7 +80093,7 @@
     },
     "GET:/api/v1/users/:idOrSlug#self": {
       "bodyKind": "content",
-      "hash": "58802db25ea27c01afe25e43baab888a65d3e072828a855940b9e37e35ae2d49",
+      "hash": "4389f3b8fab429f4dfbd0102da17af1e2993667c02b39766d86ca1b3c643bbd6",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "GET",
@@ -80758,6 +80764,12 @@
                       }
                     },
                     "users_following": {
+                      "required": true,
+                      "schema": {
+                        "type": "boolean"
+                      }
+                    },
+                    "vouched_links": {
                       "required": true,
                       "schema": {
                         "type": "boolean"
@@ -132232,7 +132244,7 @@
         "include_bio": "1"
       },
       "responseSchema": {
-        "hash": "93a46a5d11b637a880889ba3c67f531b4d87340fe939f2420eae2ee1b4dad304",
+        "hash": "847f482507953543021345a4aa654576c84926e7725025bc1fea25b72d574c68",
         "key": "native.users.profile.default"
       },
       "route": {
@@ -132283,7 +132295,7 @@
         "include_bio": "1"
       },
       "responseSchema": {
-        "hash": "d63a69fdc29f428d8198c7cec8527df200c6a0483b34d7d2ee19ca13d7c3104e",
+        "hash": "b888985a184ef5a5e1f1057e79eb9b95ba11083966613206f1ba218941687a14",
         "key": "native.users.profile.restricted"
       },
       "route": {
@@ -132310,7 +132322,7 @@
         "include_bio": "1"
       },
       "responseSchema": {
-        "hash": "1b6bd77db76f031a4d307ecc4360d666cf34df8acac421e335f0c35c5487fb79",
+        "hash": "7acb5d37856f7389994481c99531418becbb1e86806c7f0c7896639bd4bdfc02",
         "key": "native.users.profile.private-counts.owner"
       },
       "route": {
