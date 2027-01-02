@@ -23,6 +23,7 @@ import {
 } from '@voucha/test-helpers/copyright-restoration-hold-fixtures'
 import { openHeldCounterNoticeRestore } from '@voucha/test-helpers/copyright-restoration-hold-scene'
 import { getCopyrightNoticePrivateAggregate } from '@voucha/test-helpers/services/copyright-notices/private-aggregate'
+import { readTestUploadWithheld } from '@voucha/test-helpers/entities/media-uploads'
 
 describe('copyright notice restoration holds', () => {
   let edge: ReturnType<typeof installTestMediaDeliveryEdge>
@@ -285,6 +286,9 @@ describe('copyright notice restoration holds', () => {
     ).toHaveLength(3)
     expect(placements.map(placement => placement?.withheld)).toEqual(
       mixed ? [true, true] : [true, true, true],
+    )
+    expect(uploadId ? await readTestUploadWithheld(uploadId) : undefined).toBe(
+      mixed ? true : undefined,
     )
   })
 })
