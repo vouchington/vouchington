@@ -7,11 +7,17 @@ import { TimeAgo } from '@/components/shared/time-ago'
 import { getMyMessagesClient } from '@/lib/api/client/messages'
 import { messagesHref } from '@/lib/links/entity-href'
 import onError from '@/lib/on-error'
-import type { DirectConversation } from '@/types/messages'
 import { useTranslations } from '@/lib/i18n/use-translations'
 
+export interface MessagesInboxConversation {
+  id: string
+  title: string | null
+  updated_at: string
+  participant_usernames?: string[]
+}
+
 interface Props {
-  initialConversations: DirectConversation[]
+  initialConversations: MessagesInboxConversation[]
   initialHasMore: boolean
   initialEndCursor: string | null
 }
@@ -22,7 +28,8 @@ export function MessagesInboxClient({
   initialEndCursor,
 }: Props) {
   const t = useTranslations()
-  const [conversations, setConversations] = useState<DirectConversation[]>(initialConversations)
+  const [conversations, setConversations] =
+    useState<MessagesInboxConversation[]>(initialConversations)
   const [hasMore, setHasMore] = useState(initialHasMore)
   const [endCursor, setEndCursor] = useState<string | null>(initialEndCursor)
   const [loadingMore, setLoadingMore] = useState(false)
@@ -32,9 +39,9 @@ export function MessagesInboxClient({
   const generationRef = useRef(0)
 
   function mergeByRecentActivity(
-    current: DirectConversation[],
-    incoming: DirectConversation[],
-  ): DirectConversation[] {
+    current: MessagesInboxConversation[],
+    incoming: MessagesInboxConversation[],
+  ): MessagesInboxConversation[] {
     const byId = new Map(current.map(conversation => [conversation.id, conversation]))
     for (const conversation of incoming) byId.set(conversation.id, conversation)
     return [...byId.values()].toSorted(
