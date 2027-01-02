@@ -3,6 +3,7 @@ import { link } from '@/test-helpers/components/web-search-link'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { bookmarkEntity, unbookmarkEntity } from '@/lib/api/client/bookmarks'
+import { useOptionalAuth } from '@/lib/auth/context'
 import { EmailVerificationRecoveryContext } from '@/lib/email-verification-recovery-context'
 import type { WebSearchResponseBody, WebSearchResultItem } from '@/types/api-responses'
 import { WebSearchListClient } from '../web-search-list-client'
@@ -13,14 +14,17 @@ vi.mock(import('@/lib/api/client/bookmarks'), async importOriginal => ({
   unbookmarkEntity: vi.fn<VitestLooseMock>(),
 }))
 
-vi.mock(
-  import('@/lib/auth/context'),
-  async importOriginal =>
-    ({
-      ...(await importOriginal()),
-      useOptionalAuth: () => ({ currentUser: { id: 'me' }, isAuthenticated: true }),
-    }) as unknown as typeof import('@/lib/auth/context'),
-)
+vi.mock(import('@/lib/auth/context'), async importOriginal => ({
+  ...(await importOriginal()),
+  useOptionalAuth: vi.fn<VitestLooseMock>(),
+}))
+
+function signInAs(id: string) {
+  vi.mocked(useOptionalAuth).mockReturnValue({
+    currentUser: { id },
+    isAuthenticated: true,
+  } as unknown as ReturnType<typeof useOptionalAuth>)
+}
 
 const openRecovery = vi.fn<() => void>()
 
@@ -45,6 +49,7 @@ describe('LinkVouchButton in the results list', () => {
     vi.mocked(bookmarkEntity).mockReset()
     vi.mocked(unbookmarkEntity).mockReset()
     openRecovery.mockReset()
+    signInAs('me')
   })
 
   it('vouches, then takes the vouch back', async () => {
@@ -121,9 +126,13 @@ describe('LinkVouchButton in the results list', () => {
     },
   )
 
-  it.each([null, 'url-1'])(
-    'applies a change to numbers refreshed while it was saving (own vouch: %s)',
-    async before => {
+  it.each([
+    { before: null, refreshed: null, shown: /^8 /u },
+    { before: 'url-1', refreshed: 'url-1', shown: /^6 /u },
+    { before: null, refreshed: 'url-1', shown: /^7 /u },
+  ])(
+    'applies a change to numbers refreshed while it was saving ($before, then $refreshed)',
+    async ({ before, refreshed, shown }) => {
       const { promise, resolve } = Promise.withResolvers<never>()
       vi.mocked(bookmarkEntity).mockReturnValue(promise)
       vi.mocked(unbookmarkEntity).mockReturnValue(promise)
@@ -131,12 +140,26 @@ describe('LinkVouchButton in the results list', () => {
       const toggle = screen.getByRole('button', { name: /url-1/u })
       fireEvent.click(toggle)
       await waitFor(() => expect(toggle).toBeDisabled())
-      rerender(list(link('url-1', before, 7)))
+      rerender(list(link('url-1', refreshed, 7)))
       resolve(undefined as never)
       await waitFor(() => expect(toggle).toHaveAttribute('aria-pressed', String(before === null)))
+      await waitFor(() => expect(screen.getByText(shown)).toBeInTheDocument())
       expect(toggle).toBeEnabled()
     },
   )
+
+  it('drops a saved vouch when the page refreshes for another viewer', async () => {
+    vi.mocked(bookmarkEntity).mockResolvedValue(undefined as never)
+    const { rerender } = render(list(link('url-1', null, 2)))
+    const toggle = screen.getByRole('button', { name: 'Vouch for url-1' })
+    fireEvent.click(toggle)
+    await waitFor(() => expect(toggle).toHaveAttribute('aria-pressed', 'true'))
+
+    signInAs('another')
+    rerender(list(link('url-1', null, 3)))
+    expect(toggle).toHaveAttribute('aria-pressed', 'false')
+    expect(screen.getByText(/^3 /u)).toBeInTheDocument()
+  })
 
   it('shows a capped count with a plus, before and after a vouch', async () => {
     const popular = link('url-1', null, 100)
@@ -188,6 +211,8 @@ describe('LinkVouchButton in the results list', () => {
 })
 
 describe('Profile vouches', () => {
+  beforeEach(() => signInAs('me'))
+
   it.each(['me', 'another'])(
     'only hides the removed note on the viewer’s own profile (%s)',
     async authorId => {

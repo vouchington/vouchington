@@ -1,8 +1,9 @@
 'use client'
 
-import { useEffect, useEffectEvent, useState } from 'react'
+import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { useLoadingIds } from '@/hooks/use-loading-ids'
 import { bookmarkEntity, unbookmarkEntity } from '@/lib/api/client/bookmarks'
+import { useOptionalAuth } from '@/lib/auth/context'
 import {
   isEmailVerificationRequired,
   useEmailVerificationRecovery,
@@ -29,6 +30,7 @@ function pageKey({ url }: WebSearchResultItem): string {
 }
 
 interface SavedChange {
+  viewerId: string | undefined
   from: UrlVouchSummary
   current: UrlVouchSummary
   noteRemoved: boolean
@@ -47,6 +49,7 @@ export function useLinkVouches(
   results: WebSearchResultItem[],
 ): (result: WebSearchResultItem) => LinkVouchState {
   const t = useTranslations()
+  const viewerId = useOptionalAuth()?.currentUser?.id
   const emailRecovery = useEmailVerificationRecovery()
   const { loadingIds, runWithLoadingId } = useLoadingIds()
   const [saved, setSaved] = useState<ReadonlyMap<string, SavedChange>>(() => new Map())
@@ -58,8 +61,10 @@ export function useLinkVouches(
     if (!loaded.has(key)) loaded.set(key, result.vouches)
   }
 
-  // Once a refresh holds the change, later refreshes are the truth again.
+  // Once a refresh holds the change, later refreshes are the truth again. A change belongs to the
+  // viewer who made it, and signing in as someone else in another tab refreshes this one in place.
   const pending = [...saved].filter(([key, change]) => {
+    if (change.viewerId !== viewerId) return false
     const now = loaded.get(key)
     return !now || !includesChange(now, change)
   })
@@ -71,6 +76,7 @@ export function useLinkVouches(
     if (from)
       setSaved(previous =>
         new Map(previous).set(url_id, {
+          viewerId,
           from,
           current: vouches,
           noteRemoved:
@@ -83,15 +89,23 @@ export function useLinkVouches(
     return () => window.removeEventListener('url-vouch-changed', changed)
   }, [])
 
-  return result => {
+  function currentVouches(result: WebSearchResultItem): UrlVouchSummary {
     const key = pageKey(result)
     const from = loaded.get(key) ?? result.vouches
     const change = saved.get(key)
-    const vouches = !change
-      ? from
-      : change.from === from
-        ? change.current
-        : withViewerVouch(from, change.current.viewer_vouch_url_id)
+    if (!change) return from
+    return change.from === from
+      ? change.current
+      : withViewerVouch(from, change.current.viewer_vouch_url_id)
+  }
+  const latestVouches = useRef(currentVouches)
+  useEffect(() => {
+    latestVouches.current = currentVouches
+  })
+
+  return result => {
+    const key = pageKey(result)
+    const vouches = currentVouches(result)
     const vouchedUrlId = vouches.viewer_vouch_url_id
 
     async function handleToggle() {
@@ -100,7 +114,11 @@ export function useLinkVouches(
           if (vouchedUrlId === null) await bookmarkEntity('url', result.url.id, 'vouch')
           else await unbookmarkEntity('url', vouchedUrlId, 'vouch')
         })
-        const current = withViewerVouch(vouches, vouchedUrlId === null ? result.url.id : null)
+        // The page may have refreshed while this saved, so count from the numbers it shows now.
+        const current = withViewerVouch(
+          latestVouches.current(result),
+          vouchedUrlId === null ? result.url.id : null,
+        )
         window.dispatchEvent(
           new CustomEvent<UrlVouchResponseBody>('url-vouch-changed', {
             detail: { title: result.title, url_id: key, vouches: current },
@@ -114,7 +132,7 @@ export function useLinkVouches(
 
     return {
       vouches,
-      noteRemoved: change?.noteRemoved,
+      noteRemoved: saved.get(key)?.noteRemoved,
       isSaving: loadingIds.has(key),
       handleToggle,
     }
