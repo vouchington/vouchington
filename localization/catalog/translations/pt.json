@@ -7951,6 +7951,7 @@
 {"id":"copy.shared.membershipStripeReview.unavailable","value":"Esta análise de compra não está mais disponível."},
 {"id":"copy.shared.membershipStripeReview.unknown","value":"Não foi possível confirmar a decisão. Atualize a análise antes de tentar de novo."},
 {"id":"copy.shared.messagesStart","value":"Não há mensagens mais antigas"},
+{"id":"copy.shared.moderation.approvalConflict","value":"A resposta mudou ou já foi aprovada. Revise novamente a resposta atual."},
 {"id":"copy.shared.moderation.deletedCommunity","value":"Comunidade excluída"},
 {"id":"copy.shared.moderation.deletedContent","value":"Conteúdo excluído"},
 {"id":"copy.shared.moderation.privateContent","value":"Conteúdo privado"},

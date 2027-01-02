@@ -7951,6 +7951,7 @@
 {"id":"copy.shared.membershipStripeReview.unavailable","value":"Cet examen d’achat n’est plus disponible."},
 {"id":"copy.shared.membershipStripeReview.unknown","value":"Impossible de confirmer la décision. Actualisez l’examen avant de réessayer."},
 {"id":"copy.shared.messagesStart","value":"Aucun message plus ancien"},
+{"id":"copy.shared.moderation.approvalConflict","value":"La réponse a changé ou a déjà été approuvée. Vérifiez à nouveau la réponse actuelle."},
 {"id":"copy.shared.moderation.deletedCommunity","value":"Communauté supprimée"},
 {"id":"copy.shared.moderation.deletedContent","value":"Contenu supprimé"},
 {"id":"copy.shared.moderation.privateContent","value":"Contenu privé"},
