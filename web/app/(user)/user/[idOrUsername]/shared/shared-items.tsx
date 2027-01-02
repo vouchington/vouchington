@@ -66,6 +66,7 @@ export function SharedItems({
       className='space-y-4'
     >
       <MixedCardList
+        detail
         inline={inline}
         data={projectShares({ ...page, results })}
         emptyState={

@@ -1,5 +1,6 @@
 import '@/test-helpers/i18n/mock-json-messages'
-import '@/test-helpers/app/mixed-cards.mock-support'
+import { cardViewer } from '@/test-helpers/app/mixed-cards.mock-support'
+import { bookmarkEntity } from '@/lib/api/client/bookmarks'
 import { listsPage } from '@/test-helpers/app/lists-feed'
 import { navMockModule } from '@/test-helpers/next-navigation-mock'
 import { get } from '@/test-helpers/lib/api/user-shares-requests'
@@ -19,6 +20,10 @@ const { viewer, remove, refresh, error } = vi.hoisted(() => ({
   error: vi.fn<VitestLooseMock>(),
 }))
 vi.mock(import('@/lib/auth/get-current-user'), () => ({ getCurrentUser: viewer }))
+vi.mock(import('@/lib/api/client/bookmarks'), () => ({
+  bookmarkEntity: vi.fn<VitestLooseMock>().mockResolvedValue(undefined),
+  unbookmarkEntity: vi.fn<VitestLooseMock>(),
+}))
 vi.mock(import('@/lib/api/server/users'), async original => ({
   ...(await original()),
   getUserProfile: vi
@@ -54,6 +59,36 @@ const share = {
 }
 
 describe('Shared profile page', () => {
+  it('keeps a shared article and post visible with Hide active after hiding them', async () => {
+    viewer.mockResolvedValue({ id: 'reader' })
+    get.mockResolvedValue({
+      ...listsPage(['Science', 'article']),
+      shares_visibility: 'everyone',
+      results: [
+        share,
+        {
+          ...share,
+          id: 'rss',
+          entity_type: 'rss_feed_item',
+          entity_id: 'article',
+          title: 'article',
+        },
+      ],
+      page_info: { has_next_page: false },
+    })
+    await cardViewer.withImplementation(
+      () => ({ id: 'reader' }),
+      async () => {
+        render(await SharedPage({ params, searchParams: Promise.resolve({}) }))
+        const controls = screen.getAllByRole('button', { name: 'Hide', pressed: false })
+        expect(controls).toHaveLength(2)
+        for (const button of controls) fireEvent.click(button)
+        await waitFor(() => expect(bookmarkEntity).toHaveBeenCalledTimes(2))
+        expect(screen.getAllByRole('button', { name: 'Unhide', pressed: true })).toHaveLength(2)
+      },
+    )
+  })
+
   it('shows public RSS, the note and the next page to a visitor', async () => {
     viewer.mockResolvedValue(null)
     get.mockResolvedValue({

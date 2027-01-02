@@ -2,8 +2,13 @@ import '@/test-helpers/components/shared/markdown-highlighter.mock-support'
 import '@/test-helpers/components/news/card-menu-mocks.mock-support'
 import { vi } from 'vitest'
 
+export const cardViewer = vi.fn<() => { id: string } | null>(() => null)
+
 vi.mock(import('@/lib/auth/context'), () => {
-  const auth = () => ({ currentUser: null, isAuthenticated: false })
+  const auth = () => {
+    const currentUser = cardViewer()
+    return { currentUser, isAuthenticated: !!currentUser }
+  }
   return { useAuth: auth, useOptionalAuth: auth } as unknown as typeof import('@/lib/auth/context')
 })
 vi.mock(import('@/lib/reader-page-size'), () => ({
