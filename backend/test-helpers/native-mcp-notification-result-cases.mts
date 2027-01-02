@@ -1,5 +1,3 @@
-import type { McpResultFixtureCase } from './native-mcp-option-result-cases.mts'
-
 const createdAt = '2026-10-09T00:00:00.000Z'
 const idFor = (index: number) => `0198ffff-0000-7000-8000-${String(index).padStart(12, '0')}`
 
@@ -36,7 +34,7 @@ function follow(index: number) {
   }
 }
 
-function unread(name: string, count: number, capped: boolean): McpResultFixtureCase {
+function unread(name: string, count: number, capped: boolean) {
   // The summary previews the ten newest unread notifications, independently of the count cap.
   const preview = Array.from({ length: Math.min(10, count) }, (_, index) => follow(index))
   return {
