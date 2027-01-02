@@ -9,7 +9,6 @@ import {
 import dashboardApp from './glidemq-dashboard.mts'
 import http from 'node:http'
 import onError, { flushSentry, onFatalError } from '@modules/on-error'
-import { logger } from '@ts-shared/utils/logger'
 import { enableApiEgressGuardrail } from '@modules/utils'
 import { validateRuntimeImageOrigin } from '@modules/utils/image-origin'
 import { apiEgressProxyTransport } from '@modules/api-egress-proxy'
@@ -39,9 +38,8 @@ apiEgressProxyTransport.setRoutingResolver(isApiEgressProxyEnabled)
 // Dev/test fall back to the always-pass test secret automatically (see @services/captcha).
 if (shouldRejectTurnstileTestSecret(getTurnstileSecretKey(), isTurnstileTestSecretKey)) {
   /* v8 ignore next 4 -- fatal deployed-only bootstrap guard exits the process. */
-  logger.error(
-    'CLOUDFLARE_TURNSTILE_SECRET_KEY is unset, blank, or a public Cloudflare test secret on a deployed environment. Set a real Cloudflare Turnstile secret key.',
-    { event: 'api_boot_guard_failed' },
+  console.error(
+    'FATAL: CLOUDFLARE_TURNSTILE_SECRET_KEY is unset, blank, or a public Cloudflare test secret on a deployed environment. Set a real Cloudflare Turnstile secret key.',
   )
   exitWithFailure()
 }
@@ -51,9 +49,8 @@ if (shouldRejectTurnstileTestSecret(getTurnstileSecretKey(), isTurnstileTestSecr
 // endpoint.
 /* v8 ignore next 5 -- fatal deployed-only bootstrap guard exits the process. */
 if (shouldRejectSkipCaptchaVerification()) {
-  logger.error(
-    'SKIP_CAPTCHA_VERIFICATION must not be set on a deployed environment. Unset it to enforce Turnstile verification.',
-    { event: 'api_boot_guard_failed' },
+  console.error(
+    'FATAL: SKIP_CAPTCHA_VERIFICATION must not be set on a deployed environment. Unset it to enforce Turnstile verification.',
   )
   exitWithFailure()
 }
@@ -104,9 +101,7 @@ const server = http.createServer(
   handleApiRequest,
 )
 
-registerProductionApiShutdownCallbacks(server, {
-  log: message => logger.info(message, { event: 'api_shutdown' }),
-})
+registerProductionApiShutdownCallbacks(server, { log: message => console.log(message) })
 
 // Catch errors that escape route/middleware handlers so they still reach Sentry
 // (e.g. errors thrown in unawaited async work or timer callbacks).
@@ -126,7 +121,7 @@ await startApiServer(server, PORT, {
   waitForVisibilityConfig: () => hackerNewsVisibilityConfig.waitForInitialization(),
   flushErrorReporting: () => flushSentry(2000),
   logListening: listeningPort =>
-    logger.info('API Server: serving', { event: 'api_server_listening', port: listeningPort }),
+    console.log('API Server: serving at http://localhost:%s', listeningPort),
   reportFatalError: onFatalError,
 })
 /* v8 ignore stop */

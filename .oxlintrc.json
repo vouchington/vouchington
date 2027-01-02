@@ -3037,7 +3037,9 @@
         "**/backend/worker-runtime/observability.mts",
         "**/backend/workers/activitypub/processors/inbox-delivery.mts",
         "**/backend/workers/crawl-browser/processors.mts",
-        "**/backend/workers/ses-inbound-sqs/processors.mts"
+        "**/backend/workers/ses-inbound-sqs/processors.mts",
+        // Patch coverage rejects any change to this process entrypoint: no unit test can import it.
+        "**/backend/entrypoints/api/serve.mts"
       ],
       "rules": {
         "no-restricted-globals": [
