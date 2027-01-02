@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { sendHttpRequest } from '@voucha/test-helpers/api/http-boundary'
 import { closeServers, get, send, serve } from '@voucha/test-helpers/api/slow-request-log-server'
 import { runSlowRequestLogTestQuery } from '@voucha/test-helpers/slow-request-log-query'
 import {
@@ -60,6 +61,7 @@ describe('slow request log', () => {
         client_aborted: false,
         total_ms: 1200,
         first_byte_ms: 1200,
+        request_id: null,
         queries: 3,
         summed_query_ms: 1400,
         slowest_queries: [
@@ -68,6 +70,22 @@ describe('slow request log', () => {
         ],
       },
     ])
+  })
+
+  it.each([
+    ['5f2c9a41-7d0e-4c62-9a6f-2f7b1c0d8e33', '5f2c9a41-7d0e-4c62-9a6f-2f7b1c0d8e33'],
+    ['person@example.test', null],
+  ])('logs the x-request-id %s as %s', async (header, requestId) => {
+    const server = await serveLogged((_req, res) => res.end('ok'), 0)
+
+    await sendHttpRequest(server.server, {
+      method: 'GET',
+      path: '/things/1',
+      headers: { 'x-request-id': header },
+    })
+    await server.closed(1)
+
+    expect(server.records[0]).toMatchObject({ request_id: requestId })
   })
 
   it('names only the slowest queries', async () => {

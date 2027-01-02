@@ -96,5 +96,7 @@ export function getProxyClientHeaders(request: { headers: Headers }): Record<str
   const cfConnectingIp = request.headers.get('cf-connecting-ip')
   if (forwardedFor) headers['x-forwarded-for'] = forwardedFor
   if (cfConnectingIp) headers['cf-connecting-ip'] = cfConnectingIp
+  const requestId = request.headers.get('x-request-id')
+  if (requestId) headers['x-request-id'] = requestId
   return headers
 }

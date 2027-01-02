@@ -3,6 +3,7 @@ import { performance } from 'node:perf_hooks'
 import onError from '@modules/on-error'
 import { isProductionEnvironment } from '@ts-shared/deploy-environment'
 import { logger, type LogFields } from '@ts-shared/utils/logger'
+import { isUUID } from '@modules/utils/ids'
 import { startRequestQueryStats } from '@modules/utils/request-context'
 import type { RequestQueryStats } from '@modules/utils/request-query-stats'
 import { isSSEResponse } from '../sse-helpers.mts'
@@ -21,9 +22,9 @@ export type SlowRequestLogOptions = {
 
 /**
  * Logs one record for each request that took at least the threshold, measured until the response
- * closed so that streamed work counts. The record carries the route pattern and query annotation
- * names only: never the path, query string, ids, caller or SQL. Event streams stay open by design
- * and are never logged. Runs inside the request context store.
+ * closed so that streamed work counts. The record carries the route pattern, the `x-request-id`
+ * header and query annotation names only: never the path, query string, entity ids, caller or SQL.
+ * Event streams stay open by design and are never logged. Runs inside the request context store.
  *
  * Outside production, every response that is not an event stream also gets a `Server-Timing` header,
  * whatever the threshold: time to first byte, and the summed time and count of the queries finished
@@ -69,6 +70,7 @@ export function createSlowRequestLogListener<Result>(
             aborted: !res.writableFinished,
             totalMs,
             firstByteMs,
+            requestId: readRequestId(req),
             stats,
           }),
         )
@@ -80,6 +82,12 @@ export function createSlowRequestLogListener<Result>(
   }
 }
 
+// The Worker sets a UUID. Anything else is not logged, so a caller cannot put its own text in.
+function readRequestId(req: IncomingMessage): string | null {
+  const id = req.headers['x-request-id']
+  return typeof id === 'string' && isUUID(id) ? id : null
+}
+
 function slowRequestFields(request: {
   method: string
   route: string
@@ -87,6 +95,7 @@ function slowRequestFields(request: {
   aborted: boolean
   totalMs: number
   firstByteMs: number | undefined
+  requestId: string | null
   stats: RequestQueryStats | undefined
 }): LogFields {
   const queries = [...(request.stats ?? [])]
@@ -104,6 +113,7 @@ function slowRequestFields(request: {
     client_aborted: request.aborted,
     total_ms: Math.round(request.totalMs),
     first_byte_ms: request.firstByteMs === undefined ? null : Math.round(request.firstByteMs),
+    request_id: request.requestId,
     queries: queryCount,
     summed_query_ms: Math.round(summedQueryMs),
     slowest_queries: slowest,
