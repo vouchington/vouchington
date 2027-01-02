@@ -23,19 +23,19 @@ A new column must be optional: existing rows keep their data and hold null in it
 by changing the schema of a table in infrastructure code, because the AWS provider replaces the
 table and deletes its rows.
 
+Infrastructure sets encryption, compaction and snapshot retention on each table it manages. A table
+the app creates gets none of them, so where `ANALYTICS_TABLE_BUCKET_ARN` is set, the migration task's
+role can add columns but cannot create a table
+([#11362](https://github.com/vouchington/vouchington/issues/11362)). A definition released there
+before its table exists fails the deploy. No other task should have that role, and it cannot write to
+Firehose, so the task runs with `ANALYTICS_BACKEND=disabled`.
+
 To add a table:
 
-1. Add the record type and definition, and release them so the migration creates the table.
-2. Add its Firehose stream in infrastructure.
+1. Create the table, its permissions and its Firehose stream in infrastructure. The OpenTofu resource
+   cannot set a partition, so the table has none.
+2. Add the record type and definition.
 3. Deploy the code that writes to it.
-
-Do not set `ANALYTICS_TABLE_BUCKET_ARN` in any environment until these are settled
-([#11362](https://github.com/vouchington/vouchington/issues/11362)):
-
-- Infrastructure sets encryption, compaction and snapshot retention on each table it manages. A table
-  the app creates gets none of them, so bucket defaults or this step must supply them.
-- The migration task needs permission to list, create, read and update tables, including reading and
-  writing each table's metadata. No other task should have it.
 
 ## Reader events
 
@@ -50,8 +50,9 @@ would.
 The server adds `client`, `platform` and `app_version` to every reader event from the request's
 [client headers](request-client-info.md), so the website and the apps share the same tables. They are
 not part of the event body. The edge sets them for browser requests; the apps declare their own, so
-treat them as telemetry, not proof. They are null on rows written before the columns existed and on
-requests without valid client headers. Some of those rows came from the apps, so count null as
+treat them as telemetry, not proof. They are null on rows written before the columns existed, on
+requests without valid client headers, and on requests without a verified device token, even when
+their client headers are valid. Null rows can come from the website or the apps, so count null as
 unknown, never as web.
 
 To compare platforms:
