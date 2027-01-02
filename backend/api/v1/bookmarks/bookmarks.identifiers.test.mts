@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import { createRequest } from '@voucha/test-helpers/api/server'
 import { createTestUser, insertTestTopic } from '@voucha/test-helpers'
+import { invalidateTestTopics } from '@voucha/test-helpers/entities/topics/invalidate'
 import { createTestUserDirect } from '@voucha/test-helpers/entities/users'
 import { enableQueryCapture, stopTestQueryCapture } from '@voucha/test-helpers/query-capture'
 import type { PrivateUser } from '@services/users/types'
@@ -67,6 +68,9 @@ describe('bookmark routes - entity identifiers', () => {
 
   it('looks a topic up once by slug or by id', async () => {
     const topic = await insertTopic()
+    // Another process's topic listing can cache this topic by id. Invalidating it blocks every
+    // process from caching it again for a minute, so each lookup below reaches the database.
+    await invalidateTestTopics(topic.id)
     const request = await authenticatedRequest()
 
     const bySlug = await referenceLookupsFor(async () => {
