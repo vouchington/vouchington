@@ -80,6 +80,13 @@ export async function readTestMediaTranscript(id: string) {
   return result.rows[0]
 }
 
+export async function setTestMediaContentLength(id: string, length: number) {
+  await write(
+    `/* setTestMediaContentLength */ UPDATE media_uploads SET content_length=$2 WHERE id=$1`,
+    [id, length],
+  )
+}
+
 export async function resetTestMediaTranscript(id: string) {
   await write(
     `/* resetTestMediaTranscript */ UPDATE media_uploads
