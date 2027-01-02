@@ -46,6 +46,37 @@ describe('inline reading', () => {
     expect(observer.mockDisconnect).toHaveBeenCalledOnce()
   })
 
+  it.each([
+    { start: 'before tracking starts', enabledFirst: false },
+    { start: 'while tracking runs', enabledFirst: true },
+  ])(
+    'marks an article added $start when its first report is already past the end',
+    ({ enabledFirst }) => {
+      const onRead = vi.fn<(id: string) => void>()
+      const listen = vi.spyOn(window, 'addEventListener')
+      const visible = document.createElement('span')
+      const below = document.createElement('span')
+      vi.spyOn(visible, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 100, 10, 1))
+      vi.spyOn(below, 'getBoundingClientRect').mockReturnValue(
+        new DOMRect(0, window.innerHeight, 10, 1),
+      )
+      const { result, rerender } = renderHook(
+        ({ enabled }) => useInlineReadTracking(enabled, onRead),
+        { initialProps: { enabled: enabledFirst } },
+      )
+      result.current('visible', visible)
+      result.current('below', below)
+      rerender({ enabled: true })
+      // The hook ignores untrusted events, and jsdom cannot dispatch a trusted one.
+      const wheel = listen.mock.calls.find(([type]) => type === 'wheel')?.[1]
+      if (typeof wheel !== 'function') throw new Error('No wheel listener was registered')
+      wheel({ isTrusted: true, timeStamp: 1, deltaY: 180, ctrlKey: false } as WheelEvent)
+      observer.triggerIntersection(false, below, { bottom: -80, time: 2 })
+      observer.triggerIntersection(false, visible, { bottom: -80, time: 2 })
+      expect(onRead.mock.calls).toEqual([['visible']])
+    },
+  )
+
   it('coalesces repeated crossings and marks only acknowledged items', async () => {
     vi.useFakeTimers()
     vi.mocked(authRecoveryFetch).mockResolvedValueOnce(Response.json({ entity_ids: ['first'] }))
