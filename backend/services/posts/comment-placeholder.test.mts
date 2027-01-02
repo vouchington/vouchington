@@ -73,6 +73,7 @@ describe('comment placeholders', () => {
         id,
         count: { descendants: 4, children: 2 },
         bookmarks: { follow: 5, save: 6 },
+        bookmarks_capped: { follow: true, save: true },
       }) as PostMetrics
     const placeholder = { id: 'p', placeholder_state: 'deleted' as const }
     const readable = { id: 'r' }
@@ -85,6 +86,7 @@ describe('comment placeholders', () => {
     expect(masked).toMatchObject({
       count: { descendants: 4, children: 2 },
       bookmarks: { follow: 0, save: 0 },
+      bookmarks_capped: { follow: false, save: false },
     })
     expect(untouched).toEqual(metrics('r'))
     expect(missing).toBeNull()

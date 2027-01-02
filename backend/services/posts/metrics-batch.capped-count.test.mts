@@ -151,7 +151,7 @@ describe('metrics-batch capped counts', () => {
     ])
 
     const [fromWindow] = await getPostMetricsByAnyBatch([thread.rootId])
-    // A cap of 4 fills the six-row descendant window, so the replies are read on their own.
+    // A cap of 4 gives a five-row window, which the five visible comments fill, so replies are read on their own.
     await profileCountConfig.waitForInitialization()
     onTestFinished(overrideDynamicConfigFieldsForTest(profileCountConfig, { count_cap: 4 }))
     const [fromReplyRead] = await getPostMetricsByAnyBatch([thread.rootId])
