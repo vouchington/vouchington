@@ -38,7 +38,7 @@ test('a failed offline reply survives a link and can be sent after reconnecting'
     postType: 'discussion',
   })
   // Register before navigation so a chunk already loading when we disconnect
-  // is also served from the real build. Keep the route for this page's lifetime.
+  // is also served from the real build. Keep the route until the last assertion.
   // API calls still use Chromium's offline network.
   await page.route(
     url => url.pathname.startsWith('/_next/static/chunks/') && url.pathname.endsWith('.js'),
@@ -78,4 +78,7 @@ test('a failed offline reply survives a link and can be sent after reconnecting'
   await expect(textarea).toHaveValue(draft)
   await submit.click()
   await expect(page.getByTestId('comment-node-content').filter({ hasText: draft })).toBeVisible()
+  // A chunk can still be loading here. Its route.fetch() would reject after the
+  // test and crash the worker during the next one.
+  await page.unrouteAll({ behavior: 'ignoreErrors' })
 })
