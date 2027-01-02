@@ -2465,8 +2465,8 @@ importers:
         specifier: workspace:^
         version: link:../utils
       nodemailer:
-        specifier: ^11.2.0
-        version: 11.2.0
+        specifier: ^11.3.0
+        version: 11.3.0
     devDependencies:
       '@types/nodemailer':
         specifier: ^8.0.2
