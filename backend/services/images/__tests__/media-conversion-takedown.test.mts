@@ -1,3 +1,7 @@
+import { MediaConvertClient } from '@aws-sdk/client-mediaconvert'
+import { beginTransaction, write } from '@data-stores/psql'
+import { waitForBlockedTestWriters } from '@voucha/test-helpers/postgres-lock-wait'
+import * as storage from '../media-storage.mts'
 import { readFile } from 'node:fs/promises'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createTestUserDirect } from '@voucha/test-helpers'
@@ -45,7 +49,10 @@ describe('private conversion under takedown', () => {
   })
   it('waits for restoration before claiming an upload', async () => {
     const { id, submit, original } = await processingVideo()
+    const read = vi.spyOn(storage, 'readMediaObject')
     await setTestUploadWithheld(id, true)
+    await processMediaUpload(id)
+    expect(read).not.toHaveBeenCalled()
     await processMediaUpload(id)
     expect(submit).not.toHaveBeenCalled()
     expect(await canDeliverMediaObject(id, original)).toBe(false)
@@ -53,6 +60,50 @@ describe('private conversion under takedown', () => {
     await processMediaUpload(id)
     expect(submit).toHaveBeenCalledTimes(1)
     expect(await canDeliverMediaObject(id, original)).toBe(true)
+  })
+  it('waits for an in-flight takedown and rechecks the placement', async () => {
+    const { id, submit } = await processingVideo()
+    await using holder = await beginTransaction()
+    await holder(
+      `/* withholdDuringClaim */ UPDATE media_placements SET copyright_withheld_at=now(),revision=revision+1 WHERE id=$1`,
+      [id],
+    )
+    const work = processMediaUpload(id)
+    try {
+      await waitForBlockedTestWriters(holder, 'claimMediaConversion', 1)
+    } finally {
+      await holder.commit()
+      await work
+    }
+    expect(submit).not.toHaveBeenCalled()
+  })
+  it('removes a failed upload after job history expires', async () => {
+    const { id, owner, Bucket, original, poster } = await processingVideo()
+    vi.spyOn(convert, 'conversionStatus').mockResolvedValueOnce('ERROR')
+    await processMediaUpload(id)
+    expect(await getMediaUpload(owner.id, id)).toMatchObject({ status: 'failed' })
+    await deleteMediaUpload(owner.id, id)
+    await write(`/* detachDeletedMedia */ UPDATE media_uploads SET user_id=NULL WHERE id=$1`, [id])
+    for (const Key of [original, poster])
+      await putS3Object({ Bucket, Key, Body: Buffer.from('late') })
+    const sdk: { send(command: unknown): Promise<unknown> } = MediaConvertClient.prototype
+    const send = vi
+      .spyOn(sdk, 'send')
+      .mockRejectedValue(Object.assign(new Error(), { name: 'NotFoundException' }))
+    vi.stubEnv('ENVIRONMENT', 'staging')
+    for (const name of ['TooManyRequestsException', 'TimeoutError', 'AccessDeniedException']) {
+      const error = Object.assign(new Error(), { name })
+      send.mockRejectedValueOnce(error)
+      await expect(processMediaUpload(id)).rejects.toBe(error)
+      expect(await s3ObjectExists(Bucket, poster)).toBe(true)
+    }
+    await processMediaUpload(id)
+    expect(await s3ObjectExists(Bucket, original)).toBe(false)
+    expect(await s3ObjectExists(Bucket, poster)).toBe(false)
+    expect(
+      (await write(`/* remainingUpload */ SELECT id FROM media_uploads WHERE id=$1`, [id]))
+        .rowCount,
+    ).toBe(0)
   })
   it('skips submission after deletion', async () => {
     const { id, owner, submit } = await processingVideo()
@@ -69,6 +120,7 @@ describe('private conversion under takedown', () => {
     await processMediaUpload(id)
     await expect(getMediaUpload(owner.id, id)).rejects.toMatchObject({ status: 404 })
     expect(await canDeliverMediaObject(id, original)).toBe(false)
+    await expect(completeMediaUpload(owner.id, id)).rejects.toMatchObject({ status: 404 })
     expect(await canDeliverMediaObject(id, poster)).toBe(false)
     await deleteMediaUpload(owner.id, id)
     await processMediaUpload(id)

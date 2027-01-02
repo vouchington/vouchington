@@ -1,5 +1,5 @@
+import { getMediaConvertClient } from '@modules/aws'
 import {
-  MediaConvertClient,
   CreateJobCommand,
   GetJobCommand,
   CancelJobCommand,
@@ -100,17 +100,13 @@ export function conversionJob(
   }
 }
 
-function client() {
-  return new MediaConvertClient({ maxAttempts: 1 })
-}
-
 /* no-mistakes: integration=aws */
 export async function submitConversion(id: string, probe: Probe) {
   if (!isDeployedEnvironment()) return `local-${id}`
   const bucket = process.env.S3_BUCKET_PRIVATE_MEDIA
   const role = process.env.MEDIA_CONVERT_ROLE
   if (!bucket || !role) throw new Error('Missing conversion configuration')
-  const response = await client().send(
+  const response = await getMediaConvertClient().send(
     new CreateJobCommand(conversionJob(id, probe, bucket, role)),
     { abortSignal: AbortSignal.timeout(20000) },
   )
@@ -121,10 +117,18 @@ export async function submitConversion(id: string, probe: Probe) {
 /* no-mistakes: integration=aws */
 export async function conversionStatus(job: string, cancel: boolean) {
   if (!isDeployedEnvironment()) return cancel ? 'CANCELED' : 'COMPLETE'
-  const service = client()
-  const { Job } = await service.send(new GetJobCommand({ Id: job }), {
-    abortSignal: AbortSignal.timeout(10000),
-  })
+  const service = getMediaConvertClient()
+  let response
+  try {
+    response = await service.send(new GetJobCommand({ Id: job }), {
+      abortSignal: AbortSignal.timeout(10000),
+    })
+  } catch (err) {
+    // Expired job history allows cleanup. A failed cancellation still needs a fresh lookup.
+    if (err instanceof Error && err.name === 'NotFoundException') return 'MISSING'
+    throw err
+  }
+  const { Job } = response
   if (cancel && Job?.Status === 'SUBMITTED')
     await service.send(new CancelJobCommand({ Id: job }), {
       abortSignal: AbortSignal.timeout(10000),

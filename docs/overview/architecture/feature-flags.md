@@ -48,7 +48,9 @@ Disabling it returns 404 for both POSTs. Owner reads, deletion and cleanup conti
    Use video/mp4, video/quicktime, audio/mpeg, audio/mp4 (M4A) or audio/wav.
    PUT exactly that many bytes to `upload.upload_url` within 15 minutes with
    `upload.headers`. The signature requires a create-only PUT with a pending tag.
-2. POST `/api/v1/media/:id/completions` after PUT. Repeating the call returns current state.
+2. POST `/api/v1/media/:id/completions` after PUT. A repeat returns the
+   current state. With the flag on, both a repeat and GET return 404 for a
+   completed upload whose placement is withheld.
    GET `/api/v1/media/:id` returns the same private projection, `upload.id` and
    `upload.status` (pending, processing, complete or failed). Complete means the worker
    verified the byte count and tracks, computed SHA-256 and confirmed conversion.
@@ -63,8 +65,22 @@ including deletions over 24 hours (default 10, maximum 100).
 
 Use a dedicated private, unversioned S3 bucket named by S3_BUCKET_PRIVATE_MEDIA
 on the API and worker. Block public access and grant no delivery role access.
-Allow the API PutObject and PutObjectTagging under uploads/ and workers GetObject,
-DeleteObjectTagging and DeleteObject. Allow browser PUT from the application origin
+Grant the API s3:PutObject and s3:PutObjectTagging under `uploads/*`.
+Match the [private media policy](https://github.com/vouchington/vouchington-infra/pull/858)
+before enabling uploads.
+
+- Workers need s3:GetObject, s3:DeleteObjectTagging and s3:DeleteObject under
+  `uploads/*`, s3:DeleteObject under `derived/*` and s3:ListBucket on the bucket
+  restricted to `s3:prefix` matching `derived/*`. Even unsubmitted deletions list outputs.
+- Grant workers mediaconvert:CreateJob on `queues/Default`, mediaconvert:GetJob and
+  mediaconvert:CancelJob on `jobs/*`, and iam:PassRole only for MEDIA_CONVERT_ROLE
+  with iam:PassedToService set to `mediaconvert.amazonaws.com`.
+- On the media events queue, workers need sqs:ReceiveMessage, sqs:DeleteMessage,
+  sqs:ChangeMessageVisibility and sqs:GetQueueAttributes.
+- MEDIA_CONVERT_ROLE needs s3:GetBucketLocation on the bucket, s3:GetObject under
+  `uploads/*` and s3:PutObject and s3:AbortMultipartUpload under `derived/*`.
+
+Allow browser PUT from the application origin
 with content-type, if-none-match and x-amz-tagging. Expire only pending=true objects
 after two days, including late PUTs. The worker clears that tag on validation.
 The image staging bucket expires all objects and cannot retain validated uploads.
@@ -74,7 +90,8 @@ a 15 second deadline, 64 MiB JS heap, 128 MiB WASM memory and 4 KiB output limit
 Set media_duration_seconds in images-work-config (default 600, maximum 3600).
 Disabling the flag stops new submissions. Existing jobs still reconcile.
 
-Entering processing binds the private placement. The submission claim requires its
+Entering processing binds the private placement. While withheld, an unclaimed
+upload skips download and probing. Restoration allows a later retry before expiry. The submission claim requires its
 current, completed allow decision and an active owner. A late success preserves the
 placement revision, so withholding still covers the original and every output.
 Deletion retires the placement and purges the upload prefix after the job stops.
@@ -85,7 +102,7 @@ single-pass H.264 video at 1280 and 640 pixel long-edge limits and a poster unde
 MEDIA_EVENTS_SQS_QUEUE_URL carries terminal notifications. Workers check job
 state with MediaConvert before updating the row. A missed event leaves work
 due for polling. When submission returns no ID, only a matching event can
-recover it. After a day the worker fails the upload and sweeps its prefix.
+recover it. Failure and deletion clear the SHA-256 digest. After a day the worker fails the upload and sweeps its prefix.
 Local development and tests simulate conversion without creating playable outputs.
 
 The background CPU queue runs content-analysis.private-media with only an ID.

@@ -2353,6 +2353,9 @@ importers:
       '@aws-sdk/client-firehose':
         specifier: ^3.1197.0
         version: 3.1197.0
+      '@aws-sdk/client-mediaconvert':
+        specifier: ^3.1197.0
+        version: 3.1197.0
       '@aws-sdk/client-s3':
         specifier: ^3.1197.0
         version: 3.1197.0
@@ -15443,6 +15446,9 @@ importers:
       '@modules/on-error':
         specifier: workspace:^
         version: link:../../modules/on-error
+      '@modules/utils':
+        specifier: workspace:^
+        version: link:../../modules/utils
       '@services/images':
         specifier: workspace:^
         version: link:../../services/images
@@ -15453,6 +15459,12 @@ importers:
       '@aws-sdk/client-sqs':
         specifier: ^3.1197.0
         version: 3.1197.0
+      '@data-stores/psql':
+        specifier: workspace:^
+        version: link:../../data-stores/psql
+      '@queues/background-cpu':
+        specifier: workspace:^
+        version: link:../../queues/background-cpu
       '@voucha/test-helpers':
         specifier: workspace:^
         version: link:../../test-helpers
