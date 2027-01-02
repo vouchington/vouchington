@@ -163,6 +163,8 @@ describe('well-known', () => {
     await expect(fetchWellKnownToken('example.com')).resolves.toBeNull()
     await new Promise<void>(queueMicrotask)
 
-    expect(reportError).toHaveBeenCalledWith(cancellationError)
+    expect(reportError).toHaveBeenCalledWith('Error reported', cancellationError, {
+      event: 'error_reported',
+    })
   })
 })

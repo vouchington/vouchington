@@ -16,6 +16,7 @@ import {
 import { storyRelatedItemsConfig } from '@services/stories/story-related-items-config'
 import { getPrivateUserByAny } from '@services/users/get'
 import type { PrivateUser } from '@services/users/types'
+import { logger } from '@ts-shared/utils/logger'
 import {
   parseHashtagFeedSearchOptions,
   rssFeedItemFeedParser,
@@ -104,12 +105,12 @@ export async function warmNewsFeedConnections({
     clearTimeout(timer)
     for (const client of held) release(client)
   }
-  console.log(
-    'Warmed %d database connections in %d ms%s',
-    warmed,
-    Math.round(performance.now() - startedAt),
-    expired ? ', stopped at the time limit' : '',
-  )
+  logger.info('Warmed database connections', {
+    event: 'news_feed_connections_warmed',
+    connections: warmed,
+    duration_ms: Math.round(performance.now() - startedAt),
+    timed_out: expired,
+  })
 }
 
 async function buildStatements(): Promise<{

@@ -1,4 +1,5 @@
 import Sentry from './sentry.mts'
+import { logger } from '@ts-shared/utils/logger'
 import { shouldLogToConsole } from './should-log-to-console.mts'
 import { consoleContext } from './console-format.mts'
 
@@ -20,9 +21,9 @@ export type ValkeySaturationContext = {
 export function recordValkeySaturation(context: ValkeySaturationContext): void {
   const capture = shouldCaptureSentryMessage(context)
   if (shouldLogToConsole(capture)) {
-    console.warn(
-      '[valkey] inflight saturation retry',
-      consoleContext(
+    logger.warn('Valkey inflight saturation retry', {
+      event: 'valkey_inflight_saturation',
+      ...consoleContext(
         {
           client: context.client,
           command: context.command,
@@ -30,7 +31,7 @@ export function recordValkeySaturation(context: ValkeySaturationContext): void {
         },
         context,
       ),
-    )
+    })
   }
   Sentry.addBreadcrumb({
     category: 'valkey',

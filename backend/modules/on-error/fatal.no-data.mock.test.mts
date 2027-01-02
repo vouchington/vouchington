@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { formatConsoleError } from './console-format.mts'
+import { projectConsoleError } from './console-format.mts'
 
 // Mirrors vitest.setup.sentry-mock.mts; kept local so this .mock test owns its vi.mock().
 const sentryMocks = vi.hoisted(() => {
@@ -31,6 +31,24 @@ vi.mock<typeof import('@sentry/node')>(import('@sentry/node'), () => ({
 
 const captureException = sentryMocks.captureException
 
+// The one deployed record: the redacted error, and nothing else beside the header.
+function expectRedactedRecord(
+  spy: { mock: { calls: unknown[][] } },
+  message: string,
+  event: string,
+  err: Error,
+) {
+  expect(spy.mock.calls).toHaveLength(1)
+  expect(spy.mock.calls[0]).toHaveLength(1)
+  expect(JSON.parse(spy.mock.calls[0]![0] as string)).toEqual({
+    timestamp: expect.any(String),
+    level: 'error',
+    message,
+    event,
+    err: JSON.parse(JSON.stringify(projectConsoleError(err))),
+  })
+}
+
 describe('onFatalError console reporting', () => {
   beforeEach(() => {
     vi.resetModules()
@@ -54,7 +72,7 @@ describe('onFatalError console reporting', () => {
 
     onFatalError(err)
 
-    expect(consoleSpy).toHaveBeenCalledExactlyOnceWith(formatConsoleError(err))
+    expectRedactedRecord(consoleSpy, 'Fatal error', 'fatal_error', err)
     expect(JSON.stringify(consoleSpy.mock.calls)).not.toContain('private-ignored-fatal')
     expect(captureException).not.toHaveBeenCalled()
   })
@@ -66,7 +84,7 @@ describe('onFatalError console reporting', () => {
 
     onFatalError(err)
 
-    expect(consoleSpy).toHaveBeenCalledExactlyOnceWith(formatConsoleError(err))
+    expectRedactedRecord(consoleSpy, 'Fatal error', 'fatal_error', err)
     expect(JSON.stringify(consoleSpy.mock.calls)).not.toContain('private-captured-fatal')
     expect(captureException).toHaveBeenCalledExactlyOnceWith(err, {})
     expect(captureException.mock.calls[0]![0]).toBe(err)
@@ -84,12 +102,12 @@ describe('onFatalError console reporting', () => {
 
     onFatalError(err)
 
-    expect(consoleSpy).toHaveBeenCalledExactlyOnceWith(err)
-    expect(consoleSpy.mock.calls[0]![0]).toBe(err)
+    expect(consoleSpy).toHaveBeenCalledExactlyOnceWith('Fatal error', err, { event: 'fatal_error' })
+    expect(consoleSpy.mock.calls[0]![1]).toBe(err)
     expect(captureException).toHaveBeenCalledExactlyOnceWith(err, {})
   })
 
-  it('writes one redacted line and captures once with Sentry enabled', async () => {
+  it('writes one redacted record and captures once with Sentry enabled', async () => {
     vi.stubEnv('SENTRY_DSN', 'https://public@example.test/123')
     const { default: onError, recordModelProviderAlarm } = await import('./index.mts')
     const log = vi.spyOn(console, 'error').mockReturnValue(undefined)
@@ -97,7 +115,7 @@ describe('onFatalError console reporting', () => {
     const err = new Error('private')
     onError(err)
     expect(sentryMocks.init).toHaveBeenCalledOnce()
-    expect(log).toHaveBeenCalledExactlyOnceWith(formatConsoleError(err))
+    expectRedactedRecord(log, 'Error reported', 'error_reported', err)
     expect(captureException).toHaveBeenCalledExactlyOnceWith(err, {})
     const alarm = {
       kind: 'provider-rejected' as const,
@@ -122,7 +140,7 @@ describe('onFatalError console reporting', () => {
 
       onFatalError(err)
 
-      expect(consoleSpy).toHaveBeenCalledExactlyOnceWith(formatConsoleError(err))
+      expectRedactedRecord(consoleSpy, 'Fatal error', 'fatal_error', err)
       expect(JSON.stringify(consoleSpy.mock.calls)).not.toContain('private-deployed-fatal')
       expect(captureException).toHaveBeenCalledExactlyOnceWith(err, {})
       expect(captureException.mock.calls[0]![0]).toBe(err)

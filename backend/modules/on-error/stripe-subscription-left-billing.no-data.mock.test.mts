@@ -69,8 +69,9 @@ describe('recordStripeSubscriptionLeftBilling', () => {
       })
 
       expect(consoleWarn).toHaveBeenCalledExactlyOnceWith(
-        '[memberships] second Stripe subscription left billing',
+        'Second Stripe subscription left billing',
         {
+          event: 'stripe_subscription_left_billing',
           reason: 'not-bought-through-checkout',
           subscriptionId: 'sub_second',
           keptSubscriptionId: 'sub_kept',

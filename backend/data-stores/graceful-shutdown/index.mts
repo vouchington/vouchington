@@ -1,5 +1,6 @@
 import { gracefulShutdownPeriodSeconds } from '@voucha/config'
 import onError, { flushSentry } from '@modules/on-error'
+import { logger, type LogFields } from '@ts-shared/utils/logger'
 import { reportShutdownError } from './report-shutdown-error.mts'
 import {
   createGracefulShutdown,
@@ -9,13 +10,14 @@ import {
 
 const gracePeriodMs = gracefulShutdownPeriodSeconds * 1000
 
-function log(...args: unknown[]) {
+// server-utils passes a message and, for a failure, a plain object of fields.
+function log(message: unknown, fields?: unknown) {
   if (process.env.NODE_ENV === 'test') return
-  console.log(...args)
+  logger.info(String(message), { event: 'graceful_shutdown', ...(fields as LogFields) })
 }
 
-function logError(...args: unknown[]) {
-  console.error(...args)
+function logError(message: unknown, fields?: unknown) {
+  logger.error(String(message), { event: 'graceful_shutdown_failed', ...(fields as LogFields) })
 }
 
 // Registered by @data-stores/psql and @data-stores/valkey at their own module load time (mirrors

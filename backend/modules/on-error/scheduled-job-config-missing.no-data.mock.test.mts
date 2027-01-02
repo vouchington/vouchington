@@ -56,8 +56,12 @@ describe('recordScheduledJobConfigMissing', () => {
     try {
       recordScheduledJobConfigMissing('reconcile', 'S3_BUCKET_SES_INBOUND')
       expect(consoleWarn).toHaveBeenCalledWith(
-        '[scheduled-job] skipping run, missing required config',
-        { jobName: 'reconcile', missingEnvVar: 'S3_BUCKET_SES_INBOUND' },
+        'Skipping scheduled job run, missing required config',
+        {
+          event: 'scheduled_job_config_missing',
+          jobName: 'reconcile',
+          missingEnvVar: 'S3_BUCKET_SES_INBOUND',
+        },
       )
     } finally {
       consoleWarn.mockRestore()
@@ -72,10 +76,15 @@ describe('recordScheduledJobConfigMissing', () => {
     try {
       recordScheduledJobConfigMissing('reconcile', 'S3_BUCKET_SES_INBOUND')
       recordScheduledJobConfigMissing('reconcile', 'S3_BUCKET_SES_INBOUND')
-      expect(consoleWarn).toHaveBeenCalledExactlyOnceWith(
-        '[scheduled-job] skipping run, missing required config',
-        { jobName: 'reconcile', missingEnvVar: 'S3_BUCKET_SES_INBOUND' },
-      )
+      expect(consoleWarn).toHaveBeenCalledOnce()
+      expect(JSON.parse(consoleWarn.mock.calls[0]![0] as string)).toEqual({
+        timestamp: expect.any(String),
+        level: 'warn',
+        message: 'Skipping scheduled job run, missing required config',
+        event: 'scheduled_job_config_missing',
+        jobName: 'reconcile',
+        missingEnvVar: 'S3_BUCKET_SES_INBOUND',
+      })
       expect(captureMessage).toHaveBeenCalledTimes(2)
     } finally {
       consoleWarn.mockRestore()

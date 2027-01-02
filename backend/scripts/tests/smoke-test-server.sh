@@ -15,12 +15,13 @@ STARTUP_TIMEOUT_SECONDS=30
 POLL_INTERVAL_SECONDS=0.5
 STARTUP_POLL_ATTEMPTS=$((STARTUP_TIMEOUT_SECONDS * 2))
 
-# Start server in background. API_EXECUTABLE runs a Bun-compiled API executable instead of the
+# Start server in background with CI cleared, so it writes the deployed JSON records that the
+# error check below matches. API_EXECUTABLE runs a Bun-compiled API executable instead of the
 # TypeScript entrypoint; the caller then exports the S3 test bucket names the preload would set.
 if [ -n "${API_EXECUTABLE:-}" ]; then
-  NODE_ENV=test PORT="$PORT" "$API_EXECUTABLE" serve.mts > "$SERVER_OUTPUT_LOG" 2>&1 &
+  CI='' NODE_ENV=test PORT="$PORT" "$API_EXECUTABLE" serve.mts > "$SERVER_OUTPUT_LOG" 2>&1 &
 else
-  NODE_ENV=test PORT="$PORT" bun --no-env-file --preload ./test-helpers/s3-test-environment.mts entrypoints/api/serve.mts > "$SERVER_OUTPUT_LOG" 2>&1 &
+  CI='' NODE_ENV=test PORT="$PORT" bun --no-env-file --preload ./test-helpers/s3-test-environment.mts entrypoints/api/serve.mts > "$SERVER_OUTPUT_LOG" 2>&1 &
 fi
 SERVER_PID=$!
 
@@ -37,7 +38,7 @@ for i in $(seq 1 "$STARTUP_POLL_ATTEMPTS"); do
   fi
 
   # Check for error patterns in output (fail fast on initialization errors)
-  if grep -qE "(Error:|is required|Cannot find module|ENOENT|EACCES)" "$SERVER_OUTPUT_LOG" 2>/dev/null; then
+  if grep -qE "(Error:|\"level\":\"error\"|is required|Cannot find module|ENOENT|EACCES)" "$SERVER_OUTPUT_LOG" 2>/dev/null; then
     echo "✗ Error: Server failed during initialization. Output:"
     cat "$SERVER_OUTPUT_LOG"
     kill $SERVER_PID 2>/dev/null || true
@@ -45,7 +46,7 @@ for i in $(seq 1 "$STARTUP_POLL_ATTEMPTS"); do
   fi
 
   # Check for success message
-  if grep -q "API Server: serving at" "$SERVER_OUTPUT_LOG"; then
+  if grep -q "API Server: serving" "$SERVER_OUTPUT_LOG"; then
     echo "✓ Server loaded successfully"
     break
   fi

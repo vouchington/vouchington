@@ -77,7 +77,6 @@ describe('recordOpenAiFlexFallback', () => {
 
   it.each([
     ['development', ''],
-    ['', ''],
     ['production', 'true'],
   ])('logs to console with NODE_ENV=%j and CI=%j', async (nodeEnv, ci) => {
     vi.stubEnv('NODE_ENV', nodeEnv)
@@ -88,9 +87,26 @@ describe('recordOpenAiFlexFallback', () => {
       recordOpenAiFlexFallback(streamContext)
 
       expect(consoleWarn).toHaveBeenCalledWith(
-        '[openai-utils] flex capacity unavailable, resending on the default tier',
-        streamContext,
+        'Flex capacity unavailable, resending on the default tier',
+        { event: 'openai_flex_fallback', ...streamContext },
       )
+    } finally {
+      consoleWarn.mockRestore()
+    }
+  })
+
+  it('logs JSON when the environment is unknown', async () => {
+    vi.stubEnv('NODE_ENV', '')
+    vi.stubEnv('CI', '')
+    const consoleWarn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    try {
+      const { recordOpenAiFlexFallback } = await import('./openai-flex-fallback.mts')
+      recordOpenAiFlexFallback(streamContext)
+
+      expect(JSON.parse(consoleWarn.mock.calls[0]![0] as string)).toMatchObject({
+        event: 'openai_flex_fallback',
+        ...streamContext,
+      })
     } finally {
       consoleWarn.mockRestore()
     }

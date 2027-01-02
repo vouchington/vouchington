@@ -172,7 +172,10 @@ describe('recordCopyrightReviewTargetBreach', () => {
     vi.stubEnv('NODE_ENV', 'development')
     recordCopyrightReviewTargetBreach(breach)
 
-    expect(consoleWarn).toHaveBeenCalledWith('[copyright] review target breached', expectedExtra)
+    expect(consoleWarn).toHaveBeenCalledWith('Copyright review target breached', {
+      event: 'copyright_review_target_breach',
+      ...expectedExtra,
+    })
   })
 
   it('logs to console in CI even outside development mode', () => {
@@ -180,7 +183,10 @@ describe('recordCopyrightReviewTargetBreach', () => {
     vi.stubEnv('CI', 'true')
     recordCopyrightReviewTargetBreach(breach)
 
-    expect(consoleWarn).toHaveBeenCalledWith('[copyright] review target breached', expectedExtra)
+    expect(consoleWarn).toHaveBeenCalledWith('Copyright review target breached', {
+      event: 'copyright_review_target_breach',
+      ...expectedExtra,
+    })
   })
 
   it('logs in production without CI when Sentry is disabled', () => {

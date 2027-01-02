@@ -4,6 +4,7 @@ import { assertBackendSessionJwtConfiguration } from '@services/jwt-session/conf
 import { getLocalizationDatabase } from '@services/localization/database'
 import { assertVertexEnvironment } from '@modules/vertex'
 import onError from '@modules/on-error'
+import { logger } from '@ts-shared/utils/logger'
 import { isDeployedEnvironment } from '@ts-shared/deploy-environment'
 import { REQUIRED_DEPLOYED_API_INPUTS } from '@ts-shared/env-contract/backend'
 import { warmNewsFeedConnections } from '@voucha/api/warm-news-feed-connections'
@@ -88,10 +89,10 @@ function openCatalogBeforeListening(openLocalizationCatalog: () => void): void {
   const startedAt = performance.now()
   try {
     openLocalizationCatalog()
-    console.log(
-      'Opened the localization catalog in %d ms',
-      Math.round(performance.now() - startedAt),
-    )
+    logger.info('Opened the localization catalog', {
+      event: 'localization_catalog_opened',
+      duration_ms: Math.round(performance.now() - startedAt),
+    })
   } catch (err) {
     onError(err as Error)
   }

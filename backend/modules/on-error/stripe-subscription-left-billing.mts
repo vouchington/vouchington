@@ -1,4 +1,5 @@
 import Sentry from './sentry.mts'
+import { logger } from '@ts-shared/utils/logger'
 import { shouldLogToConsole } from './should-log-to-console.mts'
 import { consoleContext } from './console-format.mts'
 
@@ -27,10 +28,10 @@ export function recordStripeSubscriptionLeftBilling(
   const { subscriptionId, keptSubscriptionId, keptSubscriptionStatus, reason } = context
   const extra = { subscriptionId, keptSubscriptionId, keptSubscriptionStatus }
   if (shouldLogToConsole()) {
-    console.warn(
-      '[memberships] second Stripe subscription left billing',
-      consoleContext({ reason, ...extra }, context),
-    )
+    logger.warn('Second Stripe subscription left billing', {
+      event: 'stripe_subscription_left_billing',
+      ...consoleContext({ reason, ...extra }, context),
+    })
   }
   Sentry.captureMessage('stripe_subscription_left_billing', {
     level: 'error',

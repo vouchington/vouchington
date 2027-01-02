@@ -111,7 +111,7 @@ describe('request client information listener', () => {
     expect(warn).toHaveBeenCalledTimes(2)
     expect(warn).toHaveBeenLastCalledWith(
       'Invalid request client information observed',
-      expect.objectContaining({ reason: 'unknown' }),
+      expect.objectContaining({ event: 'invalid_request_client_info', reason: 'unknown' }),
     )
   })
 

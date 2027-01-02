@@ -42,7 +42,8 @@ describe('platform eval alarms', () => {
     'alarms for raw OpenAI authentication at %s',
     stage => {
       reportFailure(job('openai'), stage, new APIError(401, {}, 'rejected', new Headers()))
-      expect(console.warn).toHaveBeenCalledExactlyOnceWith('[model-providers] provider alarm', {
+      expect(console.warn).toHaveBeenCalledExactlyOnceWith('Model provider alarm', {
+        event: 'model_provider_alarm',
         kind: 'provider-rejected',
         provider: 'openai',
         service: stage === 'judge' ? 'eval-judge' : 'eval',
@@ -59,7 +60,8 @@ describe('platform eval alarms', () => {
       'submit',
       new Anthropic.APIError(status, undefined, message, new Headers()),
     )
-    expect(console.warn).toHaveBeenCalledExactlyOnceWith('[model-providers] provider alarm', {
+    expect(console.warn).toHaveBeenCalledExactlyOnceWith('Model provider alarm', {
+      event: 'model_provider_alarm',
       kind,
       provider: 'anthropic',
       service: 'eval',
@@ -74,7 +76,8 @@ describe('platform eval alarms', () => {
       'submit',
       new OpenAIError('Missing credentials. Please pass an apiKey.'),
     )
-    expect(console.warn).toHaveBeenCalledExactlyOnceWith('[model-providers] provider alarm', {
+    expect(console.warn).toHaveBeenCalledExactlyOnceWith('Model provider alarm', {
+      event: 'model_provider_alarm',
       kind: 'client-unavailable',
       provider: 'openai',
       service: 'eval',
@@ -97,7 +100,8 @@ describe('platform eval alarms', () => {
       'decisions',
       new StructuredDecisionError('provider-error', 'rejected', status),
     )
-    expect(console.warn).toHaveBeenCalledExactlyOnceWith('[model-providers] provider alarm', {
+    expect(console.warn).toHaveBeenCalledExactlyOnceWith('Model provider alarm', {
+      event: 'model_provider_alarm',
       kind: 'provider-rejected',
       service: 'eval',
       provider: 'openai',
@@ -116,7 +120,8 @@ describe('platform eval alarms', () => {
     } catch (err) {
       reportFailure(job('gemini'), 'decisions', err)
     }
-    expect(console.warn).toHaveBeenCalledExactlyOnceWith('[model-providers] provider alarm', {
+    expect(console.warn).toHaveBeenCalledExactlyOnceWith('Model provider alarm', {
+      event: 'model_provider_alarm',
       kind: 'client-unavailable',
       service: 'eval',
       provider: 'gemini',
@@ -140,7 +145,8 @@ describe('platform eval alarms', () => {
     [403, false],
   ] as const)('alarms for Gemini batch HTTP %i (storage=%s)', (status, storage) => {
     reportFailure(job('gemini'), 'submit', new GoogleBatchApiError(status, storage))
-    expect(console.warn).toHaveBeenCalledExactlyOnceWith('[model-providers] provider alarm', {
+    expect(console.warn).toHaveBeenCalledExactlyOnceWith('Model provider alarm', {
+      event: 'model_provider_alarm',
       kind: 'provider-rejected',
       provider: 'gemini',
       service: 'eval',
@@ -152,7 +158,8 @@ describe('platform eval alarms', () => {
       retryClass: 'transient',
     })
     reportFailure(job('gemini'), 'submit', new Error('unknown acceptance', { cause }))
-    expect(console.warn).toHaveBeenCalledExactlyOnceWith('[model-providers] provider alarm', {
+    expect(console.warn).toHaveBeenCalledExactlyOnceWith('Model provider alarm', {
+      event: 'model_provider_alarm',
       kind: 'client-unavailable',
       provider: 'gemini',
       service: 'eval',
@@ -172,7 +179,8 @@ describe('platform eval alarms', () => {
     } catch (err) {
       reportFailure(job('gemini'), 'submit', err)
     }
-    expect(console.warn).toHaveBeenCalledExactlyOnceWith('[model-providers] provider alarm', {
+    expect(console.warn).toHaveBeenCalledExactlyOnceWith('Model provider alarm', {
+      event: 'model_provider_alarm',
       kind: 'client-unavailable',
       provider: 'gemini',
       service: 'eval',

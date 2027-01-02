@@ -20,7 +20,11 @@ count, and redacted event class. Do not print or persist payloads, receipt
 handles, tokens, account identifiers, or resource names. Never acknowledge,
 delete, redrive, or purge queue messages during diagnosis.
 
-Deployed services write redacted errors to the console even when Sentry is enabled.
+Deployed services write redacted errors to the console even when Sentry is enabled. Lines written
+by the [structured logger](../../ts-shared/utils/logger.mts) are one JSON object with `timestamp`,
+`level`, `message` and fields, so Logs Insights can filter on them, for example
+`filter event = "error_reported"`. Other lines are still free text. In JSON lines, an error's
+projection is under `err`.
 For platform eval rejections, correlate the job and provider request IDs with the bounded provider explanation when available.
 
 Error monitoring is optional. Missing or invalid monitoring configuration
@@ -30,22 +34,51 @@ an action that would mutate data or infrastructure.
 
 ## Slow API requests
 
-The API writes one stdout line for each request that took one second or more, measured until the
-response closed
-([`slow-request-log.mts`](../../backend/api/context/slow-request-log.mts)). Event streams are not logged.
+The API writes one JSON record with `event` `slow_api_request` for each request that took one
+second or more, measured until the response closed
+([`slow-request-log.mts`](../../backend/api/context/slow-request-log.mts)). Event streams are not
+logged.
 
-```text
-[slow-request] GET /api/v1/feeds/rss_feed_items/:feed_type status=200 total_ms=2140 first_byte_ms=310 queries=41 summed_query_ms=3900 slowest_queries=getRssFeedItemFeedIds:1x:1200ms,getRssFeedItemsByIdBatch:2x:640ms
+```json
+{
+  "timestamp": "2027-01-01T18:04:11.201Z",
+  "level": "info",
+  "message": "Slow API request",
+  "event": "slow_api_request",
+  "method": "GET",
+  "route": "/api/v1/feeds/rss_feed_items/:feed_type",
+  "status": 200,
+  "client_aborted": false,
+  "total_ms": 2140,
+  "first_byte_ms": 310,
+  "queries": 41,
+  "summed_query_ms": 3900,
+  "slowest_queries": [
+    { "name": "getRssFeedItemFeedIds", "count": 1, "summed_ms": 1200 },
+    { "name": "getRssFeedItemsByIdBatch", "count": 2, "summed_ms": 640 }
+  ]
+}
 ```
 
-| Field             | Meaning                                                                          |
-| ----------------- | -------------------------------------------------------------------------------- |
-| route             | Registered pattern, or `unmatched`; never the path or query string               |
-| `status`          | Response status, or `-` when no headers were sent                                |
-| `client_aborted`  | Present only when the response closed before it was fully written                |
-| `first_byte_ms`   | Time until the response headers were written                                     |
-| `summed_query_ms` | Queries overlap, so this is not wall time and can exceed `total_ms`              |
-| `slowest_queries` | Up to five query annotations as `name:<count>x:<summed>ms`, largest summed first |
+| Field             | Meaning                                                                         |
+| ----------------- | ------------------------------------------------------------------------------- |
+| `method`          | Request method                                                                  |
+| `route`           | Registered pattern, or `unmatched`; never the path or query string              |
+| `status`          | Response status, or `null` when no headers were sent                            |
+| `client_aborted`  | `true` when the response closed before it was fully written                     |
+| `total_ms`        | Time until the response closed                                                  |
+| `first_byte_ms`   | Time until the response headers were written, or `null`                         |
+| `queries`         | Number of queries                                                               |
+| `summed_query_ms` | Queries overlap, so this is not wall time and can exceed `total_ms`             |
+| `slowest_queries` | Up to five query annotations as `name`, `count`, `summed_ms`, largest sum first |
+
+The slowest routes, in Logs Insights on the API log group:
+
+```text
+filter event = "slow_api_request"
+| stats count(*) as requests, pct(total_ms, 95) as p95_ms, max(total_ms) as max_ms by method, route
+| sort p95_ms desc
+```
 
 A query's duration includes the wait for a pool connection, except on a borrowed client such as a
 transaction's. A cursor's duration lasts until it closes.

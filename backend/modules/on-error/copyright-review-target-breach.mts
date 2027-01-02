@@ -1,4 +1,5 @@
 import Sentry from './sentry.mts'
+import { logger } from '@ts-shared/utils/logger'
 import { shouldLogToConsole } from './should-log-to-console.mts'
 import { consoleContext } from './console-format.mts'
 
@@ -47,7 +48,10 @@ export function recordCopyrightReviewTargetBreach(
     emailIntakesWaitingPastTargetIds: [...emails.emailIntakeIds],
   }
   if (shouldLogToConsole()) {
-    console.warn('[copyright] review target breached', consoleContext(extra))
+    logger.warn('Copyright review target breached', {
+      event: 'copyright_review_target_breach',
+      ...consoleContext(extra),
+    })
   }
   Sentry.captureMessage('copyright_review_target_breach', {
     level: 'warning',

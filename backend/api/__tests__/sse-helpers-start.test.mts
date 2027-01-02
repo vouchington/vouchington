@@ -227,7 +227,7 @@ describe('startSSE', () => {
 
     try {
       await expect(startSSE(ctx).pipelinePromise).resolves.toBeUndefined()
-      expect(consoleSpy).toHaveBeenCalledWith(error)
+      expect(consoleSpy).toHaveBeenCalledWith('Error reported', error, { event: 'error_reported' })
     } finally {
       vi.unstubAllEnvs()
       consoleSpy.mockRestore()

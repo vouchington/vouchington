@@ -1385,6 +1385,9 @@ importers:
       '@ts-shared/request-client-info':
         specifier: workspace:^
         version: link:../../../ts-shared/request-client-info
+      '@ts-shared/utils':
+        specifier: workspace:^
+        version: link:../../../ts-shared/utils
       '@voucha/types':
         specifier: workspace:^
         version: link:../../types
@@ -1407,6 +1410,9 @@ importers:
       '@modules/on-error':
         specifier: workspace:^
         version: link:../../modules/on-error
+      '@ts-shared/utils':
+        specifier: workspace:^
+        version: link:../../../ts-shared/utils
       '@voucha/config':
         specifier: workspace:^
         version: link:../../config
@@ -1650,6 +1656,9 @@ importers:
       '@ts-shared/env-contract':
         specifier: workspace:^
         version: link:../../../ts-shared/env-contract
+      '@ts-shared/utils':
+        specifier: workspace:^
+        version: link:../../../ts-shared/utils
       '@voucha/api':
         specifier: workspace:^
         version: link:../../api

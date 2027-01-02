@@ -1,4 +1,4 @@
-import { useFullConsoleOutput } from './console-format.mts'
+import { useFullConsoleOutput } from '@ts-shared/utils/logger'
 
 // Deployed recorders share the event throttle. Keep every occurrence visible locally.
 export function shouldLogToConsole(reportable = true): boolean {

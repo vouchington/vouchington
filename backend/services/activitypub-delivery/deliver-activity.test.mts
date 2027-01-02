@@ -112,7 +112,9 @@ describe('deliverActivityToInbox', () => {
     ).rejects.toThrow(/server error/i)
     await new Promise<void>(queueMicrotask)
 
-    expect(reportError).toHaveBeenCalledWith(cancellationError)
+    expect(reportError).toHaveBeenCalledWith('Error reported', cancellationError, {
+      event: 'error_reported',
+    })
   })
 
   it('throws on a permanent client error (410 Gone) response', async () => {

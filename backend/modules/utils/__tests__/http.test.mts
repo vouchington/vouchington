@@ -87,11 +87,12 @@ describe('enableApiEgressGuardrail', () => {
         dispatcher: longRunningMock,
       } as RequestInit)
 
-      expect(consoleWarn).toHaveBeenCalledExactlyOnceWith(
-        '[egress-guardrail] off-allowlist API egress',
-        'off-allowlist-dedupe.example.com',
-        { path: '/v1/charges', method: 'GET' },
-      )
+      expect(consoleWarn).toHaveBeenCalledExactlyOnceWith('Off-allowlist API egress', {
+        event: 'off_allowlist_egress',
+        host: 'off-allowlist-dedupe.example.com',
+        path: '/v1/charges',
+        method: 'GET',
+      })
     } finally {
       consoleWarn.mockRestore()
       vi.unstubAllEnvs()
@@ -109,13 +110,17 @@ describe('reportHttpTransportError', () => {
       reportHttpTransportError(error)
       reportHttpTransportError('non-error rejection')
 
-      expect(consoleError).toHaveBeenNthCalledWith(1, error)
+      expect(consoleError).toHaveBeenNthCalledWith(1, 'Error reported', error, {
+        event: 'error_reported',
+      })
       expect(consoleError).toHaveBeenNthCalledWith(
         2,
+        'Error reported',
         expect.objectContaining({
           message: 'HTTP transport failure',
           cause: 'non-error rejection',
         }),
+        { event: 'error_reported' },
       )
     } finally {
       consoleError.mockRestore()
