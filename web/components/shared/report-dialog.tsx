@@ -24,7 +24,7 @@ import { useTranslations } from '@/lib/i18n/use-translations'
 import type { ReportedNote } from '@/components/shared/reported-note'
 
 interface Props {
-  /** The sender note being reported; the server keeps its own copy. */
+  /** The sender or vouch note being reported; the server keeps its own copy. */
   reportedNote?: ReportedNote
   entityType: ReportableEntityType
   entityId: string

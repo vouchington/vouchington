@@ -1,4 +1,5 @@
 import { editUrlVouchNote } from '@services/entity-relations/url-vouch-note'
+import { getFollowerDistributionNoteMax } from '@services/user-product-limits'
 import { randomUUID } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
 import { createRequest } from '@voucha/test-helpers/api/server'
@@ -159,12 +160,17 @@ describe('POST /api/v1/my/url-vouches', () => {
     const request = await signIn(user)
     const link = await createLink()
     await request.post('/api/v1/my/url-vouches').send({ url: link.url }).expect(201)
+    const edit = `/api/v1/my/url-vouches/${link.urlId}/note`
+    const tooLong = 'a'.repeat(getFollowerDistributionNoteMax() + 1)
+    expect((await request.patch(edit).send({ note: tooLong }).expect(400)).body.code).toBe(
+      'NOTE_TOO_LONG',
+    )
+    await request.patch(edit).send({ note: ' ' }).expect(400)
     for (let used = 1; used < 10; used++)
       await request.put(`/api/v1/bookmarks/url/${link.urlId}/vouch`).expect(200)
     await request.put(`/api/v1/bookmarks/url/${link.urlId}/vouch`).expect(429)
     await request.post('/api/v1/my/url-vouches').send({ url: link.url }).expect(429)
     await editUrlVouchNote(user.id, link.urlId, 'Keep until cleared')
-    const edit = `/api/v1/my/url-vouches/${link.urlId}/note`
     await request.patch(edit).send({ note: 'Updated' }).expect(429)
     await request.patch(edit).send({ note: null }).expect(204)
     expect(

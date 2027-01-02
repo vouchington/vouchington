@@ -60,7 +60,8 @@ export function VouchNoteEditor({
                 onSave(value)
                 setDraft(null)
               } catch (err) {
-                const problem = vouchNoteError(err)
+                // Clearing a note runs no safety check, so its failures say nothing about one.
+                const problem = value && vouchNoteError(err)
                 if (problem) setError(t(problem))
                 else if (isEmailVerificationRequired(err) && emailRecovery)
                   emailRecovery.openEmailVerificationRecovery()

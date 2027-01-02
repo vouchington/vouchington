@@ -50,6 +50,7 @@ export async function currentUserCanViewShares(currentUser: BasicUser | null, id
 }
 
 export async function visibleVouchAuthor(currentUser: BasicUser | null, idOrSlug: string) {
+  // Primary: a lagging replica would show vouches to someone just blocked or shut out by privacy.
   const { rows } = await write<{ id: string }>(
     sql`/* visibleVouchAuthor */ `.append(visibleSharerQuery(currentUser, idOrSlug, true)),
   )

@@ -12,6 +12,7 @@ export async function addFollowingNotes(results: LinkSearchResult[]) {
     ),
   )
   if (!pairs.length) return results
+  // Primary: a lagging replica would still show a note its author or staff just removed.
   const { rows } = await write<{
     id: string
     note: string

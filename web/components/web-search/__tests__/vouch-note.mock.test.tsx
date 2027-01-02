@@ -82,8 +82,10 @@ describe('public vouch notes', () => {
   })
   it('removes the reported note by report id', async () => {
     render(<RemoveVouchNote reportId='report' />)
-    fireEvent.click(screen.getByRole('button', { name: 'Remove note' }))
-    expect(await screen.findByText('Note removed.')).toBeVisible()
+    const remove = screen.getByRole('button', { name: 'Remove note' })
+    remove.focus()
+    fireEvent.click(remove)
+    await waitFor(() => expect(screen.getByText('Note removed.')).toHaveFocus())
     expect(removeReportedVouchNote).toHaveBeenCalledWith('report')
   })
 })
@@ -107,6 +109,21 @@ describe('Note errors', () => {
     fireEvent.click(screen.getByText('Save'))
     expect(await screen.findByRole('alert')).toHaveTextContent(message)
     expect(screen.getByRole('textbox')).toHaveValue('Keep')
+  })
+  it('does not blame the safety check when clearing a note fails', async () => {
+    vi.mocked(editVouchNote).mockRejectedValueOnce({ status: 503 })
+    render(
+      <VouchNoteEditor
+        id='one'
+        note='Keep'
+        disabled={false}
+        onSave={vi.fn<() => void>()}
+      />,
+    )
+    fireEvent.click(screen.getByText('Edit note'))
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: '' } })
+    fireEvent.click(screen.getByText('Save'))
+    expect(await screen.findByRole('alert')).not.toHaveTextContent('check your note')
   })
   it('opens email recovery without discarding text', async () => {
     const open = vi.fn<() => void>()

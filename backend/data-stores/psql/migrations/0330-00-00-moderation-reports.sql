@@ -74,7 +74,7 @@ CREATE INDEX IF NOT EXISTS idx_moderation_reports__escalated_by_id
   ON moderation_reports (escalated_by_id) WHERE escalated_by_id IS NOT NULL;
 
 -- Per-entity dedup: one pending report per reporter per target, plus one pending proof flag.
--- A user can also have one pending report per reporter for each reported distribution note.
+-- A user can also have one pending report per reporter for each reported distribution or URL vouch note.
 -- User reports without an operational community stay global. User reports owned by a
 -- community, including ban-evasion system reports, are one pending row per community.
 -- A cleared community_id keeps its transparency snapshot and leaves both unique indexes.

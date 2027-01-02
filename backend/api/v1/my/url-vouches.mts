@@ -62,9 +62,11 @@ app.route('/api/v1/my/url-vouches/:id/note').patch(async (ctx: Context) => {
   const user = await requireAuthForSuspendedException(ctx, 'PATCH:/api/v1/my/url-vouches/:id/note')
   const body = (await parseJsonBody(ctx, '24kb')) as { note: string | null }
   validateRequestContract(ctx, 'PATCH:/api/v1/my/url-vouches/:id/note', { path: ctx.params, body })
-  if (body.note !== null) await admitUrlVouch(user)
   const note = body.note === null ? null : parseShareNote(body).note!
-  if (note) await moderatePublicNote(note)
+  if (note !== null) {
+    await admitUrlVouch(user)
+    await moderatePublicNote(note)
+  }
   await editUrlVouchNote(user.id, ctx.params.id!, note)
   ctx.setStatus(204)
 })
