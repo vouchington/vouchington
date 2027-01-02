@@ -2,6 +2,7 @@ import { expect, type Locator, type Page } from '@playwright/test'
 import { SHORT_WAIT_TIMEOUT_MS } from '../timeouts.mts'
 import { assertBreadcrumbTrail } from './breadcrumb-trail.mts'
 import type { RouteSweepPersona } from './catalog.mts'
+import { readControlHeights } from './control-heights.mts'
 import { readMarginViolations } from './margins.mts'
 import { readToggleOverlaps } from './toggle-overlap.mts'
 
@@ -13,6 +14,7 @@ import { readToggleOverlaps } from './toggle-overlap.mts'
  * - The floating aside toggle takes no layout height and covers no text or control.
  * - Two dividers never meet with nothing visible between them, even across hidden wrappers.
  * - No group of choices offers only one choice.
+ * - Every control beside a search field is as tall as the field.
  * - Side margins follow DESIGN-SYSTEM.md#margins (see `readMarginViolations`).
  */
 export async function readLayoutViolations(
@@ -84,6 +86,7 @@ export async function readLayoutViolations(
   return [
     ...structure,
     ...(await root.evaluate(readToggleOverlaps)),
+    ...(await root.evaluate(readControlHeights)),
     ...(margins ? await readMarginViolations(root) : []),
   ]
 }

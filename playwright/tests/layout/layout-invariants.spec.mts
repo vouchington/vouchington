@@ -36,7 +36,21 @@ const WITH_ASIDE = (gap: number) =>
     `<div data-pw="page-content-wrapper" style="display:flex"><div style="flex:1"><p>a</p></div><aside style="width:100px;margin-left:${gap}px">b</aside></div>`,
   )
 
+/** A search field beside a select and a checkbox filter, as on a list page. */
+const FILTERS = (select: number, checkbox: number) =>
+  `<form style="display:flex;align-items:center"><div data-pw="search-input-shell" style="height:36px"><button style="height:16px">x</button></div><button data-pw="sort" style="height:${select}px">Sort</button><label data-label style="height:${checkbox}px"><button data-pw="only-new" style="height:16px"></button>New</label></form><button style="height:24px">Below</button>`
+
 const fixtures = [
+  {
+    defect: '[data-pw=sort] is 44px high beside a 36px search field',
+    broken: FILTERS(44, 36),
+    fixed: FILTERS(36, 36),
+  },
+  {
+    defect: '[data-pw=only-new] is 28px high beside a 36px search field',
+    broken: FILTERS(36, 28),
+    fixed: FILTERS(36, 36),
+  },
   {
     defect: 'page is not in the content column of the root layout',
     broken: '<style>body{margin:0}main{padding:0}</style><p>a</p>',
