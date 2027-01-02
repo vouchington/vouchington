@@ -13,8 +13,14 @@ import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic
 import {
   countTestMediaModerationAudit,
   readTestMediaModeration,
+  replaceTestMediaModerationLease,
+  setTestMediaTranscriptSegments,
   setTestMediaTranscriptText,
 } from '@voucha/test-helpers/entities/media-moderation'
+import {
+  runAfterPostgresWriteForTest,
+  runBeforePostgresStatementForTest,
+} from '@voucha/test-helpers/injected-failures'
 import * as imageJobs from '@queues/content-analysis/enqueues/image-jobs'
 import * as moderationJobs from '@queues/openai-moderation/enqueues'
 import * as moderation from '../../../modules/openai-utils/moderate.mts'
@@ -127,6 +133,64 @@ describe('private media moderation', () => {
     expect(await getMediaUpload(owner.id, id)).toEqual({ id, status: 'complete' })
   })
 
+  it('leaves a flagged upload unfinished when the audit insert fails', async () => {
+    const { id, owner } = await converted('audio')
+    await setTestMediaTranscriptText(id, 'hello')
+    stubProvider(true)
+    const restore = runBeforePostgresStatementForTest('recordModeratorActions', async () => {
+      throw new Error('audit insert failed')
+    })
+    try {
+      await expect(moderateMediaUpload(id)).rejects.toThrow('audit insert failed')
+    } finally {
+      restore()
+    }
+    expect((await readTestMediaModeration(id))?.moderation_completed_at).toBeNull()
+    expect(await countTestMediaModerationAudit(id)).toBe(0)
+    await moderateMediaUpload(id)
+    expect(await countTestMediaModerationAudit(id)).toBe(1)
+    expect((await readTestMediaModeration(id))?.moderation_flagged_at).toBeInstanceOf(Date)
+    expect(await getMediaUpload(owner.id, id)).toEqual({ id, status: 'complete' })
+  })
+
+  it('writes no audit action when the moderation lease is lost', async () => {
+    const { id, owner } = await converted('audio')
+    await setTestMediaTranscriptText(id, 'hello')
+    stubProvider(true)
+    const restore = runAfterPostgresWriteForTest(async statement => {
+      if (statement.includes('renewMediaModerationLease')) await replaceTestMediaModerationLease(id)
+    })
+    try {
+      await moderateMediaUpload(id)
+    } finally {
+      restore()
+    }
+    expect((await readTestMediaModeration(id))?.moderation_completed_at).toBeNull()
+    expect(await countTestMediaModerationAudit(id)).toBe(0)
+    expect(await getMediaUpload(owner.id, id)).toEqual({ id, status: 'complete' })
+  })
+
+  it('flags the upload when a later moderation request is flagged', async () => {
+    const restore = overrideDynamicConfigFieldsForTest(imagesWorkConfig, {
+      media_moderation_request_chars: 5,
+    })
+    try {
+      const { id, owner } = await converted('audio')
+      await setTestMediaTranscriptSegments(id, ['hello', 'there'])
+      vi.stubEnv('ENVIRONMENT', 'staging')
+      requestOpenAIModeration
+        .mockResolvedValueOnce(createOpenAIModerationResponse(false))
+        .mockResolvedValueOnce(createOpenAIModerationResponse(true))
+      await moderateMediaUpload(id)
+      expect(requestOpenAIModeration).toHaveBeenCalledTimes(2)
+      expect((await readTestMediaModeration(id))?.moderation_flagged_at).toBeInstanceOf(Date)
+      expect(await countTestMediaModerationAudit(id)).toBe(1)
+      expect(await getMediaUpload(owner.id, id)).toEqual({ id, status: 'complete' })
+    } finally {
+      restore()
+    }
+  })
+
   it('sends at most the configured number of video frames', async () => {
     const restore = overrideDynamicConfigFieldsForTest(imagesWorkConfig, {
       media_moderation_frames: 1,
@@ -138,8 +202,10 @@ describe('private media moderation', () => {
       ])
       stubProvider()
       await moderateMediaUpload(id)
-      const input = requestOpenAIModeration.mock.calls[0]?.[0] as Array<{ type: string }>
-      expect(input.filter(part => part.type === 'image_url')).toHaveLength(1)
+      const frames = requestOpenAIModeration.mock.calls.flatMap(call =>
+        (call[0] as Array<{ type: string }>).filter(part => part.type === 'image_url'),
+      )
+      expect(frames).toHaveLength(1)
       expect(await getMediaUpload(owner.id, id)).toEqual({ id, status: 'complete' })
     } finally {
       restore()

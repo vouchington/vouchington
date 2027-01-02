@@ -36,7 +36,7 @@ CREATE TABLE media_uploads (
     AND (transcript_requested_at IS NULL OR status IN ('complete', 'deleted', 'failed'))
     AND (transcript_segments IS NULL OR (
       jsonb_typeof(transcript_segments) = 'array'
-      AND jsonb_array_length(transcript_segments) <= 4000 -- TRANSCRIPT_MAX_SEGMENTS
+      AND jsonb_array_length(transcript_segments) <= 4000 -- media_transcript_segments
     ))
   ),
   CONSTRAINT chk_media_uploads__moderation CHECK (

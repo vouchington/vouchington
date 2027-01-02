@@ -17,11 +17,34 @@ export async function readTestMediaModeration(id: string) {
 }
 
 export async function setTestMediaTranscriptText(id: string, text: string) {
+  await setTestMediaTranscriptSegments(id, [text])
+}
+
+export async function setTestMediaTranscriptSegments(id: string, texts: string[]) {
   await write(
-    `/* setTestMediaTranscriptText */ UPDATE media_uploads
+    `/* setTestMediaTranscriptSegments */ UPDATE media_uploads
      SET transcript_segments=$2::jsonb
      WHERE id=$1 AND transcript_completed_at IS NOT NULL`,
-    [id, JSON.stringify([{ start_ms: 0, end_ms: 1, kind: 'speech', text }])],
+    [
+      id,
+      JSON.stringify(
+        texts.map((text, index) => ({
+          start_ms: index,
+          end_ms: index + 1,
+          kind: 'speech',
+          text,
+        })),
+      ),
+    ],
+  )
+}
+
+export async function replaceTestMediaModerationLease(id: string) {
+  await write(
+    `/* replaceTestMediaModerationLease */ UPDATE media_uploads
+     SET moderation_requested_at=date_trunc('milliseconds', now()) + interval '1 second'
+     WHERE id=$1 AND moderation_completed_at IS NULL`,
+    [id],
   )
 }
 

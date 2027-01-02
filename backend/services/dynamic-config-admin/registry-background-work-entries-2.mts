@@ -38,6 +38,8 @@ export const backgroundWorkEntries2 = [
         'Moderation attempts per upload. After the last one the upload stays unpublished.',
       media_moderation_frames:
         'Maximum video frames sampled for moderation. Audio uploads send no frames.',
+      media_moderation_request_chars:
+        'Maximum transcript characters in one moderation request. A longer transcript is split.',
       cleanup_batch_size: 'Cleanup batch size for images processing.',
       deletion_page_size: 'Posts reset or updates admitted per image deletion page.',
       recovery_threshold_hours: 'Recovery threshold hours for images processing.',
