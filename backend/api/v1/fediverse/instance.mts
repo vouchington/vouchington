@@ -1,3 +1,4 @@
+import { setPrivateNoStoreCacheHeaders } from '../../cache-headers.mts'
 import { getCachedElectionGroups } from '@services/elections-votes/shared/cached-groups'
 import app from '../../app.mts'
 import { attachTopicProvenance } from '@services/content-provenance'
@@ -13,6 +14,7 @@ import {
 import { getTopicByAnyCached } from '@services/entity-fetch'
 import {
   getPublicFediverseInstanceAttributesCachedBatch,
+  getIntegrationStatusAsAdmin,
   setIntegrationStatusAsAdmin,
 } from '@services/fediverse-instances'
 import { currentUserCanModifyFediverseInstanceIntegrationStatus } from '@services/fediverse-instances/authorization'
@@ -49,6 +51,21 @@ app.route('/api/v1/fediverse/instances/:id').get(async (ctx: Context) => {
     topic_election: elections.topic[0] ?? null,
     hostname_election: elections.hostname[0] ?? null,
   })
+})
+
+app.route('/api/v1/admin/fediverse/instances/:id/integration-status').get(async (ctx: Context) => {
+  const currentUser = await requireAuthAndRateLimit(
+    ctx,
+    currentUserCanModifyFediverseInstanceIntegrationStatus,
+    'GET:/api/v1/admin/fediverse/instances/:id/integration-status',
+  )
+  const topicId = validateUUIDParam(ctx, 'id')
+  validateRequestContract(ctx, 'GET:/api/v1/admin/fediverse/instances/:id/integration-status', {
+    path: ctx.params,
+  })
+  setPrivateNoStoreCacheHeaders(ctx)
+  const integrationStatus = await getIntegrationStatusAsAdmin(currentUser, topicId)
+  ctx.json({ topic_id: topicId, integration_status: integrationStatus })
 })
 
 app.route('/api/v1/fediverse/instances/:id/integration-changes').post(async (ctx: Context) => {

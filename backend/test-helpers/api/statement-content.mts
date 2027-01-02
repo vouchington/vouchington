@@ -86,6 +86,7 @@ export async function contentPaths(): Promise<Record<string, string>> {
     '/api/v1/lists/:id': `/api/v1/lists/${list.id}`,
     '/api/v1/lists/:id/items': `/api/v1/lists/${list.id}/items`,
     '/api/v1/fediverse/instances': `/api/v1/fediverse/instances?q=${author.id.replaceAll('-', '')}`,
+    '/api/v1/admin/fediverse/instances/:id/integration-status': `/api/v1/admin/fediverse/instances/${instance.id}/integration-status`,
     '/api/v1/fediverse/instances/:id': `/api/v1/fediverse/instances/${instance.id}`,
     // A single character stays below the external providers' search threshold.
     '/api/v1/fediverse/search': '/api/v1/fediverse/search?q=a',

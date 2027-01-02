@@ -45459,6 +45459,17 @@
         "type": "object"
       }
     },
+    "GET:/api/v1/admin/fediverse/instances/:id/integration-status": {
+      "path": {
+        "properties": {
+          "id": {
+            "type": "string"
+          }
+        },
+        "required": ["id"],
+        "type": "object"
+      }
+    },
     "GET:/api/v1/admin/ai-costs": {
       "query": {
         "properties": {

@@ -12,6 +12,25 @@ import { currentUserCanModifyFediverseInstanceIntegrationStatus } from './author
 
 export type FediverseIntegrationStatus = 'allowed' | 'blocked'
 
+export async function getIntegrationStatusAsAdmin(
+  currentUser: PrivateUser,
+  topicId: string,
+): Promise<FediverseIntegrationStatus> {
+  assert(currentUserCanModifyFediverseInstanceIntegrationStatus(currentUser), 403, 'Forbidden')
+  // Moderation reads need the primary so a new block or unblock is immediately visible.
+  const { rows } = await write<{ integration_status: FediverseIntegrationStatus }>(
+    `/* getFediverseIntegrationStatusAsAdmin */
+      SELECT fi.integration_status
+      FROM fediverse_instance_topics fi
+      JOIN topics t ON t.id = fi.topic_id
+      WHERE fi.topic_id = $1 AND t.topic_type = 'fediverse_instance' AND t.deleted_at IS NULL`,
+    [topicId],
+  )
+  const instance = rows[0]
+  assert(instance, 404, 'Fediverse instance not found')
+  return instance.integration_status
+}
+
 export type SetIntegrationStatusResult = 'updated' | 'noop'
 
 export type SetIntegrationStatusInput = {

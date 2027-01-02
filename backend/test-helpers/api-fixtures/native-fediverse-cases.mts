@@ -118,6 +118,20 @@ export const nativeFediverseApiFixtureCases: ApiFixtureCase[] = [
     migratedFrom: [],
   },
   {
+    id: 'native.fediverse.instance.integration-status',
+    method: 'GET',
+    path: `/api/v1/admin/fediverse/instances/${topicId}/integration-status`,
+    route: {
+      routeTemplate: '/api/v1/admin/fediverse/instances/:id/integration-status',
+      pathParams: { id: topicId },
+    },
+    auth: 'fixture-admin',
+    status: 200,
+    body: { topic_id: topicId, integration_status: 'blocked' },
+    consumers: ['swift-core', 'dotnet-core'],
+    migratedFrom: [],
+  },
+  {
     id: 'native.fediverse.instance.slug',
     method: 'GET',
     path: '/api/v1/fediverse/instances/social-example',
