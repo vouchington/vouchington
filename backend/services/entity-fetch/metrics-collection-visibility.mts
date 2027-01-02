@@ -26,7 +26,7 @@ export async function getMetricsCollectionVisibility(
 ): Promise<Omit<UserMetrics['lists_visible'], 'shares'>> {
   const { rows } = await read<ViewerSettings>(
     `/* getMetricsCollectionVisibility */
-    SELECT follows_visibility, followers_visibility, topic_follows_visibility,
+    SELECT likes_visibility, follows_visibility, followers_visibility, topic_follows_visibility,
       rss_feed_follows_visibility, community_memberships_visibility,
       EXISTS (
         SELECT 1 FROM relation__user__follow__user
