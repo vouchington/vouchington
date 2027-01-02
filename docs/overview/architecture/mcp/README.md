@@ -94,3 +94,11 @@ generating unannounced leap-second timestamps.
 ## Entity references
 
 A reference the caller cannot see resolves the same way as a reference that names nothing.
+
+### Followed lists
+
+`read_my_lists` with the `feed` option starts with the same signed-in discovery query as
+`GET /api/v1/lists/feed`. MCP then checks each thread root as a signed-out reader, just as
+the `items` option does. For example, a follower can see a followers-only post in the REST
+feed while MCP omits both the list entry and its post from the response. The cursor still
+advances past that entry. Follow `page_info` even when `results` is empty.
