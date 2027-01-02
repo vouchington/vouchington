@@ -135,7 +135,7 @@ jobs:
           ref: ${{ inputs.checkout_ref || github.sha }}
         if: steps.checkout.outcome != 'success'
         timeout-minutes: 1
-      - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@ad58ee634860971d4ebb60129fba6471cccd1698 # main, after v11.0.0
+      - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@c5b84d15fb3f88878b1961d86f15f33e41bd8090 # v11.0.1
         timeout-minutes: 2
         with:
           install-filters: 'web...'
@@ -180,7 +180,7 @@ jobs:
         if: ${{ inputs.publish_coverage && inputs.node_test_selection != '[]' }}
         continue-on-error: true
         timeout-minutes: 1
-        uses: vouchington/vouchington-tooling/.github/actions/upload-full-lcov@ad58ee634860971d4ebb60129fba6471cccd1698 # main, after v11.0.0
+        uses: vouchington/vouchington-tooling/.github/actions/upload-full-lcov@c5b84d15fb3f88878b1961d86f15f33e41bd8090 # v11.0.1
         with:
           suite: web-storybook
       - name: Upload full web-storybook LCOV to GitHub (attempt 2)
@@ -188,7 +188,7 @@ jobs:
         if: ${{ inputs.publish_coverage && inputs.node_test_selection != '[]' && steps.full-lcov-1.outcome == 'failure' }}
         continue-on-error: true
         timeout-minutes: 1
-        uses: vouchington/vouchington-tooling/.github/actions/upload-full-lcov@ad58ee634860971d4ebb60129fba6471cccd1698 # main, after v11.0.0
+        uses: vouchington/vouchington-tooling/.github/actions/upload-full-lcov@c5b84d15fb3f88878b1961d86f15f33e41bd8090 # v11.0.1
         with:
           suite: web-storybook
           name-suffix: -retry
@@ -230,7 +230,7 @@ jobs:
           ref: ${{ inputs.checkout_ref || github.sha }}
         if: steps.checkout.outcome != 'success'
         timeout-minutes: 1
-      - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@ad58ee634860971d4ebb60129fba6471cccd1698 # main, after v11.0.0
+      - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@c5b84d15fb3f88878b1961d86f15f33e41bd8090 # v11.0.1
         timeout-minutes: 2
         with:
           install-filters: 'web...'
@@ -366,7 +366,7 @@ jobs:
         if: ${{ inputs.publish_coverage && inputs.browser_test_selection != '[]' }}
         continue-on-error: true
         timeout-minutes: 1
-        uses: vouchington/vouchington-tooling/.github/actions/upload-full-lcov@ad58ee634860971d4ebb60129fba6471cccd1698 # main, after v11.0.0
+        uses: vouchington/vouchington-tooling/.github/actions/upload-full-lcov@c5b84d15fb3f88878b1961d86f15f33e41bd8090 # v11.0.1
         with:
           suite: web-storybook-browser
       - name: Upload full web-storybook-browser LCOV to GitHub (attempt 2)
@@ -374,7 +374,7 @@ jobs:
         if: ${{ inputs.publish_coverage && inputs.browser_test_selection != '[]' && steps.full-lcov-2.outcome == 'failure' }}
         continue-on-error: true
         timeout-minutes: 1
-        uses: vouchington/vouchington-tooling/.github/actions/upload-full-lcov@ad58ee634860971d4ebb60129fba6471cccd1698 # main, after v11.0.0
+        uses: vouchington/vouchington-tooling/.github/actions/upload-full-lcov@c5b84d15fb3f88878b1961d86f15f33e41bd8090 # v11.0.1
         with:
           suite: web-storybook-browser
           name-suffix: -retry

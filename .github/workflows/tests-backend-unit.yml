@@ -86,7 +86,7 @@ jobs:
           fetch-depth: 1
         if: steps.checkout.outcome != 'success'
         timeout-minutes: 1
-      - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@ad58ee634860971d4ebb60129fba6471cccd1698 # main, after v11.0.0
+      - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@c5b84d15fb3f88878b1961d86f15f33e41bd8090 # v11.0.1
         timeout-minutes: 5
         with:
           install-filters: '@voucha/ci...'
@@ -443,7 +443,7 @@ jobs:
         if: ${{ inputs.publish_coverage }}
         continue-on-error: true
         timeout-minutes: 3
-        uses: vouchington/vouchington-tooling/.github/actions/upload-full-lcov@ad58ee634860971d4ebb60129fba6471cccd1698 # main, after v11.0.0
+        uses: vouchington/vouchington-tooling/.github/actions/upload-full-lcov@c5b84d15fb3f88878b1961d86f15f33e41bd8090 # v11.0.1
         with:
           suite: backend-shard-${{ matrix.shard }}
       - name: Upload full backend-shard-${{ matrix.shard }} LCOV to GitHub (attempt 2)
@@ -451,7 +451,7 @@ jobs:
         if: ${{ inputs.publish_coverage && steps.full-lcov-1.outcome == 'failure' }}
         continue-on-error: true
         timeout-minutes: 3
-        uses: vouchington/vouchington-tooling/.github/actions/upload-full-lcov@ad58ee634860971d4ebb60129fba6471cccd1698 # main, after v11.0.0
+        uses: vouchington/vouchington-tooling/.github/actions/upload-full-lcov@c5b84d15fb3f88878b1961d86f15f33e41bd8090 # v11.0.1
         with:
           suite: backend-shard-${{ matrix.shard }}
           name-suffix: -retry
@@ -548,7 +548,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: steps.checkout-4.outcome != 'success'
         timeout-minutes: 1
-      - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@ad58ee634860971d4ebb60129fba6471cccd1698 # main, after v11.0.0
+      - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@c5b84d15fb3f88878b1961d86f15f33e41bd8090 # v11.0.1
         timeout-minutes: 5
         with:
           install-filters: '@voucha/ci...'
