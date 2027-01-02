@@ -51,6 +51,7 @@ logged.
   "client_aborted": false,
   "total_ms": 2140,
   "first_byte_ms": 310,
+  "request_id": "5f2c9a41-7d0e-4c62-9a6f-2f7b1c0d8e33",
   "queries": 41,
   "summed_query_ms": 3900,
   "slowest_queries": [
@@ -68,6 +69,7 @@ logged.
 | `client_aborted`  | `true` when the response closed before it was fully written                     |
 | `total_ms`        | Time until the response closed                                                  |
 | `first_byte_ms`   | Time until the response headers were written, or `null`                         |
+| `request_id`      | The `x-request-id` header when it is UUID-shaped, otherwise `null`              |
 | `queries`         | Number of queries                                                               |
 | `summed_query_ms` | Queries overlap, so this is not wall time and can exceed `total_ms`             |
 | `slowest_queries` | Up to five query annotations as `name`, `count`, `summed_ms`, largest sum first |
@@ -144,8 +146,15 @@ assets, route handlers and event streams are not logged.
 
 `method`, `status`, `client_aborted`, `total_ms` and `first_byte_ms` mean what they do for the API.
 An API call's `route` is only its resource family, such as `/api/v1/posts`: the web server has no
-API route patterns, and the rest of a path can hold ids or slugs. The API record does not carry the
-request ID, so the two records cannot be joined by it yet.
+API route patterns, and the rest of a path can hold ids or slugs.
+
+To join a slow page to its slow API requests, query both the web and API log groups in Logs
+Insights. API requests under the threshold are not logged.
+
+```text
+filter request_id = "5f2c9a41-7d0e-4c62-9a6f-2f7b1c0d8e33"
+| fields @timestamp, event, route, total_ms
+```
 
 Outside production, page responses also carry `Server-Timing`, covering calls finished when the
 response headers were written. Streamed calls that finish later appear only in the record.

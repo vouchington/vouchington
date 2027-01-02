@@ -34,6 +34,7 @@ describe('server proxy api helpers', () => {
           'x-forwarded-for': '203.0.113.5',
           'cf-connecting-ip': '198.51.100.8',
           'x-voucha-client': 'swift',
+          'x-request-id': '5f2c9a41-7d0e-4c62-9a6f-2f7b1c0d8e33',
           authorization: 'Bearer untrusted-forwarded-value',
         }),
       }),
@@ -47,6 +48,7 @@ describe('server proxy api helpers', () => {
       'x-forwarded-for': '203.0.113.5',
       'cf-connecting-ip': '198.51.100.8',
       'user-agent': 'Browser/127',
+      'x-request-id': '5f2c9a41-7d0e-4c62-9a6f-2f7b1c0d8e33',
     })
     expect(init?.headers).not.toHaveProperty('authorization')
   })
