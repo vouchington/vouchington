@@ -5,7 +5,6 @@ import type { PostScope } from './community-scope-types.mts'
 import { isUUID } from '@modules/utils'
 import { createCodedError } from '@vouchington/sentry'
 import { POST_THREAD_LOCKED, USER_REPLY_BLOCKED } from '@modules/on-error/error-codes'
-import { getPostByAny } from '../get.mts'
 import { getCommunityMember } from '@services/communities/members/get'
 import { assertNotBanned } from '@services/communities/bans/get'
 import { getCommunityPostRestrictionDecision } from '@services/communities/restrictions/enforce'
@@ -30,31 +29,15 @@ export async function resolveCommentScope({
     422,
     'Comments inherit community scope from their parent',
   )
-  const parent =
-    parentPost?.id === updates.parent_post_id
-      ? parentPost
-      : await getPostByAny(updates.parent_post_id, options)
+  const known = parentPost?.id === updates.parent_post_id ? parentPost : undefined
+  assert(!known?.deleted_at, 422, 'Cannot reply to a deleted post or comment')
+  const parent = await readReplyScope(options.query, updates.parent_post_id, creator.id, known)
   assert(parent, 422, 'Parent post not found')
-  assert(!parent.deleted_at, 422, 'Cannot reply to a deleted post or comment')
-  if (parent.locked_at) {
+  if (parent.locked) {
     throw createCodedError(403, 'This thread is locked', POST_THREAD_LOCKED)
   }
-  if (parent.root_post_id) {
-    const root = await getPostByAny(parent.root_post_id, options)
-    if (root?.locked_at) {
-      throw createCodedError(403, 'This thread is locked', POST_THREAD_LOCKED)
-    }
-  }
-  // Refusing a reply to an anonymous parent would identify its author.
-  if (!parent.is_anonymous && parent.created_by_id) {
-    const { rows } = await options.query(sql`/* resolveCommentScope:authorBlock */
-      SELECT 1 FROM relation__user__block__user
-      WHERE subject_id = ${parent.created_by_id} AND object_id = ${creator.id}
-        AND deleted_at IS NULL
-      LIMIT 1
-    `)
-    if (rows.length)
-      throw createCodedError(403, 'You cannot reply to this person.', USER_REPLY_BLOCKED)
+  if (parent.blocked) {
+    throw createCodedError(403, 'You cannot reply to this person.', USER_REPLY_BLOCKED)
   }
   const communityId = parent.community_id ?? null
   if (communityId) {
@@ -65,6 +48,63 @@ export async function resolveCommentScope({
     parentId: parent.id,
     rootId: parent.root_post_id ?? parent.id,
   }
+}
+
+type ReplyScope = {
+  id: string
+  post_type: string
+  root_post_id: string | null
+  community_id: string | null
+  locked: boolean
+  blocked: boolean
+}
+
+async function readReplyScope(
+  query: TransactionQuery,
+  parentId: string,
+  creatorId: string,
+  known?: Post,
+) {
+  // Delegated authorization has already loaded the parent in this transaction.
+  if (
+    known &&
+    (known.locked_at || (!known.root_post_id && (known.is_anonymous || !known.created_by_id)))
+  ) {
+    return {
+      id: known.id,
+      post_type: known.post_type,
+      community_id: known.community_id ?? null,
+      root_post_id: known.root_post_id,
+      locked: Boolean(known.locked_at),
+      blocked: false,
+    }
+  }
+  const parent = known
+    ? sql`SELECT ${known.id}::uuid AS id, ${known.post_type}::post_types AS post_type,
+          ${known.root_post_id}::uuid AS root_post_id, ${known.community_id}::uuid AS community_id,
+          ${known.created_by_id}::uuid AS created_by_id, ${known.is_anonymous}::boolean AS is_anonymous,
+          false AS locked`
+    : sql`SELECT p.id, p.post_type, p.root_post_id, p.community_id, p.created_by_id, p.is_anonymous,
+          EXISTS (SELECT 1 FROM post_locks pl WHERE pl.post_id = p.id AND pl.lifted_at IS NULL) AS locked
+        FROM posts p WHERE p.id = ${parentId} AND p.deleted_at IS NULL`
+  const statement = sql`/* resolveCommentScope */
+    SELECT parent.id, parent.post_type, parent.root_post_id, parent.community_id,
+      parent.locked OR EXISTS (
+        SELECT 1 FROM posts root
+        JOIN post_locks rl ON rl.post_id = root.id AND rl.lifted_at IS NULL
+        WHERE root.id = parent.root_post_id AND root.deleted_at IS NULL
+      ) AS locked,
+      -- Refusing a reply to an anonymous parent would identify its author.
+      NOT parent.is_anonymous AND EXISTS (
+        SELECT 1 FROM relation__user__block__user b
+        WHERE b.subject_id = parent.created_by_id AND b.object_id = ${creatorId}
+          AND b.deleted_at IS NULL
+      ) AS blocked
+    FROM (`
+    .append(parent)
+    .append(') parent')
+  const { rows } = await query<ReplyScope>(statement)
+  return rows[0]
 }
 
 async function assertCanCommentOnCommunityPost(

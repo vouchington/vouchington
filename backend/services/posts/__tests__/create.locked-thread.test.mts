@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeAll } from 'vitest'
-import { createPost } from '../create.mts'
-import { lockPost } from '../lock.mts'
+import { createPost, preparePostWithCommunityReviews } from '../create.mts'
+import { lockPost, unlockPost } from '../lock.mts'
+import { withCapturedTestQueries } from '@voucha/test-helpers/query-capture'
 import {
   createTestUser,
   createRandomString,
@@ -46,7 +47,7 @@ describe('create: locked thread enforcement', () => {
     })
   })
 
-  it('rejects nested reply when root post is locked', async () => {
+  it('rejects a locked root and checks nested reply eligibility in one read after unlock', async () => {
     const root = await createPost(creator, WEB_PROVENANCE, {
       title: 'Root for nested lock test',
       markdown: 'root content',
@@ -79,6 +80,49 @@ describe('create: locked thread enforcement', () => {
       message: 'This thread is locked',
       code: 'POST_THREAD_LOCKED',
     })
+    await unlockPost(root.id, creator.id)
+    // Finalization can run the post-created listener inline in tests. Its
+    // independent read of the committed post is outside the admission query.
+    const { result: prepared, queries } = await withCapturedTestQueries(() =>
+      preparePostWithCommunityReviews(creator, WEB_PROVENANCE, {
+        markdown: 'Thanks for replying',
+        post_type: 'comment',
+        parent_post_id: commentId,
+      }),
+    )
+    const { post } = await prepared.finalize()
+    expect(post).toMatchObject({ root_post_id: root.id, parent_post_id: commentId })
+    const reads = queries.filter(
+      q => q.text.includes('/* getPostByAny */') || q.text.includes('/* resolveCommentScope'),
+    )
+    expect(reads).toHaveLength(2)
+    expect(reads[0]!.values).toContain(commentId)
+    expect(reads[1]!.values).toEqual([post.id])
+  })
+
+  it('uses the delegated anonymous root without a second scope read and honors its lock', async () => {
+    const rootId = await insertTestPost({
+      title: 'Anonymous question',
+      slug: makeSlug(),
+      createdById: creator.id,
+      markdown: 'Can anyone help?',
+      isAnonymous: true,
+    })
+    const reply = () =>
+      preparePostWithCommunityReviews(
+        commenter,
+        WEB_PROVENANCE,
+        { post_type: 'comment', parent_post_id: rootId, markdown: 'Yes, I can help.' },
+        null,
+        { delegated: true },
+      )
+    const { result: prepared, queries } = await withCapturedTestQueries(reply)
+    const { post } = await prepared.finalize()
+    expect(post).toMatchObject({ root_post_id: rootId, parent_post_id: rootId })
+    expect(queries.filter(q => q.text.includes('/* resolveCommentScope'))).toHaveLength(0)
+
+    await lockPost(rootId, creator.id)
+    await expect(reply()).rejects.toMatchObject({ status: 403, code: 'POST_THREAD_LOCKED' })
   })
 
   it('rejects reply when the immediate parent comment is locked', async () => {
