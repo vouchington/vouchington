@@ -49,10 +49,10 @@ export function readInsetBlocks(main: Element): string[] {
       if (style.position === 'absolute' || style.position === 'fixed') continue
       const centredShell = isCentredShell(child, style)
       const box = isBox(style)
-      const left =
-        outerLeft + (centredShell ? 0 : px(style.marginLeft)) + (box ? 0 : px(style.paddingLeft))
-      const right =
-        outerRight + (centredShell ? 0 : px(style.marginRight)) + (box ? 0 : px(style.paddingRight))
+      const inset = (side: 'Left' | 'Right') =>
+        (centredShell ? 0 : px(style[`margin${side}`])) + (box ? 0 : px(style[`padding${side}`]))
+      const left = outerLeft + inset('Left')
+      const right = outerRight + inset('Right')
       const block = /^(?:block|flow-root|list-item|flex|grid|table)$/.test(style.display)
       if (block && Math.min(left, right) > 1 && !child.matches('a, button')) {
         report(child, left, right)
