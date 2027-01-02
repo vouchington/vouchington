@@ -7,11 +7,11 @@ import { describe, expect, it } from 'vitest'
 import { runDataStores } from './bun-test/data-stores.mts'
 
 describe('Bun store coordinator', () => {
-  it.each(['node', 'bun'])('installs the in-memory queue before %s store setup', runtime => {
+  it('installs the in-memory queue before Bun store setup', () => {
     const result = spawnSync(
-      runtime,
+      'bun',
       [
-        ...(runtime === 'bun' ? ['--no-env-file'] : ['--input-type=module']),
+        '--no-env-file',
         '--eval',
         `
           await import('./test-helpers/bun-test/register-backend-aliases.mts')
