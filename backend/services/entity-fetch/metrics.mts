@@ -11,6 +11,7 @@ import { currentUserCanAccessUser, isAdminUser } from '@services/users/authoriza
 import type { CappedCount } from '@services/users/profile-count-cap'
 import { getPrivateCounts } from './metrics-private-counts.mts'
 import {
+  collectionVisibility,
   getMetricsCollectionVisibility,
   type CollectionSettings,
 } from './metrics-collection-visibility.mts'
@@ -66,7 +67,7 @@ async function getSharedMetrics(idOrUsername: string, options: QueryOptions = {}
     id: row.id,
     count: mapCappedCounts(capped, value => value.count),
     count_capped: mapCappedCounts(capped, value => value.capped),
-    anonymousVisibility: await getMetricsCollectionVisibility(undefined, row.id, row),
+    anonymousVisibility: await collectionVisibility(null, row.id, row),
     sharesPublic: row.shares_public,
     suspended: row.suspended,
   }
@@ -83,14 +84,17 @@ export async function getUserMetricsByAnyCached(
   id: string,
   currentUser?: PrivateUser,
 ): Promise<UserMetrics | null> {
-  const [shared, visibility] = await Promise.all([
+  const [shared, visibility, shares] = await Promise.all([
     readSharedMetrics(id),
     currentUser && !currentUserCanAccessUser(currentUser, id)
       ? getMetricsCollectionVisibility(currentUser, id)
       : undefined,
+    currentUser && currentUser.id !== id && isUUID(id)
+      ? currentUserCanViewShares(currentUser, id)
+      : undefined,
   ])
   if (!shared) return null
-  return buildUserMetrics(shared, currentUser, visibility)
+  return buildUserMetrics(shared, currentUser, visibility, shares)
 }
 
 // Split from @services/entity-cache/refresh.mts's `refresh.user_metrics`: entity-cache must not
@@ -111,6 +115,7 @@ async function buildUserMetrics(
   shared: NonNullable<Awaited<ReturnType<typeof getSharedMetrics>>>,
   currentUser: PrivateUser | undefined,
   visibility: Awaited<ReturnType<typeof getMetricsCollectionVisibility>> | undefined,
+  shares: boolean | undefined,
 ): Promise<UserMetrics> {
   const { id } = shared
   const privileged = currentUserCanAccessUser(currentUser ?? null, id)
@@ -142,7 +147,7 @@ async function buildUserMetrics(
         ? shared.sharesPublic && !shared.suspended
         : currentUser.id === id
           ? !shared.suspended
-          : await currentUserCanViewShares(currentUser, id),
+          : (shares ?? (await currentUserCanViewShares(currentUser, id))),
     },
     ...privateCounts,
   }

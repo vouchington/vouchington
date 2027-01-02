@@ -71,6 +71,7 @@ export async function currentUserCanViewUserContent(
   currentUser: PrivateUser | null,
   targetUserId: string,
   audience: UserPrivacyAudience,
+  edges?: { follows: boolean; followedBy: boolean },
 ): Promise<boolean> {
   if (audience === 'everyone') return true
   if (currentUser?.roles?.includes('administrator')) return true
@@ -80,6 +81,7 @@ export async function currentUserCanViewUserContent(
   if (audience === 'users') return true
 
   if (audience === 'followers') {
+    if (edges) return edges.follows
     const { rows } = await read(sql`/* currentUserCanViewUserContent */
       SELECT 1 FROM relation__user__follow__user
       WHERE subject_id = ${currentUser.id}
@@ -91,6 +93,7 @@ export async function currentUserCanViewUserContent(
   }
 
   if (audience === 'mutual_followers') {
+    if (edges) return edges.follows && edges.followedBy
     const { rows } = await read(sql`/* currentUserCanViewUserContent */
       SELECT 1
       WHERE EXISTS (
