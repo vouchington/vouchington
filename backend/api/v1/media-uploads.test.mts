@@ -253,7 +253,7 @@ describe('private uploads', () => {
   it('exports metadata and erases a claimed upload during account deletion', async () => {
     const { user, id, request, path } = await start()
     await request.post(`${path}/completions`).expect(200)
-    expect(await Array.fromAsync(streamMediaUploads(user.id))).toEqual([
+    expect(await exportedMedia(user.id)).toEqual([
       expect.objectContaining({ id, status: 'processing' }),
     ])
     const deletion = await deleteUserForTest(user, user)
@@ -266,7 +266,7 @@ describe('private uploads', () => {
     })
     await processMediaUpload(id)
     expect(storage.removeMediaObject).toHaveBeenCalledWith(id)
-    expect(await Array.fromAsync(streamMediaUploads(user.id))).toEqual([])
+    expect(await exportedMedia(user.id)).toEqual([])
   })
   it('recovers abandoned grants and expires failures outside the rolling quota', async () => {
     const restore = overrideDynamicConfigFieldsForTest(imagesWorkConfig, { media_daily_cap: 1 })
@@ -292,3 +292,9 @@ describe('private uploads', () => {
     }
   })
 })
+
+async function exportedMedia(userId: string) {
+  const rows = []
+  for await (const row of streamMediaUploads(userId)) rows.push(row)
+  return rows
+}

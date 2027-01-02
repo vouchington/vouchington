@@ -1,6 +1,5 @@
 import { createTestUser } from '@voucha/test-helpers'
 import { insertTestMediaUpload } from '@voucha/test-helpers/entities/media-uploads'
-import { parseCsvRows } from '@modules/csv'
 import { mkdir, mkdtemp, rm, stat, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -51,15 +50,11 @@ describe('zipDir', () => {
       await writeExportFiles(user.id, dir)
       await zipDir(dir, archive)
       const { files } = await readZip(archive)
-      expect(parseCsvRows(files['media-uploads.csv']!)).toEqual([
-        {
-          id,
-          content_type: 'audio/wav',
-          content_length: '1024',
-          status: 'pending',
-          created_at: expect.stringMatching(/^\d{13}$/),
-        },
-      ])
+      expect(files['media-uploads.csv']).toMatch(
+        new RegExp(
+          `^id,content_type,content_length,status,created_at\n${id},audio/wav,1024,pending,[0-9]{13}\n$`,
+        ),
+      )
     } finally {
       await rm(parent, { recursive: true, force: true })
     }
