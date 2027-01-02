@@ -7,6 +7,8 @@ import { createTestS3Bucket, putS3Object } from '@voucha/test-helpers/aws-emulat
 import { useFeatureFlags } from '@voucha/test-helpers/feature-flags'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import {
+  clearTestTranscriptSpend,
+  dueTestMediaTranscript,
   readTestMediaTranscript,
   resetTestMediaTranscript,
 } from '@voucha/test-helpers/entities/media-uploads'
@@ -16,7 +18,6 @@ import { imagesWorkConfig } from '../work-limits.mts'
 import { createMediaUpload, completeMediaUpload, deleteMediaUpload } from '../media-uploads.mts'
 import { processMediaUpload, recoverMediaUploads } from '../process-media-upload.mts'
 import * as gcs from '../media-transcript-gcs.mts'
-import { write } from '@data-stores/psql'
 import { waitForRealGlideEvent } from '@voucha/test-helpers/real-glide-terminal-deadline'
 import { createCopyrightRestorationHoldFixture } from '@voucha/test-helpers/copyright-restoration-hold-fixtures'
 import { getCopyrightNoticePrivateAggregate } from '@voucha/test-helpers/services/copyright-notices/private-aggregate'
@@ -46,13 +47,6 @@ function stubDeployed(gemini: typeof google.vertexGeminiClient) {
   vi.stubEnv('ENVIRONMENT', 'staging')
   vi.stubEnv('MEDIA_TRANSCRIPT_MODEL', MODEL)
   return vi.spyOn(google, 'vertexGeminiClient').mockImplementation(gemini)
-}
-
-async function due(id: string) {
-  await write(
-    `/* dueTestMediaTranscript */ UPDATE media_uploads SET next_attempt_at=now() WHERE id=$1`,
-    [id],
-  )
 }
 
 async function convertedFor(ownerId: string, bucket: string) {
@@ -85,9 +79,9 @@ describe('private media transcript limits', () => {
     })
     try {
       await expect(processMediaUpload(id)).rejects.toThrow('transcript failed')
-      await due(id)
+      await dueTestMediaTranscript(id)
       await expect(processMediaUpload(id)).rejects.toThrow('transcript failed')
-      await due(id)
+      await dueTestMediaTranscript(id)
       await processMediaUpload(id)
       expect(gemini).toHaveBeenCalledTimes(2)
       expect((await readTestMediaTranscript(id))?.transcript_completed_at).toBeNull()
@@ -110,7 +104,7 @@ describe('private media transcript limits', () => {
     })
     try {
       await expect(processMediaUpload(id)).rejects.toThrow('MEDIA_TRANSCRIPT_MODEL')
-      await due(id)
+      await dueTestMediaTranscript(id)
       const gemini = stubDeployed(async () => EMPTY)
       await processMediaUpload(id)
       expect(gemini).toHaveBeenCalledTimes(1)
@@ -128,10 +122,7 @@ describe('private media transcript limits', () => {
     const second = await convertedFor(first.owner.id, bucket)
     await resetTestMediaTranscript(first.id)
     await resetTestMediaTranscript(second)
-    await write(
-      `/* clearTestTranscriptSpend */ DELETE FROM media_transcript_paid_attempts WHERE user_id=$1`,
-      [first.owner.id],
-    )
+    await clearTestTranscriptSpend(first.owner.id)
     stubDeployed(async () => {
       throw new Error('transcript failed')
     })
@@ -173,10 +164,7 @@ describe('private media transcript limits', () => {
     const second = await convertedFor(first.owner.id, bucket)
     await resetTestMediaTranscript(first.id)
     await resetTestMediaTranscript(second)
-    await write(
-      `/* clearTestTranscriptSpend */ DELETE FROM media_transcript_paid_attempts WHERE user_id=$1`,
-      [first.owner.id],
-    )
+    await clearTestTranscriptSpend(first.owner.id)
     let release!: () => void
     const held = new Promise<void>(resolve => {
       release = resolve

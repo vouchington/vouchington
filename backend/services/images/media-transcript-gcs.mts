@@ -58,6 +58,7 @@ export async function removeStagedMediaTranscript(id: string) {
 /* no-mistakes: integration=gcs */
 export async function deleteGcsObject(key: string) {
   const bucket = requireVertexEnvironment('VERTEX_BATCH_BUCKET')
+  // ast-grep-ignore: no-three-sequential-awaits -- the access token authorizes the delete request, and the response body is cancelled after that request returns
   const token = await getVertexAccessToken()
   const response = await apiEgressProxyTransport.getRoutedFetch('gemini_embeddings_enabled')(
     `https://storage.googleapis.com/storage/v1/b/${encodeURIComponent(bucket)}/o/${encodeURIComponent(key)}`,

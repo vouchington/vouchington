@@ -8,7 +8,9 @@ import { useFeatureFlags } from '@voucha/test-helpers/feature-flags'
 import { featureFlagsConfig } from '@services/feature-flags/config'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import {
+  holdTestMediaTranscriptClaim,
   readTestMediaTranscript,
+  resetTestMediaTranscript,
   setTestUploadWithheld,
 } from '@voucha/test-helpers/entities/media-uploads'
 import * as imageJobs from '@queues/content-analysis/enqueues/image-jobs'
@@ -23,8 +25,6 @@ import { processMediaUpload, recoverMediaUploads } from '../process-media-upload
 import { parseTranscript } from '../media-transcript-parse.mts'
 import { streamMediaUploads } from '../../account-data-requests/stream.mts'
 import * as convert from '../media-convert.mts'
-import { write } from '@data-stores/psql'
-
 async function convertedAudio() {
   const owner = await createTestUserDirect()
   const Bucket = await createTestS3Bucket('transcript')
@@ -153,13 +153,7 @@ describe('private media transcripts', () => {
 
   it('recovers a converted upload whose transcript job was lost', async () => {
     const { id } = await convertedAudio()
-    await write(
-      `/* resetTranscriptForRecovery */ UPDATE media_uploads
-       SET transcript_segments=NULL, transcript_requested_at=NULL, transcript_completed_at=NULL,
-           transcript_attempts=0, next_attempt_at=now()
-       WHERE id=$1`,
-      [id],
-    )
+    await resetTestMediaTranscript(id)
     const enqueue = vi.spyOn(imageJobs, 'enqueueMediaUpload').mockResolvedValue(undefined)
     await recoverMediaUploads()
     expect(enqueue).toHaveBeenCalledWith(id)
@@ -169,26 +163,14 @@ describe('private media transcripts', () => {
 
   it('does not start a second transcription while a claim is fresh', async () => {
     const { id } = await convertedAudio()
-    await write(
-      `/* holdFreshTranscriptClaim */ UPDATE media_uploads
-       SET transcript_segments=NULL, transcript_completed_at=NULL,
-           transcript_requested_at=now(), next_attempt_at=now()
-       WHERE id=$1`,
-      [id],
-    )
+    await holdTestMediaTranscriptClaim(id)
     await processMediaUpload(id)
     expect((await readTestMediaTranscript(id))?.transcript_completed_at).toBeNull()
   })
 
   it('does not transcribe while private media uploads are off', async () => {
     const { id } = await convertedAudio()
-    await write(
-      `/* resetTranscriptForFlagOff */ UPDATE media_uploads
-       SET transcript_segments=NULL, transcript_requested_at=NULL, transcript_completed_at=NULL,
-           transcript_attempts=0, next_attempt_at=now()
-       WHERE id=$1`,
-      [id],
-    )
+    await resetTestMediaTranscript(id)
     const restore = overrideDynamicConfigFieldsForTest(featureFlagsConfig, {
       privateMediaUploads: false,
     })

@@ -81,8 +81,7 @@ export async function processMediaUpload(id: string) {
   }
   if ((deleting || row.submitted_at) && !(await purgeDerived(id))) return
   if (deleting) {
-    await removeStagedMediaTranscript(id)
-    await removeMediaObject(id)
+    await removeMediaFiles(id)
     await acknowledgeMediaRemoval(id, 'deleted')
     return
   }
@@ -126,10 +125,14 @@ export async function processMediaUpload(id: string) {
     [id, reason, row.submitted_at],
   )
   if (failed.rowCount) {
-    await removeStagedMediaTranscript(id)
-    await removeMediaObject(id)
+    await removeMediaFiles(id)
     await acknowledgeMediaRemoval(id, 'failed')
   }
+}
+
+async function removeMediaFiles(id: string) {
+  await removeStagedMediaTranscript(id)
+  await removeMediaObject(id)
 }
 
 // Keep the grant in the rolling quota until its original deadline. A concurrent

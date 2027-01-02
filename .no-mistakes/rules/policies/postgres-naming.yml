@@ -206,8 +206,6 @@
         reason: 'The originating change ID orders refund attribution after audit expiry. The foreign keys identify the refund target.'
       - object: column:media_delivery_registry_projection_work_items.failed_change_id
         reason: 'The exact failed transition ID stays on the replay work item after audit expiry.'
-      - object: column:media_transcript_paid_attempts.user_id
-        reason: 'Person spend cap reads the owner while the account exists. Account deletion clears the id. The overall cap sums duration and does not read this column.'
       - object: column:domain_blocklist_sources.url
         reason: 'Decision 13 external blocklist source address; exact URL is input to the downloader.'
       - object: column:urls.url

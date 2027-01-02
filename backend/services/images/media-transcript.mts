@@ -175,6 +175,7 @@ async function produceTranscript(
 
 async function stageMedia(id: string, length: number, mime: string) {
   const key = `media-transcripts/${id}`
+  // ast-grep-ignore: no-three-sequential-awaits -- the previous staged object is deleted before the current upload is read and written to the same key
   await deleteGcsObject(key)
   const { Body } = await readMediaObject(id)
   await uploadGcsMedia(Body, key, mime, length)

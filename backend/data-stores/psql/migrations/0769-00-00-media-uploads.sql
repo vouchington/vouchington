@@ -42,21 +42,22 @@ CREATE INDEX idx_media_uploads__due ON media_uploads (next_attempt_at, id)
   WHERE next_attempt_at IS NOT NULL;
 CREATE INDEX idx_media_uploads__orphan ON media_uploads (id) WHERE user_id IS NULL;
 
--- No foreign key: account deletion clears user_id while the 24-hour spend cap still counts the attempt.
 CREATE TABLE media_transcript_paid_attempts (
   id uuid DEFAULT uuidv7() CONSTRAINT pk_media_transcript_paid_attempts PRIMARY KEY,
-  user_id uuid,
+  user_id uuid CONSTRAINT fk_media_transcript_paid_attempts__user REFERENCES users(id) ON DELETE SET NULL,
   duration_seconds integer NOT NULL CONSTRAINT chk_media_transcript_paid_attempts__duration
-    CHECK (duration_seconds BETWEEN 1 AND 3600)
+    CHECK (duration_seconds BETWEEN 1 AND 3600),
+  created_at timestamptz GENERATED ALWAYS AS (uuid_extract_timestamp(id)) VIRTUAL
 );
 
 CREATE INDEX idx_media_transcript_paid_attempts__user_id__id
   ON media_transcript_paid_attempts (user_id, id)
   WHERE user_id IS NOT NULL;
 
-COMMENT ON TABLE media_transcript_paid_attempts IS 'Paid transcription attempts read by the 24-hour spend cap. Rows older than 24 hours are deleted by media upload recovery.';
+COMMENT ON TABLE media_transcript_paid_attempts IS E'Paid transcription attempts read by the 24-hour spend cap.\nRetention window: 24 hours. Media upload recovery deletes older rows in bounded pages.\nRetention owner: recoverMediaUploads (retireTranscriptSpend).';
 COMMENT ON COLUMN media_transcript_paid_attempts.user_id IS 'Owner charged for the attempt while the account exists. Account deletion clears it. The person cap filters this column. The overall cap sums duration_seconds and does not read it.';
 COMMENT ON COLUMN media_transcript_paid_attempts.duration_seconds IS 'Upload duration charged for this paid attempt.';
+COMMENT ON COLUMN media_transcript_paid_attempts.created_at IS 'UUIDv7 insert time of the paid attempt.';
 
 COMMENT ON TABLE media_uploads IS 'Private audio and video grants and durable work for validation and removal.';
 COMMENT ON COLUMN media_uploads.user_id IS 'Owner until account erasure detaches the object for deletion.';

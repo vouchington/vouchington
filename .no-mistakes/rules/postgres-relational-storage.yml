@@ -294,8 +294,6 @@
         reason:
           A mounted player generates this UUID in memory to scope report sequences. It has no owning database
           row.
-      - object: column:media_transcript_paid_attempts.user_id
-        reason: Person spend cap reads the owner while the account exists. Account deletion clears the id, and the attempt row stays so the overall cap still counts it. No foreign key, because the row outlives the account.
       - object: column:media_delivery_change_retention_cursors.cursor_change_id
         reason:
           Persisted retention keyset bound; the referenced row can be deleted before the next page and must not

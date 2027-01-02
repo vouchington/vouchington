@@ -106,3 +106,83 @@ export async function readTestMediaConversion(id: string) {
   )
   return result.rows[0]
 }
+
+export async function dueTestMediaTranscript(id: string) {
+  await write(
+    `/* dueTestMediaTranscript */ UPDATE media_uploads SET next_attempt_at=now() WHERE id=$1`,
+    [id],
+  )
+}
+
+export async function holdTestMediaTranscriptClaim(id: string) {
+  await write(
+    `/* holdFreshTranscriptClaim */ UPDATE media_uploads
+     SET transcript_segments=NULL, transcript_completed_at=NULL,
+         transcript_requested_at=now(), next_attempt_at=now()
+     WHERE id=$1`,
+    [id],
+  )
+}
+
+export async function clearTestTranscriptSpend(userId: string) {
+  await write(
+    `/* clearTestTranscriptSpend */ DELETE FROM media_transcript_paid_attempts WHERE user_id=$1`,
+    [userId],
+  )
+}
+
+export async function readTestPaidAttempts(userId: string) {
+  const result = await write<{ id: string; duration_seconds: number }>(
+    `/* readTestPaidAttempts */ SELECT id, duration_seconds
+     FROM media_transcript_paid_attempts WHERE user_id=$1 ORDER BY id`,
+    [userId],
+  )
+  return result.rows
+}
+
+export async function readTestPaidAttemptsByIds(ids: string[]) {
+  const result = await write<{ user_id: string | null; duration_seconds: number }>(
+    `/* readClearedPaidAttempts */ SELECT user_id, duration_seconds
+     FROM media_transcript_paid_attempts WHERE id = ANY($1::uuid[]) ORDER BY id`,
+    [ids],
+  )
+  return result.rows
+}
+
+export async function readTestTranscriptOverallSpend() {
+  const result = await write<{ overall: string }>(
+    `/* readTestTranscriptOverallSpend */ SELECT coalesce(sum(duration_seconds),0)::text AS overall
+     FROM media_transcript_paid_attempts
+     WHERE id >= fn_min_uuidv7(now()-interval '24 hours')`,
+  )
+  return Number(result.rows[0]?.overall ?? 0)
+}
+
+export async function insertExpiredTestPaidAttempts(userId: string, count: number) {
+  const result = await write<{ id: string }>(
+    `/* insertExpiredPaidAttempts */ INSERT INTO media_transcript_paid_attempts
+       (id, user_id, duration_seconds)
+     SELECT uuidv7(interval '-25 hours'), $1, 1
+     FROM generate_series(1, $2)
+     RETURNING id`,
+    [userId, count],
+  )
+  return result.rows.map(row => row.id)
+}
+
+export async function readTestPaidAttemptIds(ids: string[]) {
+  const result = await write<{ id: string }>(
+    `/* readExpiredPaidAttempts */ SELECT id FROM media_transcript_paid_attempts
+     WHERE id = ANY($1::uuid[])`,
+    [ids],
+  )
+  return result.rows
+}
+
+export async function deleteTestPaidAttempts(ids: string[]) {
+  await write(
+    `/* clearExpiredPaidAttempts */ DELETE FROM media_transcript_paid_attempts
+     WHERE id = ANY($1::uuid[])`,
+    [ids],
+  )
+}
