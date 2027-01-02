@@ -23,7 +23,8 @@ export async function getIntegrationStatusAsAdmin(
       SELECT fi.integration_status
       FROM fediverse_instance_topics fi
       JOIN topics t ON t.id = fi.topic_id
-      WHERE fi.topic_id = $1 AND t.topic_type = 'fediverse_instance' AND t.deleted_at IS NULL`,
+      WHERE fi.topic_id = $1 AND t.topic_type = 'fediverse_instance' AND t.deleted_at IS NULL
+        AND t.merged_into_topic_id IS NULL`,
     [topicId],
   )
   const instance = rows[0]
