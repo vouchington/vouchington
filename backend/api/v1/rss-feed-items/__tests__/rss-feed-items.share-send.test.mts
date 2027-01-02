@@ -1,7 +1,10 @@
-import { describe, expect, it } from 'vitest'
+import { assert, describe, expect, it, onTestFinished, vi } from 'vitest'
+import * as provider from '@modules/openai-utils/moderate'
+import { swiftUserApiFixtureCases } from '@voucha/test-helpers/api-fixtures/swift-user-cases'
 import { createRequest } from '@voucha/test-helpers/api/server'
 import {
   countFollowerDistributionsForSenderForTest,
+  createOpenAIModerationResponse,
   createTestRssFeedItemWithUrl,
   createTestRssFeedWithTiming,
   createTestTopic,
@@ -11,6 +14,34 @@ import {
 } from '@voucha/test-helpers'
 
 describe('RSS feed item follower distribution routes', () => {
+  it('matches the published response for a flagged RSS send note', async () => {
+    const fixture = swiftUserApiFixtureCases.find(
+      ({ id }) => id === 'native.rss-feed-items.followers.send-moderated',
+    )
+    assert.isDefined(fixture)
+    const sender = await createTestUser()
+    const follower = await createTestUser()
+    await followUser(follower, sender)
+    const { itemId } = await createRssFeedItemFixture()
+    const request = createRequest()
+    await request.authenticateAs(sender)
+    const moderation = vi
+      .spyOn(provider, 'requestOpenAIModeration')
+      .mockResolvedValue(createOpenAIModerationResponse(true, { hate: true }))
+    onTestFinished(() => moderation.mockRestore())
+
+    const response = await request.post(`/api/v1/rss-feed-items/${itemId}/sends`).send({
+      audience: 'selected_followers',
+      recipient_user_ids: [follower.id],
+      note: 'Example note',
+    })
+
+    expect(moderation).toHaveBeenCalled()
+    expect(response.status).toBe(fixture.status)
+    const { stack: _stack, ...publicBody } = response.body
+    expect(publicBody).toEqual(fixture.body)
+  })
+
   it('rejects blank share notes without creating a distribution', async () => {
     const [{ itemId }, sender] = await Promise.all([createRssFeedItemFixture(), createTestUser()])
     const request = createRequest()
