@@ -24,18 +24,22 @@ export async function createTestAppleVerificationFixture(
     userId,
     membershipProviderProductId: providerProduct.id,
   })
-  return { applicationId, providerProductId, purchaseIntentId }
+  return { applicationId, environment, providerProductId, purchaseIntentId }
 }
 
 export async function submitTestAppleVerification(
   userId: string,
-  fixture: { purchaseIntentId: string },
+  fixture: { purchaseIntentId: string; applicationId: string; environment: 'test' | 'production' },
   signedTransactionInfo: string,
 ) {
   return createMembershipVerification({
     userId,
     provider: 'apple_app_store',
     purchaseIntentId: fixture.purchaseIntentId,
+    trustedProviderContext: {
+      applicationId: fixture.applicationId,
+      environment: fixture.environment,
+    },
     idempotencyKey: randomUUID(),
     evidence: { signed_transaction_info: signedTransactionInfo },
   })

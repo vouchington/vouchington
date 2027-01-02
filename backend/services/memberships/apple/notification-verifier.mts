@@ -19,6 +19,6 @@ export function createAppleNotificationVerifier(options: {
     false,
     options.environment === 'test' ? Environment.SANDBOX : Environment.PRODUCTION,
     options.applicationId,
-    getConfiguredAppleAppStoreId(options.environment),
+    getConfiguredAppleAppStoreId(options.environment, options.applicationId),
   )
 }

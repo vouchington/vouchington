@@ -71,9 +71,10 @@ export class MembershipPurchaseIneligibleError extends Error {
 export function createMembershipPurchaseIntentFingerprint(
   provider: MembershipPurchaseProvider,
   productId: string,
+  appleContext?: { applicationId: string; environment: string },
 ): string {
   return createHash('sha256')
-    .update(JSON.stringify({ product_id: productId, provider }))
+    .update(JSON.stringify({ product_id: productId, provider, appleContext }))
     .digest('hex')
 }
 

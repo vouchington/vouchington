@@ -36,6 +36,7 @@ export function createMembershipVerificationFingerprint(
   provider: MembershipPurchaseProvider,
   purchaseIntentId: string | null,
   evidence: unknown,
+  appleContext?: { application_id: string; environment: string },
 ): string {
   return createHash('sha256')
     .update(
@@ -44,6 +45,7 @@ export function createMembershipVerificationFingerprint(
           evidence,
           provider,
           purchase_intent_id: purchaseIntentId,
+          ...(appleContext ? { appleContext } : {}),
         }),
       ),
     )

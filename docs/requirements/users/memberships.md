@@ -16,6 +16,17 @@ backend entitlement reconciliation are ready: native plan UI exposes no raw Stri
 Stripe Checkout or portal links, store purchase buttons, receipt validation, or cancellation and
 refund actions. Swift owns iOS/iPadOS presentation and .NET MAUI owns Windows presentation.
 
+iOS and macOS share canonical plans. Each App Store listing has its own bundle and provider
+product. The iOS context uses `APPLE_APP_STORE_APPLICATION_ID` and `APPLE_APP_STORE_APP_ID`.
+An optional second listing uses `APPLE_MACOS_APP_STORE_APPLICATION_ID` and its own numeric
+`APPLE_MACOS_APP_STORE_APP_ID` in production. Configuration alone never enables purchases.
+
+When both bundles are configured, Apple callers must send the catalog's `application_id` on
+purchase intents and verification submissions, including restores. Match the installed bundle
+before submitting. The server rejects unknown selections and conflicting retries. With one
+configured bundle the selector may be omitted. Notifications must verify against a configured
+bundle, including the nested transaction, before the server records evidence.
+
 Each provider has a `membership-billing` switch, off by default. Turning a store off only stops new
 purchases: purchase intents, the verification a client asks for and, for Microsoft, service tickets.
 Existing purchases continue to receive updates while the store is off. Notification webhooks accept either way,

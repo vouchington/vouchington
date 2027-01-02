@@ -40,6 +40,12 @@ export async function insertPurchaseIntent(
         AND context.environment = ${providerContext.environment}
         AND context.application_id = ${providerContext.applicationId}
         AND mapping.retired_at IS NULL
+        AND (context.provider <> 'apple_app_store' OR NOT EXISTS (
+          SELECT 1 FROM membership_provider_products other
+          WHERE other.membership_product_id = product.id
+            AND other.membership_provider_context_id = context.id
+            AND other.retired_at IS NULL AND other.id <> mapping.id
+        ))
       ORDER BY user_id ASC NULLS LAST, idempotency_key ASC NULLS LAST, mapping.id DESC
       LIMIT 1
       ON CONFLICT DO NOTHING

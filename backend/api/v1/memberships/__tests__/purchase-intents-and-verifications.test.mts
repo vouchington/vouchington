@@ -16,7 +16,11 @@ import {
 } from '@voucha/test-helpers'
 
 describe('membership purchase intents and verifications', () => {
+  beforeEach(() => {
+    vi.stubEnv('APPLE_APP_STORE_APPLICATION_ID', `fixture.ios.${randomUUID()}`)
+  })
   beforeEach(() => vi.restoreAllMocks())
+  afterEach(() => vi.unstubAllEnvs())
   afterEach(() => vi.restoreAllMocks())
 
   it('creates and exactly replays a Stripe purchase intent', async () => {
@@ -86,7 +90,7 @@ describe('membership purchase intents and verifications', () => {
         membershipProductId: sku.id,
         provider: 'apple_app_store',
         environment: 'test',
-        applicationId: 'ai.voucha.ios',
+        applicationId: process.env['APPLE_APP_STORE_APPLICATION_ID']!,
         providerProductId: `voucha.plus.monthly.${randomUUID()}`,
       })
       const request = createRequest()
@@ -130,7 +134,7 @@ describe('membership purchase intents and verifications', () => {
       membershipProductId: sku.id,
       provider: 'apple_app_store',
       environment: 'test',
-      applicationId: 'ai.voucha.ios',
+      applicationId: process.env['APPLE_APP_STORE_APPLICATION_ID']!,
       providerProductId: `voucha.plus.monthly.${randomUUID()}`,
     })
     const restore = overrideDynamicConfigFieldsForTest(membershipBillingControls, {
@@ -220,7 +224,7 @@ describe('membership purchase intents and verifications', () => {
       membershipProductId: sku.id,
       provider: 'apple_app_store',
       environment: 'test',
-      applicationId: 'ai.voucha.ios',
+      applicationId: process.env['APPLE_APP_STORE_APPLICATION_ID']!,
       providerProductId: `voucha.plus.monthly.${randomUUID()}`,
     })
     const restore = overrideDynamicConfigFieldsForTest(membershipBillingControls, {

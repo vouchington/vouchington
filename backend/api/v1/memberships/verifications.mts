@@ -20,6 +20,7 @@ type MembershipVerificationProvider = Exclude<MembershipPurchaseProvider, 'strip
 type MembershipVerificationRequestBody = {
   provider: MembershipVerificationProvider
   purchase_intent_id?: ApiUuidContract
+  application_id?: string
   idempotency_key: ApiUuidContract
   /** Provider-specific receipt evidence, validated by the provider verifier. */
   evidence: unknown
@@ -36,6 +37,7 @@ app.route('/api/v1/membership-verifications').post(async (ctx: Context) => {
     userId: currentUser.id,
     provider: body.provider,
     purchaseIntentId: body.purchase_intent_id ?? null,
+    ...(body.application_id !== undefined ? { applicationId: body.application_id } : {}),
     idempotencyKey: body.idempotency_key,
     evidence: body.evidence,
   })

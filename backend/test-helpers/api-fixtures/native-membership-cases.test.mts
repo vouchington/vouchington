@@ -40,6 +40,7 @@ describe('native membership fixtures', () => {
     })
     expect(fixture.requestBody).toEqual({
       provider,
+      ...(name === 'apple' ? { application_id: 'ai.voucha.ios' } : {}),
       purchase_intent_id: purchaseIntentId,
       idempotency_key: expect.any(String),
       evidence,
@@ -107,7 +108,7 @@ describe('native membership fixtures', () => {
     const apple = plans.products
       .flatMap(product => product.providers)
       .filter(row => row.provider === 'apple_app_store')
-    expect(apple.map(row => row.application_id)).toEqual(['ai.voucha.macos'])
+    expect(apple.map(row => row.application_id)).toEqual(['ai.voucha.ios', 'ai.voucha.macos'])
     const intent = nativeMembershipApiFixtureCases.find(
       row => row.id === 'native.memberships.purchase-intent.apple.macos',
     )!

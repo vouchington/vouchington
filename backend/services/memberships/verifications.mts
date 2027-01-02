@@ -4,7 +4,7 @@ import { createCodedError } from '@vouchington/sentry'
 import { IDEMPOTENCY_KEY_REUSED, INVALID_INPUT } from '@modules/on-error/error-codes'
 import { encryptSecret } from '@modules/token-secrets'
 import { enqueueProcessMembershipVerification } from '@queues/memberships/enqueues'
-import { getMembershipProviderContext } from '@voucha/config/membership-providers'
+import { purchaseContext } from './purchase-context.mts'
 import sql from 'sql-template-strings'
 import { getOrCreateProviderContextId } from './provider-context.mts'
 import type { MembershipPurchaseProvider } from './purchase-intent-launches.mts'
@@ -26,6 +26,7 @@ export type CreateMembershipVerificationOptions = {
   purchaseIntentId: string | null
   idempotencyKey: string
   evidence: unknown
+  applicationId?: string
   trustedProviderContext?: { environment: 'test' | 'production'; applicationId: string }
   /** Set only by server flows about a purchase already on record; never from a request. */
   isServerInitiated?: boolean
@@ -58,20 +59,31 @@ export async function createMembershipVerificationInTransaction(
   )
   if (Buffer.byteLength(serializedEvidence) > MAX_EVIDENCE_PLAINTEXT_BYTES)
     throw createCodedError(413, 'Membership evidence is too large.', INVALID_INPUT)
-  const requestFingerprint = createMembershipVerificationFingerprint(
-    options.provider,
-    options.purchaseIntentId,
-    options.evidence,
-  )
+  const selected =
+    options.trustedProviderContext ?? purchaseContext(options.provider, options.applicationId)
   const context = options.purchaseIntentId
     ? await getPurchaseIntentContext(query, {
         userId: options.userId,
         provider: options.provider,
         purchaseIntentId: options.purchaseIntentId,
       })
-    : toDatabaseProviderContext(
-        options.trustedProviderContext ?? getMembershipProviderContext(options.provider),
-      )
+    : toDatabaseProviderContext(selected)
+  if (
+    options.provider === 'apple_app_store' &&
+    (context.application_id !== selected.applicationId ||
+      context.environment !== selected.environment)
+  )
+    throw createCodedError(
+      422,
+      'Apple application does not match the purchase intent.',
+      INVALID_INPUT,
+    )
+  const requestFingerprint = createMembershipVerificationFingerprint(
+    options.provider,
+    options.purchaseIntentId,
+    options.evidence,
+    options.provider === 'apple_app_store' ? context : undefined,
+  )
   const contextId = await getOrCreateProviderContextId(
     {
       provider: options.provider,

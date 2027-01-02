@@ -25254,6 +25254,7 @@
     "MembershipPurchaseIntentRequestBody": {
       "additionalProperties": false,
       "properties": {
+        "application_id": { "type": "string", "minLength": 1, "maxLength": 255 },
         "idempotency_key": {
           "format": "uuid",
           "type": "string"
@@ -25502,6 +25503,7 @@
     "MembershipVerificationRequestBody": {
       "additionalProperties": false,
       "properties": {
+        "application_id": { "type": "string", "minLength": 1, "maxLength": 255 },
         "evidence": {},
         "idempotency_key": {
           "format": "uuid",

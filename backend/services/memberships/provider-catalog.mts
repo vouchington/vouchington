@@ -1,7 +1,10 @@
 import { write, type QueryOptions } from '@data-stores/psql'
 import type { Money } from '@ts-shared/money'
 import { parsePostgresMoneyAmount } from '@vouchington/utils/money'
-import { getMembershipProviderContext } from '@voucha/config/membership-providers'
+import {
+  getAppleMembershipContexts,
+  getMembershipProviderContext,
+} from '@voucha/config/membership-providers'
 import sql from 'sql-template-strings'
 import type { MembershipBillingInterval, MembershipPlanSlug } from './types.mts'
 import type { MembershipPurchaseProvider } from './purchase-intents.mts'
@@ -72,7 +75,7 @@ export async function getActiveMembershipCatalogFromPrimary(
       WHERE (context.provider = 'stripe' AND context.environment = ${stripe!.environment}
           AND context.application_id = ${stripe!.applicationId})
         OR (context.provider = 'apple_app_store' AND context.environment = ${apple!.environment}
-          AND context.application_id = ${apple!.applicationId})
+          AND context.application_id = ANY(${getAppleMembershipContexts(apple).map(item => item.applicationId)}::text[]))
         OR (context.provider = 'google_play' AND context.environment = ${google!.environment}
           AND context.application_id = ${google!.applicationId})
         OR (context.provider = 'microsoft_store' AND context.environment = ${microsoft!.environment}

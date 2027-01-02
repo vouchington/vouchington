@@ -70,7 +70,8 @@ export async function getAppleVerificationProduct(
           AND membership_provider_context_id = ${context.providerContextId}
           AND launched_at IS NOT NULL AND failed_at IS NULL
       ))
-    LIMIT 1`)
+    LIMIT 2`)
+  if (rows.length !== 1) return undefined
   return rows[0] as
     | {
         membershipProductId: string

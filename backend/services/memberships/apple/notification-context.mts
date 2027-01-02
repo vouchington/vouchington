@@ -38,7 +38,8 @@ export async function getAppleProductMapping(
       provider_product_id AS "providerProductId" FROM membership_provider_products
     WHERE membership_provider_context_id = ${context.providerContextId}
       AND provider_product_id = ${productId ?? null}
-      AND retired_at IS NULL LIMIT 1`)
+      AND retired_at IS NULL LIMIT 2`)
+  if (rows.length !== 1) return undefined
   return rows[0] as
     | {
         membershipProviderProductId: string
