@@ -1,3 +1,4 @@
+import { nativeMembershipMacosCases } from './native-membership-macos-cases.mts'
 import { nativeMembershipVerificationCases } from './native-membership-verification-cases.mts'
 import { responseBody } from './static-response-bodies.mts'
 import type { ApiFixtureCase } from './types.mts'
@@ -85,7 +86,7 @@ export const nativeMembershipApiFixtureCases: ApiFixtureCase[] = [
     route: { routeTemplate: '/api/v1/membership-purchase-intents' },
     requestBody: {
       provider: 'microsoft_store',
-      product_id: membershipProductId,
+      product_id: '00000000-0000-7000-8000-000000000703',
       idempotency_key: '00000000-0000-7000-8000-000000000805',
     },
     auth: 'fixture-user',
@@ -139,6 +140,7 @@ export const nativeMembershipApiFixtureCases: ApiFixtureCase[] = [
     consumers: deferredNativeConsumers,
     migratedFrom,
   },
+  ...nativeMembershipMacosCases,
   ...nativeMembershipVerificationCases,
   {
     id: 'native.memberships.verification-status.pending.default',
