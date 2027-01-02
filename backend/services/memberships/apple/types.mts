@@ -51,8 +51,7 @@ export type AppleMembershipObservation = {
   providerProductId: string
   providerLineageId: string
   providerEventId: string
-  providerRevision: string
-  providerOrder: number
+  signedAt: Date
   sourceKind: 'direct' | 'family'
   appAccountToken: string | null
   effectiveAt: Date

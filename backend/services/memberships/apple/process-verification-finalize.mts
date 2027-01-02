@@ -2,6 +2,7 @@ import { finalizePendingMembershipVerification } from '../verification-work.mts'
 import { getOrCreateProviderContextId } from '../provider-context.mts'
 import type { QueryExecutor } from '@data-stores/psql'
 import sql from 'sql-template-strings'
+import { insertAppleObservation } from './observation.mts'
 import type { AppleMembershipObservation } from './types.mts'
 import type { AppleVerificationContext } from './process-verification-context.mts'
 
@@ -125,21 +126,13 @@ export async function acceptAppleVerificationObservation(
       AND verified_at IS NULL AND rejected_at IS NULL
     RETURNING membership_provider_context_id`)
   if (!evidenceRows[0]) throw new Error('Apple verification evidence was already finalized')
-  const { rows } = await query(sql`/* insertAppleVerificationObservation */
-    INSERT INTO membership_provider_observations (
-      membership_provider_context_id, membership_provider_evidence_record_id,
-      membership_provider_lineage_id, membership_provider_product_id, membership_product_id,
-      provider_revision, provider_order, terminal_at, source_kind, effective_at, expires_at,
-      cancelled_at, expired_at, should_auto_renew
-    ) VALUES (
-      ${evidenceRows[0].membership_provider_context_id}, ${context.evidenceId},
-      ${lineageId}, ${mapping.membershipProviderProductId}, ${mapping.membershipProductId},
-      ${observation.providerRevision}, 0, ${observation.terminalAt}, ${observation.sourceKind},
-      ${observation.effectiveAt}, ${observation.expiresAt},
-      ${observation.lifecycle === 'revoked' ? observation.terminalAt : null},
-      ${observation.lifecycle === 'expired' ? observation.terminalAt : null}, false
-    ) RETURNING id`)
-  const observationId = (rows[0] as { id: string } | undefined)?.id
+  const observationId = await insertAppleObservation(query, {
+    contextId: evidenceRows[0].membership_provider_context_id,
+    lineageId,
+    evidenceId: context.evidenceId,
+    mapping,
+    observation,
+  })
   if (!observationId) throw new Error('Apple verification observation was not returned')
   return observationId
 }
