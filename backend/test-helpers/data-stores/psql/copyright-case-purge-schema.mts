@@ -32,6 +32,7 @@ export type PurgeIndex = {
 export async function readCopyrightCasePurgeSchema(): Promise<{
   foreignKeys: PurgeForeignKey[]
   indexes: PurgeIndex[]
+  nullableColumns: Record<string, string[]>
   columns: Record<string, string[]>
   columnTypes: Record<string, Record<string, string>>
   enumValues: Record<string, string[]>
@@ -39,10 +40,14 @@ export async function readCopyrightCasePurgeSchema(): Promise<{
   const snapshot = buildSchemaSnapshot(await readSchemaCatalog())
   const foreignKeys: PurgeForeignKey[] = []
   const indexes: PurgeIndex[] = []
+  const nullableColumns: Record<string, string[]> = {}
   const columns: Record<string, string[]> = {}
   const columnTypes: Record<string, Record<string, string>> = {}
   for (const [table, definition] of Object.entries(snapshot.tables)) {
     columns[table] = Object.keys(definition.columns)
+    nullableColumns[table] = Object.keys(definition.columns).filter(
+      name => definition.columns[name]?.nullable,
+    )
     columnTypes[table] = Object.fromEntries(
       Object.entries(definition.columns).map(([name, column]) => [name, column.type]),
     )
@@ -73,6 +78,7 @@ export async function readCopyrightCasePurgeSchema(): Promise<{
     foreignKeys,
     indexes,
     columns,
+    nullableColumns,
     columnTypes,
     enumValues: Object.fromEntries(
       Object.entries(snapshot.enums).map(([name, definition]) => [name, definition.values]),

@@ -42,5 +42,6 @@ export const RECOVERY_SCENARIO_IDS: readonly string[] = [
   'copyright-staff-case-queue-first',
   'copyright-staydown-backfill-pending',
   'copyright-staydown-backfill-scan',
+  'copyright-staydown-match-purge-page',
   'copyright-staff-case-queue-continuation',
 ]

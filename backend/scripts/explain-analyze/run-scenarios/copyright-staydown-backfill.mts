@@ -1,4 +1,6 @@
-import { beginTransaction, write } from '@data-stores/psql'
+import { verifyCopyrightCaseChildPage } from '@services/copyright-notices/retention-case-purge-children'
+import { COPYRIGHT_CASE_PURGE_PHASES } from '@services/copyright-notices/retention-case-purge-order'
+import { beginTransaction, write, type TransactionQuery } from '@data-stores/psql'
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import {
@@ -9,6 +11,7 @@ import { getCopyrightSweepLimits } from '@services/copyright-notices/work-limits
 import { registerScenarioContract } from '../plan-expectations.mts'
 import { runAndCapture, seedUser } from '../run-support.mts'
 import { seedUuid } from '../seed-data/common.mts'
+import { seedEntry } from './copyright-staydown-entry.mts'
 
 const pageSize = 100
 const copyCount = 250
@@ -19,11 +22,6 @@ export async function runCopyrightStaydownBackfillScenarios(): Promise<void> {
   try {
     await using transaction = await beginTransaction()
     const sha256 = createHash('sha256').update('explain-staydown-backfill').digest()
-    const noticeId = seedUuid(2_900_001, 'aa')
-    const placementId = seedUuid(2_900_002, 'aa')
-    const targetId = seedUuid(2_900_003, 'aa')
-    const restrictionId = seedUuid(2_900_004, 'aa')
-    const entryId = seedUuid(2_900_005, 'aa')
     const userIds = Array.from({ length: copyCount }, (_, index) =>
       seedUuid(2_900_100 + index, 'ab'),
     )
@@ -47,57 +45,7 @@ export async function runCopyrightStaydownBackfillScenarios(): Promise<void> {
       FROM unnest($1::uuid[], $2::uuid[]) AS seeded(image_id, user_id)`,
       [imageIds, userIds, sha256],
     )
-    await transaction(
-      `/* seedStaydownBackfill:case */
-      INSERT INTO copyright_notices
-        (id, jurisdiction, legal_basis, received_at, claimant_contact_ciphertext, work_description, policy_version)
-      VALUES ($1, 'us_dmca', 'copyright', CURRENT_TIMESTAMP, 'synthetic', 'EXPLAIN staydown backfill', 'explain-v1')`,
-      [noticeId],
-    )
-    await transaction(
-      `/* seedStaydownBackfill:binding */
-      INSERT INTO retained_image_placement_bindings (placement_id, image_id, binding_family)
-      VALUES ($1, $2, 'post')`,
-      [placementId, imageIds[0]],
-    )
-    await transaction(
-      `/* seedStaydownBackfill:placement */
-      INSERT INTO media_placements (id, copyright_withheld_at) VALUES ($1, CURRENT_TIMESTAMP)`,
-      [placementId],
-    )
-    await transaction(
-      `/* seedStaydownBackfill:target */
-      INSERT INTO copyright_notice_targets (id, copyright_notice_id, placement_id, placement_revision, hosted_use_url)
-      VALUES ($1, $2, $3, 0, 'https://example.test/staydown-explain')`,
-      [targetId, noticeId, placementId],
-    )
-    await transaction(
-      `/* seedStaydownBackfill:submission */
-      INSERT INTO copyright_notice_submissions
-        (id, copyright_notice_id, kind, received_at, source_kind, body_ciphertext)
-      VALUES ($1, $2, 'court_or_ccb_hold', CURRENT_TIMESTAMP, 'staff', 'synthetic-body')`,
-      [restrictionId, noticeId],
-    )
-    await transaction(
-      `/* seedStaydownBackfill:assessment */
-      INSERT INTO copyright_notice_submission_assessments
-        (id, copyright_notice_id, copyright_notice_submission_id, assessed_at, assessed_by_id, is_substantially_compliant)
-      VALUES ($1, $2, $1, CURRENT_TIMESTAMP, $3, true)`,
-      [restrictionId, noticeId, seedUser.id],
-    )
-    await transaction(
-      `/* seedStaydownBackfill:restriction */
-      INSERT INTO copyright_restrictions
-        (id, copyright_notice_id, copyright_notice_target_id, copyright_notice_submission_id, imposed_at, imposed_by_id, human_reviewed_at, human_review_action, human_reviewed_by_id)
-      VALUES ($1, $2, $3, $1, CURRENT_TIMESTAMP, $4, CURRENT_TIMESTAMP, 'confirm', $4)`,
-      [restrictionId, noticeId, targetId, seedUser.id],
-    )
-    await transaction(
-      `/* seedStaydownBackfill:entry */
-      INSERT INTO copyright_staydown_entries (id, copyright_restriction_id, image_id, sha_256)
-      VALUES ($1, $2, $3, $4)`,
-      [entryId, restrictionId, imageIds[0], sha256],
-    )
+    const { noticeId, entryId } = await seedEntry(transaction, 0, imageIds[0]!, sha256)
     await transaction(
       '/* analyzeStaydownBackfill */ ANALYZE images, copyright_staydown_entries, copyright_staydown_matches',
     )
@@ -108,6 +56,7 @@ export async function runCopyrightStaydownBackfillScenarios(): Promise<void> {
       expectations: [
         { kind: 'queryBinds', token: 'LIMIT' },
         { kind: 'maxProcessedRows', relation: 'copyright_staydown_entries', max: pageSize + 1 },
+        // The reverse sort to extract the last key sees only the materialized page.
         { kind: 'maxInputRows', nodeType: 'Sort', max: 0 },
       ],
     })
@@ -153,9 +102,84 @@ export async function runCopyrightStaydownBackfillScenarios(): Promise<void> {
         transaction,
       },
     )
+    await runMatchPurge(transaction, noticeId, entryId, imageIds, sha256)
   } finally {
     await write(
       '/* analyzeStaydownBackfillCleanup */ ANALYZE images, copyright_staydown_entries, copyright_staydown_matches',
     )
   }
+}
+
+async function runMatchPurge(
+  transaction: TransactionQuery,
+  noticeId: string,
+  entryId: string,
+  imageIds: string[],
+  sha256: Buffer,
+) {
+  const purgeSize = 25
+  const entries = [entryId]
+  for (let i = 1; i < 16; i++)
+    entries.push((await seedEntry(transaction, i, imageIds[i]!, sha256)).entryId)
+  // Interleave 16 cases in ID order, alternating reviewed and open uploads per case.
+  // Scatter heap order so a primary-key scan cannot rely on physical clustering.
+  const count = 8192
+  const ids = Array.from({ length: count }, (_, index) => seedUuid(3_000_000 + index, 'ad'))
+  await transaction(
+    `/* seedStaydownPurge */
+    WITH uploads AS (
+      INSERT INTO retained_media_upload_identities (id, created_by_id)
+      SELECT id, $2 FROM unnest($1::uuid[]) id RETURNING id
+    )
+    INSERT INTO copyright_staydown_matches
+      (id, copyright_staydown_entry_id, media_upload_id, uploaded_by_id, match_kind, hamming_distance, reviewed_at)
+    SELECT id, ($3::uuid[])[1 + get_byte(uuid_send(id), 15) % 16], id, $2, 'exact', 0, CASE WHEN get_byte(uuid_send(id), 15) / 16 % 2 = 0 THEN now() END
+    FROM uploads ORDER BY hashtextextended(id::text, 0)`,
+    [ids, seedUser.id, entries],
+  )
+  await transaction('/* analyzeStaydownPurge */ ANALYZE copyright_staydown_matches')
+  const relation = 'copyright_staydown_matches'
+  const phase = COPYRIGHT_CASE_PURGE_PHASES.findIndex(item => item[0] === relation)
+  assert.ok(phase >= 0)
+  const first = await verifyCopyrightCaseChildPage(
+    transaction,
+    noticeId,
+    phase,
+    undefined,
+    purgeSize,
+  )
+  assert.equal(first.childFrames?.at(-1)?.after?.id, ids[(purgeSize - 1) * 16])
+  const scenario = 'copyright-staydown-match-purge-page'
+  registerScenarioContract(scenario, {
+    seededRows: { copyright_staydown_matches: count + pageSize },
+    expectations: [
+      {
+        kind: 'boundedIndexRead',
+        relation,
+        index: 'idx_copyright_staydown_matches__entry_id',
+        keys: ['copyright_staydown_entry_id'],
+      },
+      { kind: 'maxProcessedRows', relation, max: purgeSize },
+      // The reverse sort to extract the last key sees only the materialized page.
+      { kind: 'maxInputRows', nodeType: 'Sort', max: purgeSize },
+    ],
+  })
+  await runAndCapture(
+    scenario,
+    async () => {
+      const page = await verifyCopyrightCaseChildPage(
+        transaction,
+        noticeId,
+        phase,
+        first.childFrames,
+        purgeSize,
+      )
+      assert.equal(page.processed, purgeSize)
+      assert.equal(page.blocked, false)
+      assert.equal(page.childFrames?.at(-1)?.after?.id, ids[(2 * purgeSize - 1) * 16])
+    },
+    undefined,
+    'verifyCopyrightCaseChildPage',
+    { transaction },
+  )
 }
