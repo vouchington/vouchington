@@ -138,7 +138,7 @@ export const MODERATION_CLAIMS = [
   { key: 'native.moderation.summary.evidence.flaggedCategories', consumers: ['dotnet', 'swift'] },
   { key: 'native.moderation.summary.evidence.signals', consumers: ['dotnet', 'swift'] },
   { key: 'native.moderation.summary.title', consumers: ['dotnet', 'swift'] },
+  { key: 'shared.moderation.approvalConflict', consumers: ['dotnet', 'swift'], pending: true },
   { key: 'shared.moderation.federationAllowed', consumers: ['dotnet', 'swift'], pending: true },
   { key: 'shared.moderation.federationBlocked', consumers: ['dotnet', 'swift'], pending: true },
-  { key: 'shared.moderation.approvalConflict', consumers: ['dotnet', 'swift'], pending: true },
 ] as const satisfies readonly NativeConsumerManifestEntry[]
