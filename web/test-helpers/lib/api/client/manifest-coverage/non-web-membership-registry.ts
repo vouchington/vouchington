@@ -41,6 +41,20 @@ export function createNonWebMembershipEndpointRegistry(
         '00000000-0000-7000-8000-000000000804',
       ),
     ),
+    'native.memberships.purchase-intent.google.upgrade': endpointFromClientHelper(() =>
+      createMembershipPurchaseIntent(
+        'google_play',
+        '00000000-0000-7000-8000-000000000702',
+        '00000000-0000-7000-8000-000000000821',
+      ),
+    ),
+    'native.memberships.purchase-intent.google.downgrade': endpointFromClientHelper(() =>
+      createMembershipPurchaseIntent(
+        'google_play',
+        '00000000-0000-7000-8000-000000000701',
+        '00000000-0000-7000-8000-000000000822',
+      ),
+    ),
     'native.memberships.purchase-intent.microsoft.default': endpointFromClientHelper(() =>
       createMembershipPurchaseIntent(
         'microsoft_store',

@@ -1,5 +1,6 @@
 -- Coalesced pre-launch membership domain baseline. Never deployed to production.
 
+DO $$ BEGIN CREATE TYPE membership_play_replacement_modes AS ENUM ('with_time_proration', 'deferred'); EXCEPTION WHEN duplicate_object THEN NULL; END $$;
 DO $$ BEGIN CREATE TYPE membership_plan_slugs AS ENUM ('plus', 'pro'); EXCEPTION WHEN duplicate_object THEN NULL; END $$;
 DO $$ BEGIN CREATE TYPE membership_billing_intervals AS ENUM ('monthly', 'yearly'); EXCEPTION WHEN duplicate_object THEN NULL; END $$;
 DO $$ BEGIN CREATE TYPE membership_provider_kinds AS ENUM ('stripe', 'apple_app_store', 'google_play', 'microsoft_store', 'admin'); EXCEPTION WHEN duplicate_object THEN NULL; END $$;
@@ -216,8 +217,7 @@ CREATE TABLE IF NOT EXISTS membership_purchase_intents (
   membership_provider_context_id UUID NOT NULL,
   -- Freeze the Play launch at admission. Catalog edits must not change a retry.
   play_product_id TEXT, play_base_plan_id TEXT, play_offer_id TEXT,
-  play_previous_product_id TEXT, play_replacement_mode TEXT,
-  CHECK (play_replacement_mode IN ('with_time_proration', 'deferred')),
+  play_previous_product_id TEXT, play_replacement_mode membership_play_replacement_modes,
   CHECK ((play_replacement_mode IS NULL) = (play_previous_product_id IS NULL)),
   CHECK (play_previous_product_id IS NULL OR (play_product_id IS NOT NULL AND play_product_id <> play_previous_product_id)),
   provider_checkout_id TEXT, provider_checkout_url TEXT,
