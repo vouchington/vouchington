@@ -222,6 +222,13 @@ describe('private media moderation', () => {
     expect(await getMediaUpload(owner.id, id)).toEqual({ id, status: 'complete' })
   })
 
+  it('clears the recovery schedule after moderation finishes', async () => {
+    const { id } = await converted('audio')
+    expect((await readTestMediaModeration(id))?.next_attempt_at).toBeInstanceOf(Date)
+    await moderateMediaUpload(id)
+    expect((await readTestMediaModeration(id))?.next_attempt_at).toBeNull()
+  })
+
   it('uses the local stand-in and still leaves the upload unpublished', async () => {
     const { id, owner } = await converted('audio')
     await moderateMediaUpload(id)

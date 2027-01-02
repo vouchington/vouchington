@@ -91,7 +91,9 @@ export async function resetTestMediaTranscript(id: string) {
   await write(
     `/* resetTestMediaTranscript */ UPDATE media_uploads
      SET transcript_segments=NULL, transcript_requested_at=NULL, transcript_completed_at=NULL,
-         transcript_attempts=0, next_attempt_at=now()-interval '1 hour'
+         transcript_attempts=0, next_attempt_at=now()-interval '1 hour',
+         moderation_results=NULL, moderation_requested_at=NULL, moderation_completed_at=NULL,
+         moderation_flagged_at=NULL, moderation_attempts=0
      WHERE id=$1`,
     [id],
   )
@@ -125,7 +127,9 @@ export async function holdTestMediaTranscriptClaim(id: string) {
   await write(
     `/* holdFreshTranscriptClaim */ UPDATE media_uploads
      SET transcript_segments=NULL, transcript_completed_at=NULL,
-         transcript_requested_at=now(), next_attempt_at=now()
+         transcript_requested_at=now(), next_attempt_at=now(),
+         moderation_results=NULL, moderation_requested_at=NULL, moderation_completed_at=NULL,
+         moderation_flagged_at=NULL, moderation_attempts=0
      WHERE id=$1`,
     [id],
   )
