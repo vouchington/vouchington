@@ -20,6 +20,15 @@ const layoutConfig = new Map<string, object>([
       review_experience_links_max_items: 5,
       copyright_claimant_targets_max: 6,
       follower_distribution_recipients_max: 7,
+      reader: {
+        empty_page_limit: 5,
+        inline_page_size: 10,
+        compact_page_size: 25,
+        read_batch_size: 25,
+        read_delay_ms: 200,
+        scroll_window_ms: 800,
+        max_jump_percent: 150,
+      },
     },
   ],
   [

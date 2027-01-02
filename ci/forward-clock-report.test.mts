@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { collectFailures, failedTestNames, missingReports } from './forward-clock-report.mts'
-import { projectArgsForJob } from './forward-clock.mts'
+import { projectsForJob } from './forward-clock.mts'
 
 describe('forward-clock Bun module reports', () => {
   it('keeps a file name once and distinguishes nested suites', () => {
@@ -42,8 +42,8 @@ describe('forward-clock Bun module reports', () => {
     const label = `forward-clock-junit-${name}`
     const dir = join(root.path, label)
     mkdirSync(dir)
-    for (const project of projectArgsForJob('test-backend-modules')) {
-      if (project === '--project' || project === 'backend-modules') continue
+    for (const project of projectsForJob('test-backend-modules')) {
+      if (project === 'backend-modules') continue
       writeFileSync(join(dir, `${project.replaceAll('/', '-')}.junit.xml`), '<testsuites/>')
     }
     writeFileSync(

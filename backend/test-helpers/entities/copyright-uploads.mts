@@ -1,3 +1,4 @@
+import { beforePostgresTransactionQueryForTest } from '../injected-postgres-transactions.mts'
 import { write } from '@data-stores/psql'
 export async function completedUpload(owner: string, type: string, digest: Buffer) {
   const { rows } = await write<{ id: string }>(
@@ -32,4 +33,23 @@ export async function readStaffUploadTarget(noticeId: string) {
     [noticeId],
   )
   return result.rows
+}
+
+/** A competing writer can only take the case if delivery has not locked it yet. */
+export function observeUploadCaseLock(id: string, noticeId: string) {
+  const locks: boolean[] = []
+  const stop = beforePostgresTransactionQueryForTest(
+    '/* lockCopyrightPlacementTransitions */',
+    values => values.some(value => Array.isArray(value) && value.includes(id)),
+    async () => {
+      // lock-reason: prevents: waiting on delivery while probing whether a concurrent case writer can enter; writer: prepareCopyrightAction.
+
+      const result = await write(
+        `/* probeUploadCaseLock */ SELECT id FROM copyright_notices WHERE id = $1 FOR UPDATE SKIP LOCKED`,
+        [noticeId],
+      )
+      locks.push(result.rowCount === 0)
+    },
+  )
+  return { locks, stop }
 }

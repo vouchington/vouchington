@@ -11,7 +11,13 @@
     "memberships",
     "ses-bounce-sqs",
     "ses-inbound-sqs",
+    "media-events-sqs",
     "stripe-events-sqs"
   ],
-  "sqsConsumerQueues": ["ses-bounce-sqs", "ses-inbound-sqs", "stripe-events-sqs"]
+  "sqsConsumerQueues": [
+    "ses-bounce-sqs",
+    "ses-inbound-sqs",
+    "media-events-sqs",
+    "stripe-events-sqs"
+  ]
 }

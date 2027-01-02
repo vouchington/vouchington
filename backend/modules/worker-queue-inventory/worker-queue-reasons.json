@@ -13,5 +13,6 @@
   "memberships": "Payment and entitlement work with per-row ordering keys (per user, purchase token and provider lineage) under a worker-wide cap.",
   "ses-bounce-sqs": "SQS consumer, not a GlideMQ queue.",
   "ses-inbound-sqs": "SQS consumer, not a GlideMQ queue.",
+  "media-events-sqs": "The SQS consumer records MediaConvert results and hands reconciliation to the CPU worker.",
   "stripe-events-sqs": "SQS consumer, not a GlideMQ queue."
 }

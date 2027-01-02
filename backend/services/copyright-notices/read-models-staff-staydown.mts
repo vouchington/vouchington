@@ -8,7 +8,7 @@ import type { CopyrightStaffCase } from './read-models-staff-types.mts'
 const MATCHES_PER_CASE = 25
 
 /**
- * Unreviewed copies that matched an image each case confirmed as infringing, oldest first.
+ * Unreviewed copies of confirmed images or private uploads, oldest first. Private uploads have a null image_id.
  * Exact-copy matches always appear; perceptual matches appear only while
  * `copyright.staydownMatching` is on.
  */

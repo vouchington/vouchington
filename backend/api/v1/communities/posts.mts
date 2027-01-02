@@ -1,3 +1,4 @@
+import { loadCommunityForRead } from './community-read-helpers.mts'
 import { getAnonymousCommunityPostsCached } from '@services/posts/anonymous-snapshot'
 import { getPostIdsCached } from '@services/entity-fetch/search-caches'
 import { clampAnonLimit } from '@services/pagination'
@@ -10,11 +11,7 @@ import {
   requireAuth,
   validateRequestContract,
 } from '../../response-helpers.mts'
-import {
-  loadCommunityForViewer,
-  loadCommunityForPublicationModerator,
-  searchPendingPosts,
-} from '@services/communities'
+import { loadCommunityForPublicationModerator, searchPendingPosts } from '@services/communities'
 import { getPinnedPostIds, getPinnedPostIdsCached } from '@services/communities/publications/pinned'
 import {
   shouldExcludeCommunityPinnedPosts,
@@ -46,7 +43,7 @@ app.route('/api/v1/communities/:idOrSlug/posts').get(async (ctx: Context) => {
     'GET:/api/v1/communities/:idOrSlug/posts',
   )
   const { idOrSlug } = ctx.params as { idOrSlug: string }
-  const { community } = await loadCommunityForViewer(currentUser, idOrSlug)
+  const { community } = await loadCommunityForRead(ctx, currentUser, idOrSlug)
   validateRequestContract(ctx, 'GET:/api/v1/communities/:idOrSlug/posts', {
     path: ctx.params,
   })

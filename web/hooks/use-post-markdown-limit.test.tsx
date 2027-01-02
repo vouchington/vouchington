@@ -3,6 +3,7 @@ import { renderHook } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { ContentLimitsProvider } from '@/components/content-limits/content-limits-provider'
 import { usePostMarkdownLimit } from './use-post-markdown-limit'
+import { DEFAULT_READER_LIMITS } from '@ts-shared/utils/reader-limits'
 
 function wrapper({ children }: { children: ReactNode }) {
   return (
@@ -13,6 +14,7 @@ function wrapper({ children }: { children: ReactNode }) {
         review_experience_links_max_items: 20,
         copyright_claimant_targets_max: 20,
         follower_distribution_recipients_max: 100,
+        reader: DEFAULT_READER_LIMITS,
       }}
     >
       {children}

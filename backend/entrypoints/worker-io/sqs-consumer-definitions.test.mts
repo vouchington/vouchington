@@ -7,6 +7,7 @@ describe('worker-io SQS_CONSUMER_DEFINITIONS', () => {
       'ses-bounce-sqs',
       'ses-inbound-sqs',
       'stripe-events-sqs',
+      'media-events-sqs',
     ])
     const [sesBounceDefinition, sesInboundDefinition, stripeEventsDefinition] =
       SQS_CONSUMER_DEFINITIONS
@@ -21,6 +22,10 @@ describe('worker-io SQS_CONSUMER_DEFINITIONS', () => {
     expect(stripeEventsLoadSource).toMatch(/\bloadStripeEventsSqs\b/)
   })
 
+  it('loads the media consumer lazily and skips an unconfigured queue', async () => {
+    const definition = SQS_CONSUMER_DEFINITIONS.find(item => item.queueName === 'media-events-sqs')!
+    await expect(definition.load()).resolves.toBeNull()
+  })
   it('ses-bounce-sqs definition load resolves to null when unconfigured', async () => {
     const definition = SQS_CONSUMER_DEFINITIONS.find(
       candidate => candidate.queueName === 'ses-bounce-sqs',

@@ -44,7 +44,7 @@ export async function FeedNewsListPage({ config, searchParams, action }: FeedNew
   async function loadItems() {
     const filter = searchParams[HACKER_NEWS_FILTER_PARAM] === '1' ? await configPromise : undefined
     const queryParams = {
-      limit: readerPageSize(inline),
+      limit: await readerPageSize(inline),
       ...(searchParams.unread === '1' ? { read: false } : {}),
       ...(query ? { q: query } : {}),
       ...(mediaType ? { media_type: mediaType } : {}),

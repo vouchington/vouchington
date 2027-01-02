@@ -55,9 +55,7 @@ jobs:
       - name: Resolve backend-unit shard total
         timeout-minutes: 2
         id: shard-total
-        # Forward-clock runs the full suite at each offset. Amortize service startup across more files.
-        env:
-          FILES_PER_SHARD_OVERRIDE: '680'
+        # Use the ordinary backend file budget. The clock matrix adds its own statement budget job.
         run: node ci/vitest/shard-total.mts test-backend-unit
       - name: Build the forward-clock matrix
         timeout-minutes: 2
@@ -114,7 +112,6 @@ jobs:
             @voucha/ci...
           deadline-seconds: '75'
       - name: Install Bun
-        if: ${{ matrix.job != 'test-backend-unit' || matrix.shard == 'budget' }}
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         timeout-minutes: 1
         with:

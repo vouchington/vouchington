@@ -23,6 +23,7 @@
   },
   "scripts": {},
   "dependencies": {
-    "@data-stores/analytics": "workspace:^"
+    "@data-stores/analytics": "workspace:^",
+    "@ts-shared/request-client-info": "workspace:^"
   }
 }

@@ -139,6 +139,8 @@ export function NewsItemCard({
   const Root = (bare ? 'article' : Card) as ElementType
   return (
     <Root
+      tabIndex={-1}
+      data-read-focus=''
       data-pw='news-item-card'
       data-rss-item-id={item.id}
       data-shortcut-row=''

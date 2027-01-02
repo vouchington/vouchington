@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ReviewExperiencePicker } from './review-experience-picker'
+import { DEFAULT_READER_LIMITS } from '@ts-shared/utils/reader-limits'
 
 const { fetchPosts, onError } = vi.hoisted(() => ({
   fetchPosts: vi.fn<VitestLooseMock>(),
@@ -18,6 +19,7 @@ vi.mock(import('@/hooks/use-content-limits'), () => ({
     post_markdown_max_length: 40_000,
     copyright_claimant_targets_max: 20,
     follower_distribution_recipients_max: 100,
+    reader: DEFAULT_READER_LIMITS,
   }),
 }))
 vi.mock(

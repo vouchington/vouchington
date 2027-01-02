@@ -182,18 +182,25 @@ describe('localization validators', () => {
 
 describe('cache probes', () => {
   it.each([
-    ['/', 'web', 'text/html', 'anon'],
-    ['/review/great-card', 'web', 'text/html', 'bot'],
-    ['/rss/posts', 'backend', 'application/rss+xml', 'static'],
-    ['/api/v1/countries', 'backend', 'application/json', 'anon'],
+    ['/', 'web', 'text/html', 'anon', 200],
+    ['/review/great-card', 'web', 'text/html', 'bot', 200],
+    ['/rss/posts', 'backend', 'application/rss+xml', 'static', 200],
+    ['/api/v1/countries', 'backend', 'application/json', 'anon', 200],
+    ['/unknown/missing-page', 'web', 'text/html', 'anon', 404],
+    ['/gone', 'web', 'text/html', 'bot', 410],
+    ['/moved', 'web', 'text/plain', 'anon', 301],
+    ['/found', 'web', 'text/plain', 'bot', 302],
+    ['/temporary', 'web', 'text/plain', 'anon', 307],
+    ['/data-points', 'web', 'text/plain', 'bot', 308],
   ] as const)(
     'distinguishes a cached %s response from a new fill without leaking the probe',
-    async (path, target, contentType, audience) => {
+    async (path, target, contentType, audience, status) => {
       let stored: Response | undefined
       const context = buildContext(request => {
         const probe = request.headers.get('x-voucha-internal-fill-probe')
         if (!probe) throw new Error('Missing probe')
         stored ??= new Response('sample', {
+          status,
           headers: {
             'content-type': contentType,
             'x-voucha-internal-fill-probe': probe,

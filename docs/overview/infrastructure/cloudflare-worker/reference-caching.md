@@ -47,7 +47,10 @@ limited to eligible GETs without a referral signal. Unknown bots still pay on mi
 
 Run `node cloudflare-worker/scripts/check-public-cache.mts https://voucha.ai` after deployment.
 The CLI checks `/`, `/explore` and `/api/v1/countries` as a signed-out visitor and as a bot.
-It drains each first response before sending its matching second request. The scheduled staging
+It also checks `/unknown/missing-page` (HTML 404) and `/data-points` (308 to the same origin's
+`/experiences`). It validates Location without following it. The redirect may have no body.
+Both entries expire after 30 seconds, so each pair drains its first response and immediately
+sends the second. The scheduled staging
 job also discovers one public review per run and reuses it across both audiences and all rounds.
 See the [operator runbook](../../../operations/cloudflare-worker-staging-auth.md#public-cache-reuse)
 for request budgets and skipped reviews. Never supply session cookies or overrides.
@@ -60,6 +63,7 @@ The entrypoint strips it before origin fetch and stamps it on the internal respo
 strips the stamp before delivery. An equal stamp means the entrypoint ran for this request
 (`MISS`). A different stamp means another fill supplied these bytes (`HIT`), which can include a
 stale response during revalidation. A hit does not prove absence of background refresh work.
+The gateway checks the stamp on public 200, 301, 302, 307, 308, 404 and 410 responses.
 The public result header is `x-voucha-cache-result`. The separate `DISPATCHED` value alone says
 nothing about reuse. Local Wrangler always runs the entrypoint.
 

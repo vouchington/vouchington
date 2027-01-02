@@ -1,9 +1,3 @@
-import type {
-  ClickFields,
-  ImpressionFields,
-  InteractionEvent,
-} from '@ts-shared/utils/analytics-event'
-
 /** Shared fields present in every analytics record. */
 export interface AnalyticsBaseRecord {
   event_time: Date
@@ -104,44 +98,6 @@ interface AIEmbeddingShortCircuitRecord extends AnalyticsBaseRecord {
 }
 
 export type AICallRecord = AIEmbeddingRecord | AIModerationRecord | AIEmbeddingShortCircuitRecord
-
-// ---------------------------------------------------------------------------
-// web_page_view
-// ---------------------------------------------------------------------------
-
-export interface WebPageViewRecord extends AnalyticsBaseRecord {
-  page_kind: 'landing_page' | 'topic' | 'post' | 'rss_feed_item' | 'rss_feed' | 'user'
-  page_id?: string
-  session_id?: string
-  user_id?: string
-  referrer?: string
-  utm_source?: string
-  utm_medium?: string
-  utm_campaign?: string
-  utm_content?: string
-}
-
-// ---------------------------------------------------------------------------
-// Reader events
-
-interface ReaderRecord extends AnalyticsBaseRecord {
-  session_id: string
-  user_id?: string
-}
-
-export type WebClickRecord = ReaderRecord & ClickFields
-export type WebImpressionRecord = ReaderRecord & ImpressionFields
-
-export type WebInteractionRecord = ReaderRecord & {
-  interaction: InteractionEvent['type']
-  method?: 'click' | 'button' | 'key'
-  target_kind?: 'rss_feed_item' | 'post'
-  target_id?: string
-  search_kind?: string
-  search_text?: string
-  filter_name?: string
-  filter_value?: string
-}
 
 // ---------------------------------------------------------------------------
 // auth_sessions

@@ -13,7 +13,6 @@ export interface RuntimePublicConfig {
   microsoftClientId?: string
   microsoftTenantId?: string
   recaptchaSiteKey?: string
-  readerEmptyPageLimit?: number
   sentryDsn?: string
   /** The host in a member's fediverse address. Other environments answer on their own host. */
   siteHostname?: string

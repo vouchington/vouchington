@@ -10,6 +10,7 @@ export interface ClientAuthUser {
   account_type: AccountType
   username?: string | null
   canFlagPostForProof?: boolean
+  isSuspended?: boolean
 }
 
 export interface ProfileMenuUser {
@@ -32,6 +33,7 @@ export function toClientAuthUser(user: User): ClientAuthUser {
     username: user.username?.trim() || null,
     ...(user.shares_visibility && { shares_visibility: user.shares_visibility }),
     ...(canFlagPostForProof(user) && { canFlagPostForProof: true }),
+    ...(user.suspended_at && { isSuspended: true }),
   }
 }
 

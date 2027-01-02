@@ -33,9 +33,6 @@ vi.mock(import('@/lib/api/client/post-mutations'), () => ({
   createPost: vi.fn<VitestLooseMock>(),
   updatePost: vi.fn<VitestLooseMock>(),
   unarchivePost: vi.fn<VitestLooseMock>(),
-  addPostRating: vi.fn<VitestLooseMock>(),
-  updatePostRating: vi.fn<VitestLooseMock>(),
-  deletePostRating: vi.fn<VitestLooseMock>(),
   replacePostRatings: vi.fn<VitestLooseMock>(),
   setPostImages: vi.fn<VitestLooseMock>(),
 }))
@@ -71,18 +68,9 @@ vi.mock(import('../topic-autocomplete'), () => ({
   ),
 }))
 
-import {
-  updatePost,
-  addPostRating,
-  updatePostRating,
-  deletePostRating,
-  replacePostRatings,
-} from '@/lib/api/client/post-mutations'
+import { updatePost, replacePostRatings } from '@/lib/api/client/post-mutations'
 
 const mockUpdatePost = vi.mocked(updatePost)
-const mockAddPostRating = vi.mocked(addPostRating)
-const mockUpdatePostRating = vi.mocked(updatePostRating)
-const mockDeletePostRating = vi.mocked(deletePostRating)
 const mockReplacePostRatings = vi.mocked(replacePostRatings)
 
 const mockDiscussion: Post = {
@@ -230,15 +218,11 @@ describe('PostForm content lock (can_edit_content)', () => {
 describe('PostForm review edit flow', () => {
   beforeEach(() => {
     mockUpdatePost.mockClear()
-    mockAddPostRating.mockClear()
-    mockUpdatePostRating.mockClear()
-    mockDeletePostRating.mockClear()
     mockReplacePostRatings.mockClear()
   })
 
-  it('calls updatePostRating for changed rating and skips unchanged', async () => {
+  it('saves a changed rating and the unchanged one in a single request', async () => {
     mockUpdatePost.mockResolvedValue({ post: { ...mockReview } })
-    mockUpdatePostRating.mockResolvedValue(undefined)
 
     render(
       <PostForm
@@ -265,13 +249,10 @@ describe('PostForm review edit flow', () => {
       )
     })
     expect(mockReplacePostRatings).toHaveBeenCalledTimes(1)
-    expect(mockAddPostRating).not.toHaveBeenCalled()
-    expect(mockDeletePostRating).not.toHaveBeenCalled()
   })
 
-  it('calls deletePostRating for removed topics', async () => {
+  it('saves only the remaining ratings when a topic is removed', async () => {
     mockUpdatePost.mockResolvedValue({ post: { ...mockReview } })
-    mockDeletePostRating.mockResolvedValue(undefined)
 
     render(
       <PostForm
@@ -295,6 +276,5 @@ describe('PostForm review edit flow', () => {
       )
     })
     expect(mockReplacePostRatings).toHaveBeenCalledTimes(1)
-    expect(mockAddPostRating).not.toHaveBeenCalled()
   })
 })

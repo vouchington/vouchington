@@ -74,8 +74,8 @@ importers:
         specifier: ^0.14.1
         version: 0.14.1
       '@vouchington/postgres-testing':
-        specifier: ^0.1.0
-        version: 0.1.0(@vouchington/postgres@0.14.1)(vitest@5.1.2)
+        specifier: ^0.2.0
+        version: 0.2.0(@vouchington/postgres@0.14.1)(vitest@5.1.2)
       '@vouchington/server-utils':
         specifier: ^0.2.0
         version: 0.2.0
@@ -95,8 +95,8 @@ importers:
         specifier: ^18.9.1
         version: 18.9.1
       eslint-plugin-no-mistakes:
-        specifier: ^0.118.0
-        version: 0.118.0(@typescript-eslint/parser@8.77.0(@typescript/typescript6@6.0.2)(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))(supports-color@10.2.2)(tsrs@7.1.0))(@typescript/typescript6@6.0.2)(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))
+        specifier: ^0.119.0
+        version: 0.119.0(@typescript-eslint/parser@8.77.0(@typescript/typescript6@6.0.2)(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))(supports-color@10.2.2)(tsrs@7.1.0))(@typescript/typescript6@6.0.2)(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))
       eslint-plugin-playwright:
         specifier: ^2.12.3
         version: 2.12.3(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))
@@ -1382,6 +1382,9 @@ importers:
       '@ts-shared/deploy-environment':
         specifier: workspace:^
         version: link:../../../ts-shared/deploy-environment
+      '@ts-shared/request-client-info':
+        specifier: workspace:^
+        version: link:../../../ts-shared/request-client-info
       '@voucha/types':
         specifier: workspace:^
         version: link:../../types
@@ -1895,6 +1898,9 @@ importers:
       '@workers/hacker-news':
         specifier: workspace:^
         version: link:../../workers/hacker-news
+      '@workers/media-events-sqs':
+        specifier: workspace:^
+        version: link:../../workers/media-events-sqs
       '@workers/memberships':
         specifier: workspace:^
         version: link:../../workers/memberships
@@ -4468,6 +4474,9 @@ importers:
       '@data-stores/analytics':
         specifier: workspace:^
         version: link:../../data-stores/analytics
+      '@ts-shared/request-client-info':
+        specifier: workspace:^
+        version: link:../../../ts-shared/request-client-info
 
   backend/services/ap-actor-keys:
     dependencies:
@@ -8113,6 +8122,9 @@ importers:
 
   backend/services/images:
     dependencies:
+      '@aws-sdk/client-mediaconvert':
+        specifier: ^3.1197.0
+        version: 3.1197.0
       '@aws-sdk/client-s3':
         specifier: ^3.1197.0
         version: 3.1197.0
@@ -8182,12 +8194,18 @@ importers:
       '@vouchington/postgres':
         specifier: ^0.14.1
         version: 0.14.1
+      '@vouchington/server-utils':
+        specifier: ^0.2.0
+        version: 0.2.0
       http-assert:
         specifier: ^1.5.0
         version: 1.5.0
       http-errors:
         specifier: ^2.0.1
         version: 2.0.1
+      mediainfo.js:
+        specifier: ^0.3.9
+        version: 0.3.9
       sql-template-strings:
         specifier: ^2.2.2
         version: 2.2.2
@@ -8777,8 +8795,8 @@ importers:
         specifier: workspace:^
         version: link:../../types
       '@vouchington/memberships':
-        specifier: ^0.2.0
-        version: 0.2.0
+        specifier: ^0.3.0
+        version: 0.3.0
       '@vouchington/postgres':
         specifier: ^0.14.1
         version: 0.14.1
@@ -12253,8 +12271,8 @@ importers:
         specifier: workspace:^
         version: link:../memberships
       '@vouchington/memberships':
-        specifier: ^0.2.0
-        version: 0.2.0
+        specifier: ^0.3.0
+        version: 0.3.0
       '@vouchington/postgres':
         specifier: ^0.14.1
         version: 0.14.1
@@ -13791,8 +13809,8 @@ importers:
         specifier: ^0.14.1
         version: 0.14.1
       '@vouchington/postgres-testing':
-        specifier: ^0.1.0
-        version: 0.1.0(@vouchington/postgres@0.14.1)(vitest@5.1.2)
+        specifier: ^0.2.0
+        version: 0.2.0(@vouchington/postgres@0.14.1)(vitest@5.1.2)
       '@vouchington/queue-errors':
         specifier: ^0.2.1
         version: 0.2.1(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))
@@ -15408,6 +15426,28 @@ importers:
         specifier: workspace:^
         version: link:../../test-helpers
 
+  backend/workers/media-events-sqs:
+    dependencies:
+      '@modules/aws':
+        specifier: workspace:^
+        version: link:../../modules/aws
+      '@modules/on-error':
+        specifier: workspace:^
+        version: link:../../modules/on-error
+      '@services/images':
+        specifier: workspace:^
+        version: link:../../services/images
+      '@vouchington/worker-runtime':
+        specifier: ^0.5.0
+        version: 0.5.0(@aws-sdk/client-sqs@3.1197.0)(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
+    devDependencies:
+      '@aws-sdk/client-sqs':
+        specifier: ^3.1197.0
+        version: 3.1197.0
+      '@voucha/test-helpers':
+        specifier: workspace:^
+        version: link:../../test-helpers
+
   backend/workers/memberships:
     dependencies:
       '@data-stores/valkey-glide-mq':
@@ -16239,8 +16279,8 @@ importers:
         specifier: ^19
         version: 19.3.0(@types/react@19.3.4)
       '@vouchington/email':
-        specifier: ^0.2.1
-        version: 0.2.1(@react-email/render@2.3.2(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-email@6.11.23(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@10.2.2))(react@19.3.1)
+        specifier: ^0.3.0
+        version: 0.3.0(@react-email/render@2.3.2(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-email@6.11.23(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@10.2.2))(react@19.3.1)
       esbuild:
         specifier: ^0.28.2
         version: 0.28.2
@@ -16523,8 +16563,8 @@ importers:
         specifier: ^0.1.2
         version: 0.1.2
       '@vouchington/memberships':
-        specifier: ^0.2.0
-        version: 0.2.0
+        specifier: ^0.3.0
+        version: 0.3.0
       '@vouchington/phone-validation':
         specifier: ^0.0.0
         version: 0.0.0
@@ -16664,8 +16704,8 @@ importers:
         specifier: ^0.4.0
         version: 0.4.0(react@19.3.1)
       '@vouchington/react-focus':
-        specifier: ^0.1.1
-        version: 0.1.1(react@19.3.1)
+        specifier: ^0.2.0
+        version: 0.2.0(react@19.3.1)
       '@vouchington/react-unsaved-changes':
         specifier: ^0.0.0
         version: 0.0.0(react@19.3.1)
@@ -16993,6 +17033,10 @@ packages:
 
   '@aws-sdk/client-iam@3.1197.0':
     resolution: {integrity: sha512-U9Vhl6UpJYIZ+Qjcke7UxqbS8zhZolWwo74KO1sTf9ABh7D8LsJqNfA4F6c+mzZDtXRpPINGzfEj6rGEHa2zuQ==}
+    engines: {node: '>=20.0.0'}
+
+  '@aws-sdk/client-mediaconvert@3.1197.0':
+    resolution: {integrity: sha512-PV5NWe7huJDARglyrDoOFZw7CQ0Dcu60XRMzvaHYmp1nDO8llTRrq7QsJ8KrIaaU/bKttnTd/ykIOso+uFmi1g==}
     engines: {node: '>=20.0.0'}
 
   '@aws-sdk/client-s3@3.1197.0':
@@ -21741,8 +21785,8 @@ packages:
     resolution: {integrity: sha512-P3LhIceSh50P49yhrMNMs711aHXH3EdKRWt0OxU4TeGXhz65CIJseORx8o13bkh7sFvl6RAAFrE0qBIHD5hdBw==}
     engines: {node: '>=24.0.0'}
 
-  '@vouchington/email@0.2.1':
-    resolution: {integrity: sha512-o9gNxdDLvSBExcDAmFj4TJKdL6f2wDXlKX2emj5uCVrruQ2UzoFaBxD96uzNxy1PZB4jhBeLMhQU433cQu+myg==}
+  '@vouchington/email@0.3.0':
+    resolution: {integrity: sha512-Q5EpFP4TpnuomBBIl3WH/iPZQTLeyPVs2NZTYflxcgLsF9CJ2DR8JxGLSvTGbpzZI3U8VD8NNSLE2DOBZJDKBA==}
     engines: {node: '>=24.0.0'}
     peerDependencies:
       '@react-email/render': ^2.1.1
@@ -21782,15 +21826,6 @@ packages:
     engines: {node: '>=24.0.0'}
     hasBin: true
 
-  '@vouchington/localization@0.3.1':
-    resolution: {integrity: sha512-DeUX/k2u3DhxuZCQuT6C+1qNIbYE7suQ9vxjN3hXSnd23rdtz2f6HenzKEgJcs+fUvU1z2DW+t94JL753iGoRg==}
-    engines: {node: '>=24.0.0'}
-    peerDependencies:
-      react: ^19.0.0
-    peerDependenciesMeta:
-      react:
-        optional: true
-
   '@vouchington/localization@0.4.0':
     resolution: {integrity: sha512-k+g8MOvWSSVreSuO6/0+oZ4DM3QKTHEH0kOBLBoF5WPRIlxqD6o3+kR6y4d1yjbHbwgySoPc3mqvkUfZmyXI5g==}
     engines: {node: '>=24.0.0'}
@@ -21810,8 +21845,8 @@ packages:
     resolution: {integrity: sha512-oACRFQYHNBnjpY1rZfLNs4hqzaMghCHgUsp7QEQl978jieBlzpdwGcZd+o3xokeexfIr2HnYaRVaB1gR3CnqIg==}
     engines: {node: '>=24.0.0'}
 
-  '@vouchington/memberships@0.2.0':
-    resolution: {integrity: sha512-I46h8Se7jv81xCD5/4CvRb1BtCcQYjHscEy8BjxmSga1LGi4KiHmeNC0KVqxLSmypi4aUQmrsldij5BhStTkog==}
+  '@vouchington/memberships@0.3.0':
+    resolution: {integrity: sha512-9rm0uXBSZCq5gl2hZzH2c4EDhJECcrCl00m4jSth/cKRyjvsKw021RUm2TE43wKIk9ZR//o9Ve+I1nqeZVfYaw==}
     engines: {node: '>=24.0.0'}
 
   '@vouchington/oauth-client@0.5.0':
@@ -21838,8 +21873,8 @@ packages:
     peerDependencies:
       '@playwright/test': ^1.64.1
 
-  '@vouchington/postgres-testing@0.1.0':
-    resolution: {integrity: sha512-VhrhrPjjgqUEYwL+p83YoQKdB5mnropxknfSpGED2obpZxpnTFSklOSkmsSRq3TKSZBRm2kr2dm/LVYYceDi6g==}
+  '@vouchington/postgres-testing@0.2.0':
+    resolution: {integrity: sha512-M7161sXoGMqVtnC3GHkoQ/milA86N4lkr1KOaWg8qVZFfvpSCQdVXMGWZVW/L8YniUGmvnhYSVT24u9APYskqA==}
     engines: {node: '>=24.0.0'}
     peerDependencies:
       '@vouchington/postgres': '>=0.8.0 <1'
@@ -21862,8 +21897,8 @@ packages:
       '@jongleberry/api-server': ^3.1.0
       valkyries: ^1.0.0
 
-  '@vouchington/react-focus@0.1.1':
-    resolution: {integrity: sha512-NG2lDwB/N0Rx1w6ZvFhcMfmi7XU4KgSvSiIzYaPdhAMfF9Dr5c3BZsRfvT3FFWTtoETwTKT/pPpwJNHqtDiunw==}
+  '@vouchington/react-focus@0.2.0':
+    resolution: {integrity: sha512-qR/Hw9UHUW3GhpwYIuhuRs/hiJ8J+jCyBVHgAS3g/4S2zSumarkh63jib6cG6DY1swVq5Y5AGecpmP896kwVrg==}
     engines: {node: '>=24.0.0'}
     peerDependencies:
       react: ^19.0.0
@@ -22684,13 +22719,13 @@ packages:
     resolution: {integrity: sha512-/veY75JbMK4j1yjvuUxuVsiS/hr/4iHs9FTT6cgTexxdE0Ly/glccBAkloH/DofkjRbZU3bnoj38mOmhkZ0lHw==}
     engines: {node: '>=12'}
 
-  eslint-plugin-no-mistakes@0.118.0:
-    resolution: {integrity: sha512-BIxAg+YyeRxhkPWnGP1GA6RMpq1qfdpQra0fBWx/kGdZjzg7oOSuVQfmXpnbAH5I7MXyp7pZiFcBncmZoIsumA==}
+  eslint-plugin-no-mistakes@0.119.0:
+    resolution: {integrity: sha512-jOZwjKB5lTtsk/Tnd5+eCm5c50CgVnULwuHC1mZ5QTXkbRdT8oGeaGabFpJSp4bQ+kqH3g89Skp+8wU5bEoY2A==}
     engines: {node: ^20.19.0 || ^22.13.0 || >=24}
     peerDependencies:
       '@typescript-eslint/parser': '>=8'
       eslint: '>=9'
-      typescript: '>=5'
+      typescript: '>=5 <7'
     peerDependenciesMeta:
       '@typescript-eslint/parser':
         optional: true
@@ -23655,6 +23690,11 @@ packages:
   media-typer@1.1.0:
     resolution: {integrity: sha512-aisnrDP4GNe06UcKFnV5bfMNPBUw4jsLGaWwWfnH3v02GnBuXX2MCVn5RbrWo0j3pczUilYblq7fQ7Nw2t5XKw==}
     engines: {node: '>= 0.8'}
+
+  mediainfo.js@0.3.9:
+    resolution: {integrity: sha512-nmpBtH7i7y1XPlwusxlBGecuAVQioLIZCjvA3D2l9xqL1oCUzcbh/SKUZdoNTQ45wZjQbd6TBSSqyRBpmwnOag==}
+    engines: {node: '>=18.0.0'}
+    hasBin: true
 
   merge-descriptors@2.0.0:
     resolution: {integrity: sha512-Snk314V5ayFLhp3fkUREub6WtjBfPdCPY1Ln8/8munuLuiYhsABgBVWsozAG+MWMbVEvcdcpbi9R7ww22l9Q3g==}
@@ -25677,6 +25717,17 @@ snapshots:
       tslib: 2.8.1
 
   '@aws-sdk/client-iam@3.1197.0':
+    dependencies:
+      '@aws-sdk/core': 3.982.2
+      '@aws-sdk/credential-provider-node': 3.973.2
+      '@aws-sdk/types': 3.975.2
+      '@smithy/core': 3.43.2
+      '@smithy/fetch-http-handler': 5.8.1
+      '@smithy/node-http-handler': 4.14.2
+      '@smithy/types': 4.21.0
+      tslib: 2.8.1
+
+  '@aws-sdk/client-mediaconvert@3.1197.0':
     dependencies:
       '@aws-sdk/core': 3.982.2
       '@aws-sdk/credential-provider-node': 3.973.2
@@ -29971,10 +30022,10 @@ snapshots:
     dependencies:
       '@vouchington/utils': 0.17.1
 
-  '@vouchington/email@0.2.1(@react-email/render@2.3.2(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-email@6.11.23(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@10.2.2))(react@19.3.1)':
+  '@vouchington/email@0.3.0(@react-email/render@2.3.2(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-email@6.11.23(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@10.2.2))(react@19.3.1)':
     dependencies:
       '@react-email/render': 2.3.2(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@vouchington/localization': 0.3.1(react@19.3.1)
+      '@vouchington/localization': 0.4.0(react@19.3.1)
       react: 19.3.1
       react-email: 6.11.23(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@10.2.2)
 
@@ -30018,10 +30069,6 @@ snapshots:
     transitivePeerDependencies:
       - react
 
-  '@vouchington/localization@0.3.1(react@19.3.1)':
-    optionalDependencies:
-      react: 19.3.1
-
   '@vouchington/localization@0.4.0(react@19.3.1)':
     optionalDependencies:
       react: 19.3.1
@@ -30038,7 +30085,7 @@ snapshots:
       '@aws-sdk/client-s3': 3.1197.0
       '@aws-sdk/s3-request-presigner': 3.1197.0
 
-  '@vouchington/memberships@0.2.0': {}
+  '@vouchington/memberships@0.3.0': {}
 
   '@vouchington/oauth-client@0.5.0(@atproto/oauth-client-node@0.7.0)':
     dependencies:
@@ -30067,7 +30114,7 @@ snapshots:
     dependencies:
       '@playwright/test': 1.66.1
 
-  '@vouchington/postgres-testing@0.1.0(@vouchington/postgres@0.14.1)(vitest@5.1.2)':
+  '@vouchington/postgres-testing@0.2.0(@vouchington/postgres@0.14.1)(vitest@5.1.2)':
     dependencies:
       '@vouchington/postgres': 0.14.1
       vitest: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0(@noble/hashes@2.4.0))(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
@@ -30091,7 +30138,7 @@ snapshots:
       '@jongleberry/api-server': 3.1.2
       valkyries: 1.1.0
 
-  '@vouchington/react-focus@0.1.1(react@19.3.1)':
+  '@vouchington/react-focus@0.2.0(react@19.3.1)':
     dependencies:
       react: 19.3.1
 
@@ -30854,7 +30901,7 @@ snapshots:
 
   escape-string-regexp@5.0.0: {}
 
-  eslint-plugin-no-mistakes@0.118.0(@typescript-eslint/parser@8.77.0(@typescript/typescript6@6.0.2)(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))(supports-color@10.2.2)(tsrs@7.1.0))(@typescript/typescript6@6.0.2)(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2)):
+  eslint-plugin-no-mistakes@0.119.0(@typescript-eslint/parser@8.77.0(@typescript/typescript6@6.0.2)(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))(supports-color@10.2.2)(tsrs@7.1.0))(@typescript/typescript6@6.0.2)(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2)):
     dependencies:
       '@csstools/css-tokenizer': 4.0.3
       eslint: 10.17.0(jiti@2.7.0)(supports-color@10.2.2)
@@ -31912,6 +31959,10 @@ snapshots:
   mdn-data@2.27.1: {}
 
   media-typer@1.1.0: {}
+
+  mediainfo.js@0.3.9:
+    dependencies:
+      yargs: 18.2.0
 
   merge-descriptors@2.0.0: {}
 

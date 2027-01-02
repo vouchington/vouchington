@@ -1,55 +1,50 @@
+import { isFeatureFlagEnabled } from '@services/feature-flags'
+import { conversionStatus, submitConversion } from './media-convert.mts'
 import { createHash } from 'node:crypto'
 import { write } from '@data-stores/psql'
 import { dispatchMediaUpload, type MediaInput } from './media-uploads.mts'
-import { readMediaObject, removeMediaObject, retainMediaObject } from './media-storage.mts'
+import {
+  purgeDerived,
+  readMediaObject,
+  removeMediaObject,
+  retainMediaObject,
+} from './media-storage.mts'
 import { getImagesWorkLimit } from './work-limits.mts'
 
-function matches(type: string, b: Buffer) {
-  if (b.length < 12) return false
-  const magic = b.toString('latin1', 0, 4)
-  const brand = b.toString('latin1', 8, 12)
-  if (type === 'audio/wav') return magic === 'RIFF' && brand === 'WAVE'
-  if (type === 'audio/mpeg') {
-    let i = 0
-    if (magic.startsWith('ID3')) {
-      const size = b.subarray(6, 10)
-      if (size.some(n => n > 127)) return false
-      i = 10 + size.reduce((n, value) => 128 * n + value, 0)
-    }
-    return (
-      b[i] === 255 &&
-      (b[i + 1]! & 246) === 242 &&
-      (b[i + 1]! & 24) !== 8 &&
-      (b[i + 2]! & 12) !== 12 &&
-      b[i + 2]! >> 4 > 0 &&
-      b[i + 2]! >> 4 < 15
-    )
-  }
-  if (b.toString('latin1', 4, 8) !== 'ftyp' || b.readUInt32BE(0) < 16 || b.length < 16) return false
-  if (type === 'audio/mp4') return brand === 'M4A '
-  if (type === 'video/quicktime') return brand === 'qt  '
-  return ['isom', 'iso2', 'iso5', 'iso6', 'mp41', 'mp42', 'avc1'].includes(brand)
-}
+import { mkdtemp, rm, open } from 'node:fs/promises'
+import { join } from 'node:path'
+import { tmpdir } from 'node:os'
+import { probeMedia } from './probe-media.mts'
 
 async function verify(id: string, input: MediaInput) {
-  const object = await readMediaObject(id)
-  const body = object.Body
-  const hash = createHash('sha256')
-  const prefix = Buffer.alloc(Math.min(input.content_length, 65536))
-  let length = 0
-  for await (const chunk of body) {
-    const bytes = Buffer.from(chunk)
-    if (length + bytes.length > input.content_length) return null
-    if (length < prefix.length) bytes.copy(prefix, length)
-    hash.update(bytes)
-    length += bytes.length
+  const dir = await mkdtemp(join(tmpdir(), 'upload-'))
+  try {
+    const path = join(dir, 'input')
+    const hash = createHash('sha256')
+    let length = 0
+    await using file = await open(path, 'wx', 0o600)
+    const { Body } = await readMediaObject(id)
+    for await (const chunk of Body) {
+      length += chunk.byteLength
+      if (length > input.content_length) return 'invalid_length'
+      hash.update(chunk)
+      await file.writeFile(chunk)
+    }
+    if (length !== input.content_length) return 'invalid_length'
+    const probe = await probeMedia(
+      path,
+      input.content_type,
+      getImagesWorkLimit('media_duration_seconds'),
+    )
+    return typeof probe === 'string' ? probe : { probe, digest: hash.digest() }
+  } finally {
+    await rm(dir, { recursive: true, force: true })
   }
-  return length === input.content_length && matches(input.content_type, prefix)
-    ? hash.digest()
-    : null
 }
 
 type Work = MediaInput & {
+  conversion_job_id: string | null
+  submitted_at: Date | null
   status: string
   user_id: string | null
   active: boolean
@@ -58,14 +53,18 @@ type Work = MediaInput & {
 export async function processMediaUpload(id: string) {
   const result = await write<Work>(
     `/* readMediaWork */
- SELECT m.status,m.user_id,m.content_length,m.content_type,u.id IS NOT NULL AS active,
+ SELECT m.submitted_at,m.conversion_job_id,m.status,m.user_id,m.content_length,m.content_type,u.id IS NOT NULL AS active,
  m.created_at < now()-interval '24 hours' AS expired
  FROM media_uploads m LEFT JOIN users u ON m.user_id=u.id AND u.deleted_at IS NULL WHERE m.id=$1`,
     [id],
   )
   const row = result.rows[0]
   if (!row) return
-  if (!row.active || row.status === 'deleted') {
+  const deleting = !row.active || row.status === 'deleted'
+  if (row.status === 'complete' && !deleting) return
+  if (row.submitted_at && !(await reconcileConversion(id, row, deleting))) return
+  if ((deleting || row.submitted_at) && !(await purgeDerived(id))) return
+  if (deleting) {
     await removeMediaObject(id)
     await write(
       `/* acknowledgeMediaRemoval */
@@ -79,30 +78,43 @@ export async function processMediaUpload(id: string) {
     )
     return
   }
-  if (row.status === 'complete') return
-  if (row.status === 'processing' && !row.expired) {
-    const digest = await verify(id, row)
-    if (digest) {
+  let reason = row.submitted_at ? 'conversion_failed' : 'expired'
+  if (row.status === 'processing' && !row.expired && !row.submitted_at) {
+    if (!(await isFeatureFlagEnabled('privateMediaUploads'))) return
+    const verified = await verify(id, row)
+    if (typeof verified === 'string') reason = verified
+    else {
+      if (!(await isFeatureFlagEnabled('privateMediaUploads'))) return
       await retainMediaObject(id)
-      const saved = await write(
-        `/* finishMediaUpload */ UPDATE media_uploads SET sha256=$2,status='complete',next_attempt_at=NULL
-       WHERE id=$1 AND status='processing' AND EXISTS (SELECT 1 FROM users WHERE users.id=media_uploads.user_id AND deleted_at IS NULL)`,
-        [id, digest],
+      // lock-reason: prevents: claiming a stale allow decision. Writer: copyright withholding or placement retirement.
+      // Release before contacting MediaConvert.
+      const claimed = await write(
+        `/* claimMediaConversion */ UPDATE media_uploads
+       SET submitted_at=date_trunc('milliseconds',now()),sha256=$2,next_attempt_at=now()+interval '10 minutes'
+       WHERE id=$1 AND status='processing' AND submitted_at IS NULL AND EXISTS
+       (SELECT 1 FROM users WHERE id=media_uploads.user_id AND deleted_at IS NULL)
+       AND EXISTS (
+         SELECT 1 FROM media_placements placement
+         JOIN media_delivery_registry_records decision
+           ON decision.placement_id=placement.id AND decision.placement_revision=placement.revision
+          AND decision.media_upload_id=media_uploads.id
+         WHERE placement.id=media_uploads.id AND placement.copyright_withheld_at IS NULL
+           AND placement.retired_at IS NULL AND decision.desired_state='allow'
+           AND decision.completed_at IS NOT NULL
+         FOR SHARE OF placement
+       )`,
+        [id, verified.digest],
       )
-      if (!saved.rowCount) {
-        const current = await write(
-          `/* checkMediaWinner */ SELECT id FROM media_uploads WHERE id=$1 AND status='complete'`,
-          [id],
-        )
-        if (!current.rowCount) await removeMediaObject(id)
-      }
+      if (!claimed.rowCount) return
+      const job = await submitConversion(id, verified.probe)
+      if (await recordConversion(id, job)) await processMediaUpload(id)
       return
     }
   }
   const failed = await write(
-    `/* failMediaUpload */ UPDATE media_uploads SET status='failed',next_attempt_at=now()+interval '10 minutes'
- WHERE id=$1 AND (status IN ('processing','failed') OR (status='pending' AND id < fn_min_uuidv7(now()-interval '1 hour')))`,
-    [id],
+    `/* failMediaUpload */ UPDATE media_uploads SET status='failed',sha256=NULL,failure_reason=coalesce(failure_reason,$2),next_attempt_at=now()+interval '10 minutes'
+ WHERE id=$1 AND submitted_at IS NOT DISTINCT FROM $3::timestamptz AND (status IN ('processing','failed') OR (status='pending' AND id < fn_min_uuidv7(now()-interval '1 hour')))`,
+    [id, reason, row.submitted_at],
   )
   if (failed.rowCount) {
     await removeMediaObject(id)
@@ -128,4 +140,31 @@ export async function recoverMediaUploads() {
     [limit],
   )
   await Promise.all(rows.map(row => dispatchMediaUpload(row.id)))
+}
+
+export async function recordConversion(id: string, job: string) {
+  const updated = await write(
+    `/* recordMediaJob */ UPDATE media_uploads SET conversion_job_id=$2,next_attempt_at=now()
+ WHERE id=$1 AND submitted_at IS NOT NULL AND (conversion_job_id IS NULL OR conversion_job_id=$2)
+ AND status IN ('processing','deleted','failed')`,
+    [id, job],
+  )
+  return Boolean(updated.rowCount)
+}
+
+// Cleanup is safe only after the provider has stopped writing. A successful
+// conversion for a live owner keeps the files and ends processing here.
+async function reconcileConversion(id: string, row: Work, deleting: boolean) {
+  if (!row.conversion_job_id) return row.expired
+  const state = await conversionStatus(row.conversion_job_id, deleting)
+  if (state === 'ERROR' || state === 'CANCELED') return true
+  if (state !== 'COMPLETE') return false
+  if (deleting || row.status !== 'processing') return true
+  await write(
+    `/* finishMediaConversion */ UPDATE media_uploads SET status='complete',conversion_job_id=NULL,submitted_at=NULL,next_attempt_at=NULL
+    WHERE id=$1 AND status='processing' AND conversion_job_id=$2 AND EXISTS
+    (SELECT 1 FROM users WHERE id=media_uploads.user_id AND deleted_at IS NULL)`,
+    [id, row.conversion_job_id],
+  )
+  return false
 }

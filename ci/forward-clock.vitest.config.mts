@@ -5,8 +5,8 @@ import { CLOCK_INCOMPATIBLE_TEST_GLOBS } from './forward-clock.mts'
 
 // The regular config with the clock-incompatible test files excluded from every project. The
 // `--exclude` flag only reaches the root config, and each project declares its own `exclude`, so
-// the globs are added to each project here. The run uses this file through `--config`. `bail: 0`
-// lists every failing test, where the base config stops after ten failures.
+// the globs are added to each project here. The Bun launchers import this configuration for
+// --forward-clock and run without the ordinary bail limit.
 const projects = (baseConfig.test?.projects ?? []).map(project => {
   if (typeof project !== 'object' || project === null || !('test' in project)) return project
   return {

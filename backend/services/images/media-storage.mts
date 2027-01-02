@@ -2,6 +2,8 @@ import {
   DeleteObjectCommand,
   DeleteObjectTaggingCommand,
   GetObjectCommand,
+  ListObjectsV2Command,
+  DeleteObjectsCommand,
   PutObjectCommand,
 } from '@aws-sdk/client-s3'
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner'
@@ -49,4 +51,22 @@ export function retainMediaObject(id: string) {
 /* no-mistakes: integration=aws */
 export function removeMediaObject(id: string) {
   return S3ImageUploadsClient.send(new DeleteObjectCommand(location(id)))
+}
+
+/* no-mistakes: integration=aws */
+export async function purgeDerived(id: string) {
+  const { Bucket } = location(id)
+  const { Contents, IsTruncated } = await S3ImageUploadsClient.send(
+    new ListObjectsV2Command({ Bucket, Prefix: `derived/${id}/`, MaxKeys: 100 }),
+  )
+  if (Contents?.length) {
+    const result = await S3ImageUploadsClient.send(
+      new DeleteObjectsCommand({
+        Bucket,
+        Delete: { Objects: Contents.map(({ Key }) => ({ Key })) },
+      }),
+    )
+    if (result.Errors?.length) throw new Error('Could not remove media outputs')
+  }
+  return !IsTruncated
 }

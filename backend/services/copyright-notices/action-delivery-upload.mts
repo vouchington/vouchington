@@ -36,6 +36,8 @@ export async function applyPrivateUploadAction(
   `)
   const placement = rows[0]
   const restore = legal.action === 'restore'
+  const alreadyApplied =
+    !restore && placement?.withheld && placement.revision === legal.expected_placement_revision + 1
   const unavailable = restore && placement?.retired
   const complete = (outcome: 'stale' | 'blocked' | 'completed', failureMessage?: string) =>
     completeCopyrightActionIntentInTransaction({
@@ -49,7 +51,8 @@ export async function applyPrivateUploadAction(
   if (
     !placement ||
     (!unavailable &&
-      (placement.retired || placement.revision !== legal.expected_placement_revision))
+      (placement.retired ||
+        (!alreadyApplied && placement.revision !== legal.expected_placement_revision)))
   ) {
     await complete('stale', 'Upload placement changed before the decision.')
     return commitCopyrightPreparationOutcome(query, 'stale')

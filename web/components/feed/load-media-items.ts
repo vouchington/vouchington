@@ -21,7 +21,7 @@ export async function loadMediaItems(
     ...(topics ? { topics } : {}),
     ...(filter?.references_visible ? { has_hacker_news_references: true } : {}),
     media_type: mediaType,
-    limit: readerPageSize(isInlineNewsReading(params)),
+    limit: await readerPageSize(isInlineNewsReading(params)),
   }
   const dataResult = await getRssFeedItems({
     searchParams: queryParams,

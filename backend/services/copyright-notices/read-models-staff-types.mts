@@ -130,12 +130,12 @@ export type CopyrightStaffCase = {
     delivery_attempt_count: number
   }>
   /**
-   * Unreviewed uploads that matched an image this case confirmed as infringing. Each is a prompt
+   * Unreviewed copies of an image or private upload this case confirmed as infringing. Each is a prompt
    * for staff to look, never a finding: the upload stays published whatever staff decide.
    */
   staydown_matches: Array<{
     id: string
-    /** The matching image; for an exact match, the registered image itself. */
+    /** Matching image ID, null for private uploads. */
     image_id: string | null
     media_upload_id: string | null
     registered_image_id: string | null

@@ -4,6 +4,7 @@ import {
   recordWebInteraction,
   recordPageView,
 } from '@services/analytics'
+import type { EventViewer } from '@services/analytics/event-viewer'
 import { resolveUtmSource } from '@ts-shared/utm'
 import type { AnalyticsEvent } from '@ts-shared/utils/analytics-event'
 import { addRecentlyViewed } from './add.mts'
@@ -26,8 +27,9 @@ export async function ingestEvents(
   userId: string | null,
   events: readonly AnalyticsEvent[],
   requestStartedAt: number,
+  client: EventViewer['client'],
 ): Promise<void> {
-  const viewer = { sessionId, userId: userId ?? undefined }
+  const viewer: EventViewer = { sessionId, userId: userId ?? undefined, client }
   const views = new Map<PageView['page_kind'], string[]>()
   for (const event of events) {
     switch (event.type) {

@@ -17,6 +17,8 @@ export function ListItemRow({ item }: ListItemRowProps) {
   const { read, setRead } = useReadBookmark(item.item_type, item.entity_id, item.is_read === true)
   return (
     <article
+      tabIndex={-1}
+      data-read-focus=''
       className='flex items-center gap-3 rounded-md border px-4 py-3 text-sm data-[read=true]:bg-muted/30 [&>button]:-my-3'
       data-pw='list-item-row'
       data-read={read || undefined}

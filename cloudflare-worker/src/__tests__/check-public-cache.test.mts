@@ -61,9 +61,15 @@ describe('deployed cache monitor', () => {
               },
             })
           : 'body'
-        return new Response(body, {
+        const moved = path === '/data-points'
+        return new Response(moved && !dropped ? null : body, {
+          status: moved ? 308 : path === '/unknown/missing-page' ? 404 : 200,
           headers: {
-            'content-type': path === '/api/v1/countries' ? 'application/json' : 'text/html',
+            ...(moved
+              ? { location: 'https://example.com/experiences' }
+              : {
+                  'content-type': path === '/api/v1/countries' ? 'application/json' : 'text/html',
+                }),
             ...(bot ? { 'x-voucha-bot-tier': 'unknown' } : {}),
             'x-voucha-cache': count && outcome === 'BYPASS' ? 'BYPASS' : 'DISPATCHED',
             'x-voucha-cache-result': dropped ? 'HIT' : count ? outcome : 'MISS',
@@ -72,7 +78,7 @@ describe('deployed cache monitor', () => {
       })
       const samples = await checkPublicCache(new URL('https://example.com'), send)
       expect(samples).toEqual(
-        ['explore', 'countries', 'home'].flatMap(route =>
+        ['explore', 'countries', 'home', 'missing', 'redirect'].flatMap(route =>
           ['anon', 'bot'].map(audience => ({
             audience,
             route,
@@ -82,7 +88,7 @@ describe('deployed cache monitor', () => {
           })),
         ),
       )
-      expect(send).toHaveBeenCalledTimes(12)
+      expect(send).toHaveBeenCalledTimes(20)
       expect(counts).toEqual(
         new Map([
           ['anon /explore', 2],
@@ -91,10 +97,41 @@ describe('deployed cache monitor', () => {
           ['bot /api/v1/countries', 2],
           ['anon /', 2],
           ['bot /', 2],
+          ['anon /unknown/missing-page', 2],
+          ['bot /unknown/missing-page', 2],
+          ['anon /data-points', 2],
+          ['bot /data-points', 2],
         ]),
       )
     },
   )
+
+  it.each([
+    ['missing', 200, ''],
+    ['missing', 401, ''],
+    ['redirect', 401, '/experiences'],
+    ['redirect', 307, '/experiences'],
+    ['redirect', 308, '/login'],
+    ['redirect', 308, 'https://private.example/experiences'],
+    ['redirect', 308, ''],
+  ] as const)('rejects %s with status %i and Location %s', async (route, status, location) => {
+    const samples = await checkPublicCache(
+      new URL('https://example.com'),
+      async () =>
+        new Response(null, {
+          status,
+          headers: { location, 'content-type': 'text/html', 'x-voucha-cache-result': 'HIT' },
+        }),
+    )
+    expect(
+      samples.find(sample => sample.route === route && sample.audience === 'anon'),
+    ).toMatchObject({
+      first: 'ERROR',
+      second: 'ERROR',
+      passed: false,
+    })
+    expect(JSON.stringify(samples)).not.toContain('private.example')
+  })
 
   it('rejects a private fill and an invalid operator URL', async () => {
     expect(
@@ -141,7 +178,7 @@ describe('deployed cache monitor', () => {
     [['--version'], 0, 'log', metadata.version, 0],
     [['--unknown'], 1, 'error', '--help', 0],
     [['https://example.com', 'extra'], 1, 'error', '--help', 0],
-    [['https://example.com'], 1, 'log', '"second":"ERROR"', 12],
+    [['https://example.com'], 1, 'log', '"second":"ERROR"', 20],
   ] as const)(
     'reports the result and exit status for %j',
     async (argv, status, stream, expected, requests) => {

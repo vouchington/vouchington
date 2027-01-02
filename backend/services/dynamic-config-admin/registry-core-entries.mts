@@ -6,6 +6,7 @@ import { admissionLimitRegistryEntries } from './registry-community-membership-e
 import { postContentLimitsRegistryEntry } from './registry-post-content-limits-entry.mts'
 import { userProductLimitsRegistryEntry } from './registry-user-product-limits-entry.mts'
 import { recaptchaConfig } from '@services/recaptcha/config'
+import { readerConfig, readerMaxValues } from '@services/rss-feed-items/reader-limits'
 import { requestClientInfoConfig } from '@services/request-client-info/config'
 import { defineDynamicConfigNamespace } from 'valkyries/dynamic-config'
 import { validateRequestSigningModeConfig } from './product-config-validators.mts'
@@ -76,6 +77,59 @@ export const coreDynamicConfigRegistryEntries = [
     },
   }),
   postContentLimitsRegistryEntry,
+  defineDynamicConfigNamespace({
+    namespace: 'reader-config',
+    label: 'Reader',
+    description: 'Controls page sizes, automatic loading and read tracking in the web reader.',
+    config: readerConfig,
+    access: { update_roles: ['developer'] },
+    fields: {
+      empty_page_limit: {
+        description: 'Consecutive empty pages before the reader waits for Load more.',
+        integer: true,
+        minValue: 1,
+        maxValue: readerMaxValues.empty_page_limit,
+      },
+      inline_page_size: {
+        description: 'Items per page with full article bodies.',
+        integer: true,
+        minValue: 1,
+        maxValue: readerMaxValues.inline_page_size,
+      },
+      compact_page_size: {
+        description: 'Items per page in compact view.',
+        integer: true,
+        minValue: 1,
+        maxValue: readerMaxValues.compact_page_size,
+      },
+      read_batch_size: {
+        description: 'Most read marks the inline reader sends in one request.',
+        integer: true,
+        minValue: 1,
+        maxValue: readerMaxValues.read_batch_size,
+      },
+      read_delay_ms: {
+        description: 'Milliseconds the inline reader waits to gather read marks before sending.',
+        integer: true,
+        minValue: 1,
+        maxValue: readerMaxValues.read_delay_ms,
+      },
+      scroll_window_ms: {
+        description:
+          'Milliseconds after a wheel, touch or arrow key in which a scroll counts as reading.',
+        integer: true,
+        minValue: 1,
+        maxValue: readerMaxValues.scroll_window_ms,
+      },
+      max_jump_percent: {
+        description:
+          'Largest move past the end of an article, as a percent of the screen height, that marks it read.',
+        integer: true,
+        minValue: 1,
+        maxValue: readerMaxValues.max_jump_percent,
+      },
+    },
+  }),
   userProductLimitsRegistryEntry,
   geminiBatchRegistryEntry,
 ]

@@ -18,7 +18,7 @@ if [[ "$RESULT" == healthy ]]; then
   exit 0
 fi
 
-body="Three failed pairs on the same signed-out route. $SAMPLES
+body="Three failed pairs on the same route and audience. $SAMPLES
 
 See docs/operations/cloudflare-worker-staging-auth.md and the Public cache reuse workflow."
 if [[ -n "$existing" ]]; then

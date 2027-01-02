@@ -19009,7 +19009,7 @@
     },
     "GET:/api/v1/content-limits": {
       "bodyKind": "content",
-      "hash": "731b62d9f725bd92c8c2ef2223cc899d8fbf2a633eb3a6f69ab09ca6249a81a2",
+      "hash": "e7402beafd25dc7f7fc88354aaed103b8387bad34375d48221b87dfb99b7573a",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "GET",
@@ -19047,6 +19047,57 @@
                 "required": true,
                 "schema": {
                   "type": "number"
+                }
+              },
+              "reader": {
+                "required": true,
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "compact_page_size": {
+                      "required": true,
+                      "schema": {
+                        "type": "number"
+                      }
+                    },
+                    "empty_page_limit": {
+                      "required": true,
+                      "schema": {
+                        "type": "number"
+                      }
+                    },
+                    "inline_page_size": {
+                      "required": true,
+                      "schema": {
+                        "type": "number"
+                      }
+                    },
+                    "max_jump_percent": {
+                      "required": true,
+                      "schema": {
+                        "type": "number"
+                      }
+                    },
+                    "read_batch_size": {
+                      "required": true,
+                      "schema": {
+                        "type": "number"
+                      }
+                    },
+                    "read_delay_ms": {
+                      "required": true,
+                      "schema": {
+                        "type": "number"
+                      }
+                    },
+                    "scroll_window_ms": {
+                      "required": true,
+                      "schema": {
+                        "type": "number"
+                      }
+                    }
+                  },
+                  "type": "object"
                 }
               },
               "review_experience_links_max_items": {
@@ -122082,7 +122133,7 @@
       "migratedFrom": ["backend/api/v1/content-limits/content-limits.mts"],
       "path": "/api/v1/content-limits",
       "responseSchema": {
-        "hash": "51dad9979b8e520df4ddda6a20d7a31ecabc9d2335f8b9f25a6f72cf7b782a82",
+        "hash": "df323729158f81eb7ee130edc930c7cfa0ae7eb89cdf182c368fa14475193957",
         "key": "native.content-limits.default"
       },
       "route": {

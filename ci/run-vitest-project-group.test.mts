@@ -45,12 +45,10 @@ describe('runVitestProjectGroup', () => {
     ])
     for (const project of backendCredentialedProjectNames) {
       expect(projectsForVitestGroup(project)).toEqual([project])
-      expect(vitestProjectGroupCommand(project, []).args).toEqual([
-        'vitest',
-        'run',
-        '--project',
-        project,
-      ])
+      expect(vitestProjectGroupCommand(project, [], {})).toEqual({
+        command: 'bun',
+        args: ['--no-env-file', 'ci/bun-project-group.mts', project],
+      })
     }
   })
 

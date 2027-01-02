@@ -57,6 +57,7 @@
     "@workers/crawl-embeds": "workspace:^",
     "@workers/emails": "workspace:^",
     "@workers/hacker-news": "workspace:^",
+    "@workers/media-events-sqs": "workspace:^",
     "@workers/memberships": "workspace:^",
     "@workers/psql": "workspace:^",
     "@workers/rss-feed-maintenance": "workspace:^",

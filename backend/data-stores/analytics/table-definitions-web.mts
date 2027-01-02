@@ -1,6 +1,13 @@
 import { BASE_COLUMNS, type AnalyticsTableDefinition } from './table-columns.mts'
 import type { AnalyticsTableName } from './tables.mts'
 
+/** Columns of {@link import('./table-records-web.mts').EventClientFields}. */
+const EVENT_CLIENT_COLUMNS = [
+  { name: 'client', type: 'string', required: false },
+  { name: 'platform', type: 'string', required: false },
+  { name: 'app_version', type: 'string', required: false },
+] as const
+
 export const WEB_TABLE_DEFINITIONS = {
   web_page_view: {
     columns: [
@@ -14,6 +21,7 @@ export const WEB_TABLE_DEFINITIONS = {
       { name: 'utm_medium', type: 'string', required: false },
       { name: 'utm_campaign', type: 'string', required: false },
       { name: 'utm_content', type: 'string', required: false },
+      ...EVENT_CLIENT_COLUMNS,
     ],
   },
   web_click: {
@@ -26,6 +34,7 @@ export const WEB_TABLE_DEFINITIONS = {
       { name: 'group_member_id', type: 'string', required: false },
       { name: 'session_id', type: 'string', required: false },
       { name: 'user_id', type: 'string', required: false },
+      ...EVENT_CLIENT_COLUMNS,
     ],
     knownDifferences: ['column-optional:page_id', 'column-optional:session_id'],
   },
@@ -42,6 +51,7 @@ export const WEB_TABLE_DEFINITIONS = {
       { name: 'filter_value', type: 'string', required: false },
       { name: 'session_id', type: 'string', required: true },
       { name: 'user_id', type: 'string', required: false },
+      ...EVENT_CLIENT_COLUMNS,
     ],
   },
   web_impression: {
@@ -54,6 +64,7 @@ export const WEB_TABLE_DEFINITIONS = {
       { name: 'position', type: 'int', required: true },
       { name: 'session_id', type: 'string', required: true },
       { name: 'user_id', type: 'string', required: false },
+      ...EVENT_CLIENT_COLUMNS,
     ],
   },
   auth_sessions: {

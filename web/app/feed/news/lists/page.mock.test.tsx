@@ -8,7 +8,16 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { FeedStyleProvider } from '@/lib/preferences/feed-style-context'
 import { FollowedListsSection } from './followed-lists-section'
 import FollowedListsPage, { generateMetadata } from './page'
+import { DEFAULT_READER_LIMITS } from '@ts-shared/utils/reader-limits'
 
+vi.mock(import('@/lib/reader-page-size'), () => ({
+  getReaderLimits: async () => ({
+    ...DEFAULT_READER_LIMITS,
+    empty_page_limit: 2,
+    inline_page_size: 4,
+    compact_page_size: 7,
+  }),
+}))
 vi.mock(import('@/lib/api/server/hacker-news-config'), () => ({
   getHackerNewsConfig: vi.fn<VitestLooseMock>().mockResolvedValue({ references_visible: false }),
 }))
@@ -37,14 +46,12 @@ async function renderSection(inline = false) {
 
 describe('News Lists continuation', () => {
   afterEach(() => {
-    vi.unstubAllEnvs()
     get.mockReset()
     createNavMock().reset()
     setClusterMockViewerId(null)
   })
 
   it('offers continuation without claiming the feed is empty at the configured bound', async () => {
-    vi.stubEnv('READER_EMPTY_PAGE_LIMIT', '2')
     get.mockResolvedValueOnce(listsPage([], 'a')).mockResolvedValueOnce(listsPage([], 'b'))
     expect((await generateMetadata()).title).toBeTruthy()
     const shell = render(
@@ -59,6 +66,9 @@ describe('News Lists continuation', () => {
     shell.unmount()
     const { container } = await renderSection()
     expect(get).toHaveBeenCalledTimes(2)
+    expect(get).toHaveBeenLastCalledWith('/api/v1/lists/feed', {
+      searchParams: { after: 'a', limit: 7 },
+    })
     expect(screen.getByRole('button', { name: 'Load more' })).toBeInTheDocument()
     expect(container.textContent).not.toContain('No items yet')
   })
@@ -75,7 +85,6 @@ describe('News Lists continuation', () => {
   })
 
   it('continues past hidden items to a comment with its root post links', async () => {
-    vi.stubEnv('READER_EMPTY_PAGE_LIMIT', '2')
     const hidden = listsPage(['article', 'post'], 'next')
     hidden.bookmarks = { article: { hide: true }, post: { hide: true } }
     const next = listsPage(['reply'])
@@ -111,7 +120,6 @@ describe('News Lists continuation', () => {
   })
 
   it('uses the inline page size and displays the full article body', async () => {
-    vi.stubEnv('READER_INLINE_PAGE_SIZE', '4')
     const page = listsPage(['article'])
     page.rss_feed_item_content_html = { article: '<p>Full text</p>' }
     get.mockResolvedValueOnce(page)

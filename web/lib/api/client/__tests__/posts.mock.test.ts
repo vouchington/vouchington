@@ -21,16 +21,13 @@ vi.mock(
 import { clientApi } from '../instance'
 import { fetchPostAncestors, fetchPost, fetchPostDescendants } from '../posts'
 import {
-  addPostRating,
   createCommunityPost,
   createLinkPost,
   createPost,
   deletePost,
-  deletePostRating,
   replacePostRatings,
   setPostImages,
   updatePost,
-  updatePostRating,
 } from '../post-mutations'
 
 const mockDelete = vi.mocked(clientApi.delete)
@@ -203,30 +200,6 @@ describe('posts client', () => {
       })
     })
 
-    it('posts a review rating', async () => {
-      const input = { topic_id: 'topic-1', rating: 4, order_index: 1 }
-      await expectApiWrapperCall({
-        mock: mockPost,
-        response: undefined,
-        call: async () => {
-          await addPostRating('post-1', input)
-        },
-        expectedArgs: ['/api/v1/posts/post-1/ratings', input],
-      })
-    })
-
-    it('patches a review rating', async () => {
-      const changes = { rating: 2, order_index: 0 }
-      await expectApiWrapperCall({
-        mock: mockPatch,
-        response: undefined,
-        call: async () => {
-          await updatePostRating('post-1', 'topic-1', changes)
-        },
-        expectedArgs: ['/api/v1/posts/post-1/ratings/topic-1', changes],
-      })
-    })
-
     it('replaces a review rating set in one request', async () => {
       const ratings = [{ topic_id: 'topic-1', rating: 4, order_index: 0 }]
       const expected_ratings = [{ topic_id: 'topic-1', rating: 3, order_index: 0 }]
@@ -235,17 +208,6 @@ describe('posts client', () => {
         response: undefined,
         call: () => replacePostRatings('post-1', ratings, expected_ratings),
         expectedArgs: ['/api/v1/posts/post-1/ratings', { ratings, expected_ratings }],
-      })
-    })
-
-    it('deletes a review rating', async () => {
-      await expectApiWrapperCall({
-        mock: mockDelete,
-        response: undefined,
-        call: async () => {
-          await deletePostRating('post-1', 'topic-1')
-        },
-        expectedArgs: ['/api/v1/posts/post-1/ratings/topic-1'],
       })
     })
 

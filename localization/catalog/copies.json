@@ -7957,6 +7957,7 @@
 {"descriptor":null,"id":"copy.shared.membershipStripeReview.unavailable"},
 {"descriptor":null,"id":"copy.shared.membershipStripeReview.unknown"},
 {"descriptor":null,"id":"copy.shared.messagesStart"},
+{"descriptor":null,"id":"copy.shared.moderation.approvalConflict"},
 {"descriptor":null,"id":"copy.shared.moderation.deletedCommunity"},
 {"descriptor":null,"id":"copy.shared.moderation.deletedContent"},
 {"descriptor":null,"id":"copy.shared.moderation.privateContent"},

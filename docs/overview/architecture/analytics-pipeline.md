@@ -42,6 +42,26 @@ whole batch, including page views, and those pages go missing from
 Readers behind one address share its allowance, so a busy office can reach it when no single reader
 would.
 
+The server adds `client`, `platform` and `app_version` to every reader event from the request's
+[client headers](request-client-info.md), so the website and the apps share the same tables. They are
+not part of the event body. The edge sets them for browser requests; the apps declare their own, so
+treat them as telemetry, not proof. They are null on rows written before the columns existed and on
+requests without valid client headers. Some of those rows came from the apps, so count null as
+unknown, never as web.
+
+To compare platforms:
+
+```sql
+SELECT
+  COALESCE(platform, 'unknown') AS platform,
+  COUNT(*) AS page_views,
+  COUNT(DISTINCT session_id) AS sessions
+FROM web_page_view
+WHERE event_date >= current_date - INTERVAL '7' DAY
+GROUP BY 1
+ORDER BY page_views DESC
+```
+
 Dropped events are counted in the CloudWatch metric `EventsRateLimited`, namespace
 `Voucha/Analytics`. No alarm watches it. If real readers are being dropped, raise
 `route-rate-limit-config.anon_beacon`, which needs no deploy.

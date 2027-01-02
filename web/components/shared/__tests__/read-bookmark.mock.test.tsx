@@ -5,55 +5,101 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createNavMock, navMockModule } from '@/test-helpers/next-navigation-mock'
 import {
   mockBookmarkEntity,
+  mockToastError,
   mockUnbookmarkEntity,
 } from '@/test-helpers/components/shared/entity-bookmark-button.mock-support'
-import { OpenedReadBookmark, MarkUnreadButton } from '../read-bookmark'
-import { UnreadFilter } from '../unread-filter'
-import { useReadBookmark } from '../use-read-bookmark'
-import { AuthContext } from '@/lib/auth/context'
-import { NewsItemCard } from '@/components/feed/news-item-card'
 import { makeRssFeedItem } from '@/test-helpers/api-responses'
+import { ListItemRow } from '@/components/lists/list-item-row'
+import { NewsItemCard } from '@/components/feed/news-item-card'
+import { OpenedReadBookmark } from '../read-bookmark'
+import { UnreadFilter } from '../unread-filter'
+import { AuthContext } from '@/lib/auth/context'
+import { toClientAuthUser } from '@/lib/auth/client-auth-user'
 
 const nav = createNavMock()
 vi.mock(import('next/navigation'), () => navMockModule)
+vi.mock(import('@/components/feed/news-item-card-header'), () => ({
+  NewsItemCardHeader: () => <header />,
+}))
 
 const viewer = {
   currentUser: { id: 'reader', roles: [], account_type: null },
   isAuthenticated: true,
 }
 
-function ListCopy() {
-  const { read, setRead } = useReadBookmark('post', 'post-a', false)
-  return (
-    <MarkUnreadButton
-      read={read}
-      onClear={() => setRead(false)}
-    />
-  )
-}
-
 describe('read bookmarks', () => {
-  beforeEach(() => nav.reset())
+  beforeEach(() => {
+    nav.reset()
+    vi.clearAllMocks()
+  })
 
-  it('synchronizes the open item with its list and lets the reader undo it', async () => {
+  it.each([
+    ['card', 0],
+    ['list row', 1],
+    ['detail view', 2],
+  ] as const)('keeps focus in the %s when all copies lose Mark unread', async (_, index) => {
     mockBookmarkEntity.mockResolvedValue({})
     mockUnbookmarkEntity.mockResolvedValue({})
     render(
       <AuthContext value={viewer}>
-        <ListCopy />
+        <NewsItemCard item={makeRssFeedItem({ id: 'article' })} />
+        <ListItemRow
+          item={{
+            __entity_type: 'list_item',
+            id: 'row',
+            list_id: 'list',
+            item_type: 'rss_feed_item',
+            entity_id: 'article',
+            order_index: 0,
+            created_at: '2025-01-01T00:00:00Z',
+            media_type: 'article',
+            entity_label: 'Saved article',
+          }}
+        />
+        <article
+          data-read-focus=''
+          tabIndex={-1}
+        >
+          <OpenedReadBookmark
+            type='rss_feed_item'
+            id='article'
+            initialRead={false}
+          />
+        </article>
+      </AuthContext>,
+    )
+    const buttons = await screen.findAllByRole('button', { name: 'Mark unread' })
+    expect(buttons).toHaveLength(3)
+    expect(mockBookmarkEntity).toHaveBeenCalledExactlyOnceWith('rss_feed_item', 'article', 'read')
+    const button = buttons[index]!
+    const container = button.closest('[data-read-focus]')
+    button.focus()
+    fireEvent.click(button)
+    await waitFor(() =>
+      expect(screen.queryAllByRole('button', { name: 'Mark unread' })).toHaveLength(0),
+    )
+    await waitFor(() => expect(container).toHaveFocus())
+    expect(mockUnbookmarkEntity).toHaveBeenCalledExactlyOnceWith('rss_feed_item', 'article', 'read')
+  })
+
+  it.each(['post', 'rss_feed_item'] as const)('skips %s writes during suspension', type => {
+    const currentUser = toClientAuthUser({
+      ...viewer.currentUser,
+      suspended_at: '2026-01-01T00:00:00Z',
+      suspended_reason: 'Private reason',
+    })
+    expect(currentUser).not.toHaveProperty('suspended_reason')
+    render(
+      <AuthContext value={{ ...viewer, currentUser }}>
         <OpenedReadBookmark
-          type='post'
-          id='post-a'
+          type={type}
+          id='item'
           initialRead={false}
         />
       </AuthContext>,
     )
-    const buttons = await screen.findAllByRole('button', { name: 'Mark unread' })
-    expect(buttons).toHaveLength(2)
-    expect(mockBookmarkEntity).toHaveBeenCalledExactlyOnceWith('post', 'post-a', 'read')
-    fireEvent.click(buttons[0]!)
-    await waitFor(() => expect(screen.queryAllByRole('button')).toHaveLength(0))
-    expect(mockUnbookmarkEntity).toHaveBeenCalledExactlyOnceWith('post', 'post-a', 'read')
+    expect(mockBookmarkEntity).not.toHaveBeenCalled()
+    expect(mockToastError).not.toHaveBeenCalled()
   })
 
   it('places Mark unread in a news card footer action row, and only there', () => {

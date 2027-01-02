@@ -7,6 +7,10 @@ const { mockGetCurrentUser, mockGetRssFeedItems } = vi.hoisted(() => ({
   mockGetRssFeedItems: vi.fn<VitestLooseMock>(),
 }))
 
+vi.mock(import('@/lib/reader-page-size'), () => ({
+  readerPageSize: async inline => (inline ? 6 : 17),
+}))
+
 vi.mock(import('@/lib/api/server/hacker-news-config'), () => ({
   getHackerNewsConfig: vi
     .fn<typeof import('@/lib/api/server/hacker-news-config').getHackerNewsConfig>()

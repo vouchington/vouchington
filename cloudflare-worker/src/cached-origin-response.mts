@@ -9,6 +9,7 @@ import {
 import { getCacheTtlSecondsForAudience, type CacheAudience } from './cache-policy.mts'
 import {
   INTERNAL_CACHE_VARY_HEADER,
+  SHORT_PUBLIC_STATUSES,
   VOUCHA_SAFE_SHARED_CACHE_VARY_TOKENS,
 } from './cache-headers.mts'
 import { WORKER_REQUEST_CONFIG } from './request-config.mts'
@@ -16,8 +17,6 @@ import { RSS_ROUTE_RE, type RouteTarget } from './routing.mts'
 import type { Env } from './types.mts'
 import { isHtmlResponse, isInvalidWebDocumentResponse } from './web-document-response.mts'
 import { isCachePlaceholderNonceValid } from './env-validation.mts'
-
-const SHORT_PUBLIC_STATUSES = [301, 302, 307, 308, 404, 410]
 
 export const finalizeCachedOriginResponse = async (
   originResponse: Response,

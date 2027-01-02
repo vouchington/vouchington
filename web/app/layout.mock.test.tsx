@@ -21,6 +21,7 @@ const { CONTENT_LIMITS } = vi.hoisted(() => ({
     review_experience_links_max_items: 5,
     copyright_claimant_targets_max: 6,
     follower_distribution_recipients_max: 7,
+    reader: { empty_page_limit: 5, inline_page_size: 10, compact_page_size: 25 },
   },
 }))
 vi.mock(import('@/lib/api/server/captcha-config'), () => ({

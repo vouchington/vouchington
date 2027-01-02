@@ -1,3 +1,4 @@
+import { loadCommunityForRead } from './community-read-helpers.mts'
 import { setAnonymousPublicCacheHeaders } from '../../cache-headers.mts'
 import app from '../../app.mts'
 import type { Context } from '@jongleberry/api-server'
@@ -7,12 +8,7 @@ import {
   requireAuth,
   validateRequestContract,
 } from '../../response-helpers.mts'
-import {
-  loadCommunityForViewer,
-  loadCommunityForModerator,
-  getPinnedPosts,
-  setPinnedPosts,
-} from '@services/communities'
+import { loadCommunityForModerator, getPinnedPosts, setPinnedPosts } from '@services/communities'
 
 app.route('/api/v1/communities/:idOrSlug/pinned-posts').get(async (ctx: Context) => {
   const currentUser = await getOptionalAuthAndRateLimit(
@@ -21,7 +17,7 @@ app.route('/api/v1/communities/:idOrSlug/pinned-posts').get(async (ctx: Context)
   )
   const { idOrSlug } = ctx.params as { idOrSlug: string }
 
-  const { community } = await loadCommunityForViewer(currentUser, idOrSlug)
+  const { community } = await loadCommunityForRead(ctx, currentUser, idOrSlug)
   validateRequestContract(ctx, 'GET:/api/v1/communities/:idOrSlug/pinned-posts', {
     path: ctx.params,
   })

@@ -11,7 +11,7 @@ when the content is the same for every type of user, signed in or not, and with 
 for authenticated responses whose content depends on the viewer; they do not choose a freshness
 duration. A Valkey cache key can be shared with signed-in users on the same test when writes
 invalidate the entry; list and search caches that only expire by TTL stay logged-out only. The
-Worker applies its audience and route policy before returning a cacheable response to the client.
+Worker applies its status, audience and route policy before returning a cacheable response to the client.
 Direct origin requests, including local development paths that bypass the Worker, receive the origin
 signal without an explicit freshness lifetime. A direct client must revalidate or apply its own HTTP
 caching policy rather than assume the edge lifetime.
@@ -24,7 +24,7 @@ caching policy rather than assume the edge lifetime.
   in one read. Feed, community, hostname, hostname URL and web searches cache result IDs and order.
   The origin loads current rows by ID when serving the page. Membership and ranking can lag until
   expiry even when an edit is already visible.
-- **CF Worker edge cache**: Freshness comes from the Worker's audience and route TTL policy.
+- **CF Worker edge cache**: Freshness comes from the Worker's status, audience and route policy.
   Anonymous readers may observe a cached response until it expires, including after a public post
   changes visibility. Requests must not query the origin merely to re-check whether cached posts
   are still public. Server-to-CDN `Cache-Tag` purging is reserved for legal removal obligations,
@@ -64,8 +64,12 @@ despite the per-request CSP nonce. What's still excluded from the edge cache:
   Gateway-minted session cookies are appended after the shared lookup, and their final response is
   no-store for browsers and downstream intermediaries. Cookie delivery does not bypass anonymous
   edge caching or change its lifetime.
-- **Non-2xx responses**: Only successful responses are cached; 4xx/5xx responses are also marked
-  no-store before returning to the client
+- **All 5xx and all 4xx except 404 and 410** stay out of the edge cache. On eligible shared
+  requests, 404, 410, 301, 302, 307 and 308 require explicit `Cache-Control: public` and the
+  usual storage checks. Visitors and crawlers share the same
+  [short edge lifetime](../infrastructure/cloudflare-worker/reference-caching.md#origin-eligibility-for-missing-pages-and-redirects).
+  A restored page can still appear missing until expiry. The Worker allows no stale reuse
+  during revalidation or on error. Actual edge reuse of 302, 307 and 308 remains unconfirmed.
 - **Write operations**: POST, PATCH, PUT, DELETE requests
 - **Private/personalized endpoints**: the route families in
   `cloudflare-worker/src/cache-route-policy.mts`, and any endpoint requiring authentication. A new
@@ -127,7 +131,7 @@ The [Worker dispatch decision](../../../cloudflare-worker/src/cache-dispatch-dec
 controls whether a request can look up shared bytes. A miss still needs a cacheable origin
 response. Conversely, an origin can return `public` on a request that bypassed the edge.
 
-- **Review detail, experience detail and mixed list HTML** are cached for signed-out visitors
+- **Review detail, experience detail and mixed list HTML** (200 responses) are cached for signed-out visitors
   and crawlers. A linked experience made private can remain visible on a cached review page
   at `/review/:slug`. The same applies to series previews in HTML and embedded page data.
   Visitor copies expire after 30 seconds with no stale serving. Crawler copies stay fresh

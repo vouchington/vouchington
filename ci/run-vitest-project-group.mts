@@ -1,4 +1,7 @@
 import { spawn } from 'node:child_process'
+import { statSync } from 'node:fs'
+import { matchesGlob, relative, resolve } from 'node:path'
+import { backendBudgetTestFiles } from '../test-helpers/vitest-config/backend-data-projects.mts'
 import { validateVitestCliTimeouts } from './vitest-cli-timeout-policy.mts'
 import { backendCredentialedProjectNames } from '../test-helpers/vitest-config/backend-credentialed-project-info.mts'
 import { toolingTestProjectNames } from '../test-helpers/vitest-config/tooling-project-registry.mts'
@@ -90,18 +93,51 @@ export function normalizeForwardedVitestArgs(args: readonly string[]): string[] 
 export function vitestProjectGroupCommand(
   group: string,
   forwardedArgs: readonly string[],
+  env = process.env,
 ): { command: string; args: string[] } {
   const args = normalizeForwardedVitestArgs(forwardedArgs)
   validateVitestCliTimeouts(args)
+  const projects = projectsForVitestGroup(group)
+  const bunArgs = localBunGroupArgs(group, args, env)
+  if (bunArgs) return { command: 'bun', args: bunArgs }
   return {
     command: './ci/with-node-test-options',
-    args: [
-      'vitest',
-      'run',
-      ...projectsForVitestGroup(group).flatMap(project => ['--project', project]),
-      ...args,
-    ],
+    args: ['vitest', 'run', ...projects.flatMap(project => ['--project', project]), ...args],
   }
+}
+
+// Only exact file paths can replace Vitest substring filtering safely. Preserve
+// Vitest-only options and callers that request a single combined reporter output.
+function localBunGroupArgs(
+  group: string,
+  args: readonly string[],
+  env: NodeJS.ProcessEnv,
+): string[] | undefined {
+  if (group === 'web-storybook' || env.VITEST_JUNIT_OUTPUT_FILE || env.VITEST_TIMINGS_REPORT_FILE)
+    return
+  const files: string[] = []
+  let coverage = env.VITEST_COVERAGE_ENABLED === 'true'
+  for (const arg of args) {
+    if (arg === '--coverage' || arg === '--coverage=true') {
+      coverage = true
+    } else {
+      if (arg.startsWith('-') || !statSync(arg, { throwIfNoEntry: false })?.isFile()) return
+      files.push(relative(process.cwd(), resolve(arg)))
+    }
+  }
+  // Only the full budget batch supports coverage.
+  if (
+    coverage &&
+    files.some(file => backendBudgetTestFiles.some(pattern => matchesGlob(file, pattern)))
+  )
+    return
+  return [
+    '--no-env-file',
+    'ci/bun-project-group.mts',
+    group,
+    ...(coverage ? ['--coverage'] : []),
+    ...files,
+  ]
 }
 
 interface RunDependencies {
@@ -114,8 +150,8 @@ export async function runVitestProjectGroup(
   forwardedArgs: readonly string[],
   dependencies: RunDependencies = {},
 ): Promise<{ code: number | null; signal: NodeJS.Signals | null }> {
-  const { command, args } = vitestProjectGroupCommand(group, forwardedArgs)
   const inheritedEnv = dependencies.env ?? process.env
+  const { command, args } = vitestProjectGroupCommand(group, forwardedArgs, inheritedEnv)
   const child = (dependencies.spawn ?? spawn)(command, args, {
     env: inheritedEnv,
     stdio: 'inherit',
@@ -148,7 +184,9 @@ export function propagateVitestChildCompletion(
 async function main(): Promise<void> {
   const [group, ...forwardedArgs] = process.argv.slice(2)
   if (group === undefined) {
-    throw new Error('Usage: node ci/run-vitest-project-group.mts <group> [--] [vitest args...]')
+    throw new Error(
+      'Usage: bun --no-env-file ci/run-vitest-project-group.mts <group> [--] [vitest args...]',
+    )
   }
   const result = await runVitestProjectGroup(group, forwardedArgs)
   propagateVitestChildCompletion(result)

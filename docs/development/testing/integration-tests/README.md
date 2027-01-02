@@ -6,7 +6,7 @@ Fetch-based full-stack (`integration-tests/web/`, project `web-integration`) and
 
 ## Run the API helpers
 
-CI runs the `web-api` project under Bun. The Node coordinator initializes data stores and the local AWS emulator once per shard. One Bun worker loads the project setup files, including the PostgreSQL scope guard, in Vitest config order.
+CI runs the `web-api` project under Bun. The Bun coordinator initializes data stores and the local AWS emulator once per shard. One Bun worker loads the project setup files, including the PostgreSQL scope guard, in Vitest config order.
 
 With the local test environment exported and the worktree database migrated, run one file from the repository root. Omit the file path for the full project.
 
@@ -14,4 +14,4 @@ With the local test environment exported and the worktree database migrated, run
 bun --no-env-file test-helpers/bun-test/run.mts web-api integration-tests/web-api/web-lib-api-helpers.test.mts
 ```
 
-Use `pnpm run test:web-api` for comparison with Vitest.
+Run `pnpm run test:web-api` locally with Bun. Use `pnpm exec vitest run --project web-api` for comparison with Vitest.

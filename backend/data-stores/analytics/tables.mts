@@ -1,6 +1,7 @@
 export * from './table-records.mts'
 export * from './table-records-pg.mts'
 export * from './table-records-crawler.mts'
+export * from './table-records-web.mts'
 
 import type { McpToolCallRecord } from './table-records-mcp.mts'
 import type { CrawlerRequestRecord } from './table-records-crawler.mts'
@@ -10,14 +11,16 @@ import type {
   QueueWorkerRecord,
   RssFeedProcessingRecord,
   AICallRecord,
-  WebPageViewRecord,
-  WebClickRecord,
-  WebInteractionRecord,
-  WebImpressionRecord,
   AuthSessionRecord,
   ContributionAdmissionRecord,
   ApiUsageRecord,
 } from './table-records.mts'
+import type {
+  WebPageViewRecord,
+  WebClickRecord,
+  WebInteractionRecord,
+  WebImpressionRecord,
+} from './table-records-web.mts'
 import type {
   PgQueryTimingRecord,
   PgPoolStatsRecord,

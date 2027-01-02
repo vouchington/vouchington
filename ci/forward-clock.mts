@@ -66,14 +66,14 @@ export function forwardClockMatrix(
 }
 
 /** The statement budget has its own database and uses the standalone batch runner. */
-export function projectArgsForJob(job: string): string[] {
+export function projectsForJob(job: string): string[] {
   const projects: string[] = []
   for (const [project, owner] of Object.entries(projectToJob())) {
     if (project === BUDGET_PROJECT) continue
     if (owner === job) projects.push(project)
   }
   if (projects.length === 0) throw new Error(`no Vitest projects are owned by ${job}`)
-  return projects.toSorted().flatMap(project => ['--project', project])
+  return projects.toSorted()
 }
 
 // The RSS fetch test calls the real example.com. Checking its TLS certificate against
@@ -85,8 +85,7 @@ export const CLOCK_INCOMPATIBLE_TEST_GLOBS = [
 // Each matrix artifact is flat, including projects whose names contain slashes.
 export function moduleReports() {
   const reports = new Map<string, string>()
-  for (const project of projectArgsForJob('test-backend-modules')) {
-    if (project === '--project') continue
+  for (const project of projectsForJob('test-backend-modules')) {
     const name = `${project.replaceAll('/', '-')}.junit.xml`
     if (reports.has(name)) throw new Error(`Duplicate forward-clock report: ${name}`)
     reports.set(name, project)
@@ -135,11 +134,9 @@ if (import.meta.main) {
     writeOutput('matrix', JSON.stringify(forwardClockMatrix(Number(argument))))
   } else if (command === 'modules' && argument !== undefined) {
     runForwardClockModules(argument)
-  } else if (command === 'project-args' && argument !== undefined) {
-    console.log(projectArgsForJob(argument).join(' '))
   } else {
     throw new Error(
-      'usage: node ci/forward-clock.mts matrix <backend-unit-shards> | modules <directory> | project-args <job>',
+      'usage: node ci/forward-clock.mts matrix <backend-unit-shards> | modules <directory>',
     )
   }
 }

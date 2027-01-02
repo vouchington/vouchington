@@ -21,6 +21,7 @@ export async function runStoreBatches(
   run = runWebChild,
   count: 2 | 3 = 2,
   shared = false,
+  forwardClock = false,
 ) {
   // With --parallel > 1 Bun 1.5 reuses modules but runs the shutdown hook
   // after every file, closing the shared pools. Give each process its own batch.
@@ -84,41 +85,56 @@ export async function runStoreBatches(
     return 0
   }
   // Claim a fixed slice before awaiting. Slow batches need not stall their
-  // siblings, but a failure stops new claims while active children drain.
+  // siblings. The weekly diagnostic collects failures from every batch, while
+  // ordinary CI stops issuing work after the first failure.
   let next = 0
   let stopped = false
+  function stop() {
+    stopped = true
+  }
   async function runNextBatches() {
+    let failed = 0
     while (!stopped && next < files.length) {
       const offset = next
       next += size
       try {
         const status = await batch(offset)
         if (status !== 0) {
-          stopped = true
-          return status
+          if (!forwardClock) stopped = true
+          failed ||= status
         }
       } catch (err) {
         stopped = true
         throw err
       }
     }
-    return 0
+    return failed
   }
-  const results = await Promise.allSettled(
-    Array.from({ length: shared ? count : 1 }, runNextBatches),
-  )
-  let status = 0
-  for (const result of results) {
-    if (result.status === 'rejected') throw result.reason
-    status ||= result.value
+  // runWebChild interrupts active children. Do not launch replacements on cancellation.
+  process.on('SIGINT', stop)
+  process.on('SIGTERM', stop)
+  try {
+    const results = await Promise.allSettled(
+      Array.from({ length: shared ? count : 1 }, runNextBatches),
+    )
+    let status = 0
+    for (const result of results) {
+      if (result.status === 'rejected') throw result.reason
+      status ||= result.value
+    }
+    return status
+  } finally {
+    process.off('SIGINT', stop)
+    process.off('SIGTERM', stop)
   }
-  return status
 }
 
 if (import.meta.main) {
   const [reports, count, ...files] = process.argv.slice(2)
   const shared = files[0] === '--shared'
   if (shared) files.shift()
+  const forwardClock = files[0] === '--forward-clock'
+  if (forwardClock) files.shift()
   if (!process.env.BUN_TEST_AWS_EMULATOR || !process.env.BUN_TEST_GCS_ENDPOINT || !files.length)
     throw new Error('Use the data-stores diagnostic to prepare services and select files')
   process.exitCode = await runStoreBatches(
@@ -127,5 +143,6 @@ if (import.meta.main) {
     runWebChild,
     storeWorkerCount(count),
     shared,
+    forwardClock,
   )
 }

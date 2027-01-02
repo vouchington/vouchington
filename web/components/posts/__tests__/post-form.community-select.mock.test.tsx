@@ -30,9 +30,6 @@ vi.mock(import('@/lib/api/client/post-mutations'), () => ({
   updatePost: vi.fn<VitestLooseMock>(),
   archivePost: vi.fn<VitestLooseMock>(),
   unarchivePost: vi.fn<VitestLooseMock>(),
-  addPostRating: vi.fn<VitestLooseMock>(),
-  updatePostRating: vi.fn<VitestLooseMock>(),
-  deletePostRating: vi.fn<VitestLooseMock>(),
   setPostImages: vi.fn<VitestLooseMock>(),
 }))
 vi.mock(import('../post-form/community-select'), () => ({

@@ -20,6 +20,16 @@ import {
 } from './tooling-test-runner.mts'
 
 describe('tooling test runner', () => {
+  it('uses the local Bun project group for ordinary tooling commands', () => {
+    expect(buildToolingTestArgs(['--', '--coverage'], {})).toEqual([
+      'bun',
+      '--no-env-file',
+      'ci/bun-project-group.mts',
+      'tooling',
+      '--coverage',
+    ])
+  })
+
   it('builds one Vitest invocation from the central project registry', () => {
     expect(buildToolingTestArgs(['--', '--bail=3', '--coverage'])).toEqual([
       'vitest',
@@ -76,7 +86,7 @@ describe('tooling test runner', () => {
     },
   )
 
-  it('SIGKILLs after a terminate-worker marker split around stdout', async () => {
+  it('allows quiet gaps between Bun projects but kills after a split terminate-worker marker', async () => {
     let now = 0
     const child = Object.assign(new EventEmitter(), {
       pid: 42,
@@ -106,10 +116,15 @@ describe('tooling test runner', () => {
     }
 
     const run = runToolingTestsWatched([], {}, deps)
+    child.stderr.emit('data', 'Ran 16 tests across 5 files. [2.31s]\n')
+    now += 31_000
+    interval?.()
+    expect(killed).toEqual([])
+    child.stderr.emit('data', 'Ran 3 tests across 2 files. [31.11s]\n')
     child.stderr.emit('data', 'Timeout terminating ')
     child.stdout.emit('data', 'progress\n')
     child.stderr.emit('data', 'forks worker\n')
-    now = TOOLING_HANG_GRACE_MS
+    now += TOOLING_HANG_GRACE_MS
     interval?.()
     expect(killed).toEqual([{ pid: 42, signal: 'SIGKILL' }])
     await expect(run).resolves.toEqual({ code: null, signal: 'SIGKILL' })

@@ -28,7 +28,7 @@ fi
 
 export VITEST_CI_REPORTERS=run
 if [ "$JOB" = test-backend-modules ]; then
-  exec node ci/forward-clock.mts modules "${VITEST_JUNIT_OUTPUT_FILE%.xml}"
+  exec bun --no-env-file ci/forward-clock.mts modules "${VITEST_JUNIT_OUTPUT_FILE%.xml}"
 fi
 
 if [ "$JOB" = test-web-api ]; then
@@ -46,12 +46,12 @@ if [ "$CI_SHARD" = budget ]; then
   # Run every budget file even after a test failure. Publish the completed reports before
   # propagating either a missing report or a failure during setup or teardown.
   project=backend-platform-stats-cache
-  files=$(node test-helpers/bun-test/platform-stats.mts --list)
+  files=$(bun --no-env-file test-helpers/bun-test/platform-stats.mts --list)
   test -n "$files"
   mapfile -t budget_files <<<"$files"
   mkdir -p coverage-bun
   status=0
-  node test-helpers/bun-test/platform-stats.mts --batch "coverage-bun/$project" --workers 1 || status=$?
+  bun --no-env-file test-helpers/bun-test/platform-stats.mts --batch "coverage-bun/$project" --workers 1 || status=$?
   export VITEST_TIMINGS_REPORT_FILE="coverage-bun/$project/timings.json"
   export VITEST_COVERAGE_ENABLED=false
   python3 "$GITHUB_WORKSPACE/.github/workflows/backend-unit/merge.py" 0 "$project" "${budget_files[@]}" || status=$?
@@ -62,19 +62,4 @@ if [ "$CI_SHARD" = budget ]; then
   exit "$status"
 fi
 
-read -r -a project_args <<<"$(node ci/forward-clock.mts project-args "$JOB")"
-shard_args=()
-case "$CI_SHARD" in
-  1/1) ;;
-  *) shard_args=(--shard "$CI_SHARD") ;;
-esac
-
-if [ "$JOB" = test-backend-unit ]; then
-  # Same worker split the regular backend-unit run uses.
-  export VITEST_BACKEND_MAX_WORKERS=3
-  unset VITEST_MAX_WORKERS
-fi
-
-# Date.now() reads the shifted CLOCK_REALTIME; the monotonic clock stays real so timers and
-# timeouts keep their real duration. The preload is exported above, before the migration.
-pnpm exec ./ci/with-node-test-options vitest run "${project_args[@]}" --config ci/forward-clock.vitest.config.mts "${shard_args[@]+"${shard_args[@]}"}"
+exec bun --no-env-file ci/forward-clock-unit.mts "$CI_SHARD" "$VITEST_JUNIT_OUTPUT_FILE"
