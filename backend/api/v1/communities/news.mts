@@ -108,7 +108,7 @@ app.route('/api/v1/communities/:idOrSlug/news').get(async (ctx: Context) => {
   const storyIds = [
     ...new Set(result.results.flatMap(r => (r.story_id !== null ? [r.story_id] : []))),
   ]
-  // Nothing below awaits: each lookup streams as it settles, and only its dependents wait for it.
+  // Each lookup starts once its inputs are ready and streams as it settles.
   const storiesPromise = cachePublicNews
     ? getStoriesCached({ storyIds })
     : getStoriesByIdBatch(storyIds)
@@ -174,6 +174,13 @@ app.route('/api/v1/communities/:idOrSlug/news').get(async (ctx: Context) => {
       const election_votes = electionVotesMapToRecord(votesMap)
       return Object.keys(election_votes).length > 0 ? election_votes : undefined
     })
+  }
+
+  if (cachePublicNews) {
+    // A failure after streaming starts cuts off a response already marked public, so these fail
+    // before the headers are sent. The other lookups need handlers in case one of these rejects.
+    void Promise.allSettled(Object.values(output))
+    await Promise.all([storiesPromise, storyMemberPages, storyPostIds])
   }
 
   ctx.setType('json')
