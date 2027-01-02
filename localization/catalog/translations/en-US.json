@@ -6338,7 +6338,7 @@
 {"id":"copy.native.swift.membership.selectSku","value":"Select SKU"},
 {"id":"copy.native.swift.membership.selectedUser","value":"Selected user"},
 {"id":"copy.native.swift.membership.skuPriceSummary","value":"{sku} · {price}"},
-{"id":"copy.native.swift.membership.startingAt","value":"{price} starting at"},
+{"id":"copy.native.swift.membership.startingAt","value":"Starting at {price}"},
 {"id":"copy.native.swift.membership.submitting","value":"Granting..."},
 {"id":"copy.native.swift.membership.user","value":"User"},
 {"id":"copy.native.swift.moderationAppeals.actionAccessibility","value":"{action} appeal {id}"},
