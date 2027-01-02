@@ -19,10 +19,11 @@ export async function getStoryPostRelatedUrlProjectionPrefix(
   query?: TransactionQuery,
 ): Promise<SourceRow[]> {
   const statement = `/* getStoryPostRelatedUrlProjectionPrefix */
-    SELECT items.id, items.url_id, urls.url
+    SELECT items.id, items.url_id,
+      -- A join here lets a one-row estimate read the whole story before LIMIT applies.
+      (SELECT urls.url FROM urls WHERE urls.id = items.url_id) AS url
     -- Item ids may predate the story, so this walk is story_id plus id, not a time bound.
     FROM rss_feed_items items
-    JOIN urls ON urls.id = items.url_id
     WHERE items.story_id = $1 AND items.deleted_at IS NULL AND items.id <= $2
     -- deleted_at is NULL for every admitted row, so this is item-id order on
     -- idx_rss_feed_items__story_id__deleted_at__id.
