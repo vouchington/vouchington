@@ -1,3 +1,4 @@
+import { domainMcpResultCases } from './native-mcp-domain-result-cases.mts'
 import { copyrightMcpResultCases } from './native-mcp-copyright-result-cases.mts'
 import { hackerNewsMcpResultCases } from './native-mcp-hacker-news-result-cases.mts'
 import {
@@ -40,6 +41,7 @@ export const financialMcpResultCases: readonly McpResultFixtureCase[] = [
 ]
 
 export const nativeMcpResultCases = [
+  ...domainMcpResultCases,
   ...financialMcpResultCases,
   ...optionMcpResultCases,
   ...hackerNewsMcpResultCases,

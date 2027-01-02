@@ -5682,6 +5682,8 @@
 {"id":"copy.native.mcpFacts.counts.hostnames","value":"Hostnames"},
 {"id":"copy.native.mcpFacts.counts.publicPosts","value":"Public posts"},
 {"id":"copy.native.mcpFacts.counts.trustedHostnames","value":"Trusted hostnames"},
+{"id":"copy.native.mcpFacts.domain.title","value":"Domain trust"},
+{"id":"copy.native.mcpFacts.domain.weightedScore","value":"Weighted score"},
 {"id":"copy.native.mcpFacts.financialProfile.cardsOpened24m","value":"Cards opened (24 months)"},
 {"id":"copy.native.mcpFacts.financialProfile.creditScoreRange","value":"Credit score range"},
 {"id":"copy.native.mcpFacts.financialProfile.empty","value":"No financial profile"},
