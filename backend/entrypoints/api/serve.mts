@@ -2,7 +2,10 @@
 import { hackerNewsVisibilityConfig } from '@services/urls/hacker-news-visibility-config'
 import { getTurnstileSecretKey, isTurnstileTestSecretKey } from '@services/captcha/secret-keys'
 import app from './index.mts'
-import { enforceCaptchaBootGuards } from './boot-guards.mts'
+import {
+  shouldRejectSkipCaptchaVerification,
+  shouldRejectTurnstileTestSecret,
+} from './boot-guards.mts'
 import dashboardApp from './glidemq-dashboard.mts'
 import http from 'node:http'
 import onError, { flushSentry, onFatalError } from '@modules/on-error'
@@ -30,11 +33,27 @@ enableApiEgressGuardrail()
 /* v8 ignore next -- production bootstrap side effect; this module runs only in the real API process and is never imported by unit tests. */
 apiEgressProxyTransport.setRoutingResolver(isApiEgressProxyEnabled)
 
-enforceCaptchaBootGuards({
-  turnstileSecretKey: getTurnstileSecretKey(),
-  isTestSecretKey: isTurnstileTestSecretKey,
-  exitWithFailure,
-})
+// On a deployed environment (staging or production), the Turnstile secret must be a real key —
+// never any of Cloudflare's public test secrets (always-pass, always-fail, token-already-spent).
+// Dev/test fall back to the always-pass test secret automatically (see @services/captcha).
+if (shouldRejectTurnstileTestSecret(getTurnstileSecretKey(), isTurnstileTestSecretKey)) {
+  /* v8 ignore next 4 -- fatal deployed-only bootstrap guard exits the process. */
+  console.error(
+    'FATAL: CLOUDFLARE_TURNSTILE_SECRET_KEY is unset, blank, or a public Cloudflare test secret on a deployed environment. Set a real Cloudflare Turnstile secret key.',
+  )
+  exitWithFailure()
+}
+
+// SKIP_CAPTCHA_VERIFICATION disables Turnstile verification for tests/integration. It must never
+// be set on a deployed environment, where it would let bots bypass CAPTCHA on every protected
+// endpoint.
+/* v8 ignore next 5 -- fatal deployed-only bootstrap guard exits the process. */
+if (shouldRejectSkipCaptchaVerification()) {
+  console.error(
+    'FATAL: SKIP_CAPTCHA_VERIFICATION must not be set on a deployed environment. Unset it to enforce Turnstile verification.',
+  )
+  exitWithFailure()
+}
 
 const PORT = Number(process.env.PORT) || 3000
 const DASHBOARD_PREFIX = '/admin/mq-dashboard'
@@ -82,7 +101,7 @@ const server = http.createServer(
   handleApiRequest,
 )
 
-registerProductionApiShutdownCallbacks(server)
+registerProductionApiShutdownCallbacks(server, { log: message => console.log(message) })
 
 // Catch errors that escape route/middleware handlers so they still reach Sentry
 // (e.g. errors thrown in unawaited async work or timer callbacks).

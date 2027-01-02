@@ -1,6 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { sentryCaptureExceptionMock } from '@voucha/test-helpers/vitest.setup.sentry-mock'
-import { isTurnstileAlwaysApprove, turnstileConfig } from './config.mts'
+import { logger } from '@ts-shared/utils/logger'
+import {
+  isTurnstileAlwaysApprove,
+  logTurnstileAlwaysApproveSkip,
+  turnstileConfig,
+} from './config.mts'
 import {
   deleteDynamicConfigFieldsForTest,
   overrideDynamicConfigFieldsForTest,
@@ -16,6 +21,22 @@ describe('turnstile-config', () => {
   it('defaults to approval on staging after a flush', () => {
     expect(isTurnstileAlwaysApprove({ ENVIRONMENT: 'staging' })).toBe(true)
     expect(isTurnstileAlwaysApprove({ ENVIRONMENT: 'production' })).toBe(false)
+  })
+
+  it('logs the staging always-approve skip once', () => {
+    vi.stubEnv('NODE_ENV', 'production')
+    const info = vi.spyOn(logger, 'info').mockImplementation(() => {})
+
+    logTurnstileAlwaysApproveSkip()
+    logTurnstileAlwaysApproveSkip()
+
+    expect(info.mock.calls).toEqual([
+      [
+        'Turnstile always-approve skip is active',
+        { namespace: 'turnstile-config', environment: 'staging' },
+      ],
+    ])
+    info.mockRestore()
   })
 
   it('honors boolean true only on staging', () => {

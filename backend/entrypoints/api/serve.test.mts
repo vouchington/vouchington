@@ -2,7 +2,6 @@ import { describe, expect, it, vi } from 'vitest'
 import http from 'node:http'
 import { Socket } from 'node:net'
 import { drainApiTraffic, registerProductionApiShutdownCallbacks } from './shutdown.mts'
-import { logger } from '@ts-shared/utils/logger'
 
 type AsyncCallback = () => Promise<void>
 
@@ -79,29 +78,6 @@ describe('api serve shutdown callbacks', () => {
 
     expect(addShutdownCallback).toHaveBeenCalledOnce()
     await expect(addShutdownCallback.mock.calls[0]![0]()).rejects.toThrow(closeError)
-  })
-})
-
-describe('api shutdown logging', () => {
-  it('reports shutdown progress through the shared logger by default', async () => {
-    const info = vi.spyOn(logger, 'info').mockImplementation(() => {})
-    let drainCallback: AsyncCallback | undefined
-
-    registerProductionApiShutdownCallbacks(http.createServer(), {
-      addShutdownCallback: () => 1,
-      addDrainCallback: callback => {
-        drainCallback = callback
-        return 2
-      },
-      beginNativeShutdown: () => {},
-      waitForNativeDrain: () => Promise.resolve(),
-    })
-    await drainCallback!()
-
-    expect(info.mock.calls).toEqual([
-      ['API Server: draining native addon work...'],
-      ['API Server: native addon work drained.'],
-    ])
   })
 })
 

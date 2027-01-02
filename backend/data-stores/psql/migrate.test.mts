@@ -5,6 +5,7 @@ import { join } from 'node:path'
 
 import pg from 'pg'
 import { describe, expect, it, vi } from 'vitest'
+import { logger as sharedLogger } from '@ts-shared/utils/logger'
 import { stringFromUnknown } from '@ts-shared/utils/string-from-unknown'
 
 import { createMigrationPlatformFixture } from '@voucha/test-helpers/migration-platform'
@@ -19,6 +20,7 @@ import {
   applyAllMigrations,
   FIXED_MIGRATION_MODULES,
   runAllMigrations,
+  runConfigDriven,
   runMigrations,
   runViews,
 } from './migrate.mts'
@@ -79,6 +81,23 @@ describe('applyAllMigrations', () => {
     } finally {
       consoleError.mockRestore()
       vi.unstubAllEnvs()
+    }
+  })
+
+  it('logs each config-driven migration through the shared logger by default', async () => {
+    const info = vi.spyOn(sharedLogger, 'info').mockImplementation(() => {})
+    try {
+      await runConfigDriven({ writer: makeMigrationWriter([]) })
+
+      expect(info.mock.calls.length).toBeGreaterThan(0)
+      for (const [message, fields] of info.mock.calls) {
+        expect(message).toBe('Database migration output')
+        expect(fields).toEqual({
+          detail: expect.stringMatching(/^Config-driven migration .+ complete!$/),
+        })
+      }
+    } finally {
+      info.mockRestore()
     }
   })
 

@@ -1,9 +1,7 @@
 import { assertBackendSessionJwtConfiguration } from '@services/jwt-session/configuration'
 import { isTurnstileTestSecretKey } from '@services/captcha/secret-keys'
-import { describe, expect, it, vi } from 'vitest'
-import { logger } from '@ts-shared/utils/logger'
+import { describe, expect, it } from 'vitest'
 import {
-  enforceCaptchaBootGuards,
   shouldRejectSkipCaptchaVerification,
   shouldRejectPlaywrightTest,
   shouldRejectTurnstileTestSecret,
@@ -98,41 +96,6 @@ describe('shouldRejectSkipCaptchaVerification', () => {
   it('allows a deployed environment when SKIP_CAPTCHA_VERIFICATION is unset', () => {
     expect(shouldRejectSkipCaptchaVerification({ ENVIRONMENT: 'staging' })).toBe(false)
     expect(shouldRejectSkipCaptchaVerification({ ENVIRONMENT: 'production' })).toBe(false)
-  })
-})
-
-describe('enforceCaptchaBootGuards', () => {
-  it('logs and exits once for each unsafe setting of a deployed process', () => {
-    const error = vi.spyOn(logger, 'error').mockImplementation(() => {})
-    const exitWithFailure = vi.fn<() => void>()
-
-    enforceCaptchaBootGuards({
-      turnstileSecretKey: ALWAYS_PASS_TEST_SECRET,
-      isTestSecretKey: isTurnstileTestSecretKey,
-      exitWithFailure,
-      env: { ENVIRONMENT: 'staging', SKIP_CAPTCHA_VERIFICATION: 'true' },
-    })
-
-    expect(error.mock.calls).toEqual([
-      [expect.stringContaining('CLOUDFLARE_TURNSTILE_SECRET_KEY')],
-      [expect.stringContaining('SKIP_CAPTCHA_VERIFICATION')],
-    ])
-    expect(exitWithFailure).toHaveBeenCalledTimes(2)
-  })
-
-  it('stays quiet when the deployed settings are safe', () => {
-    const error = vi.spyOn(logger, 'error').mockImplementation(() => {})
-    const exitWithFailure = vi.fn<() => void>()
-
-    enforceCaptchaBootGuards({
-      turnstileSecretKey: 'a-real-secret-key',
-      isTestSecretKey: isTurnstileTestSecretKey,
-      exitWithFailure,
-      env: { ENVIRONMENT: 'staging' },
-    })
-
-    expect(error).not.toHaveBeenCalled()
-    expect(exitWithFailure).not.toHaveBeenCalled()
   })
 })
 
