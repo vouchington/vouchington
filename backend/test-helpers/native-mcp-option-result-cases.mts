@@ -29,6 +29,35 @@ const feedResult = {
 /** Synthetic service-shaped facts validated against each real selected catalog contract. */
 export const optionMcpResultCases: readonly McpResultFixtureCase[] = [
   {
+    id: 'native.mcp.read-reference-data.countries',
+    tool: 'read_reference_data',
+    arguments: { option: 'countries', arguments: {} },
+    structuredContent: {
+      success: true,
+      results: [
+        { id: 1, code: 'CA', name: 'Canada' },
+        { id: 2, code: 'JP', name: 'Japan' },
+      ],
+    },
+  },
+  {
+    id: 'native.mcp.read-reference-data.currencies',
+    tool: 'read_reference_data',
+    arguments: { option: 'currencies', arguments: {} },
+    structuredContent: {
+      success: true,
+      results: [
+        { code: 'aud', minor_unit_exponent: 2 },
+        { code: 'cad', minor_unit_exponent: 2 },
+        { code: 'eur', minor_unit_exponent: 2 },
+        { code: 'gbp', minor_unit_exponent: 2 },
+        { code: 'jpy', minor_unit_exponent: 0 },
+        { code: 'usd', minor_unit_exponent: 2 },
+      ],
+      page_info: pageInfo,
+    },
+  },
+  {
     id: 'native.mcp.read-my-profile.bio',
     tool: 'read_my_profile',
     arguments: { option: 'bio', arguments: {} },
