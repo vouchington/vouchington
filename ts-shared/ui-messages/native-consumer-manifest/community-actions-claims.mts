@@ -26,6 +26,26 @@ export const COMMUNITY_ACTIONS_CLAIMS = [
     consumers: ['dotnet', 'swift'],
     pending: true,
   },
+  {
+    key: 'extracted.communities.communityProxyBookmarkButton.virtuallyFollow_724e5f77',
+    consumers: ['dotnet', 'swift'],
+    pending: true,
+  },
+  {
+    key: 'extracted.communities.communityProxyBookmarkButton.virtuallyFollowing_1b649994',
+    consumers: ['dotnet', 'swift'],
+    pending: true,
+  },
+  {
+    key: 'extracted.communities.communityProxyBookmarkButton.virtuallyMute_430f0cea',
+    consumers: ['dotnet', 'swift'],
+    pending: true,
+  },
+  {
+    key: 'extracted.communities.communityProxyBookmarkButton.virtuallyMuting_e4a9fdad',
+    consumers: ['dotnet', 'swift'],
+    pending: true,
+  },
   { key: 'native.dotnet.community.communityNameLength', consumers: ['dotnet'] },
   { key: 'native.dotnet.community.communityNameWords', consumers: ['dotnet'] },
   { key: 'native.dotnet.community.communitySlugInvalid', consumers: ['dotnet'] },
@@ -107,5 +127,20 @@ export const COMMUNITY_ACTIONS_CLAIMS = [
   { key: 'native.swift.communityStatus.updatedMember', consumers: ['swift'] },
   { key: 'native.swift.communityStatus.updatedPinnedPosts', consumers: ['swift'] },
   { key: 'native.swift.communityStatus.updatedVacation', consumers: ['swift'] },
+  {
+    key: 'shared.feedEmpty.communityFollows',
+    consumers: ['dotnet', 'swift'],
+    pending: true,
+  },
+  {
+    key: 'shared.feedEmpty.communityMutes',
+    consumers: ['dotnet', 'swift'],
+    pending: true,
+  },
+  {
+    key: 'shared.feedEmpty.followCommunities',
+    consumers: ['dotnet', 'swift'],
+    pending: true,
+  },
   { key: 'shared.membership.joinApprovedOnly', consumers: ['dotnet', 'swift'], pending: true },
 ] as const satisfies readonly NativeConsumerManifestEntry[]
