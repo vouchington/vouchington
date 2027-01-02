@@ -19,6 +19,8 @@ export interface MembershipPurchaseIntentResponseBody {
           product_id: string
           base_plan_id: string | null
           offer_id: string | null
+          replacement_mode: 'with_time_proration' | 'deferred' | null
+          previous_product_id: string | null
           obfuscated_account_id: string
         }
       | { kind: 'microsoft_store'; product_id: string; sku_id: string | null }

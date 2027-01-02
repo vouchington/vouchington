@@ -157,13 +157,18 @@ describe('membership purchase intents and verifications', () => {
   })
 
   it('keeps distinct purchase launches when two keys race', async () => {
+    const applicationId = `fixture.${randomUUID()}`
+    vi.stubEnv('GOOGLE_PLAY_APPLICATION_ID', applicationId)
+    onTestFinished(() => {
+      vi.unstubAllEnvs()
+    })
     const concurrentUser = await createTestUser()
     const sku = await createTestSku({ provider_environment: 'test' })
     await createTestNativeMembershipProviderProduct({
       membershipProductId: sku.id,
       provider: 'google_play',
       environment: 'test',
-      applicationId: 'ai.voucha.android',
+      applicationId,
       providerProductId: `voucha.plus.monthly.${randomUUID()}`,
     })
     const restore = overrideDynamicConfigFieldsForTest(membershipBillingControls, {

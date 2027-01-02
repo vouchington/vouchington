@@ -18,11 +18,14 @@ export async function insertPurchaseIntent(
     WITH inserted AS (
       INSERT INTO membership_purchase_intents (
         user_id, idempotency_key, request_fingerprint, membership_provider_product_id,
-        membership_product_id, membership_provider_context_id
+        membership_product_id, membership_provider_context_id, play_product_id, play_base_plan_id, play_offer_id
       )
       SELECT ${options.userId}::UUID AS user_id, ${options.idempotencyKey}::UUID AS idempotency_key,
         ${fingerprint}, mapping.id,
-        product.id, mapping.membership_provider_context_id
+        product.id, mapping.membership_provider_context_id,
+        CASE WHEN context.provider = 'google_play' THEN mapping.provider_product_id END,
+        CASE WHEN context.provider = 'google_play' THEN mapping.base_plan_id END,
+        CASE WHEN context.provider = 'google_play' THEN mapping.offer_id END
       FROM membership_products product
       INNER JOIN membership_provider_products mapping ON mapping.membership_product_id = product.id
       INNER JOIN membership_provider_contexts context
@@ -40,6 +43,12 @@ export async function insertPurchaseIntent(
         AND context.environment = ${providerContext.environment}
         AND context.application_id = ${providerContext.applicationId}
         AND mapping.retired_at IS NULL
+        AND (context.provider <> 'google_play' OR NOT EXISTS (
+          SELECT 1 FROM membership_provider_products other
+          WHERE other.membership_product_id = product.id
+            AND other.membership_provider_context_id = context.id
+            AND other.retired_at IS NULL AND other.id <> mapping.id
+        ))
       ORDER BY user_id ASC NULLS LAST, idempotency_key ASC NULLS LAST, mapping.id DESC
       LIMIT 1
       ON CONFLICT DO NOTHING
@@ -53,6 +62,7 @@ export async function insertPurchaseIntent(
       inserted.provider_checkout_url, inserted.launched_at, inserted.failed_at,
       inserted.failure_code, inserted.expires_at, inserted.expired_at,
       mapping.provider_product_id, mapping.base_plan_id, mapping.offer_id,
+      NULL::text AS replacement_mode, NULL::text AS previous_product_id,
       mapping.sku_id, product.plan, TRUE AS on_sale
     FROM inserted
     INNER JOIN membership_provider_products mapping ON mapping.id = inserted.membership_provider_product_id

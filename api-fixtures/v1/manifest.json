@@ -107360,7 +107360,7 @@
     },
     "POST:/api/v1/membership-purchase-intents": {
       "bodyKind": "content",
-      "hash": "a9ae72b3aa0a68df5ace862cfee0e178847440acafc885e9d8bd64d36e6a436d",
+      "hash": "84a2dbd96b2e2100d41cf25c6e415b1e2d6925bd19e60fd01f4ddd3de6031f18",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "POST",
@@ -107477,10 +107477,43 @@
                       ]
                     }
                   },
+                  "previous_product_id": {
+                    "required": true,
+                    "schema": {
+                      "type": "union",
+                      "variants": [
+                        {
+                          "type": "null"
+                        },
+                        {
+                          "type": "string"
+                        }
+                      ]
+                    }
+                  },
                   "product_id": {
                     "required": true,
                     "schema": {
                       "type": "string"
+                    }
+                  },
+                  "replacement_mode": {
+                    "required": true,
+                    "schema": {
+                      "type": "union",
+                      "variants": [
+                        {
+                          "type": "null"
+                        },
+                        {
+                          "type": "literal",
+                          "value": "with_time_proration"
+                        },
+                        {
+                          "type": "literal",
+                          "value": "deferred"
+                        }
+                      ]
                     }
                   }
                 },
@@ -129565,8 +129598,62 @@
         "provider": "google_play"
       },
       "responseSchema": {
-        "hash": "a5c680112db406e14387c07836636f0fd03becc797c8d1c18bfcb457f3a73daf",
+        "hash": "12fc4a931dbf618082fa9de11123756fc812d6a6d5e995ec8a27bb925a4f2dcc",
         "key": "native.memberships.purchase-intent.google.default"
+      },
+      "route": {
+        "routeTemplate": "/api/v1/membership-purchase-intents"
+      },
+      "source": {
+        "caseFile": "backend/test-helpers/api-fixtures/native-membership-cases.mts"
+      },
+      "status": 201
+    },
+    {
+      "auth": "fixture-user",
+      "backendResponseContractKey": "POST:/api/v1/membership-purchase-intents",
+      "bodyFile": "responses/native.memberships.purchase-intent.google.upgrade.json",
+      "consumers": ["swift-core", "swift-ui", "dotnet-core"],
+      "id": "native.memberships.purchase-intent.google.upgrade",
+      "method": "POST",
+      "migratedFrom": ["predecessor-issue#7880"],
+      "path": "/api/v1/membership-purchase-intents",
+      "pending": true,
+      "requestBody": {
+        "idempotency_key": "00000000-0000-7000-8000-000000000821",
+        "product_id": "00000000-0000-7000-8000-000000000702",
+        "provider": "google_play"
+      },
+      "responseSchema": {
+        "hash": "e778662026f29626502df810b81d5564050068c015d0e0081f2c1c8c0150f6d0",
+        "key": "native.memberships.purchase-intent.google.upgrade"
+      },
+      "route": {
+        "routeTemplate": "/api/v1/membership-purchase-intents"
+      },
+      "source": {
+        "caseFile": "backend/test-helpers/api-fixtures/native-membership-cases.mts"
+      },
+      "status": 201
+    },
+    {
+      "auth": "fixture-user",
+      "backendResponseContractKey": "POST:/api/v1/membership-purchase-intents",
+      "bodyFile": "responses/native.memberships.purchase-intent.google.downgrade.json",
+      "consumers": ["swift-core", "swift-ui", "dotnet-core"],
+      "id": "native.memberships.purchase-intent.google.downgrade",
+      "method": "POST",
+      "migratedFrom": ["predecessor-issue#7880"],
+      "path": "/api/v1/membership-purchase-intents",
+      "pending": true,
+      "requestBody": {
+        "idempotency_key": "00000000-0000-7000-8000-000000000822",
+        "product_id": "00000000-0000-7000-8000-000000000701",
+        "provider": "google_play"
+      },
+      "responseSchema": {
+        "hash": "e778662026f29626502df810b81d5564050068c015d0e0081f2c1c8c0150f6d0",
+        "key": "native.memberships.purchase-intent.google.downgrade"
       },
       "route": {
         "routeTemplate": "/api/v1/membership-purchase-intents"

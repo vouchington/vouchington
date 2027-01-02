@@ -9,7 +9,15 @@ export type DirectMembershipSourceRejectionReason =
   | 'current_source_not_lower_tier'
 
 export type DirectMembershipSourceAdmission =
-  | { accepted: true }
+  | {
+      accepted: true
+      play?: {
+        plan: MembershipPlanSlug
+        productId: string
+        applicationId: string
+        environment: string
+      }
+    }
   | {
       accepted: false
       reason: DirectMembershipSourceRejectionReason
@@ -48,6 +56,7 @@ export async function getDirectMembershipSourceAdmission(
 ): Promise<DirectMembershipSourceAdmission> {
   const { rows } = await query(sql`/* getDirectMembershipSourceAdmission */
     SELECT source.source_kind, product.plan, membership.expires_at,
+      current_mapping.provider_product_id AS current_product_id,
       context.provider, context.environment, context.application_id, lineage.provider_lineage_id
     FROM memberships membership
     INNER JOIN membership_sources source ON source.id = membership.membership_source_id
@@ -56,6 +65,9 @@ export async function getDirectMembershipSourceAdmission(
       ON source_state.membership_source_id = source.id
     LEFT JOIN membership_provider_observations observation
       ON observation.id = source_state.membership_provider_observation_id
+    LEFT JOIN membership_provider_products current_mapping
+      ON current_mapping.id = observation.membership_provider_product_id
+      AND current_mapping.membership_product_id = membership.membership_product_id
     LEFT JOIN membership_provider_evidence_records evidence
       ON evidence.id = observation.membership_provider_evidence_record_id
     LEFT JOIN membership_provider_lineages lineage
@@ -91,11 +103,47 @@ export async function getDirectMembershipSourceAdmission(
         provider: 'stripe' | 'apple_app_store' | 'google_play' | 'microsoft_store' | null
         environment: 'test' | 'production' | null
         application_id: string | null
+        current_product_id: string | null
         provider_lineage_id: string | null
         expires_at: Date | null
       }
     | undefined
   if (!current) return { accepted: true }
+  if (
+    candidateSource &&
+    'transitionProvider' in candidateSource &&
+    candidateSource.transitionProvider === 'google_play'
+  ) {
+    if (
+      rows.length !== 1 ||
+      (current.source_kind === 'direct' && current.provider === 'google_play')
+    ) {
+      if (
+        rows.length === 1 &&
+        current.current_product_id &&
+        current.application_id &&
+        current.environment &&
+        current.plan !== candidatePlan
+      ) {
+        return {
+          accepted: true,
+          play: {
+            plan: current.plan,
+            productId: current.current_product_id,
+            applicationId: current.application_id,
+            environment: current.environment,
+          },
+        }
+      }
+      return {
+        accepted: false,
+        reason: 'competing_direct_source',
+        currentSourceKind: current.source_kind,
+        currentProvider: current.provider,
+        eligibleAt: current.expires_at,
+      }
+    }
+  }
   if (current.source_kind === 'direct') {
     if (
       (candidateSource &&
