@@ -1245,6 +1245,24 @@
       "status": "pending"
     }
   },
+  "native.memberships.verification.pending.google": {
+    "verification": {
+      "created_at": "2026-09-09T12:00:00.000Z",
+      "id": "00000000-0000-7000-8000-000000000814",
+      "provider": "google_play",
+      "reason_code": null,
+      "status": "pending"
+    }
+  },
+  "native.memberships.verification.pending.microsoft": {
+    "verification": {
+      "created_at": "2026-09-09T12:00:00.000Z",
+      "id": "00000000-0000-7000-8000-000000000815",
+      "provider": "microsoft_store",
+      "reason_code": null,
+      "status": "pending"
+    }
+  },
   "native.memberships.verification-status.pending.default": {
     "verification": {
       "created_at": "2026-09-09T12:00:00.000Z",

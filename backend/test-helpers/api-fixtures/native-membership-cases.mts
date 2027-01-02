@@ -1,3 +1,4 @@
+import { nativeMembershipVerificationCases } from './native-membership-verification-cases.mts'
 import { responseBody } from './static-response-bodies.mts'
 import type { ApiFixtureCase } from './types.mts'
 import { nativeMembershipGrantApiFixtureCases } from './native-membership-grant-cases.mts'
@@ -138,23 +139,7 @@ export const nativeMembershipApiFixtureCases: ApiFixtureCase[] = [
     consumers: deferredNativeConsumers,
     migratedFrom,
   },
-  {
-    id: 'native.memberships.verification.pending.default',
-    method: 'POST',
-    path: '/api/v1/membership-verifications',
-    route: { routeTemplate: '/api/v1/membership-verifications' },
-    requestBody: {
-      provider: 'apple_app_store',
-      purchase_intent_id: membershipPurchaseIntentId,
-      idempotency_key: membershipVerificationId,
-      evidence: { signed_transaction: 'fixture-signed-transaction' },
-    },
-    auth: 'fixture-user',
-    status: 202,
-    body: responseBody('native.memberships.verification.pending.default'),
-    consumers: deferredNativeConsumers,
-    migratedFrom,
-  },
+  ...nativeMembershipVerificationCases,
   {
     id: 'native.memberships.verification-status.pending.default',
     method: 'GET',
