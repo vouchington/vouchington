@@ -26,6 +26,7 @@ import { topicClaimPaginationApiFixtureCases as topicClaimCases } from './topic-
 import { nativeExperienceReferralApiFixtureCases } from './native-experience-referral-cases.mts'
 import { nativeReviewLinkedExperiencesApiFixtureCases } from './native-review-linked-experiences-cases.mts'
 import { nativeAuthorProofApiFixtureCases } from './native-author-proof-cases.mts'
+import { nativeStaffProofApiFixtureCases } from './native-staff-proof-cases.mts'
 import { nativeAuthorCommunityReviewApiFixtureCases } from './native-author-community-review-cases.mts'
 import { nativeCommunityModlogPostApiFixtureCases } from './native-community-modlog-post-cases.mts'
 import { nativeCommentThreadApiFixtureCases } from './native-comment-thread-cases.mts'
@@ -97,6 +98,7 @@ export const apiFixtureCases: ResolvedApiFixtureCase[] = [
     nativeReviewLinkedExperiencesApiFixtureCases,
   ),
   ...fromCaseFile(`${caseRoot}native-author-proof-cases.mts`, nativeAuthorProofApiFixtureCases),
+  ...fromCaseFile(`${caseRoot}native-staff-proof-cases.mts`, nativeStaffProofApiFixtureCases),
   ...fromCaseFile(
     `${caseRoot}native-author-community-review-cases.mts`,
     nativeAuthorCommunityReviewApiFixtureCases,

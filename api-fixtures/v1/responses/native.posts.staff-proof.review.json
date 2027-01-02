@@ -1,0 +1,9 @@
+{
+  "canVerify": true,
+  "hasProof": true,
+  "legalHold": false,
+  "proofFacts": "[null,[{\"rating\":3,\"topic_id\":\"70000000-0000-7000-8000-000000005545\"},{\"rating\":5,\"topic_id\":\"70000000-0000-7000-8000-000000005546\"}]]",
+  "proofId": "70000000-0000-7000-8000-000000005544",
+  "proofRequestedUntil": null,
+  "proofVerified": false
+}
