@@ -1,6 +1,7 @@
 import { mediaPlacementAllowsOwnerRead } from './media-delivery.mts'
 import { isFeatureFlagEnabled } from '@services/feature-flags'
 import { beginTransaction, write } from '@data-stores/psql'
+import type { QueryOptions } from '@data-stores/psql/types'
 import { mintUuidv7 } from '@modules/utils/ids'
 import onError from '@modules/on-error'
 import { enqueueMediaUpload } from '@queues/content-analysis/enqueues/image-jobs'
@@ -100,12 +101,17 @@ export async function deleteMediaUpload(userId: string, id: string) {
   await dispatchMediaUpload(id)
 }
 
-export async function wakeMediaUpload(id: string) {
-  await write(
-    `/* wakeMediaUpload */ UPDATE media_uploads SET next_attempt_at=now()
+export async function scheduleMediaUpload(id: string, options?: QueryOptions) {
+  const execute = options?.query ?? write
+  await execute(
+    `/* scheduleMediaUpload */ UPDATE media_uploads SET next_attempt_at=now()
      WHERE id=$1 AND status='complete'`,
     [id],
   )
+}
+
+export async function wakeMediaUpload(id: string) {
+  await scheduleMediaUpload(id)
   await dispatchMediaUpload(id)
 }
 

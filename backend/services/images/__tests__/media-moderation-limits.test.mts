@@ -14,7 +14,13 @@ import * as imageJobs from '@queues/content-analysis/enqueues/image-jobs'
 import * as moderationJobs from '@queues/openai-moderation/enqueues'
 import * as moderation from '../../../modules/openai-utils/moderate.mts'
 import { imagesWorkConfig } from '../work-limits.mts'
-import { createMediaUpload, completeMediaUpload, getMediaUpload } from '../media-uploads.mts'
+import * as mediaStorage from '../media-storage.mts'
+import {
+  createMediaUpload,
+  completeMediaUpload,
+  deleteMediaUpload,
+  getMediaUpload,
+} from '../media-uploads.mts'
 import { processMediaUpload } from '../process-media-upload.mts'
 import { moderateMediaUpload } from '../../openai-moderation/media.mts'
 
@@ -126,5 +132,66 @@ describe('private media moderation limits', () => {
     ])
     expect((await readTestMediaModeration(id))?.moderation_completed_at).toBeInstanceOf(Date)
     expect(await getMediaUpload(owner.id, id)).toEqual({ id, status: 'complete' })
+  })
+
+  it('splits a transcript segment that is longer than the request limit', async () => {
+    const restore = overrideDynamicConfigFieldsForTest(imagesWorkConfig, {
+      media_moderation_request_chars: 5,
+    })
+    try {
+      const { id, owner } = await converted('audio')
+      await setTestMediaTranscriptSegments(id, ['hello!'])
+      vi.stubEnv('ENVIRONMENT', 'staging')
+      requestOpenAIModeration.mockResolvedValue(createOpenAIModerationResponse(false))
+      await moderateMediaUpload(id)
+      const texts = requestOpenAIModeration.mock.calls.map(call =>
+        (call[0] as Array<{ type: string; text?: string }>)
+          .filter(part => part.type === 'text')
+          .map(part => part.text),
+      )
+      expect(texts).toEqual([['hello'], ['!']])
+      expect((await readTestMediaModeration(id))?.moderation_completed_at).toBeInstanceOf(Date)
+      expect(await getMediaUpload(owner.id, id)).toEqual({ id, status: 'complete' })
+    } finally {
+      restore()
+    }
+  })
+
+  it('signs each video frame after the transcript requests', async () => {
+    const { id, owner } = await converted('video', ['mobile-poster.0000000.jpg'])
+    await setTestMediaTranscriptSegments(id, ['hello'])
+    vi.stubEnv('ENVIRONMENT', 'staging')
+    requestOpenAIModeration.mockResolvedValue(createOpenAIModerationResponse(false))
+    const sign = vi.spyOn(mediaStorage, 'getMediaModerationUrl')
+    try {
+      await moderateMediaUpload(id)
+      expect(sign).toHaveBeenCalled()
+      expect(requestOpenAIModeration.mock.invocationCallOrder[0]).toBeLessThan(
+        sign.mock.invocationCallOrder[0]!,
+      )
+      expect((await readTestMediaModeration(id))?.moderation_completed_at).toBeInstanceOf(Date)
+      expect(await getMediaUpload(owner.id, id)).toEqual({ id, status: 'complete' })
+    } finally {
+      sign.mockRestore()
+    }
+  })
+
+  it('keeps the deletion schedule when the owner deletes during the last failed check', async () => {
+    const restore = overrideDynamicConfigFieldsForTest(imagesWorkConfig, {
+      media_moderation_attempts: 1,
+    })
+    try {
+      const { id, owner } = await converted('audio')
+      await setTestMediaTranscriptSegments(id, ['hello'])
+      vi.stubEnv('ENVIRONMENT', 'staging')
+      requestOpenAIModeration.mockImplementation(async () => {
+        await deleteMediaUpload(owner.id, id)
+        throw new Error('moderation failed')
+      })
+      await expect(moderateMediaUpload(id)).rejects.toThrow('moderation failed')
+      expect((await readTestMediaModeration(id))?.next_attempt_at).toBeInstanceOf(Date)
+    } finally {
+      restore()
+    }
   })
 })

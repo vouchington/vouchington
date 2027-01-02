@@ -46,7 +46,7 @@ export async function moderateMediaUpload(id: string) {
   }
   // A withheld or retired placement is woken again when that decision changes.
   if (!row.available) {
-    await stopModerationRetries(id)
+    await stopModerationRetries(id, true)
     return
   }
   const claimed = await write<{ moderation_requested_at: Date }>(
@@ -85,16 +85,17 @@ async function checkMedia(id: string, row: ModerationWork, claimedLease: Date) {
     : []
   if (row.content_type.startsWith('video/') && frames.length === 0)
     throw new Error('Media moderation frames are missing')
-  const urls = await Promise.all(frames.map(key => getMediaModerationUrl(key)))
-  if (texts.length === 0 && urls.length === 0)
+  if (texts.length === 0 && frames.length === 0)
     return { results: [{ flagged: false }], lease: claimedLease }
   const results: Array<{ flagged: boolean }> = []
   let lease = claimedLease
   try {
-    for (const part of moderationRequests(texts, urls)) {
-      // ast-grep-ignore: no-three-sequential-awaits -- each provider call must finish before the lease is renewed for the next bounded request
+    for (const part of moderationRequests(texts, frames)) {
+      // ast-grep-ignore: no-three-sequential-awaits -- a frame URL is signed immediately before its request, and the lease is renewed only after that request finishes
+      // oxlint-disable-next-line no-await-in-loop -- each frame is signed immediately before its own moderation request
+      const urls = part.urls[0] ? [await getMediaModerationUrl(part.urls[0])] : []
       // oxlint-disable-next-line no-await-in-loop -- each bounded request must finish before the next one starts
-      const batch = await createOpenAIModeration(part.texts, part.urls, {
+      const batch = await createOpenAIModeration(part.texts, urls, {
         timeoutMs: MODERATION_TIMEOUT_MS,
       })
       results.push(...batch)
@@ -188,10 +189,12 @@ async function deferModeration(id: string) {
     [id],
   )
 }
-async function stopModerationRetries(id: string) {
+async function stopModerationRetries(id: string, unavailable = false) {
   await write(
     `/* stopMediaModerationRetries */ UPDATE media_uploads SET next_attempt_at=NULL
-     WHERE id=$1 AND moderation_completed_at IS NULL`,
-    [id],
+     WHERE id=$1 AND status='complete' AND moderation_completed_at IS NULL
+       AND ($2::boolean = false OR NOT EXISTS (SELECT 1 FROM media_placements p
+         WHERE p.id=media_uploads.id AND p.copyright_withheld_at IS NULL AND p.retired_at IS NULL))`,
+    [id, unavailable],
   )
 }
