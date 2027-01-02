@@ -8238,6 +8238,7 @@
 {"id":"copy.shared.webSearch.vouch.address","value":"Adresse web"},
 {"id":"copy.shared.webSearch.vouch.another","value":"Recommander un autre lien"},
 {"id":"copy.shared.webSearch.vouch.count","value":{"one":"{count} personne le recommande","other":"{count} personnes le recommandent"}},
+{"id":"copy.shared.webSearch.vouch.countCapped","value":{"one":"{count}+ personne le recommande","other":"{count}+ personnes le recommandent"}},
 {"id":"copy.shared.webSearch.vouch.explanation","value":"Recommandez des liens aux autres."},
 {"id":"copy.shared.webSearch.vouch.failed","value":"Votre modification n'a pas été enregistrée. Réessayez."},
 {"id":"copy.shared.webSearch.vouch.formLabel","value":"Recommander un lien"},

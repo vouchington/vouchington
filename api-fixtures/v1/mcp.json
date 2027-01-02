@@ -13951,6 +13951,9 @@
                           "vouch_count": {
                             "type": "integer"
                           },
+                          "vouch_count_capped": {
+                            "type": "boolean"
+                          },
                           "signals": {
                             "type": "array",
                             "items": {
@@ -13965,6 +13968,7 @@
                           "description",
                           "match_type",
                           "vouch_count",
+                          "vouch_count_capped",
                           "signals"
                         ],
                         "additionalProperties": false

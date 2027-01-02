@@ -18,7 +18,7 @@ interface LinkVouchButtonProps {
 export function LinkVouchButton({ linkName, vouch, returnHref }: LinkVouchButtonProps) {
   const t = useTranslations()
   const isAuthenticated = useOptionalAuth()?.isAuthenticated ?? false
-  const { count, viewer_vouch_url_id: vouchedUrlId } = vouch.vouches
+  const { count, count_capped: isCapped, viewer_vouch_url_id: vouchedUrlId } = vouch.vouches
 
   return (
     <div className='flex flex-wrap items-center gap-2'>
@@ -62,7 +62,9 @@ export function LinkVouchButton({ linkName, vouch, returnHref }: LinkVouchButton
           className='text-xs text-muted-foreground'
           data-pw='link-vouch-count'
         >
-          {t('shared.webSearch.vouch.count', { count })}
+          {t(isCapped ? 'shared.webSearch.vouch.countCapped' : 'shared.webSearch.vouch.count', {
+            count,
+          })}
         </span>
       )}
     </div>

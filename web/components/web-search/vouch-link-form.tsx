@@ -2,6 +2,7 @@
 
 import { Textarea } from '@/components/ui/textarea'
 import { vouchNoteError } from './vouch-note-error'
+import { withViewerVouch } from './with-viewer-vouch'
 import Link from 'next/link'
 import { unbookmarkEntity } from '@/lib/api/client/bookmarks'
 import { focusIfLost } from '@/lib/focus/focus-if-lost'
@@ -69,7 +70,7 @@ export function VouchLinkForm({ onChange }: { onChange?: (urlId: string) => void
       await unbookmarkEntity('url', saved.url_id, 'vouch')
       publish({
         ...saved,
-        vouches: { count: Math.max(0, saved.vouches.count - 1), viewer_vouch_url_id: null },
+        vouches: withViewerVouch(saved.vouches, null),
       })
       setSaved(null)
     } catch (err) {

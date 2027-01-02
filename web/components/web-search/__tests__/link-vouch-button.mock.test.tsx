@@ -86,15 +86,67 @@ describe('LinkVouchButton in the results list', () => {
     expect(screen.getAllByText(/^2 /u)).toHaveLength(2)
   })
 
-  it('shows the newer state when the page refreshes', async () => {
-    const { rerender } = render(list(link('url-1', null, 2)))
+  it.each([
+    { change: 'vouch', before: null, after: 'url-1', startCount: 2, staleCount: 7, shown: /^8 /u },
+    {
+      change: 'removal',
+      before: 'url-1',
+      after: null,
+      startCount: 3,
+      staleCount: 7,
+      shown: /^6 /u,
+    },
+  ])(
+    'keeps a saved $change when a refresh that read before it arrives late, then follows newer data',
+    async ({ before, after, startCount, staleCount, shown }) => {
+      vi.mocked(bookmarkEntity).mockResolvedValue(undefined as never)
+      vi.mocked(unbookmarkEntity).mockResolvedValue(undefined)
+      const pressed = String(after !== null)
+      const { rerender } = render(list(link('url-1', before, startCount)))
+      const toggle = screen.getByRole('button', { name: /url-1/u })
+      fireEvent.click(toggle)
+      await waitFor(() => expect(toggle).toHaveAttribute('aria-pressed', pressed))
+
+      rerender(list(link('url-1', before, staleCount)))
+      expect(toggle).toHaveAttribute('aria-pressed', pressed)
+      expect(screen.getByText(shown)).toBeInTheDocument()
+
+      rerender(list(link('url-1', after, 9)))
+      expect(toggle).toHaveAttribute('aria-pressed', pressed)
+      expect(screen.getByText(/^9 /u)).toBeInTheDocument()
+
+      rerender(list(link('url-1', before, 10)))
+      expect(toggle).toHaveAttribute('aria-pressed', String(before !== null))
+      expect(screen.getByText(/^10 /u)).toBeInTheDocument()
+    },
+  )
+
+  it.each([null, 'url-1'])(
+    'applies a change to numbers refreshed while it was saving (own vouch: %s)',
+    async before => {
+      const { promise, resolve } = Promise.withResolvers<never>()
+      vi.mocked(bookmarkEntity).mockReturnValue(promise)
+      vi.mocked(unbookmarkEntity).mockReturnValue(promise)
+      const { rerender } = render(list(link('url-1', before, 2)))
+      const toggle = screen.getByRole('button', { name: /url-1/u })
+      fireEvent.click(toggle)
+      await waitFor(() => expect(toggle).toBeDisabled())
+      rerender(list(link('url-1', before, 7)))
+      resolve(undefined as never)
+      await waitFor(() => expect(toggle).toHaveAttribute('aria-pressed', String(before === null)))
+      expect(toggle).toBeEnabled()
+    },
+  )
+
+  it('shows a capped count with a plus, before and after a vouch', async () => {
+    const popular = link('url-1', null, 100)
+    popular.vouches.count_capped = true
+    render(list(popular))
+    expect(screen.getByText('100+ people vouched')).toBeInTheDocument()
     const toggle = screen.getByRole('button', { name: 'Vouch for url-1' })
     fireEvent.click(toggle)
     await waitFor(() => expect(toggle).toHaveAttribute('aria-pressed', 'true'))
-
-    rerender(list(link('url-1', null, 7)))
-    expect(toggle).toHaveAttribute('aria-pressed', 'false')
-    expect(screen.getByText(/^7 /u)).toBeInTheDocument()
+    expect(screen.getByText('100+ people vouched')).toBeInTheDocument()
   })
 
   it('opens email verification when the vouch needs it', async () => {
@@ -154,7 +206,7 @@ describe('Profile vouches', () => {
               created_at: '2026-01-01T00:00:00Z',
               note: 'My reason',
               note_id: 'note',
-              vouches: { count: 2, viewer_vouch_url_id: 'page' },
+              vouches: { count: 2, count_capped: false, viewer_vouch_url_id: 'page' },
             },
           ]}
         />,

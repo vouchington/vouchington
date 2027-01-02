@@ -13,7 +13,8 @@ import {
 import assert from 'node:assert/strict'
 import { registerScenarioContract } from '../plan-expectations.mts'
 import { heavyFollowUser, runAndCapture, seedUser } from '../run-support.mts'
-import { findCommunityLinks, listVouchedLinks, searchLinks, searchWeb } from '../run-services.mts'
+import { findCommunityLinks, searchLinks, searchWeb } from '../run-services.mts'
+import { runVouchReadScenarios } from './web-search-vouches.mts'
 
 const PAGE_LIMIT = 25
 
@@ -33,17 +34,7 @@ export async function runWebSearchScenarios(): Promise<void> {
     assert.equal(page.results.length, PAGE_LIMIT)
   })
 
-  registerScenarioContract('my-vouched-links', {
-    expectations: [{ kind: 'queryBinds', token: 'LIMIT' }],
-    crossPartition: { crawls: 'Vouches include pages from any crawl partition.' },
-  })
-  await runAndCapture('my-vouched-links', async () => {
-    await listVouchedLinks(seedUser.id, {
-      query: 'seed site:example.com',
-      sort: 'newest',
-      limit: PAGE_LIMIT,
-    })
-  })
+  await runVouchReadScenarios()
 
   await runAndCapture('profile-vouch-visibility', async () => {
     await visibleVouchAuthor(heavyFollowUser, seedUser.id)

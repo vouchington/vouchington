@@ -19,7 +19,7 @@ function link(
     description: null,
     snippet: null,
     match_type: 'url',
-    vouches: { count, viewer_vouch_url_id: viewerVouchUrlId },
+    vouches: { count, count_capped: false, viewer_vouch_url_id: viewerVouchUrlId },
     endorsements: [],
   }
 }

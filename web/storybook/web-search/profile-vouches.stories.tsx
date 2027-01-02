@@ -21,7 +21,7 @@ export const WithNote: Story = {
         created_at: '2026-06-01T00:00:00Z',
         note: 'Useful identification key.',
         note_id: 'note',
-        vouches: { count: 1, viewer_vouch_url_id: null },
+        vouches: { count: 1, count_capped: false, viewer_vouch_url_id: null },
       },
     ],
   },

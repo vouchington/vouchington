@@ -24,6 +24,7 @@ type WebResult = {
   snippet: string | null
   match_type: 'content' | 'url' | null
   vouch_count: number
+  vouch_count_capped: boolean
   signals: string[]
 }
 type WebPage = {
@@ -161,6 +162,7 @@ describe('search_web — real DB', () => {
     expect(results[0]).toMatchObject({
       url: { id: contentUrlId },
       vouch_count: 1,
+      vouch_count_capped: false,
       signals: ['vouched'],
     })
     expect(JSON.stringify(results)).not.toContain(voucher.id)

@@ -9,7 +9,7 @@ const meta = {
     linkName: 'Ten quiet places to visit in Europe',
     returnHref: '/web-search?query=travel',
     vouch: {
-      vouches: { count: 12, viewer_vouch_url_id: null },
+      vouches: { count: 12, count_capped: false, viewer_vouch_url_id: null },
       isSaving: false,
       handleToggle: () => Promise.resolve(),
     },
@@ -29,7 +29,17 @@ export const NotVouched: Story = {}
 export const Vouched: Story = {
   args: {
     vouch: {
-      vouches: { count: 13, viewer_vouch_url_id: 'url-1' },
+      vouches: { count: 13, count_capped: false, viewer_vouch_url_id: 'url-1' },
+      isSaving: false,
+      handleToggle: () => Promise.resolve(),
+    },
+  },
+}
+
+export const CappedCount: Story = {
+  args: {
+    vouch: {
+      vouches: { count: 100, count_capped: true, viewer_vouch_url_id: null },
       isSaving: false,
       handleToggle: () => Promise.resolve(),
     },

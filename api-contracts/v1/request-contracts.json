@@ -57184,6 +57184,9 @@
                     "minimum": 0,
                     "type": "integer"
                   },
+                  "count_capped": {
+                    "type": "boolean"
+                  },
                   "viewer_vouch_url_id": {
                     "anyOf": [
                       {
@@ -57196,7 +57199,7 @@
                     ]
                   }
                 },
-                "required": ["count", "viewer_vouch_url_id"],
+                "required": ["count", "count_capped", "viewer_vouch_url_id"],
                 "type": "object"
               }
             }
@@ -59480,6 +59483,9 @@
               "minimum": 0,
               "type": "integer"
             },
+            "count_capped": {
+              "type": "boolean"
+            },
             "viewer_vouch_url_id": {
               "anyOf": [
                 {
@@ -59492,7 +59498,7 @@
               ]
             }
           },
-          "required": ["count", "viewer_vouch_url_id"],
+          "required": ["count", "count_capped", "viewer_vouch_url_id"],
           "type": "object"
         }
       },

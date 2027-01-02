@@ -81,6 +81,11 @@ Web search reads one of three sets of links:
 Most vouched compares distinct people who vouched within the scope window,
 then newest activity and URL ID. Each person counts once across addresses of a canonical
 page. The displayed total includes all time and all members, even in People I follow.
+Counting stops at `vouch_count_cap` eligible vouches, so the total is then a lower bound,
+marked by `count_capped` and shown with a plus sign. This bounds the read for a very popular page.
+
+Text in the `community` and `following` scopes matches the address or the crawled text of any
+address of a page, and the page is listed once.
 
 Most trusted takes up to `chunk_cap` matching chunks, keeping the best chunk per address.
 It also takes up to `chunk_cap` newest matching addresses and up to `chunk_cap` matching

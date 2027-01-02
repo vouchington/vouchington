@@ -3,7 +3,7 @@ import type { CommunityLinksQueryParams } from './query-types.mts'
 import type { BasicUser } from '@services/users/types'
 import sql, { type SQLStatement } from 'sql-template-strings'
 
-/** Follow limits bound the people; each person's rows are read newest first inside the window. */
+/** Follow limits bound the people; only the time window bounds each person's rows. */
 export function followingSignals(
   currentUser: BasicUser,
   { cutoff, cutoffId, random }: CommunityLinksQueryParams,

@@ -11,6 +11,8 @@ export const WEB_SEARCH_SCENARIOS = [
   'following-vouch-notes',
   'web-search-common-term',
   'my-vouched-links',
+  'popular-link-vouch-count',
+  'prolific-member-vouched-links',
   'web-search-site-only',
   'web-search-random-community',
   'web-search-random-following',

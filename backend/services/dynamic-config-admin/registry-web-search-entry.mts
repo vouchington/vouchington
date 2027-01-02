@@ -14,6 +14,13 @@ export const webSearchRegistryEntry = defineDynamicConfigNamespace({
       maxValue: WEB_SEARCH_MAX_VALUES.vouch_scan_cap,
       integer: true,
     },
+    vouch_count_cap: {
+      description:
+        'Largest vouch count shown for a page; a more popular page shows this number with "+".',
+      minValue: 1,
+      maxValue: WEB_SEARCH_MAX_VALUES.vouch_count_cap,
+      integer: true,
+    },
     random_cap: {
       description: 'Maximum eligible links sampled for Surprise me.',
       minValue: 1,
