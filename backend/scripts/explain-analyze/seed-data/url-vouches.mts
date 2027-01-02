@@ -4,13 +4,13 @@ import { FEED_URL_COUNT, postSeedTimestampMs, seedUuid } from './common.mts'
 export const URL_VOUCH_SEED_COUNT = 20_000
 const MINUTES_APART = 5
 const DAY_MS = 24 * 60 * 60 * 1000
-const DAILY_VOUCH_QUOTA = 10
+const PROLIFIC_VOUCHES_PER_DAY = 10
 /** Older than every community and following window, so only the scenarios that name them read them. */
 const LONG_AGO_DAYS = 800
 
 /** A page that all 2,000 members vouched for. */
 export const popularUrlId = seedUuid(3, '03')
-/** A member who used the whole daily quota until every seeded page was vouched for. */
+/** A member who vouched every day until every seeded page was vouched for. */
 export const prolificVoucherId = seedUuid(1_999, '01')
 
 /** Vouches by 2,000 members over about ten weeks, so the community window keeps part of them. */
@@ -53,7 +53,7 @@ export async function seedUrlVouches(): Promise<void> {
     [
       prolificVoucherId,
       urlIndexes.map(index => seedUuid(index, '03')),
-      urlIndexes.map(index => new Date(longAgo - (index / DAILY_VOUCH_QUOTA) * DAY_MS)),
+      urlIndexes.map(index => new Date(longAgo - (index / PROLIFIC_VOUCHES_PER_DAY) * DAY_MS)),
     ],
   )
   await write(

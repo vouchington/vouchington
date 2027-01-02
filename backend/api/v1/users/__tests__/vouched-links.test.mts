@@ -1,3 +1,4 @@
+import { editUrlVouchNote } from '@services/entity-relations/url-vouch-note'
 import { createLink, VOUCH } from '@voucha/test-helpers/api/web-search-links'
 import { randomUUID } from 'node:crypto'
 import { describe, it, expect } from 'vitest'
@@ -8,6 +9,7 @@ import {
   createTestUser,
   createTestUrlWithHostname,
   insertEntityRelation,
+  updateTestEntityRelationCreatedAt,
   followUser,
   blockUser,
 } from '@voucha/test-helpers'
@@ -84,5 +86,51 @@ describe('Vouched links', () => {
     expect((await reader.get(path).expect(200)).body.results).toMatchObject([{ id: last.urlId }])
     await mine.patch(`/api/v1/users/${owner.id}`).send({ likes_visibility: 'nobody' }).expect(200)
     await reader.get(path).expect(404)
+  })
+
+  it('lists a page once at its newest vouch and keeps every page while paging through ties', async () => {
+    const owner = await createTestUser()
+    const mine = createRequest()
+    await mine.authenticateAs(owner)
+    const [old, tieA, tieB, tieC] = await Promise.all([
+      createLink(),
+      createLink(),
+      createLink(),
+      createLink(),
+    ])
+    const alias = await createLink(undefined, old.urlId)
+    const times = [
+      [old.urlId, '2026-01-01T00:00:00.000001Z'],
+      [tieA.urlId, '2026-01-02T00:00:00.123457Z'],
+      [tieB.urlId, '2026-01-02T00:00:00.123457Z'],
+      [tieC.urlId, '2026-01-02T00:00:00.123457Z'],
+      [alias.urlId, '2026-01-03T00:00:00.000001Z'],
+    ] as const
+    await Promise.all(
+      times.map(async ([id, at]) => {
+        await insertEntityRelation(VOUCH, owner.id, id)
+        await updateTestEntityRelationCreatedAt(VOUCH, owner.id, id, at)
+      }),
+    )
+    await editUrlVouchNote(owner.id, alias.urlId, 'Worth a read')
+
+    const ties = [tieA.urlId, tieB.urlId, tieC.urlId].toSorted()
+    for (const [sort, expected] of [
+      ['newest', [old.urlId, ...ties.toReversed()]],
+      ['oldest', [...ties, old.urlId]],
+    ] as const) {
+      const seen: { id: string; note: string | null }[] = []
+      let after: string | undefined
+      do {
+        const { body } = await mine
+          .get('/api/v1/my/url-vouches')
+          .query({ limit: 1, sort, ...(after && { after }) })
+          .expect(200)
+        seen.push(...body.results)
+        after = body.page_info.end_cursor ?? undefined
+      } while (after)
+      expect(seen.map(({ id }) => id)).toEqual(expected)
+      expect(seen.find(({ id }) => id === old.urlId)?.note).toBe('Worth a read')
+    }
   })
 })

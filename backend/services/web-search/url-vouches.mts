@@ -29,6 +29,7 @@ export async function getUrlVouchSummaries(
     FROM urls requested
     CROSS JOIN LATERAL (
       SELECT ARRAY(
+        -- no-mistakes-disable-next-line postgres-bounded-statements -- Both filters are keyed to one page. Leaving out an address would drop its vouches and could hide the viewer's own.
         SELECT address.id FROM urls address
         WHERE address.id = COALESCE(requested.canonical_url_id, requested.id)
           OR address.canonical_url_id = COALESCE(requested.canonical_url_id, requested.id)

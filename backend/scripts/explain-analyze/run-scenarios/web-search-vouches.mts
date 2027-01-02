@@ -36,8 +36,16 @@ export async function runVouchReadScenarios(): Promise<void> {
     })
   })
 
+  // A page reads its own vouches, and looks up each once more for a newer vouch on the same page.
   registerScenarioContract('prolific-member-vouched-links', {
-    expectations: [{ kind: 'queryBinds', token: 'LIMIT' }],
+    expectations: [
+      { kind: 'queryBinds', token: 'LIMIT' },
+      {
+        kind: 'maxProcessedRows',
+        relation: 'relation__user__vouch__url',
+        max: 2 * (PAGE_LIMIT + 1),
+      },
+    ],
     crossPartition: { crawls: 'Vouches include pages from any crawl partition.' },
   })
   await runAndCapture('prolific-member-vouched-links', async () => {
