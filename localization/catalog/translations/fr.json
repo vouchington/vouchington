@@ -5678,6 +5678,7 @@
 {"id":"copy.native.mcpFacts.financialProfile.statedIncomeRange","value":"Plage de revenus déclarés"},
 {"id":"copy.native.mcpFacts.financialProfile.totalCreditLimit","value":"Limite de crédit total"},
 {"id":"copy.native.mcpFacts.financialProfile.yearsOfCreditHistory","value":"Années d’historique de crédit"},
+{"id":"copy.native.mcpFacts.notifications.unread","value":"Notifications non lues"},
 {"id":"copy.native.mcpFacts.reference.countries","value":"Pays"},
 {"id":"copy.native.mcpFacts.reference.currencies","value":"Devises"},
 {"id":"copy.native.mcpFacts.repeatInfringers.incident","value":"Incident"},
