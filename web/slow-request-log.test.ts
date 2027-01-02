@@ -143,6 +143,8 @@ describe('logSlowPageRequests', () => {
         method: 'HEAD',
       })
       await timedApiFetch('http://api.test/secret/path')
+      // Not a URL on its own: the call still resolves and is only named `other`.
+      await timedApiFetch('/secret-relative')
       res.end('ok')
     })
 
@@ -155,9 +157,10 @@ describe('logSlowPageRequests', () => {
       expect.objectContaining({
         route: '/topics/[id]',
         request_id: REQUEST_ID,
-        api_calls: 2,
+        api_calls: 3,
         slowest_api_calls: [
           { method: 'HEAD', route: '/api/v1/posts', ms: 0 },
+          { method: 'GET', route: 'other', ms: 0 },
           { method: 'GET', route: 'other', ms: 0 },
         ],
       }),
