@@ -1109,10 +1109,6 @@
     "warm": 1,
     "isolation": { "owned": "Fixture postId path parameter" }
   },
-  "GET /api/v1/posts/:postId/disputes": {
-    "exempt": "Outside the member role permissions",
-    "isolation": { "global": "No request is made for this exempt route" }
-  },
   "GET /api/v1/posts/:postId/proof": {
     "exempt": "Requires a submitted proof attachment",
     "isolation": { "global": "No request is made for this exempt route" }

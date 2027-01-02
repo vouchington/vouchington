@@ -1133,11 +1133,6 @@
     "warm": 1,
     "isolation": { "owned": "Fixture postId path parameter" }
   },
-  "GET /api/v1/posts/:postId/disputes": {
-    "cold": 2,
-    "warm": 1,
-    "isolation": { "owned": "Fixture postId path parameter" }
-  },
   "GET /api/v1/posts/:postId/proof": {
     "exempt": "Requires a submitted proof attachment",
     "isolation": { "global": "No request is made for this exempt route" }

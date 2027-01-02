@@ -135,22 +135,3 @@ function reviewDisputeStatusPredicate(status: ReviewDisputeStatus): SQLStatement
       return assertNever(status, 'Unknown review dispute status')
   }
 }
-
-export async function listDisputesForPost(
-  postId: string,
-  viewer?: PrivateUser | null,
-): Promise<ReviewDisputeResponse[]> {
-  const { rows } = await read<ReviewDisputeResponse>(
-    sql`/* listDisputesForPost */
-    SELECT `
-      .append(DISPUTE_SELECT)
-      .append(sql`
-    FROM review_disputes rd
-    `)
-      .append(DISPUTE_JOINS).append(sql`
-    WHERE rd.post_id = ${postId}
-    ORDER BY rd.id DESC
-  `),
-  )
-  return rows.map(row => maskAnonymousReviewAuthor(row, viewer))
-}

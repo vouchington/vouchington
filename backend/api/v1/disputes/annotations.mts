@@ -18,11 +18,9 @@ import type { ApiUuidContract } from '../../request-contract-types.mts'
 import {
   getActiveAnnotationForPost,
   getActiveAnnotationsForPosts,
-  listDisputesForPost,
   removeReviewDisputeAnnotation,
   currentUserCanResolveReviewDispute,
 } from '@services/review-disputes'
-import { isModerationStaff } from '@services/users'
 
 type BatchDisputeAnnotationsRequest = {
   post_ids: ApiArrayContract<
@@ -47,16 +45,6 @@ app.route('/api/v1/posts/:postId/dispute-annotation').get(async (ctx: Context) =
   const annotation = await getActiveAnnotationForPost(currentUser, postId)
   setAnonymousPublicCacheHeaders(ctx, currentUser)
   ctx.json({ annotation: annotation ?? null })
-})
-
-// GET /api/v1/posts/:postId/disputes — list disputes for a post (staff only)
-app.route('/api/v1/posts/:postId/disputes').get(async (ctx: Context) => {
-  const currentUser = await requireAuth(ctx, 'GET:/api/v1/posts/:postId/disputes')
-  ctx.assert(isModerationStaff(currentUser), 403, 'Forbidden')
-  const postId = validateUUIDParam(ctx, 'postId')
-  validateRequestContract(ctx, 'GET:/api/v1/posts/:postId/disputes', { path: ctx.params })
-  const disputes = await listDisputesForPost(postId, currentUser)
-  ctx.json({ disputes })
 })
 
 // GET /api/v1/posts/batch-dispute-annotations — batch annotation lookup for post lists

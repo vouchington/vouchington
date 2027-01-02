@@ -48,34 +48,6 @@ describe('GET /api/v1/posts/:postId/dispute-annotation', () => {
   })
 })
 
-describe('GET /api/v1/posts/:postId/disputes — staff only', () => {
-  let staffUser: PrivateUser
-  let regularUser: PrivateUser
-  let annotatedPostId: string
-
-  beforeAll(async () => {
-    staffUser = await createTestUser({ administrator: true })
-    regularUser = await createTestUser()
-    const fixture = await makeAnnotatedPostFixture(staffUser.id)
-    annotatedPostId = fixture.postId
-  })
-
-  it('returns 403 for non-staff', async () => {
-    const request = createRequest()
-    await request.authenticateAs(regularUser)
-    await request.get(`/api/v1/posts/${annotatedPostId}/disputes`).expect(403)
-  })
-
-  it('returns disputes list for staff', async () => {
-    const request = createRequest()
-    await request.authenticateAs(staffUser)
-    const response = await request.get(`/api/v1/posts/${annotatedPostId}/disputes`).expect(200)
-    expect(Array.isArray(response.body.disputes)).toBe(true)
-    expect(response.body.disputes.length).toBeGreaterThan(0)
-    expect(response.body.disputes[0].post_id).toBe(annotatedPostId)
-  })
-})
-
 describe('DELETE /api/v1/disputes/:id/annotation', () => {
   let staffUser: PrivateUser
   let regularUser: PrivateUser

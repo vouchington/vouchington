@@ -38,7 +38,7 @@ async function makeDispute(options: { noUsername?: boolean; softDelete?: boolean
     claimText: `Dispute viewer claim ${suffix}`,
   })
   if (options.softDelete) await softDeleteUser(claimant.id)
-  return { admin, moderator, reviewer, outsider, claimant, postId, topicId, disputeId }
+  return { admin, moderator, reviewer, outsider, claimant, disputeId }
 }
 
 describe('dispute actor is_deleted viewer matrix (REST)', () => {
@@ -60,14 +60,6 @@ describe('dispute actor is_deleted viewer matrix (REST)', () => {
           id: fixture.claimant.id,
           is_deleted: expectedDeleted,
         })
-        const forPost = await req.get(`/api/v1/posts/${fixture.postId}/disputes`).expect(200)
-        const postDispute = forPost.body.disputes.find(
-          (row: { id: string }) => row.id === fixture.disputeId,
-        )
-        expect(postDispute?.staff_context.disputant).toMatchObject({
-          id: fixture.claimant.id,
-          is_deleted: expectedDeleted,
-        })
       }
     }
 
@@ -84,7 +76,6 @@ describe('dispute actor is_deleted viewer matrix (REST)', () => {
       expect(json).not.toContain('"disputant"')
       expect(json).not.toContain('"staff_context"')
     }
-    await disputantReq.get(`/api/v1/posts/${named.postId}/disputes`).expect(403)
 
     // Review author and unrelated non-staff member: cannot see the dispute at all.
     for (const viewer of [named.reviewer, named.outsider]) {
@@ -95,7 +86,6 @@ describe('dispute actor is_deleted viewer matrix (REST)', () => {
       expect(list.body.disputes.some((row: { id: string }) => row.id === named.disputeId)).toBe(
         false,
       )
-      await req.get(`/api/v1/posts/${named.postId}/disputes`).expect(403)
     }
   })
 

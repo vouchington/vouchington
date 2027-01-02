@@ -79,16 +79,6 @@ describe('moderation route request contract ordering', () => {
     await send(staffRequest, c).expect(422)
   })
 
-  it('keeps 403 ahead of the UUID check on the staff-only dispute listing', async () => {
-    const memberRequest = createRequest()
-    await memberRequest.authenticateAs(member)
-    await memberRequest.get('/api/v1/posts/not-a-uuid/disputes').expect(403)
-
-    const staffRequest = createRequest()
-    await staffRequest.authenticateAs(staff)
-    await staffRequest.get('/api/v1/posts/not-a-uuid/disputes').expect(422)
-  })
-
   it('keeps the pre-auth media-type gate on report creation', async () => {
     await createRequest()
       .post('/api/v1/reports')

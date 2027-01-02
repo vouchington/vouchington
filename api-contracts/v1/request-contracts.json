@@ -49333,17 +49333,6 @@
         "type": "object"
       }
     },
-    "GET:/api/v1/posts/:postId/disputes": {
-      "path": {
-        "properties": {
-          "postId": {
-            "type": "string"
-          }
-        },
-        "required": ["postId"],
-        "type": "object"
-      }
-    },
     "GET:/api/v1/posts/review-queue": {
       "query": {
         "properties": {
