@@ -1,5 +1,6 @@
 import '@/test-helpers/i18n/mock-json-messages'
 import '@/test-helpers/components/news/card-menu-mocks.mock-support'
+import '@/test-helpers/components/shared/markdown-highlighter.mock-support'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createNavMock, navMockModule } from '@/test-helpers/next-navigation-mock'
@@ -22,6 +23,15 @@ import { basePost } from '@/test-helpers/components/posts/post-detail-rendering-
 
 const nav = createNavMock()
 vi.mock(import('next/navigation'), () => navMockModule)
+vi.mock(import('@/components/shared/entity-bookmark-button'), () => ({
+  EntityBookmarkButton: () => <span hidden />,
+}))
+vi.mock(import('@/components/posts/post-image-lightbox'), () => ({
+  PostImageLightbox: () => <span hidden />,
+}))
+vi.mock(import('@/components/posts/post-detail-overflow-menu'), () => ({
+  PostDetailOverflowMenu: () => <span hidden />,
+}))
 vi.mock(import('@/components/feed/news-item-card-header'), () => ({
   NewsItemCardHeader: () => <header />,
 }))
