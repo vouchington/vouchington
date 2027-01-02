@@ -66,16 +66,7 @@ export async function processMediaUpload(id: string) {
   if ((deleting || row.submitted_at) && !(await purgeDerived(id))) return
   if (deleting) {
     await removeMediaObject(id)
-    await write(
-      `/* acknowledgeMediaRemoval */
-      WITH removed AS (
-        DELETE FROM media_uploads WHERE id=$1 AND
-          (user_id IS NULL OR (status='deleted' AND id < fn_min_uuidv7(now()-interval '24 hours')))
-      )
-      UPDATE media_uploads SET next_attempt_at=created_at+interval '24 hours'
-      WHERE id=$1 AND status='deleted' AND user_id IS NOT NULL AND id >= fn_min_uuidv7(now()-interval '24 hours')`,
-      [id],
-    )
+    await acknowledgeMediaRemoval(id, 'deleted')
     return
   }
   let reason = row.submitted_at ? 'conversion_failed' : 'expired'
@@ -118,11 +109,23 @@ export async function processMediaUpload(id: string) {
   )
   if (failed.rowCount) {
     await removeMediaObject(id)
-    await write(
-      `/* acknowledgeFailedMedia */ UPDATE media_uploads SET next_attempt_at=NULL WHERE id=$1 AND status='failed'`,
-      [id],
-    )
+    await acknowledgeMediaRemoval(id, 'failed')
   }
+}
+
+// Keep the grant in the rolling quota until its original deadline. A concurrent
+// owner deletion must keep its own cleanup work due.
+async function acknowledgeMediaRemoval(id: string, status: 'failed' | 'deleted') {
+  await write(
+    `/* acknowledgeMediaRemoval */
+      WITH removed AS (
+        DELETE FROM media_uploads WHERE id=$1 AND
+          (($2::media_upload_statuses='deleted' AND user_id IS NULL) OR (status=$2 AND id < fn_min_uuidv7(now()-interval '24 hours')))
+      )
+      UPDATE media_uploads SET next_attempt_at=created_at+interval '24 hours'
+      WHERE id=$1 AND status=$2 AND user_id IS NOT NULL AND id >= fn_min_uuidv7(now()-interval '24 hours')`,
+    [id, status],
+  )
 }
 
 export async function recoverMediaUploads() {

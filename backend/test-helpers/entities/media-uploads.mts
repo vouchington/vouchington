@@ -1,9 +1,9 @@
 import { write } from '@data-stores/psql'
-export async function ageMediaGrant(id: string) {
+export async function ageMediaGrant(id: string, hours = 2) {
   const old = (
     await write<{ id: string }>(
-      `/* ageMediaGrant */ UPDATE media_uploads SET id=uuidv7(interval '-2 hours'),next_attempt_at=now() WHERE id=$1 RETURNING id`,
-      [id],
+      `/* ageMediaGrant */ UPDATE media_uploads SET id=uuidv7(make_interval(hours => -$2::integer)),next_attempt_at=now() WHERE id=$1 RETURNING id`,
+      [id, hours],
     )
   ).rows[0]!.id
   return old
@@ -25,4 +25,13 @@ export async function setTestUploadWithheld(id: string, withheld: boolean) {
      WHERE id = $1`,
     [id, withheld],
   )
+}
+
+export async function readMediaExpiry(id: string) {
+  const { rows } = await write<{ scheduled: boolean | null }>(
+    `/* readMediaExpiry */ SELECT next_attempt_at=created_at+interval '24 hours' AS scheduled
+    FROM media_uploads WHERE id=$1`,
+    [id],
+  )
+  return rows[0]?.scheduled
 }
