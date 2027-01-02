@@ -1,7 +1,8 @@
+import { execFileSync } from 'node:child_process'
 import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import {
   loadCatalogDirectory,
   openLocalizationDatabase,
@@ -172,9 +173,10 @@ describe('normalized catalog commands', () => {
       for (const source of [catalog, fixture]) {
         cpSync('localization/normalized-fixture', source, { recursive: true })
       }
-      const cwd = vi.spyOn(process, 'cwd').mockReturnValue(root)
-      try {
-        await runCatalogCli([
+      execFileSync(
+        'node',
+        [
+          join(import.meta.dirname, 'catalog.mts'),
           'translation-set',
           '--locale',
           'en-US',
@@ -182,10 +184,9 @@ describe('normalized catalog commands', () => {
           'copy.fixture.home',
           '--value',
           '"Start"',
-        ])
-      } finally {
-        cwd.mockRestore()
-      }
+        ],
+        { cwd: root },
+      )
       const english = (source: string) =>
         readFileSync(join(source, 'translations/en-US.json'), 'utf8')
       expect(english(catalog)).toContain('"Start"')
